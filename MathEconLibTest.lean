@@ -85,6 +85,7 @@ import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
+import MathEconLibTest.Matching.IncompletePublicImport
 import MathEconLibTest.Matching.IncompleteRankPreferences
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomIncompletePreferences
