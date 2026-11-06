@@ -83,9 +83,26 @@ fi
 aws configure set default.s3.max_concurrent_requests 32
 aws s3 sync "$output_dir/doc" "s3://$R2_BUCKET/$html_prefix" \
   --endpoint-url "$R2_ENDPOINT_URL" --only-show-errors
-previous=$(aws s3 cp "s3://$R2_BUCKET/$html_root/current.json" - \
-  --endpoint-url "$R2_ENDPOINT_URL" 2>/dev/null \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["prefix"])') || previous=
+if aws s3api get-object --bucket "$R2_BUCKET" --key "$html_root/current.json" \
+  --endpoint-url "$R2_ENDPOINT_URL" "$config_dir/current.json" >/dev/null 2>"$config_dir/current.err"; then
+  if ! previous=$(python3 -c '
+import json, re, sys
+with open(sys.argv[1]) as pointer:
+    prefix = json.load(pointer)["prefix"]
+if not isinstance(prefix, str) or re.fullmatch(r"matheconlib/html/[^/]+/", prefix) is None:
+    sys.exit(1)
+print(prefix)
+' "$config_dir/current.json" 2>/dev/null); then
+    echo "Cannot parse matheconlib/html/current.json; leaving the published HTML unchanged" >&2
+    exit 1
+  fi
+elif grep -q '(NoSuchKey)' "$config_dir/current.err"; then
+  previous=
+else
+  cat "$config_dir/current.err" >&2
+  echo "Cannot read matheconlib/html/current.json; leaving the published HTML unchanged" >&2
+  exit 1
+fi
 printf '{"revision": "%s", "prefix": "%s"}\n' "$revision" "$html_prefix" \
   | aws s3 cp - "s3://$R2_BUCKET/$html_root/current.json" \
     --endpoint-url "$R2_ENDPOINT_URL" --content-type application/json --only-show-errors

@@ -32,11 +32,15 @@ with open(os.environ["AWS_TEST_LOG"], "a") as log:
         log.write(json.dumps({"stdin": sys.stdin.read()}) + "\\n")
 if os.environ.get("AWS_TEST_FAIL") == "1" and sys.argv[1:3] == ["s3", "cp"]:
     sys.exit(1)
-if sys.argv[1:3] == ["s3", "cp"] and sys.argv[4] == "-":
-    pointer = os.environ.get("AWS_TEST_POINTER")
-    if not pointer:
-        sys.exit(1)
-    print(pointer)
+if sys.argv[1:3] == ["s3api", "get-object"]:
+    if "AWS_TEST_POINTER_ERROR" in os.environ:
+        print(os.environ["AWS_TEST_POINTER_ERROR"], file=sys.stderr)
+        sys.exit(254)
+    if "AWS_TEST_POINTER" not in os.environ:
+        print("An error occurred (NoSuchKey) when calling the GetObject operation: The specified key does not exist.", file=sys.stderr)
+        sys.exit(254)
+    with open(sys.argv[-1], "w") as pointer:
+        pointer.write(os.environ["AWS_TEST_POINTER"])
 if sys.argv[1:3] == ["s3api", "list-objects-v2"]:
     print(os.environ.get("AWS_TEST_TREES", "None"))
 ''')
@@ -106,6 +110,27 @@ else:
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(any("stdin" in call for call in self.calls()))
         self.assertFalse([c for c in self.calls() if c.get("args", [])[:2] == ["s3", "rm"]])
+
+    def test_pointer_read_failure_keeps_previous_tree(self):
+        result = self.run_helper(
+            AWS_TEST_POINTER_ERROR="An error occurred (AccessDenied) when calling the GetObject operation: Access Denied",
+            AWS_TEST_TREES="matheconlib/html/old-1-1/\tmatheconlib/html/stale-2-1/")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Cannot read", result.stderr)
+        self.assertFalse(any("stdin" in call for call in self.calls()))
+        self.assertFalse([c for c in self.calls() if c.get("args", [])[:2] == ["s3", "rm"]])
+
+    def test_malformed_pointer_keeps_previous_tree(self):
+        for pointer in ["not json", '{"revision": "x"}', '{"prefix": "../escape/"}']:
+            with self.subTest(pointer=pointer):
+                self.log.unlink(missing_ok=True)
+                result = self.run_helper(
+                    AWS_TEST_POINTER=pointer,
+                    AWS_TEST_TREES="matheconlib/html/old-1-1/\tmatheconlib/html/stale-2-1/")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Cannot parse", result.stderr)
+                self.assertFalse(any("stdin" in call for call in self.calls()))
+                self.assertFalse([c for c in self.calls() if c.get("args", [])[:2] == ["s3", "rm"]])
 
     def test_superseded_revision_keeps_database_but_skips_html(self):
         result = self.run_helper(GIT_TEST_MAIN="b" * 40, GIT_TEST_DOCS_CHANGED="1",
