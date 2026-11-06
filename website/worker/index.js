@@ -16,6 +16,26 @@ const CONTENT_TYPES = {
 
 let pointer = null;
 
+// R2 does not say which precondition failed. RFC 9110 section 13.2.2 answers 412
+// for a failed If-Match or If-Unmodified-Since and 304 for a current GET or HEAD.
+export function preconditionStatus(headers, object) {
+  const ifMatch = headers.get("If-Match");
+  if (ifMatch !== null) {
+    const matches = ifMatch.trim() === "*" ||
+      (ifMatch.match(/(?:W\/)?"[^"]*"/g) ?? []).some(
+        (tag) => !tag.startsWith("W/") && tag === object.httpEtag,
+      );
+    if (!matches) return 412;
+  } else {
+    const unmodifiedSince = Date.parse(headers.get("If-Unmodified-Since"));
+    if (!Number.isNaN(unmodifiedSince) &&
+        Math.floor(object.uploaded.getTime() / 1000) * 1000 > unmodifiedSince) {
+      return 412;
+    }
+  }
+  return 304;
+}
+
 async function currentPrefix(bucket) {
   if (pointer && pointer.expires > Date.now()) return pointer.prefix;
   const object = await bucket.get(POINTER);
@@ -56,7 +76,9 @@ export default {
     const type = CONTENT_TYPES[path.slice(path.lastIndexOf(".") + 1)];
     if (type) headers.set("Content-Type", type);
     // R2 omits the body when a conditional request's precondition fails.
-    if (!("body" in object)) return new Response(null, { status: 304, headers });
+    if (!("body" in object)) {
+      return new Response(null, { status: preconditionStatus(request.headers, object), headers });
+    }
     return new Response(request.method === "HEAD" ? null : object.body, { headers });
   },
 };
