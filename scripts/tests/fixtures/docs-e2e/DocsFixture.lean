@@ -5,6 +5,7 @@ Authors: Daniel Lyng
 -/
 import DocsFixture.Signatures
 import DocsFixture.Structures
+import DocsFixture.ImplicitArguments
 
 /-!
 # Documentation pipeline fixture

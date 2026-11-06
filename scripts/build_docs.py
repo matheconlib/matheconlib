@@ -68,7 +68,8 @@ def open_readonly(path: Path) -> sqlite3.Connection:
 def docgen_release(repo: Path) -> str:
     """Return the doc-gen4 fork's release tag for the project toolchain.
 
-    The fork tags each release with the Lean version it supports.
+    The fork tags each release with the Lean version it supports. Releases may
+    carry -matheconlib.N patch tags; the highest one is used.
     """
     toolchain = (repo / "lean-toolchain").read_text().strip()
     match = re.fullmatch(r"(?:leanprover/lean4:)?(v\d+\.\d+\.\d+(?:-rc\d+)?)", toolchain)
@@ -77,16 +78,27 @@ def docgen_release(repo: Path) -> str:
     return match.group(1)
 
 
-def resolve_docgen(release: str) -> str:
-    """Resolve a doc-gen4 release tag to the commit it currently names."""
+def resolve_docgen(release: str) -> tuple[str, str]:
+    """Resolve the highest doc-gen4 patch tag, or the plain release, to a commit."""
     ref = f"refs/tags/{release}"
-    listing = subprocess.check_output(["git", "ls-remote", DOCGEN_URL, ref, ref + "^{}"], text=True)
-    revisions = {name: rev for rev, name in (line.split("\t") for line in listing.splitlines())}
-    # Annotated tags list the tag object first and the peeled commit as `^{}`.
-    revision = revisions.get(ref + "^{}") or revisions.get(ref)
-    if revision is None:
+    listing = subprocess.check_output(
+        ["git", "ls-remote", "--tags", DOCGEN_URL, ref, ref + "^{}", ref + "-matheconlib.*"], text=True)
+    pattern = re.compile(re.escape(ref) + r"(?:-matheconlib\.(0|[1-9][0-9]*))?(?:\^\{\})?")
+    revisions = {}
+    candidates = {}
+    for line in listing.splitlines():
+        rev, name = line.split("\t")
+        match = pattern.fullmatch(name)
+        if match:
+            revisions[name] = rev
+            tag_ref = name.removesuffix("^{}")
+            candidates[tag_ref] = int(match.group(1)) if match.group(1) is not None else -1
+    if not candidates:
         raise ValueError(f"{DOCGEN_URL} has no {release} release for the project toolchain")
-    return revision
+    selected = max(candidates, key=candidates.get)
+    # Annotated tags list the tag object first and the peeled commit as `^{}`.
+    revision = revisions.get(selected + "^{}") or revisions[selected]
+    return selected.removeprefix("refs/tags/"), revision
 
 
 def verify_dependencies(root: dict, docs: dict, docgen_rev: str) -> None:
@@ -258,7 +270,7 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
     if (env.get("DOCGEN_SRC") or "github") not in ("github", "file", "vscode"):
         raise ValueError("DOCGEN_SRC must be github, file, or vscode")
     release = docgen_release(repo)
-    docgen_rev = resolve_docgen(release)
+    release, docgen_rev = resolve_docgen(release)
     print(f"Building API documentation with doc-gen4 {release} ({docgen_rev}) in a temporary Lake workspace...",
           flush=True)
     with tempfile.TemporaryDirectory(prefix="matheconlib-docbuild-") as tmp:

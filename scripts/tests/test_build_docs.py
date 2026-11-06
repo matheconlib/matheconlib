@@ -114,7 +114,7 @@ class DocumentationTest(unittest.TestCase):
 
     def build(self):
         with patch.object(docs.shutil, "which", return_value="lake"), \
-             patch.object(docs, "resolve_docgen", return_value=DOCGEN_REV) as resolve, \
+             patch.object(docs, "resolve_docgen", return_value=("v4.28.0-matheconlib.1", DOCGEN_REV)) as resolve, \
              patch.object(docs.subprocess, "run", side_effect=self.fake_lake), \
              patch.object(docs.subprocess, "check_output", return_value="b" * 40 + "\n"):
             docs.build_docs(self.output, self.cache, self.repo)
@@ -127,7 +127,7 @@ class DocumentationTest(unittest.TestCase):
         info = docs.validate_database(self.output / "api-docs.db")
         self.assertEqual(info["modules"], ["MathEconLib", "MathEconLib.A"])
         metadata = json.loads((self.output / "metadata.json").read_text())
-        self.assertEqual(metadata["docgen_release"], "v4.28.0")
+        self.assertEqual(metadata["docgen_release"], "v4.28.0-matheconlib.1")
         self.assertEqual(metadata["docgen_revision"], DOCGEN_REV)
         self.assertEqual(metadata["analysis_environment"], {"DOCGEN_BATCH": "1", "DISABLE_EQUATIONS": "1"})
         self.assertEqual(metadata["database_sha256"], docs.sha256(self.output / "api-docs.db"))
@@ -196,10 +196,26 @@ class DocumentationTest(unittest.TestCase):
         annotated = lightweight + f"{'e' * 40}\trefs/tags/v4.28.0^{{}}\n"
         for listing, expected in [(lightweight, "d" * 40), (annotated, "e" * 40)]:
             with self.subTest(listing=listing), patch.object(docs.subprocess, "check_output", return_value=listing):
-                self.assertEqual(docs.resolve_docgen("v4.28.0"), expected)
+                self.assertEqual(docs.resolve_docgen("v4.28.0"), ("v4.28.0", expected))
         with patch.object(docs.subprocess, "check_output", return_value=""), \
              self.assertRaisesRegex(ValueError, "has no v4.99.0 release"):
             docs.resolve_docgen("v4.99.0")
+
+    def test_resolve_docgen_selects_highest_patch(self):
+        tags = ["v4.35.0", "v4.35.0-matheconlib.1", "v4.35.0-matheconlib.1^{}",
+                "v4.35.0-matheconlib.10", "v4.35.0-matheconlib.2", "v4.35.0-matheconlib.01",
+                "v4.35.0-matheconlibx.3", "v4.35.0-rc1-matheconlib.9"]
+        listing = "".join(f"{i:040x}\trefs/tags/{tag}\n" for i, tag in enumerate(tags))
+        with patch.object(docs.subprocess, "check_output", return_value=listing) as remote:
+            self.assertEqual(docs.resolve_docgen("v4.35.0"), ("v4.35.0-matheconlib.10", f"{3:040x}"))
+        remote.assert_called_once_with(
+            ["git", "ls-remote", "--tags", docs.DOCGEN_URL, "refs/tags/v4.35.0",
+             "refs/tags/v4.35.0^{}", "refs/tags/v4.35.0-matheconlib.*"], text=True)
+
+    def test_resolve_docgen_falls_back_to_plain_tag(self):
+        listing = f"{DOCGEN_REV}\trefs/tags/v4.35.0\n"
+        with patch.object(docs.subprocess, "check_output", return_value=listing):
+            self.assertEqual(docs.resolve_docgen("v4.35.0"), ("v4.35.0", DOCGEN_REV))
 
     def test_docgen_release_mismatch_is_rejected(self):
         manifest = dict(self.root_manifest, packages=self.root_manifest["packages"] + [
