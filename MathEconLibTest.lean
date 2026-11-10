@@ -86,6 +86,7 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
+import MathEconLibTest.Matching.BlockingLemma
 import MathEconLibTest.Matching.Completion
 import MathEconLibTest.Matching.Continuum
 import MathEconLibTest.Matching.Continuum.Antipodal
