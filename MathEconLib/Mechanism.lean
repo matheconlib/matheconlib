@@ -13,6 +13,7 @@ public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
 public import MathEconLib.Mechanism.Core.DeterministicIC
 public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
+public import MathEconLib.Mechanism.Core.Efficiency
 public import MathEconLib.Mechanism.Core.SolutionConcepts
 public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
@@ -48,6 +49,8 @@ equilibrium under the stated analytic hypotheses.
 * `Mechanism.IsExPostICWith`: Ex-post Nash intended play under explicit consequence comparisons.
 * `QuasilinearEnvironment`: Values at true type profiles and quasilinear utility.
 * `DirectMechanism.IsDSIC`: Quasilinear dominant-strategy IC without a type prior.
+* `DirectMechanism.IsTotalValueMaximizingOn`: Feasible selected total-value maximizers on a fixed
+  outcome set, with exact recovery of the retained whole-space `IsEfficient` criterion.
 * `DirectMechanism.Quasilinear.IsBICOn`: Quasilinear conditional Bayesian IC on declared type/report
   sets.
 * `QuasilinearEnvironment.utilityGame`: The strategic game induced at a fixed true type profile.

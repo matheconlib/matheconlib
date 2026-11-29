@@ -134,6 +134,7 @@ public import MathEconLib.Mechanism.Core.BayesianUtility
 public import MathEconLib.Mechanism.Core.Comap
 public import MathEconLib.Mechanism.Core.DeterministicIC
 public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
+public import MathEconLib.Mechanism.Core.Efficiency
 public import MathEconLib.Mechanism.Core.Environment
 public import MathEconLib.Mechanism.Core.Mechanism
 public import MathEconLib.Mechanism.Core.Profile

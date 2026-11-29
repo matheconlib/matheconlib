@@ -9,6 +9,7 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
@@ -20,6 +21,7 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
+public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.SingleParameter.BeckerCrime

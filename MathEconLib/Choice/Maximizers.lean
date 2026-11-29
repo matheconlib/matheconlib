@@ -25,6 +25,7 @@ The interface is independent of bundle representations and matching markets.
 * `mem_maximizers`: feasibility and weak comparison with every feasible alternative.
 * `mem_maximizers_ofUtility`: utility-induced maximizers are precisely feasible `IsMaxOn`
   witnesses. Mathlib's `IsMaxOn` alone does not require the candidate to be feasible.
+* `mem_maximizers_subtype_iff`: choice on a feasible subtype agrees with choice on the feasible set.
 * `Preference.IsRepresentedBy.mem_maximizers_iff`: the same characterization for a supplied
   ordinal utility representation.
 * `CompletePreference.exists_nat_utility_maximizers`: on a finite carrier, one natural-number
@@ -75,6 +76,17 @@ def maximizers (pref : Preference α) (S : Set α) : Set α :=
 require the candidate to belong to the feasible set. -/
 theorem mem_maximizers_ofUtility [Preorder β] (value : α → β) {S : Set α} {a : α} :
     a ∈ maximizers (Preference.ofUtility value) S ↔ a ∈ S ∧ IsMaxOn value S a := Iff.rfl
+
+/-- Restricting a preference to a feasible subtype gives exactly the original feasible choices.
+No completeness, finiteness, or attainment assumption is needed. -/
+theorem mem_maximizers_subtype_iff (pref : Preference α) {S : Set α} (a : S) :
+    a ∈ maximizers (pref.comap Subtype.val) Set.univ ↔
+      (a : α) ∈ maximizers pref S := by
+  constructor
+  · intro h
+    exact ⟨a.property, fun b hb ↦ h.2 (Set.mem_univ (⟨b, hb⟩ : S))⟩
+  · intro h
+    exact ⟨Set.mem_univ a, fun b _ ↦ h.2 b.property⟩
 
 theorem maximizers_subset (pref : Preference α) (S : Set α) : maximizers pref S ⊆ S :=
   fun _ h ↦ h.1
