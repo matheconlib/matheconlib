@@ -5,27 +5,35 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Choice.Maximizers
-public import Mathlib.Analysis.Convex.Deriv
+public import MathEconLib.Choice.Value
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic
+public import Mathlib.Analysis.Convex.Deriv
+
+import Mathlib.Tactic.Linarith
 
 /-!
 # Pigouvian taxation of a production externality
 
 Firms `i : I` choose nonnegative emission levels `e i`, with private benefit `benefit i`, and
-the damage `damage` depends on total emissions. Under a fixed per-unit charge `τ`, each firm's
-emission is a feasible maximizer (`Choice.maximizers`) of `benefit i x - τ * x` over `x ≥ 0`; the
-charge is the same for every deviation. Welfare optimality is likewise membership in the
-maximizers of welfare on the feasible profiles, so it asserts feasibility of the candidate.
+the damage `damage` depends on total emissions. The model is deterministic and price-taking:
+each firm takes the per-unit charge `τ` as given, and benefits and damage are measured in the
+same money units. Tax receipts are transfers between firms and the public budget, so they cancel
+in welfare, which is total benefit minus damage and does not subtract tax payments. The charge
+is any real number; a negative charge is a subsidy, and no sign or monotonicity assumption is
+needed.
+
+Under the charge `τ`, each firm's emission is a feasible maximizer (`ChoiceFunction.ofValue`) of
+`benefit i x - τ * x` over `x ≥ 0`; the charge is the same for every deviation. Welfare
+optimality is likewise membership in the maximizers of welfare on the feasible profiles, so it
+asserts feasibility of the candidate.
 
 The reusable step, `mem_welfareMaximizers_of_isTaxResponse`, needs no concavity: if the charge
 supports the damage at the candidate total (`SupportsDamageAt`: the damage lies above the line
 of slope `τ` through that total, on nonnegative totals), then a profile of optimal responses is
-welfare maximizers. Under convexity, the derivative of the
-damage within `Set.Ici 0` at the candidate total is such a charge
-(`supportsDamageAt_of_hasDerivWithinAt`), which gives Pigou's rule `mem_welfareMaximizers_of_pigou`.
-The boundary case of zero total emissions is covered by taking the derivative within `Set.Ici 0`.
+welfare maximizing. Under convexity, the derivative of the damage within `Set.Ici 0` at the
+candidate total is such a charge (`supportsDamageAt_of_hasDerivWithinAt`, from the scalar
+`le_of_hasDerivWithinAt`), which gives Pigou's rule `mem_welfareMaximizers_of_pigou`. The
+boundary case of zero total emissions is covered by taking the derivative within `Set.Ici 0`.
 
 This module does not prove the converse (a welfare maximum is a response to the marginal
 damage), nor anything about permits or uncertainty; see #356.
@@ -43,70 +51,13 @@ this module's.
 
 namespace MathEconLib.Competition.Pigou
 
-open Finset Set MathEconLib.Choice MathEconLib.Preferences
+open Finset Set MathEconLib.Choice
 
-/-- Firms with private benefits from emissions, and a damage depending on total emissions. -/
-structure ExternalityProblem (I : Type*) where
-  /-- Private benefit of firm `i` from emitting `x`. -/
-  benefit : I → ℝ → ℝ
-  /-- Social damage of total emissions. -/
-  damage : ℝ → ℝ
-
-/-- Feasible emission profiles: every firm emits a nonnegative amount. -/
-def feasibleProfiles (I : Type*) : Set (I → ℝ) := {e | ∀ i, 0 ≤ e i}
-
-variable {I : Type*} [Fintype I] (P : ExternalityProblem I)
-
-namespace ExternalityProblem
-
-/-- Welfare: total private benefit minus the damage of total emissions. -/
-def welfare (e : I → ℝ) : ℝ :=
-  ∑ i, P.benefit i (e i) - P.damage (∑ i, e i)
-
-/-- Every firm's emission is a feasible maximizer of its benefit net of the charge `τ`. -/
-def IsTaxResponse (τ : ℝ) (e : I → ℝ) : Prop :=
-  ∀ i, e i ∈ maximizers (Preference.ofUtility fun x => P.benefit i x - τ * x) (Ici 0)
-
-/-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
-def welfareMaximizers : Set (I → ℝ) :=
-  maximizers (Preference.ofUtility P.welfare) (feasibleProfiles I)
-
-/-- The charge `τ` supports the damage at total `S`: on nonnegative totals, the damage lies above
-the line of slope `τ` through `(S, damage S)`. -/
-def SupportsDamageAt (τ S : ℝ) : Prop :=
-  ∀ T, 0 ≤ T → P.damage S + τ * (T - S) ≤ P.damage T
-
-variable {P}
-
-omit [Fintype I] in
-theorem IsTaxResponse.mem_feasible {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) :
-    e ∈ feasibleProfiles I :=
-  fun i => ((mem_maximizers_ofUtility _).1 (h i)).1
-
-omit [Fintype I] in
-theorem IsTaxResponse.isMaxOn {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) (i : I) :
-    IsMaxOn (fun x => P.benefit i x - τ * x) (Ici 0) (e i) :=
-  ((mem_maximizers_ofUtility _).1 (h i)).2
-
-/-- Optimal responses to a charge that supports the damage at their total are feasible and
-maximise welfare over feasible profiles. No concavity or differentiability is needed. -/
-theorem mem_welfareMaximizers_of_isTaxResponse {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e)
-    (hs : P.SupportsDamageAt τ (∑ i, e i)) :
-    e ∈ P.welfareMaximizers := by
-  refine (mem_maximizers_ofUtility _).2 ⟨IsTaxResponse.mem_feasible h, fun e' he' => ?_⟩
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => IsTaxResponse.isMaxOn h i (he' i)
-  simp only [sum_sub_distrib, ← mul_sum] at hB
-  have := hs (∑ i, e' i) (sum_nonneg fun i _ => he' i)
-  change P.welfare e' ≤ P.welfare e
-  unfold welfare
-  linarith
-
-omit [Fintype I] in
-/-- A convex damage, with derivative `τ` within `Set.Ici 0` at a nonnegative total `S`, is
-supported at `S` by the charge `τ`. -/
-theorem supportsDamageAt_of_hasDerivWithinAt {τ S : ℝ} (hD : ConvexOn ℝ (Ici 0) P.damage)
-    (hS : 0 ≤ S) (hd : HasDerivWithinAt P.damage τ (Ici 0) S) : P.SupportsDamageAt τ S := by
-  intro T hT
+/-- A convex function with derivative `τ` within `Set.Ici 0` at a nonnegative point `S` lies
+above the line of slope `τ` through `(S, D S)` on `Set.Ici 0`. -/
+theorem le_of_hasDerivWithinAt {D : ℝ → ℝ} {τ S T : ℝ} (hD : ConvexOn ℝ (Ici 0) D)
+    (hS : 0 ≤ S) (hd : HasDerivWithinAt D τ (Ici 0) S) (hT : 0 ≤ T) :
+    D S + τ * (T - S) ≤ D T := by
   rcases lt_trichotomy S T with hST | rfl | hTS
   · have := hD.le_slope_of_hasDerivWithinAt hS hT hST hd
     rw [slope_def_field, le_div_iff₀ (sub_pos.2 hST)] at this
@@ -116,6 +67,85 @@ theorem supportsDamageAt_of_hasDerivWithinAt {τ S : ℝ} (hD : ConvexOn ℝ (Ic
     rw [slope_def_field, div_le_iff₀ (sub_pos.2 hTS)] at this
     linarith
 
+/-- Firms with private benefits from emissions, and a damage depending on total emissions. -/
+structure Problem (I : Type*) where
+  /-- Private benefit of firm `i` from emitting `x`. -/
+  benefit : I → ℝ → ℝ
+  /-- Social damage of total emissions. -/
+  damage : ℝ → ℝ
+
+/-- Feasible emission profiles: every firm emits a nonnegative amount. -/
+def feasibleProfiles (I : Type*) : Set (I → ℝ) := {e | ∀ i, 0 ≤ e i}
+
+variable {I : Type*} [Fintype I] (P : Problem I)
+
+namespace Problem
+
+/-- Welfare: total private benefit minus the damage of total emissions. -/
+def welfare (e : I → ℝ) : ℝ :=
+  ∑ i, P.benefit i (e i) - P.damage (∑ i, e i)
+
+/-- Every firm's emission is a feasible maximizer of its benefit net of the charge `τ`. -/
+def IsTaxResponse (τ : ℝ) (e : I → ℝ) : Prop :=
+  ∀ i, e i ∈ ChoiceFunction.ofValue (fun x ↦ P.benefit i x - τ * x) (Ici 0)
+
+/-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
+def welfareMaximizers : Set (I → ℝ) :=
+  ChoiceFunction.ofValue P.welfare (feasibleProfiles I)
+
+/-- The charge `τ` supports the damage at total `S`: on nonnegative totals, the damage lies above
+the line of slope `τ` through `(S, damage S)`. -/
+def SupportsDamageAt (τ S : ℝ) : Prop :=
+  ∀ T, 0 ≤ T → P.damage S + τ * (T - S) ≤ P.damage T
+
+variable {P}
+
+omit [Fintype I] in
+theorem isTaxResponse_iff {τ : ℝ} {e : I → ℝ} :
+    P.IsTaxResponse τ e ↔
+      ∀ i, 0 ≤ e i ∧ IsMaxOn (fun x ↦ P.benefit i x - τ * x) (Ici 0) (e i) := by
+  simp [IsTaxResponse]
+
+theorem mem_welfareMaximizers_iff {e : I → ℝ} :
+    e ∈ P.welfareMaximizers ↔
+      e ∈ feasibleProfiles I ∧ IsMaxOn P.welfare (feasibleProfiles I) e :=
+  ChoiceFunction.mem_ofValue _
+
+omit [Fintype I] in
+theorem supportsDamageAt_iff {τ S : ℝ} :
+    P.SupportsDamageAt τ S ↔ ∀ T, 0 ≤ T → P.damage S + τ * (T - S) ≤ P.damage T :=
+  Iff.rfl
+
+omit [Fintype I] in
+theorem IsTaxResponse.mem_feasible {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) :
+    e ∈ feasibleProfiles I :=
+  fun i ↦ (isTaxResponse_iff.1 h i).1
+
+omit [Fintype I] in
+theorem IsTaxResponse.isMaxOn {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) (i : I) :
+    IsMaxOn (fun x ↦ P.benefit i x - τ * x) (Ici 0) (e i) :=
+  (isTaxResponse_iff.1 h i).2
+
+/-- Optimal responses to a charge that supports the damage at their total are feasible and
+maximise welfare over feasible profiles. No concavity or differentiability is needed. -/
+theorem mem_welfareMaximizers_of_isTaxResponse {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e)
+    (hs : P.SupportsDamageAt τ (∑ i, e i)) :
+    e ∈ P.welfareMaximizers := by
+  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun e' he' ↦ ?_⟩
+  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (he' i)
+  simp only [sum_sub_distrib, ← mul_sum] at hB
+  have := hs (∑ i, e' i) (sum_nonneg fun i _ ↦ he' i)
+  change P.welfare e' ≤ P.welfare e
+  unfold welfare
+  linarith
+
+omit [Fintype I] in
+/-- A convex damage, with derivative `τ` within `Set.Ici 0` at a nonnegative total `S`, is
+supported at `S` by the charge `τ`. -/
+theorem supportsDamageAt_of_hasDerivWithinAt {τ S : ℝ} (hD : ConvexOn ℝ (Ici 0) P.damage)
+    (hS : 0 ≤ S) (hd : HasDerivWithinAt P.damage τ (Ici 0) S) : P.SupportsDamageAt τ S :=
+  fun _ hT ↦ le_of_hasDerivWithinAt hD hS hd hT
+
 /-- **Pigou's rule.** With a convex damage, differentiable within `Set.Ici 0` at the candidate
 total, optimal responses to a charge equal to the marginal damage at that total are feasible and
 maximise welfare. -/
@@ -124,9 +154,9 @@ theorem mem_welfareMaximizers_of_pigou {e : I → ℝ} (hD : ConvexOn ℝ (Ici 0
     (h : P.IsTaxResponse (derivWithin P.damage (Ici 0) (∑ i, e i)) e) :
     e ∈ P.welfareMaximizers :=
   mem_welfareMaximizers_of_isTaxResponse h <|
-    supportsDamageAt_of_hasDerivWithinAt hD
-      (sum_nonneg fun i _ => IsTaxResponse.mem_feasible h i) hd.hasDerivWithinAt
+    supportsDamageAt_of_hasDerivWithinAt hD (sum_nonneg fun i _ ↦ h.mem_feasible i)
+      hd.hasDerivWithinAt
 
-end ExternalityProblem
+end Problem
 
 end MathEconLib.Competition.Pigou

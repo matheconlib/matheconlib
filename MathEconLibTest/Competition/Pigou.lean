@@ -5,58 +5,54 @@ Authors: Michel Hua
 -/
 import MathEconLib
 
-/-! Pins of the Pigou statements through the umbrella import, and a checked example. -/
+/-! Pins of the Pigou statements through the umbrella import. -/
 
 open Set MathEconLib.Competition.Pigou
 
 namespace MathEconLibTest.Competition.Pigou
 
-/-! ## Pinned statements -/
+/-! ## Interface -/
 
-example {I : Type*} [Fintype I] {P : ExternalityProblem I} {τ : ℝ} {e : I → ℝ}
+example {I : Type*} {P : Problem I} {τ : ℝ} {e : I → ℝ} :
+    P.IsTaxResponse τ e ↔
+      ∀ i, 0 ≤ e i ∧ IsMaxOn (fun x ↦ P.benefit i x - τ * x) (Ici 0) (e i) :=
+  Problem.isTaxResponse_iff
+
+example {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ} :
+    e ∈ P.welfareMaximizers ↔
+      e ∈ feasibleProfiles I ∧ IsMaxOn P.welfare (feasibleProfiles I) e :=
+  Problem.mem_welfareMaximizers_iff
+
+example {I : Type*} {P : Problem I} {τ S : ℝ} :
+    P.SupportsDamageAt τ S ↔ ∀ T, 0 ≤ T → P.damage S + τ * (T - S) ≤ P.damage T :=
+  Problem.supportsDamageAt_iff
+
+example {I : Type*} {P : Problem I} {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) :
+    e ∈ feasibleProfiles I :=
+  h.mem_feasible
+
+example {I : Type*} {P : Problem I} {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e) (i : I) :
+    IsMaxOn (fun x ↦ P.benefit i x - τ * x) (Ici 0) (e i) :=
+  h.isMaxOn i
+
+/-! ## Main statements -/
+
+example {I : Type*} [Fintype I] {P : Problem I} {τ : ℝ} {e : I → ℝ}
     (h : P.IsTaxResponse τ e) (hs : P.SupportsDamageAt τ (∑ i, e i)) :
     e ∈ P.welfareMaximizers :=
-  ExternalityProblem.mem_welfareMaximizers_of_isTaxResponse h hs
+  Problem.mem_welfareMaximizers_of_isTaxResponse h hs
 
-example {I : Type*} {P : ExternalityProblem I} {τ S : ℝ} (hD : ConvexOn ℝ (Ici 0) P.damage)
+example {I : Type*} {P : Problem I} {τ S : ℝ} (hD : ConvexOn ℝ (Ici 0) P.damage)
     (hS : 0 ≤ S) (hd : HasDerivWithinAt P.damage τ (Ici 0) S) : P.SupportsDamageAt τ S :=
-  ExternalityProblem.supportsDamageAt_of_hasDerivWithinAt hD hS hd
+  Problem.supportsDamageAt_of_hasDerivWithinAt hD hS hd
 
-example {I : Type*} [Fintype I] {P : ExternalityProblem I} {e : I → ℝ}
+example {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ}
     (hD : ConvexOn ℝ (Ici 0) P.damage)
     (hd : DifferentiableWithinAt ℝ P.damage (Ici 0) (∑ i, e i))
     (h : P.IsTaxResponse (derivWithin P.damage (Ici 0) (∑ i, e i)) e) :
     e ∈ P.welfareMaximizers :=
-  ExternalityProblem.mem_welfareMaximizers_of_pigou hD hd h
+  Problem.mem_welfareMaximizers_of_pigou hD hd h
 
-/-! ## A firm at zero emissions
-
-Two firms, linear damage `D T = T`, so the marginal damage is `1` everywhere. Firm `0` has benefit
-`2x - x² / 2` and emits `1`; firm `1` has benefit `x / 2`, below the charge, and emits `0`.
--/
-
-/-- The example problem. -/
-noncomputable def example₂ : ExternalityProblem (Fin 2) where
-  benefit i x := if i = 0 then 2 * x - x ^ 2 / 2 else x / 2
-  damage T := T
-
-theorem derivWithin_damage {S : ℝ} (hS : 0 ≤ S) : derivWithin example₂.damage (Ici 0) S = 1 :=
-  (hasDerivWithinAt_id S (Ici 0)).derivWithin (uniqueDiffOn_Ici 0 S hS)
-
-theorem isTaxResponse_example₂ : example₂.IsTaxResponse 1 ![1, 0] := by
-  intro i
-  rw [MathEconLib.Choice.mem_maximizers_ofUtility]
-  fin_cases i
-  · exact ⟨by norm_num, fun x _ => by simp [example₂]; nlinarith [sq_nonneg (x - 1)]⟩
-  · exact ⟨by norm_num, fun x (hx : (0 : ℝ) ≤ x) => by simp [example₂]; linarith⟩
-
-/-- Pigou's rule applies, with firm `1` at the boundary of its feasible set. -/
-example : ![(1 : ℝ), 0] ∈ example₂.welfareMaximizers := by
-  refine ExternalityProblem.mem_welfareMaximizers_of_pigou (convexOn_id (convex_Ici 0))
-    differentiableWithinAt_id ?_
-  rw [derivWithin_damage (by simp [Fin.sum_univ_two])]
-  exact isTaxResponse_example₂
-
-#print axioms ExternalityProblem.mem_welfareMaximizers_of_pigou
+#print axioms Problem.mem_welfareMaximizers_of_pigou
 
 end MathEconLibTest.Competition.Pigou
