@@ -213,8 +213,8 @@ jobs:
       - name: Identify documentation cache
         id: doc-cache
         run: |
-          # The doc-gen4 release matching lean-toolchain, resolved to its current commit.
-          python3 -c 'import sys; from pathlib import Path; sys.path.insert(0, "scripts"); import build_docs as d; print("revision=" + d.resolve_docgen(d.docgen_release(Path("."))))' >> "$GITHUB_OUTPUT"
+          # The doc-gen4 tag selected for lean-toolchain, resolved to its current commit.
+          python3 -c 'import sys; from pathlib import Path; sys.path.insert(0, "scripts"); import build_docs as d; tag, revision = d.resolve_docgen(d.docgen_release(Path("."))); print("revision=" + revision)' >> "$GITHUB_OUTPUT"
       - name: Restore dependency documentation cache
         id: restore-doc-cache
         uses: actions/cache/restore@v5
