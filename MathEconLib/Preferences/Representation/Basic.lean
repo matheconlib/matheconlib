@@ -33,6 +33,8 @@ differences between utility values carry no economic meaning.
   preorder lifted from the utility scale.
 * `Preference.IsRepresentedBy.comap` — composing with a map of alternatives preserves
   representation.
+* `Preference.IsRepresentedBy.comp_strictMono` — a strictly increasing transformation of a
+  representing utility also represents the preference.
 * `Preference.IsRepresentedBy.forall_le_iff_isMaxOn` — under a representation, an alternative is at
   least as good as every alternative on a menu if and only if it maximizes utility on that menu.
 
@@ -49,7 +51,7 @@ namespace Preferences
 
 namespace Preference
 
-variable {X Y U : Type*}
+variable {X Y U V : Type*}
 
 /-- Utility `u` represents `R` if larger utility is equivalent to weakly better alternatives. -/
 def IsRepresentedBy (R : Preference X) [Preorder U] (u : X → U) : Prop :=
@@ -102,10 +104,11 @@ theorem IsRepresentedBy.lt_iff_lt {R : Preference X} [Preorder U] {u : X → U}
     (hu : R.IsRepresentedBy u) {x y : X} : x ≺[R] y ↔ u x < u y := by
   rw [Preference.lt, hu x y, hu y x, lt_iff_le_not_ge]
 
-/-- A strictly increasing change of a linear utility scale preserves its representation. -/
-theorem IsRepresentedBy.comp_strictMono {V : Type*} [LinearOrder U] [Preorder V]
-    {R : Preference X} {u : X → U} (hu : R.IsRepresentedBy u) {g : U → V} (hg : StrictMono g) :
-    R.IsRepresentedBy (g ∘ u) := fun x y ↦ (hu x y).trans hg.le_iff_le.symm
+/-- A strictly increasing transformation of a representing utility also represents the
+preference. -/
+theorem IsRepresentedBy.comp_strictMono {R : Preference X} [LinearOrder U] [Preorder V]
+    {u : X → U} {f : U → V} (hu : R.IsRepresentedBy u) (hf : StrictMono f) :
+    R.IsRepresentedBy (f ∘ u) := fun x y => (hu x y).trans hf.le_iff_le.symm
 
 /-- A greatest alternative on a menu has exactly the utility-maximization property. -/
 theorem IsRepresentedBy.forall_le_iff_isMaxOn {R : Preference X} [Preorder U] {u : X → U}
