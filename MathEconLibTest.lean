@@ -24,6 +24,7 @@ import MathEconLibTest.Competition.Cournot
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.GameTheory.ActionMaps
+import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
 import MathEconLibTest.GameTheory.Choice
 import MathEconLibTest.GameTheory.ConditionalBeliefs
@@ -48,6 +49,8 @@ import MathEconLibTest.Matching.Completion
 import MathEconLibTest.Matching.Continuum
 import MathEconLibTest.Matching.Continuum.Antipodal
 import MathEconLibTest.Matching.Continuum.Compatibility
+import MathEconLibTest.Matching.CumulativeOffer
+import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.PublicImport
