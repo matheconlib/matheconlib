@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Choice.Value
+public import MathEconLib.Competition.SupportingPrice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Convex.Deriv
 
@@ -34,6 +34,10 @@ welfare maximizing. Under convexity, the derivative of the damage within `Set.Ic
 candidate total is such a charge (`supportsDamageAt_of_hasDerivWithinAt`, from the scalar
 `le_of_hasDerivWithinAt`), which gives Pigou's rule `mem_welfareMaximizers_of_pigou`. The
 boundary case of zero total emissions is covered by taking the derivative within `Set.Ici 0`.
+
+The definitions and the main step are the scalar case of `MathEconLib.Competition.SupportingPrice`:
+`toProblem` sees each firm's emission as an action in `Set.Ici 0` contributing itself to the total,
+and `charge τ` is the price `T ↦ τ * T`.
 
 This module does not prove the converse (a welfare maximum is a response to the marginal
 damage), nor anything about permits or uncertainty; see #356.
@@ -77,26 +81,37 @@ structure Problem (I : Type*) where
 /-- Feasible emission profiles: every firm emits a nonnegative amount. -/
 def feasibleProfiles (I : Type*) : Set (I → ℝ) := {e | ∀ i, 0 ≤ e i}
 
+/-- The price of a per-unit charge `τ` on total emissions. -/
+def charge (τ : ℝ) : ℝ →ₗ[ℝ] ℝ := τ • LinearMap.id
+
+@[simp] theorem charge_apply (τ T : ℝ) : charge τ T = τ * T := rfl
+
 variable {I : Type*} [Fintype I] (P : Problem I)
 
 namespace Problem
 
-/-- Welfare: total private benefit minus the damage of total emissions. -/
-def welfare (e : I → ℝ) : ℝ :=
-  ∑ i, P.benefit i (e i) - P.damage (∑ i, e i)
+omit [Fintype I] in
+/-- The scalar problem as a supporting-price problem: one emission level in `Set.Ici 0` per firm,
+contributing itself to the total. -/
+def toProblem : SupportingPrice.Problem I (fun _ ↦ ℝ) ℝ where
+  feasible _ := Ici 0
+  benefit := P.benefit
+  contribution _ := id
+  damage := P.damage
 
+/-- Welfare: total private benefit minus the damage of total emissions. -/
+def welfare : (I → ℝ) → ℝ := P.toProblem.welfare
+
+omit [Fintype I] in
 /-- Every firm's emission is a feasible maximizer of its benefit net of the charge `τ`. -/
-def IsTaxResponse (τ : ℝ) (e : I → ℝ) : Prop :=
-  ∀ i, e i ∈ ChoiceFunction.ofValue (fun x ↦ P.benefit i x - τ * x) (Ici 0)
+def IsTaxResponse (τ : ℝ) (e : I → ℝ) : Prop := P.toProblem.IsPriceResponse (charge τ) e
 
 /-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
-def welfareMaximizers : Set (I → ℝ) :=
-  ChoiceFunction.ofValue P.welfare (feasibleProfiles I)
+def welfareMaximizers : Set (I → ℝ) := P.toProblem.welfareMaximizers
 
 /-- The charge `τ` supports the damage at total `S`: on nonnegative totals, the damage lies above
 the line of slope `τ` through `(S, damage S)`. -/
-def SupportsDamageAt (τ S : ℝ) : Prop :=
-  ∀ T, 0 ≤ T → P.damage S + τ * (T - S) ≤ P.damage T
+def SupportsDamageAt (τ S : ℝ) : Prop := SupportingPrice.SupportsOn (Ici 0) P.damage (charge τ) S
 
 variable {P}
 
@@ -104,12 +119,12 @@ omit [Fintype I] in
 theorem isTaxResponse_iff {τ : ℝ} {e : I → ℝ} :
     P.IsTaxResponse τ e ↔
       ∀ i, 0 ≤ e i ∧ IsMaxOn (fun x ↦ P.benefit i x - τ * x) (Ici 0) (e i) := by
-  simp [IsTaxResponse]
+  simp [IsTaxResponse, SupportingPrice.Problem.isPriceResponse_iff, toProblem]
 
 theorem mem_welfareMaximizers_iff {e : I → ℝ} :
     e ∈ P.welfareMaximizers ↔
       e ∈ feasibleProfiles I ∧ IsMaxOn P.welfare (feasibleProfiles I) e :=
-  ChoiceFunction.mem_ofValue _
+  SupportingPrice.Problem.mem_welfareMaximizers_iff
 
 omit [Fintype I] in
 theorem supportsDamageAt_iff {τ S : ℝ} :
@@ -130,14 +145,9 @@ theorem IsTaxResponse.isMaxOn {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ
 maximise welfare over feasible profiles. No concavity or differentiability is needed. -/
 theorem mem_welfareMaximizers_of_isTaxResponse {τ : ℝ} {e : I → ℝ} (h : P.IsTaxResponse τ e)
     (hs : P.SupportsDamageAt τ (∑ i, e i)) :
-    e ∈ P.welfareMaximizers := by
-  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun e' he' ↦ ?_⟩
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (he' i)
-  simp only [sum_sub_distrib, ← mul_sum] at hB
-  have := hs (∑ i, e' i) (sum_nonneg fun i _ ↦ he' i)
-  change P.welfare e' ≤ P.welfare e
-  unfold welfare
-  linarith
+    e ∈ P.welfareMaximizers :=
+  SupportingPrice.Problem.mem_welfareMaximizers_of_isPriceResponse h
+    (fun _ ha' ↦ sum_nonneg fun i _ ↦ ha' i) hs
 
 omit [Fintype I] in
 /-- A convex damage, with derivative `τ` within `Set.Ici 0` at a nonnegative total `S`, is
