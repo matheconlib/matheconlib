@@ -64,7 +64,7 @@ theorem project_efficiency_shift (offset : Bool → ℕ) (F : Set Bool) (x : Boo
     IsParetoEfficient projectPreference F x ↔
       MaximalFor (· ∈ F) (fun y i ↦ projectPayoff i y + offset i) x :=
   isParetoEfficient_iff_maximalFor fun i ↦
-    (project_represented i).comp_strictMono (g := fun n ↦ n + offset i)
+    (project_represented i).comp_strictMono (f := fun n ↦ n + offset i)
       (fun _ _ h ↦ Nat.add_lt_add_right h _)
 
 /-- Each household strictly prefers the project with its own label. -/
