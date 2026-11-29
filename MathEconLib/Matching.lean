@@ -18,6 +18,9 @@ public import MathEconLib.Matching.Classical.Marriage.Optimality
 public import MathEconLib.Matching.Classical.Marriage.Preferences
 public import MathEconLib.Matching.Classical.Marriage.StableOrder
 public import MathEconLib.Matching.Classical.Marriage.ToContracts
+public import MathEconLib.Matching.Classical.Roommates
+public import MathEconLib.Matching.Classical.Roommates.Basic
+public import MathEconLib.Matching.Classical.Roommates.NonExistence
 public import MathEconLib.Matching.Contracts.Basic
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
@@ -28,3 +31,5 @@ public import MathEconLib.Matching.Contracts.RuralHospitals
 public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.WeakSubstitutes
+public import MathEconLib.Matching.Continuum
+public import MathEconLib.Matching.PartnerComparisons
