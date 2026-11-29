@@ -26,6 +26,15 @@ example {S : Set E} {D : E → ℝ} {p : E →ₗ[ℝ] ℝ} {z : E} :
     SupportsOn S D p z ↔ ∀ z' ∈ S, D z + p (z' - z) ≤ D z' :=
   Iff.rfl
 
+example {P : Problem I A E} {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i} (h : P.IsPriceResponse p a) :
+    a ∈ P.feasibleProfiles :=
+  h.mem_feasible
+
+example {P : Problem I A E} {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i} (h : P.IsPriceResponse p a)
+    (i : I) :
+    IsMaxOn (fun x ↦ P.benefit i x - p (P.contribution i x)) (P.feasible i) (a i) :=
+  h.isMaxOn i
+
 example [Fintype I] {P : Problem I A E} {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i} {S : Set E}
     (h : P.IsPriceResponse p a) (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :

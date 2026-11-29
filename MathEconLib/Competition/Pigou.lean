@@ -31,8 +31,8 @@ The reusable step, `mem_welfareMaximizers_of_isTaxResponse`, needs no concavity:
 supports the damage at the candidate total (`SupportsDamageAt`: the damage lies above the line
 of slope `τ` through that total, on nonnegative totals), then a profile of optimal responses is
 welfare maximizing. Under convexity, the derivative of the damage within `Set.Ici 0` at the
-candidate total is such a charge (`supportsDamageAt_of_hasDerivWithinAt`, from the scalar
-`le_of_hasDerivWithinAt`), which gives Pigou's rule `mem_welfareMaximizers_of_pigou`. The
+candidate total is such a charge (`supportsDamageAt_of_hasDerivWithinAt`), which gives Pigou's
+rule `mem_welfareMaximizers_of_pigou`. The
 boundary case of zero total emissions is covered by taking the derivative within `Set.Ici 0`.
 
 The definitions and the main step are the scalar case of `MathEconLib.Competition.SupportingPrice`:
@@ -59,7 +59,7 @@ open Finset Set MathEconLib.Choice
 
 /-- A convex function with derivative `τ` within `Set.Ici 0` at a nonnegative point `S` lies
 above the line of slope `τ` through `(S, D S)` on `Set.Ici 0`. -/
-theorem le_of_hasDerivWithinAt {D : ℝ → ℝ} {τ S T : ℝ} (hD : ConvexOn ℝ (Ici 0) D)
+private theorem le_of_hasDerivWithinAt {D : ℝ → ℝ} {τ S T : ℝ} (hD : ConvexOn ℝ (Ici 0) D)
     (hS : 0 ≤ S) (hd : HasDerivWithinAt D τ (Ici 0) S) (hT : 0 ≤ T) :
     D S + τ * (T - S) ≤ D T := by
   rcases lt_trichotomy S T with hST | rfl | hTS

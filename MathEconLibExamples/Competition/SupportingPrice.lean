@@ -18,7 +18,9 @@ Two firms emit `x ≥ 0`, firm `0` with weight `1` and firm `1` with weight `2` 
 unit of firm `1`'s emission does twice the harm), and the damage is linear, `D z = z`. Firm `0` has
 benefit `2x - x² / 2`, firm `1` has benefit `3x - x² / 2`. Under the price `p = id` firm `0` pays
 `x` and firm `1` pays `2x`; both emit `1`, and the supporting-price theorem shows that this profile
-maximizes welfare. The scalar Pigou rule could not express the different weights.
+maximizes welfare. The scalar API does not directly parameterize these weights; with positive
+weights the example could also be written in rescaled emission coordinates. The general setup
+makes the contribution maps explicit.
 -/
 
 @[expose] public noncomputable section
