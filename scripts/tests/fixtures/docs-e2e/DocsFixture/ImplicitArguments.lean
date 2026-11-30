@@ -19,13 +19,13 @@ structure Game (A : Type) where
 def Game.IsDominant {A : Type} {G : Game A} (a : A) : Prop :=
   ∀ b, G.payoff b ≤ G.payoff a
 
-def Game.const (A : Type) (n : Nat) : Game A := ⟨fun _ => n⟩
+def Game.const (A : Type) (n : Nat) : Game A := ⟨fun _ ↦ n⟩
 
 theorem Game.payoff_le {A : Type} {G : Game A} {a : A} (ha : Game.IsDominant (G := G) a)
     (b : A) : G.payoff b ≤ G.payoff a := ha b
 
 theorem Game.isDominant_const {A : Type} (n : Nat) (a : A) :
-    Game.IsDominant (G := Game.const A n) a := fun _ => Nat.le_refl n
+    Game.IsDominant (G := Game.const A n) a := fun _ ↦ Nat.le_refl n
 
 structure DominantAction {A : Type} (G : Game A) where
   action : A
