@@ -148,6 +148,7 @@ public import MathEconLib.Mechanism
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.Allocation
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
+public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Core.Bayesian
 public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
@@ -191,6 +192,7 @@ public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
+public import MathEconLib.SingleParameter.Choice
 public import MathEconLib.SingleParameter.EnvelopeIC
 public import MathEconLib.SingleParameter.IC
 public import MathEconLib.SingleParameter.Payment
