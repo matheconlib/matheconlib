@@ -490,7 +490,8 @@ theorem weakFirstStage_example (β : ℝ) :
     β ∈ compatibleSlopes 0 (-2) 1 0 0 ↔ β ≤ -2 ∨ 2 ≤ β := by
   rw [mem_compatibleSlopes_iff (by norm_num) le_rfl le_rfl]
   have h : |(-2 : ℝ) - β * 0| = 2 := by norm_num
-  rw [h, zero_add, mul_one]
+  rw [h]
+  simp only [zero_add, mul_one]
   by_cases hb : 0 ≤ β
   · rw [abs_of_nonneg hb]
     constructor
