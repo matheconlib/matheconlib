@@ -71,6 +71,7 @@ import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FirstAndSecondPay
 import MathEconLibTest.Mechanism.Games
+import MathEconLibTest.Mechanism.Groves
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
