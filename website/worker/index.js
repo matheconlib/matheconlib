@@ -16,6 +16,42 @@ const CONTENT_TYPES = {
 
 let pointer = null;
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = MONTHS.join("|");
+const TIME = "(\\d{2}):(\\d{2}):(\\d{2})";
+const IMF_FIXDATE = new RegExp(`^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\\d{2}) (${MONTH}) (\\d{4}) ${TIME} GMT$`);
+const RFC850_DATE = new RegExp(
+  `^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\\d{2})-(${MONTH})-(\\d{2}) ${TIME} GMT$`,
+);
+const ASCTIME_DATE = new RegExp(`^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (${MONTH}) ([ \\d]\\d) ${TIME} (\\d{4})$`);
+
+// Parse an RFC 9110 section 5.6.7 HTTP-date, returning NaN for anything else.
+// `Date.parse` also accepts forms such as ISO dates, which section 13.1.4 says to ignore.
+export function parseHttpDate(value) {
+  if (value === null) return NaN;
+  let day, month, year, hour, minute, second, match;
+  if ((match = IMF_FIXDATE.exec(value))) {
+    [, day, month, year, hour, minute, second] = match;
+  } else if ((match = RFC850_DATE.exec(value))) {
+    [, day, month, year, hour, minute, second] = match;
+    // A two-digit year more than 50 years ahead names the most recent such past year.
+    const now = new Date().getUTCFullYear();
+    year = now - (now % 100) + Number(year);
+    if (year > now + 50) year -= 100;
+  } else if ((match = ASCTIME_DATE.exec(value))) {
+    [, month, day, hour, minute, second, year] = match;
+  } else {
+    return NaN;
+  }
+  [day, year, hour, minute, second] = [day, year, hour, minute, second].map(Number);
+  const monthIndex = MONTHS.indexOf(month);
+  if (day < 1 || hour > 23 || minute > 59 || second > 60) return NaN;
+  const time = Date.UTC(year, monthIndex, day, hour, minute, Math.min(second, 59));
+  // Reject calendar overflow such as 31 Feb.
+  if (new Date(time).getUTCDate() !== day) return NaN;
+  return time + (second === 60 ? 1000 : 0);
+}
+
 // R2 does not say which precondition failed. RFC 9110 section 13.2.2 answers 412
 // for a failed If-Match or If-Unmodified-Since and 304 for a current GET or HEAD.
 export function preconditionStatus(headers, object) {
@@ -27,7 +63,7 @@ export function preconditionStatus(headers, object) {
       );
     if (!matches) return 412;
   } else {
-    const unmodifiedSince = Date.parse(headers.get("If-Unmodified-Since"));
+    const unmodifiedSince = parseHttpDate(headers.get("If-Unmodified-Since"));
     if (!Number.isNaN(unmodifiedSince) &&
         Math.floor(object.uploaded.getTime() / 1000) * 1000 > unmodifiedSince) {
       return 412;
