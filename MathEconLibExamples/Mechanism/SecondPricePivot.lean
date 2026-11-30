@@ -16,9 +16,9 @@ import Mathlib.Tactic.NormNum
 
 Each bidder reports a nonnegative value for a single indivisible good. The higher bidder wins,
 with bidder zero taking ties. After removing a bidder the sole remaining recipient receives the
-good. This has the same opponents' value as maximizing on the original outcome space, even when
-the remaining bid is zero. The Clarke pivot theorem gives dominant-strategy truthfulness, and
-the payment formula gives the other bid for the winner and zero for the loser.
+good. Awarding the good to that bidder yields at least their welfare under the actual award.
+The same removal market therefore gives both dominant-strategy truthfulness and no deficit.
+The payment formula gives the other bid for the winner and zero for the loser.
 
 William Vickrey (1961), *Counterspeculation, Auctions, and Competitive Sealed Tenders*.
 [DOI](https://doi.org/10.1111/j.1540-6261.1961.tb02789.x).
@@ -29,10 +29,14 @@ William Vickrey (1961), *Counterspeculation, Auctions, and Competitive Sealed Te
 namespace MathEconLib.Examples.Mechanism.SecondPricePivot
 
 open MathEconLib.Mechanism
+open MathEconLib.Mechanism.DirectMechanism.Quasilinear
 open scoped NNReal
 
 /-- The sole possible recipient after bidder `i` is removed. -/
 def other (i : Fin 2) : Fin 2 := if i = 0 then 1 else 0
+
+/-- A removed bidder cannot receive the good. -/
+def remainingRecipients (i : Fin 2) : Set (Fin 2) := {w | w ≠ i}
 
 private theorem other_ne (i : Fin 2) : other i ≠ i := by
   fin_cases i <;> decide
@@ -49,7 +53,7 @@ noncomputable def winner (r : Fin 2 → ℝ≥0) : Fin 2 := if r 1 ≤ r 0 then 
 
 /-- The auction uses the remaining bidder as the counterfactual recipient. -/
 noncomputable def auction : DirectMechanism (Fin 2) (fun _ ↦ ℝ≥0) (Fin 2) :=
-  DirectMechanism.clarkePivot environment winner (fun i _ ↦ other i)
+  clarkePivot environment winner (fun i _ ↦ other i)
 
 theorem totalValue_eq (r : Fin 2 → ℝ≥0) (w : Fin 2) :
     environment.totalValue r w = (r w : ℝ) := by
@@ -89,34 +93,46 @@ theorem removal_value (i : Fin 2) (r : Fin 2 → ℝ≥0) (w : Fin 2) (hw : w �
     environment.welfareExcl i r w = (r (other i) : ℝ) := by
   rw [welfareExcl_eq, ite_eq_right hw, eq_other hw]
 
-/-- The removal recipient is also an attained maximizer on the common outcome space. -/
-theorem other_maximizes (i : Fin 2) (r : Fin 2 → ℝ≥0) :
-    other i ∈ Choice.maximizers (Preferences.Preference.ofUtility
-      (environment.welfareExcl i r)) Set.univ := by
-  refine ⟨Set.mem_univ _, fun w _ ↦ ?_⟩
-  change environment.welfareExcl i r w ≤ environment.welfareExcl i r (other i)
-  rw [removal_value i r _ (other_ne i)]
-  by_cases hw : w = i
-  · rw [welfareExcl_eq, ite_eq_left hw]
-    exact (r (other i)).property
-  · exact (removal_value i r w hw).le
-
-/-- With bidder `i` removed, the maximizer belongs to the reduced set of recipients. -/
+/-- With bidder `i` removed, the only remaining recipient maximizes opponents' welfare. -/
 theorem other_maximizes_after_removal (i : Fin 2) (r : Fin 2 → ℝ≥0) :
     other i ∈ Choice.maximizers (Preferences.Preference.ofUtility
-      (environment.welfareExcl i r)) {w | w ≠ i} :=
-  ⟨other_ne i, fun w _ ↦ (other_maximizes i r).2 (Set.mem_univ w)⟩
+      (environment.welfareExcl i r)) (remainingRecipients i) := by
+  refine ⟨other_ne i, fun w hw ↦ ?_⟩
+  change environment.welfareExcl i r w ≤ environment.welfareExcl i r (other i)
+  rw [eq_other hw]
+
+/-- Giving the good to the remaining bidder preserves or improves their realized welfare,
+including when the actual winner has been removed. -/
+theorem removal_covers_winner (i : Fin 2) (r : Fin 2 → ℝ≥0) :
+    ∃ w ∈ remainingRecipients i, environment.welfareExcl i r (winner r) ≤
+      environment.welfareExcl i r w := by
+  refine ⟨other i, other_ne i, ?_⟩
+  rw [removal_value i r _ (other_ne i)]
+  by_cases hw : winner r = i
+  · rw [welfareExcl_eq, ite_eq_left hw]
+    exact (r (other i)).property
+  · exact (removal_value i r (winner r) hw).le
 
 /-- Quasilinear truthfulness against arbitrary rival bids follows from the pivot theorem. -/
 theorem isDSIC : DirectMechanism.IsDSIC environment auction :=
-  DirectMechanism.isDSIC_clarkePivot environment winner _ Set.univ (fun i ↦ {w | w ≠ i})
+  isDSIC_clarkePivot environment winner _ Set.univ remainingRecipients
     (QuasilinearEnvironment.isPrivateValues_ofPrivate _) winner_maximizes
     other_maximizes_after_removal
+
+/-- Each pivot payment is nonnegative for the same reduced recipient set. -/
+theorem payment_nonneg (i : Fin 2) (r : Fin 2 → ℝ≥0) : 0 ≤ auction.payment i r :=
+  payment_clarkePivot_nonneg environment winner _ (remainingRecipients i) i r
+    (other_maximizes_after_removal i r) (removal_covers_winner i r)
+
+/-- The seller runs no deficit in the one-recipient removal markets. -/
+theorem isNoDeficit : auction.IsNoDeficit :=
+  isNoDeficit_clarkePivot environment winner _ remainingRecipients other_maximizes_after_removal
+    removal_covers_winner
 
 /-- The winner pays the losing bid, including on a tie. The loser pays zero. -/
 theorem payment (i : Fin 2) (r : Fin 2 → ℝ≥0) :
     auction.payment i r = if winner r = i then (r (other i) : ℝ) else 0 := by
-  rw [auction, DirectMechanism.payment_clarkePivot, removal_value i r _ (other_ne i)]
+  rw [auction, payment_clarkePivot, removal_value i r _ (other_ne i)]
   by_cases hw : winner r = i
   · rw [welfareExcl_eq, ite_eq_left hw, ite_eq_left hw, sub_zero]
   · rw [removal_value i r _ hw, sub_self, ite_eq_right hw]

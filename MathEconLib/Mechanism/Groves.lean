@@ -36,7 +36,7 @@ The offset is invariant because all maximizers yield the same value.
 
 @[expose] public section
 
-namespace MathEconLib.Mechanism.DirectMechanism
+namespace MathEconLib.Mechanism.DirectMechanism.Quasilinear
 
 variable {I : Type*} {T : I → Type*} {O : Type*} [Fintype I] [DecidableEq I]
 variable (E : QuasilinearEnvironment I T O) (f : Profile T → O)
@@ -97,22 +97,25 @@ theorem isDSIC_clarkePivot (c : I → Profile T → O) (F : Set O) (C : I → Se
   · rw [← hw]
     exact (hc i s).2 (hc i r).1
 
-/-- If the actual outcome is available for comparison in the removal market, the pivot
-payment is nonnegative. This comparison requires neither private values nor truthfulness. -/
+/-- The payment is nonnegative if some removal-market outcome gives opponents at least their
+reported welfare at the actual allocation. Removal may exclude the actual allocation. -/
 theorem payment_clarkePivot_nonneg (c : I → Profile T → O) (C : Set O) (i : I) (r : Profile T)
     (hc : c i r ∈ Choice.maximizers (Preferences.Preference.ofUtility (E.welfareExcl i r)) C)
-    (hf : f r ∈ C) : 0 ≤ (clarkePivot E f c).payment i r := by
+    (hcover : ∃ o ∈ C, E.welfareExcl i r (f r) ≤ E.welfareExcl i r o) :
+    0 ≤ (clarkePivot E f c).payment i r := by
+  obtain ⟨o, ho, hle⟩ := hcover
   rw [payment_clarkePivot]
-  exact sub_nonneg.mpr (hc.2 hf)
+  exact sub_nonneg.mpr (hle.trans (hc.2 ho))
 
-/-- Summing nonnegative pivot payments gives no deficit whenever the actual allocation belongs
-to every agent's counterfactual comparison set. -/
+/-- Summing nonnegative payments gives no deficit when each removal market can attain at least
+the other agents' welfare at the actual allocation. -/
 theorem isNoDeficit_clarkePivot (c : I → Profile T → O) (C : I → Set O)
     (hc : ∀ i r, c i r ∈ Choice.maximizers (Preferences.Preference.ofUtility
-      (E.welfareExcl i r)) (C i)) (hf : ∀ i r, f r ∈ C i) :
+      (E.welfareExcl i r)) (C i))
+    (hcover : ∀ i r, ∃ o ∈ C i, E.welfareExcl i r (f r) ≤ E.welfareExcl i r o) :
     (clarkePivot E f c).IsNoDeficit := by
   intro r
   exact Finset.sum_nonpos fun i _ ↦
-    neg_nonneg.mp (payment_clarkePivot_nonneg E f c (C i) i r (hc i r) (hf i r))
+    neg_nonneg.mp (payment_clarkePivot_nonneg E f c (C i) i r (hc i r) (hcover i r))
 
-end MathEconLib.Mechanism.DirectMechanism
+end MathEconLib.Mechanism.DirectMechanism.Quasilinear

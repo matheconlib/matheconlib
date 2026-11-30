@@ -62,9 +62,9 @@ equilibrium under the stated analytic hypotheses.
 ## Main statements
 
 * `DirectMechanism.isDSIC_iff_isDominant`: Truthful dominance characterizes incentive compatibility.
-* `DirectMechanism.isDSIC_groves`: An efficient Groves rule with private values and an
+* `DirectMechanism.Quasilinear.isDSIC_groves`: An efficient Groves rule with private values and an
   own-report-invariant offset is dominant-strategy incentive compatible.
-* `DirectMechanism.isDSIC_clarkePivot`: Attained counterfactual welfare supplies a Groves offset.
+* `DirectMechanism.Quasilinear.isDSIC_clarkePivot`: Attained opponents' welfare gives the offset.
 * `DirectMechanism.IsDSIC.isNash`: Incentive compatibility gives a truthful Nash equilibrium.
 * `DirectMechanism.Quasilinear.IsBIC.isBNE`: Full-space pointwise BIC gives a truthful Bayesian
   equilibrium.

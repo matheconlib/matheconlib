@@ -26,6 +26,7 @@ same mechanism.
 namespace MathEconLib.Examples.Mechanism.TwoGoodPivot
 
 open MathEconLib.Mechanism TwoGoodEfficiency
+open MathEconLib.Mechanism.DirectMechanism.Quasilinear
 
 /-- Compute a counterfactual allocation with both of agent `i`'s reported values set to zero. -/
 noncomputable def counterfactual (i : Fin 2) (r : Fin 2 → ℝ × ℝ) : Allocation :=
@@ -51,11 +52,11 @@ theorem counterfactual_maximizes (i : Fin 2) (r : Fin 2 → ℝ × ℝ) :
 
 /-- Charge each bidder the externality they impose on the other bidder across both goods. -/
 noncomputable def auction : DirectMechanism (Fin 2) (fun _ ↦ ℝ × ℝ) Allocation :=
-  DirectMechanism.clarkePivot environment mechanism.outcome counterfactual
+  clarkePivot environment mechanism.outcome counterfactual
 
 /-- Bidders can report arbitrary real value vectors, including negative coordinates. -/
 theorem isDSIC : DirectMechanism.IsDSIC environment auction :=
-  DirectMechanism.isDSIC_clarkePivot environment mechanism.outcome counterfactual
+  isDSIC_clarkePivot environment mechanism.outcome counterfactual
     feasible (fun _ ↦ feasible) (QuasilinearEnvironment.isPrivateValues_ofPrivate _)
     isTotalValueMaximizingOn counterfactual_maximizes
 
@@ -64,7 +65,7 @@ theorem split_payments :
     auction.payment 0 splitReports = 1 ∧ auction.payment 1 splitReports = 1 ∧
       auction.revenue splitReports = 2 := by
   simp only [MathEconLib.Mechanism.revenue_eq_sum_payment, Fin.sum_univ_succ, auction,
-    DirectMechanism.payment_clarkePivot]
+    payment_clarkePivot]
   norm_num [QuasilinearEnvironment.welfareExcl,
     Fin.sum_univ_succ, Finset.univ_fin2, environment, counterfactual, mechanism,
     share, coordinate, splitReports, Function.update]
