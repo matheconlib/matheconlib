@@ -60,7 +60,8 @@ theorem isDSIC : DirectMechanism.IsDSIC environment auction :=
     feasible (fun _ ↦ feasible) (QuasilinearEnvironment.isPrivateValues_ofPrivate _)
     isTotalValueMaximizingOn counterfactual_maximizes
 
-/-- Split awards at the example profile have total value seven and yield revenue two. -/
+/-- Each bidder pays one for the allocation in `TwoGoodEfficiency.split_totalValue`,
+which proves its total value is seven. The two payments give revenue two. -/
 theorem split_payments :
     auction.payment 0 splitReports = 1 ∧ auction.payment 1 splitReports = 1 ∧
       auction.revenue splitReports = 2 := by

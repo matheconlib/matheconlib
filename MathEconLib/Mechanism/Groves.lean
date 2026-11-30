@@ -74,7 +74,8 @@ theorem isDSIC_groves (h : I → Profile T → ℝ) (F : Set O) (hpriv : E.IsPri
 noncomputable def clarkePivot (c : I → Profile T → O) : DirectMechanism I T O :=
   groves E f (fun i r ↦ E.welfareExcl i r (c i r))
 
-/-- The pivot payment is the externality imposed on the other agents. -/
+/-- The payment uses opponents' welfare at the supplied counterfactual `c i r`. It measures
+the externality on the other agents when `c i r` maximizes their welfare in the removal market. -/
 theorem payment_clarkePivot (c : I → Profile T → O) (i : I) (r : Profile T) :
     (clarkePivot E f c).payment i r = E.welfareExcl i r (c i r) - E.welfareExcl i r (f r) :=
   payment_groves E f _ i r
@@ -88,14 +89,14 @@ theorem isDSIC_clarkePivot (c : I → Profile T → O) (F : Set O) (C : I → Se
   apply isDSIC_groves E f _ F hpriv hmax
   intro i r t
   let s := Function.update r i t
-  have hw (o : O) : E.welfareExcl i s o = E.welfareExcl i r o :=
-    E.welfareExcl_update hpriv i r t o
+  have hw : E.welfareExcl i s = E.welfareExcl i r :=
+    funext (E.welfareExcl_update hpriv i r t)
+  have hs := hc i s
+  rw [hw] at hs
+  have htie := Choice.indifferent_of_mem_maximizers _ hs (hc i r)
   change E.welfareExcl i s (c i s) = E.welfareExcl i r (c i r)
-  apply le_antisymm
-  · rw [hw]
-    exact (hc i r).2 (hc i s).1
-  · rw [← hw]
-    exact (hc i s).2 (hc i r).1
+  rw [hw]
+  exact le_antisymm htie.1 htie.2
 
 /-- The payment is nonnegative if some removal-market outcome gives opponents at least their
 reported welfare at the actual allocation. Removal may exclude the actual allocation. -/
