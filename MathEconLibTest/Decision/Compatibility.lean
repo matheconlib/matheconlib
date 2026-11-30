@@ -1,18 +1,20 @@
 /-
-Copyright (c) 2026 Siyang Liu. All rights reserved.
+Copyright (c) 2026 Siyang Liu, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Siyang Liu
+Authors: Siyang Liu, Bo Cowgill
 -/
 module
 
-import MathEconLib.Decision.RiskAversion
+import MathEconLib
 
 /-!
 # Compatibility pins for risk aversion over finite lotteries
 
 Compile-time checks of the public statements of `MathEconLib.Decision.RiskAversion`. Each pin
 fixes a declaration's type, so an accidental change to a hypothesis or conclusion fails the build.
-This module contains only `example`s and belongs to `MathEconLibTest`.
+Abstract outcome spaces and the monetary specialization use the same named API. The final checks
+exercise the scalar comparison and wealth-form uses needed by F2. Only the public umbrella is
+imported, so a missing export fails these checks.
 -/
 
 -- This module only contains `example`s, which are never public.
@@ -21,6 +23,46 @@ set_option linter.privateModule false
 open MathEconLib.Decision MathEconLib.Probability
 
 namespace DecisionCompatibility
+
+section Vector
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+example (u : E → ℝ) (I : Set E) :
+    LotteryRiskAverse u I ↔
+      ∀ (α : Type) [Fintype α] (d : FinDist α) (x : α → E),
+        (∀ a, 0 < d.pmf a → x a ∈ I) → d.expect (u ∘ x) ≤ u (d.expect x) :=
+  Iff.rfl
+
+example {u : E → ℝ} {I : Set E} (hu : ConcaveOn ℝ I u) : LotteryRiskAverse u I :=
+  lotteryRiskAverse_of_concaveOn hu
+
+example {u : E → ℝ} {I : Set E} (hI : Convex ℝ I) (hu : LotteryRiskAverse u I) :
+    ConcaveOn ℝ I u :=
+  concaveOn_of_lotteryRiskAverse hI hu
+
+example {u : E → ℝ} {I : Set E} (hI : Convex ℝ I) :
+    LotteryRiskAverse u I ↔ ConcaveOn ℝ I u :=
+  lotteryRiskAverse_iff_concaveOn hI
+
+example {u : E → ℝ} {I : Set E} (hu : LotteryRiskAverse u I) {α : Type*} [Fintype α]
+    (d : FinDist α) (x : α → E) (hx : ∀ a, 0 < d.pmf a → x a ∈ I) :
+    d.expect (u ∘ x) ≤ u (d.expect x) :=
+  hu.expect_comp_le d x hx
+
+example {u : E → ℝ} {I : Set E} (hu : LotteryRiskAverse u I)
+    (d : FinDist (ULift.{1} (Fin 2))) (x : ULift.{1} (Fin 2) → E)
+    (hx : ∀ a, 0 < d.pmf a → x a ∈ I) : d.expect (u ∘ x) ≤ u (d.expect x) :=
+  hu.expect_comp_le d x hx
+
+end Vector
+
+-- These monetary calls deliberately leave the outcome-space parameter inferred.
+example (u : ℝ → ℝ) (I : Set ℝ) :
+    LotteryRiskAverse u I ↔
+      ∀ (α : Type) [Fintype α] (d : FinDist α) (x : α → ℝ),
+        (∀ a, 0 < d.pmf a → x a ∈ I) → d.expect (u ∘ x) ≤ u (d.expect x) :=
+  Iff.rfl
 
 example {u : ℝ → ℝ} {I : Set ℝ} (hu : ConcaveOn ℝ I u) :
     LotteryRiskAverse u I :=
@@ -42,5 +84,25 @@ example {u : ℝ → ℝ} {I : Set ℝ} (hu : LotteryRiskAverse u I) {α : Type*
 example {α : Type*} [Fintype α] {I : Set ℝ} (hI : Convex ℝ I) (d : FinDist α) {x : α → ℝ}
     (hx : ∀ a, 0 < d.pmf a → x a ∈ I) : d.expect x ∈ I :=
   FinDist.expect_mem_of_convex hI d hx
+
+-- F2 compares a candidate certainty equivalent with expected monetary wealth.
+example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} {d : FinDist α} {x : α → ℝ}
+    (hI : Convex ℝ I) (hu : LotteryRiskAverse u I) (hmono : StrictMonoOn u I)
+    (hx : ∀ a, 0 < d.pmf a → x a ∈ I) {c : ℝ} (hc : c ∈ I)
+    (heq : u c = d.expect (u ∘ x)) : c ≤ d.expect x := by
+  have h := hu.expect_comp_le d x hx
+  by_contra! hlt
+  have hstrict := hmono (FinDist.expect_mem_of_convex hI d hx) hc hlt
+  linarith
+
+-- F2's forward wealth-form bridge uses the same scalar specialization and linearity.
+example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} (hu : LotteryRiskAverse u I)
+    (d : FinDist α) (w : ℝ) (z : α → ℝ) (hz : d.expect z = 0)
+    (hx : ∀ a, w + z a ∈ I) : d.expect (fun a ↦ u (w + z a)) ≤ u w := by
+  have h := hu.expect_comp_le d (fun a ↦ w + z a) (fun a _ ↦ hx a)
+  have hmean : d.expect (fun a ↦ w + z a) = w := by
+    change d.expect ((fun _ ↦ w) + z) = w
+    rw [FinDist.expect_add, FinDist.expect_const, hz, add_zero]
+  simpa only [Function.comp_def, hmean] using h
 
 end DecisionCompatibility
