@@ -111,8 +111,7 @@ def allocation (r : Reports) (i : Agent) : Option Object :=
 /-- An agent's feasible menu does not change when only that agent changes its report. -/
 theorem menu_update_self (r : Reports) (i : Agent) (s : Ranking) :
     menu (Function.update r i s) i = menu r i := by
-  cases i <;> simp [menu, firstChoice]
-  rfl
+  cases i <;> rfl
 
 /-- The outcome-only game has no dummy transfers or numerical payoff requirement. -/
 def game : OutcomeGame Agent (fun _ ↦ Ranking) (Agent → Option Object) where
@@ -158,10 +157,20 @@ theorem menu_when_first_exits (r : Reports) (h : firstChoice r = none) :
     menu r .second = Finset.univ := by
   simp [menu, h]
 
+/-- Truthful own reporting weakly exceeds exit at arbitrary opponents' reports, evaluated under
+the unchanged true ranking. The own report leaves the available menu unchanged. -/
+theorem optOut_le_truthful_update (θ r : Reports) (i : Agent) :
+    (ordinalPreference (θ i)).le none (allocation (Function.update r i (θ i)) i) := by
+  change (preference (θ i)).le none
+    (bestOption (preference ((Function.update r i (θ i)) i))
+      (menu (Function.update r i (θ i)) i))
+  simp only [Function.update_self, menu_update_self]
+  exact le_bestOption (preference (θ i)) (menu r i) (optOut_available r i)
+
 /-- Truthful choice weakly exceeds exit; this is a comparison, not a new IR predicate. -/
 theorem optOut_le_truthful (θ : Reports) (i : Agent) :
-    (ordinalPreference (θ i)).le none (allocation θ i) :=
-  le_bestOption (preference (θ i)) (menu θ i) (optOut_available θ i)
+    (ordinalPreference (θ i)).le none (allocation θ i) := by
+  simpa only [Function.update_eq_self] using optOut_le_truthful_update θ θ i
 
 /-- The public dominance-to-Nash implication applies to this same ordinal client. -/
 theorem truthful_isExPostNashWith : game.IsExPostNashWith comparison truthful :=
@@ -196,6 +205,12 @@ theorem truthful_isDominant :
     ∀ θ i, StrategicGame.Strategy.IsDominant (G := utilityGame θ) (i := i)
       (truthful i (θ i)) :=
   ordinal_iff_utility_dominant.mp truthful_isDominantStrategyWith
+
+/-- Apply the public Nash representation bridge to truthful ex-post ordinal Nash play. -/
+theorem truthful_isNash :
+    ∀ θ, (utilityGame θ).IsNash (fun i ↦ truthful i (θ i)) :=
+  (game.isExPostNashWith_iff_isNash_of_representation comparison rankUtility
+    comparison_iff_rankUtility truthful).mp truthful_isExPostNashWith
 
 /-- Apply the named public dominance result to any report profile at fixed true rankings. -/
 theorem report_le_truthful (θ r : Reports) (i : Agent) :

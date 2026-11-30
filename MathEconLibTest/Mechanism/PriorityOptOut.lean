@@ -5,7 +5,6 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib
 public import MathEconLibExamples.Mechanism.PriorityOptOut
 
 /-!
@@ -30,6 +29,15 @@ example (θ r : Reports) (i : Agent) :
   report_le_truthful θ r i
 
 example : game.IsExPostNashWith comparison truthful := truthful_isExPostNashWith
+
+example (θ : Reports) : (utilityGame θ).IsNash (fun i ↦ truthful i (θ i)) := truthful_isNash θ
+
+example (θ r : Reports) (i : Agent) :
+    (ordinalPreference (θ i)).le none (allocation (Function.update r i (θ i)) i) :=
+  optOut_le_truthful_update θ r i
+
+example (θ : Reports) (i : Agent) :
+    (ordinalPreference (θ i)).le none (allocation θ i) := optOut_le_truthful θ i
 
 example (θ : Reports) (i : Agent) :
     StrategicGame.Strategy.IsDominant (G := utilityGame θ) (i := i) (truthful i (θ i)) :=
@@ -69,6 +77,16 @@ example : (ordinalPreference (falseProfile .first)).le none (allocation falsePro
 
 example : rank .abNone none = 0 ∧ rank .aNoneB none = 1 ∧ rank .noneAB none = 2 :=
   optOut_rank_positions
+
+-- The arbitrary-opponents bound preserves this true profile's nonzero reservation rank.
+example (r : Reports) (i : Agent) :
+    (1 : ℝ) ≤ rankUtility i trueProfile (allocation (Function.update r i (trueProfile i))) := by
+  have h := optOut_le_truthful_update trueProfile r i
+  change (1 : ℕ) ≤ (rank (trueProfile i)
+    (allocation (Function.update r i (trueProfile i)) i)).val at h
+  change (1 : ℝ) ≤ ((rank (trueProfile i)
+    (allocation (Function.update r i (trueProfile i)) i)).val : ℝ)
+  simpa only [Nat.cast_one] using (Nat.cast_le (α := ℝ)).mpr h
 
 example (θ : Reports) (i : Agent) (x y : Agent → Option Object) :
     comparison i θ x y ↔ rankUtility i θ x ≤ rankUtility i θ y :=
