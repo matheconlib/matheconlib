@@ -55,6 +55,13 @@ The bucket stores the current and previous HTML trees plus `current.json` under 
 npx wrangler r2 bucket lifecycle add matheconlib-docs expire-snapshots matheconlib/snapshots/ --expire-days 90
 ```
 
+Each snapshot's `metadata.json` records the source `revision` and the `docgen_revision` that built it. `scripts/build_docs.py` normally uses the highest doc-gen4 patch tag for the project toolchain, so a later run of the same commit may use a newer doc-gen4. To rebuild a publication with its original doc-gen4, check out its `revision` and pass the recorded commit, which must carry a release tag for that toolchain:
+
+```sh
+python3 scripts/build_docs.py --output-dir "$out" --docgen-revision <docgen_revision>
+python3 scripts/extract_signatures.py --no-build --db "$out/api-docs.db" --output "$out/doc/signatures" --metadata "$out/metadata.json"
+```
+
 The working project name and shared metadata are kept in
 `src/_data/site.json`, so the site can be renamed without editing every page.
 

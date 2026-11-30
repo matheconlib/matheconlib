@@ -78,8 +78,14 @@ def docgen_release(repo: Path) -> str:
     return match.group(1)
 
 
-def resolve_docgen(release: str) -> tuple[str, str]:
-    """Resolve the highest doc-gen4 patch tag, or the plain release, to a commit."""
+def resolve_docgen(release: str, revision: str | None = None) -> tuple[str, str]:
+    """Resolve the highest doc-gen4 patch tag, or the plain release, to a commit.
+
+    With `revision`, select the highest release tag at that commit instead, so a
+    publication can be rebuilt with the doc-gen4 revision its metadata records.
+    """
+    if revision is not None and re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        raise ValueError("The doc-gen4 revision must be 40 lowercase hex characters")
     ref = f"refs/tags/{release}"
     listing = subprocess.check_output(
         ["git", "ls-remote", "--tags", DOCGEN_URL, ref, ref + "^{}", ref + "-matheconlib.*"], text=True)
@@ -95,10 +101,14 @@ def resolve_docgen(release: str) -> tuple[str, str]:
             candidates[tag_ref] = int(match.group(1)) if match.group(1) is not None else -1
     if not candidates:
         raise ValueError(f"{DOCGEN_URL} has no {release} release for the project toolchain")
-    selected = max(candidates, key=candidates.get)
     # Annotated tags list the tag object first and the peeled commit as `^{}`.
-    revision = revisions.get(selected + "^{}") or revisions[selected]
-    return selected.removeprefix("refs/tags/"), revision
+    commits = {tag: revisions.get(tag + "^{}") or revisions[tag] for tag in candidates}
+    if revision is not None:
+        candidates = {tag: n for tag, n in candidates.items() if commits[tag] == revision}
+        if not candidates:
+            raise ValueError(f"No {release} release tag of {DOCGEN_URL} points to {revision}")
+    selected = max(candidates, key=candidates.get)
+    return selected.removeprefix("refs/tags/"), commits[selected]
 
 
 def verify_dependencies(root: dict, docs: dict, docgen_rev: str) -> None:
@@ -253,7 +263,7 @@ def save_cache(build_dir: Path, cache: Path, state: dict, repo: Path,
 
 
 def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
-               library: str = DEFAULT_LIBRARY) -> None:
+               library: str = DEFAULT_LIBRARY, docgen_revision: str | None = None) -> None:
     output = output.resolve()
     cache = cache.resolve() if cache else None
     repo = repo.resolve()
@@ -270,7 +280,7 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
     if (env.get("DOCGEN_SRC") or "github") not in ("github", "file", "vscode"):
         raise ValueError("DOCGEN_SRC must be github, file, or vscode")
     release = docgen_release(repo)
-    release, docgen_rev = resolve_docgen(release)
+    release, docgen_rev = resolve_docgen(release, docgen_revision)
     print(f"Building API documentation with doc-gen4 {release} ({docgen_rev}) in a temporary Lake workspace...",
           flush=True)
     with tempfile.TemporaryDirectory(prefix="matheconlib-docbuild-") as tmp:
@@ -363,9 +373,12 @@ def main() -> int:
     parser.add_argument("--cache-dir", type=Path, help="Optional dependency documentation cache directory")
     parser.add_argument("--project", type=Path, default=REPO_ROOT, help="Lake project directory (default: repository root)")
     parser.add_argument("--library", default=DEFAULT_LIBRARY, help="Library to document (default: MathEconLib)")
+    parser.add_argument("--docgen-revision", metavar="SHA",
+                        help="Replay with this doc-gen4 commit, which must carry a release tag for the "
+                             "project toolchain (default: the highest patch tag)")
     args = parser.parse_args()
     try:
-        build_docs(args.output_dir, args.cache_dir, args.project, args.library)
+        build_docs(args.output_dir, args.cache_dir, args.project, args.library, args.docgen_revision)
     except (OSError, ValueError, sqlite3.Error, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

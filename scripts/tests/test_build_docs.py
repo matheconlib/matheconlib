@@ -112,13 +112,13 @@ class DocumentationTest(unittest.TestCase):
         else:
             self.fail(f"Unexpected command: {command}")
 
-    def build(self):
+    def build(self, docgen_revision=None):
         with patch.object(docs.shutil, "which", return_value="lake"), \
              patch.object(docs, "resolve_docgen", return_value=("v4.28.0-matheconlib.1", DOCGEN_REV)) as resolve, \
              patch.object(docs.subprocess, "run", side_effect=self.fake_lake), \
              patch.object(docs.subprocess, "check_output", return_value="b" * 40 + "\n"):
-            docs.build_docs(self.output, self.cache, self.repo)
-        resolve.assert_called_with("v4.28.0")
+            docs.build_docs(self.output, self.cache, self.repo, docgen_revision=docgen_revision)
+        resolve.assert_called_with("v4.28.0", docgen_revision)
 
     def test_export_cleanup_and_dependency_only_cache(self):
         self.build()
@@ -211,6 +211,31 @@ class DocumentationTest(unittest.TestCase):
         remote.assert_called_once_with(
             ["git", "ls-remote", "--tags", docs.DOCGEN_URL, "refs/tags/v4.35.0",
              "refs/tags/v4.35.0^{}", "refs/tags/v4.35.0-matheconlib.*"], text=True)
+
+    def test_resolve_docgen_replays_a_recorded_revision(self):
+        tags = ["v4.35.0", "v4.35.0-matheconlib.1", "v4.35.0-matheconlib.1^{}", "v4.35.0-matheconlib.2"]
+        commits = ["a" * 40, "f" * 40, "a" * 40, "b" * 40]
+        listing = "".join(f"{commit}\trefs/tags/{tag}\n" for commit, tag in zip(commits, tags))
+        with patch.object(docs.subprocess, "check_output", return_value=listing):
+            self.assertEqual(docs.resolve_docgen("v4.35.0"), ("v4.35.0-matheconlib.2", "b" * 40))
+            # The annotated tag object is not a commit, so only its peeled commit matches.
+            self.assertEqual(docs.resolve_docgen("v4.35.0", "a" * 40), ("v4.35.0-matheconlib.1", "a" * 40))
+            self.assertEqual(docs.resolve_docgen("v4.35.0", "b" * 40), ("v4.35.0-matheconlib.2", "b" * 40))
+            for untagged in ("f" * 40, "c" * 40):
+                with self.subTest(revision=untagged), \
+                     self.assertRaisesRegex(ValueError, f"No v4.35.0 release tag .* points to {untagged}"):
+                    docs.resolve_docgen("v4.35.0", untagged)
+        with patch.object(docs.subprocess, "check_output") as remote:
+            for malformed in ("A" * 40, "a" * 39, "a" * 40 + "\n", "v4.35.0-matheconlib.1"):
+                with self.subTest(revision=malformed), \
+                     self.assertRaisesRegex(ValueError, "40 lowercase hex characters"):
+                    docs.resolve_docgen("v4.35.0", malformed)
+            remote.assert_not_called()
+
+    def test_build_passes_the_replay_revision(self):
+        self.build(docgen_revision=DOCGEN_REV)
+        metadata = json.loads((self.output / "metadata.json").read_text())
+        self.assertEqual(metadata["docgen_revision"], DOCGEN_REV)
 
     def test_resolve_docgen_falls_back_to_plain_tag(self):
         listing = f"{DOCGEN_REV}\trefs/tags/v4.35.0\n"
