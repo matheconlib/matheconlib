@@ -23,6 +23,7 @@ public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Preferences.Finite
+public import MathEconLibExamples.Production.Capacity
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 
