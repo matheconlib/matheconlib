@@ -1,4 +1,4 @@
-# <a href="https://mathecon.dev"><img src="website/src/assets/favicon-mexists.svg" alt="MathEconLib M∃ logo" width="48" height="48" align="absmiddle"></a> MathEconLib
+# <a href="https://mathecon.dev"><img src="website/src/assets/favicon.svg" alt="MathEconLib M∃ logo" width="48" height="48" align="absmiddle"></a> MathEconLib
 
 MathEconLib is an effort to build a shared formal foundation for economics in [Lean 4](https://lean-lang.org/), with the long-term scope of microeconomic theory, macroeconomic theory, and econometrics. Current development focuses on microeconomic theory and its mathematical foundations, building on [Mathlib](https://github.com/leanprover-community/mathlib4).
 
@@ -56,8 +56,11 @@ The library is organized around shared definitions and results that economic mod
 | Game theory | [Strategic and Bayesian games](MathEconLib/GameTheory/), pure and mixed Nash equilibria, [Nash equilibrium under action translation](MathEconLib/GameTheory/Strategic/Basic.lean) |
 | Mechanism design and auctions | [Mechanisms](MathEconLib/Mechanism/), [induced strategic](MathEconLib/Mechanism/Core/Strategic.lean) and [Bayesian games](MathEconLib/Mechanism/Core/Bayesian.lean), [incentive compatibility and payment identities](MathEconLib/BidderProblem/), [revenue equivalence and auction formats](MathEconLib/Auction/) |
 | Choice and matching | [Choice functions and substitutability](MathEconLib/Choice/), [matching with contracts and stable outcomes](MathEconLib/Matching/) |
+| Revealed preference | [Finite Afriat rationalization](MathEconLib/RevealedPreference/Afriat.lean), [WGARP and finite coherent coalitional multi-utility](docs/WGARP.md), observed choices through the existing choice API |
 | Pricing | [Single-parameter choice](MathEconLib/SingleParameter/), [value distributions, posted-price optimality, and comparative statics](MathEconLib/ValueDistribution/) |
 | Mathematical foundations | [Probability](MathEconLib/Probability/), [order statistics](MathEconLib/Statistics/), and supporting [analysis, order, and fixed-point results](MathEconLib/ForMathlib/) |
+
+The WGARP characterization covers Theorem 1(i), (ii), and (iv) of Aguiar, Hjertstrand, Serrano, and Evren (2026), *[A Rationalization of the Weak Axiom of Revealed Preference](https://arxiv.org/abs/1906.00296v2)*, using a finite coherent-CMU normal form. Utility-difference bridges recover ordinary utility choice and rationalization; see the [WGARP API migration notes](docs/WGARP.md#api-migration) for the direct `WGARP` and `SignAsymmetric` names.
 
 Browse the [source tree](MathEconLib/) for individual modules and their statements, or see [the architecture overview](docs/BeginnersManual.md#appendix-b--how-matheconlib-is-organised) for how the pieces fit together.
 
@@ -67,6 +70,7 @@ Browse the [source tree](MathEconLib/) for individual modules and their statemen
 - **Mechanism design: [posted-price games](MathEconLibTest/Mechanism/PostedPriceGames.lean).** Checked examples derive truthful dominance and Nash equilibrium from DSIC, calculate purchase payoffs, and verify agreement with the induced Bayesian game at fixed true types. A separate [interdependent-values example](MathEconLibTest/Mechanism/TruthfulNash.lean) shows that truthful Nash equilibrium at every true type profile need not imply DSIC.
 - **Pricing: [posted prices with uniform buyer values](MathEconLib/ValueDistribution/UniformPricing.lean).** Optimal pricing within the value-support interval and comparative statics, with [concrete checked applications](MathEconLibTest/ValueDistribution/Examples.lean), including the optimal price of `1/2` for uniform values on `[0, 1]` and zero seller continuation value.
 - **Price theory: [a Becker-inspired model of crime](MathEconLibExamples/SingleParameter/BeckerCrime.lean).** A stylized risk-neutral choice model treats the expected sanction as a price, deriving a cutoff rule, individual deterrence results, and aggregate crime under a fixed distribution of net gains.
+- **Revealed preference: [WGARP with a three-observation cycle](MathEconLibExamples/RevealedPreference/WGARP.lean).** Exact data satisfy WGARP and admit a finite coherent-CMU rationalization and regular numerical preference choices, while violating GARP and excluding regular utility rationalization. Further examples retain expenditure ties and rule out rationalization of a binary violation.
 
 Worked demonstrations live in [`MathEconLibExamples/`](MathEconLibExamples/); reusable developments live in the core library, with API and regression checks in [`MathEconLibTest/`](MathEconLibTest/).
 
@@ -83,6 +87,8 @@ establish equilibrium existence at other prices. See `docs/AuctionReferences.md`
 Contributions of definitions, proofs, worked applications, and documentation are welcome. Start with the [design principles](DESIGN.md) and [contribution guidelines](CONTRIBUTING.md), which explain where developments belong and when a design discussion is needed.
 
 Browse [open issues](https://github.com/matheconlib/matheconlib/issues) for ongoing work, or look for a [good first issue](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+state%3Aopen+label%3A%22good+first+issue%22).
+
+For questions, early ideas, and public project coordination, use [GitHub Discussions](https://github.com/matheconlib/matheconlib/discussions).
 
 Have you built something using MathEconLib, or would you like to get involved? Reach out at [contact@mathecon.dev](mailto:contact@mathecon.dev).
 
