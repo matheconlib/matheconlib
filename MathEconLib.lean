@@ -163,10 +163,13 @@ public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Production.CounterfactualProfit
 public import MathEconLib.Production.FiniteTechnology
+public import MathEconLib.Production.FreeDisposal
+public import MathEconLib.Production.ProfitDomain
 public import MathEconLib.Production.ProfitObservations
 public import MathEconLib.Production.Recession
 public import MathEconLib.Production.Recovery
 public import MathEconLib.Production.RichPrices
+public import MathEconLib.Production.Technology
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
