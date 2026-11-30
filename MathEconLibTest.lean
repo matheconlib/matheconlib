@@ -14,6 +14,8 @@ import MathEconLibTest.Choice.BasicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
 import MathEconLibTest.Choice.MatchingConditionsImport
+import MathEconLibTest.Choice.Optimality
+import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
 import MathEconLibTest.Choice.SubstituteEnvelope
 import MathEconLibTest.Choice.Value
@@ -21,7 +23,11 @@ import MathEconLibTest.Choice.WeakPreferences
 import MathEconLibTest.Choice.WeakPreferencesGame
 import MathEconLibTest.Choice.WeakPreferencesPublicImport
 import MathEconLibTest.Competition.Cournot
+import MathEconLibTest.Competition.Pigou
+import MathEconLibTest.Competition.PigouExamples
+import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Decision.Compatibility
+import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.Order.Refinement
@@ -69,6 +75,7 @@ import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FirstAndSecondPay
 import MathEconLibTest.Mechanism.Games
 import MathEconLibTest.Mechanism.PostedPriceGames
+import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
