@@ -19,6 +19,7 @@ sys.path.insert(0, str(SCRIPTS))
 SPEC = importlib.util.spec_from_file_location("extract_signatures", SCRIPTS / "extract_signatures.py")
 signatures = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(signatures)
+DOWNLOAD = SCRIPTS / "download-signatures.sh"
 
 
 def nat(value):
@@ -173,6 +174,43 @@ class ExtractionTest(unittest.TestCase):
         index = (self.output / "README.md").read_text()
         self.assertIn(f"Source revision: `{'c3' * 20}`", index)
         self.assertNotIn("b2" * 20, index)
+
+    def download(self, base, destination):
+        return subprocess.run(["bash", str(DOWNLOAD), str(destination), base.as_uri()],
+                              capture_output=True, text=True)
+
+    def test_download_follows_nested_indexes_of_a_split_output(self):
+        self.assertEqual(self.run_cli("--max-lines", "1").returncode, 0)
+        self.assertTrue((self.output / "Parent/README.md").is_file())
+        destination = self.root / "downloaded"
+        result = self.download(self.output, destination)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        downloaded = {p.relative_to(destination): p.read_bytes() for p in destination.rglob("*") if p.is_file()}
+        self.assertEqual(downloaded, self.contents())
+
+    def test_download_rejects_links_outside_the_destination(self):
+        published = self.root / "published"
+        (published / "Group").mkdir(parents=True)
+        (self.root / "secret.md").write_text("outside")
+        (published / "README.md").write_text("| `X.Group` | [Group/README.md](Group/README.md) |\n")
+        for link in ["../../secret.md", "/etc/hosts.md", "file:///etc/x.md", "./A.md"]:
+            with self.subTest(link=link):
+                (published / "Group/README.md").write_text(f"| `X.Group.A` | [A]({link}) |\n")
+                destination = self.root / "downloaded"
+                shutil.rmtree(destination, ignore_errors=True)
+                result = self.download(published, destination)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Refusing unexpected link", result.stderr)
+                self.assertFalse((self.root / "downloaded" / "secret.md").exists())
+                self.assertEqual(sorted(p.name for p in destination.rglob("*.md")), ["README.md", "README.md"])
+
+    def test_download_reports_a_missing_file(self):
+        published = self.root / "published"
+        published.mkdir()
+        (published / "README.md").write_text("| `X.A` | [A.md](A.md) |\n")
+        result = self.download(published, self.root / "downloaded")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Could not download", result.stderr)
 
     def test_single_mode_ignores_metadata(self):
         result = self.run_cli("--single", "MathEconLib.Parent", "--metadata", str(self.root / "missing.json"))

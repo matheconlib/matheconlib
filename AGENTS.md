@@ -2,16 +2,11 @@
 
 ## Declaration signatures
 
-The [API reference](https://mathecon.dev/docs/) documents public declarations. The [signature index](https://mathecon.dev/docs/signatures/README.md) links a Markdown file for each top-level module. Download the index and every Markdown file it links into a scratch directory, then search with `rg`:
+The [API reference](https://mathecon.dev/docs/) documents public declarations. The [signature index](https://mathecon.dev/docs/signatures/README.md) links a Markdown file for each top-level module; a module group too large for one file links a nested `README.md` index instead. From the checkout, download the index and every file it reaches into a scratch directory, then search with `rg`:
 
 ```sh
 scratch=$(mktemp -d)
-base=https://mathecon.dev/docs/signatures
-curl -fsSL "$base/README.md" -o "$scratch/README.md"
-for file in $(sed -n 's/.*](\([^)]*\.md\)).*/\1/p' "$scratch/README.md"); do
-  mkdir -p "$scratch/$(dirname "$file")"
-  curl -fsSL "$base/$file" -o "$scratch/$file"
-done
+bash scripts/download-signatures.sh "$scratch"
 rg 'declaration_name|signature_pattern' "$scratch"
 ```
 
