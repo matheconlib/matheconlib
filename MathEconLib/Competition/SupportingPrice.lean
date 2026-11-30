@@ -6,6 +6,7 @@ Authors: Michel Hua
 module
 
 public import MathEconLib.Choice.Value
+public import MathEconLib.Welfare.PriceSupport
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
@@ -111,14 +112,19 @@ theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i
     (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
     a ∈ P.welfareMaximizers := by
-  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦ ?_⟩
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
-  simp only [sum_sub_distrib] at hB
-  have := hs _ (hS a' ha')
-  rw [map_sub] at this
-  change P.welfare a' ≤ P.welfare a
-  simp only [welfare, aggregate, map_sum] at this hB ⊢
-  linarith
+  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, ?_⟩
+  apply Welfare.isMaxOn_welfare_of_schedule_support (aggregate := P.aggregate)
+    (benefit := fun x ↦ ∑ i, P.benefit i (x i)) (schedule := p) (hS · ·)
+  · intro b hb
+    change (∑ i, P.benefit i (b i)) - p (P.aggregate b) ≤
+      (∑ i, P.benefit i (a i)) - p (P.aggregate a)
+    simpa only [aggregate, map_sum, sum_sub_distrib] using
+      Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (hb i)
+  · intro z hz
+    have hd := hs z hz
+    rw [map_sub] at hd
+    change P.damage (P.aggregate a) - p (P.aggregate a) ≤ P.damage z - p z
+    linarith
 
 end Problem
 

@@ -23,8 +23,10 @@ import MathEconLibTest.Choice.WeakPreferencesPublicImport
 import MathEconLibTest.Competition.Cournot
 import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
+import MathEconLibTest.Competition.PigouSpecialization
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Decision.Compatibility
+import MathEconLibTest.Firm.PriceSupport
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.CandidateValidity
