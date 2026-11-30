@@ -59,15 +59,9 @@ private theorem mem_cube {x : Fin 3 → ℝ} : x ∈ cube ↔ ∀ i, x i = 0 ∨
   simp [cube]
 
 private theorem cube_sublattice : IsSublattice (↑cube : Set (Fin 3 → ℝ)) := by
-  constructor
-  all_goals intro x hx y hy
-  all_goals simp only [Finset.mem_coe, mem_cube] at hx hy ⊢
-  · exact fun i ↦ (le_total (x i) (y i)).elim
-      (fun h ↦ by simpa only [Pi.sup_apply, sup_eq_right.2 h] using hy i)
-      (fun h ↦ by simpa only [Pi.sup_apply, sup_eq_left.2 h] using hx i)
-  · exact fun i ↦ (le_total (x i) (y i)).elim
-      (fun h ↦ by simpa only [Pi.inf_apply, inf_eq_left.2 h] using hx i)
-      (fun h ↦ by simpa only [Pi.inf_apply, inf_eq_right.2 h] using hy i)
+  unfold cube
+  rw [Fintype.coe_piFinset]
+  exact isSublattice_pi fun _ _ ↦ LinearOrder.isSublattice _
 
 private theorem monotone_payoff : Monotone payoff :=
   fun _ _ h ↦ add_le_add (add_le_add (h 0) (mul_le_mul_of_nonneg_left (h 1) (by norm_num))) (h 2)
@@ -76,10 +70,36 @@ private theorem monotone_payoff : Monotone payoff :=
 theorem condExp_low_le_high :
     condExpOn weight payoff (signalBlockSlice cube observed (fun _ ↦ 0)) ≤
       condExpOn weight payoff (signalBlockSlice cube observed (fun _ ↦ 1)) := by
-  refine (monotoneOn_condExpBlockSlice_of_affiliated affiliated_weight
+  refine (monotoneOn_condExpOn_signalBlockSlice_of_affiliated affiliated_weight
     (fun _ _ ↦ Real.rpow_pos_of_pos (by norm_num : 0 < (2 : ℝ)) _)
     cube_sublattice monotone_payoff observed) ?_ ?_ (fun _ ↦ zero_le_one)
   · exact ⟨fun _ ↦ 0, mem_signalBlockSlice.2 ⟨mem_cube.2 (fun _ ↦ Or.inl rfl), fun _ ↦ rfl⟩⟩
   · exact ⟨fun _ ↦ 1, mem_signalBlockSlice.2 ⟨mem_cube.2 (fun _ ↦ Or.inr rfl), fun _ ↦ rfl⟩⟩
+
+private theorem signalBlockSlice_eq_pair (a b : ℝ) (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) :
+    signalBlockSlice cube observed (observed.restrict ![a, b, 0]) =
+      {![a, b, 0], ![a, b, 1]} := by
+  classical
+  ext x
+  simp [mem_cube, observed, funext_iff, Fin.forall_fin_succ]
+  aesop
+
+private theorem condExpOn_binaryFiber (g : (Fin 3 → ℝ) → ℝ) (a b : ℝ)
+    (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) :
+    condExpOn weight g (signalBlockSlice cube observed (observed.restrict ![a, b, 0])) =
+      (g ![a, b, 0] + g ![a, b, 1] * (2 : ℝ) ^ (a + b)) / (1 + (2 : ℝ) ^ (a + b)) := by
+  rw [signalBlockSlice_eq_pair a b ha hb]
+  have hne : (![a, b, 0] : Fin 3 → ℝ) ≠ ![a, b, 1] := fun h ↦ by
+    simpa using congrFun h (2 : Fin 3)
+  simp [condExpOn, sum_insert, hne, weight]
+
+-- Each pair gives the means at (1, 0) and (0, 1), in that order.
+example :
+    let A := signalBlockSlice cube observed (observed.restrict ![1, 0, 0])
+    let B := signalBlockSlice cube observed (observed.restrict ![0, 1, 0])
+    let g (x : Fin 3 → ℝ) := 2 * x 0 + x 1 + x 2
+    (condExpOn weight payoff A, condExpOn weight payoff B) = (5 / 3, 8 / 3) ∧
+      (condExpOn weight g A, condExpOn weight g B) = (8 / 3, 5 / 3) := by
+  norm_num [condExpOn_binaryFiber, payoff]
 
 end MathEconLib.Auction.Affiliation.SignalBlockExamples

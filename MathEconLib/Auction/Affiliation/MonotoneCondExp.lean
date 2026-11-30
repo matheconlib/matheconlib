@@ -9,10 +9,11 @@ public import MathEconLib.Auction.Affiliation.FiniteCondExp
 
 /-! # Monotone conditional expectations (finite case)
 
-This file proves monotonicity of finite conditional expectations: if the signal
-weights `f` are affiliated (`Affiliated`) and `g` is a nondecreasing function of the
-signal profile, then conditioning on an observed block gives a conditional average
-that is nondecreasing in the coordinatewise order on realized blocks.
+The theorem `monotoneOn_condExpOn_signalBlockSlice_of_affiliated` is the finite
+exact-observation analogue of the block-conditioning consequence of Milgrom and
+Weber (1982), §3, Theorem 5. With affiliated weights and a nondecreasing payoff,
+the conditional average is nondecreasing in the coordinatewise order on realized
+blocks of signals.
 
 We work over a finite support `S : Finset (Fin n → ℝ)` closed under the
 pointwise lattice operations (`IsSublattice`), with weights `f` positive
@@ -32,6 +33,12 @@ This approach avoids the Holley/FOSD route entirely.
 The continuous case (affiliation ⇒ monotone likelihood ratio ⇒ first-order
 stochastic dominance ⇒ monotone conditional expectations) and the linkage principle
 are future work.
+
+## References
+
+Paul R. Milgrom and Robert J. Weber (1982), *A Theory of Auctions and Competitive Bidding*,
+Econometrica 50(5), 1089–1122, §3, Theorem 5, p. 1100.
+[Paper](https://web.stanford.edu/~milgrom/publishedarticles/A%20Theory%20of%20Auctions%20and%20Competitive%20Bidding.pdf)
 -/
 
 namespace MathEconLib
@@ -47,19 +54,21 @@ The coordinates outside `I` are restricted only by membership in `S`. -/
 noncomputable def signalBlockSlice {n : ℕ} (S : Finset (Fin n → ℝ))
     (I : Finset (Fin n)) (s : ↥I → ℝ) : Finset (Fin n → ℝ) := by
   classical
-  exact S.filter (fun x ↦ ∀ j : ↥I, x j = s j)
+  exact S.filter (fun x ↦ I.restrict x = s)
 
 @[simp] theorem mem_signalBlockSlice {n : ℕ} {S : Finset (Fin n → ℝ)}
     {I : Finset (Fin n)} {s : ↥I → ℝ} {x : Fin n → ℝ} :
     x ∈ signalBlockSlice S I s ↔ x ∈ S ∧ ∀ j : ↥I, x j = s j := by
-  simp [signalBlockSlice]
+  simp [signalBlockSlice, funext_iff]
 
 /-- Under affiliated weights that are strictly positive on the finite sublattice `S`,
 the conditional average of a monotone payoff is nondecreasing in the observed block.
-The order on blocks is coordinatewise. The domain consists of realized blocks, whose
-fibers have positive mass under the stated weight hypothesis. For a finite nonnegative
-affiliated mass function one may take `S` to be its positive-weight support. -/
-theorem monotoneOn_condExpBlockSlice_of_affiliated {n : ℕ}
+The order on blocks is coordinatewise. Strict positivity on `S` ensures that every
+nonempty fiber has the positive total mass needed for conditioning. For a finitely
+supported nonnegative affiliated mass function one may take `S` to be its positive
+support. Affiliation forces the meet and join of two positive-weight profiles to
+have positive weight, and dropping zero-weight profiles preserves the weighted sums. -/
+theorem monotoneOn_condExpOn_signalBlockSlice_of_affiliated {n : ℕ}
     {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
     (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
     (hsub : IsSublattice (↑S : Set (Fin n → ℝ)))
@@ -103,11 +112,7 @@ sublattice `S` of signal profiles, and let `g` be nondecreasing.  Then the
 discrete conditional expectation `t ↦ E[g(X) | Xᵢ = t]` (`condExpSlice`) is
 nondecreasing on the set of realized heights `{x i | x ∈ S}`.
 
-For realized heights `t ≤ t'`, let `A` and `B` be the corresponding slices of
-`S`.  Both slices are nonempty.  Moreover, the pointwise infimum of a profile
-in `A` with a profile in `B` returns to `A`, while their pointwise supremum
-returns to `B`.  The result is therefore a direct application of
-`condExpOn_le_condExpOn_of_affiliated`. -/
+This is `monotoneOn_condExpOn_signalBlockSlice_of_affiliated` for the singleton block `{i}`. -/
 theorem monotoneOn_condExpSlice_of_affiliated {n : ℕ}
     {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
     (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
@@ -119,7 +124,7 @@ theorem monotoneOn_condExpSlice_of_affiliated {n : ℕ}
       (signalBlockSlice S {i} (fun _ ↦ u)).Nonempty := by
     simpa only [signalBlockSlice_singleton, filter_nonempty_iff, mem_image] using hu
   simpa only [condExpSlice, signalBlockSlice_singleton] using
-    (monotoneOn_condExpBlockSlice_of_affiliated hf hpos hsub hg {i})
+    (monotoneOn_condExpOn_signalBlockSlice_of_affiliated hf hpos hsub hg {i})
       (hrealized ht) (hrealized ht') (fun _ ↦ htt')
 
 end Auction.Affiliation
