@@ -439,14 +439,14 @@ def replace_output(generated: Path, output: Path, single: bool) -> None:
             raise
 
 
-def extract(args, db: Path) -> int:
+def extract(args, db: Path, metadata_path: Path | None = None) -> int:
     if not db.is_file():
         raise ValueError(f"Database not found at {db}; build docs or supply an existing --db")
     prefix = args.single if args.single is not None else args.root
     single = args.single is not None
     revision = None
-    if not single and args.metadata is not None:
-        metadata = json.loads(args.metadata.read_text(encoding="utf-8"))
+    if not single and metadata_path is not None:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         revision = metadata.get("revision") if isinstance(metadata, dict) else None
         if not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None:
             raise ValueError("Metadata revision must be 40 lowercase hex characters")
@@ -501,7 +501,12 @@ def main() -> int:
         help="In split mode, recursively break up any module whose flat rendering would "
         "exceed this many lines (default: 2000). Set to 0 to disable recursive splitting.",
     )
-    parser.add_argument("--metadata", type=Path, help="Build metadata.json with the source revision (ignored in single mode)")
+    parser.add_argument(
+        "--metadata",
+        type=Path,
+        help="Build metadata.json with the source revision (ignored in single mode; "
+        "default: the metadata of the temporary build, or none with --no-build)",
+    )
     parser.add_argument("--db", type=Path, help="Existing api-docs.db (requires --no-build)")
     parser.add_argument(
         "--no-build",
@@ -515,11 +520,11 @@ def main() -> int:
         parser.error("--max-lines must be nonnegative")
     try:
         if args.no_build:
-            return extract(args, args.db.resolve())
+            return extract(args, args.db.resolve(), args.metadata)
         with tempfile.TemporaryDirectory(prefix="signature-database-") as tmp:
             output = Path(tmp)
             build_docs(output)
-            return extract(args, output / "api-docs.db")
+            return extract(args, output / "api-docs.db", args.metadata or output / "metadata.json")
     except (OSError, ValueError, sqlite3.Error, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

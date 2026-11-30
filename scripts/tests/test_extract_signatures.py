@@ -1,13 +1,17 @@
 """Signature rendering against small doc-gen4 databases."""
 
 import importlib.util
+import contextlib
+import io
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -41,7 +45,7 @@ class ExtractionTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.db = self.root / "api docs #1.db"
         self.output = self.root / "signatures"
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.executescript("""
                 CREATE TABLE modules (name TEXT PRIMARY KEY);
                 CREATE TABLE name_info (module_name, position, kind, name, type, sorried, render);
@@ -145,6 +149,31 @@ class ExtractionTest(unittest.TestCase):
                 self.assertIn("revision must be 40 lowercase hex characters", result.stderr)
                 self.assertFalse(self.output.exists())
 
+    def run_main_with_build(self, *args):
+        built = []
+
+        def fake_build(output):
+            built.append(output)
+            shutil.copyfile(self.db, output / "api-docs.db")
+            (output / "metadata.json").write_text(json.dumps({"revision": "b2" * 20}))
+
+        argv = ["extract_signatures.py", "--output", str(self.output), "--max-lines", "1", *args]
+        with patch.object(signatures, "build_docs", side_effect=fake_build), patch.object(sys, "argv", argv), \
+             contextlib.redirect_stdout(io.StringIO()):
+            status = signatures.main()
+        self.assertEqual(len(built), 1)
+        return status
+
+    def test_built_documentation_supplies_metadata_unless_overridden(self):
+        self.assertEqual(self.run_main_with_build(), 0)
+        self.assertIn(f"Source revision: `{'b2' * 20}`", (self.output / "README.md").read_text())
+        metadata = self.root / "override.json"
+        metadata.write_text(json.dumps({"revision": "c3" * 20}))
+        self.assertEqual(self.run_main_with_build("--metadata", str(metadata)), 0)
+        index = (self.output / "README.md").read_text()
+        self.assertIn(f"Source revision: `{'c3' * 20}`", index)
+        self.assertNotIn("b2" * 20, index)
+
     def test_single_mode_ignores_metadata(self):
         result = self.run_cli("--single", "MathEconLib.Parent", "--metadata", str(self.root / "missing.json"))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -159,7 +188,7 @@ class ExtractionTest(unittest.TestCase):
     def test_class_with_only_parents_preserves_binders_and_parent_order(self):
         parents = ["HasIndependentTypes A", "HasIdenticalTypes A", "HasBoundedTypes A",
                    "HasDensity A", "HasAtomlessTypes A"]
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("INSERT INTO name_info VALUES (?, 2, 'class', ?, ?, 0, 1)",
                          ("MathEconLib.Parent.B", "MathEconLib.IsSymmetricIPV", text("Prop")))
             conn.execute("INSERT INTO declaration_args VALUES (?, 2, 0, ?)",
@@ -174,7 +203,7 @@ class ExtractionTest(unittest.TestCase):
                       + ", ".join(parents) + " : Prop\n```", self.output.read_text())
 
     def test_structure_without_parents_preserves_header_and_direct_fields(self):
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("DELETE FROM structure_parents")
         result = self.run_cli("--single", "MathEconLib.Parent.B")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -194,14 +223,14 @@ class ExtractionTest(unittest.TestCase):
             ]:
                 with self.subTest(single=single, mutation=mutation):
                     self.output = self.root / f"output-{single}-{mutation}"
-                    with sqlite3.connect(self.db) as conn:
+                    with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
                         conn.execute("DELETE FROM structure_parents")
                         for sequence, parent in enumerate(["FirstParent ℕ", "SecondParent ℕ"]):
                             conn.execute("INSERT INTO structure_parents VALUES (?, 0, ?, ?, ?)",
                                          ("MathEconLib.Parent.B", sequence, "toParent", text(parent)))
                     self.assertEqual(self.run_cli(*args).returncode, 0)
                     before = self.output.read_bytes() if single else self.contents()
-                    with sqlite3.connect(self.db) as conn:
+                    with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
                         conn.execute(change, params)
                     result = self.run_cli(*args)
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -210,13 +239,13 @@ class ExtractionTest(unittest.TestCase):
     def test_malformed_parent_and_missing_parent_schema_leave_output_untouched(self):
         self.assertEqual(self.run_cli().returncode, 0)
         before = self.contents()
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE structure_parents SET type = ?", (b"\x00\x05x",))
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
         self.assertIn("Malformed RenderedCode", result.stderr)
         self.assertEqual(self.contents(), before)
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("DROP TABLE structure_parents")
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
@@ -245,13 +274,13 @@ class ExtractionTest(unittest.TestCase):
     def test_malformed_blob_and_missing_schema_leave_output_untouched(self):
         self.assertEqual(self.run_cli().returncode, 0)
         before = self.contents()
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE name_info SET type = ? WHERE name = 'MathEconLib.root'", (b"\x00\x05x",))
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
         self.assertIn("Malformed RenderedCode", result.stderr)
         self.assertEqual(self.contents(), before)
-        with sqlite3.connect(self.db) as conn:
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("DROP TABLE declaration_args")
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
