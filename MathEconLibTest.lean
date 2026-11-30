@@ -15,6 +15,8 @@ import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
 import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.PublicImport
+import MathEconLibTest.Choice.RankingScorePublicImport
+import MathEconLibTest.Choice.StochasticPublicImport
 import MathEconLibTest.Choice.SubstituteEnvelope
 import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
@@ -76,6 +78,7 @@ import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
+import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry

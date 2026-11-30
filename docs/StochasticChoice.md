@@ -14,15 +14,15 @@ menu. Four representations give equivalent population restrictions.
 For a nonempty finite dictionary, the H representation specializes the supporting-halfspace
 description of its convex hull. [Stoye (2019)](https://arxiv.org/abs/1810.10604)
 
-In the finite menu setting this also has the classical ARSP
-interpretation of McFadden and Richter. Repeating an event assigns it a nonnegative integer
+Lean proves the signed-score characterization and its no-sure-gain corollary,
+`Probability.FiniteMixture.isMixture_iff_noSureGain`. The integer-trial formulation below is
+the classical ARSP interpretation of McFadden and Richter. Repeating an event assigns it a nonnegative integer
 reward. No sequence of events can record more expected successes than the maximum achieved by
 one admissible type. Normalization within each menu lets one shift a separating rational score and
 clear its denominators to obtain such a trial sequence. De Finetti's betting interpretation
 prices event claims at the observed probabilities and settles every claim against the same
 type. A separating score gives a portfolio with strictly positive net payoff in every admissible
-state. The library proves both the signed-score characterization and its no-sure-gain corollary,
-`Probability.FiniteMixture.isMixture_iff_noSureGain`. [McFadden (2005), Theorem 3.3](https://eml.berkeley.edu/wp/mcfadden0204/stochastic.pdf) · [Clark (1996)](https://doi.org/10.1007/BF01212189)
+state. [McFadden (2005), Theorem 3.3](https://eml.berkeley.edu/wp/mcfadden0204/stochastic.pdf) · [Clark (1996)](https://doi.org/10.1007/BF01212189)
 
 ## How the flow recovers choice
 
@@ -47,27 +47,37 @@ graph uses $2^n$ nodes and $n2^{n-1}$ edges on $n$ alternatives.
 
 | Task | Import and declaration |
 | --- | --- |
-| Test a finite dictionary with any observable scores | `MathEconLib.Probability.FinDist.ObservableMixture`, `Probability.FiniteMixture.isMixture_iff_scores_allow_empty` |
+| Represent a point in a real module as one expectation | `MathEconLib.Probability.FinDist.Convex`, `Probability.FinDist.exists_expect_eq_iff_mem_convexHull` |
+| Test a finite dictionary with any observable scores | `MathEconLib.Probability.FinDist.ObservableMixture`, `Probability.FiniteMixture.isMixture_iff_forall_exists_dot_ge` |
 | Restrict or pool measurements while retaining the same type distribution | `MathEconLib.Probability.FinDist.AffineObservation`, `Probability.FiniteMixture.Affine.isMixture_observe_iff` |
+| Test strict rankings on any observed menu family | `MathEconLib.Choice.Stochastic.RankingScores`, `Choice.Stochastic.RandomUtility.partialMenu_iff_scores` |
 | Test the Block–Marschak inequalities | `MathEconLib.Choice.Stochastic.RandomUtility`, `Choice.Stochastic.RandomUtility.fullMenu_iff_blockMarschak` |
-| Recover a unit flow for an observed menu family | `MathEconLib.Choice.Stochastic.Flow`, `Choice.Stochastic.RandomUtility.Flow.partialMenu_iff_flow` |
-| Compute the score bound by subset recursion | `MathEconLib.Choice.Stochastic.RankingPaths`, `Choice.Stochastic.RankingPaths.commonMixture_iff_bellman` |
+| Recover a unit flow for an observed menu family | `MathEconLib.Choice.Stochastic.Flow`, `Choice.Stochastic.RandomUtility.Flow.partialMenu_iff_edgeFlow` |
+| Characterize the score bound by subset recursion | `MathEconLib.Choice.Stochastic.RankingPaths`, `Choice.Stochastic.RankingPaths.commonMixture_iff_bellman` |
 
 Declaration names in the table are relative to `MathEconLib`. The finite-mixture and affine
 modules depend only on the probability layer and Mathlib. The generic path theorem
 `Probability.PathScores.isMixture_iff_pathPotentials` requires coverage in both directions:
 every type must produce a complete path's observable vector and every complete path must
 produce a type's vector. The stochastic choice application proves those conditions for subset
-deletion. For Kitamura–Stoye patch data, a path would instead need to encode a rational demand
-type across **budgets**. One can use a prefix tree of the rational demand matrix; any smaller
+deletion. Its Bellman value is noncomputable in Lean. The theorem identifies the attained
+score bound and characterizes it by subset recursion. For Kitamura–Stoye patch data, a path
+would instead need to encode a rational demand type across **budgets**. One can use a prefix tree of the rational demand matrix; any smaller
 graph requires its own coverage proof. [Kitamura and Stoye (2018), Theorems 3.1 and 4.1](https://kitamura.sites.yale.edu/sites/default/files/files/ecta14478_publication%20version.pdf)
 
 The [worked example](../MathEconLibExamples/Choice/StochasticFlow.lean) chooses option one over
 zero on their pair, then chooses zero when option two enters. Its Block–Marschak coefficient for
-zero on the pair is $-1$, and the same rule admits no unit flow. A point mass on a fixed ranking
-in the example admits a unit flow on every observed menu family.
+zero on the pair is $-1$. Observing just that pair and the triple already rules out a unit flow.
+A second example uses only the three binary menus. A strict ranking can win at most two of
+three cyclic comparisons. The observed rule wins all three, so its expected score exceeds
+the bound for every ranking lottery. A point mass on a fixed ranking admits a unit flow on
+every observed menu family.
 
-The ranking adapter uses the existing Apache-2.0 Lean proofs of Arthur Freitas Ramos, David
-Barros Hulak, and Ruy Jose Guerra Barretto de Queiroz for Möbius inversion and path
-decomposition. Lake pins their project at the revision linked below. Only its theorem modules
-are imported. [Pinned Falmagne formalization](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean/tree/e6078b9b11af9010386207890fb79b792617e65e)
+The public ranking is a duplicate-free list containing every alternative. Ranking choices and
+the ranking-score theorem use this native interface. The Block–Marschak tests expose the
+upstream coefficient `Falmagne.blockMarschak`. The adapter converts between the native
+ranking lotteries and the upstream ranking laws. The proofs of Möbius inversion and path
+decomposition come from the Apache-2.0 formalization by Arthur Freitas Ramos, David Barros
+Hulak, and Ruy Jose Guerra Barretto de Queiroz. Lake pins their project at the revision linked below. The current toolchain is
+Lean 4.35.0 and Mathlib is at `56a0058` (v4.35.0). When updating those pins, rebuild the
+adapter and run the public-interface tests and the worked examples. [Pinned Falmagne formalization](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean/tree/e6078b9b11af9010386207890fb79b792617e65e)

@@ -190,14 +190,14 @@ def pathVector {E : Type*} (G : RankedGraph V) (edgeVector : V → V → E → �
 /-- Observable scores commute with edgewise addition. -/
 lemma dot_pathVector {E : Type*} [Fintype E] (G : RankedGraph V)
     (edgeVector : V → V → E → ℝ) (w : E → ℝ) {u : V} (q : Path G u) :
-    FiniteMixture.dot w (pathVector G edgeVector q) =
-      pathScore G (fun a b => FiniteMixture.dot w (edgeVector a b)) q := by
+    dotProduct w (pathVector G edgeVector q) =
+      pathScore G (fun a b => dotProduct w (edgeVector a b)) q := by
   induction q with
-  | stop u h => simp [FiniteMixture.dot, pathVector, pathScore]
+  | stop u h => simp [dotProduct, pathVector, pathScore]
   | @step u v h tail ih =>
-    simpa [FiniteMixture.dot, pathVector, pathScore, mul_add,
+    simpa [dotProduct, pathVector, pathScore, mul_add,
       Finset.sum_add_distrib] using
-      congrArg (fun z => FiniteMixture.dot w (edgeVector u v) + z) ih
+      congrArg (fun z => dotProduct w (edgeVector u v) + z) ih
 
 /-- Reuse of finite H/V separation through a path representation. Both
 coverage assumptions are explicit: every dictionary vector has a source path,
@@ -212,9 +212,9 @@ theorem isMixture_iff_pathPotentials {I E : Type*} [Fintype I] [Fintype E]
       dictionary i = pathVector G edgeVector q) :
     FiniteMixture.IsMixture dictionary observed ↔
       ∀ (w : E → ℝ) (p : V → ℝ),
-        IsPotential G (fun u v => FiniteMixture.dot w (edgeVector u v)) p →
-        FiniteMixture.dot w observed ≤ p source := by
-  rw [FiniteMixture.isMixture_iff_scores_allow_empty]
+        IsPotential G (fun u v => dotProduct w (edgeVector u v)) p →
+        dotProduct w observed ≤ p source := by
+  rw [FiniteMixture.isMixture_iff_forall_exists_dot_ge]
   constructor
   · intro h w p hp
     obtain ⟨i, hi⟩ := h w
@@ -223,7 +223,7 @@ theorem isMixture_iff_pathPotentials {I E : Type*} [Fintype I] [Fintype E]
     exact hi.trans (pathScore_le_potential G _ p hp q)
   · intro h w
     obtain ⟨q, hq⟩ := bellman_attained G
-      (fun u v => FiniteMixture.dot w (edgeVector u v)) source
+      (fun u v => dotProduct w (edgeVector u v)) source
     obtain ⟨i, hi⟩ := path_to_dictionary q
     refine ⟨i, ?_⟩
     rw [hi, dot_pathVector, ← hq]

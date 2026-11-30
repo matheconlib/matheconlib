@@ -71,19 +71,19 @@ lemma stepVector_erase (S : Finset X) (x : X) (hx : x ∈ S) (e : Edge X) :
 
 /-- A genuine deletion step contributes precisely its own edge score. -/
 lemma dot_stepVector (w : Edge X → ℝ) (S : Finset X) (x : X) (hx : x ∈ S) :
-    FiniteMixture.dot w (stepVector S (S.erase x)) = w ⟨(x, S), hx⟩ := by
+    dotProduct w (stepVector S (S.erase x)) = w ⟨(x, S), hx⟩ := by
   classical
   have hv : stepVector S (S.erase x) =
       fun e : Edge X => if e = ⟨(x, S), hx⟩ then 1 else 0 := by
     funext e
     rw [stepVector_erase S x hx]
     simp [Falmagne.unitEdge, Subtype.ext_iff, Prod.ext_iff]
-  simp [FiniteMixture.dot, hv, mul_ite]
+  simp [dotProduct, hv, mul_ite]
 
 /-- The generic potential condition is exactly the usual subset-deletion
 inequalities, with a single boundary condition at the empty set. -/
 lemma potential_iff (w : Edge X → ℝ) (p : Finset X → ℝ) :
-    IsPotential deletionGraph (fun S T => FiniteMixture.dot w (stepVector S T)) p ↔
+    IsPotential deletionGraph (fun S T => dotProduct w (stepVector S T)) p ↔
       0 ≤ p ∅ ∧ ∀ (S : Finset X) (x : X) (hx : x ∈ S),
         w ⟨(x, S), hx⟩ + p (S.erase x) ≤ p S := by
   constructor
@@ -99,7 +99,7 @@ lemma potential_iff (w : Edge X → ℝ) (p : Finset X → ℝ) :
       exact h0
     · intro S T hT
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hT
-      change FiniteMixture.dot w (stepVector S (S.erase x)) + p (S.erase x) ≤ p S
+      change dotProduct w (stepVector S (S.erase x)) + p (S.erase x) ≤ p S
       rw [dot_stepVector w S x hx]
       exact hstep S x hx
 
@@ -185,8 +185,8 @@ theorem edgeMixture_iff_potentials (observed : Edge X → ℝ) :
     FiniteMixture.IsMixture edgeVertex observed ↔
       ∀ (w : Edge X → ℝ) (p : Finset X → ℝ),
         IsPotential deletionGraph
-          (fun S T => FiniteMixture.dot w (stepVector S T)) p →
-        FiniteMixture.dot w observed ≤ p Finset.univ := by
+          (fun S T => dotProduct w (stepVector S T)) p →
+        dotProduct w observed ≤ p Finset.univ := by
   exact isMixture_iff_pathPotentials deletionGraph Finset.univ stepVector edgeVertex
     observed ranking_to_path path_to_ranking
 
@@ -197,7 +197,7 @@ theorem edgeMixture_iff_local_potentials (observed : Edge X → ℝ) :
       ∀ (w : Edge X → ℝ) (p : Finset X → ℝ),
         (0 ≤ p ∅ ∧ ∀ (S : Finset X) (x : X) (hx : x ∈ S),
           w ⟨(x, S), hx⟩ + p (S.erase x) ≤ p S) →
-        FiniteMixture.dot w observed ≤ p Finset.univ := by
+        dotProduct w observed ≤ p Finset.univ := by
   rw [edgeMixture_iff_potentials]
   simp_rw [potential_iff]
 
@@ -208,7 +208,7 @@ theorem unitFlow_iff_local_potentials [Nonempty X] (flow : X → Finset X → �
       ∀ (w : Edge X → ℝ) (p : Finset X → ℝ),
         (0 ≤ p ∅ ∧ ∀ (S : Finset X) (x : X) (hx : x ∈ S),
           w ⟨(x, S), hx⟩ + p (S.erase x) ≤ p S) →
-        FiniteMixture.dot w (edgeVector flow) ≤ p Finset.univ := by
+        dotProduct w (edgeVector flow) ≤ p Finset.univ := by
   rw [isUnitFlow_iff_edgeMixture, edgeMixture_iff_local_potentials]
 
 open scoped Classical in
@@ -219,10 +219,10 @@ theorem commonMixture_iff_bellman {D : Set (Menus.Menu X)}
     (observed : Menus.Rule D) :
     Menus.IsCommonMixture (Ranking.choose (X := X)) observed ↔
       ∀ w : Scores.Coordinate D → ℝ,
-        FiniteMixture.dot w (Scores.vector observed) ≤
+        dotProduct w (Scores.vector observed) ≤
           bellman deletionGraph
-            (fun S T => FiniteMixture.dot
-              (fun e => ∑ j, w j * FlowScores.incidence j e)
+            (fun S T => dotProduct
+              (fun e => ∑ j, w j * incidence j e)
               (stepVector S T)) Finset.univ := by
   classical
   have hscore := FlowScores.commonMixture_iff_edgeScores
@@ -237,9 +237,9 @@ theorem commonMixture_iff_bellman {D : Set (Menus.Menu X)}
   · intro h
     apply hscore.mpr
     intro w
-    let c : Edge X → ℝ := fun e => ∑ j, w j * FlowScores.incidence j e
+    let c : Edge X → ℝ := fun e => ∑ j, w j * incidence j e
     obtain ⟨q, hq⟩ := bellman_attained deletionGraph
-      (fun S T => FiniteMixture.dot c (stepVector S T)) Finset.univ
+      (fun S T => dotProduct c (stepVector S T)) Finset.univ
     obtain ⟨r, hr⟩ := path_to_ranking q
     refine ⟨r, ?_⟩
     rw [hr, dot_pathVector, ← hq]

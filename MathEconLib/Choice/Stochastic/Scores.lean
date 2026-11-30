@@ -53,7 +53,7 @@ theorem commonMixture_iff_vector (types : I → Deterministic X) (p : Rule D) :
 theorem commonMixture_iff_scores [Fintype D] [Nonempty I]
     (types : I → Deterministic X) (p : Rule D) :
     IsCommonMixture types p ↔ ∀ w : Coordinate D → ℝ,
-      dot w (vector p) ≤ supportValue (vertex (D := D) types) w := by
+      dotProduct w (vector p) ≤ supportValue (vertex (D := D) types) w := by
   rw [commonMixture_iff_vector, isMixture_iff_forall_dot_le_supportValue]
 
 end MathEconLib.Choice.Stochastic.Scores

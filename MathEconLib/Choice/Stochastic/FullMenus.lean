@@ -32,25 +32,27 @@ variable {X : Type*} [DecidableEq X]
 abbrev FullRule (X : Type*) := Rule (Set.univ : Set (Menu X))
 
 /-- The ordinary real-valued coordinates used by the Block–Marschak transform. -/
-def raw (p : FullRule X) (A : Finset X) (x : X) : ℝ :=
+def probOfFinset (p : FullRule X) (A : Finset X) (x : X) : ℝ :=
   if hx : x ∈ A then (p ⟨⟨A, ⟨x, hx⟩⟩, Set.mem_univ _⟩).pmf ⟨x, hx⟩ else 0
 
-@[simp] theorem raw_of_mem (p : FullRule X) {A : Finset X} {x : X} (hx : x ∈ A) :
-    raw p A x = (p ⟨⟨A, ⟨x, hx⟩⟩, Set.mem_univ _⟩).pmf ⟨x, hx⟩ := by simp [raw, hx]
+@[simp] theorem probOfFinset_of_mem (p : FullRule X) {A : Finset X} {x : X} (hx : x ∈ A) :
+    probOfFinset p A x = (p ⟨⟨A, ⟨x, hx⟩⟩, Set.mem_univ _⟩).pmf ⟨x, hx⟩ := by
+  simp [probOfFinset, hx]
 
-@[simp] theorem raw_of_not_mem (p : FullRule X) {A : Finset X} {x : X} (hx : x ∉ A) :
-    raw p A x = 0 := by simp [raw, hx]
+@[simp] theorem probOfFinset_of_not_mem (p : FullRule X) {A : Finset X} {x : X} (hx : x ∉ A) :
+    probOfFinset p A x = 0 := by simp [probOfFinset, hx]
 
-theorem raw_nonneg (p : FullRule X) (A : Finset X) (x : X) : 0 ≤ raw p A x := by
+theorem probOfFinset_nonneg (p : FullRule X) (A : Finset X) (x : X) :
+    0 ≤ probOfFinset p A x := by
   by_cases hx : x ∈ A
-  · rw [raw_of_mem p hx]
+  · rw [probOfFinset_of_mem p hx]
     exact FinDist.nonneg _ _
-  · rw [raw_of_not_mem p hx]
+  · rw [probOfFinset_of_not_mem p hx]
 
-theorem raw_sum (p : FullRule X) (A : Finset X) (hA : A.Nonempty) :
-    ∑ x ∈ A, raw p A x = 1 := by
+theorem probOfFinset_sum (p : FullRule X) (A : Finset X) (hA : A.Nonempty) :
+    ∑ x ∈ A, probOfFinset p A x = 1 := by
   rw [← Finset.sum_attach A, Finset.attach_eq_univ]
-  simpa only [raw_of_mem p (Subtype.property _)] using
+  simpa only [probOfFinset_of_mem p (Subtype.property _)] using
     (p ⟨⟨A, hA⟩, Set.mem_univ _⟩).sum_one
 
 end MathEconLib.Choice.Stochastic.FullMenus

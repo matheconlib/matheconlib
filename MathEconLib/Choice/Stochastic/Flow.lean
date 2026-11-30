@@ -41,6 +41,49 @@ open Menus FullMenus EconomicsNextProof
 
 variable {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
 
+/-- The finite coordinate type contains actual edges only. -/
+abbrev Edge (X : Type*) [DecidableEq X] := {e : X × Finset X // e.1 ∈ e.2}
+
+/-- Restriction to valid edges; no condition on off-edge values is introduced. -/
+def edgeVector (q : X → Finset X → ℝ) : Edge X → ℝ := fun e => q e.1.1 e.1.2
+
+/-- Row for choosing one alternative on one observed menu. The edge `(x,S)`
+deletes `x` from the remaining set `S`; only valid edges are coordinates. -/
+def incidence {D : Set (Menu X)} (j : Scores.Coordinate D) (e : Edge X) : ℝ :=
+  if e.1.1 = j.2.val ∧ j.1.val.val ⊆ e.1.2 then 1 else 0
+
+omit [Nonempty X] in
+/-- Observing a valid-edge vector sums the flow on all supersets of the menu. -/
+lemma observe_edgeVector {D : Set (Menu X)} (q : X → Finset X → ℝ)
+    (j : Scores.Coordinate D) :
+    FiniteMixture.Affine.observe incidence 0 (edgeVector q) j =
+      upperSum (q j.2.val) j.1.val.val := by
+  classical
+  change (0 : ℝ) + (∑ e : Edge X, incidence j e * edgeVector q e) = _
+  rw [zero_add]
+  calc
+    _ = ∑ e : X × Finset X,
+        (if e.1 = j.2.val ∧ j.1.val.val ⊆ e.2 then 1 else 0) * q e.1 e.2 := by
+      symm
+      apply Finset.sum_congr_set {e : X × Finset X | e.1 ∈ e.2}
+      · intro e he
+        rfl
+      · intro e he
+        have h : ¬ (e.1 = j.2.val ∧ j.1.val.val ⊆ e.2) := by
+          rintro ⟨hx, hs⟩
+          apply he
+          change e.1 ∈ e.2
+          rw [hx]
+          exact hs j.2.property
+        simp [h]
+    _ = _ := by
+      simp only [Fintype.sum_prod_type, ite_and, ite_mul, one_mul, zero_mul,
+        Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+        Finset.mem_univ, ite_true, upperSum, Finset.sum_filter]
+
+/-- The sink receives the full unit mass at the empty set. -/
+def SinkBalance (q : X → Finset X → ℝ) : Prop := (∑ x : X, q x {x}) = 1
+
 /-- Only `x ∈ A` coordinates are edges; other coordinates are unused. Both
 boundary balances are explicit. The sink equation is redundant but informative. -/
 structure IsUnitFlow (q : X → Finset X → ℝ) : Prop where
@@ -48,12 +91,29 @@ structure IsUnitFlow (q : X → Finset X → ℝ) : Prop where
   source : (∑ x : X, q x Finset.univ) = 1
   conserve : ∀ A : Finset X, A.Nonempty → A ≠ Finset.univ →
     (∑ x ∈ A, q x A) = ∑ x ∈ Finset.univ \ A, q x (insert x A)
-  sink : (∑ x : X, q x {x}) = 1
+  sink : SinkBalance q
 
 /-- The projection is imposed only at genuinely observed menu coordinates. -/
 def Recovers {D : Set (Menu X)} (q : X → Finset X → ℝ) (p : Rule D) : Prop :=
-  ∀ (A : D) (x : ↥A.1.1),
-    (p A).pmf x = ∑ B ∈ Finset.univ.filter (fun B : Finset X => A.1.1 ⊆ B), q x B
+  Scores.vector p = FiniteMixture.Affine.observe incidence 0 (edgeVector q)
+
+omit [Nonempty X] in
+/-- Recovery uses the same incidence matrix that transports menu scores. -/
+lemma recovers_iff_observe {D : Set (Menu X)} (q : X → Finset X → ℝ) (p : Rule D) :
+    Recovers q p ↔ Scores.vector p =
+      FiniteMixture.Affine.observe incidence 0 (edgeVector q) := Iff.rfl
+
+omit [Nonempty X] in
+/-- Coordinate form of incidence recovery. -/
+lemma recovers_iff_upperSum {D : Set (Menu X)} (q : X → Finset X → ℝ) (p : Rule D) :
+    Recovers q p ↔ ∀ (A : D) (x : ↥A.1.1), (p A).pmf x = upperSum (q x) A.1.1 := by
+  unfold Recovers
+  constructor
+  · intro h A x
+    exact (congrFun h ⟨A, x⟩).trans (observe_edgeVector q ⟨A, x⟩)
+  · intro h
+    funext j
+    exact (h j.1 j.2).trans (observe_edgeVector q j).symm
 
 omit [Nonempty X] in
 lemma IsUnitFlow.toIsFlow {q : X → Finset X → ℝ} (hq : IsUnitFlow q) :
@@ -76,101 +136,79 @@ theorem exists_rankingLaw {q : X → Finset X → ℝ} (hq : Falmagne.IsFlow q 1
       rw [Falmagne.pathFlow_eq_rankingEdge (hr l hl)]
     _ = q x A := he x A hx
 
-/-- Source normalization and interior conservation already imply unit sink mass. -/
-theorem sink_of_isFlow {q : X → Finset X → ℝ} (hq : Falmagne.IsFlow q 1) :
-    (∑ x : X, q x {x}) = 1 := by
-  obtain ⟨w, hn, hr, hm, he⟩ := Falmagne.flow_decomposition hq
-  have hpath (l : List X) (hl : l ∈ w.support) :
-      (∑ x : X, Falmagne.pathFlow l x {x}) = 1 := by
-    have hd := Falmagne.pathFlow_divergence l (hr l hl).1 ∅
-    have hne : (∅ : Finset X) ≠ Finset.univ := Finset.univ_nonempty.ne_empty.symm
-    simpa [Falmagne.outflow, Falmagne.inflow, (hr l hl).2, hne] using hd
+omit [Nonempty X] in
+/-- Each edge contributes once to total outflow and once to total inflow. -/
+lemma sum_outflow_eq_sum_inflow (q : X → Finset X → ℝ) :
+    (∑ A, Falmagne.outflow q A) = ∑ A, Falmagne.inflow q A := by
+  classical
+  have reindex (x : X) :
+      (∑ A ∈ Finset.univ.filter (fun A : Finset X => x ∈ A), q x A) =
+        ∑ A ∈ Finset.univ.filter (fun A : Finset X => x ∉ A), q x (insert x A) := by
+    refine Finset.sum_bij' (fun A _ => A.erase x) (fun A _ => insert x A) ?_ ?_ ?_ ?_ ?_
+    · simp
+    · simp
+    · intro A hA
+      exact Finset.insert_erase (Finset.mem_filter.mp hA).2
+    · intro A hA
+      exact Finset.erase_insert (Finset.mem_filter.mp hA).2
+    · intro A hA
+      rw [Finset.insert_erase (Finset.mem_filter.mp hA).2]
   calc
-    (∑ x : X, q x {x}) = ∑ x : X, w.sum (fun l a => a * Falmagne.pathFlow l x {x}) := by
-      apply Finset.sum_congr rfl
-      intro x _
-      exact (he x {x} (by simp)).symm
-    _ = w.sum (fun _ a => a) := by
-      unfold Finsupp.sum
+    _ = ∑ A : Finset X, ∑ x : X, if x ∈ A then q x A else 0 := by
+      simp [Falmagne.outflow]
+    _ = ∑ x : X, ∑ A : Finset X, if x ∉ A then q x (insert x A) else 0 := by
       rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro l hl
-      rw [← Finset.mul_sum, hpath l hl, mul_one]
-    _ = 1 := hm
+      exact Finset.sum_congr rfl fun x _ => by simpa only [Finset.sum_filter] using reindex x
+    _ = _ := by
+      rw [Finset.sum_comm]
+      simp only [Falmagne.inflow, Finset.sdiff_eq_filter, Finset.sum_filter]
+
+/-- Interior conservation and source normalization imply sink balance for signed flows. -/
+theorem sink_of_source_conserve {q : X → Finset X → ℝ}
+    (source : (∑ x, q x Finset.univ) = 1)
+    (conserve : ∀ A : Finset X, A.Nonempty → A ≠ Finset.univ →
+      Falmagne.outflow q A = Falmagne.inflow q A) : SinkBalance q := by
+  classical
+  have div (A : Finset X) : Falmagne.outflow q A - Falmagne.inflow q A =
+      (if A = Finset.univ then (1 : ℝ) else 0) -
+      (if A = ∅ then ∑ x, q x {x} else 0) := by
+    by_cases he : A = ∅
+    · subst A
+      simp [Falmagne.outflow, Falmagne.inflow, Finset.univ_nonempty.ne_empty.symm]
+    by_cases hu : A = Finset.univ
+    · subst A
+      simp [Falmagne.outflow, Falmagne.inflow, source, he]
+    · simp [he, hu, conserve A (Finset.nonempty_iff_ne_empty.mpr he) hu]
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl (fun A _ => div A)
+  simp only [Finset.sum_sub_distrib, sum_outflow_eq_sum_inflow, sub_self,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
+  exact (sub_eq_zero.mp h.symm).symm
+
+/-- The sink balance for a nonnegative unit flow follows from its linear equations. -/
+theorem sink_of_isFlow {q : X → Finset X → ℝ} (hq : Falmagne.IsFlow q 1) :
+    SinkBalance q := sink_of_source_conserve hq.source hq.conserve
 
 lemma isUnitFlow_iff (q : X → Finset X → ℝ) :
     IsUnitFlow q ↔ Falmagne.IsFlow q 1 := by
   exact ⟨IsUnitFlow.toIsFlow, fun h => ⟨h.nonneg, h.source, h.conserve, sink_of_isFlow h⟩⟩
 
-/-- A recovered observed rule is generated by the ranking law decomposed from
-its flow; no values for unobserved probabilities are assumed. -/
-theorem commonMixture_of_flow {D : Set (Menu X)} (p : Rule D)
-    {q : X → Finset X → ℝ} (hq : IsUnitFlow q) (hp : Recovers q p) :
-    IsCommonMixture (Ranking.choose (X := X)) p := by
-  classical
-  obtain ⟨w, hw, he⟩ := exists_rankingLaw hq.toIsFlow
-  refine ⟨Ranking.ofLaw w hw, ?_⟩
-  funext A
-  apply Subtype.ext
-  funext x
-  change (p A).pmf x = (mixedRule D Ranking.choose (Ranking.ofLaw w hw) A).pmf x
-  have hrec : (p A).pmf x = upperSum (Falmagne.lawFlow w x) A.1.1 := by
-    rw [hp A x]
-    unfold upperSum
-    apply Finset.sum_congr rfl
-    intro B hB
-    exact (he x B ((Finset.mem_filter.mp hB).2 x.2)).symm
-  rw [hrec, Falmagne.upperSum_lawFlow w hw.2.1 x A.1.1 x.2,
-    Ranking.law_sum w hw]
-  simp only [mixedRule, FinDist.finMixture_pmf]
-  apply Finset.sum_congr rfl
-  intro r _
-  rw [Ranking.rankingChoice_choose r A.1 x]
-  by_cases h : Ranking.choose r A.1 = x <;>
-    simp [h, Ranking.ofLaw]; rfl
-
-/-- Full-menu random utility is equivalent to a feasible nonnegative unit flow
-whose superset sums reproduce every choice probability. -/
-theorem fullMenu_iff_flow (p : FullRule X) :
-    IsCommonMixture (Ranking.choose (X := X)) p ↔
-      ∃ q : X → Finset X → ℝ, IsUnitFlow q ∧ Recovers q p := by
-  constructor
-  · intro hp
-    have hb := (RandomUtility.fullMenu_iff_blockMarschak p).mp hp
-    refine ⟨Falmagne.blockMarschak (raw p),
-      (isUnitFlow_iff _).mpr
-        (Falmagne.blockMarschak_isFlow _ (RandomUtility.raw_isChoiceRule p) hb), ?_⟩
-    intro A x
-    have hi := congrFun (upperSum_upperMobius (fun B => raw p B x)) A.1.1
-    simpa [upperSum, Falmagne.blockMarschak, raw_of_mem p x.2] using hi.symm
-  · rintro ⟨q, hq, hp⟩
-    exact commonMixture_of_flow p hq hp
-
-/-- On an arbitrary observed menu domain, one flow on the full subset lattice
-must match just the observed coordinates. No completion probabilities occur in
-the feasibility statement. -/
-theorem partialMenu_iff_flow (D : Set (Menu X)) (p : Rule D) :
-    IsCommonMixture (Ranking.choose (X := X)) p ↔
-      ∃ q : X → Finset X → ℝ, IsUnitFlow q ∧ Recovers q p := by
-  constructor
-  · intro hp
-    obtain ⟨pfull, hf, hr⟩ := (commonMixture_iff_full_extension _ p).mp hp
-    obtain ⟨q, hq, hrec⟩ := (fullMenu_iff_flow pfull).mp hf
-    refine ⟨q, hq, ?_⟩
-    subst p
-    intro A x
-    exact hrec ⟨A.1, Set.mem_univ _⟩ x
-  · rintro ⟨q, hq, hp⟩
-    exact commonMixture_of_flow p hq hp
-
-/-- The finite coordinate type contains actual edges only. -/
-abbrev Edge (X : Type*) [DecidableEq X] := {e : X × Finset X // e.1 ∈ e.2}
-
-/-- Restriction to valid edges; no condition on off-edge values is introduced. -/
-def edgeVector (q : X → Finset X → ℝ) : Edge X → ℝ := fun e => q e.1.1 e.1.2
-
 noncomputable def edgeVertex (r : Ranking.Order X) : Edge X → ℝ :=
   fun e => Falmagne.rankingEdge r.1 e.1.1 e.1.2
+
+open scoped Classical in
+omit [Nonempty X] in
+/-- Incidence sends a ranking path to its deterministic menu choices. -/
+theorem observe_edges {D : Set (Menu X)} (r : Ranking.Order X) (j : Scores.Coordinate D) :
+    FiniteMixture.Affine.observe incidence 0 (edgeVertex r) j =
+      Scores.vertex Ranking.choose r j := by
+  classical
+  trans EconomicsNextProof.upperSum (Falmagne.rankingEdge r.val j.2.val) j.1.val.val
+  · exact observe_edgeVector (Falmagne.rankingEdge r.val) j
+  · rw [Falmagne.upperSum_rankingEdge r.property _ _ j.2.property]
+    have h := Ranking.rankingChoice_choose r j.1.val j.2
+    by_cases he : Ranking.choose r j.1.val = j.2
+    · simpa only [Scores.vertex, MathEconLib.Probability.FinDist.pure_pmf, ite_eq_left he] using h
+    · simpa only [Scores.vertex, MathEconLib.Probability.FinDist.pure_pmf, ite_eq_right he] using h
 
 /-- The unit flow polytope is exactly the convex hull of strict-ranking paths,
 with equality imposed only on actual lattice edges. -/
@@ -191,7 +229,10 @@ theorem isUnitFlow_iff_edgeMixture (q : X → Finset X → ℝ) :
         q x A = ∑ r : Ranking.Order X, d.pmf r * Falmagne.pathFlow r.1 x A := by
       have h := hd ⟨(x, A), hx⟩
       change q x A = ∑ r, d.pmf r * Falmagne.rankingEdge r.1 x A at h
-      simpa only [Falmagne.pathFlow_eq_rankingEdge (Subtype.property _)] using h
+      convert h using 1
+      apply Finset.sum_congr rfl
+      intro r _
+      rw [Falmagne.pathFlow_eq_rankingEdge r.property]
     have hout (A : Finset X) : Falmagne.outflow q A =
         ∑ r : Ranking.Order X, d.pmf r * Falmagne.outflow (Falmagne.pathFlow r.1) A := by
       unfold Falmagne.outflow
@@ -227,6 +268,22 @@ theorem isUnitFlow_iff_edgeMixture (q : X → Finset X → ℝ) :
       intro r _
       rw [Falmagne.pathFlow_conserve _ r.2.1 r.2.2 A hA hproper]
 
+/-- Extend an actual edge vector to the coordinate convention of the flow theorem. -/
+def extendEdges (z : Edge X → ℝ) (x : X) (A : Finset X) : ℝ :=
+  if h : x ∈ A then z ⟨(x, A), h⟩ else 0
+
+omit [Fintype X] [Nonempty X] in
+@[simp] lemma edgeVector_extendEdges (z : Edge X → ℝ) : edgeVector (extendEdges z) = z := by
+  funext e
+  simp [edgeVector, extendEdges, e.2]
+
+/-- Feasibility on actual lattice edges. -/
+def IsEdgeUnitFlow (z : Edge X → ℝ) : Prop := IsUnitFlow (extendEdges z)
+
+theorem isEdgeUnitFlow_iff (q : X → Finset X → ℝ) :
+    IsEdgeUnitFlow (edgeVector q) ↔ IsUnitFlow q := by
+  simp only [IsEdgeUnitFlow, isUnitFlow_iff_edgeMixture, edgeVector_extendEdges]
+
 /-- Arbitrary affine measurements of valid edge flows have an exact ranking
 mixture interpretation. This also covers observing selected options only. -/
 theorem affine_edgeMixture_iff_flow {K : Type*}
@@ -235,17 +292,55 @@ theorem affine_edgeMixture_iff_flow {K : Type*}
       ∃ q : X → Finset X → ℝ, IsUnitFlow q ∧
         y = FiniteMixture.Affine.observe A b (edgeVector q) := by
   classical
-  rw [FiniteMixture.Affine.isMixture_observe_iff]
+  rw [FiniteMixture.Affine.isMixture_observe_iff edgeVertex A b y]
   constructor
   · rintro ⟨z, hz, hy⟩
-    let q : X → Finset X → ℝ := fun x B => if h : x ∈ B then z ⟨(x, B), h⟩ else 0
-    have he : edgeVector q = z := by
-      funext e
-      simp [edgeVector, q, e.2]
+    let q := extendEdges z
+    have he : edgeVector q = z := edgeVector_extendEdges z
     refine ⟨q, (isUnitFlow_iff_edgeMixture q).mpr ?_, ?_⟩
     · rwa [he]
     · rwa [he]
   · rintro ⟨q, hq, hy⟩
     exact ⟨edgeVector q, (isUnitFlow_iff_edgeMixture q).mp hq, hy⟩
+
+/-- On an arbitrary observed menu domain, one flow on the full subset lattice
+must match just the observed coordinates. No completion probabilities occur in
+the feasibility statement. -/
+theorem partialMenu_iff_flow (D : Set (Menu X)) (p : Rule D) :
+    IsCommonMixture (Ranking.choose (X := X)) p ↔
+      ∃ q : X → Finset X → ℝ, IsUnitFlow q ∧ Recovers q p := by
+  classical
+  rw [Scores.commonMixture_iff_vector]
+  have h : Scores.vertex (D := D) Ranking.choose =
+      fun r => FiniteMixture.Affine.observe incidence 0 (edgeVertex r) :=
+    funext fun r => funext fun j => (observe_edges r j).symm
+  rw [h]
+  exact affine_edgeMixture_iff_flow incidence 0 (Scores.vector p)
+
+/-- Full-menu random utility is equivalent to a feasible nonnegative unit flow
+whose superset sums reproduce every choice probability. -/
+theorem fullMenu_iff_flow (p : FullRule X) :
+    IsCommonMixture (Ranking.choose (X := X)) p ↔
+      ∃ q : X → Finset X → ℝ, IsUnitFlow q ∧ Recovers q p :=
+  partialMenu_iff_flow Set.univ p
+
+/-- A recovered observed rule is generated by the ranking law decomposed from
+its flow; no values for unobserved probabilities are assumed. -/
+theorem commonMixture_of_flow {D : Set (Menu X)} (p : Rule D)
+    {q : X → Finset X → ℝ} (hq : IsUnitFlow q) (hp : Recovers q p) :
+    IsCommonMixture (Ranking.choose (X := X)) p :=
+  (partialMenu_iff_flow D p).mpr ⟨q, hq, hp⟩
+
+/-- On any observed domain, a feasible vector on actual edges projects to the data. -/
+theorem partialMenu_iff_edgeFlow (D : Set (Menu X)) (p : Rule D) :
+    IsCommonMixture (Ranking.choose (X := X)) p ↔
+      ∃ z : Edge X → ℝ, IsEdgeUnitFlow z ∧
+        Scores.vector p = FiniteMixture.Affine.observe incidence 0 z := by
+  rw [partialMenu_iff_flow]
+  constructor
+  · rintro ⟨q, hq, hp⟩
+    exact ⟨edgeVector q, (isEdgeUnitFlow_iff q).mpr hq, (recovers_iff_observe q p).mp hp⟩
+  · rintro ⟨z, hz, hp⟩
+    exact ⟨extendEdges z, hz, (recovers_iff_observe _ p).mpr (by simpa using hp)⟩
 
 end MathEconLib.Choice.Stochastic.RandomUtility.Flow

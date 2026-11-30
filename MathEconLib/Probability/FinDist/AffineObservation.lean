@@ -6,7 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Probability.FinDist.ObservableMixture
-import Mathlib.Tactic.Ring
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Affine observations of finite mixtures
@@ -15,7 +15,8 @@ Affine observations preserve one common lottery across all coordinates.
 Coordinate omission and grouping are special cases of the measurement matrix.
 Observable membership is equivalent to a full mixture lifting the observation,
 and to the support inequalities obtained by transposing observable weights.
-All index types may be empty.
+All index types may be empty. The module specializes `FinDist.map_expect` and
+`FinDist.exists_expect_comp_eq_iff` to a matrix measurement with offset.
 
 ## References and provenance
 
@@ -31,77 +32,50 @@ module `FiniteAffineHV`.
 
 @[expose] public section
 
-open scoped BigOperators
+open scoped BigOperators Matrix
 open MathEconLib.Probability
 
 namespace MathEconLib.Probability.FiniteMixture.Affine
 
 variable {I E K : Type*} [Fintype I] [Fintype E] [Fintype K]
 
-/-- An affine measurement of a full event vector. -/
-def observe (A : K → E → ℝ) (b : K → ℝ) (x : E → ℝ) : K → ℝ :=
-  fun k => b k + ∑ e, A k e * x e
-
-/-- Every observable score is a full-coordinate score with transposed weights,
-plus the common affine offset. -/
-lemma dot_observe (A : K → E → ℝ) (b w : K → ℝ) (x : E → ℝ) :
-    FiniteMixture.dot w (observe A b x) = FiniteMixture.dot w b +
-      FiniteMixture.dot (fun e => ∑ k, w k * A k e) x := by
-  simp only [FiniteMixture.dot, observe, mul_add, Finset.sum_add_distrib,
-    Finset.mul_sum, Finset.sum_mul]
-  congr 1
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro e _
-  apply Finset.sum_congr rfl
-  intro k _
-  ring
+/-- A matrix measurement with an additive offset, bundled as an affine map. -/
+def observe (A : Matrix K E ℝ) (b : K → ℝ) : (E → ℝ) →ᵃ[ℝ] (K → ℝ) :=
+  AffineMap.const ℝ _ b + A.mulVecLin.toAffineMap
 
 omit [Fintype K] in
-/-- Affine observation commutes with mixing under the same probability law. -/
-lemma observe_mixture (A : K → E → ℝ) (b : K → ℝ)
-    (v : I → E → ℝ) (μ : FinDist I) :
-    observe A b (fun e => ∑ i, μ.pmf i * v i e) =
-      fun k => ∑ i, μ.pmf i * observe A b (v i) k := by
-  funext k
-  simp only [observe, mul_add, Finset.mul_sum, Finset.sum_add_distrib]
-  rw [← Finset.sum_mul, μ.sum_one, one_mul]
-  congr 1
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro e _
-  ring
+/-- Evaluating the bundled observation gives the usual matrix-vector formula. -/
+@[simp] lemma observe_apply (A : Matrix K E ℝ) (b : K → ℝ) (x : E → ℝ) :
+    observe A b x = b + A *ᵥ x := rfl
+
+/-- The score on an observation pulls back along its measurement matrix. -/
+lemma dot_observe (A : Matrix K E ℝ) (b w : K → ℝ) (x : E → ℝ) :
+    dotProduct w (observe A b x) = dotProduct w b + dotProduct (w ᵥ* A) x := by
+  change dotProduct w (b + A *ᵥ x) = _
+  rw [dotProduct_add, Matrix.dotProduct_mulVec]
 
 omit [Fintype K] in
-/-- Observable mixture membership is exactly the existence of a full mixture
-lifting the observation. The construction preserves the same distribution over
-profiles in both directions; no separate lottery is chosen for each coordinate. -/
-theorem isMixture_observe_iff (v : I → E → ℝ) (A : K → E → ℝ)
+/-- A matrix measurement commutes with expectation under the same lottery. -/
+lemma observe_mixture (A : Matrix K E ℝ) (b : K → ℝ) (v : I → E → ℝ) (μ : FinDist I) :
+    observe A b (μ.expect v) = μ.expect (fun i => observe A b (v i)) :=
+  FinDist.map_expect (observe A b) μ v
+
+omit [Fintype K] in
+/-- A vector of observed means can be lifted to a vector of full means. -/
+theorem isMixture_observe_iff (v : I → E → ℝ) (A : Matrix K E ℝ)
     (b y : K → ℝ) :
     FiniteMixture.IsMixture (fun i => observe A b (v i)) y ↔
       ∃ x : E → ℝ, FiniteMixture.IsMixture v x ∧ y = observe A b x := by
-  constructor
-  · rintro ⟨μ, hμ⟩
-    refine ⟨fun e => ∑ i, μ.pmf i * v i e, ⟨μ, fun _ => rfl⟩, ?_⟩
-    rw [observe_mixture]
-    exact funext hμ
-  · rintro ⟨x, ⟨μ, hμ⟩, rfl⟩
-    have hx : x = fun e => ∑ i, μ.pmf i * v i e := funext hμ
-    refine ⟨μ, ?_⟩
-    intro k
-    rw [hx, observe_mixture]
+  simp_rw [FiniteMixture.isMixture_iff_exists_expect_eq]
+  exact (FinDist.exists_expect_comp_eq_iff (observe A b) v y).trans <|
+    exists_congr fun _ => and_congr_right fun _ => eq_comm
 
-/-- Exact observable H/V characterization, including an empty dictionary and
-empty full or observed coordinate sets. Only transposed observable scores are
-required; unobserved full-coordinate values are existentially completed. -/
-theorem isMixture_observe_iff_scores (v : I → E → ℝ) (A : K → E → ℝ)
+/-- The observable support inequalities use the weights pulled back to full coordinates. -/
+theorem isMixture_observe_iff_scores (v : I → E → ℝ) (A : Matrix K E ℝ)
     (b y : K → ℝ) :
     FiniteMixture.IsMixture (fun i => observe A b (v i)) y ↔
-      ∀ w : K → ℝ, ∃ i, FiniteMixture.dot w y ≤ FiniteMixture.dot w b +
-        FiniteMixture.dot (fun e => ∑ k, w k * A k e) (v i) := by
-  rw [FiniteMixture.isMixture_iff_scores_allow_empty]
+      ∀ w : K → ℝ, ∃ i, dotProduct w y ≤ dotProduct w b + dotProduct (w ᵥ* A) (v i) := by
+  rw [FiniteMixture.isMixture_iff_forall_exists_dot_ge]
   simp_rw [dot_observe]
 
 end MathEconLib.Probability.FiniteMixture.Affine
