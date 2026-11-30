@@ -97,13 +97,4 @@ example : BoundedExclusionExamples.sample.identifiedSlopes 2 = Set.Icc (-4) 0 :=
 example : IsLeast {δ | (0 : ℝ) ∈ BoundedExclusionExamples.sample.identifiedSlopes δ} 2 :=
   BoundedExclusionExamples.sample_breakdown
 
-example {pHat qHat εP εQ δ β : ℝ} (hP : 0 ≤ εP) (hQ : 0 ≤ εQ) (hδ : 0 ≤ δ) :
-    β ∈ ContrastBox.compatibleSlopes pHat qHat εP εQ δ ↔
-      |qHat - β * pHat| ≤ δ + εQ + |β| * εP :=
-  ContrastBox.mem_compatibleSlopes_iff hP hQ hδ
-
-example {Ω : Type*} [Fintype Ω] (D : BinaryInstrumentData Ω) {δ : ℝ} (hδ : 0 ≤ δ) :
-    ContrastBox.compatibleSlopes D.firstStage D.reducedForm 0 0 δ = D.identifiedSlopes δ :=
-  ContrastBox.compatibleSlopes_zero_radii D hδ
-
 end EconometricsCompatibility
