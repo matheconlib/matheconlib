@@ -51,6 +51,7 @@ public import MathEconLib.Competition.Cournot.Linear
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
+public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
@@ -64,6 +65,7 @@ public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.Refinement
+public import MathEconLib.ForMathlib.Order.ThinChains
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
@@ -90,6 +92,7 @@ public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
+public import MathEconLib.Matching.Classical.Marriage.CountingBounds
 public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptance
 public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptanceComputable
 public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptanceFixedPoints
@@ -99,9 +102,12 @@ public import MathEconLib.Matching.Classical.Marriage.FixedPointConvergence
 public import MathEconLib.Matching.Classical.Marriage.Improvements
 public import MathEconLib.Matching.Classical.Marriage.LoneWolf
 public import MathEconLib.Matching.Classical.Marriage.Optimality
+public import MathEconLib.Matching.Classical.Marriage.OrderIdeals
 public import MathEconLib.Matching.Classical.Marriage.Preferences
+public import MathEconLib.Matching.Classical.Marriage.RankInput
 public import MathEconLib.Matching.Classical.Marriage.StableOrder
 public import MathEconLib.Matching.Classical.Marriage.ToContracts
+public import MathEconLib.Matching.Classical.Marriage.Truncation
 public import MathEconLib.Matching.Classical.Roommates
 public import MathEconLib.Matching.Classical.Roommates.Basic
 public import MathEconLib.Matching.Classical.Roommates.NonExistence
@@ -111,6 +117,10 @@ public import MathEconLib.Matching.Continuum.Stability
 public import MathEconLib.Matching.Continuum.ToClassical
 public import MathEconLib.Matching.Contracts.Basic
 public import MathEconLib.Matching.Contracts.Completion
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Basic
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Policies
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.JointPreservation
 public import MathEconLib.Matching.Contracts.ManyToOne
@@ -128,6 +138,7 @@ public import MathEconLib.Mechanism
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.Allocation
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
+public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Core.Bayesian
 public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
@@ -160,8 +171,15 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.WGARP
+public import MathEconLib.RevealedPreference.WGARP.Basic
+public import MathEconLib.RevealedPreference.WGARP.Characterization
+public import MathEconLib.RevealedPreference.WGARP.Choice
+public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
+public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
+public import MathEconLib.SingleParameter.Choice
 public import MathEconLib.SingleParameter.EnvelopeIC
 public import MathEconLib.SingleParameter.IC
 public import MathEconLib.SingleParameter.Payment
