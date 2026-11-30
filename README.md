@@ -55,7 +55,7 @@ The library is organized around shared definitions and results that economic mod
 | --- | --- |
 | Game theory | [Strategic and Bayesian games](MathEconLib/GameTheory/), pure and mixed Nash equilibria, [Nash equilibrium under action translation](MathEconLib/GameTheory/Strategic/Basic.lean) |
 | Mechanism design and auctions | [Mechanisms](MathEconLib/Mechanism/), [induced strategic](MathEconLib/Mechanism/Core/Strategic.lean) and [Bayesian games](MathEconLib/Mechanism/Core/Bayesian.lean), [incentive compatibility and payment identities](MathEconLib/BidderProblem/), [revenue equivalence and auction formats](MathEconLib/Auction/) |
-| Choice and matching | [Choice functions and substitutability](MathEconLib/Choice/), [matching with contracts and stable outcomes](MathEconLib/Matching/) |
+| Choice and matching | [Choice functions and substitutability](MathEconLib/Choice/), [finite random utility and subset flows](docs/StochasticChoice.md), [matching with contracts and stable outcomes](MathEconLib/Matching/) |
 | Revealed preference | [Finite Afriat rationalization](MathEconLib/RevealedPreference/Afriat.lean), [WGARP and finite coherent coalitional multi-utility](docs/WGARP.md), observed choices through the existing choice API |
 | Pricing | [Single-parameter choice](MathEconLib/SingleParameter/), [value distributions, posted-price optimality, and comparative statics](MathEconLib/ValueDistribution/) |
 | Mathematical foundations | [Probability](MathEconLib/Probability/), [order statistics](MathEconLib/Statistics/), and supporting [analysis, order, and fixed-point results](MathEconLib/ForMathlib/) |
