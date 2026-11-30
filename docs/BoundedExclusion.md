@@ -26,7 +26,7 @@ restriction is `|Δ U| ≤ δ`; `δ = 0` is the exact mean exclusion restriction
 | With `Δ P > 0`, the set is `[(Δ Q − δ)/Δ P, (Δ Q + δ)/Δ P]` | `identifiedSlopes_eq_Icc_of_firstStage_pos` |
 | Exact exclusion point-identifies the Wald ratio | `identifiedSlopes_zero`, `slope_eq_waldRatio` |
 | The smallest bound admitting `β = 0` is `\|Δ Q\|`, whatever the first stage | `isLeast_zero_mem_identifiedSlopes` |
-| The minimum bound admitting any proposed slope `b` is `|Δ Q − b Δ P|` | `isLeast_mem_identifiedSlopes` |
+| The minimum bound admitting any proposed slope `b` is `\|Δ Q − b Δ P\|` | `isLeast_mem_identifiedSlopes` |
 | All compatible slopes are strictly below (above) a cutoff iff the upper (lower) endpoint is | `identifiedSlopes_subset_Iio_iff`, `identifiedSlopes_subset_Ioi_iff` |
 | Without a first stage, the set is all of `ℝ` or empty | `identifiedSlopes_eq_univ_of_firstStage_eq_zero`, `identifiedSlopes_eq_empty_of_firstStage_eq_zero` |
 | `\|Δ U\| ≤ δ` iff `U = γ Z + ε` with `\|γ\| ≤ δ` and `Δ ε = 0` | `meanExclusionWithin_iff_exists_directEffect` |
@@ -62,6 +62,47 @@ that **every** compatible slope is strictly negative exactly when `0 ≤ δ < 2`
 (with nonnegativity supplied as a hypothesis). At the boundary the slope zero
 is compatible; above it, positive slopes are compatible as well.
 
+## Joint contrast uncertainty: division-free sensitivity
+
+Suppose an externally supplied rectangle bounds the population contrasts:
+`|Δ P − p̂| ≤ εP` and `|Δ Q − q̂| ≤ εQ`, with all three bounds
+`εP, εQ, δ` nonnegative. Define the projected slope set by existence of
+some pair of contrasts in that rectangle satisfying bounded exclusion.
+
+`ContrastBox.mem_compatibleSlopes_iff` characterizes that set exactly:
+
+```text
+|q̂ − β p̂| ≤ δ + εQ + |β| εP.
+```
+
+Necessity follows from the triangle inequality. Sufficiency constructs
+explicit contrast witnesses by allocating the centre residual across the
+three available error budgets, including the zero-budget case.
+
+- `compatibleSlopes_zero_radii` recovers the original population identified
+  set, even at a zero first stage.
+- `identifiedSlopes_subset_compatibleSlopes` gives deterministic containment
+  whenever the population contrasts lie in the rectangle.
+- `weakFirstStage_example` gives a disconnected set: with p̂ = 0, q̂ = −2,
+  εP = 1 and εQ = δ = 0, the set is (−∞, −2] ∪ [2, ∞).
+- `zero_mem_compatibleSlopes_iff` says that zero is admitted exactly when
+  |q̂| ≤ δ + εQ, regardless of the first-stage uncertainty.
+
+This is sharp relative to the rectangle, not necessarily to additional
+restrictions on the population law. The rectangle must be supplied
+externally; no sampling distribution, confidence level, or coverage
+guarantee is proved. A weak first stage is handled without a Wald ratio
+or dropping observations. The disconnected example shows why simply
+inflating a Wald interval can be misleading.
+
+Independent exact-rational regression checks compare the scalar criterion
+with the extrema of the affine residual at the four rectangle corners.
+They are numerical/algebraic cross-checks, not a verified implementation:
+
+```sh
+python3 -m unittest discover -s docs -p 'test_bounded_exclusion_*.py'
+```
+
 ## Synthetic bootstrap
 
 [`bounded_exclusion_bootstrap.py`](bounded_exclusion_bootstrap.py) is a
@@ -78,8 +119,8 @@ same accepted bootstrap resamples for all three bounds, redrawing any resample
 that misses an instrument value or has an exactly zero first stage. The script
 reports both rejection counts and stops after a finite attempt limit rather
 than looping indefinitely. Near-zero but nonzero first stages are not discarded.
-These are conditional numerical summaries, not weak-instrument-robust inference. With the defaults (`n = 1000`, 2000 resamples,
-seed 311):
+These are conditional numerical summaries, not weak-instrument-robust inference.
+With the defaults (`n = 1000`, 2000 resamples, seed 311):
 
 ```text
 first stage dP = 0.9679, reduced form dQ = -1.9042, Wald = -1.9674
