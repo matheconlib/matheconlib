@@ -13,7 +13,7 @@ public import MathEconLib.Mechanism.Choice
 # Optimal selections with indifference
 
 The posted-price problem buys at equality. Declining at equality gives the same buyer payoff and
-remains universally IC, using the existing problem and its `withStrategy` operation.
+remains universally IC, using the posted-price problem and its `withStrategy` operation.
 
 For welfare, two agents favor different outcomes. Either outcome gives total value one, so both
 constant mechanisms are efficient. Their distinct outcomes remain in the shared correspondence.
@@ -23,7 +23,6 @@ constant mechanisms are efficient. Their distinct outcomes remain in the shared 
 
 namespace MathEconLibExamples.Choice.Optimality
 
-open MathEconLib.Preferences
 open MathEconLib MathEconLib.Choice MathEconLib.SingleParameterProblem
 open MathEconLib.Mechanism
 
@@ -51,10 +50,10 @@ theorem strictPurchase_hasUniversalIC (lo hi price : ℝ) :
     (fun v _ ↦ strictPurchase_payoff lo hi price v)
 
 /-- The alternate rule selects a member of the same payoff-maximizing correspondence. -/
-theorem strictPurchase_mem_maximizers (lo hi price v : ℝ) (hv : v ∈ Set.Icc lo hi) :
+theorem strictPurchase_mem_ofValue (lo hi price v : ℝ) (hv : v ∈ Set.Icc lo hi) :
     strictPurchase price v ∈
-      maximizers (Preference.ofUtility ((postedPriceProblem lo hi price).payoff v)) Set.univ :=
-  (hasUniversalIC_iff_mem_maximizers _ _).mp (strictPurchase_hasUniversalIC lo hi price) v hv
+      ChoiceFunction.ofValue ((postedPriceProblem lo hi price).payoff v) Set.univ :=
+  (hasUniversalIC_iff_mem_ofValue _ _).mp (strictPurchase_hasUniversalIC lo hi price) v hv
 
 /-- Each of two agents values their favored outcome at one and the other at zero. -/
 def splitEnvironment : QuasilinearEnvironment Bool (fun _ ↦ Unit) Bool :=
@@ -72,16 +71,16 @@ theorem splitEnvironment_totalValue (θ : Profile (fun _ : Bool ↦ Unit)) (o : 
     QuasilinearEnvironment.ofPrivate, Fintype.sum_bool]
 
 /-- Both outcomes belong to the welfare-maximizing correspondence. -/
-theorem constantOutcome_mem_maximizers (θ : Profile (fun _ : Bool ↦ Unit)) (o : Bool) :
+theorem constantOutcome_mem_ofValue (θ : Profile (fun _ : Bool ↦ Unit)) (o : Bool) :
     (constantOutcome o).outcome θ ∈
-      maximizers (Preference.ofUtility (splitEnvironment.totalValue θ)) Set.univ :=
-  (mem_maximizers_ofUtility _).mpr
+      ChoiceFunction.ofValue (splitEnvironment.totalValue θ) Set.univ :=
+  (ChoiceFunction.mem_ofValue _).mpr
     ⟨Set.mem_univ _, by simp only [isMaxOn_iff, splitEnvironment_totalValue, le_refl, implies_true]⟩
 
 /-- Selecting either tied outcome is efficient by the shared welfare bridge. -/
 theorem constantOutcome_isEfficient (o : Bool) :
     DirectMechanism.IsEfficient splitEnvironment (constantOutcome o) :=
-  (DirectMechanism.isEfficient_iff_mem_maximizers _ _).mpr
-    fun θ ↦ constantOutcome_mem_maximizers θ o
+  (DirectMechanism.isEfficient_iff_mem_ofValue _ _).mpr
+    fun θ ↦ constantOutcome_mem_ofValue θ o
 
 end MathEconLibExamples.Choice.Optimality

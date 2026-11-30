@@ -15,14 +15,13 @@ Import only the two public umbrellas. Examples and implementation imports cannot
 missing export. The signatures keep arbitrary action and outcome spaces and dependent types.
 -/
 
-open MathEconLib.Preferences
 open MathEconLib MathEconLib.Choice MathEconLib.SingleParameterProblem
 open MathEconLib.Mechanism
 
 example {Action : Type*} (P : SingleParameterProblem Action) (S : Set Action) :
     P.HasUniversalIC S ↔ ∀ v ∈ P.typeInterval,
-      P.strategy v ∈ maximizers (Preference.ofUtility (P.payoff v)) S :=
-  hasUniversalIC_iff_mem_maximizers P S
+      P.strategy v ∈ ChoiceFunction.ofValue (P.payoff v) S :=
+  hasUniversalIC_iff_mem_ofValue P S
 
 example {Action : Type*} {P : SingleParameterProblem Action} {S : Set Action}
     (h : P.HasUniversalIC S) (s : ℝ → Action)
@@ -34,5 +33,5 @@ example {Action : Type*} {P : SingleParameterProblem Action} {S : Set Action}
 example {I : Type*} {T : I → Type*} {O : Type*} [Fintype I]
     (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O) :
     DirectMechanism.IsEfficient E M ↔ ∀ θ,
-      M.outcome θ ∈ maximizers (Preference.ofUtility (E.totalValue θ)) Set.univ :=
-  DirectMechanism.isEfficient_iff_mem_maximizers E M
+      M.outcome θ ∈ ChoiceFunction.ofValue (E.totalValue θ) Set.univ :=
+  DirectMechanism.isEfficient_iff_mem_ofValue E M

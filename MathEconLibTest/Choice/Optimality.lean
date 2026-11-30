@@ -11,14 +11,13 @@ public import MathEconLibExamples.Choice.Optimality
 # Indifference and feasibility regressions
 
 Use the worked example to check distinct optimal choices and the necessity of replacement
-feasibility. Empty type intervals retain the existing vacuous IC semantics.
+feasibility. Empty type intervals retain the vacuous IC semantics.
 -/
 
 @[expose] public section
 
 namespace MathEconLibTest.Choice.Optimality
 
-open MathEconLib.Preferences
 open MathEconLib MathEconLib.Choice MathEconLib.SingleParameterProblem
 open MathEconLib.Mechanism MathEconLibExamples.Choice.Optimality
 
@@ -29,9 +28,9 @@ theorem cutoff_choices_differ (lo hi price : ℝ) :
 
 /-- Both decisions remain in the same correspondence at the cutoff. -/
 theorem cutoff_both_maximize (price : ℝ) (a : PurchaseDecision) :
-    a ∈ maximizers (Preference.ofUtility ((postedPriceProblem price price price).payoff price))
+    a ∈ ChoiceFunction.ofValue ((postedPriceProblem price price price).payoff price)
       Set.univ := by
-  apply (mem_maximizers_ofUtility _).mpr
+  apply (ChoiceFunction.mem_ofValue _).mpr
   refine ⟨Set.mem_univ _, ?_⟩
   intro b _
   cases a <;> cases b <;>
@@ -67,7 +66,7 @@ theorem distinct_efficient_outcomes :
 /-- An empty type interval makes even IC on the empty action menu vacuous. -/
 theorem empty_type_interval {Action : Type*} (P : SingleParameterProblem Action)
     (h : P.highestType < P.lowestType) : P.HasUniversalIC ∅ :=
-  (hasUniversalIC_iff_mem_maximizers P ∅).mpr fun _ hv ↦
+  (hasUniversalIC_iff_mem_ofValue P ∅).mpr fun _ hv ↦
     False.elim ((not_le_of_gt h) (hv.1.trans hv.2))
 
 end MathEconLibTest.Choice.Optimality
