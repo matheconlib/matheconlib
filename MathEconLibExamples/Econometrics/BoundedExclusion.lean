@@ -255,6 +255,43 @@ theorem waldRatio_mem_identifiedSlopes {δ : ℝ} (hfirst : D.firstStage ≠ 0) 
     D.waldRatio ∈ D.identifiedSlopes δ := by
   exact D.identifiedSlopes_mono hδ (by rw [D.identifiedSlopes_zero hfirst]; exact rfl)
 
+/-- The smallest exclusion bound admitting a proposed slope is its absolute residual contrast.
+This result also applies when the first stage vanishes. -/
+theorem isLeast_mem_identifiedSlopes (β : ℝ) :
+    IsLeast {δ | β ∈ D.identifiedSlopes δ} |D.reducedForm - β * D.firstStage| :=
+  ⟨D.mem_identifiedSlopes_iff.mpr le_rfl, fun _ hδ ↦ D.mem_identifiedSlopes_iff.mp hδ⟩
+
+/-- Every compatible slope lies strictly below a cutoff exactly when the upper endpoint does.
+A nonnegative bound and a nonzero first stage rule out a vacuous conclusion from an empty set. -/
+theorem identifiedSlopes_subset_Iio_iff {δ c : ℝ} (hfirst : D.firstStage ≠ 0)
+    (hδ : 0 ≤ δ) :
+    D.identifiedSlopes δ ⊆ Set.Iio c ↔ D.waldRatio + δ / |D.firstStage| < c := by
+  rw [D.identifiedSlopes_eq_Icc hfirst]
+  constructor
+  · intro h
+    have hm : D.waldRatio + δ / |D.firstStage| ∈
+        Set.Icc (D.waldRatio - δ / |D.firstStage|)
+          (D.waldRatio + δ / |D.firstStage|) :=
+      ⟨by linarith [div_nonneg hδ (abs_nonneg D.firstStage)], le_rfl⟩
+    exact h hm
+  · intro h β hβ
+    exact lt_of_le_of_lt hβ.2 h
+
+/-- Every compatible slope lies strictly above a cutoff exactly when the lower endpoint does. -/
+theorem identifiedSlopes_subset_Ioi_iff {δ c : ℝ} (hfirst : D.firstStage ≠ 0)
+    (hδ : 0 ≤ δ) :
+    D.identifiedSlopes δ ⊆ Set.Ioi c ↔ c < D.waldRatio - δ / |D.firstStage| := by
+  rw [D.identifiedSlopes_eq_Icc hfirst]
+  constructor
+  · intro h
+    have hm : D.waldRatio - δ / |D.firstStage| ∈
+        Set.Icc (D.waldRatio - δ / |D.firstStage|)
+          (D.waldRatio + δ / |D.firstStage|) :=
+      ⟨le_rfl, by linarith [div_nonneg hδ (abs_nonneg D.firstStage)]⟩
+    exact h hm
+  · intro h β hβ
+    exact lt_of_lt_of_le h hβ.1
+
 /-- A zero slope is compatible with the data exactly when the bound covers the reduced form. -/
 theorem zero_mem_identifiedSlopes_iff {δ : ℝ} :
     (0 : ℝ) ∈ D.identifiedSlopes δ ↔ |D.reducedForm| ≤ δ := by
@@ -418,6 +455,13 @@ theorem zero_mem_sample_identifiedSlopes_two : (0 : ℝ) ∈ sample.identifiedSl
 theorem zero_notMem_sample_identifiedSlopes_one : (0 : ℝ) ∉ sample.identifiedSlopes 1 := by
   rw [sample.zero_mem_identifiedSlopes_iff, sample_reducedForm]
   norm_num
+
+/-- Strictly negative demand slopes are guaranteed exactly below the breakdown bound of two. -/
+theorem sample_all_slopes_negative_iff {δ : ℝ} (hδ : 0 ≤ δ) :
+    sample.identifiedSlopes δ ⊆ Set.Iio 0 ↔ δ < 2 := by
+  rw [sample.identifiedSlopes_subset_Iio_iff (by rw [sample_firstStage]; norm_num) hδ,
+    sample_waldRatio, sample_firstStage, abs_one, div_one]
+  constructor <;> intro h <;> linarith
 
 /-- The smallest bound admitting a zero slope in the sample is `2`. -/
 theorem sample_breakdown : IsLeast {δ | (0 : ℝ) ∈ sample.identifiedSlopes δ} 2 := by

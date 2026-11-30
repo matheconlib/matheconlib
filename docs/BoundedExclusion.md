@@ -26,6 +26,8 @@ restriction is `|Δ U| ≤ δ`; `δ = 0` is the exact mean exclusion restriction
 | With `Δ P > 0`, the set is `[(Δ Q − δ)/Δ P, (Δ Q + δ)/Δ P]` | `identifiedSlopes_eq_Icc_of_firstStage_pos` |
 | Exact exclusion point-identifies the Wald ratio | `identifiedSlopes_zero`, `slope_eq_waldRatio` |
 | The smallest bound admitting `β = 0` is `\|Δ Q\|`, whatever the first stage | `isLeast_zero_mem_identifiedSlopes` |
+| The minimum bound admitting any proposed slope `b` is `|Δ Q − b Δ P|` | `isLeast_mem_identifiedSlopes` |
+| All compatible slopes are strictly below (above) a cutoff iff the upper (lower) endpoint is | `identifiedSlopes_subset_Iio_iff`, `identifiedSlopes_subset_Ioi_iff` |
 | Without a first stage, the set is all of `ℝ` or empty | `identifiedSlopes_eq_univ_of_firstStage_eq_zero`, `identifiedSlopes_eq_empty_of_firstStage_eq_zero` |
 | `\|Δ U\| ≤ δ` iff `U = γ Z + ε` with `\|γ\| ≤ δ` and `Δ ε = 0` | `meanExclusionWithin_iff_exists_directEffect` |
 | With `Δ P ≠ 0`, the set is `{(Δ Q − γ)/Δ P : \|γ\| ≤ δ}` | `mem_identifiedSlopes_iff_exists_directEffect` |
@@ -55,7 +57,10 @@ The direct-effect form is the binary-instrument case of the support restriction
 
 `zero_notMem_sample_identifiedSlopes_one` shows that a bound of 1 still signs
 the slope, and `sample_breakdown` shows that 2 is the smallest bound admitting a
-zero slope.
+zero slope. The stronger theorem `sample_all_slopes_negative_iff` states
+that **every** compatible slope is strictly negative exactly when `0 ≤ δ < 2`
+(with nonnegativity supplied as a hypothesis). At the boundary the slope zero
+is compatible; above it, positive slopes are compatible as well.
 
 ## Synthetic bootstrap
 
@@ -69,13 +74,17 @@ P = 1 + Z + v,       Q = 3 − 2 P + u,
 
 so the population first stage is 1, the reduced form is −2, price is
 endogenous, and OLS is biased. It computes the plug-in endpoints and uses the
-same bootstrap resamples for all three bounds, redrawing any resample that
-misses an instrument value. With the defaults (`n = 1000`, 2000 resamples,
+same accepted bootstrap resamples for all three bounds, redrawing any resample
+that misses an instrument value or has an exactly zero first stage. The script
+reports both rejection counts and stops after a finite attempt limit rather
+than looping indefinitely. Near-zero but nonzero first stages are not discarded.
+These are conditional numerical summaries, not weak-instrument-robust inference. With the defaults (`n = 1000`, 2000 resamples,
 seed 311):
 
 ```text
 first stage dP = 0.9679, reduced form dQ = -1.9042, Wald = -1.9674
 OLS slope (biased by endogeneity) = -1.6102
+rejected resamples: missing group = 0, zero first stage = 0
 ```
 
 | `δ` | Lower | Upper | Bootstrap SD (lower) | Bootstrap SD (upper) |
@@ -84,7 +93,11 @@ OLS slope (biased by endogeneity) = -1.6102
 | 1 | −3.0006 | −0.9342 | 0.0997 | 0.0495 |
 | 2 | −4.0338 | 0.0990 | 0.1641 | 0.1093 |
 
-Reproduce with `python3 docs/bounded_exclusion_bootstrap.py`. Each resample's
+Reproduce with `python3 docs/bounded_exclusion_bootstrap.py`.
+Run the numerical regression tests with
+`python3 -m unittest discover -s docs -p 'test_bounded_exclusion_bootstrap.py'`.
+These cover the issue's exact sample, reversed instrument labels, missing groups,
+zero and near-zero first stages, deterministic resampling, and retry limits. Each resample's
 endpoints are the identified-set formula applied to that resample's empirical
 law; Lean proves that correspondence, not the sampling properties of the
 bootstrap. The endpoint standard deviations differ because the half-width
