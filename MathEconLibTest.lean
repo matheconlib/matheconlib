@@ -22,11 +22,14 @@ import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
 import MathEconLibTest.Choice.WeakPreferencesGame
 import MathEconLibTest.Choice.WeakPreferencesPublicImport
+import MathEconLibTest.ComparativeStatics.Compatibility
+import MathEconLibTest.ComparativeStatics.Counterexamples
 import MathEconLibTest.Competition.Cournot
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.Order.Refinement
+import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.BestResponseEncoding
