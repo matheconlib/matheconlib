@@ -87,7 +87,7 @@ The grouping estimator, here the ratio of instrument contrasts.
 
 open MathEconLib.Probability
 
-namespace MathEconLibExamples.Econometrics
+namespace MathEconLib.Examples.Econometrics
 
 /-- Population data for instrumental-variables estimation with a binary instrument: a finite law
 over states with the observed instrument, endogenous regressor, and outcome at each state. In the
@@ -470,4 +470,4 @@ theorem sample_breakdown : IsLeast {δ | (0 : ℝ) ∈ sample.identifiedSlopes �
 
 end BoundedExclusionExamples
 
-end MathEconLibExamples.Econometrics
+end MathEconLib.Examples.Econometrics
