@@ -48,9 +48,13 @@ public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.FirmSupport
 public import MathEconLib.Competition.Pigou
+public import MathEconLib.Competition.PriceSupportAlternative
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.RiskAversion
+public import MathEconLib.Firm
+public import MathEconLib.Firm.PriceSupport
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Data.PartialMatching
@@ -62,6 +66,7 @@ public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
+public import MathEconLib.ForMathlib.NormalizedConeSeparation
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
@@ -184,3 +189,4 @@ public import MathEconLib.ValueDistribution.TailIntegral
 public import MathEconLib.ValueDistribution.Uniform
 public import MathEconLib.ValueDistribution.UniformPricing
 public import MathEconLib.ValueDistribution.VirtualValue
+public import MathEconLib.Welfare.PriceSupport
