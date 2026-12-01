@@ -47,8 +47,7 @@ theorem twoFirmCapProblem_isPriceResponse {lam c : ℝ} (hc : c = 2 - lam) (h2 :
   refine Problem.isPriceResponse_iff.2 fun _ ↦ ⟨show (0 : ℝ) ≤ 2 - lam by linarith, fun x _ ↦ ?_⟩
   change 2 * x - x ^ 2 / 2 - (0 + lam • LinearMap.id : ℝ →ₗ[ℝ] ℝ) x ≤
     2 * (2 - lam) - (2 - lam) ^ 2 / 2 - (0 + lam • LinearMap.id : ℝ →ₗ[ℝ] ℝ) (2 - lam)
-  simp only [LinearMap.add_apply, LinearMap.zero_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    smul_eq_mul, zero_add]
+  simp only [zero_add, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul]
   nlinarith [sq_nonneg (x - (2 - lam))]
 
 theorem supportsOn_twoFirmCapProblem (z : ℝ) : SupportsOn univ twoFirmCapProblem.damage 0 z :=
