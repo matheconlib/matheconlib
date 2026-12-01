@@ -15,7 +15,7 @@ import Mathlib.Tactic.Linarith
 A supporting-price problem (`MathEconLib.Competition.SupportingPrice`) with one shared constraint:
 a linear functional `L : E →ₗ[ℝ] ℝ` of the aggregate is capped, `L (aggregate a) ≤ b` (a cap on
 total emissions, or on a weighted total). Welfare is now maximized over the profiles that are
-privately feasible and meet the cap (`capFeasible`), and the candidate's feasibility, cap
+privately feasible and meet the cap (`capFeasibleProfiles`), and the candidate's feasibility, cap
 included, stays explicit.
 
 The firms face the price `p + λ • L`: the damage charge `p` and a cap price `λ ≥ 0` on the capped
@@ -29,11 +29,12 @@ complementary slackness carry the comparison back to the cap-feasible profiles. 
 explicit, so the statement covers both support on all privately attainable aggregates and support
 on the cap-feasible ones only.
 
-As in the supporting-price module, the model is deterministic and price-taking, benefits and
-damage are in common money units, and payments are transfers: the permit revenue `λ * L (aggregate
-a)` goes to the public budget and cancels in welfare, which is total benefit minus damage. The cap
-price is nonnegative; a negative `λ` would subsidize the capped quantity and is excluded by the
-hypothesis `0 ≤ λ`, which the comparison with slack profiles needs.
+As in the supporting-price module, the model is deterministic and price-taking, and benefits and
+damage are in common money units. Permit payments, like the damage charge, count as transfers in
+welfare, which is total benefit minus damage: the permit revenue `λ * L (aggregate a)` leaves the
+firms and is counted nowhere else, and the model leaves open who receives it and how it is used.
+The cap price is nonnegative; a negative `λ` would subsidize the capped quantity and is excluded by
+the hypothesis `0 ≤ λ`, which the comparison with slack profiles needs.
 
 Not covered here: several caps, networks of capacities, the existence of the cap price, and the
 converse.
@@ -52,22 +53,22 @@ namespace Problem
 variable (P : Problem I A E) [Fintype I]
 
 /-- Profiles that are privately feasible and meet the cap `L (aggregate a) ≤ b`. -/
-def capFeasible (L : E →ₗ[ℝ] ℝ) (b : ℝ) : Set ((i : I) → A i) :=
+def capFeasibleProfiles (L : E →ₗ[ℝ] ℝ) (b : ℝ) : Set ((i : I) → A i) :=
   P.feasibleProfiles ∩ {a | L (P.aggregate a) ≤ b}
 
 /-- Welfare-maximizing profiles under the cap: cap-feasible profiles with the greatest welfare. -/
 def capWelfareMaximizers (L : E →ₗ[ℝ] ℝ) (b : ℝ) : Set ((i : I) → A i) :=
-  ChoiceFunction.ofValue P.welfare (P.capFeasible L b)
+  ChoiceFunction.ofValue P.welfare (P.capFeasibleProfiles L b)
 
 variable {P}
 
-theorem mem_capFeasible_iff {L : E →ₗ[ℝ] ℝ} {b : ℝ} {a : (i : I) → A i} :
-    a ∈ P.capFeasible L b ↔ a ∈ P.feasibleProfiles ∧ L (P.aggregate a) ≤ b :=
+theorem mem_capFeasibleProfiles_iff {L : E →ₗ[ℝ] ℝ} {b : ℝ} {a : (i : I) → A i} :
+    a ∈ P.capFeasibleProfiles L b ↔ a ∈ P.feasibleProfiles ∧ L (P.aggregate a) ≤ b :=
   Iff.rfl
 
 theorem mem_capWelfareMaximizers_iff {L : E →ₗ[ℝ] ℝ} {b : ℝ} {a : (i : I) → A i} :
     a ∈ P.capWelfareMaximizers L b ↔
-      a ∈ P.capFeasible L b ∧ IsMaxOn P.welfare (P.capFeasible L b) a :=
+      a ∈ P.capFeasibleProfiles L b ∧ IsMaxOn P.welfare (P.capFeasibleProfiles L b) a :=
   ChoiceFunction.mem_ofValue _
 
 /-- **Supporting price under a cap.** Responses to the price `p + λ • L`, with a nonnegative cap
@@ -77,11 +78,11 @@ cap-feasible profiles, maximize welfare among the cap-feasible profiles. -/
 theorem mem_capWelfareMaximizers_of_isPriceResponse {p L : E →ₗ[ℝ] ℝ} {b lam : ℝ}
     {a : (i : I) → A i} {S : Set E} (h : P.IsPriceResponse (p + lam • L) a)
     (hcap : L (P.aggregate a) ≤ b) (hlam : 0 ≤ lam) (hcs : lam * (L (P.aggregate a) - b) = 0)
-    (hS : ∀ a' ∈ P.capFeasible L b, P.aggregate a' ∈ S)
+    (hS : Set.MapsTo P.aggregate (P.capFeasibleProfiles L b) S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
     a ∈ P.capWelfareMaximizers L b := by
   refine mem_capWelfareMaximizers_iff.2 ⟨⟨h.mem_feasible, hcap⟩, fun a' ⟨ha', ha'b⟩ ↦ ?_⟩
-  have hsupp := hs _ (hS a' ⟨ha', ha'b⟩)
+  have hsupp := hs _ (hS ⟨ha', ha'b⟩)
   -- the pointwise comparison for the locally updated damage `D z + λ * (L z - b)`
   have hcmp := welfare_le_of_isPriceResponse
     (P := { P with damage := fun z ↦ P.damage z + lam * (L z - b) }) h ha' (by
