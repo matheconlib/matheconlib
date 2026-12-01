@@ -57,7 +57,7 @@ theorem aggregate_twoLinkProblem (a : Fin 2 → ℝ) :
 /-- Each route pays `1` per unit of flow at the link prices. -/
 theorem linkPrice_contribution (i : Fin 2) (q : ℝ) :
     (0 + ∑ k, linkPrice k • linkLoad k) (twoLinkProblem.contribution i q) = q := by
-  simp [linkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two, LinearMap.sum_apply]
+  simp [linkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two]
 
 /-- Both operators choose the flow `1` at the link prices. -/
 theorem twoLinkProblem_isPriceResponse :
