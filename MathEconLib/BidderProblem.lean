@@ -13,20 +13,22 @@ public import MathEconLib.BidderProblem.UniversalIC
 /-!
 # The interim bidder problem
 
-`BidderProblem` describes one bidder on a bounded interval of values. A bid
-determines a winning probability and an expected payment; the bidding strategy
-maps values to bids. Composing with the strategy gives the interim winning
-probability `q` and the bidder's utility `U` at the prescribed bid.
+`MathEconLib.BidderProblem` describes one bidder with values in the closed
+interval from `lowestType` to `highestType`. For a bid, `winProb` gives the
+interim winning probability and `cost` gives the interim expected cost.
+`strategy` maps types to bids. The induced winning probability `q` is
+`winProb ∘ strategy`, and `U` is the bidder's payoff at the prescribed bid.
 
-`HasUniversalIC` requires the prescribed bids to be feasible and optimal against
-all feasible bids. This implies `HasTypeDeviationIC`, which compares only with
-bids prescribed for other values in the interval. Type-deviation IC in turn
-implies `HasEnvelopeIC`. Envelope IC gives monotonicity of `q` and the integral
-representation of `U`. Type-deviation IC gives the payment identity and
-determines the expected payment given the interim allocation and the utility
-of the lowest type on the same value interval.
+`MathEconLib.BidderProblem.HasUniversalIC` requires each type in the interval
+to have a prescribed bid in the supplied set `S` and weakly prefer that bid
+to every bid in `S`. It implies `MathEconLib.BidderProblem.HasTypeDeviationIC`,
+which compares the prescribed bid with those for types in the interval.
+Type-deviation IC implies `MathEconLib.BidderProblem.HasEnvelopeIC`, which
+gives monotonicity of `q` and an integral representation of `U` on the type
+interval. Type-deviation IC gives a payment identity on that interval. Two
+type-deviation IC problems with matching endpoints, equal `q` as functions,
+and the same lowest-type utility have equal `cost ∘ strategy` on the interval.
 
-`toSingleParameterProblem` treats bids as real-valued actions, winning
-probability as allocation, and expected payment as payment. The API carries the
-type bounds, strategy, utility, and IC conditions across this conversion.
+`MathEconLib.BidderProblem.toSingleParameterProblem` uses real-valued bids as
+actions, `winProb` as allocation, and `cost` as payment.
 -/
