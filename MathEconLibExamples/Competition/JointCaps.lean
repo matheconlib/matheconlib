@@ -109,7 +109,10 @@ def tightFlow : Fin 2 → ℝ := ![1 / 2, 3 / 2]
 theorem tightLinkPrice_contribution (i : Fin 2) (q : ℝ) :
     (0 + ∑ k, tightLinkPrice k • linkLoad k) (twoLinkProblem.contribution i q) =
       ![3 / 2, 1 / 2] i * q := by
-  fin_cases i <;> simp [tightLinkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two] <;> ring
+  fin_cases i
+  · simp [tightLinkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two]
+    ring
+  · simp [tightLinkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two]
 
 /-- The operators choose the flows `(1 / 2, 3 / 2)` at the prices `tightLinkPrice`. -/
 theorem twoLinkProblem_isPriceResponse_tight :
