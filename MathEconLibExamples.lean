@@ -12,6 +12,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Decision.BundleRiskAversion

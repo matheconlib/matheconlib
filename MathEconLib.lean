@@ -47,6 +47,9 @@ public import MathEconLib.Choice.PathIndependentMinorant
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
+public import MathEconLib.ComparativeStatics
+public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
 public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.SupportingPrice
@@ -67,6 +70,7 @@ public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.Refinement
+public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import MathEconLib.ForMathlib.Order.ThinChains
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
