@@ -25,6 +25,9 @@ import MathEconLibTest.Choice.WeakPreferencesPublicImport
 import MathEconLibTest.ComparativeStatics.Compatibility
 import MathEconLibTest.ComparativeStatics.Counterexamples
 import MathEconLibTest.Competition.Cournot
+import MathEconLibTest.Competition.Pigou
+import MathEconLibTest.Competition.PigouExamples
+import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
