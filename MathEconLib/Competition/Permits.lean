@@ -89,8 +89,8 @@ theorem IsPermitEquilibrium.isMaxOn_totalBenefit {L : E →ₗ[ℝ] ℝ} {b lam 
   -- the cap theorem for the same firms with no damage, whose welfare is total benefit
   have hmax := mem_capWelfareMaximizers_of_isPriceResponse
     (P := { P with damage := fun _ ↦ 0 }) (p := 0) (S := Set.univ)
-    (by simpa using h.isPriceResponse) h.le_cap h.price_nonneg h.complementary_slackness
-    (fun _ _ ↦ trivial) fun _ _ ↦ by simp
+    (isPriceResponse_iff.2 fun i ↦ by simpa using isPriceResponse_iff.1 h.isPriceResponse i)
+    h.le_cap h.price_nonneg h.complementary_slackness (fun _ _ ↦ trivial) fun _ _ ↦ by simp
   intro a' ha'
   simpa [welfare, totalBenefit] using (mem_capWelfareMaximizers_iff.1 hmax).2 ha'
 
