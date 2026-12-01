@@ -20,4 +20,9 @@ example : (fun _ ↦ (1 : ℝ)) ∈
     MathEconLibExamples.Competition.SupportingPrice.weightedProblem.welfareMaximizers :=
   MathEconLibExamples.Competition.SupportingPrice.weightedProblem_mem_welfareMaximizers
 
+example {e : Fin 2 → ℝ} (he : e ∈ twoFirmProblem.welfareMaximizers) :
+    twoFirmProblem.IsTaxResponse 1 e :=
+  twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers he
+
 #print axioms zeroTotalProblem_mem_welfareMaximizers
+#print axioms twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers

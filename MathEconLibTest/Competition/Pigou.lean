@@ -53,6 +53,19 @@ example {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ}
     e ∈ P.welfareMaximizers :=
   Problem.mem_welfareMaximizers_of_pigou hD hd h
 
+example {I : Type*} [Fintype I] {P : Problem I} {τ : ℝ} {e : I → ℝ}
+    (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i))
+    (hd : HasDerivWithinAt P.damage τ (Ici 0) (∑ i, e i)) (he : e ∈ P.welfareMaximizers) :
+    P.IsTaxResponse τ e :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers hB hd he
+
+example {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ}
+    (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i)) (hD : ConvexOn ℝ (Ici 0) P.damage)
+    (hd : DifferentiableWithinAt ℝ P.damage (Ici 0) (∑ i, e i)) :
+    P.IsTaxResponse (derivWithin P.damage (Ici 0) (∑ i, e i)) e ↔ e ∈ P.welfareMaximizers :=
+  Problem.isTaxResponse_derivWithin_iff hB hD hd
+
 #print axioms Problem.mem_welfareMaximizers_of_pigou
+#print axioms Problem.isTaxResponse_of_mem_welfareMaximizers
 
 end MathEconLibTest.Competition.Pigou

@@ -20,6 +20,9 @@ import Mathlib.Tactic.NormNum
 everywhere. Firm `0` has benefit `2x - x² / 2` and emits `1`; firm `1` has benefit `x / 2`, below
 the charge, and emits `0`. Pigou's rule applies with firm `1` at the boundary of its feasible set.
 
+Conversely, the benefits of `twoFirmProblem` are concave, so every welfare-maximizing profile is a
+response to the unit charge (`twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers`).
+
 `zeroTotalProblem` has benefits `-x` and damage `D T = T² / 2`: the marginal damage at total zero
 is the one-sided derivative `0`, and the zero profile is a response to it, so Pigou's rule applies
 at total zero.
@@ -53,6 +56,26 @@ theorem twoFirmProblem_mem_welfareMaximizers :
     differentiableWithinAt_id ?_
   rw [derivWithin_twoFirmProblem_damage (by simp [Fin.sum_univ_two])]
   exact twoFirmProblem_isTaxResponse
+
+theorem concaveOn_twoFirmProblem_benefit (i : Fin 2) :
+    ConcaveOn ℝ (Ici 0) (twoFirmProblem.benefit i) := by
+  fin_cases i
+  · convert ((concaveOn_id (convex_Ici (0 : ℝ))).smul (by norm_num : (0 : ℝ) ≤ 2)).sub
+      ((convexOn_pow 2).smul (by norm_num : (0 : ℝ) ≤ 1 / 2)) using 1
+    ext x
+    simp [twoFirmProblem]
+    ring
+  · convert (concaveOn_id (convex_Ici (0 : ℝ))).smul (by norm_num : (0 : ℝ) ≤ 1 / 2) using 1
+    ext x
+    simp [twoFirmProblem]
+    ring
+
+/-- The converse of Pigou's rule: every welfare-maximizing profile responds to the unit charge,
+the marginal damage. -/
+theorem twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers {e : Fin 2 → ℝ}
+    (he : e ∈ twoFirmProblem.welfareMaximizers) : twoFirmProblem.IsTaxResponse 1 e :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers concaveOn_twoFirmProblem_benefit
+    (hasDerivWithinAt_id _ _) he
 
 /-- Benefits `-x` and quadratic damage. -/
 def zeroTotalProblem : Problem (Fin 2) where

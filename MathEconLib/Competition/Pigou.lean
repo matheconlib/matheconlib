@@ -9,6 +9,7 @@ public import MathEconLib.Competition.SupportingPrice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Convex.Deriv
 
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -35,12 +36,17 @@ candidate total is such a charge (`supportsDamageAt_of_hasDerivWithinAt`), which
 rule `mem_welfareMaximizers_of_pigou`. The
 boundary case of zero total emissions is covered by taking the derivative within `Set.Ici 0`.
 
+The converse, `isTaxResponse_of_mem_welfareMaximizers`, needs concave benefits instead of a convex
+damage: a welfare-maximizing profile is a response to the charge equal to the derivative of the
+damage within `Set.Ici 0` at its own total. The charge is evaluated at the candidate and stays
+fixed across deviations. With both hypotheses, `isTaxResponse_derivWithin_iff` states the
+equivalence.
+
 The definitions and the main step are the scalar case of `MathEconLib.Competition.SupportingPrice`:
 `toProblem` sees each firm's emission as an action in `Set.Ici 0` contributing itself to the total,
 and `charge τ` is the price `T ↦ τ * T`.
 
-This module does not prove the converse (a welfare maximum is a response to the marginal
-damage), nor anything about permits or uncertainty; see #356.
+Permits and uncertainty are not covered here; see #356.
 
 ## References
 
@@ -55,7 +61,7 @@ this module's.
 
 namespace MathEconLib.Competition.Pigou
 
-open Finset Set MathEconLib.Choice
+open Finset Set Filter Topology MathEconLib.Choice
 
 /-- A convex function with derivative `τ` within `Set.Ici 0` at a nonnegative point `S` lies
 above the line of slope `τ` through `(S, D S)` on `Set.Ici 0`. -/
@@ -70,6 +76,48 @@ private theorem le_of_hasDerivWithinAt {D : ℝ → ℝ} {τ S T : ℝ} (hD : Co
   · have := hD.slope_le_of_hasDerivWithinAt hT hS hTS hd
     rw [slope_def_field, div_le_iff₀ (sub_pos.2 hTS)] at this
     linarith
+
+/-- If moving one firm's emission from `y` to `z` never raises `B z - D (S - y + z)` above its
+value at `y`, with `B` concave and `D` differentiable within `Set.Ici 0` at `S`, then `y` maximizes
+`B x - τ * x` on `Set.Ici 0`, where `τ` is that derivative. -/
+private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB : ConcaveOn ℝ (Ici 0) B)
+    (hy : 0 ≤ y) (hx : 0 ≤ x) (hR : 0 ≤ S - y) (hd : HasDerivWithinAt D τ (Ici 0) S)
+    (hmax : ∀ z, 0 ≤ z → B z - D (S - y + z) ≤ B y - D S) :
+    B x - τ * x ≤ B y - τ * y := by
+  rcases eq_or_ne (x - y) 0 with hxy | hxy
+  · rw [sub_eq_zero.1 hxy]
+  -- along the segment from `y` to `x`, concavity and `hmax` bound the damage increment
+  have hkey (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
+      B x - B y ≤ (D (S + t * (x - y)) - D S) / t := by
+    have hz : 0 ≤ (1 - t) * y + t * x :=
+      add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx)
+    have hc := hB.2 (mem_Ici.2 hy) (mem_Ici.2 hx) (by linarith [ht.2] : (0 : ℝ) ≤ 1 - t)
+      ht.1.le (by ring)
+    simp only [smul_eq_mul] at hc
+    have hm := hmax _ hz
+    rw [show S - y + ((1 - t) * y + t * x) = S + t * (x - y) by ring] at hm
+    rw [le_div_iff₀ ht.1]
+    linear_combination hc + hm
+  have hφ : Tendsto (fun t ↦ S + t * (x - y)) (𝓝[>] 0) (𝓝[Ici 0 \ {S}] S) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h0 : Tendsto (fun t : ℝ ↦ S + t * (x - y)) (𝓝 0) (𝓝 (S + 0 * (x - y))) :=
+        (continuous_const.add (continuous_id.mul continuous_const)).tendsto 0
+      simpa using h0.mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+      refine ⟨mem_Ici.2 ?_, fun h ↦ ?_⟩
+      · rw [show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
+        exact add_nonneg hR
+          (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx))
+      · have h' : t * (x - y) = 0 := by linarith [Set.mem_singleton_iff.1 h]
+        exact (mul_ne_zero ht.1.ne' hxy) h'
+  have hT := ((hasDerivWithinAt_iff_tendsto_slope.1 hd).comp hφ).mul_const (x - y)
+  have hle : B x - B y ≤ τ * (x - y) := by
+    refine ge_of_tendsto hT ?_
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+    rw [Function.comp_apply, slope_def_field, show S + t * (x - y) - S = t * (x - y) by ring,
+      div_mul_eq_mul_div, mul_div_mul_right _ _ hxy]
+    exact hkey t ht
+  linear_combination hle
 
 /-- Firms with private benefits from emissions, and a damage depending on total emissions. -/
 structure Problem (I : Type*) where
@@ -166,6 +214,48 @@ theorem mem_welfareMaximizers_of_pigou {e : I → ℝ} (hD : ConvexOn ℝ (Ici 0
   mem_welfareMaximizers_of_isTaxResponse h <|
     supportsDamageAt_of_hasDerivWithinAt hD (sum_nonneg fun i _ ↦ h.mem_feasible i)
       hd.hasDerivWithinAt
+
+/-- **Converse of Pigou's rule.** With concave benefits and a damage with derivative `τ` within
+`Set.Ici 0` at the candidate total, a welfare-maximizing profile is a response to the charge `τ`.
+No convexity of the damage is needed. -/
+theorem isTaxResponse_of_mem_welfareMaximizers {τ : ℝ} {e : I → ℝ}
+    (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i))
+    (hd : HasDerivWithinAt P.damage τ (Ici 0) (∑ i, e i)) (he : e ∈ P.welfareMaximizers) :
+    P.IsTaxResponse τ e := by
+  classical
+  obtain ⟨hfeas, hmax⟩ := mem_welfareMaximizers_iff.1 he
+  refine isTaxResponse_iff.2 fun i ↦ ⟨hfeas i, fun x (hx : 0 ≤ x) ↦ ?_⟩
+  -- split every sum into firm `i` and the others
+  have hsplit (a : I → ℝ) (g : I → ℝ → ℝ) (ha : ∀ j, j ≠ i → a j = e j) :
+      ∑ j, g j (a j) = g i (a i) + ∑ j ∈ univ.erase i, g j (e j) := by
+    rw [← add_sum_erase _ _ (mem_univ i)]
+    exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [ha j (ne_of_mem_erase hj)])
+  have hS := hsplit e (fun _ x ↦ x) fun _ _ ↦ rfl
+  refine sub_mul_le_of_forall_le (hB i) (hfeas i) hx ?_ hd fun z hz ↦ ?_
+  · rw [hS, add_sub_cancel_left]
+    exact sum_nonneg fun j _ ↦ hfeas j
+  have hw := hmax (show Function.update e i z ∈ feasibleProfiles I from fun j ↦ by
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using hz
+    · simpa [hj] using hfeas j)
+  change ∑ j, P.benefit j (Function.update e i z j) -
+      P.damage (∑ j, Function.update e i z j) ≤
+    ∑ j, P.benefit j (e j) - P.damage (∑ j, e j) at hw
+  have hu (j : I) (hj : j ≠ i) : Function.update e i z j = e j := Function.update_of_ne hj _ _
+  rw [hsplit _ P.benefit hu, hsplit _ (fun _ x ↦ x) hu, hsplit e P.benefit fun _ _ ↦ rfl, hS,
+    Function.update_self] at hw
+  rw [hS, show e i + ∑ j ∈ univ.erase i, e j - e i + z = z + ∑ j ∈ univ.erase i, e j by ring]
+  linarith
+
+/-- **Pigou's rule as an equivalence.** With concave benefits and a convex damage, differentiable
+within `Set.Ici 0` at the candidate total, a profile is a response to the marginal damage at its
+total exactly when it maximizes welfare. -/
+theorem isTaxResponse_derivWithin_iff {e : I → ℝ} (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i))
+    (hD : ConvexOn ℝ (Ici 0) P.damage)
+    (hd : DifferentiableWithinAt ℝ P.damage (Ici 0) (∑ i, e i)) :
+    P.IsTaxResponse (derivWithin P.damage (Ici 0) (∑ i, e i)) e ↔ e ∈ P.welfareMaximizers :=
+  ⟨mem_welfareMaximizers_of_pigou hD hd,
+    isTaxResponse_of_mem_welfareMaximizers hB hd.hasDerivWithinAt⟩
 
 end Problem
 
