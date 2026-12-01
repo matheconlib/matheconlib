@@ -123,6 +123,6 @@ theorem oneFirmCapProblem_mem_capWelfareMaximizers :
       have h2 := (Problem.mem_capFeasibleProfiles_iff.1 ha).2
       simp only [LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul] at h2
       exact mem_Iic.2 (by linarith))
-    supportsOn_Iic_oneFirmCapProblem
+    (by rw [aggregate_oneFirmCapProblem]; exact supportsOn_Iic_oneFirmCapProblem)
 
 end MathEconLibExamples.Competition.Cap
