@@ -95,7 +95,7 @@ theorem mem_capWelfareMaximizers_of_isPriceResponse {p L : E →ₗ[ℝ] ℝ} {b
   change ∑ i, P.benefit i (a' i) - (P.damage (P.aggregate a') + lam * (L (P.aggregate a') - b)) ≤
     ∑ i, P.benefit i (a i) - (P.damage (P.aggregate a) + lam * (L (P.aggregate a) - b)) at hcmp
   change P.welfare a' ≤ P.welfare a
-  unfold welfare
+  unfold welfare totalBenefit
   linarith [mul_nonpos_of_nonneg_of_nonpos hlam (sub_nonpos.2 ha'b)]
 
 end Problem

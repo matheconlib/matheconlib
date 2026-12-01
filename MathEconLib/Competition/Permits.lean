@@ -50,9 +50,6 @@ namespace Problem
 
 variable (P : Problem I A E) [Fintype I]
 
-/-- Total private benefit of a profile, before damage. -/
-def totalBenefit (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i)
-
 /-- A permit equilibrium under the cap `L (aggregate a) ≤ b`: every firm responds to the permit
 price `lam`, which is nonnegative, and the market clears with complementary slackness. -/
 structure IsPermitEquilibrium (L : E →ₗ[ℝ] ℝ) (b lam : ℝ) (a : (i : I) → A i) : Prop where
