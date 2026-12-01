@@ -8,54 +8,27 @@ module
 
 public import MathEconLib.Mechanism
 public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.Tactic.FinCases
-public import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # Rochet cyclic monotonicity checks
 
-The public umbrella exposes Rochet's characterization for one agent and for the library's
-dominant-strategy incentive compatibility, with no finiteness, nonemptiness or measurability
-hypotheses. Two negative controls show that pairwise monotonicity does not imply implementability:
-the two-good, three-type control of issue #221, run through a complete one-buyer direct mechanism,
-and a three-type, three-outcome example from the standalone formalization. A posted price on a
-real type space checks that the theorem applies without any finiteness instance.
+Two negative controls show that pairwise monotonicity does not imply implementability: the
+two-good, three-type control of issue #221, run through a complete one-buyer direct mechanism,
+and a three-type, three-outcome example from the standalone formalization. Their cycles are
+lists of types turned into closed paths of the complete quiver by `Quiver.Complete.path`. A
+posted price on a real type space checks that the theorem applies without any finiteness
+instance. `MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport` pins the public signatures.
 -/
 
 @[expose] public section
 
 open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
+open MathEconLib.Mechanism.DirectMechanism.Quasilinear
 
 namespace MathEconLibTest.Mechanism.CyclicMonotonicity
-
-section Signatures
-
-variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
-
-example {α : Type*} (w : α → α → ℝ) :
-    HasNoNegativeCycle w ↔ ∃ φ : α → ℝ, ∀ s t, φ t - φ s ≤ w s t :=
-  hasNoNegativeCycle_iff_exists_potential
-
-example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
-    (∃ p : S → ℝ, ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔ CyclicallyMonotone v f :=
-  exists_payment_iff_cyclicallyMonotone v f
-
-example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) :
-    (∃ τ : (i : I) → Profile T → ℝ, IsDSIC (.ofPrivate v) ⟨f, τ⟩) ↔
-      SliceCyclicallyMonotone v f :=
-  exists_isDSIC_iff_sliceCyclicallyMonotone v f
-
-example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (h : SliceCyclicallyMonotone v f)
-    (a : Profile T) : IsDSIC (.ofPrivate v) (rochet v f a) :=
-  isDSIC_rochet h a
-
-example (v : (i : I) → T i → O → ℝ) (M : DirectMechanism I T O)
-    (hM : IsDSIC (.ofPrivate v) M) (a : Profile T)
-    (h₀ : ∀ i (r : Profile T), M.payment i (Function.update r i (a i)) = 0) (i : I)
-    (r : Profile T) : M.payment i r ≤ (rochet v M.outcome a).payment i r :=
-  hM.payment_le_payment_rochet a h₀ i r
-
-end Signatures
 
 section TwoGoodControl
 
@@ -76,16 +49,17 @@ theorem twoGood_two_cycle (s t : Fin 3) :
   fin_cases s <;> fin_cases t <;>
     norm_num [misreportLoss, twoGoodValue, twoGoodType, twoGoodQuantity]
 
-/-- The three-type cycle of the issue #221 control has weight `-1`. -/
+/-- The three-type cycle `0 → 1 → 2 → 0` of the issue #221 control has weight `-1`. -/
 theorem twoGood_three_cycle :
-    walkWeight (misreportLoss twoGoodValue twoGoodQuantity) 0 [1, 2, 0] = -1 := by
-  norm_num [walkWeight, misreportLoss, twoGoodValue, twoGoodType, twoGoodQuantity]
+    (Quiver.Complete.path (0 : Fin 3) [1, 2] 0).addWeight
+      (Quiver.Complete.weight (misreportLoss twoGoodValue twoGoodQuantity)) = -1 := by
+  norm_num [misreportLoss, twoGoodValue, twoGoodType, twoGoodQuantity]
 
 /-- The issue #221 control is not cyclically monotone. -/
 theorem not_cyclicallyMonotone_twoGood :
     ¬ CyclicallyMonotone twoGoodValue twoGoodQuantity := by
   intro h
-  have := h 0 [1, 2, 0] rfl
+  have := h (Quiver.Complete.path 0 [1, 2] 0)
   rw [twoGood_three_cycle] at this
   norm_num at this
 
@@ -112,10 +86,11 @@ theorem threeType_two_cycle (s t : Fin 3) :
     0 ≤ misreportLoss threeTypeValue id s t + misreportLoss threeTypeValue id t s := by
   fin_cases s <;> fin_cases t <;> norm_num [misreportLoss, threeTypeValue]
 
-/-- The three-cycle of the identity allocation has weight `-3`. -/
+/-- The three-cycle `0 → 1 → 2 → 0` of the identity allocation has weight `-3`. -/
 theorem threeType_three_cycle :
-    walkWeight (misreportLoss threeTypeValue id) 0 [1, 2, 0] = -3 := by
-  norm_num [walkWeight, misreportLoss, threeTypeValue]
+    (Quiver.Complete.path (0 : Fin 3) [1, 2] 0).addWeight
+      (Quiver.Complete.weight (misreportLoss threeTypeValue id)) = -3 := by
+  norm_num [misreportLoss, threeTypeValue]
 
 /-- Pairwise constraints hold, but no payments implement the identity allocation. -/
 theorem not_exists_payment_threeType :
@@ -123,7 +98,7 @@ theorem not_exists_payment_threeType :
       threeTypeValue t (id s) - p s ≤ threeTypeValue t (id t) - p t := by
   rw [exists_payment_iff_cyclicallyMonotone]
   intro h
-  have := h 0 [1, 2, 0] rfl
+  have := h (Quiver.Complete.path 0 [1, 2] 0)
   rw [threeType_three_cycle] at this
   norm_num at this
 

@@ -6,8 +6,9 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 -/
 module
 
-public import MathEconLib.ForMathlib.Combinatorics.WalkPotential
+public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.Mechanism.Core.SolutionConcepts
+import Mathlib.Tactic.Linarith
 
 /-!
 # Rochet's cyclic monotonicity theorem
@@ -18,27 +19,36 @@ each type when it reports the previous type sum to a nonnegative number. With se
 private values the condition is imposed on every agent's slice of the rule, the outcome rule seen
 by that agent when the other agents' reports are held fixed.
 
-The sufficiency direction builds payments from shortest walks: fixing an anchor type, each type
-pays the infimum of the weights of finite walks from the anchor. These anchored payments vanish at
-the anchor, satisfy the two return-edge bounds, and are the largest implementing payments that
-vanish there. No finiteness, countability, continuity or measurability of type spaces is assumed.
+The types of one agent are the vertices of the complete quiver `Quiver.Complete T`. Its arrow
+`s ⟶ t` stands for true type `t` considering the report `s`, and its weight is the value `t`
+would lose by that report. Payments make truthful reporting optimal exactly when they are a
+potential for these weights, so Rochet's theorem is the complete-quiver case of
+`Quiver.hasNoNegativeCycle_iff_exists_potential`. The sufficiency direction fixes an anchor type
+and charges each type the infimum of the weights of the paths from the anchor. The direct arrows
+to and from the anchor bound these anchored payments, which vanish at the anchor and are the
+largest implementing payments that vanish there. No finiteness, countability, continuity or
+measurability of type spaces is assumed.
 
 ## Main definitions
 
-* `DirectMechanism.misreportLoss v f s t`: the value type `t` loses by reporting `s`.
-* `DirectMechanism.CyclicallyMonotone v f`: Rochet's condition for one agent.
-* `DirectMechanism.SliceCyclicallyMonotone v f`: every agent's slice is cyclically monotone.
-* `DirectMechanism.rochet v f a`: the outcome rule `f` with Rochet transfers anchored at the
-  report profile `a`.
+* `DirectMechanism.Quasilinear.misreportLoss v f s t`: the value type `t` loses by reporting `s`.
+* `DirectMechanism.Quasilinear.CyclicallyMonotone v f`: Rochet's condition for one agent.
+* `DirectMechanism.Quasilinear.SliceCyclicallyMonotone v f`: every agent's slice is cyclically
+  monotone.
+* `DirectMechanism.Quasilinear.rochet v f a`: the outcome rule `f` with Rochet transfers anchored
+  at the report profile `a`.
 
 ## Main statements
 
-* `DirectMechanism.exists_payment_iff_cyclicallyMonotone`: Rochet's theorem for one agent.
-* `DirectMechanism.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem for the library's
-  dominant-strategy incentive compatibility under private values.
-* `DirectMechanism.isDSIC_rochet`: anchored Rochet transfers implement every slice-cyclically
-  monotone rule.
-* `DirectMechanism.IsDSIC.payment_le_payment_rochet`: implementing payments that vanish at the
+* `DirectMechanism.Quasilinear.exists_payment_iff_cyclicallyMonotone`: Rochet's theorem for one
+  agent.
+* `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem for
+  the library's dominant-strategy incentive compatibility under private values.
+* `DirectMechanism.Quasilinear.isDSIC_rochet`: anchored Rochet transfers implement every
+  slice-cyclically monotone rule.
+* `DirectMechanism.Quasilinear.payment_sub_le_payment_rochet`: relative to its payment at the
+  anchor report, a DSIC mechanism charges no more than the Rochet payment for its outcome rule.
+* `DirectMechanism.Quasilinear.payment_le_payment_rochet`: DSIC payments that vanish at the
   anchor never exceed Rochet payments.
 
 ## References
@@ -50,8 +60,9 @@ quasi-linear context*, *Journal of Mathematical Economics* **16**(2), 191–200.
 ## Implementation notes
 
 The development is ported from the standalone formalization at
-https://github.com/Arthur742Ramos/rochet-cyclic-monotonicity-lean (commit `88171ba`). The payment
-convention is the library's: transfers are received by agents and payments are their negatives.
+https://github.com/Arthur742Ramos/rochet-cyclic-monotonicity-lean (commit `88171ba`), which
+represents cycles of types as lists. The payment convention is the library's: transfers are
+received by agents and payments are their negatives.
 
 ## Tags
 
@@ -65,52 +76,9 @@ namespace MathEconLib.Mechanism
 
 namespace DirectMechanism
 
-section OneAgent
-
-variable {T O : Type*}
-
-/-- The value type `t` loses under outcome rule `f` by reporting `s` instead of `t`. -/
-def misreportLoss (v : T → O → ℝ) (f : T → O) (s t : T) : ℝ :=
-  v t (f t) - v t (f s)
-
-/-- Rochet's condition for one agent with own-type values `v` facing outcome rule `f`: around
-every finite cycle of types the misreport losses sum to a nonnegative number. -/
-def CyclicallyMonotone (v : T → O → ℝ) (f : T → O) : Prop :=
-  HasNoNegativeCycle (misreportLoss v f)
-
-/-- Payments make truthful reporting optimal exactly when they satisfy the edge constraints of
-the misreport losses. -/
-theorem truthful_iff_sub_le_misreportLoss (v : T → O → ℝ) (f : T → O) (p : T → ℝ) :
-    (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔
-      ∀ s t, p t - p s ≤ misreportLoss v f s t := by
-  constructor
-  · intro h s t
-    have := h t s
-    rw [misreportLoss]
-    linarith
-  · intro h t s
-    have := h s t
-    rw [misreportLoss] at this
-    linarith
-
-/-- **Rochet's theorem** for one agent: some payments make truthful reporting optimal exactly
-when the outcome rule is cyclically monotone. -/
-theorem exists_payment_iff_cyclicallyMonotone (v : T → O → ℝ) (f : T → O) :
-    (∃ p : T → ℝ, ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔ CyclicallyMonotone v f := by
-  simp only [truthful_iff_sub_le_misreportLoss, CyclicallyMonotone,
-    hasNoNegativeCycle_iff_exists_potential]
-
-end OneAgent
-
-section Multiagent
+section PrivateValues
 
 variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
-  {v : (i : I) → T i → O → ℝ} {f : Profile T → O}
-
-/-- Every agent's slice of `f`, with the other agents' reports held fixed, is cyclically
-monotone. -/
-def SliceCyclicallyMonotone (v : (i : I) → T i → O → ℝ) (f : Profile T → O) : Prop :=
-  ∀ i (r : Profile T), CyclicallyMonotone (v i) fun t ↦ f (Function.update r i t)
 
 /-- Under private values, dominant-strategy incentive compatibility compares, for each agent,
 each own true type with every own report at fixed reports of the others. -/
@@ -127,44 +95,99 @@ theorem isDSIC_ofPrivate_iff (v : (i : I) → T i → O → ℝ) (M : DirectMech
     exact h i r (θ i)
 
 /-- A DSIC mechanism under private values makes truthful reporting optimal on every slice. -/
-theorem IsDSIC.slice {M : DirectMechanism I T O} (hM : IsDSIC (.ofPrivate v) M) (i : I)
-    (r : Profile T) (t s : T i) :
+theorem IsDSIC.slice {v : (i : I) → T i → O → ℝ} {M : DirectMechanism I T O}
+    (hM : IsDSIC (.ofPrivate v) M) (i : I) (r : Profile T) (t s : T i) :
     v i t (M.outcome (Function.update r i s)) - M.payment i (Function.update r i s) ≤
       v i t (M.outcome (Function.update r i t)) - M.payment i (Function.update r i t) := by
   simpa using (isDSIC_ofPrivate_iff v M).1 hM i (Function.update r i s) t
 
-/-- Within one DSIC mechanism, two own reports that give the same outcome at fixed reports of the
-others carry the same payment. -/
-theorem IsDSIC.payment_eq_of_outcome_eq {M : DirectMechanism I T O}
-    (hM : IsDSIC (.ofPrivate v) M) (i : I) (r : Profile T) {s t : T i}
-    (h : M.outcome (Function.update r i s) = M.outcome (Function.update r i t)) :
-    M.payment i (Function.update r i s) = M.payment i (Function.update r i t) := by
-  have h₁ := hM.slice i r t s
-  have h₂ := hM.slice i r s t
-  rw [h] at h₁ h₂
-  linarith
+end PrivateValues
 
-/-- The outcome rule `f` with Rochet transfers anchored at the report profile `a`: on each agent's
-slice, the agent pays the walk potential of the misreport losses from its anchor report `a i`. -/
+namespace Quasilinear
+
+section OneAgent
+
+variable {T O : Type*}
+
+/-- The value type `t` loses under outcome rule `f` by reporting `s` instead of `t`. It weighs the
+arrow `s ⟶ t` of the complete quiver on `T`, which stands for true type `t` considering the report
+`s`. Under payments `p`, truthful reporting gives type `t` a utility surplus over reporting `s` of
+`misreportLoss v f s t - (p t - p s)`. -/
+def misreportLoss (v : T → O → ℝ) (f : T → O) (s t : T) : ℝ :=
+  v t (f t) - v t (f s)
+
+/-- Payments make truthful reporting optimal exactly when they satisfy the arrow constraints of
+the misreport losses: `p t - p s ≤ misreportLoss v f s t` for every true type `t` and report
+`s`. -/
+theorem truthful_iff_sub_le_misreportLoss (v : T → O → ℝ) (f : T → O) (p : T → ℝ) :
+    (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔
+      ∀ s t, p t - p s ≤ misreportLoss v f s t := by
+  constructor
+  · intro h s t
+    have := h t s
+    rw [misreportLoss]
+    linarith
+  · intro h t s
+    have := h s t
+    rw [misreportLoss] at this
+    linarith
+
+/-- Rochet's condition for one agent with own-type values `v` facing outcome rule `f`: around
+every finite cycle of types the misreport losses sum to a nonnegative number. The cycles are the
+closed paths of the complete quiver on `T`, whose arrow `s ⟶ t` weighs `misreportLoss v f s t`. -/
+def CyclicallyMonotone (v : T → O → ℝ) (f : T → O) : Prop :=
+  Quiver.HasNoNegativeCycle (Quiver.Complete.weight (misreportLoss v f))
+
+/-- **Rochet's theorem** for one agent: some payments make truthful reporting optimal exactly
+when the outcome rule is cyclically monotone. -/
+theorem exists_payment_iff_cyclicallyMonotone (v : T → O → ℝ) (f : T → O) :
+    (∃ p : T → ℝ, ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔ CyclicallyMonotone v f := by
+  rw [CyclicallyMonotone,
+    Quiver.hasNoNegativeCycle_iff_exists_potential Quiver.Complete.isStronglyConnected]
+  constructor
+  · rintro ⟨p, hp⟩
+    exact ⟨fun t ↦ p t.as, fun {s t} _ ↦ (truthful_iff_sub_le_misreportLoss v f p).1 hp s.as t.as⟩
+  · rintro ⟨φ, hφ⟩
+    exact ⟨fun t ↦ φ ⟨t⟩, (truthful_iff_sub_le_misreportLoss v f _).2 fun s t ↦
+      hφ (s := ⟨s⟩) (t := ⟨t⟩) ()⟩
+
+end OneAgent
+
+section Multiagent
+
+variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
+  {v : (i : I) → T i → O → ℝ} {f : Profile T → O}
+
+/-- Every agent's slice of `f`, with the other agents' reports held fixed, is cyclically
+monotone. -/
+def SliceCyclicallyMonotone (v : (i : I) → T i → O → ℝ) (f : Profile T → O) : Prop :=
+  ∀ i (r : Profile T), CyclicallyMonotone (v i) fun t ↦ f (Function.update r i t)
+
+/-- The outcome rule `f` with Rochet transfers anchored at the report profile `a`. On each agent's
+slice, the agent pays the path potential of the misreport losses from its anchor report `a i`.
+By `isDSIC_rochet`, these transfers make every slice-cyclically monotone rule DSIC. -/
 noncomputable def rochet (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) :
     DirectMechanism I T O where
   outcome := f
-  transfer i r := -walkPotential (misreportLoss (v i) fun t ↦ f (Function.update r i t)) (a i) (r i)
+  transfer i r := -Quiver.pathPotential
+    (Quiver.Complete.weight (misreportLoss (v i) fun t ↦ f (Function.update r i t))) ⟨a i⟩ ⟨r i⟩
 
 @[simp] theorem outcome_rochet (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) :
     (rochet v f a).outcome = f := rfl
 
 theorem payment_rochet (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) (i : I)
     (r : Profile T) :
-    (rochet v f a).payment i r =
-      walkPotential (misreportLoss (v i) fun t ↦ f (Function.update r i t)) (a i) (r i) := by
+    (rochet v f a).payment i r = Quiver.pathPotential
+      (Quiver.Complete.weight (misreportLoss (v i) fun t ↦ f (Function.update r i t))) ⟨a i⟩
+        ⟨r i⟩ := by
   simp [rochet, Mechanism.payment]
 
 /-- Changing an agent's own report does not change that agent's Rochet payment schedule. -/
 theorem payment_rochet_update (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T)
     (i : I) (r : Profile T) (t : T i) :
-    (rochet v f a).payment i (Function.update r i t) =
-      walkPotential (misreportLoss (v i) fun t ↦ f (Function.update r i t)) (a i) t := by
+    (rochet v f a).payment i (Function.update r i t) = Quiver.pathPotential
+      (Quiver.Complete.weight (misreportLoss (v i) fun t ↦ f (Function.update r i t))) ⟨a i⟩
+        ⟨t⟩ := by
   rw [payment_rochet]
   simp only [Function.update_idem, Function.update_self]
 
@@ -173,42 +196,57 @@ theorem isDSIC_rochet (h : SliceCyclicallyMonotone v f) (a : Profile T) :
     IsDSIC (.ofPrivate v) (rochet v f a) := by
   rw [isDSIC_ofPrivate_iff]
   intro i r t
-  have he := (h i r).walkPotential_sub_le (a i) (r i) t
+  have he := (h i r).pathPotential_sub_le (a := ⟨a i⟩) (s := ⟨r i⟩) (t := ⟨t⟩)
+    (Quiver.Complete.path t [] (a i)) ()
   have hr := payment_rochet v f a i r
   rw [payment_rochet_update, hr, outcome_rochet]
-  rw [misreportLoss, Function.update_eq_self] at he
+  rw [Quiver.Complete.weight_apply, misreportLoss, Function.update_eq_self] at he
   linarith
 
 /-- Rochet payments vanish when an agent reports its anchor type. -/
 theorem payment_rochet_update_anchor (h : SliceCyclicallyMonotone v f) (a r : Profile T)
     (i : I) : (rochet v f a).payment i (Function.update r i (a i)) = 0 := by
   rw [payment_rochet_update]
-  exact (h i r).walkPotential_self (a i)
+  exact (h i r).pathPotential_self ⟨a i⟩
 
-/-- The return-edge and direct-edge bounds on Rochet payments, on each slice. -/
+/-- The direct arrows to and from the anchor bound Rochet payments on each slice. -/
 theorem payment_rochet_bounds (h : SliceCyclicallyMonotone v f) (a r : Profile T) (i : I) :
     -misreportLoss (v i) (fun t ↦ f (Function.update r i t)) (r i) (a i) ≤
         (rochet v f a).payment i r ∧
       (rochet v f a).payment i r ≤
         misreportLoss (v i) (fun t ↦ f (Function.update r i t)) (a i) (r i) := by
   rw [payment_rochet]
-  exact ⟨(h i r).neg_le_walkPotential (a i) (r i), (h i r).walkPotential_le (a i) (r i)⟩
+  constructor
+  · simpa using (h i r).neg_le_pathPotential (Quiver.Complete.path (r i) [] (a i))
+  · simpa using (h i r).pathPotential_le (Quiver.Complete.path (r i) [] (a i))
+      (Quiver.Complete.path (a i) [] (r i))
 
-/-- Rochet payments are the largest implementing payments that vanish at the anchor: any DSIC
-mechanism whose payments vanish whenever an agent reports its anchor type charges no more than
-the Rochet transfers for its own outcome rule. -/
-theorem IsDSIC.payment_le_payment_rochet {M : DirectMechanism I T O}
+/-- Relative to its payment at the anchor report, a DSIC mechanism charges an agent no more than
+the Rochet payment for its own outcome rule. -/
+theorem payment_sub_le_payment_rochet {M : DirectMechanism I T O}
+    (hM : IsDSIC (.ofPrivate v) M) (a : Profile T) (i : I) (r : Profile T) :
+    M.payment i r - M.payment i (Function.update r i (a i)) ≤
+      (rochet v M.outcome a).payment i r := by
+  have hp := (truthful_iff_sub_le_misreportLoss (v i)
+    (fun t ↦ M.outcome (Function.update r i t))
+    (fun t ↦ M.payment i (Function.update r i t))).1 (hM.slice i r)
+  have hle := Quiver.le_pathPotential
+    (w := Quiver.Complete.weight (misreportLoss (v i) fun t ↦ M.outcome (Function.update r i t)))
+    (φ := fun t ↦ M.payment i (Function.update r i t.as)) (fun {s t} _ ↦ hp s.as t.as)
+    (a := ⟨a i⟩) (t := ⟨r i⟩)
+  rw [payment_rochet]
+  simpa only [Function.update_eq_self] using hle
+
+/-- Rochet payments are the largest implementing payments that vanish at the anchor: a DSIC
+mechanism whose payments vanish whenever an agent reports its anchor type charges no more than the
+Rochet payments for its own outcome rule. -/
+theorem payment_le_payment_rochet {M : DirectMechanism I T O}
     (hM : IsDSIC (.ofPrivate v) M) (a : Profile T)
     (h₀ : ∀ i (r : Profile T), M.payment i (Function.update r i (a i)) = 0)
     (i : I) (r : Profile T) :
     M.payment i r ≤ (rochet v M.outcome a).payment i r := by
-  have hφ := (truthful_iff_sub_le_misreportLoss (v i)
-    (fun t ↦ M.outcome (Function.update r i t))
-    (fun t ↦ M.payment i (Function.update r i t))).1 (hM.slice i r)
-  have hle := le_walkPotential hφ (a i) (r i)
-  rw [payment_rochet]
-  simp only [Function.update_eq_self, h₀, sub_zero] at hle
-  exact hle
+  have := payment_sub_le_payment_rochet hM a i r
+  rwa [h₀, sub_zero] at this
 
 /-- **Rochet's theorem** for the library's dominant-strategy incentive compatibility under
 private values: some transfers make `f` DSIC exactly when every agent's slice of `f` is
@@ -227,6 +265,8 @@ theorem exists_isDSIC_iff_sliceCyclicallyMonotone (v : (i : I) → T i → O →
     · exact ⟨(rochet v f a).transfer, isDSIC_rochet h a⟩
 
 end Multiagent
+
+end Quasilinear
 
 end DirectMechanism
 
