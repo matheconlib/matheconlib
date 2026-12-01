@@ -25,6 +25,8 @@ import MathEconLibTest.Choice.WeakPreferencesPublicImport
 import MathEconLibTest.Competition.Cap
 import MathEconLibTest.Competition.CapExamples
 import MathEconLibTest.Competition.Cournot
+import MathEconLibTest.Competition.JointCaps
+import MathEconLibTest.Competition.JointCapsExamples
 import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
