@@ -43,9 +43,12 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
 
 ## Implementation notes
 
-Maximizers are `Choice.maximizers`, so ties are retained and existence is not assumed. A set of
-maximizers may be empty, and the empty set lies both below and above every set in the strong set
-order. No finiteness, completeness of the lattice, or topology is assumed.
+Maximizers are `Choice.maximizers`: the feasible alternatives weakly preferred to every feasible
+alternative. Ties are retained and existence is not assumed. Under an incomplete preference, a
+maximal alternative, one to which no feasible alternative is strictly preferred, need not be a
+maximizer, and even a nonempty finite feasible set can have no maximizer. A set of maximizers may
+be empty, and the empty set lies both below and above every set in the strong set order. No
+finiteness, completeness of the lattice, or topology is assumed.
 
 The paper states its conditions for real-valued objectives. Here they are stated for preferences,
 and the strict clauses use strict preference `≺[R]`. `quasisupermodular_ofUtility_iff` and
@@ -53,12 +56,13 @@ and the strict clauses use strict preference `≺[R]`. `quasisupermodular_ofUtil
 `strict` clause of `SingleCrossing` is part of the paper's single crossing property. It is weaker
 than the paper's separate *strict* single crossing property, which is not formalized here.
 
-Sufficiency does not need complete preferences. Necessity uses completeness, and it uses only
-two-point chains as feasible sets: `{x ⊓ y, x}` and `{y, x ⊔ y}` for quasisupermodularity, and
-`{x, y}` with `x ≤ y` for single crossing. The necessity lemmas therefore assume monotonicity on
-sublattices only. Without completeness, necessity fails: the test file
-`MathEconLibTest/ComparativeStatics/Counterexamples.lean` gives an incomplete preference whose
-maximizers rise although it is not quasisupermodular.
+Sufficiency does not need complete preferences, but it compares maximizers in this sense, not
+maximal alternatives. When either feasible set has no maximizer, its conclusion holds trivially.
+Necessity uses completeness, and it uses only two-point chains as feasible sets: `{x ⊓ y, x}` and
+`{y, x ⊔ y}` for quasisupermodularity, and `{x, y}` with `x ≤ y` for single crossing. The
+necessity lemmas therefore assume monotonicity on sublattices only. Without completeness,
+necessity fails: the test file `MathEconLibTest/ComparativeStatics/Counterexamples.lean` gives an
+incomplete preference whose maximizers rise although it is not quasisupermodular.
 
 `SingleCrossing` uses the weak binders `x ≤ y` and `t ≤ t'`, so actions and parameters need only
 preorders.

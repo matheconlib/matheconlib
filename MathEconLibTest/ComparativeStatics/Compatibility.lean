@@ -4,16 +4,18 @@ Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
 -/
+module
+
 import MathEconLib.ComparativeStatics
 
 /-!
 # API pins for monotone comparative statics
 
 The comparative statics layer is young, so its public API is pinned here rather than in
-`ApiStability.lean`. This file imports only the layer's umbrella, so a missing export fails the
-build. Each `example` restates a public declaration with its full type and proves it by the
-declaration itself. The final examples check the paper's real-valued form of Theorem 4 and its
-strict binders.
+`ApiStability.lean`. This file is a `module` that imports only the layer's umbrella, so it sees
+only what the umbrella re-exports publicly, and a missing export fails the build. Each `example`
+restates a public declaration with its full type and proves it by the declaration itself. The
+final examples check the paper's real-valued form of Theorem 4 and its strict binders.
 -/
 
 open MathEconLib.ComparativeStatics MathEconLib.Choice MathEconLib.Preferences

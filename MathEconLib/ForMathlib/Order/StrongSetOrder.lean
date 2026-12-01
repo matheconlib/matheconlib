@@ -137,6 +137,8 @@ section Chain
 variable {α : Type*}
 
 /-- Every chain is closed under binary joins. -/
+@[to_dual /-- Every chain is closed under binary meets. The chain is for `≥`; for a chain `hs`
+for `≤`, use `hs.symm.infClosed`. -/]
 theorem IsChain.supClosed [SemilatticeSup α] {s : Set α} (hs : IsChain (· ≤ ·) s) :
     SupClosed s := by
   intro a ha b hb
@@ -144,17 +146,9 @@ theorem IsChain.supClosed [SemilatticeSup α] {s : Set α} (hs : IsChain (· ≤
   · rwa [sup_eq_right.mpr h]
   · rwa [sup_eq_left.mpr h]
 
-/-- Every chain is closed under binary meets. -/
-theorem IsChain.infClosed [SemilatticeInf α] {s : Set α} (hs : IsChain (· ≤ ·) s) :
-    InfClosed s := by
-  intro a ha b hb
-  rcases hs.total ha hb with h | h
-  · rwa [inf_eq_left.mpr h]
-  · rwa [inf_eq_right.mpr h]
-
 /-- Every chain is a sublattice. -/
 theorem IsChain.isSublattice [Lattice α] {s : Set α} (hs : IsChain (· ≤ ·) s) :
     IsSublattice s :=
-  ⟨hs.supClosed, hs.infClosed⟩
+  ⟨hs.supClosed, hs.symm.infClosed⟩
 
 end Chain

@@ -4,13 +4,15 @@ Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
 -/
+module
+
 import MathEconLib.ForMathlib.Order.StrongSetOrder
 
 /-!
 # Strong set order: API pins and boundary checks
 
-These clients import only the general order module. The empty set lies below and above every
-set, so the strong set order is not transitive. A set lies below itself only when it is a
+This `module` client imports only the general order module. The empty set lies below and above
+every set, so the strong set order is not transitive. A set lies below itself only when it is a
 sublattice.
 -/
 
@@ -72,7 +74,7 @@ example : ∀ {X : Type u} [Lattice X] (a b : X), StrongSetLE ({a ⊓ b, a} : Se
 example : ∀ {X : Type u} [SemilatticeSup X] {S : Set X}, IsChain (· ≤ ·) S → SupClosed S :=
   @IsChain.supClosed
 
-example : ∀ {X : Type u} [SemilatticeInf X] {S : Set X}, IsChain (· ≤ ·) S → InfClosed S :=
+example : ∀ {X : Type u} [SemilatticeInf X] {S : Set X}, IsChain (· ≥ ·) S → InfClosed S :=
   @IsChain.infClosed
 
 example : ∀ {X : Type u} [Lattice X] {S : Set X}, IsChain (· ≤ ·) S → IsSublattice S :=
@@ -96,6 +98,10 @@ example : ¬StrongSetLE ({(true, false), (false, true)} : Set (Bool × Bool))
   have hsup := h.sup_mem (a := (true, false)) (b := (false, true)) (by simp) (by simp)
   rw [show ((true, false) ⊔ (false, true) : Bool × Bool) = (true, true) from rfl] at hsup
   simp at hsup
+
+/-- A chain for `≤` is closed under meets through `IsChain.symm`. -/
+example {X : Type u} [SemilatticeInf X] {S : Set X} (hS : IsChain (· ≤ ·) S) : InfClosed S :=
+  hS.symm.infClosed
 
 /-- A two-point chain lies below itself. -/
 example {X : Type u} [Lattice X] {a b : X} (h : a ≤ b) : StrongSetLE ({a, b} : Set X) {a, b} :=
