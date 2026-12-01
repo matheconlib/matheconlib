@@ -30,9 +30,10 @@ explicit, so the statement covers both support on all privately attainable aggre
 on the cap-feasible ones only.
 
 As in the supporting-price module, the model is deterministic and price-taking, and benefits and
-damage are in common money units. Permit payments, like the damage charge, count as transfers in
-welfare, which is total benefit minus damage: the permit revenue `λ * L (aggregate a)` leaves the
-firms and is counted nowhere else, and the model leaves open who receives it and how it is used.
+damage are in common money units. Cap charges are signed transfers: the charge
+`λ * L (aggregate a)` can be negative even at a positive price `λ`, since the cap functional `L`
+can take negative values. Welfare is total benefit minus damage. The model leaves the recipient
+and use of transfers open.
 The cap price is nonnegative; a negative `λ` would subsidize the capped quantity and is excluded by
 the hypothesis `0 ≤ λ`, which the comparison with slack profiles needs.
 
