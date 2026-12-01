@@ -104,6 +104,20 @@ theorem IsPriceResponse.isMaxOn {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
     IsMaxOn (fun x ↦ P.benefit i x - p (P.contribution i x)) (P.feasible i) (a i) :=
   (isPriceResponse_iff.1 h i).2
 
+/-- The pointwise comparison behind the supporting-price theorem: a feasible profile `a'` has no
+more welfare than a response `a` to the price `p` as soon as the damage lies above
+`D (aggregate a) + p (· - aggregate a)` at the aggregate of `a'`. -/
+theorem welfare_le_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a a' : (i : I) → A i}
+    (h : P.IsPriceResponse p a) (ha' : a' ∈ P.feasibleProfiles)
+    (hs : P.damage (P.aggregate a) + p (P.aggregate a' - P.aggregate a) ≤
+      P.damage (P.aggregate a')) :
+    P.welfare a' ≤ P.welfare a := by
+  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
+  simp only [sum_sub_distrib] at hB
+  rw [map_sub] at hs
+  simp only [welfare, aggregate, map_sum] at hs hB ⊢
+  linarith
+
 /-- **Supporting-price theorem.** Responses to a price that supports the damage at their aggregate,
 on a set containing every attainable aggregate, maximize welfare over feasible profiles. -/
 theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
