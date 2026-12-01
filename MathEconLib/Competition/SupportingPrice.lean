@@ -124,15 +124,9 @@ theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i
     {S : Set E} (h : P.IsPriceResponse p a)
     (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
-    a ∈ P.welfareMaximizers := by
-  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦ ?_⟩
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
-  simp only [sum_sub_distrib] at hB
-  have := hs _ (hS a' ha')
-  rw [map_sub] at this
-  change P.welfare a' ≤ P.welfare a
-  simp only [welfare, aggregate, map_sum] at this hB ⊢
-  linarith
+    a ∈ P.welfareMaximizers :=
+  mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦
+    welfare_le_of_isPriceResponse h ha' (hs _ (hS a' ha'))⟩
 
 end Problem
 
