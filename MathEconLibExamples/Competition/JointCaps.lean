@@ -25,6 +25,10 @@ damage is zero. At the link prices `(1, 0)` each route pays `1` per unit of flow
 operators choose the flow `1`. The loads are `(2, 1)`: the first cap binds and the second is
 slack, with a zero price, so complementary slackness holds on both links, and the finite-family
 theorem gives welfare maximization among the flows meeting both capacities.
+
+A second check prices both links. At the link prices `(1 / 2, 1)` route `0` pays `3 / 2` and
+route `1` pays `1 / 2` per unit of flow, so the operators choose the flows `(1 / 2, 3 / 2)`. With
+capacities `2` and `1 / 2` both caps bind, and the theorem again gives welfare maximization.
 -/
 
 @[expose] public noncomputable section
@@ -88,6 +92,50 @@ theorem twoLinkProblem_mem_jointWelfareMaximizers :
     (fun k ↦ by fin_cases k <;> norm_num [linkPrice])
     (fun k ↦ by
       fin_cases k <;> norm_num [aggregate_twoLinkProblem, linkLoad, linkCapacity, linkPrice])
+    (fun _ _ ↦ trivial) fun _ _ ↦ by simp [twoLinkProblem]
+
+/-- Capacities at which both links bind. -/
+def tightLinkCapacity : Fin 2 → ℝ := ![2, 1 / 2]
+
+/-- Link prices that charge both links. -/
+def tightLinkPrice : Fin 2 → ℝ := ![1 / 2, 1]
+
+/-- The flows chosen at the prices `tightLinkPrice`. -/
+def tightFlow : Fin 2 → ℝ := ![1 / 2, 3 / 2]
+
+/-- Route `0` pays `3 / 2` and route `1` pays `1 / 2` per unit of flow at the prices
+`tightLinkPrice`. -/
+theorem tightLinkPrice_contribution (i : Fin 2) (q : ℝ) :
+    (0 + ∑ k, tightLinkPrice k • linkLoad k) (twoLinkProblem.contribution i q) =
+      ![3 / 2, 1 / 2] i * q := by
+  fin_cases i <;> simp [tightLinkPrice, linkLoad, twoLinkProblem, Fin.sum_univ_two] <;> ring
+
+/-- The operators choose the flows `(1 / 2, 3 / 2)` at the prices `tightLinkPrice`. -/
+theorem twoLinkProblem_isPriceResponse_tight :
+    twoLinkProblem.IsPriceResponse (0 + ∑ k, tightLinkPrice k • linkLoad k) tightFlow := by
+  refine Problem.isPriceResponse_iff.2 fun i ↦ ⟨?_, fun x _ ↦ ?_⟩
+  · fin_cases i <;> norm_num [twoLinkProblem, tightFlow]
+  change 2 * x - x ^ 2 / 2 -
+      (0 + ∑ k, tightLinkPrice k • linkLoad k) (twoLinkProblem.contribution i x) ≤
+    2 * tightFlow i - tightFlow i ^ 2 / 2 -
+      (0 + ∑ k, tightLinkPrice k • linkLoad k) (twoLinkProblem.contribution i (tightFlow i))
+  rw [tightLinkPrice_contribution, tightLinkPrice_contribution]
+  fin_cases i <;> norm_num [tightFlow] <;> nlinarith [sq_nonneg (x - 1 / 2), sq_nonneg (x - 3 / 2)]
+
+/-- Both links are used to capacity. -/
+theorem linkLoad_twoLinkProblem_tightFlow (k : Fin 2) :
+    linkLoad k (twoLinkProblem.aggregate tightFlow) = tightLinkCapacity k := by
+  fin_cases k <;> norm_num [aggregate_twoLinkProblem, linkLoad, tightLinkCapacity, tightFlow]
+
+/-- **Two binding links.** The flows `(1 / 2, 3 / 2)` maximize welfare among the flows meeting
+the capacities `(2, 1 / 2)`. -/
+theorem twoLinkProblem_mem_jointWelfareMaximizers_tight :
+    tightFlow ∈ twoLinkProblem.jointWelfareMaximizers linkLoad tightLinkCapacity :=
+  Problem.mem_jointWelfareMaximizers_of_isPriceResponse (lam := tightLinkPrice) (S := univ)
+    twoLinkProblem_isPriceResponse_tight
+    (fun k ↦ (linkLoad_twoLinkProblem_tightFlow k).le)
+    (fun k ↦ by fin_cases k <;> norm_num [tightLinkPrice])
+    (fun k ↦ by rw [linkLoad_twoLinkProblem_tightFlow, sub_self, mul_zero])
     (fun _ _ ↦ trivial) fun _ _ ↦ by simp [twoLinkProblem]
 
 end MathEconLibExamples.Competition.JointCaps

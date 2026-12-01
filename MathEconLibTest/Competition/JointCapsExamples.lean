@@ -20,4 +20,11 @@ example : linkLoad 0 (twoLinkProblem.aggregate fun _ ↦ 1) = linkCapacity 0 :=
 example : linkLoad 1 (twoLinkProblem.aggregate fun _ ↦ 1) < linkCapacity 1 :=
   linkLoad_one_twoLinkProblem
 
+example : tightFlow ∈ twoLinkProblem.jointWelfareMaximizers linkLoad tightLinkCapacity :=
+  twoLinkProblem_mem_jointWelfareMaximizers_tight
+
+example (k : Fin 2) : linkLoad k (twoLinkProblem.aggregate tightFlow) = tightLinkCapacity k :=
+  linkLoad_twoLinkProblem_tightFlow k
+
 #print axioms twoLinkProblem_mem_jointWelfareMaximizers
+#print axioms twoLinkProblem_mem_jointWelfareMaximizers_tight

@@ -21,8 +21,9 @@ pollutants under separate caps). Welfare is maximized over the *jointly feasible
 that are privately feasible and meet every cap (`jointlyFeasibleProfiles`).
 
 The firms face the price `p + ∑ k, λ k • L k`: the damage charge `p` and a nonnegative price `λ k`
-on each capped quantity. If each `λ k` satisfies complementary slackness at the candidate,
-`λ k * (L k z⋆ - b k) = 0` with `z⋆` its aggregate, and `p` supports the damage at `z⋆` on a set
+on each capped quantity. If the candidate meets every cap, `L k z⋆ ≤ b k` with `z⋆` its
+aggregate, each `λ k` satisfies complementary slackness there, `λ k * (L k z⋆ - b k) = 0`, and
+`p` supports the damage at `z⋆` on a set
 containing the aggregates of the jointly feasible profiles, then the responses maximize welfare
 among the jointly feasible profiles (`mem_jointWelfareMaximizers_of_isPriceResponse`).
 
@@ -34,7 +35,7 @@ existence is not covered. The one-cap theorem of `MathEconLib.Competition.Cap` i
 `K = Unit`.
 
 As in the supporting-price module, the model is deterministic and price-taking, benefits and
-damage are in common money units, and the cap payments count as transfers in welfare.
+damage are in common money units, and cap charges are signed transfers, left out of welfare.
 -/
 
 @[expose] public noncomputable section
@@ -89,7 +90,7 @@ theorem mem_jointWelfareMaximizers_of_isPriceResponse [Fintype K] {p : E →ₗ[
     have h₁ := mul_le_mul_of_nonneg_left (ha'.2 k) (hlam k)
     have h₂ := hcs k
     rw [mul_sub, sub_eq_zero] at h₂
-    linarith
+    exact h₁.trans_eq h₂.symm
   have hsum := Finset.sum_le_sum fun k (_ : k ∈ univ) ↦ hk k
   apply welfare_le_of_isPriceResponse h ha'.1
   simp only [map_sub, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
