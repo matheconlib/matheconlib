@@ -121,7 +121,7 @@ theorem card_mul_tax_div_card_le_sum (hT : ConvexOn ℝ (Ici 0) T) {ι : Type*} 
     s.card * T ((∑ i ∈ s, x i) / s.card) ≤ ∑ i ∈ s, T (x i) := by
   classical
   have : Nonempty s := ⟨⟨_, hs.choose_spec⟩⟩
-  simpa using hT.card_mul_map_sum_div_card_le (n := s) (x := fun i ↦ x i) fun i ↦ hx i i.2
+  simpa [Finset.sum_attach] using hT.card_mul_map_sum_div_card_le (n := s) (x := fun i ↦ x i) fun i ↦ hx i i.2
 
 /-- Two incomes: equal sharing costs at most taxing them separately. -/
 theorem two_mul_tax_half_le (hT : ConvexOn ℝ (Ici 0) T) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
