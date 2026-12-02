@@ -18,6 +18,7 @@ public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.RiskAversion
+public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.TicTacToe
