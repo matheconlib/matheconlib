@@ -17,6 +17,7 @@ public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Decision.BundleRiskAversion
+public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
