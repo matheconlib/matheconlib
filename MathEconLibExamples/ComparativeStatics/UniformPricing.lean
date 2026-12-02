@@ -147,18 +147,22 @@ the objective. Existence and uniqueness come from `isMaxOn_sellerProfit_uniformI
 `uniformOptimalPrice_eq_of_isMaxOn_sellerProfit_uniformInterval`. -/
 theorem ofValue_objective (m : UniformMarket) :
     ChoiceFunction.ofValue (objective m) (Icc m.a m.b) = {uniformOptimalPrice m.a m.b m.r} := by
+  -- At a feasible candidate, maximizing the objective is maximizing the seller's profit.
+  have hiff {price : ℝ} (hprice : price ∈ Icc m.a m.b) :
+      IsMaxOn (objective m) (Icc m.a m.b) price ↔
+        IsMaxOn (fun q ↦ (uniformInterval m.a m.b m.a_lt_b).sellerProfit
+          (SingleParameterProblem.postedPriceProblem m.a m.b q) m.r 0) (Icc m.a m.b) price := by
+    simp only [isMaxOn_iff]
+    exact forall₂_congr fun q hq ↦ (sellerProfit_le_sellerProfit_iff 0 m hq hprice).symm
   ext price
   rw [ChoiceFunction.mem_ofValue, mem_singleton_iff]
   constructor
   · rintro ⟨hprice, hmax⟩
-    refine uniformOptimalPrice_eq_of_isMaxOn_sellerProfit_uniformInterval m.a m.b m.a_lt_b
-      price m.r 0 hprice (isMaxOn_iff.mpr fun q hq ↦ ?_)
-    exact (sellerProfit_le_sellerProfit_iff 0 m hq hprice).mpr (isMaxOn_iff.mp hmax q hq)
+    exact uniformOptimalPrice_eq_of_isMaxOn_sellerProfit_uniformInterval m.a m.b m.a_lt_b
+      price m.r 0 hprice ((hiff hprice).mp hmax)
   · rintro rfl
     have hmem := uniformOptimalPrice_mem_Icc m.a m.b m.r m.a_lt_b
-    refine ⟨hmem, isMaxOn_iff.mpr fun q hq ↦ ?_⟩
-    exact (sellerProfit_le_sellerProfit_iff 0 m hq hmem).mp
-      (isMaxOn_iff.mp (isMaxOn_sellerProfit_uniformInterval m.a m.b m.a_lt_b m.r 0) q hq)
+    exact ⟨hmem, (hiff hmem).mpr (isMaxOn_sellerProfit_uniformInterval m.a m.b m.a_lt_b m.r 0)⟩
 
 /-- **Milgrom and Shannon (1994), Theorem 4 (sufficiency), applied to uniform pricing.** As the
 market rises, the set of optimal feasible prices rises in the strong set order, although the
@@ -190,7 +194,7 @@ theorem uniformOptimalPrice_le_uniformOptimalPrice {a b r a' b' r' : ℝ} (hab :
 
 /-- At infeasible prices the seller's profit is not the closed form, and it can violate single
 crossing. With `a = r = 0` and no acquisition cost, the prices `2` and `3` tie when `b = 1`,
-because neither sells, but `2` is strictly better when `b = 3`. -/
+because the probability of purchase is zero at both, but `2` is strictly better when `b = 3`. -/
 example :
     (uniformInterval 0 1 one_pos).sellerProfit
         (SingleParameterProblem.postedPriceProblem 0 1 2) 0 0 =
@@ -200,7 +204,7 @@ example :
         (SingleParameterProblem.postedPriceProblem 0 3 3) 0 0 <
       (uniformInterval 0 3 three_pos).sellerProfit
         (SingleParameterProblem.postedPriceProblem 0 3 2) 0 0 := by
-  -- No buyer purchases at a price at or above the top of the support.
+  -- The probability of purchase is zero at or above the upper endpoint.
   have hzero {price : ℝ} (hprice : 1 ≤ price) :
       (uniformInterval 0 1 one_pos).probAtLeast price = 0 := by
     have htop := uniformInterval_probAtLeast 0 1 one_pos 1 ⟨zero_le_one, le_rfl⟩
