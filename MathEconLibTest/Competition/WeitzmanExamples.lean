@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-import MathEconLibExamples
+public import MathEconLibExamples
 
 /-! Regression checks of the prices-vs-quantities example, imported through the examples
 umbrella: the full signatures of firm supply, the two regulator optima, the welfare-gap identity
