@@ -191,7 +191,7 @@ theorem integral_welfare_price_sub_quantity (hθ : MemLp θ 2 μ) (hθ0 : μ[θ]
     (p : ℝ) :
     ∫ ω, M.welfare (M.supply p (θ ω)) (θ ω) ∂μ - ∫ ω, M.welfare ((p - M.c₁) / M.c₂) (θ ω) ∂μ =
       variance θ μ * (M.c₂ - M.b₂) / (2 * M.c₂ ^ 2) := by
-  rw [integral_welfare_price hθ hθ0 hc, integral_welfare_quantity (hθ.integrable one_le_two)]
+  rw [integral_welfare_price hθ hθ0 hc, integral_welfare_quantity (hθ.integrable one_le_two) hθ0]
   ring
 
 /-- The expected welfare of `optimalPrice` exceeds that of `optimalQuantity` by
@@ -249,7 +249,7 @@ end Model
 def fairCoin : Measure Bool := (2 : ℝ≥0∞)⁻¹ • (Measure.dirac true + Measure.dirac false)
 
 instance : IsProbabilityMeasure fairCoin :=
-  ⟨by simp [fairCoin, one_add_one_eq_two, ENNReal.inv_mul_cancel]⟩
+  ⟨by simp [fairCoin, ENNReal.inv_two_add_inv_two]⟩
 
 theorem fairCoin_real_singleton (b : Bool) : fairCoin.real {b} = 1 / 2 := by
   cases b <;> simp [fairCoin, measureReal_def]
@@ -260,12 +260,12 @@ def twoPointShock (b : Bool) : ℝ := if b then 1 else -1
 theorem memLp_twoPointShock : MemLp twoPointShock 2 fairCoin := .of_discrete
 
 theorem integral_twoPointShock : fairCoin[twoPointShock] = 0 := by
-  rw [integral_fintype _ .of_finite]
+  rw [integral_fintype .of_finite]
   simp [fairCoin_real_singleton, twoPointShock]
 
 theorem variance_twoPointShock : variance twoPointShock fairCoin = 1 := by
   rw [variance_of_integral_eq_zero Measurable.of_discrete.aemeasurable integral_twoPointShock,
-    integral_fintype _ .of_finite]
+    integral_fintype .of_finite]
   norm_num [fairCoin_real_singleton, twoPointShock]
 
 /-- Costs more curved than benefits: `b₂ = 1 < 2 = c₂`. -/
