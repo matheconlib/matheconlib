@@ -26,6 +26,16 @@ response to the unit charge (`twoFirmProblem_isTaxResponse_of_mem_welfareMaximiz
 `zeroTotalProblem` has benefits `-x` and damage `D T = T² / 2`: the marginal damage at total zero
 is the one-sided derivative `0`, and the zero profile is a response to it, so Pigou's rule applies
 at total zero.
+
+`quadraticDamageProblem` exercises the rate evaluated at the candidate: benefits `5x - x² / 2` and
+`x - x² / 2`, damage `D T = T² / 2`, so the marginal damage `T` varies with the total. The profile
+`(5/2, 0)` responds to the charge `5/2 = D'(5/2)` and is welfare maximizing; the converse and the
+equivalence then apply at that rate.
+
+`kinkProblem` exercises the converse at total zero: one firm with benefit `x / 2` and damage
+`D T = |T|`. The derivative of `D` within `[0, ∞)` at `0` is `1`, and the zero profile is a
+response to the charge `1`; it is not a response to the charge `0`, the ordinary derivative of
+`|·|` at `0` in Mathlib's convention.
 -/
 
 @[expose] public noncomputable section
@@ -99,5 +109,127 @@ theorem zeroTotalProblem_mem_welfareMaximizers :
     hd.derivWithin (uniqueDiffOn_Ici 0 0 le_rfl)]
   exact Problem.isTaxResponse_iff.2 fun _ ↦
     ⟨le_rfl, fun x (hx : (0 : ℝ) ≤ x) ↦ by simp [zeroTotalProblem]; linarith⟩
+
+/-- Two firms with quadratic damage: the marginal damage depends on the total. -/
+def quadraticDamageProblem : Problem (Fin 2) where
+  benefit i x := if i = 0 then 5 * x - x ^ 2 / 2 else x - x ^ 2 / 2
+  damage T := T ^ 2 / 2
+
+theorem sum_quadraticDamageProfile : ∑ i, ![(5 / 2 : ℝ), 0] i = 5 / 2 := by
+  simp [Fin.sum_univ_two]
+
+theorem concaveOn_quadraticDamageProblem_benefit (i : Fin 2) :
+    ConcaveOn ℝ (Ici 0) (quadraticDamageProblem.benefit i) := by
+  fin_cases i
+  · convert ((concaveOn_id (convex_Ici (0 : ℝ))).smul (by norm_num : (0 : ℝ) ≤ 5)).sub
+      ((convexOn_pow 2).smul (by norm_num : (0 : ℝ) ≤ 1 / 2)) using 1
+    ext x
+    simp [quadraticDamageProblem]
+    ring
+  · convert ((concaveOn_id (convex_Ici (0 : ℝ))).smul (by norm_num : (0 : ℝ) ≤ 1)).sub
+      ((convexOn_pow 2).smul (by norm_num : (0 : ℝ) ≤ 1 / 2)) using 1
+    ext x
+    simp [quadraticDamageProblem]
+    ring
+
+theorem convexOn_quadraticDamageProblem_damage :
+    ConvexOn ℝ (Ici 0) quadraticDamageProblem.damage := by
+  convert (convexOn_pow 2).smul (by norm_num : (0 : ℝ) ≤ 1 / 2) using 1
+  ext T
+  simp [quadraticDamageProblem]
+  ring
+
+theorem hasDerivWithinAt_quadraticDamageProblem_damage :
+    HasDerivWithinAt quadraticDamageProblem.damage (5 / 2) (Ici 0)
+      (∑ i, ![(5 / 2 : ℝ), 0] i) := by
+  rw [sum_quadraticDamageProfile]
+  have := ((hasDerivAt_pow 2 (5 / 2 : ℝ)).div_const 2).hasDerivWithinAt (s := Ici 0)
+  convert this using 1 <;> norm_num [quadraticDamageProblem]
+
+theorem quadraticDamageProblem_isTaxResponse :
+    quadraticDamageProblem.IsTaxResponse (5 / 2) ![5 / 2, 0] := by
+  refine Problem.isTaxResponse_iff.2 fun i ↦ ?_
+  fin_cases i
+  · exact ⟨by norm_num, fun x _ ↦ by
+      simp [quadraticDamageProblem]; nlinarith [sq_nonneg (x - 5 / 2)]⟩
+  · exact ⟨by norm_num, fun x (hx : (0 : ℝ) ≤ x) ↦ by
+      simp [quadraticDamageProblem]; nlinarith [sq_nonneg x]⟩
+
+theorem quadraticDamageProblem_mem_welfareMaximizers :
+    ![(5 / 2 : ℝ), 0] ∈ quadraticDamageProblem.welfareMaximizers :=
+  Problem.mem_welfareMaximizers_of_isTaxResponse quadraticDamageProblem_isTaxResponse
+    (Problem.supportsDamageAt_of_hasDerivWithinAt convexOn_quadraticDamageProblem_damage
+      (by rw [sum_quadraticDamageProfile]; norm_num)
+      hasDerivWithinAt_quadraticDamageProblem_damage)
+
+/-- The converse at the candidate's marginal damage `5/2`. -/
+theorem quadraticDamageProblem_isTaxResponse_of_mem_welfareMaximizers :
+    quadraticDamageProblem.IsTaxResponse (5 / 2) ![5 / 2, 0] :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers concaveOn_quadraticDamageProblem_benefit
+    hasDerivWithinAt_quadraticDamageProblem_damage quadraticDamageProblem_mem_welfareMaximizers
+
+theorem quadraticDamageProblem_isTaxResponse_iff :
+    quadraticDamageProblem.IsTaxResponse (5 / 2) ![5 / 2, 0] ↔
+      ![(5 / 2 : ℝ), 0] ∈ quadraticDamageProblem.welfareMaximizers := by
+  have hd := hasDerivWithinAt_quadraticDamageProblem_damage
+  have h := Problem.isTaxResponse_derivWithin_iff concaveOn_quadraticDamageProblem_benefit
+    convexOn_quadraticDamageProblem_damage hd.differentiableWithinAt
+  rwa [hd.derivWithin (uniqueDiffOn_Ici 0 _ (by rw [sum_quadraticDamageProfile]; norm_num))]
+    at h
+
+/-- One firm, damage `|T|`: a kink at total zero. -/
+def kinkProblem : Problem (Fin 1) where
+  benefit _ x := x / 2
+  damage T := |T|
+
+theorem sum_kinkProfile : ∑ i, (0 : Fin 1 → ℝ) i = 0 := by
+  simp
+
+theorem concaveOn_kinkProblem_benefit (i : Fin 1) :
+    ConcaveOn ℝ (Ici 0) (kinkProblem.benefit i) := by
+  convert (concaveOn_id (convex_Ici (0 : ℝ))).smul (by norm_num : (0 : ℝ) ≤ 1 / 2) using 1
+  ext x
+  simp [kinkProblem]
+  ring
+
+theorem convexOn_kinkProblem_damage : ConvexOn ℝ (Ici 0) kinkProblem.damage :=
+  (convexOn_id (convex_Ici (0 : ℝ))).congr fun _ hx ↦ (abs_of_nonneg hx).symm
+
+theorem hasDerivWithinAt_kinkProblem_damage :
+    HasDerivWithinAt kinkProblem.damage 1 (Ici 0) (∑ i, (0 : Fin 1 → ℝ) i) := by
+  rw [sum_kinkProfile]
+  exact (hasDerivWithinAt_id 0 (Ici 0)).congr_of_mem (fun _ hx ↦ abs_of_nonneg hx) le_rfl
+
+/-- The rate is the derivative of the damage within `[0, ∞)` at total zero. -/
+theorem derivWithin_kinkProblem_damage : derivWithin kinkProblem.damage (Ici 0) 0 = 1 := by
+  have := hasDerivWithinAt_kinkProblem_damage
+  rw [sum_kinkProfile] at this
+  exact this.derivWithin (uniqueDiffOn_Ici 0 0 le_rfl)
+
+theorem kinkProblem_isTaxResponse : kinkProblem.IsTaxResponse 1 0 :=
+  Problem.isTaxResponse_iff.2 fun _ ↦
+    ⟨le_rfl, fun x (hx : (0 : ℝ) ≤ x) ↦ by simp [kinkProblem]; linarith⟩
+
+theorem kinkProblem_mem_welfareMaximizers :
+    (0 : Fin 1 → ℝ) ∈ kinkProblem.welfareMaximizers :=
+  Problem.mem_welfareMaximizers_of_isTaxResponse kinkProblem_isTaxResponse
+    (Problem.supportsDamageAt_of_hasDerivWithinAt convexOn_kinkProblem_damage
+      (by simp) hasDerivWithinAt_kinkProblem_damage)
+
+/-- The converse at total zero, with the one-sided derivative `1`. -/
+theorem kinkProblem_isTaxResponse_of_mem_welfareMaximizers : kinkProblem.IsTaxResponse 1 0 :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers concaveOn_kinkProblem_benefit
+    hasDerivWithinAt_kinkProblem_damage kinkProblem_mem_welfareMaximizers
+
+theorem kinkProblem_isTaxResponse_iff :
+    kinkProblem.IsTaxResponse 1 0 ↔ (0 : Fin 1 → ℝ) ∈ kinkProblem.welfareMaximizers := by
+  have h := Problem.isTaxResponse_derivWithin_iff concaveOn_kinkProblem_benefit
+    convexOn_kinkProblem_damage hasDerivWithinAt_kinkProblem_damage.differentiableWithinAt
+  rwa [sum_kinkProfile, derivWithin_kinkProblem_damage] at h
+
+/-- The zero profile does not respond to the charge `0`. -/
+theorem kinkProblem_not_isTaxResponse_zero : ¬ kinkProblem.IsTaxResponse 0 0 := fun h ↦ by
+  have := isMaxOn_iff.1 (h.isMaxOn 0) 1 (by norm_num)
+  norm_num [kinkProblem] at this
 
 end MathEconLibExamples.Competition.Pigou
