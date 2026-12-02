@@ -69,8 +69,11 @@ variable [Fintype I]
 /-- The aggregate of a profile. -/
 def aggregate (a : (i : I) → A i) : E := ∑ i, P.contribution i (a i)
 
+/-- Total private benefit of a profile, before damage. -/
+def totalBenefit (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i)
+
 /-- Welfare: total private benefit minus the damage of the aggregate. -/
-def welfare (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i) - P.damage (P.aggregate a)
+def welfare (a : (i : I) → A i) : ℝ := P.totalBenefit a - P.damage (P.aggregate a)
 
 /-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
 def welfareMaximizers : Set ((i : I) → A i) :=
@@ -104,21 +107,29 @@ theorem IsPriceResponse.isMaxOn {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
     IsMaxOn (fun x ↦ P.benefit i x - p (P.contribution i x)) (P.feasible i) (a i) :=
   (isPriceResponse_iff.1 h i).2
 
+/-- The pointwise comparison behind the supporting-price theorem: a feasible profile `a'` has no
+more welfare than a response `a` to the price `p` as soon as the damage lies above
+`D (aggregate a) + p (· - aggregate a)` at the aggregate of `a'`. -/
+theorem welfare_le_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a a' : (i : I) → A i}
+    (h : P.IsPriceResponse p a) (ha' : a' ∈ P.feasibleProfiles)
+    (hs : P.damage (P.aggregate a) + p (P.aggregate a' - P.aggregate a) ≤
+      P.damage (P.aggregate a')) :
+    P.welfare a' ≤ P.welfare a := by
+  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
+  simp only [sum_sub_distrib] at hB
+  rw [map_sub] at hs
+  simp only [welfare, totalBenefit, aggregate, map_sum] at hs hB ⊢
+  linarith
+
 /-- **Supporting-price theorem.** Responses to a price that supports the damage at their aggregate,
 on a set containing every attainable aggregate, maximize welfare over feasible profiles. -/
 theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
     {S : Set E} (h : P.IsPriceResponse p a)
     (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
-    a ∈ P.welfareMaximizers := by
-  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦ ?_⟩
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
-  simp only [sum_sub_distrib] at hB
-  have := hs _ (hS a' ha')
-  rw [map_sub] at this
-  change P.welfare a' ≤ P.welfare a
-  simp only [welfare, aggregate, map_sum] at this hB ⊢
-  linarith
+    a ∈ P.welfareMaximizers :=
+  mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦
+    welfare_le_of_isPriceResponse h ha' (hs _ (hS a' ha'))⟩
 
 end Problem
 
