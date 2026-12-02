@@ -78,6 +78,12 @@ theorem Brackets.tax_sub_tax_le_pin {k : ℕ} (b : Brackets k) {ρ : ℝ} (hρ :
     {x y : ℝ} (hxy : x ≤ y) : b.tax y - b.tax x ≤ ρ * (y - x) :=
   b.tax_sub_tax_le hρ hxy
 
+theorem Brackets.tax_sub_tax_eq_rate_mul_pin {k : ℕ} (b : Brackets k) (j : Fin (k + 1))
+    {x y : ℝ} (hxy : x ≤ y) (hx : ∀ i : Fin k, i.castSucc < j → b.threshold i ≤ x)
+    (hy : ∀ i : Fin k, j ≤ i.castSucc → y ≤ b.threshold i) :
+    b.tax y - b.tax x = b.rate j * (y - x) :=
+  b.tax_sub_tax_eq_rate_mul j hxy hx hy
+
 theorem Brackets.le_tax_sub_tax_pin {k : ℕ} (b : Brackets k) {ρ : ℝ} (hρ : ∀ j, ρ ≤ b.rate j)
     {x y : ℝ} (hxy : x ≤ y) : ρ * (y - x) ≤ b.tax y - b.tax x :=
   b.le_tax_sub_tax hρ hxy

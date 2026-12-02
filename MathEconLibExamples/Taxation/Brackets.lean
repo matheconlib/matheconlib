@@ -61,6 +61,14 @@ theorem threeBrackets_tax_three : threeBrackets.tax 3 = 2 / 5 := by
 theorem threeBrackets_tax_four : threeBrackets.tax 4 = 4 / 5 := by
   rw [threeBrackets_tax]; norm_num [max_def]
 
+/-- Between the thresholds `1` and `3`, tax rises at exactly the middle rate `1/5`. -/
+theorem threeBrackets_tax_sub_tax_middle {x y : ℝ} (h1 : 1 ≤ x) (hxy : x ≤ y) (h3 : y ≤ 3) :
+    threeBrackets.tax y - threeBrackets.tax x = 1 / 5 * (y - x) := by
+  rw [threeBrackets.tax_sub_tax_eq_rate_mul 1 hxy
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets, Fin.lt_def])
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets, Fin.le_def])]
+  norm_num [threeBrackets]
+
 /-- At the threshold `3`, the unit below is taxed `1/5` and the unit above `2/5`. -/
 theorem threeBrackets_threshold_increments :
     threeBrackets.tax 3 - threeBrackets.tax 2 = 1 / 5 ∧
