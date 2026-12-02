@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Jensen
 
+import Mathlib.Analysis.Convex.Slope
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 
@@ -89,7 +90,7 @@ theorem sum_tax_le_tax_sum (hm : MonotoneOn (averageRate T) (Ioi 0)) (h0 : T 0 =
   set X := ∑ i ∈ s, x i with hX
   rcases (Finset.sum_nonneg hx).eq_or_lt with hX0 | hXpos
   · have hz : ∀ i ∈ s, x i = 0 := (Finset.sum_eq_zero_iff_of_nonneg hx).1 hX0.symm
-    rw [← hX0, h0]
+    rw [hX, ← hX0, h0]
     exact (Finset.sum_eq_zero fun i hi ↦ by rw [hz i hi, h0]).le
   · have key : ∀ i ∈ s, T (x i) ≤ T X / X * x i := by
       intro i hi
