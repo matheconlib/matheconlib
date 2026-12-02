@@ -8,6 +8,9 @@ module
 
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.Mechanism.Core.SolutionConcepts
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Rearrangement
+import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -42,6 +45,10 @@ measurability of type spaces is assumed.
 
 * `DirectMechanism.Quasilinear.exists_payment_iff_cyclicallyMonotone`: Rochet's theorem for one
   agent.
+* `DirectMechanism.Quasilinear.scalar_cyclicallyMonotone_iff_monotone`: with linear scalar values,
+  cyclic monotonicity is equivalent to monotonicity of the quantity rule.
+* `DirectMechanism.Quasilinear.scalar_exists_payment_iff_monotone`: nondecreasing quantity rules
+  are exactly those that admit truthful payments in the linear scalar model.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem for
   the library's dominant-strategy incentive compatibility under private values.
 * `DirectMechanism.Quasilinear.isDSIC_rochet`: anchored Rochet transfers implement every
@@ -75,33 +82,6 @@ compatibility, quasilinear utility
 namespace MathEconLib.Mechanism
 
 namespace DirectMechanism
-
-section PrivateValues
-
-variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
-
-/-- Under private values, dominant-strategy incentive compatibility compares, for each agent,
-each own true type with every own report at fixed reports of the others. -/
-theorem isDSIC_ofPrivate_iff (v : (i : I) → T i → O → ℝ) (M : DirectMechanism I T O) :
-    IsDSIC (.ofPrivate v) M ↔ ∀ i (r : Profile T) (t : T i),
-      v i t (M.outcome r) - M.payment i r ≤
-        v i t (M.outcome (Function.update r i t)) - M.payment i (Function.update r i t) := by
-  simp only [IsDSIC, QuasilinearEnvironment.utility_eq_value_sub_payment,
-    QuasilinearEnvironment.value_ofPrivate]
-  constructor
-  · intro h i r t
-    simpa using h i (Function.update r i t) r
-  · intro h i θ r
-    exact h i r (θ i)
-
-/-- A DSIC mechanism under private values makes truthful reporting optimal on every slice. -/
-theorem IsDSIC.slice {v : (i : I) → T i → O → ℝ} {M : DirectMechanism I T O}
-    (hM : IsDSIC (.ofPrivate v) M) (i : I) (r : Profile T) (t s : T i) :
-    v i t (M.outcome (Function.update r i s)) - M.payment i (Function.update r i s) ≤
-      v i t (M.outcome (Function.update r i t)) - M.payment i (Function.update r i t) := by
-  simpa using (isDSIC_ofPrivate_iff v M).1 hM i (Function.update r i s) t
-
-end PrivateValues
 
 namespace Quasilinear
 
@@ -152,6 +132,87 @@ theorem exists_payment_iff_cyclicallyMonotone (v : T → O → ℝ) (f : T → O
       hφ (s := ⟨s⟩) (t := ⟨t⟩) ()⟩
 
 end OneAgent
+
+section Scalar
+
+open scoped BigOperators
+
+/-- Enumerate the vertices from the start to the end of a path and sum the corresponding edge
+weights. -/
+private theorem exists_vertices_addWeightOfEPs_eq_sum {V : Type*} [Quiver V]
+    (w : V → V → ℝ) {a b : V} (p : Quiver.Path a b) :
+    ∃ vertices : Fin (p.length + 1) → V, vertices 0 = a ∧ vertices (Fin.last _) = b ∧
+      p.addWeightOfEPs w = ∑ i : Fin p.length, w (vertices i.castSucc) (vertices i.succ) := by
+  induction p with
+  | nil =>
+    refine ⟨fun _ ↦ a, rfl, rfl, ?_⟩
+    change (Quiver.Path.nil : Quiver.Path a a).addWeightOfEPs w = ∑ _ : Fin 0, w a a
+    simp [Quiver.Path.addWeightOfEPs_nil]
+  | @cons b c p e ih =>
+    obtain ⟨vertices, hfirst, hlast, hsum⟩ := ih
+    let allVertices : Fin (p.length + 1 + 1) → V := Fin.snoc vertices c
+    refine ⟨allVertices, ?_, Fin.snoc_last _ _, ?_⟩
+    · change allVertices 0 = a
+      simpa only [allVertices, Fin.snoc_apply_zero] using hfirst
+    · change (p.cons e).addWeightOfEPs w =
+        ∑ i : Fin (p.length + 1), w (allVertices i.castSucc) (allVertices i.succ)
+      rw [Quiver.Path.addWeightOfEPs_cons, hsum, Fin.sum_univ_castSucc]
+      simp only [allVertices, Fin.succ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last,
+        hlast]
+
+private theorem cycle_vertices_rotate {V : Type*} {n : ℕ} (vertices : Fin (n + 1) → V)
+    (hcycle : vertices (Fin.last n) = vertices 0) (i : Fin n) :
+    vertices i.succ = vertices (finRotate n i).castSucc := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    refine Fin.lastCases ?_ (fun j ↦ ?_) i
+    · simpa only [Fin.succ_last, finRotate_last, Fin.castSucc_zero] using hcycle
+    · rw [show finRotate (n + 1) j.castSucc = j.succ from finRotate_of_lt j.isLt,
+        Fin.succ_castSucc]
+
+variable {T : Type*} [LinearOrder T]
+
+/-- Suppose type `t` values quantity `q` at `value t * q`, where `value` is an order embedding
+into the reals. A quantity rule is cyclically monotone exactly when it is nondecreasing. -/
+theorem scalar_cyclicallyMonotone_iff_monotone (value : T ↪o ℝ) (quantity : T → ℝ) :
+    CyclicallyMonotone (fun t q ↦ value t * q) quantity ↔ Monotone quantity := by
+  constructor
+  · intro h s t hst
+    obtain ⟨p, hp⟩ := (exists_payment_iff_cyclicallyMonotone _ _).2 h
+    by_contra! hq
+    have hv := value.strictMono (lt_of_le_of_ne hst fun he ↦ hq.ne (congrArg quantity he).symm)
+    nlinarith [hp s t, hp t s, mul_pos (sub_pos.mpr hv) (sub_pos.mpr hq)]
+  · intro hq a p
+    let w : Quiver.Complete T → Quiver.Complete T → ℝ :=
+      fun s t ↦ misreportLoss (fun t q ↦ value t * q) quantity s.as t.as
+    change 0 ≤ p.addWeightOfEPs w
+    obtain ⟨vertices, hfirst, hlast, hsum⟩ := exists_vertices_addWeightOfEPs_eq_sum w p
+    let types : Fin p.length → T := fun i ↦ (vertices i.castSucc).as
+    let next := finRotate p.length
+    -- The destination types are the source types shifted by one position around the cycle.
+    have hnext (i : Fin p.length) : (vertices i.succ).as = types (next i) :=
+      congrArg Quiver.Complete.as (cycle_vertices_rotate vertices (hlast.trans hfirst.symm) i)
+    -- Reassigning quantities to the next type on the cycle cannot increase total value.
+    have hperm :=
+      ((value.monotone.monovary hq).comp_right types).sum_comp_perm_mul_le_sum_mul (σ := next)
+    rw [hsum]
+    change 0 ≤ ∑ i : Fin p.length,
+      (value (vertices i.succ).as * quantity (vertices i.succ).as -
+        value (vertices i.succ).as * quantity (types i))
+    simp only [hnext, Finset.sum_sub_distrib,
+      Equiv.sum_comp next (fun i ↦ value (types i) * quantity (types i))]
+    exact sub_nonneg.mpr hperm
+
+/-- In the linear scalar model, payments can make truthful reporting optimal exactly when the
+quantity rule is nondecreasing. -/
+theorem scalar_exists_payment_iff_monotone (value : T ↪o ℝ) (quantity : T → ℝ) :
+    (∃ p : T → ℝ, ∀ t s, value t * quantity s - p s ≤ value t * quantity t - p t) ↔
+      Monotone quantity :=
+  (exists_payment_iff_cyclicallyMonotone (fun t q ↦ value t * q) quantity).trans
+    (scalar_cyclicallyMonotone_iff_monotone value quantity)
+
+end Scalar
 
 section Multiagent
 

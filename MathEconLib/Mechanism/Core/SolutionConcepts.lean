@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Arthur Freitas Ramos. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Arthur Freitas Ramos
 -/
 module
 
@@ -32,6 +32,10 @@ indirect mechanisms.
 
 ## Main statements
 
+* `DirectMechanism.isDSIC_ofPrivate_iff`: Under private values, DSIC is equivalent to optimality of
+  truthful reporting at every true type and fixed profile of opponents' reports.
+* `DirectMechanism.IsDSIC.slice`: Under private values, DSIC makes truthful reporting optimal on
+  each agent's slice.
 * `DirectMechanism.IsDSIC.payment_eq_of_outcome_eq`: Under DSIC, two own reports with the same
   outcome at fixed reports of the others carry the same payment.
 * `DirectMechanism.isEfficient_iff`: Efficiency is equivalent to weakly exceeding the total value
@@ -68,6 +72,30 @@ held fixed in the comparison, allowing values to depend on other agents' types. 
 def IsDSIC [DecidableEq I] : Prop :=
   ∀ i (θ r : Profile T),
     E.utility M i θ r ≤ E.utility M i θ (Function.update r i (θ i))
+
+/-- Under private values, a mechanism is dominant-strategy incentive compatible exactly when
+truthful reporting maximizes each agent's utility over its own reports, for every true type and
+fixed profile of the other agents' reports. -/
+theorem isDSIC_ofPrivate_iff [DecidableEq I] (v : (i : I) → T i → O → ℝ)
+    (M : DirectMechanism I T O) :
+    IsDSIC (.ofPrivate v) M ↔ ∀ i (r : Profile T) (t : T i),
+      v i t (M.outcome r) - M.payment i r ≤
+        v i t (M.outcome (Function.update r i t)) - M.payment i (Function.update r i t) := by
+  simp only [IsDSIC, QuasilinearEnvironment.utility_eq_value_sub_payment,
+    QuasilinearEnvironment.value_ofPrivate]
+  constructor
+  · intro h i r t
+    simpa using h i (Function.update r i t) r
+  · intro h i θ r
+    exact h i r (θ i)
+
+/-- In a DSIC mechanism under private values, reporting the true type is optimal for each agent
+when the other agents' reports are held fixed. -/
+theorem IsDSIC.slice [DecidableEq I] {v : (i : I) → T i → O → ℝ} {M : DirectMechanism I T O}
+    (hM : IsDSIC (.ofPrivate v) M) (i : I) (r : Profile T) (t s : T i) :
+    v i t (M.outcome (Function.update r i s)) - M.payment i (Function.update r i s) ≤
+      v i t (M.outcome (Function.update r i t)) - M.payment i (Function.update r i t) := by
+  simpa using (isDSIC_ofPrivate_iff v M).1 hM i (Function.update r i s) t
 
 variable {E M} in
 /-- Under dominant-strategy incentive compatibility, two own reports that give the same outcome

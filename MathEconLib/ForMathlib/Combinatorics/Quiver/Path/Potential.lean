@@ -156,7 +156,8 @@ theorem hasNoNegativeCycle_iff_exists_potential (hV : IsStronglyConnected V) :
     exact h.pathPotential_sub_le (hV t a).some e
 
 /-- The complete quiver on `α`: one arrow from each vertex to each vertex, loops included. Its
-vertices wrap the elements of `α`, so that a quiver structure on `α` itself is unaffected. -/
+vertices wrap the elements of `α`, so that a quiver structure on `α` itself is unaffected. It is
+canonically isomorphic to the underlying quiver of `CategoryTheory.Codiscrete α`. -/
 structure Complete (α : Type*) where
   /-- The element of `α` at a vertex of the complete quiver. -/
   as : α
@@ -179,14 +180,25 @@ def path : (a : α) → List α → (b : α) → Path (mk a) (mk b)
   | a, [], b => Hom.toPath (V := Complete α) (a := mk a) (b := mk b) ()
   | a, t :: l, b => (Hom.toPath (V := Complete α) (a := mk a) (b := mk t) ()).comp (path t l b)
 
+@[simp] theorem addWeightOfEPs_path_nil {R : Type*} [AddMonoid R] (w : α → α → R) (a b : α) :
+    (path a [] b).addWeightOfEPs (fun s t ↦ w s.as t.as) = w a b := by
+  simp [path, Hom.toPath, Path.addWeightOfEPs_cons, Path.addWeightOfEPs_nil]
+
+@[simp] theorem addWeightOfEPs_path_cons {R : Type*} [AddMonoid R] (w : α → α → R) (a t : α)
+    (l : List α) (b : α) :
+    (path a (t :: l) b).addWeightOfEPs (fun s t ↦ w s.as t.as) =
+      w a t + (path t l b).addWeightOfEPs (fun s t ↦ w s.as t.as) := by
+  simp [path, Hom.toPath, Path.addWeightOfEPs_comp, Path.addWeightOfEPs_cons,
+    Path.addWeightOfEPs_nil]
+
 @[simp] theorem addWeight_path_nil {R : Type*} [AddMonoid R] (w : α → α → R) (a b : α) :
-    (path a [] b).addWeight (weight w) = w a b := by
-  simp [path, Hom.toPath]
+    (path a [] b).addWeight (weight w) = w a b :=
+  addWeightOfEPs_path_nil w a b
 
 @[simp] theorem addWeight_path_cons {R : Type*} [AddMonoid R] (w : α → α → R) (a t : α)
     (l : List α) (b : α) :
-    (path a (t :: l) b).addWeight (weight w) = w a t + (path t l b).addWeight (weight w) := by
-  simp [path, Hom.toPath]
+    (path a (t :: l) b).addWeight (weight w) = w a t + (path t l b).addWeight (weight w) :=
+  addWeightOfEPs_path_cons w a t l b
 
 /-- The direct arrow is a path between any two vertices of the complete quiver. -/
 instance (a b : Complete α) : Nonempty (Path a b) := ⟨path a.as [] b.as⟩
