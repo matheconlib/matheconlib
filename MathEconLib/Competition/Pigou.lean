@@ -86,30 +86,27 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
     B x - τ * x ≤ B y - τ * y := by
   rcases eq_or_ne (x - y) 0 with hxy | hxy
   · rw [sub_eq_zero.1 hxy]
+  have hz (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : 0 ≤ (1 - t) * y + t * x :=
+    add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx)
   -- along the segment from `y` to `x`, concavity and `hmax` bound the damage increment
   have hkey (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
       B x - B y ≤ (D (S + t * (x - y)) - D S) / t := by
-    have hz : 0 ≤ (1 - t) * y + t * x :=
-      add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx)
     have hc := hB.2 (mem_Ici.2 hy) (mem_Ici.2 hx) (by linarith [ht.2] : (0 : ℝ) ≤ 1 - t)
       ht.1.le (by ring)
     simp only [smul_eq_mul] at hc
-    have hm := hmax _ hz
+    have hm := hmax _ (hz t ht)
     rw [show S - y + ((1 - t) * y + t * x) = S + t * (x - y) by ring] at hm
     rw [le_div_iff₀ ht.1]
     linear_combination hc + hm
   have hφ : Tendsto (fun t ↦ S + t * (x - y)) (𝓝[>] 0) (𝓝[Ici 0 \ {S}] S) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h0 : Tendsto (fun t : ℝ ↦ S + t * (x - y)) (𝓝 0) (𝓝 (S + 0 * (x - y))) :=
-        (continuous_const.add (continuous_id.mul continuous_const)).tendsto 0
-      simpa using h0.mono_left nhdsWithin_le_nhds
+    · exact ((continuous_const.add (continuous_id.mul continuous_const)).tendsto' 0 S
+        (by simp)).mono_left nhdsWithin_le_nhds
     · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
       refine ⟨mem_Ici.2 ?_, fun h ↦ ?_⟩
       · rw [show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
-        exact add_nonneg hR
-          (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx))
-      · have h' : t * (x - y) = 0 := by linarith [Set.mem_singleton_iff.1 h]
-        exact (mul_ne_zero ht.1.ne' hxy) h'
+        exact add_nonneg hR (hz t ht)
+      · exact mul_ne_zero ht.1.ne' hxy (by linarith [Set.mem_singleton_iff.1 h])
   have hT := ((hasDerivWithinAt_iff_tendsto_slope.1 hd).comp hφ).mul_const (x - y)
   have hle : B x - B y ≤ τ * (x - y) := by
     refine ge_of_tendsto hT ?_
@@ -234,14 +231,11 @@ theorem isTaxResponse_of_mem_welfareMaximizers {τ : ℝ} {e : I → ℝ}
   refine sub_mul_le_of_forall_le (hB i) (hfeas i) hx ?_ hd fun z hz ↦ ?_
   · rw [hS, add_sub_cancel_left]
     exact sum_nonneg fun j _ ↦ hfeas j
-  have hw := hmax (show Function.update e i z ∈ feasibleProfiles I from fun j ↦ by
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using hz
-    · simpa [hj] using hfeas j)
+  have hw := hmax ((Function.forall_update_iff e fun _ y ↦ 0 ≤ y).2 ⟨hz, fun j _ ↦ hfeas j⟩)
   change ∑ j, P.benefit j (Function.update e i z j) -
       P.damage (∑ j, Function.update e i z j) ≤
     ∑ j, P.benefit j (e j) - P.damage (∑ j, e j) at hw
-  have hu (j : I) (hj : j ≠ i) : Function.update e i z j = e j := Function.update_of_ne hj _ _
+  have hu (j : I) (hj : j ≠ i) := Function.update_of_ne hj z e
   rw [hsplit _ P.benefit hu, hsplit _ (fun _ x ↦ x) hu, hsplit e P.benefit fun _ _ ↦ rfl, hS,
     Function.update_self] at hw
   rw [hS, show e i + ∑ j ∈ univ.erase i, e j - e i + z = z + ∑ j ∈ univ.erase i, e j by ring]
