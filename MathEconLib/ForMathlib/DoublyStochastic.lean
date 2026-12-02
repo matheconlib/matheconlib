@@ -65,7 +65,7 @@ theorem uniform_mem_doublyStochastic [Nonempty n] :
 theorem ConvexOn.card_mul_map_sum_div_card_le [Nonempty n] {f : 𝕜 → 𝕜} (hf : ConvexOn 𝕜 s f)
     (hx : ∀ i, x i ∈ s) :
     Fintype.card n * f ((∑ i, x i) / Fintype.card n) ≤ ∑ i, f (x i) := by
-  have e : ∀ i, (Matrix.of (fun _ _ ↦ (Fintype.card n : 𝕜)⁻¹) *ᵥ x) i =
+  have e : ∀ i, ((Matrix.of fun (_ _ : n) ↦ (Fintype.card n : 𝕜)⁻¹) *ᵥ x) i =
       (∑ i, x i) / Fintype.card n := fun _ ↦ by
     simp [mulVec, dotProduct, ← Finset.mul_sum, div_eq_inv_mul]
   have h := hf.sum_map_mulVec_le uniform_mem_doublyStochastic hx
