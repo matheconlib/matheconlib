@@ -69,8 +69,11 @@ variable [Fintype I]
 /-- The aggregate of a profile. -/
 def aggregate (a : (i : I) → A i) : E := ∑ i, P.contribution i (a i)
 
+/-- Total private benefit of a profile, before damage. -/
+def totalBenefit (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i)
+
 /-- Welfare: total private benefit minus the damage of the aggregate. -/
-def welfare (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i) - P.damage (P.aggregate a)
+def welfare (a : (i : I) → A i) : ℝ := P.totalBenefit a - P.damage (P.aggregate a)
 
 /-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
 def welfareMaximizers : Set ((i : I) → A i) :=
@@ -115,7 +118,7 @@ theorem welfare_le_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a a' : (i : I) �
   have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
   simp only [sum_sub_distrib] at hB
   rw [map_sub] at hs
-  simp only [welfare, aggregate, map_sum] at hs hB ⊢
+  simp only [welfare, totalBenefit, aggregate, map_sum] at hs hB ⊢
   linarith
 
 /-- **Supporting-price theorem.** Responses to a price that supports the damage at their aggregate,

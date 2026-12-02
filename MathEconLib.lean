@@ -31,6 +31,7 @@ public import MathEconLib.BidderProblem.UniversalIC
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
+public import MathEconLib.Choice.Compact
 public import MathEconLib.Choice.Conditions
 public import MathEconLib.Choice.FiniteOption
 public import MathEconLib.Choice.Induced
@@ -51,6 +52,8 @@ public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.JointCaps
+public import MathEconLib.Competition.Permits
 public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.RiskAversion
@@ -95,6 +98,11 @@ public import MathEconLib.GameTheory.Strategic.Mixed
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 public import MathEconLib.GameTheory.Strategic.Outcome
 public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
+public import MathEconLib.GeneralEquilibrium.PureExchange
+public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
+public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
+public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
+public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
@@ -151,7 +159,6 @@ public import MathEconLib.Mechanism.Core.BayesianUtility
 public import MathEconLib.Mechanism.Core.Comap
 public import MathEconLib.Mechanism.Core.DeterministicIC
 public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
-public import MathEconLib.Mechanism.Core.Efficiency
 public import MathEconLib.Mechanism.Core.Environment
 public import MathEconLib.Mechanism.Core.Mechanism
 public import MathEconLib.Mechanism.Core.Profile
@@ -166,11 +173,13 @@ public import MathEconLib.Preferences.Profile
 public import MathEconLib.Preferences.Refinement
 public import MathEconLib.Preferences.Representation.Basic
 public import MathEconLib.Preferences.Representation.Finite
+public import MathEconLib.Probability.FinDist.AffineObservation
 public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Measure
+public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat

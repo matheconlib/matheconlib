@@ -5,7 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.Mechanism.Core.Efficiency
+public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 
 /-!
@@ -33,6 +33,7 @@ open MathEconLib.Mechanism MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 def feasible (n : ℕ) : Set (Fin n → ℝ) :=
   {x | (∀ i, 0 ≤ x i) ∧ ∑ i, x i ≤ 1}
 
+/-- With one bidder, feasibility is exactly a quantity in the unit interval. -/
 theorem feasible_one_iff (x : Fin 1 → ℝ) :
     x ∈ feasible 1 ↔ 0 ≤ x 0 ∧ x 0 ≤ 1 := by
   simp [feasible, Fin.forall_fin_one]
@@ -69,9 +70,7 @@ theorem rule_one_isTotalValueMaximizingOn :
 theorem rule_one_isEfficient_subtype :
     DirectMechanism.IsEfficient ((privateValues 1).restrictOutcomes (feasible 1))
       ((rule 1).restrictOutcomes (feasible 1) rule_one_feasible) :=
-  (DirectMechanism.isTotalValueMaximizingOn_iff_isEfficient_subtype
-    (privateValues 1) (rule 1) (feasible 1) rule_one_feasible).mp
-      rule_one_isTotalValueMaximizingOn
+  rule_one_isTotalValueMaximizingOn.isEfficient_subtype
 
 /-- A concrete nonzero allocation is selected at value one. -/
 theorem rule_one_at_one : (rule 1).outcome (fun _ ↦ 1) 0 = 1 := by
@@ -126,8 +125,7 @@ theorem rule_two_strictly_better_at_one (x : Fin 1 → ℝ) (hx : x ∈ feasible
 theorem rule_two_not_isTotalValueMaximizingOn :
     ¬ DirectMechanism.IsTotalValueMaximizingOn (privateValues 1) (rule 2) (feasible 1) := by
   intro h
-  exact rule_two_infeasible
-    (((DirectMechanism.isTotalValueMaximizingOn_iff _ _ _).mp h (fun _ ↦ 1)).1)
+  exact rule_two_infeasible (h.outcome_mem (fun _ ↦ 1))
 
 /-- Awarding one unit to each bidder respects individual bounds but violates total supply. -/
 theorem two_awards_violate_supply :

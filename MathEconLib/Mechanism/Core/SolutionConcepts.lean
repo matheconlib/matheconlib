@@ -75,7 +75,8 @@ def IsExPostIR : Prop := ∀ i θ, 0 ≤ E.utility M i θ θ
 /-- Total-value efficiency of the reporting mechanism `M` under valuations `E`: At every true type
 profile, the outcome selected when everyone reports truthfully maximizes total value over all
 outcomes in `O`.
-Total value is the sum of agents' values, excluding transfers. -/
+Total value is the sum of agents' values, excluding transfers. For a fixed feasible outcome set,
+see `DirectMechanism.IsTotalValueMaximizingOn` in `MathEconLib.Mechanism.Choice`. -/
 def IsEfficient [Fintype I] : Prop :=
   ∀ θ, IsMaxOn (E.totalValue θ) Set.univ (M.outcome θ)
 

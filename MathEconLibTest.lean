@@ -11,6 +11,7 @@ import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport
+import MathEconLibTest.Choice.CompactPublicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
 import MathEconLibTest.Choice.MatchingConditionsImport
@@ -27,9 +28,14 @@ import MathEconLibTest.ComparativeStatics.Counterexamples
 import MathEconLibTest.Competition.Cap
 import MathEconLibTest.Competition.CapExamples
 import MathEconLibTest.Competition.Cournot
+import MathEconLibTest.Competition.JointCaps
+import MathEconLibTest.Competition.JointCapsExamples
+import MathEconLibTest.Competition.Permits
+import MathEconLibTest.Competition.PermitsExamples
 import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
+import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
@@ -56,6 +62,9 @@ import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
 import MathEconLibTest.GameTheory.Transport
 import MathEconLibTest.GameTheory.VectorPayoffs
+import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
+import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
+import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
 import MathEconLibTest.Matching.Completion
@@ -91,6 +100,7 @@ import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
+import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry

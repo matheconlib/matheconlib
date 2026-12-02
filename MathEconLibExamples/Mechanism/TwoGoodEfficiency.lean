@@ -5,7 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.Mechanism.Core.Efficiency
+public import MathEconLib.Mechanism.Choice
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Tactic.FinCases
@@ -57,14 +57,17 @@ noncomputable def share (a b : ℝ) (i : Fin 2) : ℝ :=
   if 0 ≤ a ∧ b ≤ a then (if i = 0 then 1 else 0)
   else if 0 ≤ b then (if i = 1 then 1 else 0) else 0
 
+/-- Each agent receives a nonnegative quantity of the good. -/
 theorem share_nonneg (a b : ℝ) (i : Fin 2) : 0 ≤ share a b i := by
   unfold share
   split_ifs <;> norm_num
 
+/-- The rule either awards the whole good to an agent or awards them none of it. -/
 theorem share_zero_or_one (a b : ℝ) (i : Fin 2) : share a b i = 0 ∨ share a b i = 1 := by
   unfold share
   split_ifs <;> simp
 
+/-- The two awards together consume at most one unit. -/
 theorem share_supply (a b : ℝ) : share a b 0 + share a b 1 ≤ 1 := by
   by_cases h : 0 ≤ a ∧ b ≤ a
   · simp [share, h]
@@ -107,6 +110,7 @@ noncomputable def mechanism : DirectMechanism (Fin 2) (fun _ ↦ ℝ × ℝ) All
 theorem outcome_zero_or_one (r : Profile (fun _ : Fin 2 ↦ ℝ × ℝ)) (i g : Fin 2) :
     mechanism.outcome r i g = 0 ∨ mechanism.outcome r i g = 1 := share_zero_or_one _ _ i
 
+/-- Every report produces nonnegative allocations that respect each good's joint supply. -/
 theorem outcome_feasible (r : Profile (fun _ : Fin 2 ↦ ℝ × ℝ)) :
     mechanism.outcome r ∈ feasible := by
   refine ⟨fun i g ↦ share_nonneg _ _ i, ?_⟩
@@ -142,17 +146,18 @@ theorem isTotalValueMaximizingOn :
 theorem isEfficient_subtype :
     DirectMechanism.IsEfficient (environment.restrictOutcomes feasible)
       (mechanism.restrictOutcomes feasible outcome_feasible) :=
-  (DirectMechanism.isTotalValueMaximizingOn_iff_isEfficient_subtype
-    environment mechanism feasible outcome_feasible).mp isTotalValueMaximizingOn
+  isTotalValueMaximizingOn.isEfficient_subtype
 
 /-- The agents have different highest-value goods. -/
 def splitReports (i : Fin 2) : ℝ × ℝ := if i = 0 then (3, 1) else (1, 4)
 
+/-- At the split reports, each agent receives the good with the same index. -/
 theorem split_outcome :
     mechanism.outcome splitReports = fun i g ↦ if i = g then 1 else 0 := by
   funext i g
   fin_cases i <;> fin_cases g <;> norm_num [mechanism, share, coordinate, splitReports]
 
+/-- The split award yields total value seven, the sum of the winners' per-good values. -/
 theorem split_totalValue :
     environment.totalValue splitReports (mechanism.outcome splitReports) = 7 := by
   rw [totalValue_eq]
@@ -193,8 +198,7 @@ theorem zero_selection_not_maximizing
     (hzero : M.outcome splitReports = fun _ _ ↦ 0) :
     ¬ DirectMechanism.IsTotalValueMaximizingOn environment M feasible := by
   intro h
-  have hle := ((DirectMechanism.isTotalValueMaximizingOn_iff _ _ _).mp h splitReports).2
-    (mechanism.outcome splitReports) (outcome_feasible splitReports)
+  have hle := h.totalValue_le splitReports (outcome_feasible splitReports)
   rw [split_totalValue, hzero, totalValue_eq] at hle
   norm_num at hle
 
