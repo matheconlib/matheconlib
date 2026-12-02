@@ -231,7 +231,7 @@ theorem isTaxResponse_of_mem_welfareMaximizers {τ : ℝ} {e : I → ℝ}
   refine sub_mul_le_of_forall_le (hB i) (hfeas i) hx ?_ hd fun z hz ↦ ?_
   · rw [hS, add_sub_cancel_left]
     exact sum_nonneg fun j _ ↦ hfeas j
-  have hw := hmax ((Function.forall_update_iff e fun _ y ↦ 0 ≤ y).2 ⟨hz, fun j _ ↦ hfeas j⟩)
+  have hw := hmax ((Function.forall_update_iff e (a := i) fun _ y ↦ 0 ≤ y).2 ⟨hz, fun j _ ↦ hfeas j⟩)
   change ∑ j, P.benefit j (Function.update e i z j) -
       P.damage (∑ j, Function.update e i z j) ≤
     ∑ j, P.benefit j (e j) - P.damage (∑ j, e j) at hw
