@@ -29,6 +29,8 @@ Linearity of conditional expectation is inherited from `FinDist.expect_add` and
   constant as its conditional expectation.
 * `FinDist.expect_conditionalOn_uniform`: Under the uniform distribution, conditional expectation
   is the average over the event.
+* `FinDist.probEvent_uniform`: Under the uniform distribution, an event's probability is its
+  cardinality divided by the number of outcomes.
 
 ## Tags
 
@@ -71,6 +73,13 @@ theorem expect_conditionalOn_of_forall_mem (d : FinDist α) (e : Set α) [Decida
     rw [hf x (Finset.mem_filter.mp hx).2]
   rw [expect_conditionalOn, hsum, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
 
+/-- Under the uniform distribution, an event's probability is the number of its points divided by
+the number of outcomes. -/
+theorem probEvent_uniform [Nonempty α] (e : Set α) [DecidablePred (· ∈ e)] :
+    (uniform : FinDist α).probEvent e =
+      ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ) / Fintype.card α := by
+  simp [probEvent_eq_sum_filter, uniform_apply, div_eq_mul_inv]
+
 /-- Under the uniform distribution, a conditional expectation given a positive-probability event
 is the unweighted average of the function over the points of the event. For a sample stored as a
 uniform distribution on observation indices, this identifies a population conditional mean with
@@ -82,7 +91,7 @@ theorem expect_conditionalOn_uniform [Nonempty α] (e : Set α) [DecidablePred (
         ∑ x ∈ Finset.univ.filter (fun x : α ↦ x ∈ e), f x := by
   have hprob : (uniform : FinDist α).probEvent e =
       ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ) * (Fintype.card α : ℝ)⁻¹ := by
-    simp [probEvent_eq_sum_filter, uniform_apply]
+    rw [probEvent_uniform, div_eq_mul_inv]
   have hcard : (Fintype.card α : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   rw [expect_conditionalOn]
   simp_rw [uniform_apply, ← Finset.smul_sum, smul_smul, hprob, mul_inv,

@@ -11,11 +11,11 @@ import MathEconLibExamples.Econometrics.BoundedExclusion
 # Compatibility pins for bounded-exclusion identification
 
 Compile-time checks of the public statements of
-`MathEconLibExamples.Econometrics.BoundedExclusion` and of the conditional-expectation lemmas in
-`MathEconLib.Probability.FinDist.ConditionalExpect` that it uses. Each pin fixes a declaration's
-type, so an accidental change to a hypothesis or conclusion fails the build. The final pins
-recompute the checked sample's identified sets from the general theorem. This module contains only
-`example`s and belongs to `MathEconLibTest`.
+`MathEconLibExamples.Econometrics.BoundedExclusion`. The conditional-expectation lemmas it uses are
+pinned in `MathEconLibTest.Probability.ConditionalExpectPublicImport`. Each pin fixes a
+declaration's type, so an accidental change to a hypothesis or conclusion fails the build. The
+final pins recompute the checked sample's identified sets from the general theorem. This module
+contains only `example`s and belongs to `MathEconLibTest`.
 -/
 
 -- This module only contains `example`s, which are never public.
@@ -24,21 +24,6 @@ set_option linter.privateModule false
 open MathEconLib.Probability MathEconLib.Examples.Econometrics
 
 namespace EconometricsCompatibility
-
-/-! ### Conditional expectations on finite laws -/
-
-example {α : Type*} [Fintype α] (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
-    (hpos : 0 < d.probEvent e) (f : α → ℝ) :
-    (d.conditionalOn e hpos).expect f =
-      (d.probEvent e)⁻¹ • ∑ x ∈ Finset.univ.filter (fun x : α ↦ x ∈ e), d x • f x :=
-  FinDist.expect_conditionalOn d e hpos f
-
-example {α : Type*} [Fintype α] [Nonempty α] (e : Set α) [DecidablePred (· ∈ e)]
-    (hpos : 0 < (FinDist.uniform : FinDist α).probEvent e) (f : α → ℝ) :
-    ((FinDist.uniform : FinDist α).conditionalOn e hpos).expect f =
-      ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ)⁻¹ •
-        ∑ x ∈ Finset.univ.filter (fun x : α ↦ x ∈ e), f x :=
-  FinDist.expect_conditionalOn_uniform e hpos f
 
 /-! ### Identification under bounded exclusion -/
 
@@ -81,7 +66,21 @@ example {δ : ℝ} {U : Ω → ℝ} :
       ∃ γ ε, |γ| ≤ δ ∧ D.contrast ε = 0 ∧ ∀ ω, U ω = γ * D.instrumentIndicator ω + ε ω :=
   D.meanExclusionWithin_iff_exists_directEffect
 
+example {Ω' : Type*} [Fintype Ω'] (D' : BinaryInstrumentData Ω')
+    (hP : D.firstStage = D'.firstStage) (hQ : D.reducedForm = D'.reducedForm) (δ : ℝ) :
+    D.identifiedSlopes δ = D'.identifiedSlopes δ :=
+  D.identifiedSlopes_eq_of_firstStage_eq_of_reducedForm_eq D' hP hQ δ
+
 end Identification
+
+/-! ### Empirical laws -/
+
+example {ι : Type*} [Fintype ι] [Nonempty ι] (z : ι → Bool) (p q : ι → ℝ)
+    (hz : Function.Surjective z) (b : Bool) (X : ι → ℝ) :
+    (BinaryInstrumentData.empirical z p q hz).groupMean b X =
+      ((Finset.univ.filter fun i ↦ z i = b).card : ℝ)⁻¹ *
+        ∑ i ∈ Finset.univ.filter (fun i ↦ z i = b), X i :=
+  BinaryInstrumentData.empirical_groupMean z p q hz b X
 
 /-! ### The checked sample -/
 
@@ -96,5 +95,16 @@ example : BoundedExclusionExamples.sample.identifiedSlopes 2 = Set.Icc (-4) 0 :=
 
 example : IsLeast {δ | (0 : ℝ) ∈ BoundedExclusionExamples.sample.identifiedSlopes δ} 2 :=
   BoundedExclusionExamples.sample_breakdown
+
+/-! ### The sample without a first stage -/
+
+example : BoundedExclusionExamples.flatSample.firstStage = 0 :=
+  BoundedExclusionExamples.flatSample_firstStage
+
+example : BoundedExclusionExamples.flatSample.identifiedSlopes 0 = ∅ :=
+  BoundedExclusionExamples.flatSample_identifiedSlopes_zero
+
+example : BoundedExclusionExamples.flatSample.identifiedSlopes 2 = Set.univ :=
+  BoundedExclusionExamples.flatSample_identifiedSlopes_two
 
 end EconometricsCompatibility

@@ -24,7 +24,8 @@ restriction is `|Δ U| ≤ δ`; `δ = 0` is the exact mean exclusion restriction
 | `β` is identified iff `\|Δ Q − β Δ P\| ≤ δ` (no first-stage condition) | `mem_identifiedSlopes_iff` |
 | With `Δ P ≠ 0`, the sharp identified set is `[Δ Q/Δ P − δ/\|Δ P\|, Δ Q/Δ P + δ/\|Δ P\|]` | `identifiedSlopes_eq_Icc` |
 | With `Δ P > 0`, the set is `[(Δ Q − δ)/Δ P, (Δ Q + δ)/Δ P]` | `identifiedSlopes_eq_Icc_of_firstStage_pos` |
-| Exact exclusion point-identifies the Wald ratio | `identifiedSlopes_zero`, `slope_eq_waldRatio` |
+| With `Δ P ≠ 0`, exact exclusion point-identifies the Wald ratio | `identifiedSlopes_zero`, `slope_eq_waldRatio` |
+| The identified set depends on the data only through `Δ P` and `Δ Q` | `identifiedSlopes_eq_of_firstStage_eq_of_reducedForm_eq` |
 | The smallest bound admitting `β = 0` is `\|Δ Q\|`, whatever the first stage | `isLeast_zero_mem_identifiedSlopes` |
 | The minimum bound admitting any proposed slope `b` is `\|Δ Q − b Δ P\|` | `isLeast_mem_identifiedSlopes` |
 | All compatible slopes are strictly below (above) a cutoff iff the upper (lower) endpoint is | `identifiedSlopes_subset_Iio_iff`, `identifiedSlopes_subset_Ioi_iff` |
@@ -35,9 +36,14 @@ restriction is `|Δ U| ≤ δ`; `δ = 0` is the exact mean exclusion restriction
 
 Sharpness is part of the statement: `identifiedSlopes` is defined as the set of
 slopes for which some intercept and residual reproduce the data and satisfy the
-bound, and the theorem shows that this set equals the interval. Because the
-residual is pinned down state by state once `α` and `β` are fixed, enlarging the
-state space cannot admit further slopes.
+bound, and the theorem shows that this set equals the interval. The set depends
+on the data only through `Δ P` and `Δ Q`, so a change of state space that
+preserves the observable law of `(Z, P, Q)` preserves the set. Enlarging the state
+space can change the set only if it also changes that law enough to move those
+contrasts.
+
+With `Δ P = 0` exact exclusion does not point-identify anything: the set is empty
+when `Δ Q ≠ 0` and all of `ℝ` when `Δ Q = 0`.
 
 The direct-effect form is the binary-instrument case of the support restriction
 `γ ∈ [−δ, δ]` in Conley, Hansen, and Rossi (2012), *Plausibly Exogenous*,
@@ -61,6 +67,11 @@ zero slope. The stronger theorem `sample_all_slopes_negative_iff` states
 that **every** compatible slope is strictly negative exactly when `0 ≤ δ < 2`
 (with nonnegativity supplied as a hypothesis). At the boundary the slope zero
 is compatible; above it, positive slopes are compatible as well.
+
+`BoundedExclusionExamples.flatSample` equalizes the two groups' prices at
+`1, 3`, so `Δ P = 0` while `Δ Q = −2` (`flatSample_firstStage`). Exact exclusion
+then rules out every slope (`flatSample_identifiedSlopes_zero`), and a bound of 2
+admits every slope (`flatSample_identifiedSlopes_two`).
 
 ## Synthetic bootstrap
 
