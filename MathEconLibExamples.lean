@@ -11,9 +11,13 @@ public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.Cournot.MultiMarket
+public import MathEconLibExamples.Competition.JointCaps
+public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
+public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
@@ -29,6 +33,7 @@ public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Preferences.Finite
+public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
