@@ -11,6 +11,8 @@ import MathEconLibExamples
 umbrella: the full signatures of firm supply, the two regulator optima, the welfare-gap identity
 and Weitzman's ranking, and the two-point shock instance. -/
 
+public section
+
 namespace MathEconLibTest.Competition.WeitzmanExamples
 
 open MeasureTheory ProbabilityTheory MathEconLibExamples.Competition.Weitzman
@@ -69,3 +71,5 @@ theorem balanced_pin :
 #print axioms steepCost_expected_welfare_gap
 
 end MathEconLibTest.Competition.WeitzmanExamples
+
+end
