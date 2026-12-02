@@ -40,14 +40,14 @@ variable {𝕜 n : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
   {s : Set 𝕜} {x : n → 𝕜}
 
 theorem mulVec_apply_mem_of_mem_doublyStochastic [DecidableEq n] {A : Matrix n n 𝕜}
-    (hs : Convex 𝕜 s) (hA : A ∈ doublyStochastic 𝕜 n) (hx : ∀ i, x i ∈ s) (i : n) : (A *ᵥ x) i ∈ s := by
+    (hs : Convex 𝕜 s) (hA : A ∈ doublyStochastic 𝕜 n) (hx : ∀ i, x i ∈ s) (i : n) :
+    (A *ᵥ x) i ∈ s := by
   simpa [mulVec, dotProduct] using hs.sum_mem (t := univ) (w := A i)
     (fun _ _ ↦ nonneg_of_mem_doublyStochastic hA) (sum_row_of_mem_doublyStochastic hA i)
     fun j _ ↦ hx j
 
 theorem ConvexOn.sum_map_mulVec_le [DecidableEq n] {A : Matrix n n 𝕜} {f : 𝕜 → 𝕜}
-    (hf : ConvexOn 𝕜 s f)
-    (hA : A ∈ doublyStochastic 𝕜 n) (hx : ∀ i, x i ∈ s) :
+    (hf : ConvexOn 𝕜 s f) (hA : A ∈ doublyStochastic 𝕜 n) (hx : ∀ i, x i ∈ s) :
     ∑ i, f ((A *ᵥ x) i) ≤ ∑ i, f (x i) := by
   calc ∑ i, f ((A *ᵥ x) i) ≤ ∑ i, ∑ j, A i j * f (x j) := Finset.sum_le_sum fun i _ ↦ by
         simpa [mulVec, dotProduct] using hf.map_sum_le (t := univ) (w := A i) (p := x)
