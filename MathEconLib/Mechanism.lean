@@ -18,6 +18,9 @@ public import MathEconLib.Mechanism.Core.SolutionConcepts
 public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
+public import MathEconLib.Mechanism.Quasilinear.FiniteRevenue
+public import MathEconLib.Mechanism.Quasilinear.FiniteRevenueMechanism
+public import MathEconLib.Mechanism.Quasilinear.FiniteRevenueScalar
 
 /-!
 # Mechanisms, incentives, and induced games
