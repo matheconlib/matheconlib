@@ -78,7 +78,7 @@ theorem tax_zero : b.tax 0 = 0 := by
     rw [zero_sub, max_eq_right (neg_nonpos.2 (b.threshold_pos j).le), mul_zero]
 
 theorem continuous_tax : Continuous b.tax :=
-  (continuous_const.mul continuous_id).add <| continuous_finset_sum _ fun _ _ ↦
+  (continuous_const.mul continuous_id).add <| continuous_finsetSum _ fun _ _ ↦
     continuous_const.mul ((continuous_id.sub continuous_const).max continuous_const)
 
 theorem tax_sub_tax (x y : ℝ) :

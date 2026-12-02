@@ -38,7 +38,7 @@ def threeBrackets : Brackets 2 where
 
 theorem threeBrackets_tax (x : ℝ) :
     threeBrackets.tax x = 1 / 5 * max (x - 1) 0 + 1 / 5 * max (x - 3) 0 := by
-  norm_num [Brackets.tax, threeBrackets, Fin.sum_univ_two] <;> ring
+  norm_num [Brackets.tax, threeBrackets, Fin.sum_univ_two]
 
 theorem monotone_threeBrackets_rate : Monotone threeBrackets.rate :=
   Fin.monotone_iff_le_succ.2 fun i ↦ by fin_cases i <;> norm_num [threeBrackets]
