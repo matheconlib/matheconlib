@@ -35,8 +35,8 @@ such functions.
   the splits into the same number of shares (`card_mul_tax_div_card_le_sum`), which needs no
   normalization at zero. It is the uniform case of the comparison for doubly stochastic mixing,
   `ConvexOn.sum_map_mulVec_le` (`MathEconLib.ForMathlib.DoublyStochastic`): mixing incomes
-  through any doubly stochastic matrix lowers the total tax. The inequalities are weak: a bracket schedule can tie
-  across unequal splits.
+  through any doubly stochastic matrix lowers the total tax. The inequalities are weak: a bracket
+  schedule can tie across unequal splits.
 -/
 
 @[expose] public noncomputable section
