@@ -32,6 +32,7 @@ The laws that certify the bracket meaning:
   smallest, times the income increment (`tax_sub_tax_le`, `le_tax_sub_tax`). The proof writes the
   increment as a weighted sum of the rates, the weights being the parts of the increment that fall
   in each bracket; it needs no ordering of the rates.
+* within a bracket, tax rises at exactly that bracket's rate (`tax_sub_tax_eq_rate_mul`).
 
 Consequences for the shared API of `MathEconLib.Taxation.Schedule`:
 
@@ -42,8 +43,7 @@ Consequences for the shared API of `MathEconLib.Taxation.Schedule`:
 * if the rates are nondecreasing, the tax is convex on nonnegative incomes (`convexOn_tax`), so the
   average-rate and splitting theorems of `MathEconLib.Taxation.Schedule` apply.
 
-Not covered here: one-sided marginal rates at the thresholds as derivatives, and the exact
-increment within a bracket.
+Not covered here: one-sided marginal rates at the thresholds as derivatives.
 -/
 
 @[expose] public noncomputable section
@@ -115,6 +115,46 @@ private theorem hinge_sub_le {x y t : ℝ} (hxy : x ≤ y) :
 private theorem hinge_sub_anti {x y s t : ℝ} (hxy : x ≤ y) (hst : s ≤ t) :
     max (y - t) 0 - max (x - t) 0 ≤ max (y - s) 0 - max (x - s) 0 := by
   simp only [max_def]; split_ifs <;> linarith
+
+private theorem sum_ite_castSucc_lt : ∀ (k : ℕ) (r : Fin (k + 1) → ℝ) (j : Fin (k + 1)),
+    ∑ i : Fin k, (if i.castSucc < j then r i.succ - r i.castSucc else 0) = r j - r 0
+  | 0, r, j => by rw [Fin.sum_univ_zero, Subsingleton.elim j 0, sub_self]
+  | k + 1, r, j => by
+    rw [Fin.sum_univ_succ]
+    cases j using Fin.cases with
+    | zero => simp
+    | succ j =>
+      have ih : ∑ i : Fin k, (if i.castSucc < j then r i.succ.succ - r i.castSucc.succ else 0) =
+          r j.succ - r (0 : Fin (k + 1)).succ := sum_ite_castSucc_lt k (fun m ↦ r m.succ) j
+      simp only [Fin.castSucc_zero, Fin.succ_pos, ↓reduceIte, ← Fin.succ_castSucc,
+        Fin.succ_lt_succ_iff, ih]
+      ring
+
+/-- Within a bracket, tax rises at exactly that bracket's rate. Bracket `j` lies above the
+thresholds `i` with `i.castSucc < j` and below those with `j ≤ i.castSucc`; `hx` puts the lower
+income above the first kind and `hy` the higher income below the second, so `x` and `y` both lie
+in bracket `j`. No sign assumption on the incomes or the rates is needed. -/
+theorem tax_sub_tax_eq_rate_mul (j : Fin (k + 1)) {x y : ℝ} (hxy : x ≤ y)
+    (hx : ∀ i : Fin k, i.castSucc < j → b.threshold i ≤ x)
+    (hy : ∀ i : Fin k, j ≤ i.castSucc → y ≤ b.threshold i) :
+    b.tax y - b.tax x = b.rate j * (y - x) := by
+  have h : ∀ i : Fin k, (b.rate i.succ - b.rate i.castSucc) *
+      (max (y - b.threshold i) 0 - max (x - b.threshold i) 0) =
+      (if i.castSucc < j then b.rate i.succ - b.rate i.castSucc else 0) * (y - x) := by
+    intro i
+    split_ifs with hi
+    · have := hx i hi
+      rw [max_eq_left (show 0 ≤ y - b.threshold i by linarith),
+        max_eq_left (show 0 ≤ x - b.threshold i by linarith)]
+      ring
+    · have := hy i (not_lt.1 hi)
+      rw [max_eq_right (show y - b.threshold i ≤ 0 by linarith),
+        max_eq_right (show x - b.threshold i ≤ 0 by linarith)]
+      ring
+  rw [tax_sub_tax]
+  simp_rw [h]
+  rw [← Finset.sum_mul, sum_ite_castSucc_lt k b.rate j]
+  ring
 
 /-- Between two incomes, tax rises by at most `ρ` times the increment when every rate is at most
 `ρ`. -/

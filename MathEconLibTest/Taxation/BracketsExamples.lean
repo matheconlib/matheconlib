@@ -18,6 +18,10 @@ open MathEconLib.Taxation MathEconLibExamples.Taxation.Brackets
 theorem threeBrackets_tax_zero_pin : threeBrackets.tax 0 = 0 :=
   threeBrackets_tax_zero
 
+theorem threeBrackets_tax_sub_tax_middle_pin {x y : ℝ} (h1 : 1 ≤ x) (hxy : x ≤ y)
+    (h3 : y ≤ 3) : threeBrackets.tax y - threeBrackets.tax x = 1 / 5 * (y - x) :=
+  threeBrackets_tax_sub_tax_middle h1 hxy h3
+
 theorem threeBrackets_threshold_pin :
     threeBrackets.tax 3 - threeBrackets.tax 2 = 1 / 5 ∧
       threeBrackets.tax 4 - threeBrackets.tax 3 = 2 / 5 :=
