@@ -19,6 +19,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.FiniteCyclicMonotonicity
 
 /-!
 # Mechanisms, incentives, and induced games

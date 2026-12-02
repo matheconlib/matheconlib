@@ -1,8 +1,9 @@
 /-
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz,
+Bo Cowgill
 -/
 module
 
@@ -14,7 +15,8 @@ import MathEconLib.Mechanism
 The mechanism umbrella exposes the potential theorem for weighted quiver paths, Rochet's
 characterization for one agent and for dominant-strategy incentive compatibility, the anchored
 Rochet construction with its outcome, anchor and maximality lemmas, and the DSIC core's
-equal-outcome payment lemma. No finiteness, nonemptiness or measurability hypotheses appear.
+equal-outcome payment lemma. The same import exposes the duplicate-free criterion and
+finite path attainment, including for the payment on an individual agent's report slice.
 -/
 
 open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
@@ -70,3 +72,36 @@ example (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O) (hM : IsD
     (h : M.outcome (Function.update r i s) = M.outcome (Function.update r i t)) :
     M.payment i (Function.update r i s) = M.payment i (Function.update r i t) :=
   hM.payment_eq_of_outcome_eq i r h
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
+    CyclicallyMonotone v f ↔ ∀ a l, l.Nodup →
+      0 ≤ (Quiver.Complete.path a l a).addWeight (Quiver.Complete.weight (misreportLoss v f)) :=
+  cyclicallyMonotone_iff_nodup_cycles
+
+example {S X : Type*} [Finite S] {v : S → X → ℝ} {f : S → X}
+    (h : CyclicallyMonotone v f) (a t : S) :
+    ∃ l : List S, l.Nodup ∧
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨a⟩ ⟨t⟩ =
+        (Quiver.Complete.path a l t).addWeight (Quiver.Complete.weight (misreportLoss v f)) :=
+  h.exists_nodup_pathPotential_eq a t
+
+example {v : (i : I) → T i → O → ℝ} {f : Profile T → O} (h : SliceCyclicallyMonotone v f)
+    (a r : Profile T) (i : I) [Finite (T i)] :
+    ∃ l : List (T i), l.Nodup ∧
+      (rochet v f a).payment i r =
+        (Quiver.Complete.path (a i) l (r i)).addWeight
+          (Quiver.Complete.weight (misreportLoss (v i) fun t ↦ f (Function.update r i t))) :=
+  h.exists_nodup_payment_rochet_eq a r i
+
+example {S X : Type*} [IsEmpty S] (v : S → X → ℝ) (f : S → X) :
+    CyclicallyMonotone v f :=
+  cyclicallyMonotone_iff_nodup_cycles.mpr fun a _ _ ↦ isEmptyElim a
+
+example {X : Type*} (v : Unit → X → ℝ) (f : Unit → X) :
+    ∃ l : List Unit, l.Nodup ∧
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨()⟩ ⟨()⟩ =
+        (Quiver.Complete.path () l ()).addWeight (Quiver.Complete.weight (misreportLoss v f)) := by
+  have h : CyclicallyMonotone v f :=
+    (exists_payment_iff_cyclicallyMonotone _ _).mp
+      ⟨fun _ ↦ 0, by rintro ⟨⟩ ⟨⟩; exact le_rfl⟩
+  exact h.exists_nodup_pathPotential_eq () ()
