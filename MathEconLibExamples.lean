@@ -12,6 +12,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Competition.Cap
+public import MathEconLibExamples.Competition.Cournot.Potential
 public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
@@ -52,6 +53,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
+* Linear Cournot competition has an exact potential. When marginal cost is at least the
+  demand intercept, shutdown maximizes it, so shutdown is a Nash equilibrium of the game
+  with nonnegative quantities.
 
 ## Tags
 
