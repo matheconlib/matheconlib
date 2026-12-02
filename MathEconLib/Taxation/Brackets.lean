@@ -9,7 +9,6 @@ public import MathEconLib.Taxation.Schedule
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Order.Fin.Basic
 
-import Mathlib.Tactic.DefEqTransformations
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
@@ -136,15 +135,8 @@ theorem le_tax_sub_tax {ρ : ℝ} (hρ : ∀ j, ρ ≤ b.rate j) {x y : ℝ} (hx
     (fun j ↦ neg_le_neg (hρ j))
     (fun i j hij ↦ hinge_sub_anti hxy (b.threshold_strictMono.monotone hij))
     (fun _ ↦ hinge_sub_nonneg hxy) (fun _ ↦ hinge_sub_le hxy) (sub_nonneg.2 hxy)
-  have e : ∑ j : Fin k, (-b.rate j.succ - -b.rate j.castSucc) *
-      (max (y - b.threshold j) 0 - max (x - b.threshold j) 0) =
-      -∑ j : Fin k, (b.rate j.succ - b.rate j.castSucc) *
-        (max (y - b.threshold j) 0 - max (x - b.threshold j) 0) := by
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  beta_reduce at h
   rw [tax_sub_tax]
-  rw [e] at h
+  simp only [sub_mul, Finset.sum_sub_distrib, neg_mul, Finset.sum_neg_distrib] at h ⊢
   linarith
 
 /-- No tax trap: if every marginal rate is below `1`, tax rises by less than income. The rates
@@ -161,8 +153,7 @@ theorem strictMono_netIncome (h : ∀ j, b.rate j < 1) : StrictMono (netIncome b
   fun _ _ hxy ↦ netIncome_lt_netIncome_iff.2 (b.tax_sub_tax_lt h hxy)
 
 theorem monotone_tax (h : ∀ j, 0 ≤ b.rate j) : Monotone b.tax := fun _ _ hxy ↦ by
-  have := b.le_tax_sub_tax (ρ := 0) h hxy
-  linarith
+  linarith [b.le_tax_sub_tax (ρ := 0) h hxy]
 
 theorem tax_nonneg (h : ∀ j, 0 ≤ b.rate j) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ b.tax x :=
   b.tax_zero ▸ b.monotone_tax h hx
@@ -193,8 +184,7 @@ theorem convexOn_tax (h : Monotone b.rate) : ConvexOn ℝ (Ici 0) b.tax := by
       fun x ↦ (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0 := by
     ext x
     simp [tax, Finset.sum_apply]
-  rw [e]
-  exact hlin.add hsum
+  exact e ▸ hlin.add hsum
 
 end Brackets
 

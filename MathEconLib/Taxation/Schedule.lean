@@ -53,7 +53,7 @@ variable {T : ℝ → ℝ}
 theorem netIncome_lt_netIncome_iff {x y : ℝ} :
     netIncome T x < netIncome T y ↔ T y - T x < y - x := by
   unfold netIncome
-  constructor <;> intro h <;> linarith
+  constructor <;> intro <;> linarith
 
 /-- Earning more leaves more after tax on `s` when tax rises by less than income on `s`. -/
 theorem strictMonoOn_netIncome {s : Set ℝ} (h : ∀ x ∈ s, ∀ y ∈ s, x < y → T y - T x < y - x) :
@@ -78,9 +78,8 @@ theorem monotoneOn_averageRate (hT : ConvexOn ℝ (Ici 0) T) (h0 : T 0 = 0) :
 any later increment. -/
 theorem averageRate_le_div_sub (hT : ConvexOn ℝ (Ici 0) T) (h0 : T 0 = 0) {x y : ℝ} (hx : 0 < x)
     (hxy : x < y) : averageRate T x ≤ (T y - T x) / (y - x) := by
-  have h := hT.slope_mono_adjacent (show (0 : ℝ) ∈ Ici 0 from le_rfl)
-    (show y ∈ Ici 0 from (hx.trans hxy).le) hx hxy
-  simpa [averageRate, h0] using h
+  simpa [averageRate, h0] using
+    hT.slope_mono_adjacent (show (0 : ℝ) ∈ Ici 0 from le_rfl) (hx.trans hxy).le hx hxy
 
 /-- Taxing a total once costs at least as much as taxing its nonnegative shares separately, when
 the average rate is nondecreasing on positive incomes and `T 0 = 0`. -/
@@ -96,18 +95,15 @@ theorem sum_tax_le_tax_sum (hm : MonotoneOn (averageRate T) (Ioi 0)) (h0 : T 0 =
       intro i hi
       rcases (hx i hi).eq_or_lt with h | h
       · rw [← h, h0, mul_zero]
-      · have hle : averageRate T (x i) ≤ averageRate T X :=
-          hm h hXpos (Finset.single_le_sum hx hi)
-        exact (div_le_iff₀ h).1 hle
+      · exact (div_le_iff₀ h).1 (hm h hXpos (Finset.single_le_sum hx hi))
     calc ∑ i ∈ s, T (x i) ≤ ∑ i ∈ s, T X / X * x i := Finset.sum_le_sum key
       _ = T X := by rw [← Finset.mul_sum, ← hX, div_mul_cancel₀ _ hXpos.ne']
 
 /-- Two incomes: taxing them jointly costs at least as much as taxing them separately. -/
 theorem tax_add_tax_le (hm : MonotoneOn (averageRate T) (Ioi 0)) (h0 : T 0 = 0) {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) : T a + T b ≤ T (a + b) := by
-  have h := sum_tax_le_tax_sum hm h0 (Finset.univ : Finset (Fin 2)) (x := ![a, b])
-    (fun i _ ↦ by fin_cases i <;> simp [ha, hb])
-  simpa [Fin.sum_univ_two] using h
+  simpa [Fin.sum_univ_two] using sum_tax_le_tax_sum hm h0 Finset.univ (x := ![a, b])
+    fun i _ ↦ by fin_cases i <;> simp [ha, hb]
 
 /-- Splitting a total into shares lowers the tax, for a convex tax with `T 0 = 0`. -/
 theorem sum_tax_le_tax_sum_of_convexOn (hT : ConvexOn ℝ (Ici 0) T) (h0 : T 0 = 0) {ι : Type*}
@@ -133,8 +129,7 @@ theorem card_mul_tax_div_card_le_sum (hT : ConvexOn ℝ (Ici 0) T) {ι : Type*} 
 /-- Two incomes: equal sharing costs at most taxing them separately. -/
 theorem two_mul_tax_half_le (hT : ConvexOn ℝ (Ici 0) T) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     2 * T ((a + b) / 2) ≤ T a + T b := by
-  have h := card_mul_tax_div_card_le_sum hT (Finset.univ : Finset (Fin 2)) Finset.univ_nonempty
-    (x := ![a, b]) (fun i _ ↦ by fin_cases i <;> simp [ha, hb])
-  simpa [Fin.sum_univ_two] using h
+  simpa [Fin.sum_univ_two] using card_mul_tax_div_card_le_sum hT Finset.univ
+    Finset.univ_nonempty (x := ![a, b]) fun i _ ↦ by fin_cases i <;> simp [ha, hb]
 
 end MathEconLib.Taxation

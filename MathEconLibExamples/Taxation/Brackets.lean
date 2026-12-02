@@ -65,8 +65,7 @@ theorem threeBrackets_tax_four : threeBrackets.tax 4 = 4 / 5 := by
 theorem threeBrackets_threshold_increments :
     threeBrackets.tax 3 - threeBrackets.tax 2 = 1 / 5 ∧
       threeBrackets.tax 4 - threeBrackets.tax 3 = 2 / 5 := by
-  rw [threeBrackets_tax_two, threeBrackets_tax_three, threeBrackets_tax_four]
-  norm_num
+  norm_num [threeBrackets_tax_two, threeBrackets_tax_three, threeBrackets_tax_four]
 
 /-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
 theorem threeBrackets_equal_split_lt :
@@ -107,7 +106,6 @@ theorem flatBrackets_tax (x : ℝ) : flatBrackets.tax x = 1 / 5 * x := by
 /-- Under a flat rate, every split pays the same. -/
 theorem flatBrackets_tax_add (a b : ℝ) :
     flatBrackets.tax a + flatBrackets.tax b = flatBrackets.tax (a + b) := by
-  simp only [flatBrackets_tax]
-  ring
+  simp only [flatBrackets_tax]; ring
 
 end MathEconLibExamples.Taxation.Brackets
