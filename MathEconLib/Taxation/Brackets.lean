@@ -174,18 +174,27 @@ theorem convexOn_tax (h : Monotone b.rate) : ConvexOn ℝ (Ici 0) b.tax := by
   have hinge : ∀ j : Fin k, ConvexOn ℝ (Ici (0 : ℝ))
       fun x ↦ (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0 := by
     intro j
-    have hsub : ConvexOn ℝ (Ici (0 : ℝ)) fun x ↦ x - b.threshold j := by
-      convert (convexOn_id (convex_Ici (0 : ℝ))).sub (concaveOn_const (b.threshold j)
-        (convex_Ici 0)) using 1 <;> ext x <;> simp
-    have hmax : ConvexOn ℝ (Ici (0 : ℝ)) fun x ↦ max (x - b.threshold j) 0 := by
-      convert hsub.sup (convexOn_const 0 (convex_Ici 0)) using 1 <;> ext x <;> simp [sup_eq_max]
+    have hmax : ConvexOn ℝ (Ici (0 : ℝ)) fun x ↦ max (x - b.threshold j) 0 :=
+      ⟨convex_Ici 0, fun x _ y _ a c ha hc hac ↦ by
+        obtain rfl : c = 1 - a := by linarith
+        simp only [smul_eq_mul]
+        have h1 := mul_le_mul_of_nonneg_left (le_max_left (x - b.threshold j) 0) ha
+        have h2 := mul_le_mul_of_nonneg_left (le_max_left (y - b.threshold j) 0) hc
+        have h3 := mul_nonneg ha (le_max_right (x - b.threshold j) 0)
+        have h4 := mul_nonneg hc (le_max_right (y - b.threshold j) 0)
+        exact max_le (by linarith) (by linarith)⟩
     simpa only [smul_eq_mul] using
       hmax.smul (sub_nonneg.2 (h (Fin.castSucc_le_succ j)))
   have hsum : ConvexOn ℝ (Ici (0 : ℝ)) (∑ j : Fin k,
       fun x ↦ (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0) :=
     Finset.sum_induction _ (fun f ↦ ConvexOn ℝ (Ici (0 : ℝ)) f) (fun _ _ hf hg ↦ hf.add hg)
       (convexOn_const 0 (convex_Ici 0)) fun j _ ↦ hinge j
-  convert hlin.add hsum using 1 <;> ext x <;> simp [tax, Finset.sum_apply]
+  have e : b.tax = (fun x ↦ b.rate 0 * x) + ∑ j : Fin k,
+      fun x ↦ (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0 := by
+    ext x
+    simp [tax, Finset.sum_apply]
+  rw [e]
+  exact hlin.add hsum
 
 end Brackets
 
