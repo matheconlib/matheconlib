@@ -5,9 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.SupportingPrice
-
-import Mathlib.Tactic.Linarith
+public import MathEconLib.Competition.JointCaps
 
 /-!
 # A linear cap on the aggregate
@@ -22,12 +20,11 @@ The firms face the price `p + λ • L`: the damage charge `p` and a cap price `
 quantity (a permit price). If the cap price satisfies complementary slackness at the candidate,
 `λ * (L z⋆ - b) = 0` with `z⋆` its aggregate, and `p` supports the damage at `z⋆` on a set
 containing the aggregates of the cap-feasible profiles, then the responses maximize welfare among
-the cap-feasible profiles (`mem_capWelfareMaximizers_of_isPriceResponse`). The proof applies the
-pointwise comparison of the supporting-price theorem to the locally updated damage
-`D z + λ * (L z - b)`, which `p + λ • L` supports wherever `p` supports `D`; feasibility and
-complementary slackness carry the comparison back to the cap-feasible profiles. The support set is
-explicit, so the statement covers both support on all privately attainable aggregates and support
-on the cap-feasible ones only.
+the cap-feasible profiles (`mem_capWelfareMaximizers_of_isPriceResponse`). The theorem is the case
+`K = Unit` of the finite-family theorem of `MathEconLib.Competition.JointCaps`, whose proof sums
+the caps weighted by their prices and applies the pointwise comparison of the supporting-price
+theorem. The support set is explicit, so the statement covers both support on all privately
+attainable aggregates and support on the cap-feasible ones only.
 
 As in the supporting-price module, the model is deterministic and price-taking, and benefits and
 damage are in common money units. Cap charges are signed transfers: the charge
@@ -67,6 +64,12 @@ theorem mem_capFeasibleProfiles_iff {L : E →ₗ[ℝ] ℝ} {b : ℝ} {a : (i : 
     a ∈ P.capFeasibleProfiles L b ↔ a ∈ P.feasibleProfiles ∧ L (P.aggregate a) ≤ b :=
   Iff.rfl
 
+/-- One cap is a family of caps indexed by `Unit`. -/
+theorem jointlyFeasibleProfiles_unit (L : E →ₗ[ℝ] ℝ) (b : ℝ) :
+    P.jointlyFeasibleProfiles (fun _ : Unit ↦ L) (fun _ ↦ b) = P.capFeasibleProfiles L b := by
+  ext a
+  simp [mem_jointlyFeasibleProfiles_iff, mem_capFeasibleProfiles_iff]
+
 theorem mem_capWelfareMaximizers_iff {L : E →ₗ[ℝ] ℝ} {b : ℝ} {a : (i : I) → A i} :
     a ∈ P.capWelfareMaximizers L b ↔
       a ∈ P.capFeasibleProfiles L b ∧ IsMaxOn P.welfare (P.capFeasibleProfiles L b) a :=
@@ -82,21 +85,10 @@ theorem mem_capWelfareMaximizers_of_isPriceResponse {p L : E →ₗ[ℝ] ℝ} {b
     (hS : Set.MapsTo P.aggregate (P.capFeasibleProfiles L b) S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
     a ∈ P.capWelfareMaximizers L b := by
-  refine mem_capWelfareMaximizers_iff.2 ⟨⟨h.mem_feasible, hcap⟩, fun a' ⟨ha', ha'b⟩ ↦ ?_⟩
-  have hsupp := hs _ (hS ⟨ha', ha'b⟩)
-  -- the pointwise comparison for the locally updated damage `D z + λ * (L z - b)`
-  have hcmp := welfare_le_of_isPriceResponse
-    (P := { P with damage := fun z ↦ P.damage z + lam * (L z - b) }) h ha' (by
-      change P.damage (P.aggregate a) + lam * (L (P.aggregate a) - b) +
-          (p + lam • L) (P.aggregate a' - P.aggregate a) ≤
-        P.damage (P.aggregate a') + lam * (L (P.aggregate a') - b)
-      simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, map_sub] at hsupp ⊢
-      linarith)
-  change ∑ i, P.benefit i (a' i) - (P.damage (P.aggregate a') + lam * (L (P.aggregate a') - b)) ≤
-    ∑ i, P.benefit i (a i) - (P.damage (P.aggregate a) + lam * (L (P.aggregate a) - b)) at hcmp
-  change P.welfare a' ≤ P.welfare a
-  unfold welfare totalBenefit
-  linarith [mul_nonpos_of_nonneg_of_nonpos hlam (sub_nonpos.2 ha'b)]
+  have hmem := mem_jointWelfareMaximizers_of_isPriceResponse (K := Unit) (L := fun _ ↦ L)
+    (b := fun _ ↦ b) (lam := fun _ ↦ lam) (by simpa using h) (fun _ ↦ hcap) (fun _ ↦ hlam)
+    (fun _ ↦ hcs) (fun _ ha' ↦ hS ⟨ha'.1, ha'.2 ()⟩) hs
+  rwa [jointWelfareMaximizers, jointlyFeasibleProfiles_unit] at hmem
 
 end Problem
 
