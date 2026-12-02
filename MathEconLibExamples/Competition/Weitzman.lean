@@ -113,8 +113,8 @@ theorem welfare_eq (q θ : ℝ) : M.welfare q θ = M.certainWelfare q - θ * q :
   ring
 
 theorem welfare_supply (hc : M.c₂ ≠ 0) (p θ : ℝ) :
-    M.welfare (M.supply p θ) θ = M.certainWelfare ((p - M.c₁) / M.c₂) -
-      ((M.b₁ - M.c₁ - (M.b₂ + M.c₂) * ((p - M.c₁) / M.c₂)) / M.c₂ + (p - M.c₁) / M.c₂) * θ +
+    M.welfare (M.supply p θ) θ = M.certainWelfare ((p - M.c₁) / M.c₂) +
+      (M.b₂ * ((p - M.c₁) / M.c₂) - (M.b₁ - M.c₁)) / M.c₂ * θ +
       (M.c₂ - M.b₂) / (2 * M.c₂ ^ 2) * θ ^ 2 := by
   unfold welfare benefit cost certainWelfare supply
   field_simp
@@ -142,23 +142,16 @@ theorem integral_quadratic (hθ : MemLp θ 2 μ) (hθ0 : μ[θ] = 0) (α β γ :
 /-- Expected welfare of the quantity `q`. -/
 theorem integral_welfare_quantity (hθ : MemLp θ 2 μ) (hθ0 : μ[θ] = 0) (q : ℝ) :
     ∫ ω, M.welfare q (θ ω) ∂μ = M.certainWelfare q := by
-  have := integral_quadratic hθ hθ0 (M.certainWelfare q) (-q) 0
-  simp only [zero_mul, add_zero] at this
-  rw [← this]
-  congr 1 with ω
-  rw [welfare_eq]
-  ring
+  simp_rw [welfare_eq]
+  simpa [sub_eq_add_neg, mul_comm] using integral_quadratic hθ hθ0 (M.certainWelfare q) (-q) 0
 
 /-- Expected welfare of the price `p`: certain welfare at the output supplied without shock, plus
 `σ² (c₂ - b₂) / (2 c₂²)`. -/
 theorem integral_welfare_price (hθ : MemLp θ 2 μ) (hθ0 : μ[θ] = 0) (hc : M.c₂ ≠ 0) (p : ℝ) :
     ∫ ω, M.welfare (M.supply p (θ ω)) (θ ω) ∂μ =
       M.certainWelfare ((p - M.c₁) / M.c₂) + (M.c₂ - M.b₂) / (2 * M.c₂ ^ 2) * variance θ μ := by
-  rw [← integral_quadratic hθ hθ0 _
-    (-((M.b₁ - M.c₁ - (M.b₂ + M.c₂) * ((p - M.c₁) / M.c₂)) / M.c₂ + (p - M.c₁) / M.c₂))]
-  congr 1 with ω
-  rw [welfare_supply hc]
-  ring
+  simp_rw [welfare_supply hc]
+  exact integral_quadratic hθ hθ0 _ _ _
 
 /-- `optimalQuantity` maximizes expected welfare among quantities. -/
 theorem integral_welfare_quantity_le (hθ : MemLp θ 2 μ) (hθ0 : μ[θ] = 0)
@@ -193,8 +186,7 @@ theorem integral_welfare_quantity_lt_iff (hθ : MemLp θ 2 μ) (hθ0 : μ[θ] = 
     ∫ ω, M.welfare M.optimalQuantity (θ ω) ∂μ <
         ∫ ω, M.welfare (M.supply M.optimalPrice (θ ω)) (θ ω) ∂μ ↔ M.b₂ < M.c₂ := by
   rw [← sub_pos, weitzman hθ hθ0 hc.ne', mul_div_assoc, mul_pos_iff_of_pos_left hσ,
-    div_pos_iff_of_pos_right (mul_pos two_pos (pow_pos hc 2))]
-  constructor <;> intro h <;> linarith
+    div_pos_iff_of_pos_right (mul_pos two_pos (pow_pos hc 2)), neg_add_eq_sub, sub_pos]
 
 end Model
 
