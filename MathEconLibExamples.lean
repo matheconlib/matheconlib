@@ -12,6 +12,10 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.StochasticFlow
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Competition.Cap
+public import MathEconLibExamples.Competition.Permits
+public import MathEconLibExamples.Competition.Pigou
+public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons

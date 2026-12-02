@@ -31,6 +31,7 @@ public import MathEconLib.BidderProblem.UniversalIC
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
+public import MathEconLib.Choice.Compact
 public import MathEconLib.Choice.Conditions
 public import MathEconLib.Choice.FiniteOption
 public import MathEconLib.Choice.Induced
@@ -57,7 +58,13 @@ public import MathEconLib.Choice.Stochastic.Scores
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
+public import MathEconLib.ComparativeStatics
+public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.Permits
+public import MathEconLib.Competition.Pigou
+public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
@@ -75,6 +82,7 @@ public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.Refinement
+public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import MathEconLib.ForMathlib.Order.ThinChains
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
@@ -99,6 +107,11 @@ public import MathEconLib.GameTheory.Strategic.Mixed
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 public import MathEconLib.GameTheory.Strategic.Outcome
 public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
+public import MathEconLib.GeneralEquilibrium.PureExchange
+public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
+public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
+public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
+public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
