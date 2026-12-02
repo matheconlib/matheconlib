@@ -95,7 +95,11 @@ Or let the VS Code extension install it when it notices Lean is missing.
 
 You never pick a Lean version by hand. Each project pins its own in a file called `lean-toolchain` (this one says `leanprover/lean4:v4.35.0`), and `elan` reads that file and fetches the matching version automatically. Mathlib is pinned to a matching revision in `lake-manifest.json`.
 
-This is why you must **open the project folder, not a lone file**: outside the folder there is no `lean-toolchain`, and elan will download whatever is newest for no reason.
+Open the project folder so Lean uses this checkout's toolchain and Mathlib
+dependencies. For terminal commands, Elan looks for a `lean-toolchain` file or
+directory override in the current directory and its parents. If it finds neither,
+it uses the configured default. Run `elan show` from the project directory to see
+which toolchain it selected and why.
 
 ### Step 4 — Open the project and build it
 
