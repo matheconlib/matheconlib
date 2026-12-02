@@ -37,6 +37,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.Taxation.Brackets
+public import MathEconLibExamples.Taxation.Redistribution
 
 /-!
 # Mathematical economics examples

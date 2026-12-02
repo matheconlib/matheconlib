@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Jensen
 
+import MathEconLib.ForMathlib.DoublyStochastic
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -31,8 +32,10 @@ such functions.
 * Income splitting. If the average rate is nondecreasing on positive incomes and `T 0 = 0`, taxing
   a total once costs at least as much as taxing its nonnegative shares separately
   (`sum_tax_le_tax_sum`); this needs no convexity. For a convex tax, equal shares cost least among
-  the splits into the same number of shares (`card_mul_tax_div_card_le_sum`, Jensen's inequality),
-  which needs no normalization at zero. The inequalities are weak: a bracket schedule can tie
+  the splits into the same number of shares (`card_mul_tax_div_card_le_sum`), which needs no
+  normalization at zero. It is the uniform case of the comparison for doubly stochastic mixing,
+  `ConvexOn.sum_map_mulVec_le` (`MathEconLib.ForMathlib.DoublyStochastic`): mixing incomes
+  through any doubly stochastic matrix lowers the total tax. The inequalities are weak: a bracket schedule can tie
   across unequal splits.
 -/
 
@@ -116,15 +119,9 @@ shares costs at most any split into `#s` nonnegative shares (Jensen's inequality
 theorem card_mul_tax_div_card_le_sum (hT : ConvexOn ℝ (Ici 0) T) {ι : Type*} (s : Finset ι)
     (hs : s.Nonempty) {x : ι → ℝ} (hx : ∀ i ∈ s, 0 ≤ x i) :
     s.card * T ((∑ i ∈ s, x i) / s.card) ≤ ∑ i ∈ s, T (x i) := by
-  have hn : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have h := hT.map_sum_le (t := s) (w := fun _ ↦ (s.card : ℝ)⁻¹) (p := x)
-    (fun _ _ ↦ by positivity) (by simp [Finset.sum_const, hn.ne']) hx
-  simp only [smul_eq_mul, ← Finset.mul_sum] at h
-  have hn' := hn.ne'
-  rw [div_eq_inv_mul]
-  calc (s.card : ℝ) * T ((s.card : ℝ)⁻¹ * ∑ i ∈ s, x i)
-      ≤ s.card * ((s.card : ℝ)⁻¹ * ∑ i ∈ s, T (x i)) := by gcongr
-    _ = ∑ i ∈ s, T (x i) := by field_simp
+  classical
+  have : Nonempty s := ⟨⟨_, hs.choose_spec⟩⟩
+  simpa using hT.card_mul_map_sum_div_card_le (n := s) (x := fun i ↦ x i) fun i ↦ hx i i.2
 
 /-- Two incomes: equal sharing costs at most taxing them separately. -/
 theorem two_mul_tax_half_le (hT : ConvexOn ℝ (Ici 0) T) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
