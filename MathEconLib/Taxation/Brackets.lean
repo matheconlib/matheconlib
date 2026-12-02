@@ -118,7 +118,7 @@ private theorem hinge_sub_anti {x y s t : ℝ} (hxy : x ≤ y) (hst : s ≤ t) :
 
 private theorem sum_ite_castSucc_lt : ∀ (k : ℕ) (r : Fin (k + 1) → ℝ) (j : Fin (k + 1)),
     ∑ i : Fin k, (if i.castSucc < j then r i.succ - r i.castSucc else 0) = r j - r 0
-  | 0, r, j => by rw [Fin.sum_univ_zero, Subsingleton.elim j 0, sub_self]
+  | 0, r, j => by rw [Fin.sum_univ_zero, show j = 0 from Fin.fin_one_eq_zero j, sub_self]
   | k + 1, r, j => by
     rw [Fin.sum_univ_succ]
     cases j using Fin.cases with
