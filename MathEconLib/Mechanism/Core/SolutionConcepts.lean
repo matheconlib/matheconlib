@@ -32,6 +32,8 @@ indirect mechanisms.
 
 ## Main statements
 
+* `DirectMechanism.IsDSIC.payment_eq_of_outcome_eq`: Under DSIC, two own reports with the same
+  outcome at fixed reports of the others carry the same payment.
 * `DirectMechanism.isEfficient_iff`: Efficiency is equivalent to weakly exceeding the total value
   of every alternative outcome at each truthful profile.
 * `Mechanism.isBudgetBalanced_iff_revenue_eq_zero`: Strong budget balance is equivalent to zero
@@ -66,6 +68,21 @@ held fixed in the comparison, allowing values to depend on other agents' types. 
 def IsDSIC [DecidableEq I] : Prop :=
   ∀ i (θ r : Profile T),
     E.utility M i θ r ≤ E.utility M i θ (Function.update r i (θ i))
+
+variable {E M} in
+/-- Under dominant-strategy incentive compatibility, two own reports that give the same outcome
+at fixed reports of the others carry the same payment. Each report is optimal for a true type
+profile that assigns it to the agent, and the value of the common outcome cancels from both
+comparisons. -/
+theorem IsDSIC.payment_eq_of_outcome_eq [DecidableEq I] (hM : IsDSIC E M) (i : I)
+    (r : Profile T) {s t : T i}
+    (h : M.outcome (Function.update r i s) = M.outcome (Function.update r i t)) :
+    M.payment i (Function.update r i s) = M.payment i (Function.update r i t) := by
+  have hs := hM i (Function.update r i s) (Function.update r i t)
+  have ht := hM i (Function.update r i t) (Function.update r i s)
+  simp only [QuasilinearEnvironment.utility_eq_value_sub_payment, Function.update_idem,
+    Function.update_self, h, sub_le_sub_iff_left] at hs ht
+  exact le_antisymm hs ht
 
 /-- Quasilinear ex-post individual rationality of the reporting mechanism `M` under valuations `E`.
 At every true type profile, every agent has nonnegative utility when all agents report truthfully,
