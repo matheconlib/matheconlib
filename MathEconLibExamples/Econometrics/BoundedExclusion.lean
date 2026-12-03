@@ -21,7 +21,9 @@ and a quantity `Q`. The economist posits a linear structural demand equation
 `Δ U = Δ Q - β * Δ P`. The exact mean exclusion restriction `Δ U = 0` and a nonzero first stage
 `Δ P ≠ 0` therefore identify `β` as the Wald ratio `Δ Q / Δ P`.
 
-This example relaxes exclusion to the bound `|Δ U| ≤ δ`. The resulting identified set of slopes
+This example allows any set `S : Set ℝ` of admissible residual contrasts. The sharp identified
+set is the preimage of `S` under `β ↦ Δ Q - β * Δ P`, even when the first stage is zero.
+For the symmetric restriction `|Δ U| ≤ δ` and a nonzero first stage, the identified set of slopes
 is the closed interval centred on the Wald ratio with half-width `δ / |Δ P|`. The set is sharp:
 every slope in the interval is attained by an intercept and a residual that reproduce the
 observed quantities and satisfy the bound. The set depends on the data only through the first
@@ -39,11 +41,17 @@ those contrasts.
 * `BinaryInstrumentData.IsLinearModel`: `Q = α + β * P + U` at every state.
 * `BinaryInstrumentData.MeanExclusionWithin`: The mean structural residual differs across
   instrument groups by at most `δ`.
+* `BinaryInstrumentData.identifiedSlopesWith`: Slopes compatible with the data and an arbitrary
+  set of admissible residual contrasts.
 * `BinaryInstrumentData.identifiedSlopes`: Slopes compatible with the data and the bound.
 * `BinaryInstrumentData.empirical`: The empirical law of a finite sample.
 
 ## Main statements
 
+* `BinaryInstrumentData.identifiedSlopesWith_eq_preimage`: Sharp identification for any set
+  of admissible residual contrasts, without a first-stage hypothesis.
+* `BinaryInstrumentData.identifiedSlopes_eq_identifiedSlopesWith_Icc`: The symmetric restriction
+  is a specialization for every real bound, including negative bounds.
 * `BinaryInstrumentData.mem_identifiedSlopes_iff`: `β` is identified exactly when
   `|Δ Q - β * Δ P| ≤ δ`.
 * `BinaryInstrumentData.identifiedSlopes_eq_Icc`: With a nonzero first stage, the sharp identified
@@ -196,6 +204,11 @@ restriction. -/
 def identifiedSlopes (δ : ℝ) : Set ℝ :=
   {β | ∃ α U, D.IsLinearModel α β U ∧ D.MeanExclusionWithin δ U}
 
+/-- Slopes for which some intercept and structural residual reproduce the observations and
+the residual contrast belongs to the supplied set. No regularity of the set is required. -/
+def identifiedSlopesWith (S : Set ℝ) : Set ℝ :=
+  {β | ∃ α U, D.IsLinearModel α β U ∧ D.contrast U ∈ S}
+
 /-- The structural equation determines the residual contrast: `Δ U = Δ Q - β * Δ P`. -/
 theorem contrast_residual {α β : ℝ} {U : Ω → ℝ} (h : D.IsLinearModel α β U) :
     D.contrast U = D.reducedForm - β * D.firstStage := by
@@ -212,16 +225,55 @@ theorem slope_eq_waldRatio {α β : ℝ} {U : Ω → ℝ} (h : D.IsLinearModel �
   rw [waldRatio, eq_div_iff hfirst]
   linarith [D.contrast_residual h]
 
+/-- **Sharp compatibility for a set of exclusion violations.** Every admissible structural
+model yields the observable restriction, and every slope satisfying it is rationalized by a
+zero intercept and an appropriate residual. Neither relevance nor a regularity condition on
+the set is needed. -/
+theorem mem_identifiedSlopesWith_iff {S : Set ℝ} {β : ℝ} :
+    β ∈ D.identifiedSlopesWith S ↔ D.reducedForm - β * D.firstStage ∈ S := by
+  constructor
+  · rintro ⟨α, U, hlin, hS⟩
+    rwa [D.contrast_residual hlin] at hS
+  · intro hβ
+    have hlin : D.IsLinearModel 0 β (fun ω ↦ D.outcome ω - β * D.regressor ω) := fun ω ↦ by ring
+    exact ⟨0, _, hlin, by rwa [D.contrast_residual hlin]⟩
+
+/-- The sharp identified set is the affine preimage of the admissible residual contrasts. -/
+theorem identifiedSlopesWith_eq_preimage (S : Set ℝ) :
+    D.identifiedSlopesWith S = (fun β ↦ D.reducedForm - β * D.firstStage) ⁻¹' S := by
+  ext β
+  exact D.mem_identifiedSlopesWith_iff
+
+/-- Without a first stage, a restriction containing the reduced form admits every slope. -/
+theorem identifiedSlopesWith_eq_univ_of_firstStage_eq_zero {S : Set ℝ}
+    (hfirst : D.firstStage = 0) (hS : D.reducedForm ∈ S) :
+    D.identifiedSlopesWith S = Set.univ := by
+  ext β
+  rw [D.mem_identifiedSlopesWith_iff, hfirst, mul_zero, sub_zero]
+  simp [hS]
+
+/-- Without a first stage, a restriction excluding the reduced form admits no slope. -/
+theorem identifiedSlopesWith_eq_empty_of_firstStage_eq_zero {S : Set ℝ}
+    (hfirst : D.firstStage = 0) (hS : D.reducedForm ∉ S) :
+    D.identifiedSlopesWith S = ∅ := by
+  ext β
+  rw [D.mem_identifiedSlopesWith_iff, hfirst, mul_zero, sub_zero]
+  simp [hS]
+
+/-- Symmetric bounds are a special case, even when the bound is negative. -/
+theorem identifiedSlopes_eq_identifiedSlopesWith_Icc (δ : ℝ) :
+    D.identifiedSlopes δ = D.identifiedSlopesWith (Set.Icc (-δ) δ) := by
+  ext β
+  change (∃ α U, D.IsLinearModel α β U ∧ |D.contrast U| ≤ δ) ↔
+    (∃ α U, D.IsLinearModel α β U ∧ D.contrast U ∈ Set.Icc (-δ) δ)
+  simp only [Set.mem_Icc, abs_le]
+
 /-- **Characterization of the identified set.** A slope is compatible with the data and the bound
 exactly when `|Δ Q - β * Δ P| ≤ δ`. No first-stage condition is needed. -/
 theorem mem_identifiedSlopes_iff {δ β : ℝ} :
     β ∈ D.identifiedSlopes δ ↔ |D.reducedForm - β * D.firstStage| ≤ δ := by
-  constructor
-  · rintro ⟨α, U, hlin, hexcl⟩
-    rwa [MeanExclusionWithin, D.contrast_residual hlin] at hexcl
-  · intro hβ
-    have hlin : D.IsLinearModel 0 β (fun ω ↦ D.outcome ω - β * D.regressor ω) := fun ω ↦ by ring
-    exact ⟨0, _, hlin, by rwa [MeanExclusionWithin, D.contrast_residual hlin]⟩
+  rw [D.identifiedSlopes_eq_identifiedSlopesWith_Icc, D.mem_identifiedSlopesWith_iff,
+    Set.mem_Icc, abs_le]
 
 /-- **The identified set depends only on the contrasts.** Two data sets, on possibly different
 state spaces, with the same first stage and reduced form have the same identified set at every
@@ -495,6 +547,32 @@ theorem flatSample_identifiedSlopes_zero : flatSample.identifiedSlopes 0 = ∅ :
 theorem flatSample_identifiedSlopes_two : flatSample.identifiedSlopes 2 = Set.univ :=
   flatSample.identifiedSlopes_eq_univ_of_firstStage_eq_zero flatSample_firstStage
     (by rw [flatSample_reducedForm]; norm_num)
+
+/-- The one-sided restriction on residual contrasts gives the interval `[-3, -2]`. -/
+theorem sample_identifiedSlopesWith_oneSided :
+    sample.identifiedSlopesWith (Set.Icc 0 1) = Set.Icc (-3) (-2) := by
+  ext β
+  rw [sample.mem_identifiedSlopesWith_iff, sample_reducedForm, sample_firstStage, mul_one,
+    Set.mem_Icc, Set.mem_Icc]
+  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+/-- A disconnected restriction gives two compatible slopes, not the intervening interval. -/
+theorem sample_identifiedSlopesWith_twoPoint :
+    sample.identifiedSlopesWith ({-1, 1} : Set ℝ) = {-3, -1} := by
+  ext β
+  rw [sample.mem_identifiedSlopesWith_iff, sample_reducedForm, sample_firstStage, mul_one]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro (h | h)
+    · right
+      linarith
+    · left
+      linarith
+  · rintro (h | h)
+    · right
+      linarith
+    · left
+      linarith
 
 end BoundedExclusionExamples
 
