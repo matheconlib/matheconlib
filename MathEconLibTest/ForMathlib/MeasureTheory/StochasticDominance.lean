@@ -22,7 +22,7 @@ Numerical applications live in `MathEconLibExamples/ValueDistribution/Stochastic
 open MeasureTheory ProbabilityTheory Set MathEconLib
 open scoped ENNReal
 
-universe u
+universe u v
 
 namespace MathEconLibTest.StochasticDominance
 
@@ -69,7 +69,7 @@ example : ∀ {α : Type u} [MeasurableSpace α] [Preorder α] {μ ν : Measure 
 
 /-! ## Constructions -/
 
-example : ∀ {α : Type u} [MeasurableSpace α] [Preorder α] {μ ν : Measure α} {β : Type u}
+example : ∀ {α : Type u} [MeasurableSpace α] [Preorder α] {μ ν : Measure α} {β : Type v}
     [MeasurableSpace β] [Preorder β], StochasticLE μ ν → ∀ {g : α → β}, Measurable g →
     Monotone g → StochasticLE (μ.map g) (ν.map g) :=
   @StochasticLE.map
