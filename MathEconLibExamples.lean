@@ -11,12 +11,15 @@ public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.Cournot.Potential
 public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
+public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
@@ -30,7 +33,9 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
+public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
+public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.RevealedPreference
@@ -56,6 +61,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Linear Cournot competition has an exact potential. When marginal cost is at least the
   demand intercept, shutdown maximizes it, so shutdown is a Nash equilibrium of the game
   with nonnegative quantities.
+* Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
+  cannot fall when the buyer's value interval and the seller's continuation value
+  rise, even though the feasible price interval moves with them.
 
 ## Tags
 
