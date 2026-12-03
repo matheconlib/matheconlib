@@ -21,7 +21,8 @@ measurable, monotone, real-valued function that is integrable under both probabi
 a weakly larger expectation under `ν`. The proof splits the function into positive and negative
 parts and applies the layer cake formula to each. The superlevel sets of the positive part are
 upper sets. The superlevel sets of the negative part are lower sets, whose complements are upper
-sets, so the comparison reverses for the negative part.
+sets, so the comparison reverses for the negative part. Conversely, testing indicators of
+measurable upper sets recovers the order from expected-utility comparisons for bounded utilities.
 
 ## Main definitions
 
@@ -37,6 +38,11 @@ sets, so the comparison reverses for the negative part.
   Lebesgue integrals under the dominating measure.
 * `MathEconLib.StochasticLE.integral_le`: monotone integrable functions have larger expectations
   under the dominating probability measure.
+* `MathEconLib.StochasticLE.of_forall_integral_le`: conversely, larger expectations for every
+  bounded measurable monotone function imply stochastic dominance.
+* `MathEconLib.StochasticLE.iff_forall_integral_le`: for probability measures, stochastic
+  dominance is equivalent to larger expectations for every bounded measurable monotone function.
+* `MathEconLib.StochasticLE.map`: stochastic dominance is preserved by measurable monotone maps.
 
 ## Implementation notes
 
@@ -90,6 +96,17 @@ private theorem lintegral_ofReal_le_of_forall_measure_le {μ ν : Measure α} {g
   rw [lintegral_eq_lintegral_meas_lt μ (Filter.Eventually.of_forall hnn) hmeas.aemeasurable,
     lintegral_eq_lintegral_meas_lt ν (Filter.Eventually.of_forall hnn) hmeas.aemeasurable]
   exact lintegral_mono fun t => hle t
+
+omit [MeasurableSpace α] in
+/-- The indicator of an upper set is monotone. -/
+private theorem monotone_indicator_one_of_isUpperSet [Preorder α] {s : Set α}
+    (hs : IsUpperSet s) : Monotone (s.indicator (1 : α → ℝ)) := by
+  intro a b hab
+  by_cases ha : a ∈ s
+  · rw [indicator_of_mem ha, indicator_of_mem (hs hab ha)]
+    exact le_rfl
+  · rw [indicator_of_notMem ha]
+    exact indicator_apply_nonneg fun _ => zero_le_one
 
 namespace StochasticLE
 
@@ -151,6 +168,47 @@ theorem integral_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
   refine sub_le_sub ?_ ?_
   · exact ENNReal.toReal_mono hfν.lintegral_lt_top.ne (h.lintegral_ofReal_le hf hmono)
   · exact ENNReal.toReal_mono hfμ.neg.lintegral_lt_top.ne (h.lintegral_ofReal_neg_le hf hmono)
+
+/-- If every bounded measurable monotone function has a weakly larger expectation under `ν` than
+under `μ`, then `μ` is stochastically below `ν`. The proof tests indicators of measurable upper
+sets. -/
+theorem of_forall_integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ f : α → ℝ, Measurable f → Monotone f → (∃ C, ∀ x, |f x| ≤ C) →
+      ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν) :
+    StochasticLE μ ν := by
+  intro s hs hup
+  have hbound : ∀ x, |s.indicator (1 : α → ℝ) x| ≤ 1 := by
+    intro x
+    by_cases hx : x ∈ s <;> simp [hx]
+  have hint := h (s.indicator 1) (measurable_const.indicator hs)
+    (monotone_indicator_one_of_isUpperSet hup) ⟨1, hbound⟩
+  rw [integral_indicator_one hs, integral_indicator_one hs, measureReal_def,
+    measureReal_def] at hint
+  exact (ENNReal.toReal_le_toReal (measure_ne_top μ s) (measure_ne_top ν s)).1 hint
+
+/-- **Expected-utility characterization of first-order stochastic dominance.** For probability
+measures, `μ` is stochastically below `ν` if and only if every bounded measurable monotone
+function has a weakly larger expectation under `ν`. -/
+theorem iff_forall_integral_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    StochasticLE μ ν ↔ ∀ f : α → ℝ, Measurable f → Monotone f → (∃ C, ∀ x, |f x| ≤ C) →
+      ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
+  refine ⟨fun h f hf hmono hC => ?_, of_forall_integral_le⟩
+  obtain ⟨C, hC⟩ := hC
+  have hbound : ∀ ρ : Measure α, ∀ᵐ x ∂ρ, ‖f x‖ ≤ C := fun ρ =>
+    Filter.Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs]
+      exact hC x
+  exact h.integral_le hf hmono (Integrable.of_bound hf.aestronglyMeasurable C (hbound μ))
+    (Integrable.of_bound hf.aestronglyMeasurable C (hbound ν))
+
+/-- Stochastic dominance is preserved by measurable monotone maps: if `μ` is stochastically below
+`ν`, then so are their pushforwards along `g`. -/
+theorem map {β : Type*} [MeasurableSpace β] [Preorder β] (h : StochasticLE μ ν) {g : α → β}
+    (hg : Measurable g) (hmono : Monotone g) :
+    StochasticLE (μ.map g) (ν.map g) := by
+  intro s hs hup
+  rw [Measure.map_apply hg hs, Measure.map_apply hg hs]
+  exact h (hg hs) (hup.preimage hmono)
 
 end StochasticLE
 
