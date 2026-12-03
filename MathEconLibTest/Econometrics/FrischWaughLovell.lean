@@ -64,4 +64,25 @@ example (b : ℝ) :
         FWLExamples.outcome (Sum.elim a fun _ ↦ b)) ↔ b = 7 / 2 :=
   FWLExamples.sample_slope_iff b
 
+/-! ### Rank-deficient application -/
+
+example (b : ℝ) :
+    ∃ a : Unit → ℝ, IsLeastSquaresCoeff
+      (Sum.elim (fun _ : Unit ↦ FWLExamples.one) (fun _ : Unit ↦ FWLExamples.one))
+      FWLExamples.outcome (Sum.elim a (fun _ ↦ b)) :=
+  FWLExamples.redundant_intercept_every_slope b
+
+example (a b : ℝ) :
+    IsLeastSquaresCoeff
+      (Sum.elim (fun _ : Unit ↦ FWLExamples.one) (fun _ : Unit ↦ FWLExamples.one))
+      FWLExamples.outcome (Sum.elim (fun _ ↦ a) (fun _ ↦ b)) ↔ a + b = 4 :=
+  FWLExamples.redundant_intercept_coeff_iff a b
+
+example (a b : ℝ)
+    (h : IsLeastSquaresCoeff
+      (Sum.elim (fun _ : Unit ↦ FWLExamples.one) (fun _ : Unit ↦ FWLExamples.one))
+      FWLExamples.outcome (Sum.elim (fun _ ↦ a) (fun _ ↦ b))) :
+    a • FWLExamples.one + b • FWLExamples.one = (4 : ℝ) • FWLExamples.one :=
+  FWLExamples.redundant_intercept_fittedValue a b h
+
 end EconometricsCompatibility

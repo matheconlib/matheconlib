@@ -27,9 +27,10 @@ the design matrix. A least-squares coefficient vector is defined by the normal e
 `isLeastSquaresCoeff_iff_norm_le` identifies with minimization of the residual norm. Residualizing
 against `x₁` is the orthogonal projection onto the orthogonal complement of the span of `x₁`.
 
+This formulation extends the classical coefficient identity to sets of least-squares solutions.
 No rank condition is assumed. The theorem identifies the sets of least-squares coefficients, so it
-holds whether or not the coefficients are unique; under full column rank each set is a singleton
-and the usual statement about the coefficient follows.
+holds whether or not the coefficients are unique. The examples below include a redundant constant
+regressor: every second-block coefficient extends to a long-regression solution.
 
 ## Main definitions
 
@@ -240,8 +241,9 @@ end FrischWaughLovell
 
 section Intercept
 
-/-- Residualizing against a single regressor `o` subtracts the projection onto `o`. With `o` the
-constant vector, this is demeaning. -/
+/-- Residualizing against a single regressor `o` subtracts the projection onto its span. For the
+all-ones observation vector this is demeaning. If `o = 0`, the projection is zero; the formula
+uses Lean's total division and makes no claim about a uniquely determined coefficient. -/
 theorem residualMaker_const (o v : E) :
     residualMaker (fun _ : Unit ↦ o) v = v - (⟪o, v⟫_ℝ / ‖o‖ ^ 2) • o := by
   simp only [residualMaker, starProjection_orthogonal_val, Set.range_const]
@@ -255,9 +257,10 @@ theorem isLeastSquaresCoeff_const_iff (u y : E) (c : Unit → ℝ) :
     real_inner_smul_left, real_inner_self_eq_norm_sq, forall_const, sub_eq_zero]
   exact eq_comm
 
-/-- **Slope with an intercept.** In the regression of `y` on a constant regressor `o` and a single
-regressor `x`, a slope `b` belongs to a least-squares solution iff it solves the normal equation of
-the regression of `y` demeaned on `x` demeaned. -/
+/-- **Partial regression with a single control.** In the regression of `y` on `o` and `x`, a slope
+`b` belongs to a least-squares solution iff it solves the normal equation after projecting `y`
+and `x` off the span of `o`. For an all-ones observation vector `o`, this is the usual intercept
+and demeaning result. -/
 theorem exists_isLeastSquaresCoeff_intercept_iff (o x y : E) (b : ℝ) :
     (∃ a : Unit → ℝ, IsLeastSquaresCoeff (Sum.elim (fun _ : Unit ↦ o) fun _ : Unit ↦ x) y
         (Sum.elim a fun _ ↦ b)) ↔
@@ -295,6 +298,47 @@ theorem sample_slope_iff (b : ℝ) :
   rw [exists_isLeastSquaresCoeff_intercept_iff]
   norm_num [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, Fin.sum_univ_three]
   constructor <;> intro h <;> linarith
+
+/-! ### A rank-deficient regression
+
+Both regressor blocks contain the same constant vector. Residualizing the second block against
+the first therefore gives zero. Every second-block coefficient is admissible, although the
+least-squares fitted value is fixed.
+-/
+
+/-- FWL applies to redundant controls: every slope extends to a long-regression solution when
+the two regressors are identical. -/
+theorem redundant_intercept_every_slope (b : ℝ) :
+    ∃ a : Unit → ℝ, IsLeastSquaresCoeff
+      (Sum.elim (fun _ : Unit ↦ one) (fun _ : Unit ↦ one)) outcome
+      (Sum.elim a (fun _ ↦ b)) := by
+  rw [frisch_waugh_lovell]
+  have hz : residualMaker (fun _ : Unit ↦ one) one = 0 :=
+    residualMaker_eq_zero (subset_span ⟨(), rfl⟩)
+  intro k
+  simp [hz]
+
+/-- The two coefficients are nonunique: precisely the pairs summing to four solve the
+normal equations of the redundant-intercept sample. -/
+theorem redundant_intercept_coeff_iff (a b : ℝ) :
+    IsLeastSquaresCoeff (Sum.elim (fun _ : Unit ↦ one) (fun _ : Unit ↦ one)) outcome
+      (Sum.elim (fun _ ↦ a) (fun _ ↦ b)) ↔ a + b = 4 := by
+  constructor
+  · intro h
+    have h0 := h (Sum.inl ())
+    norm_num [PiLp.inner_apply, Fin.sum_univ_three, Fintype.sum_sum_type] at h0
+    linarith
+  · intro h
+    rintro (_ | _) <;>
+      norm_num [PiLp.inner_apply, Fin.sum_univ_three, Fintype.sum_sum_type] <;> linarith
+
+/-- Every least-squares coefficient pair for the redundant-intercept sample gives the same
+fitted vector, namely four times the constant regressor. -/
+theorem redundant_intercept_fittedValue (a b : ℝ)
+    (h : IsLeastSquaresCoeff (Sum.elim (fun _ : Unit ↦ one) (fun _ : Unit ↦ one)) outcome
+      (Sum.elim (fun _ ↦ a) (fun _ ↦ b))) :
+    a • one + b • one = (4 : ℝ) • one := by
+  rw [← add_smul, (redundant_intercept_coeff_iff a b).mp h]
 
 end FWLExamples
 
