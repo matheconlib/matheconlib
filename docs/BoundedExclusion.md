@@ -28,7 +28,7 @@ restriction is `|Δ U| ≤ δ`; `δ = 0` is the exact mean exclusion restriction
 | The identified set depends on the data only through `Δ P` and `Δ Q` | `identifiedSlopes_eq_of_firstStage_eq_of_reducedForm_eq` |
 | The smallest bound admitting `β = 0` is `\|Δ Q\|`, whatever the first stage | `isLeast_zero_mem_identifiedSlopes` |
 | The minimum bound admitting any proposed slope `b` is `\|Δ Q − b Δ P\|` | `isLeast_mem_identifiedSlopes` |
-| All compatible slopes are strictly below (above) a cutoff iff the upper (lower) endpoint is | `identifiedSlopes_subset_Iio_iff`, `identifiedSlopes_subset_Ioi_iff` |
+| With `Δ P ≠ 0` and `δ ≥ 0`, all compatible slopes are strictly below (above) a cutoff iff the upper (lower) endpoint is | `identifiedSlopes_subset_Iio_iff`, `identifiedSlopes_subset_Ioi_iff` |
 | Without a first stage, the set is all of `ℝ` or empty | `identifiedSlopes_eq_univ_of_firstStage_eq_zero`, `identifiedSlopes_eq_empty_of_firstStage_eq_zero` |
 | `\|Δ U\| ≤ δ` iff `U = γ Z + ε` with `\|γ\| ≤ δ` and `Δ ε = 0` | `meanExclusionWithin_iff_exists_directEffect` |
 | With `Δ P ≠ 0`, the set is `{(Δ Q − γ)/Δ P : \|γ\| ≤ δ}` | `mem_identifiedSlopes_iff_exists_directEffect` |
@@ -64,7 +64,8 @@ No regularity or nonemptiness of `S`, and no nonzero first stage, is assumed.
 At a zero first stage the set is all real slopes if `Δ Q ∈ S`, and empty
 otherwise. These are distinct conclusions from statistical weak-instrument
 inference. The original symmetric API is recovered with `S = Icc (-δ) δ`
-for every real `δ`, including negative values. Inclusion and intersection of
+for every real `δ`. The half-width interpretation applies to nonnegative
+bounds and nonzero first stages; a negative bound gives the empty set. Inclusion and intersection of
 restrictions can be handled directly by ordinary set-preimage lemmas.
 
 The checked sample below gives `[-3, -2]` for `S = [0, 1]`
