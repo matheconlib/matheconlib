@@ -49,6 +49,40 @@ The direct-effect form is the binary-instrument case of the support restriction
 `γ ∈ [−δ, δ]` in Conley, Hansen, and Rossi (2012), *Plausibly Exogenous*,
 [DOI: 10.1162/REST_a_00139](https://doi.org/10.1162/REST_a_00139).
 
+## General exclusion sets
+
+The restriction need not be symmetric or an interval. Given any set `S : Set ℝ`
+of admissible residual contrasts, define `identifiedSlopesWith S` by existence
+of an intercept and residual satisfying the structural equation and `Δ U ∈ S`.
+The sharp identified set is the preimage of `S` under `β ↦ Δ Q − β Δ P`
+(`identifiedSlopesWith_eq_preimage`). Necessity uses the structural contrast
+identity. Sufficiency chooses intercept zero and residual `U = Q − β P`,
+which reproduces the observed outcome at every state. Sharpness is relative
+to this model: additional restrictions on the residual are not imposed.
+
+No regularity or nonemptiness of `S`, and no nonzero first stage, is assumed.
+At a zero first stage the set is all real slopes if `Δ Q ∈ S`, and empty
+otherwise. These are distinct conclusions from statistical weak-instrument
+inference. The original symmetric API is recovered with `S = Icc (-δ) δ`
+for every real `δ`, including negative values. Inclusion and intersection of
+restrictions can be handled directly by ordinary set-preimage lemmas.
+
+The checked sample below gives `[-3, -2]` for `S = [0, 1]`
+(`sample_identifiedSlopesWith_oneSided`), but gives only the two slopes
+`{-3, -1}` for `S = {-1, 1}` (`sample_identifiedSlopesWith_twoPoint`).
+The latter is not its convex hull. Reversing instrument labels reverses both
+observable contrasts and the admissible residual-contrast set; keeping an
+asymmetric restriction fixed would generally change the maintained assumption.
+
+The one-sided support restriction is motivated by Conley, Hansen, and Rossi
+(2012), *Plausibly Exogenous*, including the 401(k) illustration in their
+[author draft](https://www.princeton.edu/~erp/erp%20seminar%20pdfs/papersspring09/Rossi%20paper%202.pdf#page=45).
+This development is a finite, constant-slope population identification
+result, not an inference procedure or a new identification strategy. See
+Arthur Lewbel (2019), *The Identification Zoo: Meanings of Identification in
+Econometrics*, [DOI: 10.1257/jel.20181361](https://doi.org/10.1257/jel.20181361),
+for identification terminology.
+
 ## Checked finite example
 
 `BoundedExclusionExamples.sample` is a four-observation sample with prices
