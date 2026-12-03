@@ -13,8 +13,9 @@ public import MathEconLib.ValueDistribution.Demand
 
 If one value distribution is stochastically below another, demand at every posted price is weakly
 higher under the larger distribution. Demand `probAtLeast` is the probability of the closed upper
-tail `[price, ∞)`, which is a measurable upper set, so the comparison follows directly from the
-definition of `StochasticLE`. Buyers who are indifferent at the posted price are counted.
+tail `[price, ∞)`, so the comparison applies the closed-tail result
+`StochasticLE.measure_Ici_le` directly. Buyers who are indifferent at the posted price are
+counted.
 
 ## Main statements
 
@@ -37,7 +38,7 @@ theorem probAtLeast_le_of_stochasticLE {D₁ D₂ : ValueDistribution}
     D₁.probAtLeast price ≤ D₂.probAtLeast price := by
   rw [probAtLeast, probAtLeast, ← D₁.measureReal_eq_coe_coeFn, ← D₂.measureReal_eq_coe_coeFn,
     measureReal_def, measureReal_def]
-  exact ENNReal.toReal_mono (measure_ne_top _ _) (h measurableSet_Ici (isUpperSet_Ici price))
+  exact ENNReal.toReal_mono (measure_ne_top _ _) (h.measure_Ici_le price)
 
 end ValueDistribution
 

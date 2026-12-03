@@ -22,8 +22,9 @@ measurable, monotone, real-valued function that is integrable under both probabi
 a weakly larger expectation under `ν`. The proof splits the function into positive and negative
 parts and applies the layer cake formula to each. The superlevel sets of the positive part are
 upper sets. The superlevel sets of the negative part are lower sets, whose complements are upper
-sets, so the comparison reverses for the negative part. Conversely, testing indicators of
-measurable upper sets recovers the order from expected-utility comparisons for bounded utilities.
+sets, so the comparison reverses for the negative part. Conversely, for finite measures, testing
+indicators of measurable upper sets recovers the order from expected-utility comparisons for
+bounded utilities.
 
 ## Main definitions
 
@@ -39,8 +40,8 @@ measurable upper sets recovers the order from expected-utility comparisons for b
   Lebesgue integrals under the dominating measure.
 * `MathEconLib.StochasticLE.integral_le`: monotone integrable functions have larger expectations
   under the dominating probability measure.
-* `MathEconLib.StochasticLE.of_forall_integral_le`: conversely, larger expectations for every
-  bounded measurable monotone function imply stochastic dominance.
+* `MathEconLib.StochasticLE.of_forall_integral_le`: conversely, for finite measures, larger
+  expectations for every bounded measurable monotone function imply stochastic dominance.
 * `MathEconLib.stochasticLE_iff_forall_integral_le`: for probability measures, stochastic
   dominance is equivalent to larger expectations for every bounded measurable monotone function.
 * `MathEconLib.StochasticLE.map`, `MathEconLib.StochasticLE.add`, `MathEconLib.StochasticLE.smul`:
@@ -49,6 +50,8 @@ measurable upper sets recovers the order from expected-utility comparisons for b
 
 ### The real line
 
+* `MathEconLib.StochasticLE.measure_Ioi_le`, `MathEconLib.StochasticLE.measure_Ici_le`: open and
+  closed upper tails have larger mass under the dominating measure.
 * `MathEconLib.stochasticLE_iff_forall_measure_Ioi_le`: comparison of open upper tails.
 * `MathEconLib.stochasticLE_iff_forall_cdf_le`: the CDF of the larger measure lies below.
 * `MathEconLib.StochasticLE.antisymm`: antisymmetry for probability measures on `ℝ`.
@@ -97,11 +100,8 @@ private theorem lintegral_ofReal_le_of_forall_measure_le {μ ν : Measure α} {g
     (hg : Measurable g)
     (hle : ∀ t : ℝ, μ {a | t < max (g a) 0} ≤ ν {a | t < max (g a) 0}) :
     ∫⁻ x, ENNReal.ofReal (g x) ∂μ ≤ ∫⁻ x, ENNReal.ofReal (g x) ∂ν := by
-  have hpos : ∀ x, ENNReal.ofReal (g x) = ENNReal.ofReal (max (g x) 0) := by
-    intro x
-    rcases le_total 0 (g x) with hx | hx
-    · rw [max_eq_left hx]
-    · rw [max_eq_right hx, ENNReal.ofReal_of_nonpos hx, ENNReal.ofReal_zero]
+  have hpos : ∀ x, ENNReal.ofReal (g x) = ENNReal.ofReal (max (g x) 0) := fun x => by
+    simp [ENNReal.ofReal_max]
   have hnn : ∀ x, (0 : ℝ) ≤ max (g x) 0 := fun x => le_max_right _ _
   have hmeas : Measurable fun x => max (g x) 0 := hg.max measurable_const
   simp_rw [hpos]
@@ -159,7 +159,7 @@ theorem lintegral_ofReal_le (h : StochasticLE μ ν) {f : α → ℝ} (hf : Meas
 
 /-- If `μ` is stochastically below `ν` as probability measures, then the negative part of every
 measurable monotone function has a weakly larger Lebesgue integral under `μ`. -/
-theorem lintegral_ofReal_neg_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+private theorem lintegral_ofReal_neg_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (h : StochasticLE μ ν) {f : α → ℝ} (hf : Measurable f) (hmono : Monotone f) :
     ∫⁻ x, ENNReal.ofReal (-f x) ∂ν ≤ ∫⁻ x, ENNReal.ofReal (-f x) ∂μ := by
   refine lintegral_ofReal_le_of_forall_measure_le hf.neg fun t => ?_
@@ -181,9 +181,10 @@ theorem integral_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
   · exact ENNReal.toReal_mono hfν.lintegral_lt_top.ne (h.lintegral_ofReal_le hf hmono)
   · exact ENNReal.toReal_mono hfμ.neg.lintegral_lt_top.ne (h.lintegral_ofReal_neg_le hf hmono)
 
-/-- If every bounded measurable monotone function has a weakly larger expectation under `ν` than
-under `μ`, then `μ` is stochastically below `ν`. The proof tests indicators of measurable upper
-sets. -/
+/-- For finite measures, if every bounded measurable monotone function has a weakly larger
+expectation under `ν` than under `μ`, then `μ` is stochastically below `ν`. The proof tests
+indicators of measurable upper sets. Finiteness is what lets the real-valued indicator integrals
+`μ.real s ≤ ν.real s` recover the inequality `μ s ≤ ν s` of set masses. -/
 theorem of_forall_integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ f : α → ℝ, Measurable f → Monotone f → (∃ C, ∀ x, |f x| ≤ C) →
       ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν) :
@@ -255,6 +256,16 @@ section Real
 
 open ProbabilityTheory Filter Topology
 
+/-- Open upper tails have weakly larger mass under the dominating measure. -/
+theorem StochasticLE.measure_Ioi_le {μ ν : Measure ℝ} (h : StochasticLE μ ν) (t : ℝ) :
+    μ (Ioi t) ≤ ν (Ioi t) :=
+  h measurableSet_Ioi (isUpperSet_Ioi t)
+
+/-- Closed upper tails have weakly larger mass under the dominating measure. -/
+theorem StochasticLE.measure_Ici_le {μ ν : Measure ℝ} (h : StochasticLE μ ν) (t : ℝ) :
+    μ (Ici t) ≤ ν (Ici t) :=
+  h measurableSet_Ici (isUpperSet_Ici t)
+
 /-- If every open upper ray has at least as much mass under `ν` as under `μ`, then so does the
 whole line. -/
 private theorem measure_univ_le_of_forall_measure_Ioi_le {μ ν : Measure ℝ}
@@ -307,7 +318,7 @@ a finite measure `ν` if and only if `μ (Ioi t) ≤ ν (Ioi t)` for every `t`. 
 of `ℝ` is the whole line, an open upper ray, or a closed upper ray. -/
 theorem stochasticLE_iff_forall_measure_Ioi_le {μ ν : Measure ℝ} [IsFiniteMeasure ν] :
     StochasticLE μ ν ↔ ∀ t, μ (Ioi t) ≤ ν (Ioi t) := by
-  refine ⟨fun h t => h measurableSet_Ioi (isUpperSet_Ioi t), fun h s _ hup => ?_⟩
+  refine ⟨fun h t => h.measure_Ioi_le t, fun h s _ hup => ?_⟩
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simp
   by_cases hbdd : BddBelow s
@@ -370,7 +381,7 @@ theorem stochasticLE_dirac_iff {x y : ℝ} :
   refine ⟨fun h => ?_, StochasticLE.dirac_of_le⟩
   by_contra hxy
   have hy : y ∉ Ici x := fun hy => hxy (mem_Ici.1 hy)
-  have hle := h measurableSet_Ici (isUpperSet_Ici x)
+  have hle := h.measure_Ici_le x
   rw [Measure.dirac_apply_of_mem (mem_Ici.2 le_rfl), Measure.dirac_apply' y measurableSet_Ici,
     indicator_of_notMem hy] at hle
   simp at hle

@@ -19,6 +19,9 @@ At the posted price `1`, demand rises from `0` to `1 / 2`. Both strict upper tai
 mass zero, so a comparison of open tails would only give `0 ≤ 0`. The positive demand in the
 second market comes from buyers whose value equals the price, which `probAtLeast` counts because it
 uses the closed tail `[1, ∞)`.
+
+The same two laws also check the expected-utility comparison `StochasticLE.integral_le` with the
+signed utility `u x = 2 * x - 1`: expected utility rises from `-1` to `0`.
 -/
 
 @[expose] public section
@@ -88,6 +91,65 @@ increase comes from buyers whose value equals the price. -/
 theorem zeroValue_probAtLeast_one_lt_coinValue :
     zeroValue.probAtLeast 1 < coinValue.probAtLeast 1 := by
   rw [zeroValue_probAtLeast_one, coinValue_probAtLeast_one]
+  norm_num
+
+/-! ### A signed utility
+
+The utility `u x = 2 * x - 1` is negative at `0` and positive at `1`, so its expectation under the
+coin uses both the positive and the negative part in the proof of `StochasticLE.integral_le`. -/
+
+/-- The signed utility `u x = 2 * x - 1`. -/
+def signedUtility (x : ℝ) : ℝ := 2 * x - 1
+
+theorem monotone_signedUtility : Monotone signedUtility := fun a b hab => by
+  unfold signedUtility
+  linarith
+
+theorem measurable_signedUtility : Measurable signedUtility := by
+  unfold signedUtility
+  fun_prop
+
+theorem integrable_signedUtility_zeroValue :
+    Integrable signedUtility (zeroValue : Measure ℝ) :=
+  integrable_dirac (by simp)
+
+theorem integrable_signedUtility_coinValue :
+    Integrable signedUtility (coinValue : Measure ℝ) :=
+  ((integrable_dirac (by simp)).smul_measure (by simp)).add_measure
+    ((integrable_dirac (by simp)).smul_measure (by simp))
+
+/-- **Checked application.** Expected signed utility is weakly higher in the coin market. -/
+theorem integral_signedUtility_zeroValue_le_coinValue :
+    ∫ x, signedUtility x ∂(zeroValue : Measure ℝ) ≤
+      ∫ x, signedUtility x ∂(coinValue : Measure ℝ) :=
+  zeroValue_stochasticLE_coinValue.integral_le measurable_signedUtility monotone_signedUtility
+    integrable_signedUtility_zeroValue integrable_signedUtility_coinValue
+
+/-- Under the point mass at `0`, expected signed utility is `-1`. -/
+theorem integral_signedUtility_zeroValue :
+    ∫ x, signedUtility x ∂(zeroValue : Measure ℝ) = -1 := by
+  change ∫ x, signedUtility x ∂(Measure.dirac (0 : ℝ)) = -1
+  rw [integral_dirac]
+  norm_num [signedUtility]
+
+/-- Under the fair coin, expected signed utility is `0`: the loss `-1` at `0` and the gain `1` at
+`1` cancel. -/
+theorem integral_signedUtility_coinValue :
+    ∫ x, signedUtility x ∂(coinValue : Measure ℝ) = 0 := by
+  change ∫ x, signedUtility x ∂((2⁻¹ : ℝ≥0∞) • Measure.dirac (0 : ℝ) +
+    (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 : Measure ℝ) = 0
+  rw [integral_add_measure ((integrable_dirac (by simp)).smul_measure (by simp))
+      ((integrable_dirac (by simp)).smul_measure (by simp)),
+    integral_smul_measure, integral_smul_measure, integral_dirac, integral_dirac]
+  norm_num [signedUtility]
+
+/-! ### Boundary check -/
+
+/-- The direction matters: the point mass at `1` is not stochastically below the point mass at
+`0`, even though the open tail `Ioi 1` has mass zero under both. -/
+theorem not_dirac_one_stochasticLE_dirac_zero :
+    ¬ StochasticLE (Measure.dirac (1 : ℝ)) (Measure.dirac 0) := by
+  rw [stochasticLE_dirac_iff]
   norm_num
 
 end MathEconLib.ValueDistribution.StochasticDominanceExamples

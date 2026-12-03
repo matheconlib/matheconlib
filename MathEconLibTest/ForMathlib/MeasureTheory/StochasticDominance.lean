@@ -5,16 +5,18 @@ Authors: Jingyuan Li
 -/
 module
 
-public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
-public import MathEconLib.ValueDistribution.StochasticDominance
+import MathEconLib
 
 /-!
 # First-order stochastic dominance: API pins
 
-These pins fix the agreed public statements from #415: the generic carrier on a preordered
-measurable space, the integrability hypotheses of the expected-utility comparison, and the
-direction of the tail, CDF, and Dirac statements. `StochasticLE μ ν` reads "μ is stochastically
-below ν", so upper tails and expectations are larger under `ν` and the CDF is larger under `μ`.
+This client imports only the public `MathEconLib` umbrella. The pins fix the agreed statements from
+#415: the generic carrier on a preordered measurable space, the exact hypotheses of the
+expected-utility comparison, the bounded equivalence, monotone pushforwards, and the direction of
+the real-line tail, CDF, and Dirac results. `StochasticLE μ ν` reads "μ is stochastically below
+ν", so upper tails and expectations are larger under `ν` and the CDF is larger under `μ`.
+
+Numerical applications live in `MathEconLibExamples/ValueDistribution/StochasticDominance.lean`.
 -/
 
 open MeasureTheory ProbabilityTheory Set MathEconLib
@@ -86,6 +88,12 @@ example : ∀ {α : Type u} [MeasurableSpace α] [Preorder α] {x y : α}, x ≤
 
 /-! ## The real line: tails, CDFs, antisymmetry, and point masses -/
 
+example : ∀ {μ ν : Measure ℝ}, StochasticLE μ ν → ∀ t : ℝ, μ (Ioi t) ≤ ν (Ioi t) :=
+  @StochasticLE.measure_Ioi_le
+
+example : ∀ {μ ν : Measure ℝ}, StochasticLE μ ν → ∀ t : ℝ, μ (Ici t) ≤ ν (Ici t) :=
+  @StochasticLE.measure_Ici_le
+
 example : ∀ {μ ν : Measure ℝ} [IsFiniteMeasure ν],
     StochasticLE μ ν ↔ ∀ t, μ (Ioi t) ≤ ν (Ioi t) :=
   @stochasticLE_iff_forall_measure_Ioi_le
@@ -111,13 +119,5 @@ example : ∀ {x y : ℝ}, StochasticLE (Measure.dirac x) (Measure.dirac y) ↔ 
 example : ∀ {D₁ D₂ : ValueDistribution}, StochasticLE (D₁ : Measure ℝ) (D₂ : Measure ℝ) →
     ∀ price : ℝ, D₁.probAtLeast price ≤ D₂.probAtLeast price :=
   @ValueDistribution.probAtLeast_le_of_stochasticLE
-
-/-! ## Boundary check: the order compares closed as well as open tails -/
-
-/-- A point mass at `1` is not stochastically below a point mass at `0`, even though the open tail
-`Ioi 1` has mass zero under both. -/
-example : ¬ StochasticLE (Measure.dirac (1 : ℝ)) (Measure.dirac 0) := by
-  rw [stochasticLE_dirac_iff]
-  norm_num
 
 end MathEconLibTest.StochasticDominance
