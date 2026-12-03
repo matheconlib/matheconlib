@@ -184,8 +184,8 @@ example {u : ℝ → ℝ} {I : Set ℝ} (hI : Convex ℝ I) :
         (∀ i, w + z i ∈ I) → d.expect (fun i ↦ u (w + z i)) ≤ u w :=
   lotteryRiskAverse_iff_forall_expect_const_add_le hI
 
-example {α : Type*} [Fintype α] (d : FinDist α) (c : ℝ) (f : α → ℝ) :
-    d.expect (fun a ↦ c + f a) = c + d.expect f :=
+example {α V : Type*} [Fintype α] [AddCommMonoid V] [Module ℝ V] (d : FinDist α) (c : V)
+    (f : α → V) : d.expect (fun a ↦ c + f a) = c + d.expect f :=
   d.expect_const_add c f
 
 end DecisionCompatibility

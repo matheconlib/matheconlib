@@ -22,7 +22,9 @@ coin of `MathEconLibExamples/Decision/RiskAversion.lean`:
   does not certify admissibility;
 * for a constant utility, which is risk averse and weakly increasing, every point is a certainty
   equivalent and a negative number is a risk premium. Uniqueness therefore needs injectivity and
-  the sign result needs strict monotonicity.
+  the sign result needs strict monotonicity;
+* on the nonconvex domain `{0, 1}`, a utility that dips at the midpoint satisfies the wealth-form
+  condition but is not risk averse. The converse wealth-form bridge therefore needs convexity.
 -/
 
 @[expose] public section
@@ -118,5 +120,34 @@ theorem const_riskAverse_monotone_isRiskPremium_neg {α : Type*} [Fintype α] (d
       IsRiskPremium (fun _ : ℝ ↦ (0 : ℝ)) Set.univ d x (-1) :=
   ⟨fun _ _ d _ _ ↦ (d.expect_const (0 : ℝ)).le, monotoneOn_const,
     const_isCertaintyEquivalent d x _⟩
+
+/-- A utility on the nonconvex domain `{0, 1}`: `0` everywhere except `-1` at the midpoint `1/2`,
+which lies outside the domain. -/
+noncomputable def midpointDip (t : ℝ) : ℝ := if t = 1 / 2 then -1 else 0
+
+/-- Convexity boundary, wealth side: on `{0, 1}` the wealth-form condition holds for `midpointDip`,
+because the base wealth and every outcome lie in the domain, where the utility is `0`. -/
+theorem midpointDip_expect_const_add_le :
+    ∀ w ∈ ({0, 1} : Set ℝ), ∀ (n : ℕ) (d : FinDist (Fin n)) (z : Fin n → ℝ), d.expect z = 0 →
+      (∀ i, w + z i ∈ ({0, 1} : Set ℝ)) →
+        d.expect (fun i ↦ midpointDip (w + z i)) ≤ midpointDip w := by
+  intro w hw n d z _ hmem
+  have hval : ∀ t ∈ ({0, 1} : Set ℝ), midpointDip t = 0 := by
+    intro t ht
+    rcases ht with rfl | rfl <;> norm_num [midpointDip]
+  have hconst : (fun i ↦ midpointDip (w + z i)) = fun _ ↦ (0 : ℝ) :=
+    funext fun i ↦ hval _ (hmem i)
+  rw [hconst, FinDist.expect_const, hval w hw]
+
+/-- Convexity boundary, lottery side: `midpointDip` is not risk averse on `{0, 1}`. The fair coin
+on `0` and `1` has expected utility `0`, but its mean `1/2` has utility `-1`. Together with
+`midpointDip_expect_const_add_le`, this shows that the converse wealth-form bridge
+`lotteryRiskAverse_of_forall_expect_const_add_le` needs a convex domain. -/
+theorem not_lotteryRiskAverse_midpointDip : ¬ LotteryRiskAverse midpointDip {0, 1} := by
+  intro h
+  have h' := h (Fin 2) coin ![0, 1] (by
+    intro a _
+    fin_cases a <;> simp)
+  norm_num [coin, FinDist.expect_eq_sum, Fin.sum_univ_two, midpointDip] at h'
 
 end MathEconLib.Decision.CertaintyEquivalentExamples
