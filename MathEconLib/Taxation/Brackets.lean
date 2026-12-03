@@ -206,14 +206,8 @@ theorem convexOn_tax (h : Monotone b.rate) : ConvexOn ℝ (Ici 0) b.tax := by
       fun x ↦ (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0 := by
     intro j
     have hmax : ConvexOn ℝ (Ici (0 : ℝ)) fun x ↦ max (x - b.threshold j) 0 :=
-      ⟨convex_Ici 0, fun x _ y _ a c ha hc hac ↦ by
-        obtain rfl : c = 1 - a := by linarith
-        simp only [smul_eq_mul]
-        have h1 := mul_le_mul_of_nonneg_left (le_max_left (x - b.threshold j) 0) ha
-        have h2 := mul_le_mul_of_nonneg_left (le_max_left (y - b.threshold j) 0) hc
-        have h3 := mul_nonneg ha (le_max_right (x - b.threshold j) 0)
-        have h4 := mul_nonneg hc (le_max_right (y - b.threshold j) 0)
-        exact max_le (by linarith) (by linarith)⟩
+      ((convexOn_id (convex_Ici 0)).add_const (-b.threshold j)).sup
+        (convexOn_const 0 (convex_Ici 0))
     simpa only [smul_eq_mul] using
       hmax.smul (sub_nonneg.2 (h (Fin.castSucc_le_succ j)))
   have hsum : ConvexOn ℝ (Ici (0 : ℝ)) (∑ j : Fin k,

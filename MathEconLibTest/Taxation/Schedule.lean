@@ -15,6 +15,12 @@ namespace MathEconLibTest.Taxation.Schedule
 
 open Set MathEconLib.Taxation
 
+theorem netIncome_pin (T : ℝ → ℝ) (x : ℝ) : netIncome T x = x - T x :=
+  rfl
+
+theorem averageRate_pin (T : ℝ → ℝ) (x : ℝ) : averageRate T x = T x / x :=
+  rfl
+
 theorem netIncome_lt_netIncome_iff_pin {T : ℝ → ℝ} {x y : ℝ} :
     netIncome T x < netIncome T y ↔ T y - T x < y - x :=
   netIncome_lt_netIncome_iff
@@ -61,12 +67,37 @@ theorem two_mul_tax_half_le_pin {T : ℝ → ℝ} (hT : ConvexOn ℝ (Ici 0) T) 
     (hb : 0 ≤ b) : 2 * T ((a + b) / 2) ≤ T a + T b :=
   two_mul_tax_half_le hT ha hb
 
+/-! ## Regressions on the separate assumptions -/
+
+/-- The upper bound needs a monotone average rate, not convexity: `x * min x 1 / 4` has average
+rate `min x 1 / 4` but is not convex. -/
+example {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    a * min a 1 / 4 + b * min b 1 / 4 ≤ (a + b) * min (a + b) 1 / 4 := by
+  have e : ∀ x : ℝ, 0 < x → averageRate (fun x ↦ x * min x 1 / 4) x = min x 1 / 4 :=
+    fun x hx ↦ by
+      simp only [averageRate]
+      rw [div_right_comm]
+      simp [hx.ne']
+  exact tax_add_tax_le (T := fun x ↦ x * min x 1 / 4)
+    (fun x hx y hy hxy ↦ by rw [e x hx, e y hy]; linarith [min_le_min hxy (le_refl (1 : ℝ))])
+    (by simp) ha hb
+
+/-- Equal sharing needs convexity only, not `T 0 = 0`. -/
+example {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : 2 * (1 + (a + b) / 2) ≤ (1 + a) + (1 + b) :=
+  two_mul_tax_half_le (T := fun x ↦ 1 + x)
+    ((convexOn_const 1 (convex_Ici 0)).add (convexOn_id (convex_Ici 0))) ha hb
+
 /-! ## Bracket schedules -/
 
 theorem Brackets.tax_pin {k : ℕ} (b : Brackets k) (x : ℝ) :
     b.tax x = b.rate 0 * x +
       ∑ j : Fin k, (b.rate j.succ - b.rate j.castSucc) * max (x - b.threshold j) 0 :=
   rfl
+
+theorem Brackets.tax_sub_tax_pin {k : ℕ} (b : Brackets k) (x y : ℝ) :
+    b.tax y - b.tax x = b.rate 0 * (y - x) + ∑ j : Fin k, (b.rate j.succ - b.rate j.castSucc) *
+      (max (y - b.threshold j) 0 - max (x - b.threshold j) 0) :=
+  b.tax_sub_tax x y
 
 theorem Brackets.tax_zero_pin {k : ℕ} (b : Brackets k) : b.tax 0 = 0 :=
   b.tax_zero
