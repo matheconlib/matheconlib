@@ -3,7 +3,9 @@ Copyright (c) 2026 Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bo Cowgill
 -/
-import MathEconLib
+module
+
+public import MathEconLib
 
 /-!
 # Encoded best responses through the public import
@@ -12,6 +14,8 @@ Pin the product representation at its original order assumptions, apply its stra
 bridge to membership of arbitrary encoded profiles, and pin the fixed-point characterization of
 Nash equilibria in both directions.
 -/
+
+@[expose] public section
 
 namespace MathEconLibTest.GameTheory.BestResponseEncoding
 
