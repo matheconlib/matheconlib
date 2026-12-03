@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.ForMathlib.DoublyStochastic
+public import MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 public import MathEconLibExamples.Taxation.Brackets
 
 import Mathlib.Tactic.FinCases

@@ -11,7 +11,7 @@ public import MathEconLib
 
 public section
 
-namespace MathEconLibTest.ForMathlib.DoublyStochastic
+namespace MathEconLibTest.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 
 open Matrix
 
@@ -36,4 +36,4 @@ theorem card_mul_map_sum_div_card_le_pin [Nonempty n] {s : Set 𝕜} {x : n → 
     Fintype.card n * f ((∑ i, x i) / Fintype.card n) ≤ ∑ i, f (x i) :=
   hf.card_mul_map_sum_div_card_le hx
 
-end MathEconLibTest.ForMathlib.DoublyStochastic
+end MathEconLibTest.ForMathlib.Analysis.Convex.DoublyStochasticMatrix

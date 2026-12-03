@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Jensen
 
-import MathEconLib.ForMathlib.DoublyStochastic
+import MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -34,8 +34,8 @@ such functions.
   (`sum_tax_le_tax_sum`); this needs no convexity. For a convex tax, equal shares cost least among
   the splits into the same number of shares (`card_mul_tax_div_card_le_sum`), which needs no
   normalization at zero. It is the uniform case of the comparison for doubly stochastic mixing,
-  `ConvexOn.sum_map_mulVec_le` (`MathEconLib.ForMathlib.DoublyStochastic`): mixing incomes
-  through any doubly stochastic matrix lowers the total tax. The inequalities are weak: a bracket
+  `ConvexOn.sum_map_mulVec_le` (in `MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix`):
+  mixing incomes through any doubly stochastic matrix lowers the total tax. The inequalities are weak: a bracket
   schedule can tie across unequal splits.
 -/
 
