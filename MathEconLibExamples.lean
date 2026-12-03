@@ -11,11 +11,17 @@ public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
+public import MathEconLibExamples.Competition.JointCaps
+public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
+public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.RiskAversion
+public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.TicTacToe
@@ -27,12 +33,17 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
+public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
+public import MathEconLibExamples.Mechanism.SecondPricePivot
+public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
+public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.Welfare.Pareto
 
 /-!
@@ -51,6 +62,12 @@ Concrete economic models illustrate the library's definitions and results.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
+* Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
+  cannot fall when the buyer's value interval and the seller's continuation value
+  rise, even though the feasible price interval moves with them.
+* Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
+  improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
+  to `1 / 2` through buyers whose value equals the price.
 
 ## Tags
 
