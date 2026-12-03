@@ -88,11 +88,14 @@ import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
+import MathEconLibTest.Mechanism.FeasibleEfficiency
+import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
 import MathEconLibTest.Mechanism.FirstAndSecondPay
 import MathEconLibTest.Mechanism.Games
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
+import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Preferences.Basic

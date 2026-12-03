@@ -11,6 +11,7 @@ public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.JointCaps
@@ -31,7 +32,9 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
+public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
+public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.RevealedPreference
