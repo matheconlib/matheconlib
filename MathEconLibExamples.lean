@@ -20,6 +20,7 @@ public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
+public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
