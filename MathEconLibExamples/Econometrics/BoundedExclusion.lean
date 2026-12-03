@@ -26,10 +26,11 @@ set is the preimage of `S` under `β ↦ Δ Q - β * Δ P`, even when the first 
 For the symmetric restriction `|Δ U| ≤ δ` with `δ ≥ 0` and a nonzero first stage, the identified
 set of slopes is the closed interval centred on the Wald ratio with half-width `δ / |Δ P|`.
 A negative bound gives the empty set. The set is sharp: every compatible slope is attained by
-an intercept and a residual that reproduce the observed quantities and satisfy the bound. The set depends on the data only through the first
-stage `Δ P` and the reduced form `Δ Q`, so two data sets with the same contrasts, on any state
-spaces, have the same identified set. In particular, re-representing the states in a way that
-preserves the observable law of the instrument, price, and quantity leaves the set unchanged.
+an intercept and a residual that reproduce the observed quantities and satisfy the bound. The set
+depends on the data only through the first stage `Δ P` and the reduced form `Δ Q`, so two data sets
+with the same contrasts, on any state spaces, have the same identified set. In particular,
+re-representing the states in a way that preserves the observable law of the instrument, price, and
+quantity leaves the set unchanged.
 Enlarging the state space can change the set only if it changes the observable law enough to move
 those contrasts.
 
