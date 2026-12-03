@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos
 module
 
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.GameTheory.Strategic.Potential
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
@@ -72,12 +73,9 @@ def potential {n : ℕ} (a b k : ℝ) (q : Fin n → ℝ) : ℝ :=
 term. -/
 private theorem sum_update {n : ℕ} (g : ℝ → ℝ) (q : Fin n → ℝ) (i : Fin n) (x : ℝ) :
     ∑ j, g (Function.update q i x j) = ∑ j, g (q j) - g (q i) + g x := by
-  have hu := add_sum_erase univ (fun j ↦ g (Function.update q i x j)) (mem_univ i)
-  have hq := add_sum_erase univ (fun j ↦ g (q j)) (mem_univ i)
-  have he : ∑ j ∈ univ.erase i, g (Function.update q i x j) = ∑ j ∈ univ.erase i, g (q j) :=
-    sum_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
-  simp only [Function.update_self] at hu
-  linarith
+  simp only [Function.apply_update (fun _ ↦ g), Finset.sum_update_univ,
+    ← add_sum_erase univ (fun j ↦ g (q j)) (mem_univ i)]
+  ring
 
 /-- `Φ` is an exact potential for the game on real quantities. -/
 theorem unconstrainedGame_isExactPotential (n : ℕ) (a b k : ℝ) :

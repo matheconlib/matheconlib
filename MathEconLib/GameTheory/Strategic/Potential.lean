@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.List.TFAE
 public import Mathlib.Order.Filter.Extr
 import Mathlib.Basic.Finite.Prod
+import Mathlib.Data.Finset.Piecewise
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Lattice
@@ -39,7 +40,8 @@ players, their Theorem 2.8 and Corollary 2.9 show that the following are equival
 5. the rectangle condition: when a player `i` changes their action, then a second player `j`
    changes theirs, and then `i` and `j` change back in turn, the four payoff changes sum to zero.
 
-By their Lemma 2.7, exact potentials are unique up to an additive constant.
+By their Lemma 2.7, with finitely many players, exact potentials are unique up to an additive
+constant.
 
 ## Main definitions
 
@@ -62,7 +64,8 @@ By their Lemma 2.7, exact potentials are unique up to an additive constant.
   translations.
 * `StrategicGame.IsExactPotential.pathGain_eq`: along every path, the gain is the change in the
   potential.
-* `StrategicGame.IsExactPotential.exists_const_eq`: Monderer and Shapley (1996), Lemma 2.7.
+* `StrategicGame.IsExactPotential.exists_const_eq`: Monderer and Shapley (1996), Lemma 2.7. With
+  finitely many players, exact potentials are unique up to an additive constant.
 * `StrategicGame.exists_isNash_of_isExactPotential`: Corollary 2.2 for exact potentials. With
   finitely many players and finite nonempty action sets, a game with an exact potential has a pure
   Nash equilibrium.
@@ -70,6 +73,8 @@ By their Lemma 2.7, exact potentials are unique up to an additive constant.
   exact potential.
 * `StrategicGame.exists_isExactPotential_tfae`: Monderer and Shapley (1996), Theorem 2.8 and
   Corollary 2.9.
+* `StrategicGame.exists_isExactPotential_iff_rectangleCondition`: with finitely many players, a game
+  has an exact potential if and only if it satisfies the rectangle condition.
 
 ## Implementation notes
 
@@ -132,8 +137,7 @@ theorem isNash_iff (hφ : G.IsExactPotential φ) {a : ∀ i, A i} :
     G.IsNash a ↔ ∀ i s, φ (Function.update a i s) ≤ φ a := by
   rw [StrategicGame.isNash_iff]
   refine forall_congr' fun i ↦ forall_congr' fun s ↦ ?_
-  have := hφ a i s
-  constructor <;> intro h <;> linarith
+  rw [← sub_nonpos, hφ a i s, sub_nonpos]
 
 /-- A maximizer of an exact potential is a Nash equilibrium. -/
 theorem isNash_of_isMaxOn (hφ : G.IsExactPotential φ) {a : ∀ i, A i}
@@ -285,30 +289,16 @@ theorem RectangleCondition.exists_isExactPotential [Finite ι] {G : StrategicGam
   rcases isEmpty_or_nonempty (∀ i, A i) with hE | ⟨⟨base⟩⟩
   · exact ⟨fun _ ↦ 0, fun a ↦ (IsEmpty.false a).elim⟩
   -- `mask S a` agrees with `a` on `S` and with `base` elsewhere.
-  let mask : Finset ι → (∀ i, A i) → ∀ i, A i := fun S a i ↦ if i ∈ S then a i else base i
+  let mask : Finset ι → (∀ i, A i) → ∀ i, A i := fun S a ↦ S.piecewise a base
   have mask_update_of_mem : ∀ S a j (s : A j), j ∈ S →
-      mask S (Function.update a j s) = Function.update (mask S a) j s := by
-    intro S a j s hj
-    funext k
-    by_cases hk : k = j
-    · subst hk
-      simp [mask, hj]
-    · simp [mask, hk]
+      mask S (Function.update a j s) = Function.update (mask S a) j s :=
+    fun S a j s hj ↦ (S.update_piecewise_of_mem a base hj s).symm
   have mask_update_of_notMem : ∀ S a j (s : A j), j ∉ S →
-      mask S (Function.update a j s) = mask S a := by
-    intro S a j s hj
-    funext k
-    by_cases hk : k = j
-    · subst hk
-      simp [mask, hj]
-    · simp [mask, hk]
-  have mask_insert : ∀ S a i, mask (insert i S) a = Function.update (mask S a) i (a i) := by
-    intro S a i
-    funext k
-    by_cases hk : k = i
-    · subst hk
-      simp [mask]
-    · simp [mask, hk]
+      mask S (Function.update a j s) = mask S a :=
+    fun S a j s hj ↦ S.piecewise_congr
+      (fun k hk ↦ Function.update_of_ne (fun h : k = j ↦ hj (h ▸ hk)) s a) fun _ _ ↦ rfl
+  have mask_insert : ∀ S a i, mask (insert i S) a = Function.update (mask S a) i (a i) :=
+    fun S a i ↦ S.piecewise_insert a base i
   -- For each finite set `S` of players, a function whose changes under the moves of players in
   -- `S` are their payoff changes at the masked profiles, and which ignores other players' moves.
   have aux : ∀ S : Finset ι, ∃ P : (∀ i, A i) → ℝ,
@@ -340,7 +330,7 @@ theorem RectangleCondition.exists_isExactPotential [Finite ι] {G : StrategicGam
         rw [hout a j hjS s, mask_update_of_notMem (insert i S) a j s hj,
           mask_update_of_notMem S a j s hjS]
   obtain ⟨P, hP, -⟩ := aux Finset.univ
-  have mask_univ : ∀ a, mask Finset.univ a = a := fun a ↦ funext fun j ↦ by simp [mask]
+  have mask_univ : ∀ a, mask Finset.univ a = a := fun a ↦ Finset.piecewise_univ a base
   exact ⟨P, fun a i s ↦ by simpa only [mask_univ] using (hP a i (Finset.mem_univ i) s).symm⟩
 
 /-- Monderer and Shapley (1996), Theorem 2.8 and Corollary 2.9: with finitely many players, a game
@@ -384,5 +374,11 @@ theorem exists_isExactPotential_tfae [Finite ι] (G : StrategicGame ι A ℝ) :
     linarith
   tfae_have 5 → 1 := RectangleCondition.exists_isExactPotential
   tfae_finish
+
+/-- With finitely many players, a game has an exact potential if and only if it satisfies the
+rectangle condition. -/
+theorem exists_isExactPotential_iff_rectangleCondition [Finite ι] (G : StrategicGame ι A ℝ) :
+    (∃ φ, G.IsExactPotential φ) ↔ G.RectangleCondition :=
+  (exists_isExactPotential_tfae G).out 1 5
 
 end MathEconLib.GameTheory.StrategicGame
