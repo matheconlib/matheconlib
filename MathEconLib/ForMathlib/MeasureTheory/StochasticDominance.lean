@@ -6,6 +6,7 @@ Authors: Jingyuan Li
 module
 
 public import Mathlib.MeasureTheory.Integral.Layercake
+public import Mathlib.Probability.CDF
 
 /-!
 # First-order stochastic dominance
@@ -40,9 +41,20 @@ measurable upper sets recovers the order from expected-utility comparisons for b
   under the dominating probability measure.
 * `MathEconLib.StochasticLE.of_forall_integral_le`: conversely, larger expectations for every
   bounded measurable monotone function imply stochastic dominance.
-* `MathEconLib.StochasticLE.iff_forall_integral_le`: for probability measures, stochastic
+* `MathEconLib.stochasticLE_iff_forall_integral_le`: for probability measures, stochastic
   dominance is equivalent to larger expectations for every bounded measurable monotone function.
-* `MathEconLib.StochasticLE.map`: stochastic dominance is preserved by measurable monotone maps.
+* `MathEconLib.StochasticLE.map`, `MathEconLib.StochasticLE.add`, `MathEconLib.StochasticLE.smul`:
+  stochastic dominance is preserved by measurable monotone maps, sums, and scaling.
+* `MathEconLib.StochasticLE.dirac_of_le`: point masses are ordered by their locations.
+
+### The real line
+
+* `MathEconLib.stochasticLE_iff_forall_measure_Ioi_le`: comparison of open upper tails.
+* `MathEconLib.stochasticLE_iff_forall_cdf_le`: the CDF of the larger measure lies below.
+* `MathEconLib.StochasticLE.antisymm`: antisymmetry for probability measures on `ℝ`.
+* `MathEconLib.stochasticLE_iff_forall_integral_le_of_real`: expected-utility comparison for every
+  bounded monotone utility on `ℝ`, with no separate measurability hypothesis.
+* `MathEconLib.stochasticLE_dirac_iff`: `δ x` is below `δ y` exactly when `x ≤ y`.
 
 ## Implementation notes
 
@@ -189,7 +201,8 @@ theorem of_forall_integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 /-- **Expected-utility characterization of first-order stochastic dominance.** For probability
 measures, `μ` is stochastically below `ν` if and only if every bounded measurable monotone
 function has a weakly larger expectation under `ν`. -/
-theorem iff_forall_integral_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+theorem _root_.MathEconLib.stochasticLE_iff_forall_integral_le
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     StochasticLE μ ν ↔ ∀ f : α → ℝ, Measurable f → Monotone f → (∃ C, ∀ x, |f x| ≤ C) →
       ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
   refine ⟨fun h f hf hmono hC => ?_, of_forall_integral_le⟩
@@ -210,6 +223,158 @@ theorem map {β : Type*} [MeasurableSpace β] [Preorder β] (h : StochasticLE μ
   rw [Measure.map_apply hg hs, Measure.map_apply hg hs]
   exact h (hg hs) (hup.preimage hmono)
 
+/-- Stochastic dominance is preserved by adding measures. -/
+theorem add {μ₁ μ₂ ν₁ ν₂ : Measure α} (h₁ : StochasticLE μ₁ ν₁) (h₂ : StochasticLE μ₂ ν₂) :
+    StochasticLE (μ₁ + μ₂) (ν₁ + ν₂) := by
+  intro s hs hup
+  rw [Measure.add_apply, Measure.add_apply]
+  exact add_le_add (h₁ hs hup) (h₂ hs hup)
+
+/-- Stochastic dominance is preserved by scaling both measures by the same constant. -/
+theorem smul (h : StochasticLE μ ν) (c : ℝ≥0∞) : StochasticLE (c • μ) (c • ν) := by
+  intro s hs hup
+  rw [Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul]
+  exact mul_le_mul' le_rfl (h hs hup)
+
+/-- A point mass is stochastically below a point mass at a weakly larger outcome. -/
+theorem dirac_of_le {x y : α} (hxy : x ≤ y) :
+    StochasticLE (Measure.dirac x) (Measure.dirac y) := by
+  intro s hs hup
+  rw [Measure.dirac_apply' x hs, Measure.dirac_apply' y hs]
+  by_cases hx : x ∈ s
+  · rw [indicator_of_mem hx, indicator_of_mem (hup hxy hx)]
+    exact le_rfl
+  · rw [indicator_of_notMem hx]
+    exact zero_le
+
 end StochasticLE
+
+/-! ### The real line -/
+
+section Real
+
+open ProbabilityTheory Filter Topology
+
+/-- If every open upper ray has at least as much mass under `ν` as under `μ`, then so does the
+whole line. -/
+private theorem measure_univ_le_of_forall_measure_Ioi_le {μ ν : Measure ℝ}
+    (h : ∀ t, μ (Ioi t) ≤ ν (Ioi t)) : μ univ ≤ ν univ := by
+  have hmono : Monotone fun n : ℕ => Ioi (-(n : ℝ)) := fun m n hmn =>
+    Ioi_subset_Ioi (neg_le_neg (Nat.cast_le.2 hmn))
+  have hunion : ⋃ n : ℕ, Ioi (-(n : ℝ)) = univ := by
+    refine eq_univ_of_forall fun x => mem_iUnion.2 ?_
+    obtain ⟨n, hn⟩ := exists_nat_gt (-x)
+    exact ⟨n, by rw [mem_Ioi]; linarith⟩
+  have hμ := tendsto_measure_iUnion_atTop (μ := μ) hmono
+  have hν := tendsto_measure_iUnion_atTop (μ := ν) hmono
+  rw [hunion] at hμ hν
+  exact le_of_tendsto_of_tendsto' hμ hν fun n => h _
+
+/-- If every open upper ray has at least as much mass under the finite measure `ν` as under `μ`,
+then so does every closed upper ray. This uses continuity of `ν` from above along
+`Ioi (a - 1 / (n + 1))`. -/
+private theorem measure_Ici_le_of_forall_measure_Ioi_le {μ ν : Measure ℝ} [IsFiniteMeasure ν]
+    (h : ∀ t, μ (Ioi t) ≤ ν (Ioi t)) (a : ℝ) : μ (Ici a) ≤ ν (Ici a) := by
+  have hanti : Antitone fun n : ℕ => Ioi (a - 1 / ((n : ℝ) + 1)) := by
+    intro m n hmn
+    refine Ioi_subset_Ioi ?_
+    have hmn' : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hmn
+    have hdiv : 1 / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) :=
+      one_div_le_one_div_of_le (by positivity) hmn'
+    linarith
+  have hinter : ⋂ n : ℕ, Ioi (a - 1 / ((n : ℝ) + 1)) = Ici a := by
+    ext x
+    simp only [mem_iInter, mem_Ioi, mem_Ici]
+    constructor
+    · intro hx
+      by_contra hxa
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 (not_le.1 hxa))
+      linarith [hx n]
+    · intro hx n
+      have hpos : 0 < 1 / ((n : ℝ) + 1) := by positivity
+      linarith
+  have hν := tendsto_measure_iInter_atTop (μ := ν)
+    (fun _ => measurableSet_Ioi.nullMeasurableSet) hanti ⟨0, measure_ne_top ν _⟩
+  rw [hinter] at hν
+  refine ge_of_tendsto' hν fun n => ?_
+  have hsub : Ici a ⊆ Ioi (a - 1 / ((n : ℝ) + 1)) := by
+    rw [← hinter]
+    exact iInter_subset (fun n : ℕ => Ioi (a - 1 / ((n : ℝ) + 1))) n
+  exact (measure_mono hsub).trans (h _)
+
+/-- **Upper-tail characterization on the real line.** A measure `μ` on `ℝ` is stochastically below
+a finite measure `ν` if and only if `μ (Ioi t) ≤ ν (Ioi t)` for every `t`. Every nonempty upper set
+of `ℝ` is the whole line, an open upper ray, or a closed upper ray. -/
+theorem stochasticLE_iff_forall_measure_Ioi_le {μ ν : Measure ℝ} [IsFiniteMeasure ν] :
+    StochasticLE μ ν ↔ ∀ t, μ (Ioi t) ≤ ν (Ioi t) := by
+  refine ⟨fun h t => h measurableSet_Ioi (isUpperSet_Ioi t), fun h s _ hup => ?_⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  by_cases hbdd : BddBelow s
+  · have hsub : s ⊆ Ici (sInf s) := fun x hx => csInf_le hbdd hx
+    by_cases hmem : sInf s ∈ s
+    · rw [hsub.antisymm (hup.Ici_subset hmem)]
+      exact measure_Ici_le_of_forall_measure_Ioi_le h _
+    · have hs_eq : s = Ioi (sInf s) := by
+        refine Subset.antisymm (fun x hx => ?_) (fun x hx => ?_)
+        · refine lt_of_le_of_ne (mem_Ici.1 (hsub hx)) ?_
+          rintro rfl
+          exact hmem hx
+        · obtain ⟨y, hy, hyx⟩ := exists_lt_of_csInf_lt hne (mem_Ioi.1 hx)
+          exact hup hyx.le hy
+      rw [hs_eq]
+      exact h _
+  · have hs_eq : s = univ := by
+      refine eq_univ_of_forall fun x => ?_
+      obtain ⟨y, hy, hyx⟩ := not_bddBelow_iff.1 hbdd x
+      exact hup hyx.le hy
+    rw [hs_eq]
+    exact measure_univ_le_of_forall_measure_Ioi_le h
+
+/-- **CDF characterization on the real line.** For probability measures on `ℝ`, `μ` is
+stochastically below `ν` if and only if the CDF of `ν` lies weakly below the CDF of `μ`. -/
+theorem stochasticLE_iff_forall_cdf_le {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] :
+    StochasticLE μ ν ↔ ∀ t, cdf ν t ≤ cdf μ t := by
+  have hcdf : ∀ t, cdf ν t ≤ cdf μ t ↔ ν (Iic t) ≤ μ (Iic t) := fun t => by
+    rw [← ofReal_cdf ν, ← ofReal_cdf μ, ENNReal.ofReal_le_ofReal_iff (cdf_nonneg μ t)]
+  refine ⟨fun h t => (hcdf t).2 (h.measure_le_of_isLowerSet measurableSet_Iic (isLowerSet_Iic t)),
+    fun h => stochasticLE_iff_forall_measure_Ioi_le.2 fun t => ?_⟩
+  rw [← compl_Iic, prob_compl_eq_one_sub measurableSet_Iic,
+    prob_compl_eq_one_sub measurableSet_Iic]
+  exact tsub_le_tsub_left ((hcdf t).1 (h t)) 1
+
+/-- Stochastic dominance is antisymmetric on probability measures on `ℝ`. -/
+theorem StochasticLE.antisymm {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμν : StochasticLE μ ν) (hνμ : StochasticLE ν μ) : μ = ν := by
+  refine Measure.eq_of_cdf μ ν ?_
+  ext t
+  refine le_antisymm ?_ ?_
+  · exact stochasticLE_iff_forall_cdf_le.1 hνμ t
+  · exact stochasticLE_iff_forall_cdf_le.1 hμν t
+
+/-- **Expected-utility characterization on the real line.** For probability measures on `ℝ`, `μ`
+is stochastically below `ν` if and only if every bounded monotone utility has a weakly larger
+expectation under `ν`. Monotone functions on `ℝ` are measurable, so no measurability hypothesis is
+needed. -/
+theorem stochasticLE_iff_forall_integral_le_of_real {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] :
+    StochasticLE μ ν ↔ ∀ u : ℝ → ℝ, Monotone u → (∃ C, ∀ x, |u x| ≤ C) →
+      ∫ x, u x ∂μ ≤ ∫ x, u x ∂ν := by
+  rw [stochasticLE_iff_forall_integral_le]
+  exact ⟨fun h u hu hC => h u hu.measurable hu hC, fun h u _ hu hC => h u hu hC⟩
+
+/-- Point masses on `ℝ` are stochastically ordered exactly as their locations. -/
+theorem stochasticLE_dirac_iff {x y : ℝ} :
+    StochasticLE (Measure.dirac x) (Measure.dirac y) ↔ x ≤ y := by
+  refine ⟨fun h => ?_, StochasticLE.dirac_of_le⟩
+  by_contra hxy
+  have hy : y ∉ Ici x := fun hy => hxy (mem_Ici.1 hy)
+  have hle := h measurableSet_Ici (isUpperSet_Ici x)
+  rw [Measure.dirac_apply_of_mem (mem_Ici.2 le_rfl), Measure.dirac_apply' y measurableSet_Ici,
+    indicator_of_notMem hy] at hle
+  simp at hle
+
+end Real
 
 end MathEconLib

@@ -41,6 +41,7 @@ public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.ValueDistribution.StochasticDominance
 
 /-!
 # Mathematical economics examples
@@ -61,6 +62,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
   cannot fall when the buyer's value interval and the seller's continuation value
   rise, even though the feasible price interval moves with them.
+* Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
+  improvement, so demand rises at every posted price; at price `1` it rises from `0` to `1 / 2`
+  through buyers whose value equals the price.
 
 ## Tags
 
