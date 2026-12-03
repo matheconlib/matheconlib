@@ -32,6 +32,8 @@ real-valued payoffs.
   mixed equilibrium existence for compact metrizable action spaces.
 * `OutcomeGame.exists_isNash_of_finite`, `StrategicGame.exists_isMixedNash_of_finite`, and
   `StrategicGame.exists_isFiniteMixedNash` give mixed equilibrium existence for finite games.
+* `val_mem_bestResponseCorr_iff_isNash` identifies fixed points of the encoded best response
+  correspondence with Nash equilibria of the decoded game.
 
 ## Tags
 
@@ -275,6 +277,44 @@ public lemma bestResponseCorr_eq_pi_bestResponses
   congr 1
   ext s
   simp only [Set.mem_ofPred_eq, StrategicGame.mem_bestResponses, StrategicGame.ofOutcome_payoff]
+
+/-- Encoding a decoded point recovers the point. -/
+lemma encode_decode {ι : Type*} {A : ι → Type*} {E : ι → Type*}
+    [∀ i, TopologicalSpace (A i)] [∀ i, TopologicalSpace (E i)]
+    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i) (x : ↑(Set.univ.pi k)) :
+    encode e (decode e x) = x.val :=
+  funext fun i ↦ congrArg Subtype.val ((e i).apply_symm_apply _)
+
+/-- An encoded profile lies in the best response correspondence exactly when each of its actions
+is a strategic best response at the decoded profile. -/
+lemma encode_mem_bestResponseCorr_iff
+    {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
+    [DecidableEq ι] [∀ i, TopologicalSpace (A i)] [∀ i, TopologicalSpace (E i)]
+    [TopologicalSpace O]
+    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i)
+    [Preorder V]
+    (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
+    (x : ↑(Set.univ.pi k)) (a : (i : ι) → A i) :
+    encode e a ∈ bestResponseCorr e G P x ↔
+      ∀ i, a i ∈ (StrategicGame.ofOutcome G P).bestResponses i (decode e x) := by
+  rw [bestResponseCorr_eq_pi_bestResponses]
+  simp only [Set.mem_univ_pi, Set.mem_image]
+  refine forall_congr' fun i ↦ ⟨fun ⟨s, hs, hsa⟩ ↦ ?_, fun h ↦ ⟨a i, h, rfl⟩⟩
+  rwa [(e i).injective (Subtype.ext hsa)] at hs
+
+/-- A point is a fixed point of the best response correspondence exactly when the decoded profile
+is a Nash equilibrium of the induced strategic game. -/
+public theorem val_mem_bestResponseCorr_iff_isNash
+    {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
+    [DecidableEq ι] [∀ i, TopologicalSpace (A i)] [∀ i, TopologicalSpace (E i)]
+    [TopologicalSpace O]
+    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i)
+    [Preorder V]
+    (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
+    (x : ↑(Set.univ.pi k)) :
+    x.val ∈ bestResponseCorr e G P x ↔ (StrategicGame.ofOutcome G P).IsNash (decode e x) := by
+  rw [← encode_decode e x, encode_mem_bestResponseCorr_iff,
+    StrategicGame.isNash_iff_mem_bestResponses]
 
 /-- The best response correspondence has compact values on compact action spaces. -/
 lemma bestResponseCorr_compact {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
