@@ -19,6 +19,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.Groves
 
 /-!
 # Mechanisms, incentives, and induced games
@@ -50,6 +51,8 @@ equilibrium under the stated analytic hypotheses.
 * `Mechanism.IsExPostICWith`: Ex-post Nash intended play under explicit consequence comparisons.
 * `QuasilinearEnvironment`: Values at true type profiles and quasilinear utility.
 * `DirectMechanism.IsDSIC`: Quasilinear dominant-strategy IC without a type prior.
+* `DirectMechanism.IsTotalValueMaximizingOn`: At each truthful profile, the selected outcome
+  belongs to a fixed feasible set and maximizes total value there.
 * `DirectMechanism.Quasilinear.IsBICOn`: Quasilinear conditional Bayesian IC on declared type/report
   sets.
 * `QuasilinearEnvironment.utilityGame`: The strategic game induced at a fixed true type profile.
@@ -59,6 +62,9 @@ equilibrium under the stated analytic hypotheses.
 ## Main statements
 
 * `DirectMechanism.isDSIC_iff_isDominant`: Truthful dominance characterizes incentive compatibility.
+* `DirectMechanism.Quasilinear.isDSIC_groves`: An efficient Groves rule with private values and an
+  own-report-invariant offset is dominant-strategy incentive compatible.
+* `DirectMechanism.Quasilinear.isDSIC_clarkePivot`: Attained opponents' welfare gives the offset.
 * `DirectMechanism.IsDSIC.isNash`: Incentive compatibility gives a truthful Nash equilibrium.
 * `DirectMechanism.Quasilinear.IsBIC.isBNE`: Full-space pointwise BIC gives a truthful Bayesian
   equilibrium.
