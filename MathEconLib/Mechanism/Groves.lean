@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos
 -/
 module
 
-public import MathEconLib.Mechanism.Core.Efficiency
+public import MathEconLib.Mechanism.Choice
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!

@@ -14,11 +14,11 @@ public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
 public import MathEconLib.Mechanism.Core.DeterministicIC
 public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
-public import MathEconLib.Mechanism.Core.Efficiency
 public import MathEconLib.Mechanism.Core.SolutionConcepts
 public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
+public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
 
 /-!
@@ -51,8 +51,8 @@ equilibrium under the stated analytic hypotheses.
 * `Mechanism.IsExPostICWith`: Ex-post Nash intended play under explicit consequence comparisons.
 * `QuasilinearEnvironment`: Values at true type profiles and quasilinear utility.
 * `DirectMechanism.IsDSIC`: Quasilinear dominant-strategy IC without a type prior.
-* `DirectMechanism.IsTotalValueMaximizingOn`: Feasible selected total-value maximizers on a fixed
-  outcome set, with exact recovery of the retained whole-space `IsEfficient` criterion.
+* `DirectMechanism.IsTotalValueMaximizingOn`: At each truthful profile, the selected outcome
+  belongs to a fixed feasible set and maximizes total value there.
 * `DirectMechanism.Quasilinear.IsBICOn`: Quasilinear conditional Bayesian IC on declared type/report
   sets.
 * `QuasilinearEnvironment.utilityGame`: The strategic game induced at a fixed true type profile.
@@ -69,6 +69,9 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.IsBIC.isBNE`: Full-space pointwise BIC gives a truthful Bayesian
   equilibrium.
 * `Mechanism.inducedBayesianGame_comap`: Translating mechanism actions translates its Bayesian game.
+* `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
+  under private values, DSIC transfers exist exactly when every agent's slice is cyclically
+  monotone.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.

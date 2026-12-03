@@ -10,11 +10,9 @@ public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Choice.BudgetProject
 
 /-!
-# Feasible total-value API and regression checks
+# Feasible total-value regression checks
 
-Pin the four compatibility statements without strengthening legacy truthful-profile scope.
-Consume the canonical single-item and budget-project developments. A vector-report signature
-check uses a joint two-good supply set without adding a mechanism or type hierarchy.
+Use the canonical single-item and budget-project examples to test feasibility and maximization.
 -/
 
 @[expose] public section
@@ -23,40 +21,6 @@ namespace MathEconLib.Tests.Mechanism.FeasibleEfficiency
 
 open MathEconLib MathEconLib.Mechanism
 open MathEconLib.Preferences MathEconLib.Mechanism.Auctions.FirstAndSecondPay
-
-variable {I : Type*} {T : I → Type*} {O : Type*}
-
-example (P : Preference O) (F : Set O) (o : F) :
-    o ∈ Choice.maximizers (P.comap Subtype.val) Set.univ ↔
-      (o : O) ∈ Choice.maximizers P F := Choice.mem_maximizers_subtype_iff P o
-
-example [Fintype I] (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O)
-    (F : Set O) :
-    DirectMechanism.IsTotalValueMaximizingOn E M F ↔
-      ∀ θ, M.outcome θ ∈ F ∧ ∀ o ∈ F, E.totalValue θ o ≤ E.totalValue θ (M.outcome θ) :=
-  DirectMechanism.isTotalValueMaximizingOn_iff E M F
-
-example [Fintype I] (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O) :
-    DirectMechanism.IsTotalValueMaximizingOn E M Set.univ ↔
-      DirectMechanism.IsEfficient E M :=
-  DirectMechanism.isTotalValueMaximizingOn_univ_iff_isEfficient E M
-
-example [Fintype I] (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O)
-    (F : Set O) (h : ∀ r, M.outcome r ∈ F) :
-    DirectMechanism.IsTotalValueMaximizingOn E M F ↔
-      DirectMechanism.IsEfficient (E.restrictOutcomes F) (M.restrictOutcomes F h) :=
-  DirectMechanism.isTotalValueMaximizingOn_iff_isEfficient_subtype E M F h
-
-example [Fintype I] (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O) :
-    DirectMechanism.IsEfficient E M ↔
-      ∀ θ o, E.totalValue θ o ≤ E.totalValue θ (M.outcome θ) :=
-  DirectMechanism.isEfficient_iff E M
-
-example (M : DirectMechanism I T O) (F : Set O) (h : ∀ r, M.outcome r ∈ F)
-    (r : Profile T) : ((M.restrictOutcomes F h).outcome r : O) = M.outcome r := rfl
-
-example (M : DirectMechanism I T O) (F : Set O) (h : ∀ r, M.outcome r ∈ F)
-    (i : I) (r : Profile T) : (M.restrictOutcomes F h).transfer i r = M.transfer i r := rfl
 
 open MathEconLib.Examples.Mechanism.FeasibleEfficiency
 
@@ -93,16 +57,5 @@ open MathEconLib.Examples.Choice.BudgetProject
 example : (⟨Project.small, small_maximizes.1⟩ : feasible) ∈
     Choice.maximizers ((Preference.ofUtility value).comap Subtype.val) Set.univ :=
   small_maximizes_subtype
-
-/-- Vector reports and joint supply enter as ordinary types and a fixed feasible set. -/
-example [Fintype I]
-    (E : QuasilinearEnvironment I (fun _ ↦ ℝ × ℝ) (I → Fin 2 → ℝ))
-    (M : DirectMechanism I (fun _ ↦ ℝ × ℝ) (I → Fin 2 → ℝ)) :
-    DirectMechanism.IsTotalValueMaximizingOn E M
-      {x | (∀ i g, 0 ≤ x i g) ∧ ∀ g, ∑ i, x i g ≤ 1} ↔
-      ∀ θ, ((∀ i g, 0 ≤ M.outcome θ i g) ∧ ∀ g, ∑ i, M.outcome θ i g ≤ 1) ∧
-        ∀ x ∈ {x | (∀ i g, 0 ≤ x i g) ∧ ∀ g, ∑ i, x i g ≤ 1},
-          E.totalValue θ x ≤ E.totalValue θ (M.outcome θ) :=
-  DirectMechanism.isTotalValueMaximizingOn_iff E M _
 
 end MathEconLib.Tests.Mechanism.FeasibleEfficiency
