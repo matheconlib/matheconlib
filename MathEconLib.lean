@@ -45,6 +45,16 @@ public import MathEconLib.Choice.Matching.SubstituteEnvelope
 public import MathEconLib.Choice.Matching.WeakSubstitutability
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.Choice.PathIndependentMinorant
+public import MathEconLib.Choice.Stochastic.FalmagneAdapter
+public import MathEconLib.Choice.Stochastic.Flow
+public import MathEconLib.Choice.Stochastic.FlowScores
+public import MathEconLib.Choice.Stochastic.FullMenus
+public import MathEconLib.Choice.Stochastic.Menus
+public import MathEconLib.Choice.Stochastic.RandomUtility
+public import MathEconLib.Choice.Stochastic.RankingPaths
+public import MathEconLib.Choice.Stochastic.RankingScores
+public import MathEconLib.Choice.Stochastic.Rankings
+public import MathEconLib.Choice.Stochastic.Scores
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
@@ -185,6 +195,7 @@ public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex
+public import MathEconLib.Probability.PathScores
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry

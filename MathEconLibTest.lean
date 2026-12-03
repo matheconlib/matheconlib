@@ -18,6 +18,8 @@ import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
+import MathEconLibTest.Choice.RankingScorePublicImport
+import MathEconLibTest.Choice.StochasticPublicImport
 import MathEconLibTest.Choice.SubstituteEnvelope
 import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
