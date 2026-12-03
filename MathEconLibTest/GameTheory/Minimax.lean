@@ -11,12 +11,12 @@ public import MathEconLibExamples
 /-!
 # Minimax theorem checks
 
-These checks use von Neumann's minimax theorem through the library and examples umbrellas. They pin
-the parenthesization of the headline equality and apply the theorem to a game whose players have
-different numbers of actions. For matching pennies and rock paper scissors, the uniform profile is
-verified independently to be a saddle point whose payoff agrees with the minimax value derived from
-the theorem's unnamed saddle point. Both games are imported from their canonical examples rather
-than defined again.
+These checks use von Neumann's minimax theorem through the library and examples umbrellas. They
+apply the theorem to a game whose players have different numbers of actions. For matching pennies
+and rock paper scissors, the uniform profile is verified independently to be a saddle point whose
+payoff agrees with the minimax value derived from the theorem's unnamed saddle point. Both games are
+imported from their canonical examples rather than defined again. The core signatures are pinned in
+`MinimaxPublicImport`, which imports only the library umbrella.
 -/
 
 @[expose] public noncomputable section
@@ -24,15 +24,6 @@ than defined again.
 open MathEconLib.GameTheory MathEconLib.Probability
 
 namespace MathEconLibTest.GameTheory.Minimax
-
-/-- The headline theorem equates the two security values; it is not a supremum of propositions. -/
-example {A : Fin 2 → Type*} [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
-    (G : StrategicGame (Fin 2) A ℝ) :
-    (⨆ σ : StrategicGame.FiniteMixedStrategy A, ⨅ τ : FinDist (A 1),
-        G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) =
-      (⨅ σ : StrategicGame.FiniteMixedStrategy A, ⨆ τ : FinDist (A 0),
-        G.finiteExpectedPayoff 0 (Function.update σ 0 τ)) :=
-  G.iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup
 
 /-- Player 0 has two actions and player 1 has three; player 0's payoff is the difference of the
 action indices. -/

@@ -84,12 +84,9 @@ private lemma weightVectors_nonempty (α : Type*) [Fintype α] [Nonempty α] :
 
 private lemma convex_weightVectors (α : Type*) [Fintype α] : Convex ℝ (weightVectors α) := by
   rintro _ ⟨d₁, rfl⟩ _ ⟨d₂, rfl⟩ s t hs ht hst
-  refine ⟨⟨s • ⇑d₁ + t • ⇑d₂, fun a ↦ ?_, ?_⟩, rfl⟩
-  · exact add_nonneg (mul_nonneg hs (d₁.nonneg a)) (mul_nonneg ht (d₂.nonneg a))
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum]
-    rw [show ∑ a, d₁ a = 1 from d₁.sum_one, show ∑ a, d₂ a = 1 from d₂.sum_one, mul_one,
-      mul_one, hst]
+  refine ⟨FinDist.mixture ⟨s, hs, by linarith⟩ d₁ d₂, funext fun a ↦ ?_⟩
+  have ht' : 1 - s = t := by linarith
+  simpa [ht'] using FinDist.mixture_pmf ⟨s, hs, by linarith⟩ d₁ d₂ a
 
 private lemma isCompact_weightVectors (α : Type*) [Fintype α] : IsCompact (weightVectors α) :=
   isCompact_range continuous_subtype_val
@@ -138,17 +135,15 @@ private lemma continuous_weightedPayoff_right (G : StrategicGame (Fin 2) A ℝ) 
 private lemma abs_finiteExpectedPayoff_zero_le (G : StrategicGame (Fin 2) A ℝ)
     (σ : FiniteMixedStrategy A) :
     |G.finiteExpectedPayoff 0 σ| ≤ ∑ a : ∀ i, A i, |G.payoff 0 a| := by
-  rw [finiteExpectedPayoff_zero_eq_weightedPayoff, weightedPayoff]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
-  have h₀ : |σ 0 (a 0)| ≤ 1 := by
-    rw [abs_of_nonneg (show 0 ≤ σ 0 (a 0) from (σ 0).nonneg (a 0))]
-    exact (σ 0).pmf_le_one (a 0)
-  have h₁ : |σ 1 (a 1)| ≤ 1 := by
-    rw [abs_of_nonneg (show 0 ≤ σ 1 (a 1) from (σ 1).nonneg (a 1))]
-    exact (σ 1).pmf_le_one (a 1)
-  rw [abs_mul, abs_mul]
-  calc |σ 0 (a 0)| * |σ 1 (a 1)| * |G.payoff 0 a| ≤ 1 * 1 * |G.payoff 0 a| := by gcongr
-    _ = |G.payoff 0 a| := by rw [one_mul, one_mul]
+  have h (a : ∀ i, A i) : |G.payoff 0 a| ≤ ∑ a : ∀ i, A i, |G.payoff 0 a| :=
+    Finset.single_le_sum (fun b _ ↦ abs_nonneg (G.payoff 0 b)) (Finset.mem_univ a)
+  unfold finiteExpectedPayoff
+  rw [abs_le]
+  constructor
+  · rw [← FinDist.expect_const (FinDist.productD σ) (-∑ a : ∀ i, A i, |G.payoff 0 a|)]
+    exact FinDist.expect_mono _ _ _ fun a ↦ neg_le_of_abs_le (h a)
+  · rw [← FinDist.expect_const (FinDist.productD σ) (∑ a : ∀ i, A i, |G.payoff 0 a|)]
+    exact FinDist.expect_mono _ _ _ fun a ↦ le_of_abs_le (h a)
 
 private lemma bddBelow_range_finiteExpectedPayoff_update (G : StrategicGame (Fin 2) A ℝ)
     (σ : FiniteMixedStrategy A) (i : Fin 2) :
@@ -166,13 +161,12 @@ private lemma bddAbove_range_finiteExpectedPayoff_update (G : StrategicGame (Fin
 
 /-! ### Saddle points and security values -/
 
-variable [∀ i, Nonempty (A i)]
-
 /-- **Von Neumann's minimax theorem**, saddle-point form: every two-player game with nonempty finite
 action sets has a mixed profile at which player 0 cannot raise player 0's expected payoff by
 changing player 0's mixed action, and player 1 cannot lower it by changing player 1's mixed
 action. -/
-theorem exists_saddlePoint_finiteExpectedPayoff (G : StrategicGame (Fin 2) A ℝ) :
+theorem exists_saddlePoint_finiteExpectedPayoff [∀ i, Nonempty (A i)]
+    (G : StrategicGame (Fin 2) A ℝ) :
     ∃ σ : FiniteMixedStrategy A,
       (∀ τ : FinDist (A 0),
         G.finiteExpectedPayoff 0 (Function.update σ 0 τ) ≤ G.finiteExpectedPayoff 0 σ) ∧
@@ -187,10 +181,9 @@ theorem exists_saddlePoint_finiteExpectedPayoff (G : StrategicGame (Fin 2) A ℝ
     (convex_weightVectors (A 0)) (weightVectors_nonempty (A 0)) (isCompact_weightVectors (A 0))
     (fun y _ ↦ (G.continuous_weightedPayoff_left y).upperSemicontinuous.upperSemicontinuousOn _)
     (fun y _ ↦ ((weightedPayoffLeft G y).concaveOn (convex_weightVectors _)).quasiconcaveOn)
-  let σ : FiniteMixedStrategy A :=
-    Function.update (Function.update (fun _ ↦ FinDist.uniform) 0 x) 1 y
-  have hσ₀ : σ 0 = x := by simp [σ]
-  have hσ₁ : σ 1 = y := by simp [σ]
+  let σ : FiniteMixedStrategy A := (piFinTwoEquiv fun i ↦ FinDist (A i)).symm (x, y)
+  have hσ₀ : σ 0 = x := rfl
+  have hσ₁ : σ 1 = y := rfl
   refine ⟨σ, fun τ ↦ ?_, fun τ ↦ ?_⟩
   · simpa [finiteExpectedPayoff_zero_eq_weightedPayoff, hσ₀, hσ₁] using
       hsaddle _ ⟨y, rfl⟩ _ ⟨τ, rfl⟩
@@ -208,6 +201,8 @@ theorem iSup_iInf_finiteExpectedPayoff_eq_of_saddlePoint (G : StrategicGame (Fin
       G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) :
     ⨆ σ' : FiniteMixedStrategy A, ⨅ τ : FinDist (A 1),
         G.finiteExpectedPayoff 0 (Function.update σ' 1 τ) = G.finiteExpectedPayoff 0 σ := by
+  have : Nonempty (FiniteMixedStrategy A) := ⟨σ⟩
+  have : Nonempty (FinDist (A 1)) := ⟨σ 1⟩
   apply le_antisymm
   · refine ciSup_le fun σ' ↦ ?_
     refine (ciInf_le (G.bddBelow_range_finiteExpectedPayoff_update σ' 1) (σ 1)).trans ?_
@@ -231,6 +226,8 @@ theorem iInf_iSup_finiteExpectedPayoff_eq_of_saddlePoint (G : StrategicGame (Fin
       G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) :
     ⨅ σ' : FiniteMixedStrategy A, ⨆ τ : FinDist (A 0),
         G.finiteExpectedPayoff 0 (Function.update σ' 0 τ) = G.finiteExpectedPayoff 0 σ := by
+  have : Nonempty (FiniteMixedStrategy A) := ⟨σ⟩
+  have : Nonempty (FinDist (A 0)) := ⟨σ 0⟩
   apply le_antisymm
   · refine ciInf_le_of_le ?_ σ (ciSup_le h₀)
     refine ⟨-∑ a : ∀ i, A i, |G.payoff 0 a|, ?_⟩
@@ -250,7 +247,8 @@ No relation between the players' payoffs is assumed. In a zero-sum game, where p
 the negative of player 0's payoff, this common value is the value of the game. Both sides equal
 player 0's expected payoff at the saddle point given by
 `exists_saddlePoint_finiteExpectedPayoff`. -/
-theorem iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup (G : StrategicGame (Fin 2) A ℝ) :
+theorem iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup [∀ i, Nonempty (A i)]
+    (G : StrategicGame (Fin 2) A ℝ) :
     ⨆ σ : FiniteMixedStrategy A, ⨅ τ : FinDist (A 1),
         G.finiteExpectedPayoff 0 (Function.update σ 1 τ) =
       ⨅ σ : FiniteMixedStrategy A, ⨆ τ : FinDist (A 0),
