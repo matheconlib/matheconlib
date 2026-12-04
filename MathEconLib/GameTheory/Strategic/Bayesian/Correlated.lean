@@ -8,6 +8,7 @@ module
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.ConditionalExpect
 
 /-!
 # Finite Bayes correlated equilibrium
@@ -19,7 +20,9 @@ and the recommended actions can both be correlated across players.
 `isObedient_iff_isNash_follow` characterizes obedience by optimality of following against every
 deterministic unilateral response. Weighting the local comparison by its observation probability
 gives zero slack at a null observation. On positive observations the slack has the same sign
-as the conditional payoff difference.
+as the conditional payoff difference. Bergemann and Morris assume a full-support common prior;
+this formalization also permits zero-prior states, where the ex-ante weighted obedience
+inequalities remain valid.
 
 ## References
 
@@ -159,20 +162,18 @@ theorem obedienceSlack_nonneg_iff_conditionalPayoff_le (i : I) (s : T i) (r b : 
   have hpos : 0 < μ.probEvent E := h
   have scaled : obedienceSlack G ψ π σ i s r b = μ.probEvent E *
       (conditionalPayoff G ψ π σ i s r r h - conditionalPayoff G ψ π σ i s r b h) := by
-    unfold conditionalPayoff
-    rw [expect_sub, FinDist.expect_eq_sum, Finset.mul_sum]
+    unfold conditionalPayoff obedienceSlack
+    rw [expect_sub, FinDist.expect_conditionalOn, FinDist.expect_eq_sum]
+    simp_rw [smul_ite, smul_zero]
+    conv_lhs => rw [← Finset.sum_filter]
+    simp [smul_eq_mul, mul_assoc, hpos.ne']
     apply Finset.sum_congr rfl
-    intro x _
-    change μ x * (if x ∈ E then _ else _) =
-      μ.probEvent E * ((μ.conditionalOn E hpos) x * _)
-    by_cases hx : x ∈ E
-    · have hr : x.2.2 i = r := hx.2
-      have follow : Function.update x.2.2 i r = x.2.2 := by rw [← hr, Function.update_eq_self]
-      rw [ite_eq_left hx, FinDist.conditionalOn_apply,
-        FinDist.condProb_eq_of_pos _ _ hx hpos, follow]
-      field_simp [hpos.ne']
-    · rw [ite_eq_right hx, FinDist.conditionalOn_apply,
-        FinDist.condProb_eq_zero_of_notMem _ _ hx, zero_mul, mul_zero, mul_zero]
+    intro x hx
+    have hx := (Finset.mem_filter.mp hx).2
+    change x.2.1 i = s ∧ x.2.2 i = r at hx
+    have hr : x.2.2 i = r := hx.2
+    rw [show Function.update x.2.2 i r = x.2.2 by
+      rw [← hr, Function.update_eq_self]]
   rw [scaled, mul_nonneg_iff_of_pos_left hpos, sub_nonneg]
 
 /-- A unilateral response only changes the realized action of the responding player. -/
@@ -184,11 +185,8 @@ private lemma follow_sub_response (i : I) (d : T i → A i → A i) :
   have realized (t : ∀ j, T j) (a : ∀ j, A j) :
       (fun j ↦ Function.update (fun j (_ : T j) (r : A j) ↦ r) i d j (t j) (a j)) =
         Function.update a i (d (t i) (a i)) := by
-    funext j
-    by_cases h : j = i
-    · subst j
-      simp
-    · simp [Function.update_of_ne h]
+    exact Function.apply_update (fun j (f : T j → A j → A j) ↦ f (t j) (a j))
+      (fun j (_ : T j) (r : A j) ↦ r) i d
   simp only [responseGame, expect_sub, realized]
 
 /-- Obedience is equivalent to following being a Nash equilibrium among all deterministic

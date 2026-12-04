@@ -34,6 +34,19 @@ example : IsObedient G ψ π σ ↔ ∀ i s r b, 0 ≤ obedienceSlack G ψ π σ
 example : IsObedient G ψ π σ ↔ (responseGame G ψ π σ).IsNash (fun _ _ r ↦ r) :=
   isObedient_iff_isNash_follow (G := G) (ψ := ψ) (π := π) (σ := σ)
 
+example (i : I) (s : T i) (r b : A i)
+    (h : observationMass ψ π σ i s r = 0) :
+    obedienceSlack G ψ π σ i s r b = 0 :=
+  obedienceSlack_eq_zero_of_observationMass_eq_zero (G := G) (ψ := ψ) (π := π) (σ := σ)
+    i s r b h
+
+example (i : I) (s : T i) (r b : A i)
+    (h : 0 < observationMass ψ π σ i s r) :
+    0 ≤ obedienceSlack G ψ π σ i s r b ↔
+      conditionalPayoff G ψ π σ i s r b h ≤ conditionalPayoff G ψ π σ i s r r h :=
+  obedienceSlack_nonneg_iff_conditionalPayoff_le (G := G) (ψ := ψ) (π := π) (σ := σ)
+    i s r b h
+
 example : IsObedient G ψ π σ ↔ ∀ i (d : T i → A i → A i),
     (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) ≤
       (responseGame G ψ π σ).payoff i (fun _ _ r ↦ r) :=
@@ -57,11 +70,9 @@ example : IsObedient B.strategicGameAt p (fun θ ↦ FinDist.pure θ)
   have deviation (i : I) (d : T i → A i → A i) :
       induced (Function.update (fun _ _ r ↦ r) i d) =
         Function.update s i (fun t ↦ d t (s i t)) := by
-    funext j t
-    by_cases e : j = i
-    · subst j
-      simp [induced]
-    · simp [induced, Function.update_of_ne e]
+    simpa [induced] using
+      Function.apply_update (fun j (f : T j → A j → A j) (t : T j) ↦ f t (s j t))
+        (fun j (_ : T j) (r : A j) ↦ r) i d
   rw [isObedient_iff_isNash_follow, StrategicGame.isNash_iff, B.isBNEFin_iff_exAntePayoff_update_le]
   simp_rw [payoff, deviation]
   constructor
