@@ -135,7 +135,13 @@ MathEconLib welcomes original research under the usual contribution and review
 standards. You can contribute a result while a paper is in preparation or
 without an accompanying manuscript. If a write-up is planned, you may mention
 it in the module documentation and add a citation when a public version is
-available.
+available. The research team decides authorship of any accompanying paper.
+
+For PRs formalizing new results, consider naming the people who contributed
+to the mathematics or the Lean development in the PR description and saying
+what they contributed. Follow the existing guidance for the copyright and
+`Authors` lines. For jointly authored commits, you can also use GitHub’s
+`Co-authored-by` trailer.
 
 If you claim a new mathematical statement or proof, identify the specific
 result or argument and explain what you claim is new. When citing related
@@ -154,11 +160,13 @@ or `source discrepancy` label. If you have triage access, apply the label
 yourself. Otherwise, request it in the description. The labels record what
 the contributor is claiming or reporting.
 
-Lean checks the proof of the formal statement under its stated assumptions.
-MathEconLib reviewers assess the formalization, its economic interpretation,
-and its fit with the library. Reviewers may offer feedback on novelty claims.
-A full assessment of novelty or literature priority is beyond the scope of
-MathEconLib review.
+Lean checks the proof against the formal statement and its hypotheses. The
+library’s proof-integrity checks enforce its axiom policy. Maintainers review
+the formalization, its economic interpretation, its documentation, and its API.
+
+Scholarly peer review is a separate process. MathEconLib reviewers may offer
+feedback on novelty claims. A full assessment of novelty or literature priority
+is beyond the scope of MathEconLib review.
 
 ## Copyright headers
 
