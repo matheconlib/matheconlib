@@ -45,6 +45,7 @@ import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
+import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
@@ -120,3 +121,4 @@ import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.UniformPricing
+import MathEconLibTest.ValueDistribution.UniformPricingGrid
