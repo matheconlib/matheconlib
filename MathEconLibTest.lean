@@ -109,6 +109,7 @@ import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
+import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples

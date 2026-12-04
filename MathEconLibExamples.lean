@@ -41,6 +41,7 @@ public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
+public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
@@ -72,6 +73,9 @@ Concrete economic models illustrate the library's definitions and results.
 * A seller limited to the prices `{0, 1/3, 2/3, 1}` with uniform values on `[0, 1]` loses exactly
   `1/36` relative to the optimal price `1/2`; the general grid certificate bounds the loss by
   `1/6`.
+* On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
+  `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
+  lottery with a higher mean than the sure outcome `1` need not dominate it.
 
 ## Tags
 
