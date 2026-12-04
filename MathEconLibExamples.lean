@@ -37,6 +37,7 @@ public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
+public import MathEconLibExamples.Mechanism.SecondPriceRochet
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
@@ -69,6 +70,10 @@ Concrete economic models illustrate the library's definitions and results.
 * Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
   improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
   to `1 / 2` through buyers whose value equals the price.
+* The two-bidder second-price award rule maximizes total value, so Rochet transfers anchored at
+  zero bids implement it; at bids `(2, 1)` they charge the winner `1` and the loser `0`, as
+  Vickrey's auction does. Implementability comes from efficiency alone; the pivot payments
+  enter only as a lower bound.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
