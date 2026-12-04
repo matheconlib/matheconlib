@@ -6,7 +6,6 @@ Authors: Jingyuan Li
 module
 
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
-public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Measure
 
 /-!
@@ -19,8 +18,6 @@ boundedness hypotheses.
 
 ## Main statements
 
-* `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: on a measurable event, the induced
-  measure is the event probability `probEvent`.
 * `FinDist.stochasticLE_toMeasure_iff_probEvent_le`: every upper set has weakly larger probability
   under `q`.
 * `FinDist.stochasticLE_toMeasure_iff_expect_le`: every monotone utility has a weakly larger
@@ -28,13 +25,15 @@ boundedness hypotheses.
 * `FinDist.stochasticLE_toMeasure_iff_probEvent_Iic_le`: on a finite linear order, the CDF of `q`
   lies below the CDF of `p`, `q.probEvent (Iic a) ≤ p.probEvent (Iic a)`.
 * `FinDist.stochasticLE_toMeasure_pure_iff`: sure outcomes are ordered as the outcomes.
-* `FinDist.stochasticLE_toMeasure_mixture`: equal-weight mixtures preserve the order.
+* `FinDist.stochasticLE_toMeasure_mixture`: same-weight mixtures preserve the order.
 
 ## Implementation notes
 
 The results use `StochasticLE p.toMeasure q.toMeasure` directly rather than a separate predicate on
-`FinDist`. The outcome type carries `[MeasurableSingletonClass α]`, so every event is measurable.
-The expected-utility equivalence combines `FinDist.expect_eq_integral` with
+`FinDist`. Event probabilities are related to the induced measure by `FinDist.toMeasure_apply`
+and `FinDist.toMeasure_real_apply` in `MathEconLib.Probability.FinDist.Measure`. The outcome type
+carries `[MeasurableSingletonClass α]`, so every event is measurable. The expected-utility
+equivalence combines `FinDist.expect_eq_integral` with
 `StochasticLE.integral_le` and `StochasticLE.of_forall_integral_le`.
 
 ## Tags
@@ -49,23 +48,6 @@ open MeasureTheory Set
 namespace MathEconLib.Probability.FinDist
 
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
-
-/-- On a measurable event, the measure induced by a finite distribution is its event probability. -/
-theorem toMeasure_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
-    (he : MeasurableSet e) : d.toMeasure e = ENNReal.ofReal (d.probEvent e) := by
-  rw [toMeasure, PMF.toMeasure_apply _ he, tsum_fintype, probEvent_eq_sum_ite,
-    ENNReal.ofReal_sum_of_nonneg fun x _ => by split_ifs <;> simp]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  by_cases hx : x ∈ e
-  · rw [indicator_of_mem hx, ite_eq_left hx]
-    rfl
-  · simp [hx]
-
-/-- On a measurable event, the real-valued measure induced by a finite distribution is its event
-probability. -/
-theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
-    (he : MeasurableSet e) : d.toMeasure.real e = d.probEvent e := by
-  rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
 
 section Preorder
 

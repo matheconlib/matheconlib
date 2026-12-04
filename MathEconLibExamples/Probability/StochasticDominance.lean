@@ -45,6 +45,33 @@ theorem low_stochasticLE_high : StochasticLE low.toMeasure high.toMeasure :=
     (FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide))
     (FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide))
 
+/-! ### A closed-tail check at cutoff `0`
+
+The finite CDF corollary compares closed lower rays. At cutoff `0`, `low` puts its atom at `0`
+inside `Iic 0`, so the closed ray has mass `1/2` under `low` and `0` under `high`. Both lotteries
+give the open ray `Iio 0` mass zero, so only the closed ray sees the atom at the cutoff. -/
+
+/-- Under `low`, the closed lower ray at `0` has mass `1/2`. -/
+theorem low_probEvent_Iic_zero : low.probEvent (Set.Iic 0) = 1 / 2 := by
+  simp [FinDist.probEvent_eq_sum_ite, low, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+    FinDist.pure_pmf]
+
+/-- Under `high`, the closed lower ray at `0` has mass `0`. -/
+theorem high_probEvent_Iic_zero : high.probEvent (Set.Iic 0) = 0 := by
+  simp [FinDist.probEvent_eq_sum_ite, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+    FinDist.pure_pmf]
+
+/-- Both lotteries give the open lower ray at `0` mass zero. -/
+theorem probEvent_Iio_zero :
+    low.probEvent (Set.Iio 0) = 0 ∧ high.probEvent (Set.Iio 0) = 0 :=
+  ⟨by simp [FinDist.probEvent_eq_sum_ite], by simp [FinDist.probEvent_eq_sum_ite]⟩
+
+/-- **Checked application.** The finite CDF corollary gives the closed-ray comparison at `0` in
+the direction `high ≤ low`. -/
+theorem high_probEvent_Iic_zero_le_low :
+    high.probEvent (Set.Iic 0) ≤ low.probEvent (Set.Iic 0) :=
+  FinDist.stochasticLE_toMeasure_iff_probEvent_Iic_le.1 low_stochasticLE_high 0
+
 /-! ### A signed utility -/
 
 /-- The signed utility `u i = i - 1`. -/

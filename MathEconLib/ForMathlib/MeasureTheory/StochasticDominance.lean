@@ -421,11 +421,8 @@ theorem stochasticLE_iff_forall_measure_Iic_le_of_finite {μ ν : Measure β}
   have hcompl : ν sᶜ ≤ μ sᶜ := by
     rw [ha]
     exact h a
-  have hμ : μ s + μ sᶜ = 1 := by rw [measure_add_measure_compl hs, measure_univ]
-  have hν : ν s + ν sᶜ = 1 := by rw [measure_add_measure_compl hs, measure_univ]
-  refine ENNReal.le_of_add_le_add_right (measure_ne_top μ sᶜ) ?_
-  calc μ s + μ sᶜ = ν s + ν sᶜ := by rw [hμ, hν]
-    _ ≤ ν s + μ sᶜ := add_le_add le_rfl hcompl
+  rw [← compl_compl s, prob_compl_eq_one_sub hs.compl, prob_compl_eq_one_sub hs.compl]
+  exact tsub_le_tsub_left hcompl 1
 
 end FiniteLinearOrder
 
