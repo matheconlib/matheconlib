@@ -29,6 +29,8 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
   preserves it.
 * `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
   measure is the event probability `probEvent`.
+* `FinDist.toMeasure_conditionalOn`: On a measurable event of positive probability, conditioning
+  the distribution and then taking its measure gives Mathlib's conditional measure.
 * `FinDist.toMeasure_eq_equivStdSimplex_symm`: The finite distribution and its simplex probability
   measure assign the same mass to every event on a discrete space.
 * `FinDist.integrable_toMeasure`: Functions on finite discrete spaces are integrable.
@@ -99,6 +101,17 @@ probability. -/
 theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
     (he : MeasurableSet e) : d.toMeasure.real e = d.probEvent e := by
   rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
+
+/-- On a measurable event of positive probability, the measure induced by the conditional
+distribution is Mathlib's conditional measure `ProbabilityTheory.cond`. -/
+theorem toMeasure_conditionalOn (d : FinDist α) {A : Set α} [DecidablePred (· ∈ A)]
+    (hA : MeasurableSet A) (hpos : 0 < d.probEvent A) :
+    (d.conditionalOn A hpos).toMeasure = ProbabilityTheory.cond d.toMeasure A := by
+  classical
+  ext B hB
+  rw [ProbabilityTheory.cond_apply hA, toMeasure_apply _ hB, probEvent_conditionalOn d A B hpos,
+    toMeasure_apply d hA, toMeasure_apply d (hA.inter hB), ENNReal.ofReal_div_of_pos hpos,
+    div_eq_mul_inv, mul_comm]
 
 /-- On a finite discrete space, the measure of a finite distribution equals the probability measure
 corresponding to its simplex weights. -/
