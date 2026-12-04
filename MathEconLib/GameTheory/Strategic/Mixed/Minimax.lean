@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos
 module
 
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
+import MathEconLib.ForMathlib.Order.SaddlePoint
 import Mathlib.Topology.Sion
 
 /-!
@@ -201,19 +202,17 @@ theorem iSup_iInf_finiteExpectedPayoff_eq_of_saddlePoint (G : StrategicGame (Fin
       G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) :
     ⨆ σ' : FiniteMixedStrategy A, ⨅ τ : FinDist (A 1),
         G.finiteExpectedPayoff 0 (Function.update σ' 1 τ) = G.finiteExpectedPayoff 0 σ := by
-  have : Nonempty (FiniteMixedStrategy A) := ⟨σ⟩
-  have : Nonempty (FinDist (A 1)) := ⟨σ 1⟩
-  apply le_antisymm
-  · refine ciSup_le fun σ' ↦ ?_
-    refine (ciInf_le (G.bddBelow_range_finiteExpectedPayoff_update σ' 1) (σ 1)).trans ?_
+  -- Player 1's mixed action minimizes; player 0 maximizes over whole profiles.
+  have hsaddle : IsSaddlePointOn Set.univ Set.univ
+      (fun (τ : FinDist (A 1)) (σ' : FiniteMixedStrategy A) ↦
+        G.finiteExpectedPayoff 0 (Function.update σ' 1 τ)) (σ 1) σ := by
+    intro τ _ σ' _
+    refine le_trans ?_ (h₁ τ)
     convert h₀ (σ' 0) using 2
     funext i
     fin_cases i <;> simp
-  · refine le_ciSup_of_le ?_ σ (le_ciInf h₁)
-    refine ⟨∑ a : ∀ i, A i, |G.payoff 0 a|, ?_⟩
-    rintro _ ⟨σ', rfl⟩
-    exact (ciInf_le (G.bddBelow_range_finiteExpectedPayoff_update σ' 1) (σ 1)).trans
-      (le_of_abs_le (G.abs_finiteExpectedPayoff_zero_le _))
+  simpa only [Function.update_eq_self] using
+    hsaddle.ciSup_ciInf_eq (G.bddBelow_range_finiteExpectedPayoff_update · 1)
 
 /-- Player 0's expected payoff at a saddle point is player 1's ceiling: the infimum over profiles
 `σ'` of the supremum of player 0's expected payoff when player 0 replaces `σ' 0` by any mixed
@@ -226,19 +225,17 @@ theorem iInf_iSup_finiteExpectedPayoff_eq_of_saddlePoint (G : StrategicGame (Fin
       G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) :
     ⨅ σ' : FiniteMixedStrategy A, ⨆ τ : FinDist (A 0),
         G.finiteExpectedPayoff 0 (Function.update σ' 0 τ) = G.finiteExpectedPayoff 0 σ := by
-  have : Nonempty (FiniteMixedStrategy A) := ⟨σ⟩
-  have : Nonempty (FinDist (A 0)) := ⟨σ 0⟩
-  apply le_antisymm
-  · refine ciInf_le_of_le ?_ σ (ciSup_le h₀)
-    refine ⟨-∑ a : ∀ i, A i, |G.payoff 0 a|, ?_⟩
-    rintro _ ⟨σ', rfl⟩
-    exact (neg_le_of_abs_le (G.abs_finiteExpectedPayoff_zero_le _)).trans
-      (le_ciSup (G.bddAbove_range_finiteExpectedPayoff_update σ' 0) (σ 0))
-  · refine le_ciInf fun σ' ↦ ?_
-    refine le_trans ?_ (le_ciSup (G.bddAbove_range_finiteExpectedPayoff_update σ' 0) (σ 0))
+  -- Player 1 minimizes over whole profiles; player 0's mixed action maximizes.
+  have hsaddle : IsSaddlePointOn Set.univ Set.univ
+      (fun (σ' : FiniteMixedStrategy A) (τ : FinDist (A 0)) ↦
+        G.finiteExpectedPayoff 0 (Function.update σ' 0 τ)) σ (σ 0) := by
+    intro σ' _ τ _
+    refine (h₀ τ).trans ?_
     convert h₁ (σ' 1) using 2
     funext i
     fin_cases i <;> simp
+  simpa only [Function.update_eq_self] using
+    hsaddle.ciInf_ciSup_eq (G.bddAbove_range_finiteExpectedPayoff_update · 0)
 
 /-- **Von Neumann's minimax theorem**: in a finite two-player game, player 0's security level
 equals player 1's ceiling for player 0's expected payoff under independent mixed actions.
