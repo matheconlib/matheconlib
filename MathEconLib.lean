@@ -59,6 +59,7 @@ public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -208,6 +209,8 @@ public import MathEconLib.SingleParameter.Payment
 public import MathEconLib.SingleParameter.PostedPrice
 public import MathEconLib.SingleParameter.Revelation
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Taxation.Brackets
+public import MathEconLib.Taxation.Schedule
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
 public import MathEconLib.ValueDistribution.Demand
