@@ -33,9 +33,9 @@ universe uS uI uT uJ uU uK uV uW uX uA uB
 /-! ## Comparison core -/
 
 -- Ordered comparison transport requires no order laws and permits different value spaces.
-example : ∀ {V : Type uV} {S : Type uS} {I : Type uI} {P : EquilibriumProblem S I V}
-    {W : Type uW} {T : Type uT} {J : Type uJ} [LE V] [LE W]
-    {Q : EquilibriumProblem T J W} {s : S} {t : T},
+example : ∀ {V : Type uV} {I : Type uI} {S : Type uS} {P : EquilibriumProblem I S V}
+    {W : Type uW} {J : Type uJ} {T : Type uT} [LE V] [LE W]
+    {Q : EquilibriumProblem J T W} {s : S} {t : T},
     P.IsEquilibrium s → ∀ (g : J → I), Q.valid t →
       (∀ j t', Q.deviation j t t' → ∃ s', P.deviation (g j) s s' ∧
         (P.value (g j) s' ≤ P.value (g j) s → Q.value j t' ≤ Q.value j t)) →
@@ -43,8 +43,8 @@ example : ∀ {V : Type uV} {S : Type uS} {I : Type uI} {P : EquilibriumProblem 
   @EquilibriumProblem.IsEquilibrium.of_deviation_comparisons
 
 -- Explicit comparison transport needs no order instance at all.
-example : ∀ {V : Type uV} {S : Type uS} {I : Type uI} {P : EquilibriumProblem S I V}
-    {W : Type uW} {T : Type uT} {J : Type uJ} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {I : Type uI} {S : Type uS} {P : EquilibriumProblem I S V}
+    {W : Type uW} {J : Type uJ} {T : Type uT} {Q : EquilibriumProblem J T W}
     {R : I → V → V → Prop} {R' : J → W → W → Prop} {s : S} {t : T},
     P.IsEquilibriumWith R s → ∀ (g : J → I), Q.valid t →
       (∀ j t', Q.deviation j t t' → ∃ s', P.deviation (g j) s s' ∧
@@ -53,8 +53,8 @@ example : ∀ {V : Type uV} {S : Type uS} {I : Type uI} {P : EquilibriumProblem 
   @EquilibriumProblem.IsEquilibriumWith.of_deviation_comparisons
 
 -- Pointwise domination needs no bundled map.
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     {s : S} {t : T},
     P.IsDeviationOptimal s → ∀ (g : J → I) (φ : J → V →o W),
       (∀ j, φ j (P.value (g j) s) ≤ Q.value j t) →
@@ -66,8 +66,8 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS
 /-! ## The simulation record -/
 
 -- The constructor fixes the field names, their order, and each field's contract.
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     (toFun : S → T) (deviatorMap : J → I) (valueMap : J → V →o W),
     (∀ j s, valueMap j (P.value (deviatorMap j) s) ≤ Q.value j (toFun s)) →
     (∀ j s t, Q.deviation j (toFun s) t →
@@ -77,19 +77,19 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS
     GameSimulation P Q :=
   @GameSimulation.mk
 
-example : ∀ {V : Type uV} [Preorder V] {S : Type uS} {I : Type uI}
-    (P : EquilibriumProblem S I V), GameSimulation P P :=
+example : ∀ {V : Type uV} [Preorder V] {I : Type uI} {S : Type uS}
+    (P : EquilibriumProblem I S V), GameSimulation P P :=
   @GameSimulation.id
 
 example : ∀ {V : Type uV} {W : Type uW} {X : Type uX} [Preorder V] [Preorder W] [Preorder X]
-    {S : Type uS} {I : Type uI} {T : Type uT} {J : Type uJ} {U : Type uU} {K : Type uK}
-    {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
-    {R : EquilibriumProblem U K X},
+    {I : Type uI} {S : Type uS} {J : Type uJ} {T : Type uT} {K : Type uK} {U : Type uU}
+    {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
+    {R : EquilibriumProblem K U X},
     GameSimulation Q R → GameSimulation P Q → GameSimulation P R :=
   @GameSimulation.comp
 
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     (f : S → T) (g : J → I) (φ : J → V →o W),
     (∀ j s, Q.value j (f s) = φ j (P.value (g j) s)) →
     (∀ j s t, Q.deviation j (f s) t → ∃ s', P.deviation (g j) s s' ∧ f s' = t) →
@@ -97,28 +97,28 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS
     GameSimulation P Q :=
   @GameSimulation.ofExactLifts
 
-example : ∀ {V : Type uV} [Preorder V] {S : Type uS} {I : Type uI} {T : Type uT} {J : Type uJ}
-    {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J V},
+example : ∀ {V : Type uV} [Preorder V] {I : Type uI} {S : Type uS} {J : Type uJ} {T : Type uT}
+    {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T V},
     GameMorphism P Q → GameSimulation P Q :=
   @GameMorphism.toSimulation
 
 /-! ## Transport and reflection -/
 
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     (f : GameSimulation P Q) {s : S},
     P.IsDeviationOptimal s → Q.IsDeviationOptimal (f.toFun s) :=
   @GameSimulation.transport_isDeviationOptimal
 
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     (f : GameSimulation P Q) {s : S},
     P.IsEquilibrium s → Q.IsEquilibrium (f.toFun s) :=
   @GameSimulation.transport
 
 -- The error compatibility bound is evaluated only at the recoded source incumbent.
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     [Add V] [Add W] [AddRightMono W] (f : GameSimulation P Q) (ε : I → V) (δ : J → W) {s : S},
     (∀ j, f.valueMap j (P.value (f.deviatorMap j) s + ε (f.deviatorMap j)) ≤
       f.valueMap j (P.value (f.deviatorMap j) s) + δ j) →
@@ -127,8 +127,8 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS
   @GameSimulation.transport_le_add
 
 -- Reflection by comparisons at one incumbent, across different value spaces.
-example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS} {I : Type uI}
-    {T : Type uT} {J : Type uJ} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
+    {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
     (f : GameSimulation P Q) {s : S} (g : I → J),
     (Q.valid (f.toFun s) → P.valid s) →
     (∀ i s', P.deviation i s s' → ∃ t, Q.deviation (g i) (f.toFun s) t ∧
@@ -137,8 +137,8 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {S : Type uS
   @GameSimulation.isEquilibrium_iff_of_deviation_comparisons
 
 -- Reflection by a separate comorphism on the same state map.
-example : ∀ {V : Type uV} [Preorder V] {S : Type uS} {I : Type uI} {T : Type uT} {J : Type uJ}
-    {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J V}
+example : ∀ {V : Type uV} [Preorder V] {I : Type uI} {S : Type uS} {J : Type uJ} {T : Type uT}
+    {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T V}
     (f : GameSimulation P Q) (g : GameComorphism P Q), g.toFun = f.toFun →
     ∀ s, (Q.IsEquilibrium (f.toFun s) ↔ P.IsEquilibrium s) :=
   @GameSimulation.isEquilibrium_iff

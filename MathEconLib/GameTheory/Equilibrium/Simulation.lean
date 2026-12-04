@@ -55,9 +55,9 @@ universe u v w x y z r
 
 /-- A state translation preserving validity and bounding each target deviation
 by a source deviation after a playerwise monotone change of value coordinates. -/
-structure GameSimulation {V W : Type*} [Preorder V] [Preorder W] {S : Type u} {I : Type v}
-    {T : Type w} {J : Type x}
-    (P : EquilibriumProblem S I V) (Q : EquilibriumProblem T J W) where
+structure GameSimulation {V W : Type*} [Preorder V] [Preorder W] {I : Type u} {S : Type v}
+    {J : Type w} {T : Type x}
+    (P : EquilibriumProblem I S V) (Q : EquilibriumProblem J T W) where
   /-- Translate source candidates into target candidates. -/
   toFun : S → T
   /-- The source deviator representing each target deviator. -/
@@ -75,8 +75,8 @@ structure GameSimulation {V W : Type*} [Preorder V] [Preorder W] {S : Type u} {I
 
 namespace EquilibriumProblem
 
-variable {V W : Type*} [Preorder V] [Preorder W] {S : Type u} {I : Type v}
-    {T : Type w} {J : Type x} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+variable {V W : Type*} [Preorder V] [Preorder W] {I : Type u} {S : Type v}
+    {J : Type w} {T : Type x} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
 
 /-- Pointwise domination transports optimality without requiring a bundled map
 or any hypothesis about candidates other than the one under consideration. -/
@@ -97,8 +97,8 @@ namespace GameSimulation
 
 section Extensionality
 
-variable {V W : Type*} [Preorder V] [Preorder W] {S : Type u} {I : Type v}
-    {T : Type w} {J : Type x} {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
+variable {V W : Type*} [Preorder V] [Preorder W] {I : Type u} {S : Type v}
+    {J : Type w} {T : Type x} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
 
 /-- Certificates with the same state, deviator, and value maps are equal by proof irrelevance. -/
 @[ext] theorem ext {f g : GameSimulation P Q} (hf : f.toFun = g.toFun)
@@ -112,10 +112,10 @@ variable {V W : Type*} [Preorder V] [Preorder W] {S : Type u} {I : Type v}
 
 end Extensionality
 
-variable {V W X : Type*} [Preorder V] [Preorder W] [Preorder X] {S : Type u} {I : Type v}
-    {T : Type w} {J : Type x} {U : Type y} {K : Type z}
-    {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J W}
-    {R : EquilibriumProblem U K X}
+variable {V W X : Type*} [Preorder V] [Preorder W] [Preorder X] {I : Type u} {S : Type v}
+    {J : Type w} {T : Type x} {K : Type y} {U : Type z}
+    {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
+    {R : EquilibriumProblem K U X}
 
 /-- Domination transports deviation optimality without a validity assumption. -/
 theorem transport_isDeviationOptimal (f : GameSimulation P Q) {s : S}
@@ -129,7 +129,7 @@ theorem transport (f : GameSimulation P Q) {s : S} (h : P.IsEquilibrium s) :
   ⟨f.valid_preserves s h.valid, f.transport_isDeviationOptimal h.deviation_le⟩
 
 /-- The identity simulation. -/
-def id (P : EquilibriumProblem S I V) : GameSimulation P P where
+def id (P : EquilibriumProblem I S V) : GameSimulation P P where
   toFun := _root_.id
   deviatorMap := _root_.id
   valueMap _ := OrderHom.id
@@ -213,7 +213,7 @@ theorem isEquilibrium_iff_of_deviation_comparisons (f : GameSimulation P Q) {s :
   ⟨fun h ↦ h.of_deviation_comparisons g (hvalid h.valid) hdev, f.transport⟩
 
 /-- A comorphism with the same state map supplies the converse, giving an iff. -/
-theorem isEquilibrium_iff {Q : EquilibriumProblem T J V}
+theorem isEquilibrium_iff {Q : EquilibriumProblem J T V}
     (f : GameSimulation P Q) (g : GameComorphism P Q)
     (hmap : g.toFun = f.toFun) (s : S) :
     Q.IsEquilibrium (f.toFun s) ↔ P.IsEquilibrium s :=
@@ -223,17 +223,17 @@ end GameSimulation
 
 namespace GameMorphism
 
-variable {V : Type r} [Preorder V] {S : Type u} {I : Type v}
-    {T : Type w} {J : Type x} {U : Type y} {K : Type z}
-    {P : EquilibriumProblem S I V} {Q : EquilibriumProblem T J V}
-    {R : EquilibriumProblem U K V}
+variable {V : Type r} [Preorder V] {I : Type u} {S : Type v}
+    {J : Type w} {T : Type x} {K : Type y} {U : Type z}
+    {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T V}
+    {R : EquilibriumProblem K U V}
 
 /-- Exact deviation lifting is a special case of deviation domination. -/
 def toSimulation (f : GameMorphism P Q) : GameSimulation P Q :=
   .ofExactLifts f.toFun f.deviatorMap (fun _ ↦ OrderHom.id)
     f.value_eq f.deviation_lifts f.valid_preserves
 
-@[simp] theorem toSimulation_id (P : EquilibriumProblem S I V) :
+@[simp] theorem toSimulation_id (P : EquilibriumProblem I S V) :
     (id P).toSimulation = GameSimulation.id P := by
   ext <;> rfl
 

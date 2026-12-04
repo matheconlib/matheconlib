@@ -37,11 +37,11 @@ open MathEconLib.GameTheory
 namespace MathEconLibTest.GameTheory.Simulation
 
 /-- Two source actions earn zero or one. -/
-def source : EquilibriumProblem Bool Unit ℝ :=
+def source : EquilibriumProblem Unit Bool ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun _ b ↦ if b then 1 else 0)
 
 /-- The added action earns one half. -/
-def target : EquilibriumProblem (Fin 3) Unit ℝ :=
+def target : EquilibriumProblem Unit (Fin 3) ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun _ q ↦ (q.val : ℝ) / 2)
 
 /-- Include the two source actions as the target's lowest and highest actions. -/
@@ -119,7 +119,7 @@ def vectorRecoding (j : Bool) : ℝ →o ℝ × ℝ where
     · cases j <;> dsimp <;> linarith
     · exact add_le_add_left h 7
 
-def vectorTarget : EquilibriumProblem (Fin 3) Bool (ℝ × ℝ) :=
+def vectorTarget : EquilibriumProblem Bool (Fin 3) (ℝ × ℝ) :=
   .ofDeviation (fun _ _ _ ↦ True) (fun j q ↦ vectorRecoding j (target.value () q))
 
 def recoding : GameSimulation target vectorTarget :=
@@ -139,7 +139,7 @@ theorem cross_value_equilibrium_iff (b : Bool) :
 def firstCoordinate : (ℝ × ℝ) →o ℝ :=
   ⟨fun v ↦ v.1 + 11, fun _ _ h ↦ add_le_add_left h.1 11⟩
 
-def finalTarget : EquilibriumProblem (Fin 3) Unit ℝ :=
+def finalTarget : EquilibriumProblem Unit (Fin 3) ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun _ q ↦ firstCoordinate (vectorTarget.value true q))
 
 def projecting : GameSimulation vectorTarget finalTarget :=
@@ -153,7 +153,7 @@ theorem recoded_equilibrium : finalTarget.IsEquilibrium (inclusion true) :=
 def affineRecoding : ℝ →o ℝ :=
   ⟨fun x ↦ 3 * x + 7, fun _ _ h ↦ by linarith⟩
 
-def rescaled : EquilibriumProblem Bool Unit ℝ :=
+def rescaled : EquilibriumProblem Unit Bool ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun j b ↦ affineRecoding (source.value j b))
 
 def rescaling : GameSimulation source rescaled :=
@@ -183,10 +183,10 @@ theorem same_error_fails : ¬ ∀ j b, rescaled.deviation j false b →
   norm_num at this
 
 /-- The second coordinate is fixed during every admitted deviation. -/
-def contextualSource : EquilibriumProblem (Bool × Bool) Unit ℝ :=
+def contextualSource : EquilibriumProblem Unit (Bool × Bool) ℝ :=
   .ofDeviation (fun _ s t ↦ t.2 = s.2) (fun _ s ↦ if s.1 then 1 else 0)
 
-def contextualTarget : EquilibriumProblem (Bool × Bool) Unit ℝ :=
+def contextualTarget : EquilibriumProblem Unit (Bool × Bool) ℝ :=
   .ofDeviation contextualSource.deviation
     (fun i s ↦ contextualSource.value i s + if s.2 then 10 else 0)
 
@@ -216,7 +216,7 @@ theorem no_global_value_map : ¬ ∃ φ : ℝ → ℝ,
   linarith
 
 /-- The target player minimizes a cost: it weakly prefers `y` to `x` when `y ≤ x`. -/
-def costTarget : EquilibriumProblem (Fin 3) Unit ℝ :=
+def costTarget : EquilibriumProblem Unit (Fin 3) ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun _ q ↦ -target.value () q)
 
 /-- Explicit comparisons transport an ordered equilibrium to a cost-minimizing reading. -/
@@ -233,7 +233,7 @@ open MathEconLibTest.GameTheory.CandidateValidity
 
 /-- A coarse grid: states at least one are valid, deviations weakly lower the state, and each
 state is worth twice its index. -/
-def evenSource : EquilibriumProblem ℕ Unit ℕ where
+def evenSource : EquilibriumProblem Unit ℕ ℕ where
   deviation _ s t := t ≤ s
   value _ s := 2 * s
   valid s := 1 ≤ s
@@ -309,7 +309,7 @@ theorem no_simulation_to_improvingDeviation :
   exact f.transport ⟨rfl, fun _ _ h ↦ h.elim⟩
 
 /-- `improvingDeviation` with its deviations removed, keeping its values and validity. -/
-def withoutDeviations : EquilibriumProblem Bool Unit ℕ where
+def withoutDeviations : EquilibriumProblem Unit Bool ℕ where
   deviation _ _ _ := False
   value := improvingDeviation.value
   valid := improvingDeviation.valid
@@ -335,7 +335,7 @@ end CandidateValidity
 /-! ## Chained additive errors -/
 
 /-- The first step raises the incumbent `false` from `0` to `1 / 2`. -/
-def raised : EquilibriumProblem Bool Unit ℝ :=
+def raised : EquilibriumProblem Unit Bool ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun _ b ↦ if b then 1 else 1 / 2)
 
 def raising : GameSimulation source raised where
@@ -354,7 +354,7 @@ def concave : ℝ →o ℝ :=
 
 @[simp] lemma concave_apply (x : ℝ) : concave x = min (3 * x) (x + 1) := rfl
 
-def concaveTarget : EquilibriumProblem Bool Unit ℝ :=
+def concaveTarget : EquilibriumProblem Unit Bool ℝ :=
   .ofDeviation (fun _ _ _ ↦ True) (fun j b ↦ concave (raised.value j b))
 
 def concaving : GameSimulation raised concaveTarget :=
