@@ -46,6 +46,8 @@ import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.GameTheory.ActionMaps
+import MathEconLibTest.GameTheory.BayesCorrelatedNull
+import MathEconLibTest.GameTheory.BayesCorrelatedPublicImport
 import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
 import MathEconLibTest.GameTheory.Choice
