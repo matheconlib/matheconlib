@@ -59,6 +59,11 @@ bounded utilities.
   bounded monotone utility on `ℝ`, with no separate measurability hypothesis.
 * `MathEconLib.stochasticLE_dirac_iff`: `δ x` is below `δ y` exactly when `x ≤ y`.
 
+### Finite linear orders
+
+* `MathEconLib.stochasticLE_iff_forall_measure_Iic_le_of_finite`: for probability measures on a
+  finite linear order, comparison of closed lower rays, `ν (Iic a) ≤ μ (Iic a)`.
+
 ## Implementation notes
 
 `StochasticLE μ ν` puts the smaller measure first, matching `LikelihoodRatioLE p q`. The definition
@@ -387,5 +392,41 @@ theorem stochasticLE_dirac_iff {x y : ℝ} :
   simp at hle
 
 end Real
+
+/-! ### Finite linear orders -/
+
+section FiniteLinearOrder
+
+variable {β : Type*} [MeasurableSpace β] [LinearOrder β] [Finite β] [MeasurableSingletonClass β]
+
+omit [MeasurableSpace β] [MeasurableSingletonClass β] in
+/-- In a finite linear order, a nonempty lower set is the closed lower ray of its greatest
+element. -/
+private theorem exists_eq_Iic_of_isLowerSet {s : Set β} (hs : IsLowerSet s) (hne : s.Nonempty) :
+    ∃ a, s = Iic a := by
+  obtain ⟨a, ha, hmax⟩ := s.exists_max_image id s.toFinite hne
+  exact ⟨a, Subset.antisymm (fun b hb => hmax b hb) (fun b hb => hs hb ha)⟩
+
+/-- **CDF characterization on a finite linear order.** For probability measures on a finite linear
+order with measurable singletons, `μ` is stochastically below `ν` if and only if every closed lower
+ray has weakly more mass under `μ` than under `ν`. -/
+theorem stochasticLE_iff_forall_measure_Iic_le_of_finite {μ ν : Measure β}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    StochasticLE μ ν ↔ ∀ a, ν (Iic a) ≤ μ (Iic a) := by
+  refine ⟨fun h a => h.measure_le_of_isLowerSet (Iic a).toFinite.measurableSet
+    (isLowerSet_Iic a), fun h s hs hup => ?_⟩
+  rcases sᶜ.eq_empty_or_nonempty with hc | hc
+  · rw [compl_empty_iff.1 hc, measure_univ, measure_univ]
+  obtain ⟨a, ha⟩ := exists_eq_Iic_of_isLowerSet hup.compl hc
+  have hcompl : ν sᶜ ≤ μ sᶜ := by
+    rw [ha]
+    exact h a
+  have hμ : μ s + μ sᶜ = 1 := by rw [measure_add_measure_compl hs, measure_univ]
+  have hν : ν s + ν sᶜ = 1 := by rw [measure_add_measure_compl hs, measure_univ]
+  refine ENNReal.le_of_add_le_add_right (measure_ne_top μ sᶜ) ?_
+  calc μ s + μ sᶜ = ν s + ν sᶜ := by rw [hμ, hν]
+    _ ≤ ν s + μ sᶜ := add_le_add le_rfl hcompl
+
+end FiniteLinearOrder
 
 end MathEconLib
