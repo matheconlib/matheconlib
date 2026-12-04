@@ -45,6 +45,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
+public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 
 /-!
 # Mathematical economics examples
@@ -68,6 +69,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
   improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
   to `1 / 2` through buyers whose value equals the price.
+* A seller limited to the prices `{0, 1/3, 2/3, 1}` with uniform values on `[0, 1]` loses exactly
+  `1/36` relative to the optimal price `1/2`; the general grid certificate bounds the loss by
+  `1/6`.
 
 ## Tags
 
