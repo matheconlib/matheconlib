@@ -117,6 +117,8 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
+import MathEconLibTest.Taxation.BracketsExamples
+import MathEconLibTest.Taxation.Schedule
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.UniformPricing
