@@ -45,6 +45,23 @@ two GitHub Actions repository secrets:
 - `CF_MATHECON_PASS`: a Cloudflare API token with Workers edit access
 - `CF_MATHECON_ACCT`: the Cloudflare account ID that owns the Worker
 
+## API documentation route
+
+The Worker script in `worker/index.js` serves `/docs/` from the R2 bucket bound as `DOCS`; every other path is served from `_site`. The API reference and signature index are linked from the home page and repository README. The Lean CI workflow publishes the API HTML and signature index to that bucket from `main`. The bucket must exist before the site is deployed. Under `npm run preview:worker`, the route reads Wrangler's local R2 simulation, which is empty unless objects are added with `wrangler r2 object put --local`.
+
+The bucket stores the current and previous HTML trees plus `current.json` under `matheconlib/html/`. Main-branch database snapshots live under `matheconlib/snapshots/` and are retained for 90 days by an R2 lifecycle rule. Tagged-release snapshots under `matheconlib/releases/<tag>/` are kept indefinitely. Neither releases nor HTML have a lifecycle expiration rule. Configure snapshot expiration with:
+
+```sh
+npx wrangler r2 bucket lifecycle add matheconlib-docs expire-snapshots matheconlib/snapshots/ --expire-days 90
+```
+
+Each snapshot's `metadata.json` records the source `revision` and the `docgen_revision` that built it. `scripts/build_docs.py` normally uses the highest doc-gen4 patch tag for the project toolchain, so a later run of the same commit may use a newer doc-gen4. To rebuild a publication with its original doc-gen4, check out its `revision` and pass the recorded commit, which must carry a release tag for that toolchain:
+
+```sh
+python3 scripts/build_docs.py --output-dir "$out" --docgen-revision <docgen_revision>
+python3 scripts/extract_signatures.py --no-build --db "$out/api-docs.db" --output "$out/doc/signatures" --metadata "$out/metadata.json"
+```
+
 The working project name and shared metadata are kept in
 `src/_data/site.json`, so the site can be renamed without editing every page.
 
