@@ -8,7 +8,7 @@ module
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
-public import MathEconLib.Probability.FinDist.ConditionalExpect
+import MathEconLib.Probability.FinDist.ConditionalExpect
 
 /-!
 # Finite Bayes correlated equilibrium
@@ -59,11 +59,12 @@ def exAnteLaw : FinDist (Ω × ((j : I) → T j) × ((j : I) → A j)) :=
     exAnteLaw ψ π σ (ω, t, a) = ψ ω * π ω t * σ ω t a := rfl
 
 /-- Integrating the joint law amounts to drawing the state, signals and recommendations in order. -/
-theorem exAnteLaw_expect (f : Ω × ((j : I) → T j) × ((j : I) → A j) → ℝ) :
+theorem exAnteLaw_expect {V : Type*} [AddCommMonoid V] [Module ℝ V]
+    (f : Ω × ((j : I) → T j) × ((j : I) → A j) → V) :
     (exAnteLaw ψ π σ).expect f =
       ψ.expect fun ω ↦ (π ω).expect fun t ↦ (σ ω t).expect fun a ↦ f (ω, t, a) := by
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, Fintype.sum_prod_type, Finset.mul_sum,
-    exAnteLaw, FinDist.pmf, mul_assoc]
+  simp only [FinDist.expect_eq_sum, Fintype.sum_prod_type, Finset.smul_sum, exAnteLaw,
+    FinDist.pmf, ← mul_smul, mul_assoc]
 
 /-- The event that player `i` receives a given signal and recommendation. -/
 abbrev observation (i : I) (s : T i) (r : A i) :
@@ -162,17 +163,18 @@ theorem obedienceSlack_nonneg_iff_conditionalPayoff_le (i : I) (s : T i) (r b : 
   have hpos : 0 < μ.probEvent E := h
   have scaled : obedienceSlack G ψ π σ i s r b = μ.probEvent E *
       (conditionalPayoff G ψ π σ i s r r h - conditionalPayoff G ψ π σ i s r b h) := by
-    unfold conditionalPayoff obedienceSlack
-    rw [expect_sub, FinDist.expect_conditionalOn, FinDist.expect_eq_sum]
+    unfold conditionalPayoff
+    rw [expect_sub]
+    change _ = μ.probEvent E * (μ.conditionalOn E hpos).expect fun x ↦
+      (G x.1).payoff i (Function.update x.2.2 i r) - (G x.1).payoff i (Function.update x.2.2 i b)
+    rw [FinDist.expect_conditionalOn, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
+    unfold obedienceSlack
+    rw [FinDist.expect_eq_sum]
     simp_rw [smul_ite, smul_zero]
-    conv_lhs => rw [← Finset.sum_filter]
-    simp [smul_eq_mul, mul_assoc, hpos.ne']
-    apply Finset.sum_congr rfl
-    intro x hx
-    have hx := (Finset.mem_filter.mp hx).2
-    change x.2.1 i = s ∧ x.2.2 i = r at hx
-    have hr : x.2.2 i = r := hx.2
-    rw [show Function.update x.2.2 i r = x.2.2 by
+    rw [← Finset.sum_filter]
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    have hr : x.2.2 i = r := (Finset.mem_filter.mp hx).2.2
+    rw [FinDist.pmf_eq_coe, show Function.update x.2.2 i r = x.2.2 by
       rw [← hr, Function.update_eq_self]]
   rw [scaled, mul_nonneg_iff_of_pos_left hpos, sub_nonneg]
 
@@ -185,8 +187,9 @@ private lemma follow_sub_response (i : I) (d : T i → A i → A i) :
   have realized (t : ∀ j, T j) (a : ∀ j, A j) :
       (fun j ↦ Function.update (fun j (_ : T j) (r : A j) ↦ r) i d j (t j) (a j)) =
         Function.update a i (d (t i) (a i)) := by
+    funext j
     exact Function.apply_update (fun j (f : T j → A j → A j) ↦ f (t j) (a j))
-      (fun j (_ : T j) (r : A j) ↦ r) i d
+      (fun j (_ : T j) (r : A j) ↦ r) i d j
   simp only [responseGame, expect_sub, realized]
 
 /-- Obedience is equivalent to following being a Nash equilibrium among all deterministic

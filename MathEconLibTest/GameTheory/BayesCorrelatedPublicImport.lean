@@ -29,6 +29,10 @@ example (i : I) (f : (j : I) → T j → A j → A j) :
         (G ω).payoff i (fun j ↦ f j (t j) (a j)) :=
   responseGame_payoff (G := G) (ψ := ψ) (π := π) (σ := σ) (i := i) (f := f)
 
+example (ω : Ω) (t : (j : I) → T j) (a : (j : I) → A j) :
+    exAnteLaw ψ π σ (ω, t, a) = ψ ω * π ω t * σ ω t a :=
+  exAnteLaw_apply (ψ := ψ) (π := π) (σ := σ) ω t a
+
 example : IsObedient G ψ π σ ↔ ∀ i s r b, 0 ≤ obedienceSlack G ψ π σ i s r b := Iff.rfl
 
 example : IsObedient G ψ π σ ↔ (responseGame G ψ π σ).IsNash (fun _ _ r ↦ r) :=
@@ -70,9 +74,10 @@ example : IsObedient B.strategicGameAt p (fun θ ↦ FinDist.pure θ)
   have deviation (i : I) (d : T i → A i → A i) :
       induced (Function.update (fun _ _ r ↦ r) i d) =
         Function.update s i (fun t ↦ d t (s i t)) := by
+    funext j
     simpa [induced] using
       Function.apply_update (fun j (f : T j → A j → A j) (t : T j) ↦ f t (s j t))
-        (fun j (_ : T j) (r : A j) ↦ r) i d
+        (fun j (_ : T j) (r : A j) ↦ r) i d j
   rw [isObedient_iff_isNash_follow, StrategicGame.isNash_iff, B.isBNEFin_iff_exAntePayoff_update_le]
   simp_rw [payoff, deviation]
   constructor
