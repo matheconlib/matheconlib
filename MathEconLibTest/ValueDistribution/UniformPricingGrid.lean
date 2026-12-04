@@ -43,6 +43,19 @@ example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS :
       Icc 0 (uniformProfitLipschitzConst a b r * δ : ℝ) :=
   sellerProfit_uniformOptimalPrice_sub_mem_of_isCover a b hab r c hG hGS hgG hg
 
+/-- Existence needs finiteness but no separate nonemptiness hypothesis: the cover of the
+nonempty interval `[a, b]` supplies it. -/
+example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS : G ⊆ Icc a b)
+    (hfin : G.Finite) :
+    ∃ g ∈ G,
+      IsMaxOn (fun p ↦
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c) G g ∧
+      (uniformInterval a b hab).sellerProfit
+            (postedPriceProblem a b (uniformOptimalPrice a b r)) r c -
+          (uniformInterval a b hab).sellerProfit (postedPriceProblem a b g) r c ∈
+        Icc 0 (uniformProfitLipschitzConst a b r * δ : ℝ) :=
+  exists_isMaxOn_sellerProfit_uniformInterval_of_isCover a b hab r c hG hGS hfin
+
 end UniformPricingGridCompatibility
 
 namespace UniformPricingGridExample
