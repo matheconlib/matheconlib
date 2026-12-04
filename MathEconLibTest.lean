@@ -88,6 +88,8 @@ import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
+import MathEconLibTest.Mechanism.CyclicMonotonicityEfficiency
+import MathEconLibTest.Mechanism.CyclicMonotonicityEfficiencyPublicImport
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
