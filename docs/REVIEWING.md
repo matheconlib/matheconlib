@@ -33,9 +33,15 @@ docstring is treated as a pre-merge blocker.
 2. Hypotheses. An assumption the proof never consumes is a defect. The
    strongest check is constructive: build an instance or a counterexample to
    show a guard is load-bearing and the hypotheses are satisfiable.
-3. Useful abstractions. A named definition is expensive: ask which theorem it
-   supports and wait for a second consumer. Distinguish a richer interface from
-   a more general result; avoid unused generality and unnecessary public helpers.
+3. Useful abstractions. Ask whether the proposed definition or result is a
+   special case of a [useful generalization](../DESIGN.md#p2-generalize-to-the-most-useful-shared-level-then-specialize).
+   Check whether restrictions on dimension, finiteness, or connectedness belong
+   in the shared definitions, in theorem hypotheses, or only in the motivating
+   example. Distinguish a broader interface from a broader theorem. When asking
+   for a change, identify another use or a shared result, explain how it fits,
+   and say what the author can complete in this contribution. Raise choices
+   about shared definitions and interfaces during [design review](../CONTRIBUTING.md#design-first-for-core-layers)
+   when the contribution already calls for it.
 4. API surface. Start by expressing a representative caller using the existing
    library or Mathlib API. Use notation or a local view for a change in
    presentation. Add a public bridge when both representations have a demonstrated
