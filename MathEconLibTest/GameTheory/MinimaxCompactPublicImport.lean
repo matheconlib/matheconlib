@@ -13,7 +13,8 @@ public import MathEconLib
 Import only the library umbrella. These checks pin the signatures of saddle-point existence, the
 two saddle-point value lemmas, and the headline equality for continuous payoffs on compact action
 spaces, then apply the headline equality to a game on the unit interval. The value lemmas take a
-payoff bound but no topology and no `Nonempty` assumptions.
+payoff bound but no topology and no `Nonempty` assumptions. On finite discrete action spaces, the
+saddle points and security values agree with those of the finite formulation.
 -/
 
 @[expose] public noncomputable section
@@ -70,6 +71,44 @@ example (G : StrategicGame (Fin 2) A ℝ) (hG : Continuous (G.payoff 0)) :
   G.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup hG
 
 end Signatures
+
+section Finite
+
+variable {A : Fin 2 → Type*} [∀ i, Fintype (A i)] [∀ i, MeasurableSpace (A i)]
+  [∀ i, DiscreteMeasurableSpace (A i)]
+
+/-- Finite-weight saddle points are exactly the saddle points of the measure profiles. -/
+example (G : StrategicGame (Fin 2) A ℝ) (σ : StrategicGame.FiniteMixedStrategy A) :
+    ((∀ τ : MathEconLib.Probability.FinDist (A 0),
+        G.finiteExpectedPayoff 0 (Function.update σ 0 τ) ≤ G.finiteExpectedPayoff 0 σ) ∧
+      ∀ τ : MathEconLib.Probability.FinDist (A 1),
+        G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) ↔
+      (∀ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update (StrategicGame.toProbability σ) 0 τ) ≤
+          G.mixedExtension.payoff 0 (StrategicGame.toProbability σ)) ∧
+      ∀ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (StrategicGame.toProbability σ) ≤
+          G.mixedExtension.payoff 0 (Function.update (StrategicGame.toProbability σ) 1 τ) :=
+  G.isSaddlePoint_finiteExpectedPayoff_iff_mixedExtension_payoff σ
+
+/-- On finite action spaces, the measure-valued security level is the finite minimax value. -/
+example [∀ i, Nonempty (A i)] (G : StrategicGame (Fin 2) A ℝ) :
+    (⨆ σ : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (Function.update σ 1 τ)) =
+      (⨅ σ : StrategicGame.FiniteMixedStrategy A, ⨆ τ : MathEconLib.Probability.FinDist (A 0),
+        G.finiteExpectedPayoff 0 (Function.update σ 0 τ)) := by
+  rw [G.iSup_iInf_mixedExtension_payoff_eq_finiteExpectedPayoff,
+    G.iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup]
+
+/-- On finite action spaces, the measure-valued ceiling is the finite ceiling. -/
+example (G : StrategicGame (Fin 2) A ℝ) :
+    (⨅ σ : StrategicGame.MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update σ 0 τ)) =
+      (⨅ σ : StrategicGame.FiniteMixedStrategy A, ⨆ τ : MathEconLib.Probability.FinDist (A 0),
+        G.finiteExpectedPayoff 0 (Function.update σ 0 τ)) :=
+  G.iInf_iSup_mixedExtension_payoff_eq_finiteExpectedPayoff
+
+end Finite
 
 /-- Both players choose a point of the unit interval, and player 0's payoff is the product of the
 two choices. Player 1's payoff is arbitrary and discontinuous. -/

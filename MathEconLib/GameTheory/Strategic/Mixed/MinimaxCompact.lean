@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos
 -/
 module
 
-public import MathEconLib.GameTheory.Strategic.Mixed
+public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 import MathEconLib.ForMathlib.Order.SaddlePoint
 import MathEconLib.GameTheory.Strategic.Existence
 
@@ -34,6 +34,11 @@ continuous; the game need not be an instance of `StrategicGame.Continuous`.
   ceiling.
 * `StrategicGame.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup`: Player 0's security level equals
   player 1's ceiling for continuous payoffs on compact action spaces.
+* `StrategicGame.isSaddlePoint_finiteExpectedPayoff_iff_mixedExtension_payoff`,
+  `StrategicGame.iSup_iInf_mixedExtension_payoff_eq_finiteExpectedPayoff` and
+  `StrategicGame.iInf_iSup_mixedExtension_payoff_eq_finiteExpectedPayoff`: On finite discrete
+  action spaces, the probability-measure formulation has the same saddle points and the same
+  security values as the finite formulation of `MathEconLib.GameTheory.Strategic.Mixed.Minimax`.
 
 ## Implementation notes
 
@@ -46,6 +51,9 @@ The saddle point is a mixed Nash equilibrium, given by
 the negative of player 0's payoff. The value equalities apply
 `IsSaddlePointOn.ciSup_ciInf_eq` and `IsSaddlePointOn.ciInf_ciSup_eq`, with expected payoffs
 bounded by a bound on player 0's payoff.
+
+On finite discrete action spaces, `StrategicGame.toProbability` and `StrategicGame.toSimplex`
+translate between the two formulations, including every unilateral deviation.
 
 ## References
 
@@ -61,7 +69,7 @@ minimax theorem, zero-sum games, mixed strategies, saddle points, compact action
 
 @[expose] public section
 
-open MeasureTheory
+open MathEconLib.Probability MeasureTheory
 
 namespace MathEconLib.GameTheory.StrategicGame
 
@@ -158,6 +166,75 @@ theorem iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint (G : StrategicGame (Fi
     fin_cases i <;> simp
   simpa only [Function.update_eq_self] using
     hsaddle.ciInf_ciSup_eq (G.bddAbove_range_mixedExtension_payoff_update hC · 0)
+
+/-! ### Agreement with finite mixed actions -/
+
+section Finite
+
+variable [∀ i, Fintype (A i)] [∀ i, DiscreteMeasurableSpace (A i)]
+
+private lemma finiteExpectedPayoff_eq_mixedExtension_payoff (G : StrategicGame (Fin 2) A ℝ)
+    (i : Fin 2) (σ : FiniteMixedStrategy A) :
+    G.finiteExpectedPayoff i σ = G.mixedExtension.payoff i (toProbability σ) := by
+  rw [mixedExtension_payoff_eq_finiteExpectedPayoff, toSimplex_toProbability]
+
+/-- Replacing one player's probability measure in the measure profile of finite weights is the
+same as replacing that player's weights. -/
+private lemma mixedExtension_payoff_update_toProbability (G : StrategicGame (Fin 2) A ℝ)
+    (σ : FiniteMixedStrategy A) (i : Fin 2) (τ : FinDist (A i)) :
+    G.mixedExtension.payoff 0
+        (Function.update (toProbability σ) i (ProbabilityMeasure.equivStdSimplex.symm τ)) =
+      G.finiteExpectedPayoff 0 (Function.update σ i τ) := by
+  rw [finiteExpectedPayoff_eq_mixedExtension_payoff, toProbability_update]
+
+/-- On finite discrete action spaces, a profile of finite weights is a saddle point of player 0's
+finite expected payoff exactly when its profile of probability measures is a saddle point of player
+0's expected payoff under `mixedExtension`. Each side quantifies over all unilateral deviations of
+its own kind. -/
+theorem isSaddlePoint_finiteExpectedPayoff_iff_mixedExtension_payoff
+    (G : StrategicGame (Fin 2) A ℝ) (σ : FiniteMixedStrategy A) :
+    ((∀ τ : FinDist (A 0),
+        G.finiteExpectedPayoff 0 (Function.update σ 0 τ) ≤ G.finiteExpectedPayoff 0 σ) ∧
+      ∀ τ : FinDist (A 1),
+        G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) ↔
+      (∀ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update (toProbability σ) 0 τ) ≤
+          G.mixedExtension.payoff 0 (toProbability σ)) ∧
+      ∀ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (toProbability σ) ≤
+          G.mixedExtension.payoff 0 (Function.update (toProbability σ) 1 τ) := by
+  simp only [← ProbabilityMeasure.equivStdSimplex.symm.forall_congr_right,
+    mixedExtension_payoff_update_toProbability, ← finiteExpectedPayoff_eq_mixedExtension_payoff]
+
+/-- On finite discrete action spaces, player 0's security level over probability measures equals
+player 0's security level over finite weights. -/
+theorem iSup_iInf_mixedExtension_payoff_eq_finiteExpectedPayoff (G : StrategicGame (Fin 2) A ℝ) :
+    ⨆ σ : MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (Function.update σ 1 τ) =
+      ⨆ σ : FiniteMixedStrategy A, ⨅ τ : FinDist (A 1),
+        G.finiteExpectedPayoff 0 (Function.update σ 1 τ) := by
+  have hσ : Function.Surjective (toProbability : FiniteMixedStrategy A → MixedStrategy A) :=
+    fun σ ↦ ⟨toSimplex σ, toProbability_toSimplex σ⟩
+  rw [← hσ.iSup_comp]
+  refine iSup_congr fun σ ↦ ?_
+  rw [← ProbabilityMeasure.equivStdSimplex.symm.surjective.iInf_comp]
+  simp only [mixedExtension_payoff_update_toProbability]
+
+/-- On finite discrete action spaces, player 1's ceiling over probability measures equals player
+1's ceiling over finite weights. -/
+theorem iInf_iSup_mixedExtension_payoff_eq_finiteExpectedPayoff (G : StrategicGame (Fin 2) A ℝ) :
+    ⨅ σ : MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update σ 0 τ) =
+      ⨅ σ : FiniteMixedStrategy A, ⨆ τ : FinDist (A 0),
+        G.finiteExpectedPayoff 0 (Function.update σ 0 τ) := by
+  have hσ : Function.Surjective (toProbability : FiniteMixedStrategy A → MixedStrategy A) :=
+    fun σ ↦ ⟨toSimplex σ, toProbability_toSimplex σ⟩
+  rw [← hσ.iInf_comp]
+  refine iInf_congr fun σ ↦ ?_
+  rw [← ProbabilityMeasure.equivStdSimplex.symm.surjective.iSup_comp]
+  simp only [mixedExtension_payoff_update_toProbability]
+
+end Finite
 
 section Compact
 
