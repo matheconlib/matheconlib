@@ -42,6 +42,7 @@ public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
+public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
@@ -73,6 +74,9 @@ Concrete economic models illustrate the library's definitions and results.
   zero bids implement it; at bids `(2, 1)` they charge the winner `1` and the loser `0`, as
   Vickrey's auction does. Implementability comes from efficiency alone; the pivot payments
   enter only as a lower bound.
+* On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
+  `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
+  lottery with a higher mean than the sure outcome `1` need not dominate it.
 
 ## Tags
 
