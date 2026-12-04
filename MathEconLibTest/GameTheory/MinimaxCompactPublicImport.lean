@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos
+-/
+module
+
+public import MathEconLib
+
+/-!
+# Public compact minimax interface
+
+Import only the library umbrella. These checks pin the signatures of saddle-point existence, the
+two saddle-point value lemmas, and the headline equality for continuous payoffs on compact action
+spaces, then apply the headline equality to a game on the unit interval. The value lemmas take a
+payoff bound but no topology and no `Nonempty` assumptions.
+-/
+
+@[expose] public noncomputable section
+
+open MathEconLib.GameTheory MeasureTheory
+
+namespace MathEconLibTest.GameTheory.MinimaxCompactPublicImport
+
+section Signatures
+
+variable {A : Fin 2 → Type*} [∀ i, MeasurableSpace (A i)]
+
+/-- A bounded payoff's expected value at a saddle point is player 0's security level. -/
+example (G : StrategicGame (Fin 2) A ℝ) (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C)
+    {σ : StrategicGame.MixedStrategy A}
+    (h₀ : ∀ τ : ProbabilityMeasure (A 0),
+      G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
+    (h₁ : ∀ τ : ProbabilityMeasure (A 1),
+      G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ)) :
+    (⨆ σ' : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (Function.update σ' 1 τ)) = G.mixedExtension.payoff 0 σ :=
+  G.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁
+
+/-- A bounded payoff's expected value at a saddle point is player 1's ceiling. -/
+example (G : StrategicGame (Fin 2) A ℝ) (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C)
+    {σ : StrategicGame.MixedStrategy A}
+    (h₀ : ∀ τ : ProbabilityMeasure (A 0),
+      G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
+    (h₁ : ∀ τ : ProbabilityMeasure (A 1),
+      G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ)) :
+    (⨅ σ' : StrategicGame.MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update σ' 0 τ)) = G.mixedExtension.payoff 0 σ :=
+  G.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁
+
+variable [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)]
+  [∀ i, TopologicalSpace.MetrizableSpace (A i)] [∀ i, BorelSpace (A i)] [∀ i, Nonempty (A i)]
+
+/-- Continuity of player 0's payoff alone gives a mixed saddle point of player 0's expected
+payoff. -/
+example (G : StrategicGame (Fin 2) A ℝ) (hG : Continuous (G.payoff 0)) :
+    ∃ σ : StrategicGame.MixedStrategy A,
+      (∀ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ) ∧
+      ∀ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ) :=
+  G.exists_saddlePoint_mixedExtension_payoff hG
+
+/-- The headline theorem equates the two security values; it is not a supremum of propositions. -/
+example (G : StrategicGame (Fin 2) A ℝ) (hG : Continuous (G.payoff 0)) :
+    (⨆ σ : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (Function.update σ 1 τ)) =
+      (⨅ σ : StrategicGame.MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
+        G.mixedExtension.payoff 0 (Function.update σ 0 τ)) :=
+  G.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup hG
+
+end Signatures
+
+/-- Both players choose a point of the unit interval, and player 0's payoff is the product of the
+two choices. Player 1's payoff is arbitrary and discontinuous. -/
+abbrev unitProduct : StrategicGame (Fin 2) (fun _ ↦ unitInterval) ℝ where
+  payoff i a := if i = 0 then (a 0 : ℝ) * (a 1 : ℝ) else if (a 0 : ℝ) < 1 / 2 then 1 else 0
+
+/-- The theorem applies to a game with a continuum of actions, without continuity of player 1's
+payoff. -/
+example :
+    (⨆ σ : StrategicGame.MixedStrategy (fun _ : Fin 2 ↦ unitInterval),
+        ⨅ τ : ProbabilityMeasure unitInterval,
+          unitProduct.mixedExtension.payoff 0 (Function.update σ 1 τ)) =
+      (⨅ σ : StrategicGame.MixedStrategy (fun _ : Fin 2 ↦ unitInterval),
+        ⨆ τ : ProbabilityMeasure unitInterval,
+          unitProduct.mixedExtension.payoff 0 (Function.update σ 0 τ)) :=
+  unitProduct.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup (by simp only [↓reduceIte]; fun_prop)
+
+end MathEconLibTest.GameTheory.MinimaxCompactPublicImport
+
+end
