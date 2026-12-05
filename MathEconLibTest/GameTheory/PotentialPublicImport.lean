@@ -133,3 +133,67 @@ example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] [Finite ι] (G 
 example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] [Finite ι] (G : StrategicGame ι A ℝ),
     (∃ φ, G.IsExactPotential φ) ↔ G.RectangleCondition :=
   @exists_isExactPotential_iff_rectangleCondition
+
+/-! ### The deviation quiver -/
+
+example {ι : Type u} (A : ι → Type v) (a : DeviationQuiver A) : a = ⟨a.profile⟩ := rfl
+
+example {ι : Type u} {A : ι → Type v} [DecidableEq ι] (a b : DeviationQuiver A) :
+    (a ⟶ b) = DeviationQuiver.Deviation a b :=
+  rfl
+
+example {ι : Type u} {A : ι → Type v} [DecidableEq ι] {a b : DeviationQuiver A}
+    (e : DeviationQuiver.Deviation a b) :
+    Function.update a.profile e.player e.action = b.profile :=
+  e.update_eq
+
+example {ι : Type u} {A : ι → Type v} [DecidableEq ι] (a : ∀ i, A i) (i : ι) (s : A i) :
+    DeviationQuiver.move a i s = ⟨i, s, rfl⟩ :=
+  rfl
+
+example {ι : Type u} {A : ι → Type v} [DecidableEq ι] (G : StrategicGame ι A ℝ)
+    {a b : DeviationQuiver A} (e : a ⟶ b) :
+    DeviationQuiver.weight G e =
+      G.payoff (DeviationQuiver.Deviation.player e) b.profile -
+        G.payoff (DeviationQuiver.Deviation.player e) a.profile :=
+  rfl
+
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] (G : StrategicGame ι A ℝ)
+    {a b : DeviationQuiver A} (e : a ⟶ b),
+      DeviationQuiver.weight G (DeviationQuiver.reverse e) = -DeviationQuiver.weight G e :=
+  @DeviationQuiver.weight_reverse
+
+example {ι : Type u} {A : ι → Type v} [DecidableEq ι] (a : ∀ i, A i) (m : Σ i, A i)
+    (γ : DeviationPath A) :
+    DeviationPath.toPath a [] = .nil ∧
+      DeviationPath.toPath a (m :: γ) =
+        (DeviationQuiver.move a m.1 m.2).toPath.comp
+          (DeviationPath.toPath (Function.update a m.1 m.2) γ) :=
+  ⟨rfl, rfl⟩
+
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] (G : StrategicGame ι A ℝ)
+    (a : ∀ i, A i) (γ : DeviationPath A),
+      (DeviationPath.toPath a γ).addWeight (DeviationQuiver.weight G) = G.pathGain a γ :=
+  @DeviationQuiver.addWeight_toPath
+
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] [Finite ι],
+    Quiver.IsStronglyConnected (DeviationQuiver A) :=
+  @DeviationQuiver.isStronglyConnected
+
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] {G : StrategicGame ι A ℝ},
+    Quiver.HasNoNegativeCycle (V := DeviationQuiver A) (DeviationQuiver.weight G) →
+      ∀ {a : ∀ i, A i} {γ : DeviationPath A}, DeviationPath.endpoint a γ = a →
+        0 ≤ G.pathGain a γ :=
+  @DeviationQuiver.pathGain_nonneg
+
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] {G : StrategicGame ι A ℝ}
+    {φ : (∀ i, A i) → ℝ}, G.IsExactPotential φ ↔
+      ∀ {a b : DeviationQuiver A} (e : a ⟶ b),
+        φ b.profile - φ a.profile ≤ DeviationQuiver.weight G e :=
+  @isExactPotential_iff_sub_le_weight
+
+/-- The bridge to the path potentials of `Quiver.hasNoNegativeCycle_iff_exists_potential`. -/
+example : ∀ {ι : Type u} {A : ι → Type v} [DecidableEq ι] [Finite ι] (G : StrategicGame ι A ℝ),
+    (∃ φ, G.IsExactPotential φ) ↔
+      Quiver.HasNoNegativeCycle (V := DeviationQuiver A) (DeviationQuiver.weight G) :=
+  @exists_isExactPotential_iff_hasNoNegativeCycle
