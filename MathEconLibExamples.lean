@@ -25,6 +25,7 @@ public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.ProsecutorJudge
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
@@ -69,6 +70,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
   improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
   to `1 / 2` through buyers whose value equals the price.
+* In Kamenica and Gentzkow's prosecutor–judge example, the prosecutor's signal convicts with
+  probability `3/5`, no signal on any finite signal set does better, and following its
+  recommendation is obedient for the judge.
 
 ## Tags
 
