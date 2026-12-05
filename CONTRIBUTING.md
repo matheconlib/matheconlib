@@ -137,6 +137,8 @@ without an accompanying manuscript. If a write-up is planned, you may mention
 it in the module documentation and add a citation when a public version is
 available. The research team decides authorship of any accompanying paper.
 
+To cite a merged declaration, see [Citing MathEconLib results](CITING.md).
+
 For PRs formalizing new results, consider naming the people who contributed
 to the mathematics or the Lean development in the PR description and saying
 what they contributed. Follow the existing guidance for the copyright and
