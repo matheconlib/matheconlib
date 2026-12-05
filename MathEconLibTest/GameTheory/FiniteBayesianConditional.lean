@@ -71,6 +71,6 @@ example {W : Type uW} [AddCommGroup W] [Module ℝ W] (H : BayesianGame I Θ A W
       (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
         (fun θ => H.payoff i (update (H.actionProfile s θ) i a_i) θ -
           H.payoff i (H.actionProfile s θ) θ) :=
-  BayesianGame.interimPayoffActionFin_sub_eq_expect_conditionalOn d H i θ_i a_i s hpos
+  H.interimPayoffActionFin_sub_eq_expect_conditionalOn d i θ_i a_i s hpos
 
 end MathEconLibTest.FiniteBayesianConditional

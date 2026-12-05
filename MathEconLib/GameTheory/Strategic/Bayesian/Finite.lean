@@ -164,8 +164,8 @@ theorem interimPayoffFin_eq_expect_conditionalOn (i : I) (θ_i : Θ i) (s : G.Pu
 the gain from deviating to `a_i` is the expectation, under the same posterior, of the difference
 between the deviation payoff and the prescribed payoff. -/
 theorem interimPayoffActionFin_sub_eq_expect_conditionalOn {W : Type*} [AddCommGroup W]
-    [Module ℝ W] (H : BayesianGame I Θ A W) (i : I) (θ_i : Θ i) (a_i : A i)
-    (s : H.PureStrategy) (hpos : 0 < d.marginalD i θ_i) :
+    [Module ℝ W] (H : BayesianGame I Θ A W) (d : FinDist (∀ i, Θ i)) (i : I) (θ_i : Θ i)
+    (a_i : A i) (s : H.PureStrategy) (hpos : 0 < d.marginalD i θ_i) :
     H.interimPayoffActionFin d i θ_i a_i s - H.interimPayoffFin d i θ_i s =
       (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
         (fun θ => H.payoff i (update (H.actionProfile s θ) i a_i) θ -
