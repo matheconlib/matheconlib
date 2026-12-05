@@ -8,6 +8,7 @@ module
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.GameTheory.Strategic.BestResponse
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
+import MathEconLib.Choice.MaximizersTopology
 import MathEconLib.ForMathlib.ApproximateSelection
 import MathEconLib.ForMathlib.Kakutani
 import Mathlib.Analysis.LocallyConvex.WeakDual
@@ -221,14 +222,12 @@ lemma bestResponse_isCompact {ι : Type*} {A : ι → Type*} {O : Type*}
     IsCompact { s : A i | ∀ t : A i,
       P.payoff i (G.outcome (Function.update a i t)) ≤
         P.payoff i (G.outcome (Function.update a i s)) } := by
-  apply IsClosed.isCompact
-  rw [show { s : A i | ∀ t, P.payoff i (G.outcome (Function.update a i t)) ≤
-      P.payoff i (G.outcome (Function.update a i s)) } =
-    ⋂ t, { s | P.payoff i (G.outcome (Function.update a i t)) ≤
-      P.payoff i (G.outcome (Function.update a i s)) } from by
-    ext
-    simp [Set.mem_iInter]]
-  exact isClosed_iInter fun t => isClosed_le continuous_const (payoff_update_continuous G P a i)
+  have h := Choice.isCompact_maximizers_ofUtility isCompact_univ
+    (payoff_update_continuous G P a i).continuousOn
+  convert h using 1
+  ext s
+  simp only [Set.mem_ofPred_eq, Choice.mem_maximizers_ofUtility, Set.mem_univ, true_and,
+    isMaxOn_univ_iff]
 
 /-- The best response correspondence is the product of the players’ encoded best response sets. -/
 public lemma bestResponseCorr_eq_pi {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
@@ -300,46 +299,6 @@ lemma continuous_decode {ι : Type*} {A : ι → Type*} {E : ι → Type*}
   continuous_pi fun i => (e i).symm.continuous.comp
     (Continuous.subtype_mk ((continuous_apply i).comp continuous_subtype_val) _)
 
-/-- The pairs of profiles satisfying a fixed unilateral-deviation payoff inequality form a closed
-set. -/
-lemma isClosed_payoff_le {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
-    [Finite ι] [DecidableEq ι]
-    [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)] [∀ i, Nonempty (A i)]
-    [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)] [∀ i, TopologicalSpace (E i)]
-    [∀ i, IsTopologicalAddGroup (E i)] [∀ i, ContinuousSMul ℝ (E i)]
-    [∀ i, T2Space (E i)] [∀ i, LocallyConvexSpace ℝ (E i)]
-    [TopologicalSpace O]
-    [Preorder V] [TopologicalSpace V] [OrderClosedTopology V]
-    (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
-    [G.Continuous] [P.Continuous]
-    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i) (i : ι) (s : A i) :
-    IsClosed {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) |
-      P.payoff i (G.outcome (Function.update (decode e p.1) i s)) ≤
-        P.payoff i (G.outcome (Function.update (decode e p.1) i (decode e p.2 i)))} :=
-  let hcd := continuous_decode e
-  isClosed_le
-    ((PayoffStructure.continuous_payoff i).comp (OutcomeGame.continuous_outcome.comp
-      (Continuous.update (hcd.comp continuous_fst) i continuous_const)))
-    ((PayoffStructure.continuous_payoff i).comp (OutcomeGame.continuous_outcome.comp
-      (Continuous.update (hcd.comp continuous_fst) i
-        ((continuous_apply i).comp (hcd.comp continuous_snd)))))
-
-/-- The best response graph is the intersection of all unilateral-deviation payoff inequalities. -/
-lemma graph_eq_iInter {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
-    [Finite ι] [DecidableEq ι]
-    [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)] [∀ i, Nonempty (A i)]
-    [∀ i, TopologicalSpace (E i)] [TopologicalSpace O]
-    [LE V]
-    (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
-    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i) :
-    {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) | p.2.val ∈ bestResponseCorr e G P p.1} =
-      ⋂ i, ⋂ s, {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) |
-        P.payoff i (G.outcome (Function.update (decode e p.1) i s)) ≤
-          P.payoff i (G.outcome (Function.update (decode e p.1) i (decode e p.2 i)))} := by
-  ext p
-  simp only [Set.mem_ofPred_eq, Set.mem_iInter]
-  exact ⟨fun ⟨_, h⟩ => h, fun hp => ⟨fun i => p.2.property i (Set.mem_univ i), hp⟩⟩
-
 /-- The best response correspondence has a closed graph for continuous payoffs. -/
 lemma bestResponseCorr_isClosed_graph {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
     [Finite ι] [DecidableEq ι]
@@ -353,20 +312,29 @@ lemma bestResponseCorr_isClosed_graph {ι : Type*} {A : ι → Type*} {O : Type*
     [G.Continuous] [P.Continuous]
     {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i) :
     IsClosed {p : ↑(Set.univ.pi k) × ((i : ι) → E i) | p.2 ∈ bestResponseCorr e G P p.1} := by
-  have hk_compact := fun i => isCompact_ki e i
-  rw [show {p : ↑(Set.univ.pi k) × ((i : ι) → E i) | p.2 ∈ bestResponseCorr e G P p.1} =
-    (Prod.map id Subtype.val) ''
-      {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) | p.2.val ∈ bestResponseCorr e G P p.1} from by
-    ext ⟨x, y⟩
-    simp only [Set.mem_ofPred_eq, Set.mem_image, Prod.exists, Prod.map]
-    exact ⟨fun hy => ⟨x, ⟨y, bestResponseCorr_subset e G P x hy⟩, hy, rfl⟩,
-      fun ⟨_, _, hb, heq⟩ => by
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
-        exact hb⟩]
-  exact (IsProperMap.prodMap isProperMap_id
-    (isClosed_set_pi fun i _ => (hk_compact i).isClosed).isProperMap_subtypeVal).isClosedMap _ <| by
-    rw [graph_eq_iInter G P e]
-    exact isClosed_iInter fun i => isClosed_iInter fun s => isClosed_payoff_le G P e i s
+  have hk : IsClosed (Set.univ.pi k) :=
+    isClosed_set_pi fun i _ ↦ (isCompact_ki e i).isClosed
+  have he : Topology.IsClosedEmbedding
+      (Prod.map (id : ↑(Set.univ.pi k) → ↑(Set.univ.pi k)) (Subtype.val : ↑(Set.univ.pi k) → _)) :=
+    .prodMap .id hk.isClosedEmbedding_subtypeVal
+  refine (he.isClosed_iff_preimage_isClosed (fun p hp ↦
+    ⟨(p.1, ⟨p.2, bestResponseCorr_subset e G P p.1 hp⟩), rfl⟩)).mpr ?_
+  change IsClosed {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) |
+    p.2.val ∈ bestResponseCorr e G P p.1}
+  rw [show {p : ↑(Set.univ.pi k) × ↑(Set.univ.pi k) | p.2.val ∈ bestResponseCorr e G P p.1} =
+      ⋂ i, {p | decode e p.2 i ∈ (StrategicGame.ofOutcome G P).bestResponses i (decode e p.1)} from
+    Set.ext fun p ↦ by
+      simp only [Set.mem_ofPred_eq, Set.mem_iInter, StrategicGame.mem_bestResponses,
+        StrategicGame.ofOutcome_payoff]
+      exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨fun i ↦ p.2.property i (Set.mem_univ i), h⟩⟩]
+  refine isClosed_iInter fun i ↦ ?_
+  have hv : Continuous (fun p : ((j : ι) → A j) × A i ↦
+      P.payoff i (G.outcome (Function.update p.1 i p.2))) :=
+    (PayoffStructure.continuous_payoff i).comp
+      (OutcomeGame.continuous_outcome.comp (continuous_fst.update i continuous_snd))
+  have hd := continuous_decode e
+  exact (Choice.isClosed_graph_maximizers_ofUtility isClosed_univ hv).preimage
+    ((hd.comp continuous_fst).prodMk ((continuous_apply i).comp (hd.comp continuous_snd)))
 
 /-! ## Upper hemicontinuity -/
 
