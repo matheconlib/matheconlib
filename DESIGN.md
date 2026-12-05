@@ -130,6 +130,8 @@ Use Mathlib’s `ProbabilityMeasure Ω` as the default representation for a prob
 
 When two representations describe the same quantity, prove an explicit bridge and use it to transport results. For example, `FinDist.expect_eq_integral` connects weighted sums to integrals, and the stochastic-dominance API uses the measure-level order to give finite CDF and sum characterizations. Keep finite theorems where they provide useful formulas or hold under weaker assumptions.
 
+**Example.** Use `FinDist.uniform` on a finite sample to compute the mean within a nonempty instrument group as the sum of its outcomes divided by the number of observations in the group. For a population mean, use a law `μ : ProbabilityMeasure Ω` and a measurable binary instrument `Z : Ω → Bool`. On a group `{ω | Z ω = z}` of positive mass, integrate the outcome against the conditional law, assuming the outcome is integrable on that group. Applying this definition to the empirical law recovers the finite sample formula.
+
 ### P3. Compose high-level concepts from library primitives
 
 To the greatest extent possible, compose high-level economic concepts through shared library primitives rather than by assembling the same ingredients afresh in each application. When a concept is built from shared parts, it naturally interoperates with everything else built from them and is able to use lemmas proved elsewhere in the library. A theorem about a quasilinear agent's expected payoff, for example, should be stated in terms of the library's mechanism, environment, and probability law, so that it applies to every model expressed in those terms.
