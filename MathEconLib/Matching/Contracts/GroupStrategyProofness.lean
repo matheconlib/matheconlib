@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos
+-/
+module
+
+public import MathEconLib.Matching.Contracts.ManyToOne
+
+/-!
+# Proposer-side group strategy-proofness
+
+Sellers are the unit-demand proposers, as in `MathEconLib.Matching.Contracts.ManyToOne`. A
+proposer mechanism fixes contract endpoints and accepting-side (buyer) choices and maps every
+profile of strict seller reports to a set of contracts. A report is a strict preference over the
+seller's own contracts and the outside option, in the representation used by
+`Market.ofSellerPreferences`; `ProposerMechanism.market` is the market at a report profile.
+
+A seller's assignment is her contract in the outcome, or the outside option `none` if she has no
+contract there. On a many-to-one feasible outcome this contract is unique.
+
+## Incentive conventions
+
+All comparisons are restricted to a stated domain `D` of admissible report profiles. Fix a true
+profile `P ∈ D`, a coalition `T` of sellers and a deviation `P' ∈ D` agreeing with `P` outside `T`.
+Members of `T` may keep their true reports. Each member compares her assignments at `P` and `P'`
+using her true preference `P s`; reports of sellers outside `T` are arbitrary and fixed.
+
+* **Weak group strategy-proofness** (`WeakGroupStrategyProofOn`): no such deviation by a nonempty
+  coalition makes every member strictly better off.
+* **Strong group strategy-proofness** (`StrongGroupStrategyProofOn`): no such deviation makes every
+  member weakly better off and at least one member strictly better off. Some papers call this
+  *strict* group strategy-proofness.
+* **Strategy-proofness** (`StrategyProofOn`): the unilateral convention of the proposer
+  incentive roadmap. The reference profile combines the other sellers' reports with the deviating
+  seller's true preference, and a misreport `r` yields `Function.update P s r`.
+
+“Weak” refers to the coalitional requirement; reports remain strict preferences.
+
+## Main definitions
+
+* `SellerPreferenceProfile`: strict seller reports over own contracts and the outside option.
+* `Market.sellerAssignment`: a seller's contract in an outcome, or the outside option.
+* `ProposerMechanism`, `ProposerMechanism.market`, `ProposerMechanism.assignment`.
+* `ProposerMechanism.FeasibleOn`: many-to-one feasibility at every admissible profile.
+* `ProposerMechanism.WeakGroupStrategyProofOn`, `ProposerMechanism.StrongGroupStrategyProofOn`,
+  `ProposerMechanism.StrategyProofOn`.
+
+## Main statements
+
+* `ProposerMechanism.StrongGroupStrategyProofOn.weakGroupStrategyProofOn`: strong group
+  strategy-proofness implies weak group strategy-proofness.
+* `ProposerMechanism.strategyProofOn_iff_singleton`: strategy-proofness is the singleton-coalition
+  case of the coalitional deviation convention.
+* `ProposerMechanism.WeakGroupStrategyProofOn.strategyProofOn`: weak group strategy-proofness
+  implies strategy-proofness.
+
+`MathEconLibExamples.Matching.WeakGroupStrategyProofness` gives a feasible two-seller mechanism
+that is weakly group strategy-proof on all strict report profiles but not strongly group
+strategy-proof. The Hatfield–Kojima theorem for the seller-optimal stable mechanism is not
+formalized here.
+
+## References
+
+John William Hatfield and Fuhito Kojima (2009), *Group incentive compatibility for matching with
+contracts*, Games and Economic Behavior **67**(2), 745–749.
+https://doi.org/10.1016/j.geb.2009.01.007
+-/
+
+@[expose] public section
+
+namespace MathEconLib.Matching
+
+open MathEconLib.Choice
+
+variable {B S X : Type*}
+
+/-- A profile of strict seller reports. Seller `s` ranks her own contracts and the outside option
+`none`; higher alternatives are better. -/
+abbrev SellerPreferenceProfile (seller : X → S) : Type _ :=
+  ∀ s, LinearOrder (Option {x : X // seller x = s})
+
+namespace Market
+
+open Classical in
+/-- Seller `s`'s **assignment** in `A`: one of her contracts in `A`, or the outside option `none`
+if she has none. On a many-to-one feasible outcome the contract is unique
+(`sellerAssignment_eq_some`). -/
+noncomputable def sellerAssignment (seller : X → S) (A : Set X) (s : S) :
+    Option {x : X // seller x = s} :=
+  if h : ∃ x ∈ A, seller x = s then some ⟨h.choose, h.choose_spec.2⟩ else none
+
+/-- A seller is unassigned exactly when the outcome contains none of her contracts. -/
+theorem sellerAssignment_eq_none_iff (seller : X → S) (A : Set X) (s : S) :
+    sellerAssignment seller A s = none ↔ ∀ x ∈ A, seller x ≠ s := by
+  unfold sellerAssignment
+  split_ifs with h
+  · simp only [false_iff, not_forall, not_not]
+    obtain ⟨x, hx, hxs⟩ := h
+    exact ⟨x, hx, hxs⟩
+  · simpa using h
+
+/-- On a feasible outcome, a seller's assignment is her unique contract there. -/
+theorem sellerAssignment_eq_some {seller : X → S} {A : Set X} (hA : Set.InjOn seller A)
+    {s : S} (x : {x : X // seller x = s}) (hx : (x : X) ∈ A) :
+    sellerAssignment seller A s = some x := by
+  have h : ∃ y ∈ A, seller y = s := ⟨x, hx, x.property⟩
+  unfold sellerAssignment
+  simp only [h, ↓reduceDIte]
+  exact congrArg some (Subtype.ext (hA h.choose_spec.1 hx
+    (h.choose_spec.2.trans x.property.symm)))
+
+end Market
+
+/-- A **proposer mechanism**: fixed contract endpoints and buyer choices, and an outcome for
+every profile of strict seller reports. The buyer choices are those of `market P`; the outcome
+need not be stable. -/
+structure ProposerMechanism (B S X : Type*) where
+  /-- The buyer of a contract. -/
+  buyer : X → B
+  /-- The seller (proposer) of a contract. -/
+  seller : X → S
+  /-- Buyer `b`'s fixed choice function on contracts. -/
+  choiceB : B → ChoiceFunction X
+  /-- Support: buyers choose only contracts they buy. -/
+  buyer_eq_of_mem : ∀ ⦃b Y x⦄, x ∈ choiceB b Y → buyer x = b
+  /-- The contracts selected at a seller report profile. -/
+  outcome : SellerPreferenceProfile seller → Set X
+
+namespace ProposerMechanism
+
+variable (Φ : ProposerMechanism B S X)
+
+/-- The market with the fixed buyer choices and seller choices induced by the profile `P`. -/
+def market (P : SellerPreferenceProfile Φ.seller) : Market B S X :=
+  Market.ofSellerPreferences Φ.buyer Φ.seller Φ.choiceB Φ.buyer_eq_of_mem P
+
+/-- Seller `s`'s assignment at the report profile `P`. -/
+noncomputable def assignment (P : SellerPreferenceProfile Φ.seller) (s : S) :
+    Option {x : X // Φ.seller x = s} :=
+  Market.sellerAssignment Φ.seller (Φ.outcome P) s
+
+/-- The mechanism returns a many-to-one feasible outcome at every admissible profile. -/
+def FeasibleOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
+  ∀ P ∈ D, (Φ.market P).ManyToOneFeasible (Φ.outcome P)
+
+/-- **Weak group strategy-proofness** on `D`. For every admissible true profile `P`, nonempty
+coalition `T` and admissible `P'` agreeing with `P` outside `T`, some member of `T` does not
+strictly prefer her assignment at `P'` to that at `P`, by her true preference `P s`. -/
+def WeakGroupStrategyProofOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
+  ∀ P ∈ D, ∀ T : Set S, T.Nonempty → ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
+    ¬ ∀ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s)
+
+/-- **Strong group strategy-proofness** on `D`. No admissible deviation by a coalition `T`
+makes every member weakly better off, by her true preference `P s`, and some member strictly
+better off. Members may keep their reports, so an unchanged assignment is a weak improvement. -/
+def StrongGroupStrategyProofOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
+  ∀ P ∈ D, ∀ T : Set S, ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
+    ¬ ((∀ s ∈ T, (P s).le (Φ.assignment P s) (Φ.assignment P' s)) ∧
+      ∃ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s))
+
+/-- **Strategy-proofness** on `D`. Fixing the other sellers' reports, no admissible misreport
+`r` gives seller `s` an assignment she strictly prefers by her true preference `P s`. -/
+def StrategyProofOn [DecidableEq S] (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
+  ∀ P ∈ D, ∀ s (r : LinearOrder (Option {x : X // Φ.seller x = s})),
+    Function.update P s r ∈ D →
+      ¬ (P s).lt (Φ.assignment P s) (Φ.assignment (Function.update P s r) s)
+
+variable {Φ} {D : Set (SellerPreferenceProfile Φ.seller)}
+
+/-- Strong group strategy-proofness implies weak group strategy-proofness. -/
+theorem StrongGroupStrategyProofOn.weakGroupStrategyProofOn
+    (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D := by
+  rintro P hP T ⟨s, hs⟩ P' hP' hout hlt
+  exact h P hP T P' hP' hout
+    ⟨fun t ht ↦ @le_of_lt _ (P t).toPreorder _ _ (hlt t ht), s, hs, hlt s hs⟩
+
+variable [DecidableEq S]
+
+/-- Strategy-proofness is the singleton-coalition case of the coalitional convention: a
+deviation by `{s}` is exactly a unilateral misreport by `s`. -/
+theorem strategyProofOn_iff_singleton :
+    Φ.StrategyProofOn D ↔
+      ∀ P ∈ D, ∀ s, ∀ P' ∈ D, (∀ t ∉ ({s} : Set S), P' t = P t) →
+        ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
+  constructor
+  · intro h P hP s P' hP' hout
+    have hP'eq : P' = Function.update P s (P' s) := by
+      funext t
+      by_cases hts : t = s
+      · subst hts
+        simp
+      · rw [Function.update_of_ne hts, hout t hts]
+    rw [hP'eq] at hP' ⊢
+    exact h P hP s (P' s) hP'
+  · intro h P hP s r hr
+    refine h P hP s _ hr fun t ht ↦ ?_
+    exact Function.update_of_ne (Set.mem_singleton_iff.not.mp ht) r P
+
+/-- Weak group strategy-proofness implies strategy-proofness, through singleton coalitions. -/
+theorem WeakGroupStrategyProofOn.strategyProofOn (h : Φ.WeakGroupStrategyProofOn D) :
+    Φ.StrategyProofOn D :=
+  strategyProofOn_iff_singleton.mpr fun P hP s P' hP' hout hlt ↦
+    h P hP {s} (Set.singleton_nonempty s) P' hP' hout fun t ht ↦ by
+      rw [Set.mem_singleton_iff.mp ht]
+      exact hlt
+
+/-- Strong group strategy-proofness implies strategy-proofness. -/
+theorem StrongGroupStrategyProofOn.strategyProofOn (h : Φ.StrongGroupStrategyProofOn D) :
+    Φ.StrategyProofOn D :=
+  h.weakGroupStrategyProofOn.strategyProofOn
+
+end ProposerMechanism
+
+end MathEconLib.Matching
