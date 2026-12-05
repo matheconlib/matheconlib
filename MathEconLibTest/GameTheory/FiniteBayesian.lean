@@ -23,6 +23,8 @@ finite and measurable priors, and show the direction of equilibrium transport un
 ## Main statements
 
 * `asymmetric_isBNEFin`: best responses on positive-probability types form an equilibrium.
+* `interimPayoffFin_thetaZero`, `interimPayoff_deviation_gain_thetaZero`: on the positive fiber,
+  the prescribed payoff is one and deviating to `1` loses one under the same conditional prior.
 * `original_isBNEFin_comapActions`, `original_not_isBNEFin_mapPureStrategy`: restricting actions
   need not preserve equilibrium in the reverse direction.
 
@@ -119,6 +121,63 @@ example (s : (asymmetric.comapActions (fun i (_ : Bool) ↦ zeroAction i)).PureS
     (asymmetric.comapActions (fun i (_ : Bool) ↦ zeroAction i)).IsBNEFin prior s := by
   apply asymmetric.isBNEFin_comapActions
   exact asymmetric_isBNEFin
+
+/-! ### Interim payoffs as conditional expectations -/
+
+/-- The zero type of player `true` has marginal probability one. -/
+lemma prior_marginalD_thetaZero_true : prior.marginalD true (thetaZero true) = 1 := by
+  simp [prior]
+
+/-- A second type of player `true`, which the prior never draws. -/
+def thetaOne : Theta true := ⟨1, by decide⟩
+
+/-- The second type of player `true` has marginal probability zero. -/
+lemma prior_marginalD_thetaOne : prior.marginalD true thetaOne = 0 := by
+  have hn : thetaZero true ≠ thetaOne := by
+    intro h
+    have hv := congrArg Fin.val h
+    norm_num [thetaZero, thetaOne] at hv
+  change (FinDist.pure thetaZero).marginalD true thetaOne = 0
+  erw [FinDist.marginalD_pure, ite_eq_right hn]
+
+/-- The action `1` of player `true`, which earns nothing. -/
+def oneAction : Action true := (1 : ℕ)
+
+lemma oneAction_ne_zeroAction : oneAction ≠ zeroAction true := Nat.one_ne_zero
+
+/-- Positive fiber: under the prior conditioned on the zero type, the prescribed zero action earns
+payoff one. -/
+theorem interimPayoffFin_thetaZero :
+    asymmetric.interimPayoffFin prior true (thetaZero true) strategy = 1 := by
+  rw [asymmetric.interimPayoffFin_eq_expect_conditionalOn prior true (thetaZero true) strategy
+    (by rw [prior_marginalD_thetaZero_true]; norm_num)]
+  exact FinDist.expect_conditionalOn_of_forall_mem _ _ _ fun θ _ => by
+    simp [asymmetric, strategy, BayesianGame.actionProfile]
+
+/-- **Prescribed versus deviating payoff on the positive fiber.** Deviating from the zero action to
+`1` lowers interim payoff by one, with both payoffs computed under the same conditional prior. -/
+theorem interimPayoff_deviation_gain_thetaZero :
+    asymmetric.interimPayoffActionFin prior true (thetaZero true) oneAction strategy -
+      asymmetric.interimPayoffFin prior true (thetaZero true) strategy = -1 := by
+  rw [BayesianGame.interimPayoffActionFin_sub_eq_expect_conditionalOn prior asymmetric true
+    (thetaZero true) oneAction strategy (by rw [prior_marginalD_thetaZero_true]; norm_num)]
+  exact FinDist.expect_conditionalOn_of_forall_mem _ _ _ fun θ _ => by
+    simp [asymmetric, strategy, BayesianGame.actionProfile, oneAction_ne_zeroAction]
+
+/-- Null fiber: the interim payoff keeps its zero totalization. -/
+example : asymmetric.interimPayoffFin prior true thetaOne strategy = 0 := by
+  rw [asymmetric.interimPayoffFin_eq_interimPayoffActionFin prior true thetaOne strategy]
+  apply asymmetric.interimPayoffActionFin_eq_zero_of_marginal_not_pos
+  rw [prior_marginalD_thetaOne]
+  exact lt_irrefl 0
+
+/-- Null fiber: conditioning through `conditionalOnOrSelf` falls back to the prior, which gives
+payoff one rather than the totalized zero. This is why the bridges assume positive mass. -/
+example : (prior.conditionalOnOrSelf {θ | θ true = thetaOne}).expect
+    (fun θ => asymmetric.payoff true (asymmetric.actionProfile strategy θ) θ) = 1 := by
+  rw [FinDist.conditionalOnOrSelf_eq_self_of_zero _ _
+    (by rw [FinDist.probEvent_coordFiber, prior_marginalD_thetaOne])]
+  simp [prior, FinDist.expect_pure, asymmetric, strategy, BayesianGame.actionProfile]
 
 /-- A one-player game strictly prefers zero to every other natural number. -/
 def original : BayesianGame Unit (fun _ ↦ Unit) (fun _ ↦ ℕ) ℝ where

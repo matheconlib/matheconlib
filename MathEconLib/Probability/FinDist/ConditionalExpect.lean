@@ -25,6 +25,8 @@ Linearity of conditional expectation is inherited from `FinDist.expect_add` and
 
 * `FinDist.expect_conditionalOn`: Conditional expectation as an event-restricted sum divided by
   the event probability.
+* `FinDist.expect_conditionalOn_congr`: Functions that agree on the event have the same
+  conditional expectation.
 * `FinDist.expect_conditionalOn_of_forall_mem`: A function constant on the event has that
   constant as its conditional expectation.
 * `FinDist.expect_conditionalOn_uniform`: Under the uniform distribution, conditional expectation
@@ -61,17 +63,22 @@ theorem expect_conditionalOn (d : FinDist α) (e : Set α) [DecidablePred (· �
   · simp only [hx, hpos, and_self, ↓reduceIte, smul_smul, div_eq_inv_mul]
   · simp only [hx, false_and, ↓reduceIte, zero_smul]
 
+/-- Functions that agree on a positive-probability event have the same conditional expectation
+given that event. -/
+theorem expect_conditionalOn_congr (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
+    (hpos : 0 < d.probEvent e) {f g : α → V} (hfg : ∀ x ∈ e, f x = g x) :
+    (d.conditionalOn e hpos).expect f = (d.conditionalOn e hpos).expect g := by
+  rw [expect_conditionalOn, expect_conditionalOn]
+  congr 1
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  rw [hfg x (Finset.mem_filter.mp hx).2]
+
 /-- A function equal to `c` at every point of a positive-probability event has conditional
 expectation `c` given that event. -/
 theorem expect_conditionalOn_of_forall_mem (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
     (hpos : 0 < d.probEvent e) {f : α → V} {c : V} (hf : ∀ x ∈ e, f x = c) :
     (d.conditionalOn e hpos).expect f = c := by
-  have hsum : ∑ x ∈ Finset.univ.filter (fun x : α ↦ x ∈ e), d x • f x =
-      d.probEvent e • c := by
-    rw [probEvent_eq_sum_filter, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [hf x (Finset.mem_filter.mp hx).2]
-  rw [expect_conditionalOn, hsum, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
+  rw [expect_conditionalOn_congr d e hpos (g := fun _ ↦ c) hf, expect_const]
 
 /-- Under the uniform distribution, an event's probability is the number of its points divided by
 the number of outcomes. -/
