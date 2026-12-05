@@ -57,6 +57,9 @@ import MathEconLibTest.GameTheory.Integrability
 import MathEconLibTest.GameTheory.MatchingPennies
 import MathEconLibTest.GameTheory.MatchingPenniesBestResponses
 import MathEconLibTest.GameTheory.MeasurableBayesian
+import MathEconLibTest.GameTheory.Minimax
+import MathEconLibTest.GameTheory.MinimaxCompactPublicImport
+import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
