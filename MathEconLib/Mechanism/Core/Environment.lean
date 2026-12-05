@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Bo Cowgill
 -/
 module
 
@@ -87,6 +87,14 @@ def ofPrivate (v : (i : I) → Θ i → O → ℝ) : QuasilinearEnvironment I Θ
   rw [h]
 
 variable (E : QuasilinearEnvironment I Θ O)
+
+/-- Pull back the value of an outcome along a map to the original outcome space. -/
+def comapOutcome {P : Type*} (f : P → O) : QuasilinearEnvironment I Θ P where
+  value i θ p := E.value i θ (f p)
+
+/-- The pulled-back environment values an outcome at the value of its image. -/
+@[simp] theorem value_comapOutcome {P : Type*} (f : P → O) (i : I) (θ : Profile Θ) (p : P) :
+    (E.comapOutcome f).value i θ p = E.value i θ (f p) := rfl
 
 /-- Agent `i`'s utility at true type profile `θ` when action profile `a` is played in mechanism
 `M`. The outcome and signed transfer received are determined by `a`; the value of that outcome is
