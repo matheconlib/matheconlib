@@ -16,6 +16,15 @@ set_option linter.privateModule false
 
 open MathEconLib.Examples.Macroeconomics.Solow
 
+example (f : ℝ → ℝ) (s δ Γ k : ℝ)
+    (hs : 0 ≤ s) (hδ : δ ≤ 1) (hΓ : 0 < Γ) (hk : 0 ≤ k) (hf : 0 ≤ f k) :
+    0 ≤ step f s δ Γ k :=
+  step_nonneg f s δ Γ k hs hδ hΓ hk hf
+
+example (f : ℝ → ℝ) (s δ Γ : ℝ) (hf : f 0 = 0) :
+    Function.IsFixedPt (step f s δ Γ) 0 :=
+  isFixedPt_zero f s δ Γ hf
+
 example (f : ℝ → ℝ) (s δ Γ k : ℝ) (hΓ : 0 < Γ) :
     Function.IsFixedPt (step f s δ Γ) k ↔ s * f k = (Γ - 1 + δ) * k :=
   isFixedPt_step_iff f s δ Γ k hΓ
@@ -32,6 +41,18 @@ example (s δ k : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) (hk : 0 ≤ k) :
 example (s δ : ℝ) (hs : 0 < s) (hδ : 0 < δ) :
     ∃! k : ℝ, 0 < k ∧ Function.IsFixedPt (step Real.sqrt s δ 1) k :=
   existsUnique_positive_fixedPt s δ hs hδ
+
+example (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
+    Function.IsFixedPt (step Real.sqrt s δ 1) (kStar s δ) :=
+  isFixedPt_kStar s δ hs hδ
+
+example (s t δ : ℝ) (hs : 0 ≤ s) (hst : s < t) (hδ : 0 < δ) :
+    kStar s δ < kStar t δ :=
+  kStar_lt s t δ hs hst hδ
+
+example (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
+    cStar s δ = s * (1 - s) / δ :=
+  cStar_eq s δ hs hδ
 
 example (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
     cStar s δ ≤ cStar (1 / 2) δ :=
@@ -53,6 +74,13 @@ example : consumption (fun _ => 4) (1 / 2) 2 = 2 := by
   rw [consumption_eq_of_isFixedPt _ _ _ _ _ (by norm_num) h]
   norm_num
 
+-- With shrinking effective labor, the break-even coefficient can vanish.
+-- At zero saving and Γ = 1 - δ every capital stock is then a fixed point.
+example (f : ℝ → ℝ) (k : ℝ) :
+    Function.IsFixedPt (step f 0 (1 / 2) (1 / 2)) k := by
+  apply (isFixedPt_step_iff _ _ _ _ _ (by norm_num)).2
+  norm_num
+
 -- Zero survives even at a positive saving share.
 example : Function.IsFixedPt (step Real.sqrt (1 / 2) (1 / 2) 1) 0 :=
   isFixedPt_zero _ _ _ _ Real.sqrt_zero
@@ -68,6 +96,11 @@ example (k : ℝ) (hk : 0 ≤ k) :
   zeroSaving_isFixedPt_iff _ _ (by norm_num) hk
 
 example : cStar 0 (1 / 2) = 0 := by
+  rw [cStar_eq _ _ (by norm_num) (by norm_num)]
+  norm_num
+
+-- Full saving also gives zero consumption on the selected branch.
+example : cStar 1 (1 / 2) = 0 := by
   rw [cStar_eq _ _ (by norm_num) (by norm_num)]
   norm_num
 

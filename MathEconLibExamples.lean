@@ -75,8 +75,8 @@ Concrete economic models illustrate the library's definitions and results.
   lottery with a higher mean than the sure outcome `1` need not dominate it.
 
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
-  specialization has a unique Golden Rule saving share on the selected positive-capital branch
-  (extended to zero saving).
+  specialization has a unique Golden Rule saving share on the selected steady-state branch,
+  including the zero-saving boundary.
 
 ## Tags
 

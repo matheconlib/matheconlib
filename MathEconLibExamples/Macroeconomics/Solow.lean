@@ -20,14 +20,19 @@ function `f`, saving share `s`, depreciation `δ` and gross effective-labor grow
 factor `Γ > 0`, the capital update is
 `((1 - δ) * k + s * f k) / Γ`. At a fixed point, investment covers depreciation
 and dilution: `s * f k = (Γ - 1 + δ) * k`. Consumption is therefore output
-less this required investment. These identities are algebraic and do not require
-concavity or monotonicity of production.
+less this net break-even investment. The coefficient `Γ - 1 + δ` need not be
+positive when effective labor shrinks. These identities are algebraic and do
+not require concavity or monotonicity of production. The economic domain is
+`k ≥ 0`, `0 ≤ s ≤ 1`, `0 < δ ≤ 1`, and nonnegative output. The identities
+use only `Γ > 0`; preservation of nonnegative capital has its own hypotheses.
 
 For the specialization `f = Real.sqrt`, `Γ = 1`, the feasible fixed points
 are zero and the selected branch `kStar s δ = (s / δ)^2`. They coincide when
 saving is zero. For positive saving the latter is the unique positive fixed
-point, but zero remains absorbing. The selected branch maximizes steady-state
-consumption uniquely at saving share one half.
+point, but zero remains absorbing. On the selected branch, capital is strictly
+increasing in nonnegative saving, while consumption is maximized uniquely at
+saving share one half. The Golden Rule inequalities hold for all nonnegative
+saving shares, in particular the economically admissible interval `[0, 1]`.
 
 This example does not claim general existence of a positive steady state,
 convergence, or optimality along transition paths.
@@ -127,7 +132,7 @@ theorem sqrt_isFixedPt_iff (s δ k : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) (hk : 0 
     · simp
     · rw [h, sqrt_kStar s δ hs hδ]
       unfold kStar
-      field_simp [ne_of_gt hδ] <;> ring
+      field_simp [ne_of_gt hδ]; ring
 
 /-- The selected branch is feasible and is a fixed point. -/
 theorem isFixedPt_kStar (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
@@ -171,7 +176,7 @@ theorem cStar_eq (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
   ring
 
 /-- The Golden Rule: one-half maximizes steady-state consumption on the selected
-branch for admissible saving shares. -/
+branch for nonnegative saving shares (in particular, shares in `[0, 1]`). -/
 theorem cStar_le_goldenRule (s δ : ℝ) (hs : 0 ≤ s) (hδ : 0 < δ) :
     cStar s δ ≤ cStar (1 / 2) δ := by
   rw [cStar_eq s δ hs hδ, cStar_eq (1 / 2) δ (by norm_num) hδ]
