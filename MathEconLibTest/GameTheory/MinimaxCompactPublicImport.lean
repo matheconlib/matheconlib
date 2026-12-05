@@ -13,8 +13,9 @@ public import MathEconLib
 Import only the library umbrella. These checks pin the signatures of saddle-point existence, the
 two saddle-point value lemmas, and the headline equality for continuous payoffs on compact action
 spaces, then apply the headline equality to a game on the unit interval. The value lemmas take a
-payoff bound but no topology and no `Nonempty` assumptions. On finite discrete action spaces, the
-saddle points and security values agree with those of the finite formulation.
+payoff bound and measurability of player 0's payoff but no topology and no `Nonempty` assumptions.
+On finite discrete action spaces, the saddle points and both security values agree with those of the
+finite formulation, again without `Nonempty` assumptions.
 -/
 
 @[expose] public noncomputable section
@@ -27,27 +28,27 @@ section Signatures
 
 variable {A : Fin 2 → Type*} [∀ i, MeasurableSpace (A i)]
 
-/-- A bounded payoff's expected value at a saddle point is player 0's security level. -/
+/-- A bounded measurable payoff's expected value at a saddle point is player 0's security level. -/
 example (G : StrategicGame (Fin 2) A ℝ) (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C)
-    {σ : StrategicGame.MixedStrategy A}
+    (hmeas : Measurable (G.payoff 0)) {σ : StrategicGame.MixedStrategy A}
     (h₀ : ∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
     (h₁ : ∀ τ : ProbabilityMeasure (A 1),
       G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ)) :
     (⨆ σ' : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
         G.mixedExtension.payoff 0 (Function.update σ' 1 τ)) = G.mixedExtension.payoff 0 σ :=
-  G.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁
+  G.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound hmeas h₀ h₁
 
-/-- A bounded payoff's expected value at a saddle point is player 1's ceiling. -/
+/-- A bounded measurable payoff's expected value at a saddle point is player 1's ceiling. -/
 example (G : StrategicGame (Fin 2) A ℝ) (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C)
-    {σ : StrategicGame.MixedStrategy A}
+    (hmeas : Measurable (G.payoff 0)) {σ : StrategicGame.MixedStrategy A}
     (h₀ : ∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
     (h₁ : ∀ τ : ProbabilityMeasure (A 1),
       G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ)) :
     (⨅ σ' : StrategicGame.MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
         G.mixedExtension.payoff 0 (Function.update σ' 0 τ)) = G.mixedExtension.payoff 0 σ :=
-  G.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁
+  G.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound hmeas h₀ h₁
 
 variable [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)]
   [∀ i, TopologicalSpace.MetrizableSpace (A i)] [∀ i, BorelSpace (A i)] [∀ i, Nonempty (A i)]
@@ -91,6 +92,15 @@ example (G : StrategicGame (Fin 2) A ℝ) (σ : StrategicGame.FiniteMixedStrateg
           G.mixedExtension.payoff 0 (Function.update (StrategicGame.toProbability σ) 1 τ) :=
   G.isSaddlePoint_finiteExpectedPayoff_iff_mixedExtension_payoff σ
 
+/-- On finite action spaces, the measure-valued security level is the finite security level, with no
+`Nonempty` assumptions. -/
+example (G : StrategicGame (Fin 2) A ℝ) :
+    (⨆ σ : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
+        G.mixedExtension.payoff 0 (Function.update σ 1 τ)) =
+      (⨆ σ : StrategicGame.FiniteMixedStrategy A, ⨅ τ : MathEconLib.Probability.FinDist (A 1),
+        G.finiteExpectedPayoff 0 (Function.update σ 1 τ)) :=
+  G.iSup_iInf_mixedExtension_payoff_eq_finiteExpectedPayoff
+
 /-- On finite action spaces, the measure-valued security level is the finite minimax value. -/
 example [∀ i, Nonempty (A i)] (G : StrategicGame (Fin 2) A ℝ) :
     (⨆ σ : StrategicGame.MixedStrategy A, ⨅ τ : ProbabilityMeasure (A 1),
@@ -100,7 +110,8 @@ example [∀ i, Nonempty (A i)] (G : StrategicGame (Fin 2) A ℝ) :
   rw [G.iSup_iInf_mixedExtension_payoff_eq_finiteExpectedPayoff,
     G.iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup]
 
-/-- On finite action spaces, the measure-valued ceiling is the finite ceiling. -/
+/-- On finite action spaces, the measure-valued ceiling is the finite ceiling, with no `Nonempty`
+assumptions. -/
 example (G : StrategicGame (Fin 2) A ℝ) :
     (⨅ σ : StrategicGame.MixedStrategy A, ⨆ τ : ProbabilityMeasure (A 0),
         G.mixedExtension.payoff 0 (Function.update σ 0 τ)) =

@@ -30,8 +30,8 @@ continuous; the game need not be an instance of `StrategicGame.Continuous`.
   saddle point of player 0's expected payoff.
 * `StrategicGame.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint` and
   `StrategicGame.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint`: If player 0's payoff is
-  bounded, player 0's expected payoff at a saddle point is player 0's security level and player 1's
-  ceiling.
+  bounded and measurable, player 0's expected payoff at a saddle point is player 0's security level
+  and player 1's ceiling.
 * `StrategicGame.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup`: Player 0's security level equals
   player 1's ceiling for continuous payoffs on compact action spaces.
 * `StrategicGame.isSaddlePoint_finiteExpectedPayoff_iff_mixedExtension_payoff`,
@@ -50,7 +50,9 @@ The saddle point is a mixed Nash equilibrium, given by
 `StrategicGame.exists_isMixedNash_of_isCompact`, of the zero-sum game in which player 1 receives
 the negative of player 0's payoff. The value equalities apply
 `IsSaddlePointOn.ciSup_ciInf_eq` and `IsSaddlePointOn.ciInf_ciSup_eq`, with expected payoffs
-bounded by a bound on player 0's payoff.
+bounded by a bound on player 0's payoff. Their proofs use only the bound, but the game-facing value
+lemmas also assume that player 0's payoff is measurable, so that player 0's payoff is integrable
+under every mixed profile and each expected payoff in the statement is a genuine expectation.
 
 On finite discrete action spaces, `StrategicGame.toProbability` and `StrategicGame.toSimplex`
 translate between the two formulations, including every unilateral deviation.
@@ -120,10 +122,14 @@ private lemma mixedExtension_zeroSumOfPayoffZero_payoff_one (G : StrategicGame (
 /-! ### Saddle points and security values -/
 
 /-- Player 0's expected payoff at a saddle point is player 0's security level, provided player 0's
-payoff is bounded: the supremum over profiles `σ'` of the infimum of player 0's expected payoff
-when player 1 replaces `σ' 1` by any mixed action. -/
+payoff is bounded and measurable: the supremum over profiles `σ'` of the infimum of player 0's
+expected payoff when player 1 replaces `σ' 1` by any mixed action.
+
+The proof uses only the bound. Measurability makes player 0's payoff integrable under every mixed
+profile, so the expected payoffs are genuine expectations. -/
 theorem iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint (G : StrategicGame (Fin 2) A ℝ)
-    (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C) {σ : MixedStrategy A}
+    (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C) (_hmeas : Measurable (G.payoff 0))
+    {σ : MixedStrategy A}
     (h₀ : ∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
     (h₁ : ∀ τ : ProbabilityMeasure (A 1),
@@ -144,10 +150,14 @@ theorem iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint (G : StrategicGame (Fi
     hsaddle.ciSup_ciInf_eq (G.bddBelow_range_mixedExtension_payoff_update hC · 1)
 
 /-- Player 0's expected payoff at a saddle point is player 1's ceiling, provided player 0's payoff
-is bounded: the infimum over profiles `σ'` of the supremum of player 0's expected payoff when
-player 0 replaces `σ' 0` by any mixed action. -/
+is bounded and measurable: the infimum over profiles `σ'` of the supremum of player 0's expected
+payoff when player 0 replaces `σ' 0` by any mixed action.
+
+The proof uses only the bound. Measurability makes player 0's payoff integrable under every mixed
+profile, so the expected payoffs are genuine expectations. -/
 theorem iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint (G : StrategicGame (Fin 2) A ℝ)
-    (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C) {σ : MixedStrategy A}
+    (hbound : ∃ C, ∀ a, ‖G.payoff 0 a‖ ≤ C) (_hmeas : Measurable (G.payoff 0))
+    {σ : MixedStrategy A}
     (h₀ : ∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
     (h₁ : ∀ τ : ProbabilityMeasure (A 1),
@@ -288,8 +298,8 @@ theorem iSup_iInf_mixedExtension_payoff_eq_iInf_iSup [∀ i, Nonempty (A i)]
         G.mixedExtension.payoff 0 (Function.update σ 0 τ) := by
   obtain ⟨σ, h₀, h₁⟩ := G.exists_saddlePoint_mixedExtension_payoff hG
   have hbound := G.exists_norm_payoff_zero_le hG
-  rw [G.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁,
-    G.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁]
+  rw [G.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound hG.measurable h₀ h₁,
+    G.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound hG.measurable h₀ h₁]
 
 end Compact
 

@@ -95,6 +95,11 @@ theorem centerProfile_isSaddlePoint :
   · rw [hcenter, intervalGame_mixedExtension_payoff_eq_zero _ 1 (by simp [centerProfile])]
   · rw [hcenter, intervalGame_mixedExtension_payoff_eq_zero _ 0 (by simp [centerProfile])]
 
+/-- Player 0's payoff is continuous. -/
+lemma continuous_intervalGame_payoff_zero : Continuous (intervalGame.payoff 0) := by
+  simp only [intervalGame, ↓reduceIte, centeredProduct]
+  fun_prop
+
 /-- Player 0's security level and player 1's ceiling are both zero. -/
 theorem intervalGame_minimax_value :
     (⨆ σ : StrategicGame.MixedStrategy (fun _ : Fin 2 ↦ unitInterval),
@@ -106,8 +111,10 @@ theorem intervalGame_minimax_value :
   obtain ⟨h₀, h₁⟩ := centerProfile_isSaddlePoint
   have hbound : ∃ C, ∀ a, ‖intervalGame.payoff 0 a‖ ≤ C := ⟨1, norm_intervalGame_payoff_zero_le⟩
   have hcenter := intervalGame_mixedExtension_payoff_eq_zero centerProfile 0 rfl
-  rw [intervalGame.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁,
-    intervalGame.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound h₀ h₁, hcenter]
+  have hmeas := continuous_intervalGame_payoff_zero.measurable
+  rw [intervalGame.iSup_iInf_mixedExtension_payoff_eq_of_saddlePoint hbound hmeas h₀ h₁,
+    intervalGame.iInf_iSup_mixedExtension_payoff_eq_of_saddlePoint hbound hmeas h₀ h₁,
+    hcenter]
   exact ⟨rfl, rfl⟩
 
 end MathEconLibExamples.GameTheory.IntervalMinimax
