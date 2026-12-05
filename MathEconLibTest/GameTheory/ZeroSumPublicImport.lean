@@ -12,8 +12,10 @@ public import MathEconLib
 
 Import only the library umbrella, so the worked examples cannot supply a missing public export.
 These checks pin the zero-sum equivalence between Nash equilibria and saddle points of player 0's
-payoff, for pure actions, finite weights, and probability measures. Each equivalence is used in
-both directions. A concrete game gives the two players different action types.
+payoff, for pure actions, finite weights, and probability measures, over a generic payoff type
+with the assumptions each theorem states. Each equivalence is used in both directions, and the
+negation lemmas behind the mixed versions are pinned too. A concrete game gives the two players
+different action types.
 -/
 
 @[expose] public section
@@ -24,31 +26,52 @@ namespace MathEconLibTest.GameTheory.ZeroSumPublicImport
 
 section Generic
 
-variable {A : Fin 2 → Type*}
+variable {A : Fin 2 → Type*} {V : Type*}
+
+section Pure
+
+variable [AddCommGroup V] [PartialOrder V] [IsOrderedAddMonoid V]
 
 /-- Pure Nash equilibrium of a zero-sum game gives the saddle inequalities. -/
-example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0) {s : ∀ i, A i}
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) {s : ∀ i, A i}
     (hs : G.IsNash s) :
     (∀ a₀ : A 0, G.payoff 0 (Function.update s 0 a₀) ≤ G.payoff 0 s) ∧
       ∀ a₁ : A 1, G.payoff 0 s ≤ G.payoff 0 (Function.update s 1 a₁) :=
   (G.isNash_iff_saddle_of_zeroSum hG s).1 hs
 
 /-- The saddle inequalities give pure Nash equilibrium of a zero-sum game. -/
-example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0) {s : ∀ i, A i}
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) {s : ∀ i, A i}
     (h₀ : ∀ a₀ : A 0, G.payoff 0 (Function.update s 0 a₀) ≤ G.payoff 0 s)
     (h₁ : ∀ a₁ : A 1, G.payoff 0 s ≤ G.payoff 0 (Function.update s 1 a₁)) :
     G.IsNash s :=
   (G.isNash_iff_saddle_of_zeroSum hG s).2 ⟨h₀, h₁⟩
 
 /-- Mathlib's saddle-point view puts player 1's minimizing action first. -/
-example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0) (s : ∀ i, A i) :
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) (s : ∀ i, A i) :
     G.IsNash s ↔ IsSaddlePointOn Set.univ Set.univ
       (fun (a₁ : A 1) (a₀ : A 0) ↦ G.payoff 0 ((piFinTwoEquiv A).symm (a₀, a₁)))
       (s 1) (s 0) :=
   G.isNash_iff_isSaddlePointOn_of_zeroSum hG s
 
+end Pure
+
+section Finite
+
+variable [∀ i, Fintype (A i)] [AddCommGroup V] [Module ℝ V]
+
+/-- Finite expectation commutes with negation. -/
+example {α : Type*} [Fintype α] (d : FinDist α) (f : α → V) : d.expect (-f) = -d.expect f :=
+  d.expect_neg f
+
+/-- Finite expected payoffs of a zero-sum game are zero-sum. -/
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) :
+    G.finiteExpectedPayoff 1 = -G.finiteExpectedPayoff 0 :=
+  G.finiteExpectedPayoff_one_eq_neg_of_zeroSum hG
+
+variable [PartialOrder V] [IsOrderedAddMonoid V]
+
 /-- Finite mixed Nash equilibrium of a zero-sum game gives the saddle inequalities. -/
-example [∀ i, Fintype (A i)] (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.FiniteMixedStrategy A} (hσ : G.IsFiniteMixedNash σ) :
     (∀ τ : FinDist (A 0),
       G.finiteExpectedPayoff 0 (Function.update σ 0 τ) ≤ G.finiteExpectedPayoff 0 σ) ∧
@@ -57,7 +80,7 @@ example [∀ i, Fintype (A i)] (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 
   (G.isFiniteMixedNash_iff_saddle_of_zeroSum hG σ).1 hσ
 
 /-- The finite saddle inequalities give finite mixed Nash equilibrium of a zero-sum game. -/
-example [∀ i, Fintype (A i)] (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.FiniteMixedStrategy A}
     (h₀ : ∀ τ : FinDist (A 0),
       G.finiteExpectedPayoff 0 (Function.update σ 0 τ) ≤ G.finiteExpectedPayoff 0 σ)
@@ -66,11 +89,22 @@ example [∀ i, Fintype (A i)] (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 
     G.IsFiniteMixedNash σ :=
   (G.isFiniteMixedNash_iff_saddle_of_zeroSum hG σ).2 ⟨h₀, h₁⟩
 
-variable [∀ i, MeasurableSpace (A i)]
+end Finite
+
+section Measurable
+
+variable [∀ i, MeasurableSpace (A i)] [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+
+/-- Integrated payoffs of a zero-sum game are zero-sum. -/
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) :
+    G.mixedExtension.payoff 1 = -G.mixedExtension.payoff 0 :=
+  G.mixedExtension_payoff_one_eq_neg_of_zeroSum hG
+
+variable [PartialOrder V] [IsOrderedAddMonoid V]
 
 /-- With integrable unilateral payoffs, mixed Nash equilibrium of a zero-sum game gives the saddle
 inequalities for integrated payoffs. -/
-example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.MixedStrategy A}
     (hint : ∀ i τ, Integrable (G.payoff i)
       (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j)))))
@@ -83,7 +117,7 @@ example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
 
 /-- With integrable unilateral payoffs, the saddle inequalities for integrated payoffs give mixed
 Nash equilibrium of a zero-sum game. -/
-example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
+example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.MixedStrategy A}
     (hint : ∀ i τ, Integrable (G.payoff i)
       (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j)))))
@@ -93,6 +127,8 @@ example (G : StrategicGame (Fin 2) A ℝ) (hG : G.payoff 1 = -G.payoff 0)
       G.mixedExtension.payoff 0 σ ≤ G.mixedExtension.payoff 0 (Function.update σ 1 τ)) :
     G.IsMixedNash σ :=
   (G.isMixedNash_iff_saddle_of_zeroSum hG σ hint).2 ⟨h₀, h₁⟩
+
+end Measurable
 
 end Generic
 

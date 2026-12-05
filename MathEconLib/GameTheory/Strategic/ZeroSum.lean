@@ -69,7 +69,6 @@ theorem isNash_iff_isSaddlePointOn_of_zeroSum [AddCommGroup V] [PartialOrder V]
     G.IsNash s ↔ IsSaddlePointOn Set.univ Set.univ
       (fun (a₁ : A 1) (a₀ : A 0) ↦ G.payoff 0 ((piFinTwoEquiv A).symm (a₀, a₁)))
       (s 1) (s 0) := by
-  have hs : (piFinTwoEquiv A).symm (s 0, s 1) = s := (piFinTwoEquiv A).symm_apply_apply s
   rw [G.isNash_iff_saddle_of_zeroSum hG]
   simp only [IsSaddlePointOn, Set.mem_univ, forall_const, piFinTwoEquiv_symm_mk_zero,
     piFinTwoEquiv_symm_mk_one]

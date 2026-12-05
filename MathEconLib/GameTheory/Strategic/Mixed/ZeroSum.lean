@@ -71,7 +71,10 @@ section Measurable
 
 variable [∀ i, MeasurableSpace (A i)]
 
-/-- Integrated payoffs of a zero-sum game are zero-sum. -/
+/-- Integrated payoffs of a zero-sum game are zero-sum. The identity holds for Lean's totalized
+Bochner integral, which is zero for non-integrable payoffs, so it needs no integrability assumption.
+Reading these values as expected payoffs requires integrability, which
+`isMixedNash_iff_saddle_of_zeroSum` assumes. -/
 lemma mixedExtension_payoff_one_eq_neg_of_zeroSum [NormedAddCommGroup V] [NormedSpace ℝ V]
     [CompleteSpace V] (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0) :
     G.mixedExtension.payoff 1 = -G.mixedExtension.payoff 0 := by
