@@ -298,9 +298,8 @@ lemma encode_mem_bestResponseCorr_iff
     encode e a ∈ bestResponseCorr e G P x ↔
       ∀ i, a i ∈ (StrategicGame.ofOutcome G P).bestResponses i (decode e x) := by
   rw [bestResponseCorr_eq_pi_bestResponses]
-  simp only [Set.mem_univ_pi, Set.mem_image]
-  refine forall_congr' fun i ↦ ⟨fun ⟨s, hs, hsa⟩ ↦ ?_, fun h ↦ ⟨a i, h, rfl⟩⟩
-  rwa [(e i).injective (Subtype.ext hsa)] at hs
+  simp only [Set.mem_univ_pi]
+  exact forall_congr' fun i ↦ (Subtype.val_injective.comp (e i).injective).mem_set_image
 
 /-- A point is a fixed point of the best response correspondence exactly when the decoded profile
 is a Nash equilibrium of the induced strategic game. -/

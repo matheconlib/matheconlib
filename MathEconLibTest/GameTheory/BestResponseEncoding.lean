@@ -43,14 +43,8 @@ example [Preorder V] (a : ∀ i, A i) :
     encode e a ∈ bestResponseCorr e G P x ↔
       ∀ i, a i ∈ (StrategicGame.ofOutcome G P).bestResponses i (decode e x) := by
   rw [bestResponseCorr_eq_pi_bestResponses]
-  simp only [Set.mem_univ_pi, Set.mem_image]
-  constructor
-  · intro h i
-    obtain ⟨s, hs, hsa⟩ := h i
-    have h : s = a i := (e i).injective (Subtype.ext hsa)
-    exact h ▸ hs
-  · intro h i
-    exact ⟨a i, h i, rfl⟩
+  simp only [Set.mem_univ_pi]
+  exact forall_congr' fun i ↦ (Subtype.val_injective.comp (e i).injective).mem_set_image
 
 example [Preorder V] :
     x.val ∈ bestResponseCorr e G P x ↔ (StrategicGame.ofOutcome G P).IsNash (decode e x) :=
