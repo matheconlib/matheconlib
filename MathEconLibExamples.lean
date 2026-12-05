@@ -33,6 +33,7 @@ public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
+public import MathEconLibExamples.Matching.WeakGroupStrategyProofness
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
@@ -63,6 +64,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
+* A feasible two-seller proposer mechanism is weakly group strategy-proof on every strict report
+  profile, hence strategy-proof, but not strongly group strategy-proof: an always-unmatched seller
+  can change her report to match the other seller.
 * Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
   cannot fall when the buyer's value interval and the seller's continuation value
   rise, even though the feasible price interval moves with them.
