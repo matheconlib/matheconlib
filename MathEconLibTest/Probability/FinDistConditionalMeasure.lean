@@ -35,7 +35,7 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] (d : FinDist α) {
 probabilities, obtained by rewriting with `toMeasure_conditionalOn` and computing on the finite
 side. -/
 example {α : Type u} [Fintype α] [MeasurableSpace α] (d : FinDist α) {A B : Set α}
-    [DecidablePred (· ∈ A)] [DecidablePred (· ∈ B)] [DecidablePred (· ∈ A ∩ B)]
+    [DecidablePred (· ∈ A)] [DecidablePred (· ∈ B)]
     (hA : MeasurableSet A) (hB : MeasurableSet B) (hpos : 0 < d.probEvent A) :
     ProbabilityTheory.cond d.toMeasure A B =
       ENNReal.ofReal (d.probEvent (A ∩ B) / d.probEvent A) := by

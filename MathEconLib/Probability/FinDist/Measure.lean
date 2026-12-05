@@ -103,7 +103,9 @@ theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· �
   rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
 
 /-- On a measurable event of positive probability, the measure induced by the conditional
-distribution is Mathlib's conditional measure `ProbabilityTheory.cond`. -/
+distribution is Mathlib's conditional measure `ProbabilityTheory.cond`. The positive-mass guard is
+needed: on a null event, `conditionalOnOrSelf` returns the prior, while `ProbabilityTheory.cond`
+returns the zero measure. -/
 theorem toMeasure_conditionalOn (d : FinDist α) {A : Set α} [DecidablePred (· ∈ A)]
     (hA : MeasurableSet A) (hpos : 0 < d.probEvent A) :
     (d.conditionalOn A hpos).toMeasure = ProbabilityTheory.cond d.toMeasure A := by
@@ -111,7 +113,7 @@ theorem toMeasure_conditionalOn (d : FinDist α) {A : Set α} [DecidablePred (·
   ext B hB
   rw [ProbabilityTheory.cond_apply hA, toMeasure_apply _ hB, probEvent_conditionalOn d A B hpos,
     toMeasure_apply d hA, toMeasure_apply d (hA.inter hB), ENNReal.ofReal_div_of_pos hpos,
-    div_eq_mul_inv, mul_comm]
+    ENNReal.div_eq_inv_mul]
 
 /-- On a finite discrete space, the measure of a finite distribution equals the probability measure
 corresponding to its simplex weights. -/
