@@ -85,6 +85,11 @@ lemma expect_smul (d : FinDist α) (c : ℝ) (f : α → V) :
     d.expect (c • f) = c • d.expect f := by
   simp only [expect, Pi.smul_apply, smul_comm (d.pmf _) c, Finset.smul_sum]
 
+/-- Expectation commutes with negation. -/
+lemma expect_neg {W : Type*} [AddCommGroup W] [Module ℝ W] (d : FinDist α) (f : α → W) :
+    d.expect (-f) = -d.expect f := by
+  simpa only [neg_one_smul] using d.expect_smul (-1) f
+
 section Pure
 
 variable [DecidableEq α]
