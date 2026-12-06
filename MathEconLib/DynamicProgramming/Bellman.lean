@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Choice.Maximizers
 public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Tactic.Linarith
 
@@ -28,7 +29,8 @@ is intentionally outside this first contribution (MathEconLib issue #459).
 
 namespace MathEconLib.DynamicProgramming
 
-open Preferences Function Filter
+open Preferences Function Filter NNReal
+open scoped Topology
 
 /-- A deterministic decision problem with a finite nonempty feasible menu at each state.
 Rewards and transitions at infeasible actions do not enter the Bellman operator.
