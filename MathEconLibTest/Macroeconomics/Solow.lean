@@ -74,6 +74,12 @@ example : consumption (fun _ => 4) (1 / 2) 2 = 2 := by
   rw [consumption_eq_of_isFixedPt _ _ _ _ _ (by norm_num) h]
   norm_num
 
+-- Square-root output with nonunit growth: the steady state is `(s / (Γ - 1 + δ)) ^ 2`.
+example : Function.IsFixedPt (step Real.sqrt (1 / 2) (1 / 2) (3 / 2)) (1 / 4) := by
+  apply (isFixedPt_step_iff _ _ _ _ _ (by norm_num)).2
+  rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  norm_num
+
 -- With shrinking effective labor, the break-even coefficient can vanish.
 -- At zero saving and Γ = 1 - δ every capital stock is then a fixed point.
 example (f : ℝ → ℝ) (k : ℝ) :
