@@ -6,6 +6,7 @@ Authors: Daniel Lyng
 module
 
 public import MathEconLib.ForMathlib.ProbabilityMeasure
+public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
@@ -26,6 +27,8 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
 
 * `FinDist.toPMF_ofPMF`: Converting a probability mass function to real-valued masses and back
   preserves it.
+* `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
+  measure is the event probability `probEvent`.
 * `FinDist.toMeasure_eq_equivStdSimplex_symm`: The finite distribution and its simplex probability
   measure assign the same mass to every event on a discrete space.
 * `FinDist.integrable_toMeasure`: Functions on finite discrete spaces are integrable.
@@ -79,6 +82,23 @@ def toMeasure (d : FinDist α) : Measure α := d.toPMF.toMeasure
 /-- The measure induced by a finite distribution is a probability measure. -/
 instance (d : FinDist α) : IsProbabilityMeasure d.toMeasure :=
   PMF.toMeasure.isProbabilityMeasure d.toPMF
+
+/-- On a measurable event, the measure induced by a finite distribution is its event probability. -/
+theorem toMeasure_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
+    (he : MeasurableSet e) : d.toMeasure e = ENNReal.ofReal (d.probEvent e) := by
+  rw [toMeasure, PMF.toMeasure_apply _ he, tsum_fintype, probEvent_eq_sum_ite,
+    ENNReal.ofReal_sum_of_nonneg fun x _ => by split_ifs <;> simp]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  by_cases hx : x ∈ e
+  · rw [Set.indicator_of_mem hx, ite_eq_left hx]
+    rfl
+  · simp [hx]
+
+/-- On a measurable event, the real-valued measure induced by a finite distribution is its event
+probability. -/
+theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
+    (he : MeasurableSet e) : d.toMeasure.real e = d.probEvent e := by
+  rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
 
 /-- On a finite discrete space, the measure of a finite distribution equals the probability measure
 corresponding to its simplex weights. -/

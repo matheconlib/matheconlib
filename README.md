@@ -2,7 +2,7 @@
 
 MathEconLib is an effort to build a shared formal foundation for economics in [Lean 4](https://lean-lang.org/), with the long-term scope of microeconomic theory, macroeconomic theory, and econometrics. Current development focuses on microeconomic theory and its mathematical foundations, building on [Mathlib](https://github.com/leanprover-community/mathlib4).
 
-[Project website](https://mathecon.dev) · [Beginner's manual](docs/BeginnersManual.md) · [Documentation](docs/) · [Contributing](CONTRIBUTING.md)
+[Project website](https://mathecon.dev) · [Beginner's manual](docs/BeginnersManual.md) · [Documentation](docs/) · [API reference](https://mathecon.dev/docs/) · [Contributing](CONTRIBUTING.md)
 
 ## Getting started
 
@@ -64,10 +64,11 @@ The library is organized around shared definitions and results that economic mod
 
 The WGARP characterization covers Theorem 1(i), (ii), and (iv) of Aguiar, Hjertstrand, Serrano, and Evren (2026), *[A Rationalization of the Weak Axiom of Revealed Preference](https://arxiv.org/abs/1906.00296v2)*, using a finite coherent-CMU normal form. Utility-difference bridges recover ordinary utility choice and rationalization; see the [WGARP API migration notes](docs/WGARP.md#api-migration) for the direct `WGARP` and `SignAsymmetric` names.
 
-Browse the [source tree](MathEconLib/) for individual modules and their statements, or see [the architecture overview](docs/BeginnersManual.md#appendix-b--how-matheconlib-is-organised) for how the pieces fit together.
+Browse the [source tree](MathEconLib/) for individual modules and their statements, or see [the architecture overview](docs/BeginnersManual.md#appendix-b--how-matheconlib-is-organised) for how the pieces fit together. See the [API reference](https://mathecon.dev/docs/) for generated documentation of every public declaration and the [signature index](https://mathecon.dev/docs/signatures/README.md) for a plain-Markdown listing of declaration signatures by module.
 
 ## Selected examples and applications
 
+- **Econometrics: [instrumental variables with bounded exclusion violations](MathEconLibExamples/Econometrics/BoundedExclusion.lean).** With a binary instrument and a nonzero first stage, the slopes compatible with a mean exclusion violation of at most `δ` form the interval centred on the Wald ratio with half-width `δ / |ΔP|`. A four-observation demand sample is point-identified at `−2` under exact exclusion and first admits a zero slope at `δ = 2`; see the [note](docs/BoundedExclusion.md).
 - **Game theory: [matching pennies](MathEconLibExamples/GameTheory/MatchingPennies.lean).** A worked example with no pure Nash equilibrium and a unique mixed equilibrium in which both players randomize uniformly.
 - **General equilibrium: [two households with linear preferences](MathEconLibExamples/GeneralEquilibrium/PureExchange/Linear.lean).** Applies the preference-based existence theorem and verifies two distinct optimal bundles on the same full budget, illustrating that ordinary convexity permits demand ties. A [zero-income boundary example](MathEconLibExamples/GeneralEquilibrium/PureExchange/ZeroIncome.lean) shows why the capped-demand closed-graph argument requires positive limiting wealth.
 - **Mechanism design: [posted-price games](MathEconLibTest/Mechanism/PostedPriceGames.lean).** Checked examples derive truthful dominance and Nash equilibrium from DSIC, calculate purchase payoffs, and verify agreement with the induced Bayesian game at fixed true types. A separate [interdependent-values example](MathEconLibTest/Mechanism/TruthfulNash.lean) shows that truthful Nash equilibrium at every true type profile need not imply DSIC.
