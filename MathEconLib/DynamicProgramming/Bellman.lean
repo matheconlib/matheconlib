@@ -28,7 +28,7 @@ is intentionally outside this first contribution (MathEconLib issue #459).
 
 namespace MathEconLib.DynamicProgramming
 
-open Preferences
+open Preferences Function Filter
 
 /-- A deterministic decision problem with a finite nonempty feasible menu at each state.
 Rewards and transitions at infeasible actions do not enter the Bellman operator.
@@ -80,7 +80,9 @@ theorem bellman_eq_of_isMax (β : ℝ≥0) (v : S → ℝ) (s : S) {a : A}
     (hmax : ∀ b ∈ D.feasible s, D.objective β v s b ≤ D.objective β v s a) :
     D.bellman β v s = D.objective β v s a := by
   obtain ⟨b, hb, heq⟩ := D.exists_bellman_eq β v s
-  exact le_antisymm (heq ▸ hmax b hb) (D.objective_le_bellman β v s ha)
+  refine le_antisymm ?_ (D.objective_le_bellman β v s ha)
+  rw [heq]
+  exact hmax b hb
 
 section FiniteState
 
@@ -106,7 +108,9 @@ theorem norm_bellman_sub_le (β : ℝ≥0) (v w : S → ℝ) :
   intro s
   change ‖D.bellman β v s - D.bellman β w s‖ ≤ _
   rw [Real.norm_eq_abs, abs_le]
-  exact ⟨by linarith [D.bellman_sub_le β w v s], D.bellman_sub_le β v w s⟩
+  have hrev := D.bellman_sub_le β w v s
+  rw [norm_sub_rev w v] at hrev
+  exact ⟨by linarith, D.bellman_sub_le β v w s⟩
 
 /-- The Bellman operator contracts for a nonnegative discount strictly below one. -/
 theorem bellman_contractingWith (β : ℝ≥0) (hβ : β < 1) :
