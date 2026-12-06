@@ -120,27 +120,13 @@ noncomputable abbrev conditionalUtility (B : ConditionalBeliefs A.typeLaw)
 
 /-- Independence of each coordinate and its opponents under the joint value law. -/
 theorem independentOfOpponents [A.IsIPV] : IsIndependentOfOpponents A.typeLaw := by
-  classical
-  have hcoords : iIndepFun (fun i (θ : Fin n → ℝ) ↦ θ i) A.typeLaw := by
-    have hlaw := (iIndepFun_iff_map_fun_eq_pi_map
-      (fun i ↦ (A.θ_measurable i).aemeasurable)).mp
-      (HasIndependentTypes.θ_indep (A := A))
-    change iIndepFun _ (Measure.map (fun ω i ↦ A.θ i ω) ℙ)
-    rw [hlaw]
-    exact iIndepFun_pi (fun _ ↦ measurable_id.aemeasurable)
-  intro i
-  let S : Finset (Fin n) := {i}
-  let T : Finset (Fin n) := Finset.univ.erase i
-  have h := hcoords.indepFun_finset S T (by simp [S, T])
-    (fun j ↦ measurable_pi_apply j)
-  let f : (S → ℝ) → ℝ := fun x ↦ x ⟨i, by simp [S]⟩
-  let g : (T → ℝ) → OpponentProfile (fun _ : Fin n ↦ ℝ) i :=
-    fun x j ↦ x ⟨j.val, by simp [T, j.property]⟩
-  have hf : Measurable f := measurable_pi_apply _
-  have hg : Measurable g := Measurable.of_eval fun _ ↦ measurable_pi_apply _
-  change IndepFun (fun θ : Fin n → ℝ ↦ θ i)
-    (fun θ (j : {j : Fin n // j ≠ i}) ↦ θ j.val) A.typeLaw
-  simpa only [f, g, drop, Function.comp_def] using h.comp hf hg
+  refine isIndependentOfOpponents_of_iIndepFun ?_
+  have hlaw := (iIndepFun_iff_map_fun_eq_pi_map
+    (fun i ↦ (A.θ_measurable i).aemeasurable)).mp
+    (HasIndependentTypes.θ_indep (A := A))
+  change iIndepFun _ (Measure.map (fun ω i ↦ A.θ i ω) ℙ)
+  rw [hlaw]
+  exact iIndepFun_pi (fun _ ↦ measurable_id.aemeasurable)
 
 /-- The constant opponent-belief version for an IPV auction, at every declared own type. -/
 noncomputable def independentBeliefs [A.IsIPV] : ConditionalBeliefs A.typeLaw :=
