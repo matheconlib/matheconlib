@@ -86,7 +86,7 @@ When deciding the level of generality, consider whether a generalization support
 
 A public abstraction adds to the interface that users must learn and maintainers must support. Introduce one when it has a second consumer, supports a genuinely shared theorem, materially simplifies the dependency structure, or captures a substantive extension with a clear intended application. Otherwise, prefer keeping a one-use expression local.
 
-A second consumer can be an existing library use or an identifiable downstream use. Examples include a result from the literature, an extension whose proof can be sketched using known mathematics, and a specific open question of economic interest. Explain what the additional case would reuse and how it fits the proposed interface.
+A second consumer can be an existing library use or an identifiable downstream use. Examples include a result from the literature, an extension whose proof can be sketched using known mathematics, and a specific open question of economic interest. If it's not self-evident, please explain what the additional case would reuse and how it fits the proposed interface.
 
 When a useful generalization is available, design the shared definitions and interface so the motivating case is a specialization. Prove the broader result in the same contribution when the argument carries over and the added work fits the scope. A contribution can also establish the shared foundation and prove a result for the motivating case, leaving the other results for follow-up work. For example, a model may allow a general type space while its first theorem assumes scalar types on an interval.
 
