@@ -14,14 +14,27 @@ import Mathlib.Tactic.Ring
 /-!
 # Integrability for demand proportional to income
 
-For a finite bundle demand `x(p,m) = m • b(p)`, differentiability, Slutsky
-symmetry and negativity, Walras' law, and nonnegativity suffice for unique
-utility rationalization at every positive income on an open convex domain
-of strictly positive prices. The caller supplies no utility or expenditure.
+This module adapts the sufficiency direction of Hurwicz and Uzawa's integrability
+criterion to finite commodity demand of the form `x(p,m) = m • b(p)`. On a supplied
+open convex domain of strictly positive prices, suppose that unit-income demand
+is nonnegative, differentiable, exhausts the budget, and satisfies Slutsky symmetry
+and negative semidefiniteness. Then one utility has `x(p,m)` as its unique maximizer
+over nonnegative affordable bundles at each price in the domain and each positive income.
 
-The Poincaré lemma recovers log unit expenditure. Slutsky negativity gives
-a global expenditure support inequality along each price segment. The direct
-`UnitExpenditure` bridge converts these facts to the budget-maximizer conclusion.
+For this income specification the income term in the Slutsky matrix is symmetric.
+Hence symmetry makes the unit-income demand field a gradient on the convex price
+domain by the Poincaré lemma. If `f` is its potential and `r` a reference price,
+`e(p) = exp(f(p) - f(r))` solves `∇e(p) = e(p) • b(p)` with `e(r) = 1`.
+Slutsky negativity bounds unit expenditure by its tangent along every price
+segment. Walras' law gives contact at the chosen price. The direct Hicksian
+choice theorem applies this support inequality and the price gradient to obtain
+the singleton demand.
+
+## References
+
+Leonid Hurwicz and Hirofumi Uzawa (1971), *On the Integrability of Demand Functions*,
+in *Preferences, Utility, and Demand: A Minnesota Symposium*, pp. 114–148.
+[Cambridge reprint](https://doi.org/10.1017/CBO9780511664496.004).
 -/
 
 @[expose] public section

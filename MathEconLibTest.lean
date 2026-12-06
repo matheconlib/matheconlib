@@ -142,6 +142,8 @@ import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry
+import MathEconLibTest.RevealedPreference.HomotheticIntegrabilityPublicImport
+import MathEconLibTest.RevealedPreference.UnitExpenditureImport
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
