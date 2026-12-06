@@ -67,6 +67,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/library-warnings"
           set -o pipefail
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
+      - name: Run environment linters
+        run: lake lint
       - name: Test proof integrity checker
         run: python3 scripts/tests/test_proof_integrity.py
       # Re-elaborate every source because external inputs can affect elaboration.
