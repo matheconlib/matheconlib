@@ -34,6 +34,7 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
+public import MathEconLibExamples.Mechanism.ExpectedExternality
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
@@ -69,6 +70,11 @@ Concrete economic models illustrate the library's definitions and results.
 * Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
   improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
   to `1 / 2` through buyers whose value equals the price.
+* In bilateral trade with independent uniform types (buyer value `0` or `2`, seller cost `1` or
+  `3`), the AGV mechanism is efficient, Bayesian incentive compatible and budget balanced. Its
+  transfers give the low-value buyer interim utility `-1/2`, and no constant payment from seller
+  to buyer makes both the low-value buyer and the high-cost seller interim individually rational.
+  With perfectly correlated types the same transfers are not Bayesian incentive compatible.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
