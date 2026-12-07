@@ -168,19 +168,14 @@ lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
     rw [← d.expect_const_add (-C) g]
     apply d.expect_mono
     intro a
-    calc
-      -C + g a ≤ (f a - g a) + g a := add_le_add_right (abs_le.mp (h a)).1 _
-      _ = f a := sub_add_cancel _ _
+    exact le_sub_iff_add_le.mp (abs_le.mp (h a)).1
   have hhi : d.expect f ≤ C + d.expect g := by
     rw [← d.expect_const_add C g]
     apply d.expect_mono
     intro a
-    calc
-      f a = (f a - g a) + g a := (sub_add_cancel _ _).symm
-      _ ≤ C + g a := add_le_add_right (abs_le.mp (h a)).2 _
-  exact abs_le.mpr ⟨by simpa only [add_sub_cancel_right] using
-      sub_le_sub_right hlo (d.expect g),
-    by simpa only [add_sub_cancel_right] using sub_le_sub_right hhi (d.expect g)⟩
+    exact sub_le_iff_le_add.mp (abs_le.mp (h a)).2
+  apply abs_le.mpr
+  exact ⟨le_sub_iff_add_le.mpr hlo, sub_le_iff_le_add.mpr hhi⟩
 
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/
