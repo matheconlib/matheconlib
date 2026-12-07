@@ -76,6 +76,18 @@ class HasUniversalIC
   universalIC : ∀ v ∈ P.typeInterval, ∀ a ∈ S,
     P.payoff v a ≤ P.payoff v (P.strategy v)
 
+/-- Any feasible, payoff-preserving replacement strategy remains universally IC.
+Payoff equality is required only for types in the original interval. It does not imply that the
+replacement preserves allocation, payment, or seller revenue separately. -/
+theorem HasUniversalIC.withStrategy {P : SingleParameterProblem Action} {S : Set Action}
+    (h : P.HasUniversalIC S) (strategy : ℝ → Action)
+    (hfeasible : ∀ v ∈ P.typeInterval, strategy v ∈ S)
+    (hsame : ∀ v ∈ P.typeInterval,
+      P.payoff v (strategy v) = P.payoff v (P.strategy v)) :
+    (P.withStrategy strategy).HasUniversalIC S :=
+  ⟨hfeasible, fun v hv a ha ↦
+    (h.universalIC v hv a ha).trans (hsame v hv).symm.le⟩
+
 /-! ## The IC implication chain -/
 
 /-- Type-deviation IC implies envelope IC. -/
