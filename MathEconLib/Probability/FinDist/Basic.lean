@@ -252,20 +252,23 @@ noncomputable def finMixture (weights : FinDist β) (beliefs : β → FinDist α
     (FinDist.finMixture weights beliefs).pmf a = ∑ s, weights.pmf s * (beliefs s).pmf a :=
   rfl
 
-
 /-- Mixing with a point mass as the weights selects its component distribution. -/
 lemma finMixture_pure_left [DecidableEq β] (b : β) (beliefs : β → FinDist α) :
     FinDist.finMixture (FinDist.pure b) beliefs = beliefs b := by
   apply FinDist.ext
   intro a
-  simp [finMixture_pmf, pure_pmf, ite_mul]
+  change (FinDist.finMixture (FinDist.pure b) beliefs).pmf a = (beliefs b).pmf a
+  simp only [finMixture_pmf, pure_pmf]
+  simp [ite_mul]
 
 /-- Mixing point masses with a distribution's own weights recovers that distribution. -/
 lemma finMixture_pure_right [DecidableEq α] (weights : FinDist α) :
     FinDist.finMixture weights FinDist.pure = weights := by
   apply FinDist.ext
   intro a
-  simp [finMixture_pmf, pure_pmf, mul_ite]
+  change (FinDist.finMixture weights FinDist.pure).pmf a = weights.pmf a
+  simp only [finMixture_pmf, pure_pmf]
+  simp [mul_ite]
 
 /-- Successive finite mixtures agree with the single mixture of the composed component laws. -/
 lemma finMixture_assoc {γ : Type*} [Fintype γ] (weights : FinDist γ)
