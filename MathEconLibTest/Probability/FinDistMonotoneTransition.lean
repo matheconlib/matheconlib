@@ -15,12 +15,12 @@ All results are exercised through the public umbrella. A two-state persistence/r
 process illustrates the comparison at arbitrary finite horizons.
 -/
 
-open MeasureTheory MathEconLib.Probability
-
-namespace MathEconLibTest.FinDistMonotoneTransition
+open MeasureTheory MathEconLib MathEconLib.Probability
 
 -- Regression-only module; no declarations are intentionally exported.
 set_option linter.privateModule false
+
+namespace MathEconLibTest.FinDistMonotoneTransition
 
 example {ι α : Type*} [Preorder ι] [Fintype α] [MeasurableSpace α] [Preorder α]
     [MeasurableSingletonClass α] (P : ι → FinDist α) :
@@ -54,7 +54,8 @@ example (n : ℕ) :
       (((fun d : FinDist (Fin 2) ↦ FinDist.finMixture d reset)^[n])
         (FinDist.pure 1)).toMeasure :=
   FinDist.stochasticLE_toMeasure_iterate_finMixture
-    (FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide)) reset reset_ordered n
+    (FinDist.stochasticLE_toMeasure_pure_iff.2 (show (0 : Fin 2) ≤ 1 by decide))
+    reset reset_ordered n
 
 /-- An increasing continuation payoff remains increasing under the reset process. -/
 example (u : Fin 2 → ℝ) (hu : Monotone u) :
