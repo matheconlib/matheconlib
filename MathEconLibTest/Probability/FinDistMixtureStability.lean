@@ -7,7 +7,6 @@ module
 
 import MathEconLib
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Linarith
 
 /-!
 # Finite mixture stability regression checks
@@ -57,10 +56,18 @@ example (μ ν : FinDist (Fin 2)) :
       (FinDist.finMixture ν resetRow).pmf t|) ≤
       (1 / 2 : ℝ) * (∑ s, |μ.pmf s - ν.pmf s|) := by
   have h (s t : Fin 2) : (1 / 4 : ℝ) ≤ (resetRow s).pmf t := by
-    rw [resetRow, FinDist.mixture_pmf, FinDist.uniform_pmf]
-    norm_num [Fintype.card_fin] <;> linarith [(FinDist.pure s).nonneg t]
+    have hu : (FinDist.uniform (α := Fin 2)).pmf t = (1 / 2 : ℝ) := by
+      rw [FinDist.uniform_pmf]
+      norm_num [Fintype.card_fin]
+    rw [resetRow, FinDist.mixture_pmf, hu]
+    change (1 / 4 : ℝ) ≤ (1 / 2) * (1 / 2) + (1 - 1 / 2) * (FinDist.pure s).pmf t
+    calc
+      (1 / 4 : ℝ) = (1 / 2) * (1 / 2) := by norm_num
+      _ ≤ _ := le_add_of_nonneg_right (mul_nonneg (by norm_num) ((FinDist.pure s).nonneg t))
   have hb := FinDist.sum_abs_finMixture_sub_le_of_uniformLowerBound μ ν resetRow (1 / 4) h
-  norm_num [Fintype.card_fin] at hb
+  have hc : 1 - (Fintype.card (Fin 2) : ℝ) * (1 / 4) = 1 / 2 := by
+    norm_num [Fintype.card_fin]
+  rw [hc] at hb
   exact hb
 
 /-- Reset to state zero with probability three quarters, otherwise retain the state. -/
@@ -83,8 +90,10 @@ example (μ ν : FinDist (Fin 2)) :
     change (∑ t, (3 / 4 : ℝ) * (FinDist.pure (0 : Fin 2)).pmf t) = 3 / 4
     rw [← Finset.mul_sum, (FinDist.pure (0 : Fin 2)).sum_one, mul_one]
   have hb := FinDist.sum_abs_finMixture_sub_le_of_lowerBound μ ν biasedResetRow l h
-  rw [hs] at hb
-  norm_num at hb
+  have hc : 1 - (∑ t, l t) = (1 / 4 : ℝ) := by
+    rw [hs]
+    norm_num
+  rw [hc] at hb
   exact hb
 
 /-- No strictly positive constant floor exists in this asymmetric example. -/
