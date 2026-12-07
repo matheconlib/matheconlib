@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Sven Benson
 -/
 module
 
 public import MathEconLib.Probability.FinDist.AffineObservation
+import Mathlib.Tactic.NormNum
 
 /-!
 # Shared lotteries and affine observations through the public import
@@ -60,3 +61,16 @@ example (weights : FinDist Bool) (v : Bool → ℝ) :
       weights.expect (fun b ↦ v (!b)) := by
   rw [FinDist.expect_finMixture]
   simp only [FinDist.expect_pure]
+
+/-- A genuinely stochastic two-state transition: initially each state has probability one half;
+true remains true, while false moves to true with probability one half. The next-state reward
+is four at true and zero at false, so its expectation is three. -/
+example :
+    (FinDist.finMixture
+      (FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩
+        (FinDist.pure true) (FinDist.pure false))
+      (fun b ↦ if b then FinDist.pure true else
+        FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩
+          (FinDist.pure true) (FinDist.pure false))).expect
+      (fun b ↦ if b then (4 : ℝ) else 0) = 3 := by
+  simp [FinDist.expect_finMixture, FinDist.expect_mixture, FinDist.expect_pure] <;> norm_num
