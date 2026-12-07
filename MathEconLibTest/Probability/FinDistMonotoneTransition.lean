@@ -34,6 +34,23 @@ example {ι α : Type*} [Fintype ι] [Fintype α] [MeasurableSpace α] [Preorder
     StochasticLE (FinDist.finMixture d P).toMeasure (FinDist.finMixture d Q).toMeasure :=
   FinDist.stochasticLE_toMeasure_finMixture d h
 
+-- Pin the heterogeneous source/destination theorem separately from the same-state iteration.
+example {ι α : Type*} [Fintype ι] [MeasurableSpace ι] [Preorder ι]
+    [MeasurableSingletonClass ι] [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] {p q : FinDist ι}
+    (h : StochasticLE p.toMeasure q.toMeasure) (P : ι → FinDist α)
+    (hP : ∀ i j : ι, i ≤ j → StochasticLE (P i).toMeasure (P j).toMeasure) :
+    StochasticLE (FinDist.finMixture p P).toMeasure (FinDist.finMixture q P).toMeasure :=
+  FinDist.stochasticLE_toMeasure_finMixture_of_monotone h P hP
+
+example {α : Type*} [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] {p q : FinDist α} (h : StochasticLE p.toMeasure q.toMeasure)
+    (P : α → FinDist α) (hP : ∀ i j : α, i ≤ j → StochasticLE (P i).toMeasure (P j).toMeasure)
+    (n : ℕ) :
+    StochasticLE (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) p).toMeasure
+      (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) q).toMeasure :=
+  FinDist.stochasticLE_toMeasure_iterate_finMixture h P hP
+
 /-- With probability one half the household remains at its current wealth state, and
 with probability one half it resets to state zero. -/
 private noncomputable def reset (i : Fin 2) : FinDist (Fin 2) :=
@@ -61,5 +78,35 @@ example (n : ℕ) :
 example (u : Fin 2 → ℝ) (hu : Monotone u) :
     Monotone (fun i ↦ (reset i).expect u) :=
   (FinDist.monotone_expect_iff_stochasticLE_rows reset).2 reset_ordered u hu
+
+/-- Signed continuation payoffs are permitted: the reset process gives expected
+payoffs -1 and -1/2 at the two wealth states. -/
+private def shiftedUtility (i : Fin 2) : ℝ := ((i : ℕ) : ℝ) - 1
+
+example : (reset 0).expect shiftedUtility = -1 ∧
+    (reset 1).expect shiftedUtility = -(1 / 2) := by
+  constructor <;> norm_num [reset, FinDist.expect_mixture, FinDist.expect_pure, shiftedUtility]
+
+-- A local calculation keeps the boundary case independent of the unmerged #473.
+private theorem mixture_from_pure (s : Fin 2) (P : Fin 2 → FinDist (Fin 2)) :
+    FinDist.finMixture (FinDist.pure s) P = P s := by
+  apply FinDist.ext
+  intro a
+  simp only [FinDist.finMixture_pmf, FinDist.pure_pmf]
+  simp [ite_mul]
+
+private noncomputable def flip (i : Fin 2) : FinDist (Fin 2) :=
+  FinDist.pure (if i = 0 then 1 else 0)
+
+/-- The monotonicity hypothesis matters: a deterministic flip reverses the initial
+stochastic order in one step. -/
+example : StochasticLE (FinDist.pure (0 : Fin 2)).toMeasure (FinDist.pure 1).toMeasure ∧
+    ¬ StochasticLE (FinDist.finMixture (FinDist.pure (0 : Fin 2)) flip).toMeasure
+      (FinDist.finMixture (FinDist.pure 1) flip).toMeasure := by
+  refine ⟨FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide), ?_⟩
+  rw [mixture_from_pure, mixture_from_pure]
+  simp only [flip, ite_eq_left rfl, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+  intro h
+  exact (by decide : ¬ (1 : Fin 2) ≤ 0) (FinDist.stochasticLE_toMeasure_pure_iff.1 h)
 
 end MathEconLibTest.FinDistMonotoneTransition
