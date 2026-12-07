@@ -76,19 +76,16 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
       StochasticLE (FinDist.mixture t p₁ p₂).toMeasure (FinDist.mixture t q₁ q₂).toMeasure :=
   @FinDist.stochasticLE_toMeasure_mixture
 
-/-! ## Association and likelihood-ratio sufficient conditions -/
+/-! ## Weighted association -/
 
 example : ∀ {α : Type u} [Fintype α] (d : FinDist α) (f g : α → ℝ),
     (∀ a b, 0 ≤ (f a - f b) * (g a - g b)) →
     d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
   @FinDist.mul_expect_le_expect_mul_of_pairwise
 
-example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [LinearOrder α]
-    [MeasurableSingletonClass α] {p q : FinDist α},
-    (∀ a b : α, a ≤ b → p.pmf b * q.pmf a ≤ p.pmf a * q.pmf b) →
-    StochasticLE p.toMeasure q.toMeasure := by
+example : ∀ {α : Type u} [Fintype α] [LinearOrder α] (d : FinDist α) {f g : α → ℝ},
+    Monotone f → Monotone g → d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
   intros
-  apply FinDist.stochasticLE_toMeasure_of_pmf_cross_mul
-  assumption
+  apply FinDist.mul_expect_le_expect_mul_of_monotone <;> assumption
 
 end MathEconLibTest.FinDistStochasticDominance
