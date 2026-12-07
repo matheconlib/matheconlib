@@ -623,6 +623,48 @@ example : ∀ {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Meas
 
 open MathEconLib.GameTheory
 
+/-! ### Equilibrium problems and maps -/
+
+section EquilibriumCore
+
+universe uJ uT
+
+example : (I : Type u) → (S : Type v) → (V : Type w) → Type (max u v w) :=
+  @EquilibriumProblem.{u, v, w}
+
+example : ∀ {I : Type u} {S : Type v} {V : Type w},
+    (I → S → S → Prop) → (I → S → V) → (S → Prop) → EquilibriumProblem I S V :=
+  @EquilibriumProblem.mk.{u, v, w}
+
+example : ∀ {I : Type u} {S : Type v} {V : Type w},
+    EquilibriumProblem I S V → I → S → S → Prop :=
+  @EquilibriumProblem.deviation.{u, v, w}
+
+example : ∀ {I : Type u} {S : Type v} {V : Type w},
+    EquilibriumProblem I S V → I → S → V :=
+  @EquilibriumProblem.value.{u, v, w}
+
+example : ∀ {I : Type u} {S : Type v} {V : Type w},
+    EquilibriumProblem I S V → S → Prop :=
+  @EquilibriumProblem.valid.{u, v, w}
+
+example : ∀ {V : Type w} {I : Type u} {S : Type v},
+    (I → S → S → Prop) → (I → S → V) → EquilibriumProblem I S V :=
+  @EquilibriumProblem.ofDeviation.{u, v, w}
+
+-- The value type is shared. The four index and state types have independent universes.
+example : ∀ {V : Type w} {I : Type u} {S : Type v} {J : Type uJ} {T : Type uT},
+    EquilibriumProblem I S V → EquilibriumProblem J T V → Type (max u v uJ uT) :=
+  @GameMorphism.{u, v, uJ, uT, w}
+
+example : ∀ {V : Type w} {I : Type u} {S : Type v} {J : Type uJ} {T : Type uT},
+    EquilibriumProblem I S V → EquilibriumProblem J T V → Type (max u v uJ uT) :=
+  @GameComorphism.{u, v, uJ, uT, w}
+
+end EquilibriumCore
+
+/-! ### Strategic games -/
+
 /-- At Nash equilibrium, each unilateral deviation has payoff at most the prescribed payoff. -/
 example {ι : Type u} {A : ι → Type v} {V : Type w} [LE V] [DecidableEq ι]
     (G : StrategicGame ι A V) (a : (i : ι) → A i) :
