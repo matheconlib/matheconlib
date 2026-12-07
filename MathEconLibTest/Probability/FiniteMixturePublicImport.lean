@@ -74,3 +74,16 @@ example :
           (FinDist.pure true) (FinDist.pure false))).expect
       (fun b ↦ if b then (4 : ℝ) else 0) = 3 := by
   norm_num [FinDist.expect_finMixture, FinDist.expect_mixture, FinDist.expect_pure]
+
+/-- A uniform payoff approximation remains valid after taking an expectation. -/
+example (d : FinDist T) (f g : T → ℝ) (C : ℝ)
+    (h : ∀ a, |f a - g a| ≤ C) :
+    |d.expect f - d.expect g| ≤ C :=
+  d.abs_expect_sub_le_of_forall f g h
+
+/-- Point-mass expectation makes the uniform bound sharp, even for negative payoffs. -/
+example :
+    |(FinDist.pure true).expect (fun _ : Bool ↦ (-2 : ℝ)) -
+      (FinDist.pure true).expect (fun _ : Bool ↦ 1)| = 3 := by
+  rw [FinDist.expect_const, FinDist.expect_const]
+  norm_num
