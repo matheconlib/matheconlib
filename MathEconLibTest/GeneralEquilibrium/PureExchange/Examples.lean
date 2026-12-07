@@ -56,3 +56,10 @@ example :
     zeroPrice 1 = 0 ∧
       ¬ (∀ {x y : Orthant 2}, x.val < y.val → firstPreference.toPreference.lt x y) :=
   ⟨zeroPrice_second, firstPreference_not_strongMono⟩
+
+example :
+    IsWeaklyParetoEfficient (allocationPreferences satiatedPreference)
+      (feasibleAllocations endowment) satiatedAllocation ∧
+    ¬ IsParetoEfficient (allocationPreferences satiatedPreference)
+      (feasibleAllocations endowment) satiatedAllocation :=
+  satiated_weak_not_full

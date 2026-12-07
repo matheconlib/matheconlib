@@ -100,4 +100,67 @@ theorem firstPreference_not_strongMono :
   have hs := h hlt
   exact hs.2 (by change y.val 0 ≤ unitBundle.val 0; norm_num [y, unitBundle])
 
+/-! ## Satiation: weak efficiency need not imply full efficiency -/
+
+/-- Household zero is indifferent; household one values both goods. -/
+noncomputable def satiatedPreference (i : Fin 2) : CompletePreference (Orthant 2) :=
+  if i = 0 then CompletePreference.ofUtility (fun _ => (0 : ℝ)) else Linear.sumPreference
+
+/-- Each household initially consumes its endowment. -/
+def satiatedAllocation : Fin 2 → Orthant 2 := fun _ => unitBundle
+
+/-- Transfer both units of both goods to the household that values them. -/
+def satiatedTransfer : Fin 2 → Orthant 2 := fun i =>
+  if i = 0 then ⟨0, fun k => by norm_num⟩ else ⟨2, fun k => by norm_num⟩
+
+theorem satiated_equilibrium :
+    IsWalrasianEquilibrium Linear.endowment satiatedPreference 1 satiatedAllocation := by
+  refine ⟨fun i k => (Linear.endowment_pos i k).le, fun k => by norm_num, ?_, ?_, ?_, ?_⟩
+  · intro h
+    have hk := congrFun h (0 : Fin 2)
+    norm_num at hk
+  · intro i
+    change dot (1 : Bundle 2) 1 ≤ dot 1 1
+    exact le_rfl
+  · intro i y hy
+    change dot (1 : Bundle 2) y.val ≤ dot 1 (Linear.endowment i) at hy
+    fin_cases i
+    · change (0 : ℝ) ≤ 0
+      exact le_rfl
+    · change dot (1 : Bundle 2) y.val ≤ dot 1 1
+      exact hy
+  · rfl
+
+theorem satiatedTransfer_feasible : satiatedTransfer ∈ feasibleAllocations Linear.endowment := by
+  change (∑ i, (satiatedTransfer i).val) ≤ ∑ i, Linear.endowment i
+  intro k
+  norm_num [Finset.sum_apply, Fin.sum_univ_succ, satiatedTransfer, Linear.endowment]
+
+theorem satiatedTransfer_improves :
+    ParetoImprovement (allocationPreferences satiatedPreference)
+      satiatedAllocation satiatedTransfer := by
+  constructor
+  · apply (unanimousPreference_le_iff _ _ _).mpr
+    intro i
+    change (satiatedPreference i).le (satiatedAllocation i) (satiatedTransfer i)
+    fin_cases i
+    · change (0 : ℝ) ≤ 0
+      exact le_rfl
+    · change dot (1 : Bundle 2) 1 ≤ dot 1 2
+      norm_num [dot, dotProduct, Fin.sum_univ_succ]
+  · refine ⟨1, ?_⟩
+    change dot (1 : Bundle 2) 1 ≤ dot 1 2 ∧ ¬ dot (1 : Bundle 2) 2 ≤ dot 1 1
+    norm_num [dot, dotProduct, Fin.sum_univ_succ]
+
+/-- Local nonsatiation cannot simply be dropped from the full welfare theorem. -/
+theorem satiated_weak_not_full :
+    IsWeaklyParetoEfficient (allocationPreferences satiatedPreference)
+      (feasibleAllocations Linear.endowment) satiatedAllocation ∧
+    ¬ IsParetoEfficient (allocationPreferences satiatedPreference)
+      (feasibleAllocations Linear.endowment) satiatedAllocation := by
+  refine ⟨satiated_equilibrium.isWeaklyParetoEfficient, ?_⟩
+  intro h
+  exact ((isParetoEfficient_iff _ _ _).mp h).2 satiatedTransfer
+    satiatedTransfer_feasible satiatedTransfer_improves
+
 end MathEconLib.GeneralEquilibrium.PureExchange.Examples.Welfare
