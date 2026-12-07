@@ -268,7 +268,9 @@ lemma finMixture_pure_right [DecidableEq α] (weights : FinDist α) :
   simp only [finMixture_pmf, pure_pmf]
   simp [mul_ite]
 
-/-- Successive finite mixtures agree with the single mixture of the composed component laws. -/
+/-- Successive finite mixtures agree with the single mixture of the composed component laws.
+The source, intermediate, and destination types may differ and are each finite.
+For general measurable outcome spaces, use Mathlib's probability kernel composition. -/
 lemma finMixture_assoc {γ : Type*} [Fintype γ] (weights : FinDist γ)
     (rows : γ → FinDist β) (beliefs : β → FinDist α) :
     FinDist.finMixture (FinDist.finMixture weights rows) beliefs =
