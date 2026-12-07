@@ -145,4 +145,59 @@ theorem stochasticLE_toMeasure_of_monotone_pmf_mul [LinearOrder α]
   rw [hq]
   simpa only [hw_one, one_mul] using p.mul_expect_le_expect_mul_of_monotone hw hu
 
+/-- **Likelihood-ratio order implies stochastic dominance.** The cross-product criterion
+allows the two finite lotteries to have different supports, including disjoint supports.
+It uses no division and no positive-mass assumptions.
+
+See Shaked and Shanthikumar (2007), *Stochastic Orders*, Theorem 1.C.1,
+[DOI: 10.1007/978-0-387-34675-5](https://doi.org/10.1007/978-0-387-34675-5). -/
+theorem stochasticLE_toMeasure_of_pmf_cross_mul [LinearOrder α]
+    [MeasurableSingletonClass α] {p q : FinDist α}
+    (h : ∀ a b : α, a ≤ b → p.pmf b * q.pmf a ≤ p.pmf a * q.pmf b) :
+    StochasticLE p.toMeasure q.toMeasure := by
+  rw [stochasticLE_toMeasure_iff_expect_le]
+  intro u hu
+  have hpair (a b : α) :
+      0 ≤ (p.pmf a * q.pmf b - p.pmf b * q.pmf a) * (u b - u a) := by
+    rcases le_total a b with hab | hba
+    · exact mul_nonneg (sub_nonneg.mpr (h a b hab)) (sub_nonneg.mpr (hu hab))
+    · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (h b a hba))
+        (sub_nonpos.mpr (hu hba))
+  have hsum (r s : FinDist α) :
+      (∑ a, ∑ b, r.pmf a * s.pmf b * u b) = s.expect u := by
+    calc
+      _ = ∑ a, r.pmf a * (∑ b, s.pmf b * u b) := by
+        apply Finset.sum_congr rfl
+        intro a _
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro b _
+        ring
+      _ = (∑ a, r.pmf a) * (∑ b, s.pmf b * u b) :=
+        by rw [Finset.sum_mul]
+      _ = s.expect u := by
+        rw [r.sum_one, one_mul, expect_eq_sum]
+        simp only [smul_eq_mul]
+  have hswap (r s : FinDist α) :
+      (∑ a, ∑ b, r.pmf a * s.pmf b * u a) = r.expect u := by
+    rw [Finset.sum_comm]
+    calc
+      _ = ∑ b, ∑ a, s.pmf b * r.pmf a * u a := by
+        apply Finset.sum_congr rfl
+        intro b _
+        apply Finset.sum_congr rfl
+        intro a _
+        ring
+      _ = r.expect u := hsum s r
+  have hnonneg : 0 ≤ ∑ a, ∑ b,
+      (p.pmf a * q.pmf b - q.pmf a * p.pmf b) * (u b - u a) := by
+    apply Finset.sum_nonneg
+    intro a _
+    apply Finset.sum_nonneg
+    intro b _
+    simpa only [mul_comm (q.pmf a) (p.pmf b)] using hpair a b
+  simp_rw [sub_mul, mul_sub, Finset.sum_sub_distrib] at hnonneg
+  rw [hsum p q, hswap p q, hsum q p, hswap q p] at hnonneg
+  linarith
+
 end MathEconLib.Probability.FinDist
