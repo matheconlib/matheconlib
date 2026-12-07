@@ -14,6 +14,33 @@ set_option linter.privateModule false
 open MathEconLib.Preferences MathEconLib.RevealedPreference MathEconLib.Welfare
 open MathEconLib.GeneralEquilibrium.PureExchange
 
+open scoped BigOperators
+
+-- Pin the economics of the definitions, not just the names of the wrappers.
+example {L : ℕ} {I : Type*} [Fintype I]
+    (e : I → Bundle L) (y : I → Orthant L) :
+    y ∈ feasibleAllocations e ↔ (∑ i, (y i).val) ≤ ∑ i, e i :=
+  Iff.rfl
+
+example {L : ℕ} {I : Type*}
+    (P : I → CompletePreference (Orthant L)) (i : I) (x y : I → Orthant L) :
+    (allocationPreferences P i).le x y ↔ (P i).le (x i) (y i) :=
+  Iff.rfl
+
+example {L : ℕ} (P : CompletePreference (Orthant L)) :
+    IsLocallyNonsatiated P ↔
+      ∀ x (U : Set (Orthant L)), IsOpen U → x ∈ U →
+        ∃ y ∈ U, P.le x y ∧ ¬ P.le y x :=
+  Iff.rfl
+
+-- Free disposal allows strict resource slack, even with a nonempty household type.
+example :
+    (fun _ : Fin 1 => (⟨0, le_rfl⟩ : Orthant 1)) ∈
+      feasibleAllocations (fun _ : Fin 1 => (1 : Bundle 1)) := by
+  change (∑ _ : Fin 1, (0 : Bundle 1)) ≤ ∑ _ : Fin 1, (1 : Bundle 1)
+  intro k
+  simp [Finset.sum_apply]
+
 example {L : ℕ} {I : Type*} [Fintype I] [Nonempty I]
     (e : I → Bundle L) (P : I → CompletePreference (Orthant L))
     (p : Bundle L) (x : I → Orthant L) (h : IsWalrasianEquilibrium e P p x) :
