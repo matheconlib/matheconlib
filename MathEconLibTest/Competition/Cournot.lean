@@ -91,6 +91,39 @@ example (n : ℕ) (a b : ℝ) (hb : 0 < b) (i : Fin n) :
   rw [symmetric_profit_eq a b a hb]
   simp
 
+-- Three participants and one outsider: 75% of firms merge, but no strict gain.
+example : ¬ ((∑ i ∈ ({0, 1, 2} : Finset (Fin 4)),
+      profit 12 1 0 i (fun _ => symmetricQuantity 4 12 1 0)) <
+    profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0)) := by
+  intro h
+  have hcount := (symmetric_merger_profitable_iff 1 3 12 1 0
+    (by decide) (by norm_num) (by norm_num) {0, 1, 2} (by decide) 0).mp h
+  norm_num at hcount
+
+-- Four participants and one outsider: exactly 80%, with equality rather than profit.
+example : profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) =
+    ∑ i ∈ ({0, 1, 2, 3} : Finset (Fin 5)),
+      profit 12 1 0 i (fun _ => symmetricQuantity 5 12 1 0) :=
+  (symmetric_merger_break_even_iff 1 4 12 1 0
+    (by decide) (by norm_num) (by norm_num) {0, 1, 2, 3} (by decide) 0).2 (by decide)
+
+-- Five participants and one outsider: strict gain, with explicit Nash witnesses.
+example :
+    (game 6 12 1 0).IsNash (symmetricProfile 6 12 1 0 (by norm_num) (by norm_num)) ∧
+    (game 2 12 1 0).IsNash (symmetricProfile 2 12 1 0 (by norm_num) (by norm_num)) ∧
+    (∑ i ∈ ({0, 1, 2, 3, 4} : Finset (Fin 6)),
+      profit 12 1 0 i (fun _ => symmetricQuantity 6 12 1 0)) <
+      profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) :=
+  ⟨symmetricProfile_isNash 6 12 1 0 (by norm_num) (by norm_num),
+    symmetricProfile_isNash 2 12 1 0 (by norm_num) (by norm_num),
+    (symmetric_merger_profitable_iff 1 5 12 1 0
+      (by decide) (by norm_num) (by norm_num) {0, 1, 2, 3, 4} (by decide) 0).2
+      (by decide)⟩
+
+#print axioms symmetric_merger_profit_gap
+#print axioms symmetric_merger_profitable_iff
+#print axioms symmetric_merger_break_even_iff
+
 #print axioms symmetric_profit_eq
 #print axioms symmetric_two_firm_merger_loss
 
