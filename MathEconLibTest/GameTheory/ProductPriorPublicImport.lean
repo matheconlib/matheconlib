@@ -8,7 +8,7 @@ module
 public import MathEconLib.Auction.Basic
 
 /-!
-# Product-prior independence through the public import
+# Product-prior independence through the leaf public import
 
 Compile-time pins for the opponent-independence lemmas, reached only through the public import of
 `MathEconLib.Auction.Basic`. The two `BayesianPrior` pins state their lemmas for a dependent
