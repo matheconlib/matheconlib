@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Sven Hardy Benson
 -/
 module
 
@@ -45,6 +45,45 @@ example (a b k x : ℝ) (hb : 0 < b) :
 -- Increasing own output changes price: the deviator earns 0 (rather than 2/9).
 example : profit 2 1 1 (0 : Fin 2) (Function.update (fun _ => (1 / 3 : ℝ)) 0 (2 / 3)) = 0 := by
   norm_num [profit, Fin.sum_univ_two]
+
+-- The actual nonnegative-quantity Nash profiles before and after a two-firm merger.
+-- At a = 12, b = 1, k = 0, the insiders' total profit falls from 18 to 16.
+example :
+    (game 3 12 1 0).IsNash (symmetricProfile 3 12 1 0 (by norm_num) (by norm_num)) ∧
+    (game 2 12 1 0).IsNash (symmetricProfile 2 12 1 0 (by norm_num) (by norm_num)) ∧
+    profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) <
+      profit 12 1 0 (0 : Fin 3) (fun _ => symmetricQuantity 3 12 1 0) +
+      profit 12 1 0 (1 : Fin 3) (fun _ => symmetricQuantity 3 12 1 0) :=
+  ⟨symmetricProfile_isNash 3 12 1 0 (by norm_num) (by norm_num),
+    symmetricProfile_isNash 2 12 1 0 (by norm_num) (by norm_num),
+    symmetric_two_firm_merger_loss 0 12 1 0 (by norm_num) (by norm_num) 0 0 1⟩
+
+example (i : Fin 3) :
+    profit 12 1 0 i (fun _ => symmetricQuantity 3 12 1 0) = 9 := by
+  rw [symmetric_profit_eq 12 1 0 (by norm_num)]
+  norm_num
+
+example (i : Fin 2) :
+    profit 12 1 0 i (fun _ => symmetricQuantity 2 12 1 0) = 16 := by
+  rw [symmetric_profit_eq 12 1 0 (by norm_num)]
+  norm_num
+
+-- Boundary: merging a duopoly into a monopoly is profitable (36 > 32).
+example :
+    profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) +
+      profit 12 1 0 (1 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) <
+    profit 12 1 0 (0 : Fin 1) (fun _ => symmetricQuantity 1 12 1 0) := by
+  simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
+  norm_num
+
+-- At cost equal to the intercept, strict loss is impossible.
+example (n : ℕ) (a b : ℝ) (hb : 0 < b) (i : Fin n) :
+    profit a b a i (fun _ => symmetricQuantity n a b a) = 0 := by
+  rw [symmetric_profit_eq a b a hb]
+  simp
+
+#print axioms symmetric_profit_eq
+#print axioms symmetric_two_firm_merger_loss
 
 #print axioms symmetric_payoff_gap
 #print axioms unconstrained_symmetricProfile_isNash
