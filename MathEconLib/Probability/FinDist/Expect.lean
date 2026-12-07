@@ -75,6 +75,11 @@ lemma expect_add (d : FinDist α) (f g : α → V) :
     d.expect (f + g) = d.expect f + d.expect g := by
   simp only [expect, Pi.add_apply, smul_add, Finset.sum_add_distrib]
 
+/-- Adding a constant to every outcome adds that constant to the expectation. -/
+lemma expect_const_add (d : FinDist α) (c : V) (f : α → V) :
+    d.expect (fun a ↦ c + f a) = c + d.expect f :=
+  (d.expect_add (fun _ ↦ c) f).trans (by rw [expect_const])
+
 /-- Expectation is homogeneous in scalar multiplication. -/
 lemma expect_smul (d : FinDist α) (c : ℝ) (f : α → V) :
     d.expect (c • f) = c • d.expect f := by
