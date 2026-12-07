@@ -16,6 +16,9 @@ The tests cover different index types, a deterministic two-step flip, and a stoc
 two-step transition with an absorbing state.
 -/
 
+-- This regression-only module intentionally exports no declarations.
+set_option linter.privateModule false
+
 open MathEconLib.Probability
 
 example {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
@@ -48,5 +51,17 @@ example :
     (FinDist.finMixture (FinDist.finMixture (FinDist.pure (0 : Fin 2)) transition)
       transition).pmf 1 = 3 / 4 := by
   rw [FinDist.finMixture_assoc, FinDist.finMixture_pure_left]
-  norm_num [FinDist.finMixture_pmf, Fin.sum_univ_two, transition, FinDist.mixture_pmf,
-    FinDist.pure_pmf]
+  -- Expand the public pmf equation before simplification can erase the pmf head.
+  rw [FinDist.finMixture_pmf, Fin.sum_univ_two]
+  have h00 : (transition 0).pmf 0 = 1 / 2 := by
+    rw [transition, if_pos rfl, FinDist.mixture_pmf, FinDist.pure_pmf_self,
+      FinDist.pure_pmf_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+    norm_num
+  have h01 : (transition 0).pmf 1 = 1 / 2 := by
+    rw [transition, if_pos rfl, FinDist.mixture_pmf,
+      FinDist.pure_pmf_of_ne (by decide : (0 : Fin 2) ≠ 1), FinDist.pure_pmf_self]
+    norm_num
+  have h11 : (transition 1).pmf 1 = 1 := by
+    rw [transition, if_neg (by decide : (1 : Fin 2) ≠ 0), FinDist.pure_pmf_self]
+  rw [h00, h01, h11]
+  norm_num
