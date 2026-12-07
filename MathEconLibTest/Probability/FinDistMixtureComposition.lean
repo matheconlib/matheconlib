@@ -48,5 +48,5 @@ example :
     (FinDist.finMixture (FinDist.finMixture (FinDist.pure (0 : Fin 2)) transition)
       transition).pmf 1 = 3 / 4 := by
   rw [FinDist.finMixture_assoc, FinDist.finMixture_pure_left]
-  simp [FinDist.finMixture_pmf, Fin.sum_univ_two, transition, FinDist.mixture_pmf,
-    FinDist.pure_pmf] <;> norm_num
+  norm_num [FinDist.finMixture_pmf, Fin.sum_univ_two, transition, FinDist.mixture_pmf,
+    FinDist.pure_pmf]
