@@ -171,4 +171,24 @@ theorem expect_low_le_pure_one_shiftedUtility :
   FinDist.stochasticLE_toMeasure_iff_expect_le.1 low_stochasticLE_pure_one_of_tilt _
     monotone_shiftedUtility
 
+/-! ### Why monotonicity matters
+
+The same prior can instead be tilted toward the low outcome by nonnegative weights
+2, 0, 0. The resulting masses still sum to one, but the higher-utility comparison
+fails: the sure outcome 0 has signed utility −1 instead of the prior's −1/2. -/
+
+/-- Normalized nonnegative reweighting alone does not imply upward stochastic dominance. -/
+theorem nonmonotone_tilt_not_stochasticLE :
+    (∀ i : Fin 3, (FinDist.pure (0 : Fin 3)).pmf i =
+      low.pmf i * (if i = 0 then 2 else 0 : ℝ)) ∧
+      ¬ StochasticLE low.toMeasure (FinDist.pure (0 : Fin 3)).toMeasure := by
+  constructor
+  · intro i
+    fin_cases i <;>
+      norm_num [low, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf, FinDist.pure_pmf]
+  · intro h
+    have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_shiftedUtility
+    rw [FinDist.expect_pure, expect_low_shiftedUtility] at hle
+    norm_num [shiftedUtility] at hle
+
 end MathEconLib.Probability.StochasticDominanceExamples
