@@ -112,7 +112,8 @@ lemma expect_mixture (t : unitInterval) (d₁ d₂ : FinDist α) (f : α → V) 
   simp only [expect, mixture_pmf, add_smul, mul_smul, Finset.sum_add_distrib, Finset.smul_sum]
 
 /-- The expectation under a finite mixture is the expectation of the component
-expectations under the mixing distribution. -/
+expectations under the mixing distribution. Both the index type and the outcome type
+are finite; a finite family of measures on a general measurable space is a different API. -/
 lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
     (beliefs : β → FinDist α) (f : α → V) :
     (FinDist.finMixture weights beliefs).expect f =
