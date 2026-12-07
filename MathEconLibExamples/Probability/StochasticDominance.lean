@@ -147,70 +147,24 @@ theorem not_risky_stochasticLE_pure_one :
   have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_outcome
   linarith [expect_pure_one_lt_expect_risky]
 
-/-! ### Monotone reweighting with a zero-mass outcome
+/-! ### Weighted association with signed payoffs
 
-The prior `low` assigns mass one half to both 0 and 1 and zero to 2. The increasing weights
-0, 2, 4 give the posterior concentrated on 1. At the absent outcome 2 the weight is immaterial;
-the theorem avoids dividing by its zero prior mass. -/
+For `low`, the increasing payoffs `shiftedUtility` and `outcome` have means
+−1/2 and 1/2, respectively, and their product has expectation zero. Their
+covariance is therefore 1/4, even though the first payoff can be negative and
+the third outcome has zero probability. -/
 
-/-- A concrete monotone likelihood reweighting, including a null prior outcome. -/
-theorem low_stochasticLE_pure_one_of_tilt :
-    StochasticLE low.toMeasure (FinDist.pure (1 : Fin 3)).toMeasure := by
-  apply FinDist.stochasticLE_toMeasure_of_monotone_pmf_mul (fun i ↦ 2 * outcome i)
-  · intro a b hab
-    exact mul_le_mul_of_nonneg_left (monotone_outcome hab) (by norm_num)
-  · intro i
-    fin_cases i <;>
-      norm_num [low, half, outcome, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
-        FinDist.pure_pmf]
+/-- Apply the weighted association inequality to the signed payoff and the outcome. -/
+theorem low_expect_mul_ge_mul_expect :
+    low.expect shiftedUtility * low.expect outcome ≤
+      low.expect (fun i ↦ shiftedUtility i * outcome i) :=
+  low.mul_expect_le_expect_mul_of_monotone monotone_shiftedUtility monotone_outcome
 
-/-- Applying the new dominance theorem to signed utility. -/
-theorem expect_low_le_pure_one_shiftedUtility :
-    low.expect shiftedUtility ≤ (FinDist.pure (1 : Fin 3)).expect shiftedUtility :=
-  FinDist.stochasticLE_toMeasure_iff_expect_le.1 low_stochasticLE_pure_one_of_tilt _
-    monotone_shiftedUtility
-
-/-! ### Why monotonicity matters
-
-The same prior can instead be tilted toward the low outcome by nonnegative weights
-2, 0, 0. The resulting masses still sum to one, but the higher-utility comparison
-fails: the sure outcome 0 has signed utility −1 instead of the prior's −1/2. -/
-
-/-- Normalized nonnegative reweighting alone does not imply upward stochastic dominance. -/
-theorem nonmonotone_tilt_not_stochasticLE :
-    (∀ i : Fin 3, (FinDist.pure (0 : Fin 3)).pmf i =
-      low.pmf i * (if i = 0 then 2 else 0 : ℝ)) ∧
-      ¬ StochasticLE low.toMeasure (FinDist.pure (0 : Fin 3)).toMeasure := by
-  constructor
-  · intro i
-    fin_cases i <;>
-      norm_num [low, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf, FinDist.pure_pmf]
-  · intro h
-    have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_shiftedUtility
-    rw [FinDist.expect_pure, expect_low_shiftedUtility] at hle
-    norm_num [shiftedUtility] at hle
-
-/-! ### Likelihood-ratio dominance without absolute continuity
-
-The lotteries `low` and `high` have respective masses (1/2, 1/2, 0) and (0, 1/2, 1/2).
-The new cross-product criterion proves dominance even though no multiplication of
-`low`'s masses can create the positive mass at outcome 2. -/
-
-/-- The cross-product likelihood-ratio condition proves dominance with changing support. -/
-theorem low_stochasticLE_high_of_cross_mul :
-    StochasticLE low.toMeasure high.toMeasure := by
-  apply FinDist.stochasticLE_toMeasure_of_pmf_cross_mul
-  intro a b hab
-  fin_cases a <;> fin_cases b <;> norm_num at hab
-  all_goals norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
-    FinDist.pure_pmf]
-
-/-- No finite reweighting of the original masses can produce the new lottery. -/
-theorem not_exists_low_reweight_high :
-    ¬ ∃ w : Fin 3 → ℝ, ∀ i, high.pmf i = low.pmf i * w i := by
-  rintro ⟨w, hw⟩
-  have h := hw (2 : Fin 3)
-  norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
-    FinDist.pure_pmf] at h
+/-- The exact covariance gap for the worked lottery is positive. -/
+theorem low_association_gap :
+    low.expect (fun i ↦ shiftedUtility i * outcome i) -
+      low.expect shiftedUtility * low.expect outcome = 1 / 4 := by
+  rw [expect_low_shiftedUtility]
+  norm_num [low, half, FinDist.expect_mixture, FinDist.expect_pure, shiftedUtility, outcome]
 
 end MathEconLib.Probability.StochasticDominanceExamples
