@@ -15,9 +15,10 @@ public import MathEconLib.Mechanism.Core.BayesianIC
 Agent `i`'s expected externality from report `r` is the expected reported welfare of the other
 agents at the selected outcome, when they report truthfully and their types are drawn from the
 unconditional opponent law. An expected Groves mechanism pays each agent its own expected
-externality minus an offset that depends only on opponents' reports. With finite type spaces,
-independent types, private values and a rule that maximizes total value on a feasible set at every
-profile, the expected Groves mechanism is Bayesian incentive compatible.
+externality minus an offset that depends only on opponents' reports. With finite type spaces
+whose singletons are measurable, independent types, private values and a rule that maximizes
+total value on a feasible set at every profile, the expected Groves mechanism is Bayesian
+incentive compatible.
 
 The AGV (d'Aspremont–Gérard-Varet–Arrow) mechanism takes the offset to be an equal share of the
 other agents' expected externalities. The redistribution `balancedTransfer` makes transfers sum to
@@ -26,8 +27,12 @@ externalities and AGV transfers are zero. So AGV is efficient on the feasible se
 incentive compatible and ex post budget balanced. Interim individual rationality is not claimed:
 the examples give a finite bilateral trade where it fails for these transfers.
 
-The type spaces are finite in this file, so every conditional utility is integrable. The outcome
-space is arbitrary because the selection rule is supplied.
+The transfer definitions and the budget-balance results apply to arbitrary measurable type
+spaces. `expectedExternality` uses Lean's totalized Bochner integral, which is `0` for a
+non-integrable integrand, so it is the expected welfare of the other agents only when that welfare
+is integrable. The Bayesian incentive compatibility results assume finite type spaces with
+measurable singletons, where every conditional utility is integrable. The outcome space is
+arbitrary because the selection rule is supplied.
 
 ## Main definitions
 
@@ -40,7 +45,7 @@ space is arbitrary because the selection rule is supplied.
 ## Main statements
 
 * `DirectMechanism.Quasilinear.isBIC_expectedGroves`: expected Groves mechanisms are BIC under
-  independent types.
+  independent types on finite type spaces with measurable singletons.
 * `DirectMechanism.Quasilinear.sum_balancedTransfer`: equal-share redistribution sums to zero
   when there is not exactly one agent.
 * `DirectMechanism.Quasilinear.agv_eq_expectedGroves`: AGV is an expected Groves mechanism.
@@ -143,7 +148,8 @@ variable [∀ i, MeasurableSpace (T i)]
 variable (E : QuasilinearEnvironment I T O) (μ : Measure (Profile T)) (f : Profile T → O)
 
 /-- Expected welfare of the other agents when `i` reports `r` and they report truthfully, under
-the unconditional opponent law. -/
+the unconditional opponent law. The integral is totalized: it is `0` when the welfare is not
+integrable, and is the expected welfare only under integrability. -/
 def expectedExternality (i : I) (r : T i) : ℝ :=
   ∫ θo, E.welfareExcl i (insert i r θo) (f (insert i r θo)) ∂(μ.map (drop i))
 
@@ -200,24 +206,6 @@ section BIC
 
 variable [∀ i, Finite (T i)] [∀ i, MeasurableSingletonClass (T i)]
 
-omit [Fintype I] [∀ i, MeasurableSpace (T i)] [∀ i, Finite (T i)]
-  [∀ i, MeasurableSingletonClass (T i)] in
-/-- Reporting `r` from the profile with own type `s` inserts `r` instead of `s`. -/
-lemma update_insert (i : I) (s r : T i) (θo : OpponentProfile T i) :
-    Function.update (insert i s θo) i r = insert i r θo := by
-  funext j
-  by_cases hj : j = i
-  · subst j
-    simp
-  · simp [Function.update_of_ne hj, insert_of_ne _ _ _ hj]
-
-omit [Fintype I] [∀ i, MeasurableSpace (T i)] [∀ i, Finite (T i)]
-  [∀ i, MeasurableSingletonClass (T i)] in
-/-- The opponents' reports are unchanged when an agent changes its own report. -/
-lemma drop_insert (i : I) (r : T i) (θo : OpponentProfile T i) : drop i (insert i r θo) = θo := by
-  funext j
-  exact insert_of_ne _ _ _ j.property
-
 /-- Interim utility in an expected Groves mechanism is the expected total value at the true own
 type of the outcome selected after report `r`, minus the expected offset. -/
 theorem interimUtility_expectedGroves [IsProbabilityMeasure μ] (hind : IsIndependentOfOpponents μ)
@@ -245,8 +233,8 @@ theorem interimUtility_expectedGroves [IsProbabilityMeasure μ] (hind : IsIndepe
   simp only [E.value_add_welfareExcl]
 
 /-- An expected Groves mechanism is Bayesian incentive compatible on finite type spaces with
-independent types and private values, when its rule maximizes total value on a feasible set at
-every profile. -/
+measurable singletons, independent types and private values, when its rule maximizes total value
+on a feasible set at every profile. -/
 theorem isBIC_expectedGroves [IsProbabilityMeasure μ] (hind : IsIndependentOfOpponents μ)
     (hpriv : E.IsPrivateValues) (h : (i : I) → OpponentProfile T i → ℝ) (F : Set O)
     (hmax : IsTotalValueMaximizingOn E (expectedGroves E μ f h) F) :
@@ -258,17 +246,18 @@ theorem isBIC_expectedGroves [IsProbabilityMeasure μ] (hind : IsIndependentOfOp
     refine sub_le_sub_right (integral_mono Integrable.of_finite Integrable.of_finite fun θo ↦ ?_) _
     exact hmax.totalValue_le (insert i s θo) (hmax.outcome_mem (insert i r θo))
 
-/-- AGV is Bayesian incentive compatible on finite type spaces with independent types and private
-values. -/
+/-- AGV is Bayesian incentive compatible on finite type spaces with measurable singletons,
+independent types and private values. -/
 theorem isBIC_agv [IsProbabilityMeasure μ] (hind : IsIndependentOfOpponents μ)
     (hpriv : E.IsPrivateValues) (F : Set O) (hmax : IsTotalValueMaximizingOn E (agv E μ f) F) :
     IsBIC E (agv E μ f) μ (independentBeliefs hind) := by
   rw [agv_eq_expectedGroves] at hmax ⊢
   exact isBIC_expectedGroves E μ f hind hpriv _ F hmax
 
-/-- **AGV theorem.** On finite type spaces with independent types and private values, a rule that
-maximizes total value on the feasible set `F` at every profile, paired with AGV transfers, is
-efficient on `F`, Bayesian incentive compatible and ex post budget balanced. -/
+/-- **AGV theorem.** On finite type spaces with measurable singletons, independent types and
+private values, a rule that maximizes total value on the feasible set `F` at every profile,
+paired with AGV transfers, is efficient on `F`, Bayesian incentive compatible and ex post budget
+balanced. -/
 theorem agv_theorem [IsProbabilityMeasure μ] (hind : IsIndependentOfOpponents μ)
     (hpriv : E.IsPrivateValues) (F : Set O) (hmax : IsTotalValueMaximizingOn E (agv E μ f) F) :
     IsTotalValueMaximizingOn E (agv E μ f) F ∧

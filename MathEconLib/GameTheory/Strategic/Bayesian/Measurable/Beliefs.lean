@@ -73,6 +73,11 @@ def insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
 @[simp] lemma insert_drop [DecidableEq I] (i : I) (θ : ∀ j, Θ j) :
     insert i (θ i) (drop i θ) = θ := (Equiv.piSplitAt i Θ).symm_apply_apply θ
 
+/-- Dropping an inserted own type recovers the opponents' types. -/
+lemma drop_insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
+    drop i (insert i θᵢ θo) = θo :=
+  congrArg Prod.snd ((Equiv.piSplitAt i Θ).apply_symm_apply (θᵢ, θo))
+
 /-- Inserting a new own type into the dropped profile changes only that coordinate. -/
 lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j) :
     insert i s (drop i θ) = Function.update θ i s := by
@@ -80,6 +85,11 @@ lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j
   by_cases hj : j = i
   · subst j; simp
   · simp [insert_of_ne, Function.update_of_ne, hj, drop]
+
+/-- Updating the own type of an inserted profile inserts the new own type. -/
+lemma update_insert [DecidableEq I] (i : I) (s r : Θ i) (θo : OpponentProfile Θ i) :
+    Function.update (insert i s θo) i r = insert i r θo := by
+  rw [← insert_drop_eq_update, drop_insert]
 
 variable [∀ i, MeasurableSpace (Θ i)]
 

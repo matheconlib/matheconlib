@@ -20,9 +20,11 @@ and the high-cost seller type `1/4`. These AGV transfers therefore fail interim 
 rationality, and no constant payment from the seller to the buyer repairs both types: the buyer
 needs at least `1/2` and the seller can give at most `1/4`.
 
-With perfectly correlated types, the same transfers built from the unconditional opponent law are
-not Bayesian incentive compatible, so independence cannot be dropped. With one agent every AGV
-transfer is zero. The outcome space needs no finiteness.
+A separate environment, not the bilateral trade, has perfectly correlated types and its own values
+and efficient rule. There AGV transfers built from the unconditional opponent marginals admit a
+profitable misreport under the correlated beliefs, so they are not Bayesian incentive compatible
+and independence cannot be dropped. With one agent every AGV transfer is zero. The outcome space
+needs no finiteness.
 
 The numbers follow the design discussion in matheconlib issue #454.
 -/
@@ -227,10 +229,7 @@ instance : IsProbabilityMeasure correlatedPrior := ⟨by
 lemma dirac_compProd_opponents (i t : Bool) :
     (Measure.dirac t).compProd (Kernel.deterministic (opponents i) (measurable_of_countable _)) =
       Measure.dirac (t, opponents i t) := by
-  ext s hs
-  rw [Measure.dirac_compProd_apply hs]
-  simp only [Kernel.deterministic_apply, Measure.dirac_apply]
-  rfl
+  rw [Measure.compProd_deterministic, Measure.map_dirac' (measurable_of_countable _)]
 
 /-- Each agent believes the other has its own type. -/
 def correlatedBeliefs : ConditionalBeliefs correlatedPrior where

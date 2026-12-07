@@ -74,7 +74,9 @@ Concrete economic models illustrate the library's definitions and results.
   `3`), the AGV mechanism is efficient, Bayesian incentive compatible and budget balanced. Its
   transfers give the low-value buyer interim utility `-1/2`, and no constant payment from seller
   to buyer makes both the low-value buyer and the high-cost seller interim individually rational.
-  With perfectly correlated types the same transfers are not Bayesian incentive compatible.
+  A separate two-agent environment with perfectly correlated types has its own values and
+  efficient rule; there AGV with unconditional opponent marginals admits a profitable misreport,
+  so it is not Bayesian incentive compatible.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
