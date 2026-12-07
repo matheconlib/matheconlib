@@ -21,6 +21,15 @@ set_option linter.privateModule false
 
 open MathEconLib.Probability
 
+example {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A]
+    (a : A) (P : A → FinDist B) :
+    FinDist.finMixture (FinDist.pure a) P = P a :=
+  FinDist.finMixture_pure_left a P
+
+example {A : Type*} [Fintype A] [DecidableEq A] (μ : FinDist A) :
+    FinDist.finMixture μ FinDist.pure = μ :=
+  FinDist.finMixture_pure_right μ
+
 example {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
     (μ : FinDist A) (P : A → FinDist B) (Q : B → FinDist C) :
     FinDist.finMixture (FinDist.finMixture μ P) Q =
