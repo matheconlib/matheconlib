@@ -49,7 +49,7 @@ example {α : Type*} [Fintype α] [MeasurableSpace α] [Preorder α]
     (n : ℕ) :
     StochasticLE (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) p).toMeasure
       (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) q).toMeasure :=
-  FinDist.stochasticLE_toMeasure_iterate_finMixture h P hP
+  FinDist.stochasticLE_toMeasure_iterate_finMixture h P hP n
 
 /-- With probability one half the household remains at its current wealth state, and
 with probability one half it resets to state zero. -/
@@ -105,7 +105,7 @@ example : StochasticLE (FinDist.pure (0 : Fin 2)).toMeasure (FinDist.pure 1).toM
       (FinDist.finMixture (FinDist.pure 1) flip).toMeasure := by
   refine ⟨FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide), ?_⟩
   rw [mixture_from_pure, mixture_from_pure]
-  simp only [flip, ite_eq_left rfl, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+  simp only [flip, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
   intro h
   exact (by decide : ¬ (1 : Fin 2) ≤ 0) (FinDist.stochasticLE_toMeasure_pure_iff.1 h)
 
