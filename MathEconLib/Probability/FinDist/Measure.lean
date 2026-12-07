@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 Daniel Lyng. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Copyright (c) 2026 Sven Benson. All rights reserved.
+Authors: Daniel Lyng, Sven Benson
 -/
 module
 
@@ -27,6 +28,8 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
 
 * `FinDist.toPMF_ofPMF`: Converting a probability mass function to real-valued masses and back
   preserves it.
+* `FinDist.ofPMF_toPMF`, `FinDist.toPMF_injective`: The converse inverse and faithfulness.
+* `FinDist.toPMF_pure`, `FinDist.toPMF_finMixture`: Point masses and mixtures agree with Mathlib.
 * `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
   measure is the event probability `probEvent`.
 * `FinDist.toMeasure_eq_equivStdSimplex_symm`: The finite distribution and its simplex probability
@@ -73,6 +76,46 @@ lemma toPMF_ofPMF {α : Type*} [Fintype α] (p : PMF α) :
   ext a
   simp only [toPMF, ofPMF]
   exact ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (PMF.coe_le_one p a))
+
+/-- Converting a finite distribution to a probability mass function and back preserves it. -/
+lemma ofPMF_toPMF {α : Type*} [Fintype α] (d : FinDist α) :
+    FinDist.ofPMF d.toPMF = d := by
+  apply FinDist.ext
+  intro a
+  change (ENNReal.ofReal (d.pmf a)).toReal = d.pmf a
+  exact ENNReal.toReal_ofReal (d.nonneg a)
+
+/-- The PMF representation faithfully determines a finite distribution. -/
+theorem toPMF_injective {α : Type*} [Fintype α] :
+    Function.Injective (toPMF : FinDist α → PMF α) :=
+  Function.LeftInverse.injective ofPMF_toPMF
+
+/-- Finite point masses agree with Mathlib's PMF point masses. -/
+theorem toPMF_pure {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
+    (FinDist.pure a).toPMF = PMF.pure a := by
+  apply PMF.ext
+  intro b
+  change ENNReal.ofReal ((FinDist.pure a).pmf b) = PMF.pure a b
+  rw [FinDist.pure_pmf, PMF.pure_apply]
+  by_cases h : a = b
+  · subst b
+    simp
+  · have h' : b ≠ a := Ne.symm h
+    simp [h, h']
+
+/-- Finite mixture agrees with Mathlib's probability-mass-function bind operation.
+No measurable structure or full-support assumption is required. -/
+theorem toPMF_finMixture {α β : Type*} [Fintype α] [Fintype β]
+    (d : FinDist α) (P : α → FinDist β) :
+    (FinDist.finMixture d P).toPMF = d.toPMF.bind (fun a ↦ (P a).toPMF) := by
+  apply PMF.ext
+  intro b
+  rw [PMF.bind_apply, tsum_fintype]
+  change ENNReal.ofReal ((FinDist.finMixture d P).pmf b) =
+    ∑ a, ENNReal.ofReal (d.pmf a) * ENNReal.ofReal ((P a).pmf b)
+  rw [FinDist.finMixture_pmf, ENNReal.ofReal_sum_of_nonneg
+    (fun a _ ↦ mul_nonneg (d.nonneg a) ((P a).nonneg b))]
+  exact Finset.sum_congr rfl (fun a _ ↦ ENNReal.ofReal_mul (d.nonneg a))
 
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
 
