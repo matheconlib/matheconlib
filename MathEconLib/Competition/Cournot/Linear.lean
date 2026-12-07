@@ -119,7 +119,8 @@ theorem symmetric_profit_eq {n : ℕ} (a b k : ℝ) (hb : 0 < b) (i : Fin n) :
   have hn : (n : ℝ) + 1 ≠ 0 := by positivity
   simp only [profit, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, symmetricQuantity]
-  field_simp [ne_of_gt hb, hn] <;> ring
+  field_simp [ne_of_gt hb, hn]
+  ring
 
 /-- The two-firm case of the Cournot merger paradox: with at least one outsider
 (`n + 3` firms before the merger), the merged firm's profit at the new symmetric Nash
@@ -169,7 +170,8 @@ theorem symmetric_merger_profit_gap (r m : ℕ) (a b k : ℝ) (hb : 0 < b)
   have hpre : (r : ℝ) + (m : ℝ) + 1 ≠ 0 := by positivity
   have hpost : (r : ℝ) + 1 + 1 ≠ 0 := by positivity
   have hpost' : (r : ℝ) + 2 ≠ 0 := by positivity
-  field_simp [ne_of_gt hb, hpre, hpost, hpost'] <;> ring
+  field_simp [ne_of_gt hb, hpre, hpost, hpost']
+  ring
 
 /-- Exact integer threshold for a strictly profitable merger of at least two firms:
 the number of coalition members must exceed the square of one plus the number
