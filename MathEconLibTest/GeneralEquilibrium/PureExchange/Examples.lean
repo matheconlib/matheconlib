@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLibExamples.GeneralEquilibrium.PureExchange.Linear
+import MathEconLibExamples.GeneralEquilibrium.PureExchange.Welfare
 
 /-!
 # Pure-exchange example regressions
@@ -36,3 +36,23 @@ example :
 
 example : ¬ (demand sumPreference (1 : Bundle 2) halfPrice).Subsingleton :=
   demand_not_subsingleton
+
+open MathEconLib.Welfare MathEconLib.Preferences
+open MathEconLib.GeneralEquilibrium.PureExchange.Examples.Welfare
+
+example :
+    ∃ (p : Bundle 2) (x : Fin 2 → Orthant 2),
+      IsWalrasianEquilibrium endowment (fun _ => sumPreference) p x ∧
+      IsParetoEfficient (allocationPreferences (fun _ : Fin 2 => sumPreference))
+        (feasibleAllocations endowment) x :=
+  linear_exists_efficient
+
+example :
+    IsParetoEfficient (allocationPreferences (fun _ : Fin 1 => firstPreference))
+      (feasibleAllocations zeroEndowment) zeroAllocation :=
+  zeroPrice_equilibrium.isParetoEfficient (fun _ => firstPreference_lns)
+
+example :
+    zeroPrice 1 = 0 ∧
+      ¬ (∀ {x y : Orthant 2}, x.val < y.val → firstPreference.toPreference.lt x y) :=
+  ⟨zeroPrice_second, firstPreference_not_strongMono⟩
