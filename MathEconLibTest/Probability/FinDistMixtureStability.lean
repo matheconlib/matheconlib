@@ -12,8 +12,8 @@ import Mathlib.Tactic.Linarith
 /-!
 # Finite mixture stability regression checks
 
-Check the two public error bounds with different source and target types,
-and the exact boundary in which all transition rows agree.
+Check public error bounds with different source and target types, identical rows,
+uniform resets, and an asymmetric reset with a zero entry.
 -/
 
 set_option linter.privateModule false
@@ -62,3 +62,32 @@ example (μ ν : FinDist (Fin 2)) :
   have hb := FinDist.sum_abs_finMixture_sub_le_of_uniformLowerBound μ ν resetRow (1 / 4) h
   norm_num [Fintype.card_fin] at hb
   exact hb
+
+/-- Reset to state zero with probability three quarters, otherwise retain the state. -/
+private noncomputable def biasedResetRow (s : Fin 2) : FinDist (Fin 2) :=
+  FinDist.mixture ⟨3 / 4, by constructor <;> norm_num⟩ (FinDist.pure 0) (FinDist.pure s)
+
+/-- A nonuniform lower envelope certifies contraction even when one entry vanishes. -/
+example (μ ν : FinDist (Fin 2)) :
+    (∑ t, |(FinDist.finMixture μ biasedResetRow).pmf t -
+      (FinDist.finMixture ν biasedResetRow).pmf t|) ≤
+      (1 / 4 : ℝ) * (∑ s, |μ.pmf s - ν.pmf s|) := by
+  let l : Fin 2 → ℝ := fun t => (3 / 4 : ℝ) * (FinDist.pure (0 : Fin 2)).pmf t
+  have h (s t : Fin 2) : l t ≤ (biasedResetRow s).pmf t := by
+    rw [biasedResetRow, FinDist.mixture_pmf]
+    change (3 / 4 : ℝ) * (FinDist.pure (0 : Fin 2)).pmf t ≤
+      (3 / 4 : ℝ) * (FinDist.pure (0 : Fin 2)).pmf t +
+        (1 - 3 / 4) * (FinDist.pure s).pmf t
+    exact le_add_of_nonneg_right (mul_nonneg (by norm_num) ((FinDist.pure s).nonneg t))
+  have hs : ∑ t, l t = (3 / 4 : ℝ) := by
+    change (∑ t, (3 / 4 : ℝ) * (FinDist.pure (0 : Fin 2)).pmf t) = 3 / 4
+    rw [← Finset.mul_sum, (FinDist.pure (0 : Fin 2)).sum_one, mul_one]
+  have hb := FinDist.sum_abs_finMixture_sub_le_of_lowerBound μ ν biasedResetRow l h
+  rw [hs] at hb
+  norm_num at hb
+  exact hb
+
+/-- No strictly positive constant floor exists in this asymmetric example. -/
+example : (biasedResetRow 0).pmf 1 = 0 := by
+  rw [biasedResetRow, FinDist.mixture_pmf]
+  simp only [FinDist.pure_pmf_of_ne (by decide : (0 : Fin 2) ≠ 1), mul_zero, add_zero]

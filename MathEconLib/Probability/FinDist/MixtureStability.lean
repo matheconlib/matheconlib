@@ -16,9 +16,11 @@ errors in the weights. Perturbing the rows instead gives a weighted average of t
 coordinate errors. These bounds apply to finite Markov transitions and garblings alike.
 
 The statements use the existing probability carrier and an explicit sum, without introducing
-a distance convention or a separate kernel API. A common coordinatewise lower bound strengthens nonexpansiveness to a contraction estimate
-when the total lower-bound mass is positive. The result concerns one-step discrepancies,
-not stationary-law existence or an ergodicity theorem.
+a distance convention or a separate kernel API. A common coordinatewise lower bound gives
+an error coefficient `1 - ∑ a, l a`. It is nonnegative by row normalization and is strictly
+less than one when the total lower-bound mass is positive. A signed lower bound is allowed;
+if its total mass is negative, the estimate need not improve on nonexpansiveness.
+These are one-step estimates, not stationary-law existence or ergodicity theorems.
 
 ## References and provenance
 
@@ -79,8 +81,9 @@ theorem sum_abs_finMixture_sub_le_weighted (μ : FinDist β) (P Q : β → FinDi
       intro b _
       simp only [abs_mul, abs_of_nonneg (μ.nonneg b), Finset.mul_sum]
 
-/-- A common lower envelope of the rows reduces the absolute mass discrepancy by the
-remaining row mass. The envelope need not itself be a probability distribution. -/
+/-- A common lower envelope of the rows bounds the absolute mass discrepancy by the
+remaining row mass times the input discrepancy. The envelope may be signed and need not
+be normalized. Positive total envelope mass gives strict contraction for a self-map. -/
 theorem sum_abs_finMixture_sub_le_of_lowerBound
     (μ ν : FinDist β) (P : β → FinDist α) (l : α → ℝ)
     (h : ∀ b a, l a ≤ (P b).pmf a) :
