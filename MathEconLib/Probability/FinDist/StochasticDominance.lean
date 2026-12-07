@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
 
@@ -43,7 +44,7 @@ stochastic dominance, finite lottery, expected utility
 
 @[expose] public section
 
-open MeasureTheory Set
+open MeasureTheory Set BigOperators
 
 namespace MathEconLib.Probability.FinDist
 
@@ -123,5 +124,25 @@ theorem stochasticLE_toMeasure_iff_probEvent_Iic_le [LinearOrder α] [Measurable
   have hs : MeasurableSet (Iic a) := (Iic a).toFinite.measurableSet
   rw [toMeasure_apply q hs, toMeasure_apply p hs]
   exact ENNReal.ofReal_le_ofReal_iff (p.probEvent_nonneg _)
+
+/-- **Monotone likelihood-ratio sufficient condition.** If the second lottery is obtained
+by multiplying the first lottery's masses by an increasing function, then it first-order
+stochastically dominates the first. The mass identity includes zero-mass outcomes and
+does not require division by a probability or full support. -/
+theorem stochasticLE_toMeasure_of_monotone_pmf_mul [LinearOrder α]
+    [MeasurableSingletonClass α] {p q : FinDist α} (w : α → ℝ) (hw : Monotone w)
+    (hmass : ∀ a, q.pmf a = p.pmf a * w a) :
+    StochasticLE p.toMeasure q.toMeasure := by
+  rw [stochasticLE_toMeasure_iff_expect_le]
+  intro u hu
+  have hw_one : p.expect w = 1 := by
+    calc
+      p.expect w = ∑ a, q.pmf a := by
+        simp only [expect_eq_sum, smul_eq_mul, ← hmass]
+      _ = 1 := q.sum_one
+  have hq : q.expect u = p.expect (fun a ↦ w a * u a) := by
+    simp only [expect_eq_sum, smul_eq_mul, hmass, mul_assoc]
+  rw [hq]
+  simpa only [hw_one, one_mul] using p.mul_expect_le_expect_mul_of_monotone hw hu
 
 end MathEconLib.Probability.FinDist
