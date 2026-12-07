@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
 
@@ -146,5 +147,28 @@ theorem not_risky_stochasticLE_pure_one :
   intro h
   have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_outcome
   linarith [expect_pure_one_lt_expect_risky]
+
+/-! ### Monotone reweighting with a zero-mass outcome
+
+The prior `low` assigns mass one half to both 0 and 1 and zero to 2. The increasing weights
+0, 2, 4 give the posterior concentrated on 1. At the absent outcome 2 the weight is immaterial;
+the theorem avoids dividing by its zero prior mass. -/
+
+/-- A concrete monotone likelihood reweighting, including a null prior outcome. -/
+theorem low_stochasticLE_pure_one_of_tilt :
+    StochasticLE low.toMeasure (FinDist.pure (1 : Fin 3)).toMeasure := by
+  apply FinDist.stochasticLE_toMeasure_of_monotone_pmf_mul (fun i ↦ 2 * outcome i)
+  · intro a b hab
+    exact mul_le_mul_of_nonneg_left (monotone_outcome hab) (by norm_num)
+  · intro i
+    fin_cases i <;>
+      norm_num [low, half, outcome, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+        FinDist.pure_pmf]
+
+/-- Applying the new dominance theorem to signed utility. -/
+theorem expect_low_le_pure_one_shiftedUtility :
+    low.expect shiftedUtility ≤ (FinDist.pure (1 : Fin 3)).expect shiftedUtility :=
+  FinDist.stochasticLE_toMeasure_iff_expect_le.1 low_stochasticLE_pure_one_of_tilt _
+    monotone_shiftedUtility
 
 end MathEconLib.Probability.StochasticDominanceExamples
