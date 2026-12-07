@@ -18,7 +18,8 @@ A finite-state, finite-menu adaptation of Robert Kirkby's
 [LeanEconomics Blackwell contraction](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Blackwell.lean#L79-L148)
 (`Blackwell.contractingWith`, `Blackwell.norm_iterate_sub_valueFunction_le`) and
 [Bellman operator](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Bellman.lean#L153-L189)
-(`DynamicProgram.blackwell`, `bellman_valueFunction`, `exists_optimal_action`).
+(`DynamicProgram.blackwell`, `exists_optimal_action`) and
+[`bellman_valueFunction`](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Bellman.lean#L270-L280).
 We use the shared finite choice API and Mathlib's sup norm and contraction theorem,
 rather than porting the continuous-state/hemicontinuity infrastructure.
 The fixed point is a Bellman solution; full infinite-horizon policy verification
