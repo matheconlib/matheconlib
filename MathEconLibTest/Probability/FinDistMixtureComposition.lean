@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 Sven Benson. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sven Benson
+-/
+module
+
+import MathEconLib
+import Mathlib.Tactic.NormNum
+
+/-!
+# Finite-mixture composition through the public API
+
+The point-mass identities and associativity describe composition of finite transition rows.
+The tests cover different index types, a deterministic two-step flip, and a stochastic
+two-step transition with an absorbing state.
+-/
+
+open MathEconLib.Probability
+
+example {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
+    (μ : FinDist A) (P : A → FinDist B) (Q : B → FinDist C) :
+    FinDist.finMixture (FinDist.finMixture μ P) Q =
+      FinDist.finMixture μ (fun a ↦ FinDist.finMixture (P a) Q) :=
+  FinDist.finMixture_assoc μ P Q
+
+/-- A deterministic flip returns every initial distribution to itself after two steps. -/
+example (μ : FinDist Bool) :
+    FinDist.finMixture (FinDist.finMixture μ (fun b ↦ FinDist.pure (!b)))
+        (fun b ↦ FinDist.pure (!b)) = μ := by
+  rw [FinDist.finMixture_assoc]
+  have h : (fun b : Bool ↦ FinDist.finMixture (FinDist.pure (!b))
+      (fun c : Bool ↦ FinDist.pure (!c))) = FinDist.pure := by
+    funext b
+    rw [FinDist.finMixture_pure_left]
+    cases b <;> rfl
+  rw [h, FinDist.finMixture_pure_right]
+
+/-- State 0 persists with probability one half, otherwise transitions to absorbing state 1. -/
+private noncomputable def transition (s : Fin 2) : FinDist (Fin 2) :=
+  if s = 0 then
+    FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩
+      (FinDist.pure 0) (FinDist.pure 1)
+  else FinDist.pure 1
+
+/-- Starting at 0, absorption by the second step has probability three quarters. -/
+example :
+    (FinDist.finMixture (FinDist.finMixture (FinDist.pure (0 : Fin 2)) transition)
+      transition).pmf 1 = 3 / 4 := by
+  rw [FinDist.finMixture_assoc, FinDist.finMixture_pure_left]
+  simp [FinDist.finMixture_pmf, Fin.sum_univ_two, transition, FinDist.mixture_pmf,
+    FinDist.pure_pmf] <;> norm_num
