@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 Daniel Lyng. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Authors: Daniel Lyng, Sven Hardy Benson
 -/
 module
 
@@ -27,6 +28,7 @@ expectation.
 
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
+* `FinDist.mul_expect_le_expect_mul_of_pairwise`: Weighted Chebyshev association inequality.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -160,6 +162,51 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
   have hterm : d.pmf a • (d.expect f - f a) = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
   exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
+
+/-- Weighted Chebyshev association inequality. No order on the outcome type is needed:
+it suffices that the pairwise differences of the two functions have nonnegative product.
+The distribution need not have full support, and the functions may take negative values. -/
+theorem mul_expect_le_expect_mul_of_pairwise (d : FinDist α) (f g : α → ℝ)
+    (h : ∀ a b, 0 ≤ (f a - f b) * (g a - g b)) :
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
+  have hadd (u v : α → ℝ) :
+      d.expect (fun a ↦ u a + v a) = d.expect u + d.expect v :=
+    d.expect_add u v
+  have hscale (c : ℝ) (u : α → ℝ) :
+      d.expect (fun a ↦ c * u a) = c * d.expect u := by
+    change d.expect (c • u) = c • d.expect u
+    exact d.expect_smul c u
+  have hinner (a : α) :
+      d.expect g * f a + d.expect f * g a ≤ f a * g a + d.expect (fun b ↦ f b * g b) := by
+    calc
+      _ = f a * d.expect g + g a * d.expect f := by ring
+      _ = d.expect (fun b ↦ f a * g b + g a * f b) := by
+        rw [hadd, hscale, hscale]
+      _ ≤ d.expect (fun b ↦ f a * g a + f b * g b) :=
+        d.expect_mono _ _ (fun b ↦ by nlinarith only [h a b])
+      _ = _ := by rw [d.expect_const_add]
+  have hout := d.expect_mono _ _ hinner
+  have hleft :
+      d.expect (fun a ↦ d.expect g * f a + d.expect f * g a) =
+        d.expect g * d.expect f + d.expect f * d.expect g := by
+    rw [hadd, hscale, hscale]
+  have hright :
+      d.expect (fun a ↦ f a * g a + d.expect (fun b ↦ f b * g b)) =
+        d.expect (fun a ↦ f a * g a) + d.expect (fun b ↦ f b * g b) := by
+    rw [hadd, expect_const]
+  rw [hleft, hright] at hout
+  nlinarith only [hout]
+
+/-- In particular, two increasing real functions of the same linearly ordered finite outcome
+have nonnegative covariance. -/
+theorem mul_expect_le_expect_mul_of_monotone [LinearOrder α] (d : FinDist α)
+    {f g : α → ℝ} (hf : Monotone f) (hg : Monotone g) :
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
+  apply d.mul_expect_le_expect_mul_of_pairwise f g
+  intro a b
+  rcases le_total a b with hab | hba
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (hf hab)) (sub_nonpos.mpr (hg hab))
+  · exact mul_nonneg (sub_nonneg.mpr (hf hba)) (sub_nonneg.mpr (hg hba))
 
 end FinDist
 
