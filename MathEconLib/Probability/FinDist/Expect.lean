@@ -1,7 +1,6 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Authors: Daniel Lyng, Sven Hardy Benson
 -/
 module
