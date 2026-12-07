@@ -29,6 +29,7 @@ expectation.
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -156,6 +157,30 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
 end Ordered
 
 end Module
+
+/-- A pointwise error bound for two real-valued payoff functions also bounds the
+error in their expectations under the same finite law. In particular, a transition
+row is nonexpansive in the finite-state sup norm. -/
+lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
+    (h : ∀ a, |f a - g a| ≤ C) :
+    |d.expect f - d.expect g| ≤ C := by
+  have hlo : -C + d.expect g ≤ d.expect f := by
+    rw [← d.expect_const_add (-C) g]
+    apply d.expect_mono
+    intro a
+    calc
+      -C + g a ≤ (f a - g a) + g a := add_le_add_right (abs_le.mp (h a)).1 _
+      _ = f a := sub_add_cancel _ _
+  have hhi : d.expect f ≤ C + d.expect g := by
+    rw [← d.expect_const_add C g]
+    apply d.expect_mono
+    intro a
+    calc
+      f a = (f a - g a) + g a := (sub_add_cancel _ _).symm
+      _ ≤ C + g a := add_le_add_right (abs_le.mp (h a)).2 _
+  exact abs_le.mpr ⟨by simpa only [add_sub_cancel_right] using
+      sub_le_sub_right hlo (d.expect g),
+    by simpa only [add_sub_cancel_right] using sub_le_sub_right hhi (d.expect g)⟩
 
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/
