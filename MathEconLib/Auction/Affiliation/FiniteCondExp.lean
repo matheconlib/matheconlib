@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Auction.Affiliation.Basic
 public import Mathlib
+public import MathEconLib.ForMathlib.Order.StrongSetOrder
 import MathEconLib.ForMathlib.Order.WeightedEventComparison
 
 /-! # Finite conditional expectations
@@ -39,7 +40,6 @@ namespace MathEconLib
 @[expose] public section
 
 open Finset
-open scoped FinsetFamily
 
 namespace Auction.Affiliation
 
@@ -187,7 +187,8 @@ monotone function.
 
 This preserves the original statement as a specialization of the signed finite
 lattice comparison. The supplied positive weights and nonempty events ensure
-that the two normalizing masses are positive. -/
+that the two normalizing masses are positive.
+-/
 theorem condExpOn_le_condExpOn_of_affiliated {n : ℕ}
     {f g : (Fin n → ℝ) → ℝ} {S A B : Finset (Fin n → ℝ)}
     (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
