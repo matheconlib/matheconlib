@@ -6,6 +6,8 @@ Authors: Sven Benson
 module
 
 import MathEconLib
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
 
 /-!
 # Finite mixture stability regression checks
@@ -36,3 +38,27 @@ example (μ ν : FinDist Bool) (q : FinDist (Fin 2)) :
       (FinDist.finMixture ν (fun _ => q)).pmf t|) = 0 := by
   simp only [FinDist.finMixture_pmf, ← Finset.sum_mul, μ.sum_one, ν.sum_one,
     one_mul, sub_self, abs_zero, Finset.sum_const_zero]
+
+/-- The adapted estimate is available without a new Markov carrier. -/
+example {S T : Type*} [Fintype S] [Fintype T]
+    (μ ν : FinDist S) (P : S → FinDist T) (ε : ℝ)
+    (h : ∀ s t, ε ≤ (P s).pmf t) :
+    (∑ t, |(FinDist.finMixture μ P).pmf t - (FinDist.finMixture ν P).pmf t|) ≤
+      (1 - Fintype.card T * ε) * (∑ s, |μ.pmf s - ν.pmf s|) :=
+  FinDist.sum_abs_finMixture_sub_le_of_uniformLowerBound μ ν P ε h
+
+/-- A two-state process retains its state half the time and otherwise resets uniformly. -/
+private noncomputable def resetRow (s : Fin 2) : FinDist (Fin 2) :=
+  FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩ FinDist.uniform (FinDist.pure s)
+
+/-- Every initial-law discrepancy contracts by at least a factor of one half. -/
+example (μ ν : FinDist (Fin 2)) :
+    (∑ t, |(FinDist.finMixture μ resetRow).pmf t -
+      (FinDist.finMixture ν resetRow).pmf t|) ≤
+      (1 / 2 : ℝ) * (∑ s, |μ.pmf s - ν.pmf s|) := by
+  have h (s t : Fin 2) : (1 / 4 : ℝ) ≤ (resetRow s).pmf t := by
+    rw [resetRow, FinDist.mixture_pmf, FinDist.uniform_pmf]
+    norm_num [Fintype.card_fin] <;> linarith [(FinDist.pure s).nonneg t]
+  have hb := FinDist.sum_abs_finMixture_sub_le_of_uniformLowerBound μ ν resetRow (1 / 4) h
+  norm_num [Fintype.card_fin] at hb
+  exact hb
