@@ -15,7 +15,7 @@ These invariants hold for partial as well as terminal valid runs.
 
 ## Main definitions
 
-`Acceptable` means strictly preferred to the proposer's outside option.
+`StrictlyAcceptable` means strictly preferred to the proposer's outside option.
 
 ## Main statements
 
@@ -24,11 +24,11 @@ These invariants hold for partial as well as terminal valid runs.
 * One-step proposer feasibility assumes buyer substitutability, a valid batch, and proposer
   feasibility before the batch. Run feasibility assumes buyer substitutability and a valid run.
 * Proposer acceptability assumes a valid run, without buyer substitutability or IRC.
-* Choosing held contracts from themselves assumes buyer IRC, for arbitrary offer sets.
-* Market individual rationality assumes a valid run, buyer substitutability and IRC, seller
-  locality, and seller acceptance of strictly acceptable singleton menus. The strict
-  preference-induced seller-choice specialization supplies these last two conditions and
-  assumes buyer choices respect buyer identities.
+* Choosing held contracts from themselves uses buyer idempotence on arbitrary offer sets.
+  Either substitutability or IRC supplies idempotence.
+* Market individual rationality uses buyer substitutability and locality on both sides, plus
+  seller acceptance of strictly acceptable singleton menus. Buyer IRC supplies buyer locality.
+  Strict preference-induced seller choices supply both seller conditions.
 * Policy-outcome corollaries assume a finite contract type and a valid policy, together with
   the choice hypotheses of the corresponding run result.
 
@@ -51,7 +51,7 @@ namespace CumulativeOfferProcess
 variable (P : CumulativeOfferProcess B S X)
 
 /-- Strict acceptability relative to the proposer's outside option. -/
-def Acceptable (x : X) : Prop :=
+def StrictlyAcceptable (x : X) : Prop :=
   (P.pref (P.seller x)).lt none (some ⟨x, rfl⟩)
 
 /-- A contract is held precisely when its own buyer chooses it from that buyer's offer menu. -/
@@ -65,8 +65,8 @@ theorem mem_heldContracts_iff {A : Set X} {x : X} :
     exact ⟨P.buyer x, hx⟩
 
 /-- An admissible proposal is strictly acceptable. -/
-theorem Admissible.acceptable {A : Set X} {x : X} (h : P.Admissible A x) :
-    P.Acceptable x := by
+theorem Admissible.strictlyAcceptable {A : Set X} {x : X} (h : P.Admissible A x) :
+    P.StrictlyAcceptable x := by
   rcases h with ⟨s, ⟨x, hs⟩, rfl, _, hx⟩
   subst s
   exact hx.1.2
@@ -79,15 +79,15 @@ theorem held_of_held_of_subset (hsub : ∀ b, (P.choiceB b).Substitutable)
     (hx : x ∈ P.heldContracts D) (hxA : x ∈ A) : x ∈ P.heldContracts A := by
   apply (P.mem_heldContracts_iff).2
   have hmenus : {y ∈ A | P.buyer y = P.buyer x} ⊆
-      {y ∈ D | P.buyer y = P.buyer x} := fun _ hy => ⟨hAD hy.1, hy.2⟩
+      {y ∈ D | P.buyer y = P.buyer x} := fun _ hy ↦ ⟨hAD hy.1, hy.2⟩
   exact (hsub (P.buyer x)).mem_of_subset hmenus ((P.mem_heldContracts_iff).1 hx) ⟨hxA, rfl⟩
 
 /-- Under buyer substitutability, rejections persist under expansion of accumulated offers.
 No valid-run, IRC, or finiteness hypothesis is used. -/
 theorem rejected_mono (hsub : ∀ b, (P.choiceB b).Substitutable) :
-    Monotone (fun A => A \ P.heldContracts A) := by
+    Monotone (fun A ↦ A \ P.heldContracts A) := by
   intro A D hAD x hx
-  exact ⟨hAD hx.1, fun hheld => hx.2 (P.held_of_held_of_subset hsub hAD hheld hx.1)⟩
+  exact ⟨hAD hx.1, fun hheld ↦ hx.2 (P.held_of_held_of_subset hsub hAD hheld hx.1)⟩
 
 /-- Under buyer substitutability, every contract held from enlarged offers was previously held
 or belongs to the newly added set. The added set need not be a valid batch. -/
@@ -124,20 +124,20 @@ theorem Run.heldContracts_injOn (hsub : ∀ b, (P.choiceB b).Substitutable)
 
 /-- Every contract offered during a valid run is strictly acceptable to its proposer.
 No buyer substitutability, IRC, or finiteness hypothesis is used. -/
-theorem Run.acceptable_offers {h : List (Set X)} (hr : P.Run h) :
-    ∀ x ∈ offers h, P.Acceptable x := by
+theorem Run.strictlyAcceptable_offers {h : List (Set X)} (hr : P.Run h) :
+    ∀ x ∈ offers h, P.StrictlyAcceptable x := by
   induction hr with
-  | nil => exact fun _ hx => hx.elim
+  | nil => exact fun _ hx ↦ hx.elim
   | cons _ hQ ih =>
     intro x hx
     rcases hx with hx | hx
     · exact ih x hx
-    · exact (hQ.2.1 x hx).acceptable P
+    · exact (hQ.2.1 x hx).strictlyAcceptable P
 
 /-- Held contracts inherit proposer acceptability, with no buyer regularity assumptions. -/
-theorem Run.acceptable_heldContracts {h : List (Set X)} (hr : P.Run h) :
-    ∀ x ∈ P.heldContracts (offers h), P.Acceptable x :=
-  fun x hx => hr.acceptable_offers P x (P.heldContracts_subset _ hx)
+theorem Run.strictlyAcceptable_heldContracts {h : List (Set X)} (hr : P.Run h) :
+    ∀ x ∈ P.heldContracts (offers h), P.StrictlyAcceptable x :=
+  fun x hx ↦ hr.strictlyAcceptable_offers P x (P.heldContracts_subset _ hx)
 
 /-- A buyer's part of aggregate held contracts is exactly that buyer's choice
 from its own offers. -/
@@ -150,13 +150,21 @@ theorem buyer_heldContracts_eq (A : Set X) (b : B) :
   · intro hx
     exact ⟨⟨b, hx⟩, ((P.choiceB b).choose_subset _ hx).2⟩
 
-/-- Buyer IRC makes each buyer choose its held contracts from those held contracts.
-This holds for arbitrary offer sets, without substitutability or a valid-run hypothesis. -/
-theorem choice_heldContracts_eq (hcons : ∀ b, (P.choiceB b).Consistent) (A : Set X) (b : B) :
+/-- An idempotent buyer chooses its held contracts from themselves on every offer set. -/
+theorem choice_heldContracts_eq (A : Set X) (b : B)
+    (hidem : ∀ Y, P.choiceB b (P.choiceB b Y) = P.choiceB b Y) :
     P.choiceB b {x ∈ P.heldContracts A | P.buyer x = b} =
       {x ∈ P.heldContracts A | P.buyer x = b} := by
   rw [P.buyer_heldContracts_eq]
-  exact (hcons b).idempotent _
+  exact hidem _
+
+/-- Buyer IRC suffices for choosing held contracts from themselves, even without
+substitutability or a run hypothesis. -/
+theorem choice_heldContracts_eq_of_consistent (hcons : ∀ b, (P.choiceB b).Consistent)
+    (A : Set X) (b : B) :
+    P.choiceB b {x ∈ P.heldContracts A | P.buyer x = b} =
+      {x ∈ P.heldContracts A | P.buyer x = b} :=
+  P.choice_heldContracts_eq A b (hcons b).idempotent
 
 /-- On a finite contract type, a valid policy produces at most one held contract per proposer
 under buyer substitutability. No buyer IRC hypothesis is used. -/
@@ -175,87 +183,94 @@ theorem manyToOneFeasible_of_run (M : Market B S X)
     M.ManyToOneFeasible ((ofMarket M pref).heldContracts (CumulativeOfferProcess.offers h)) :=
   hr.heldContracts_injOn (ofMarket M pref) hsub
 
-/-- Buyer substitutability and IRC, together with seller locality and acceptance of strictly
-acceptable singleton menus, give market individual rationality along valid runs.
-Substitutability supplies proposer feasibility, IRC gives buyer individual rationality, and
-seller compatibility gives seller individual rationality. No finiteness is assumed. -/
-theorem indRational_of_run (M : Market B S X)
+variable (M : Market B S X)
     (pref : ∀ s, CompletePreference (Option {x : X // M.seller x = s}))
-    (hsub : ∀ b, (M.choiceB b).Substitutable)
-    (hcons : ∀ b, (M.choiceB b).Consistent)
-    (hlocal : ∀ s A, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
-    (haccept : ∀ x, (ofMarket M pref).Acceptable x → x ∈ M.choiceS (M.seller x) {x})
+
+/-- A valid run yields an individually rational allocation under buyer substitutability,
+buyer and seller locality, and seller acceptance of strictly acceptable singletons. -/
+theorem indRational_of_run_of_local
+    (hsub : ∀ b, (M.choiceB b).Substitutable) (hlocal : M.Local)
+    (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})
     {h : List (Set X)} (hr : (ofMarket M pref).Run h) :
     M.IndRational ((ofMarket M pref).heldContracts (CumulativeOfferProcess.offers h)) := by
   let P := ofMarket M pref
   let Z := P.heldContracts (CumulativeOfferProcess.offers h)
-  have hfeas := hr.heldContracts_injOn P hsub
-  refine ⟨?_, ?_⟩
+  apply (manyToOneFeasible_of_run M pref hsub hr).indRational M
   · intro b
-    rw [← M.choiceB_buyerSide (hcons b) Z]
-    exact P.choice_heldContracts_eq hcons _ b
-  · intro s
-    apply Set.Subset.antisymm (M.choiceS_subset_sellerSide s _)
-    intro x hx
-    have hsingle : M.sellerSide s Z = {x} := by
-      ext y
-      constructor
-      · intro hy
-        exact Set.mem_singleton_iff.mpr (hfeas hy.1 hx.1 (hy.2.trans hx.2.symm))
-      · intro hy
-        simpa only [Set.mem_singleton_iff.mp hy] using hx
-    rw [← hlocal s Z, hsingle, ← hx.2]
-    exact haccept x (hr.acceptable_heldContracts P x hx.1)
+    rw [← hlocal.1 b Z]
+    exact P.choice_heldContracts_eq _ b (hsub b).idempotent
+  · exact fun s ↦ hlocal.2 s Z
+  · exact fun x hx ↦ haccept x (hr.strictlyAcceptable_heldContracts P x hx)
 
-/-- On a finite contract type, a valid policy inherits market individual rationality under
-buyer substitutability and IRC, seller locality, and acceptance of strictly acceptable singleton
-menus. The policy may depend on the history and select batches. -/
-theorem indRational_rawOutcome [Finite X] (M : Market B S X)
-    (pref : ∀ s, CompletePreference (Option {x : X // M.seller x = s}))
+/-- Buyer IRC supplies buyer locality for individual rationality along valid runs. -/
+theorem indRational_of_run
     (hsub : ∀ b, (M.choiceB b).Substitutable)
     (hcons : ∀ b, (M.choiceB b).Consistent)
     (hlocal : ∀ s A, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
-    (haccept : ∀ x, (ofMarket M pref).Acceptable x → x ∈ M.choiceS (M.seller x) {x})
+    (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})
+    {h : List (Set X)} (hr : (ofMarket M pref).Run h) :
+    M.IndRational ((ofMarket M pref).heldContracts (CumulativeOfferProcess.offers h)) :=
+  indRational_of_run_of_local M pref hsub
+    ⟨fun b ↦ M.choiceB_buyerSide (hcons b), hlocal⟩ haccept hr
+
+/-- Finite execution inherits individual rationality under locality for a valid policy. -/
+theorem indRational_rawOutcome_of_local [Finite X]
+    (hsub : ∀ b, (M.choiceB b).Substitutable) (hlocal : M.Local)
+    (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})
+    {π : CumulativeOfferProcess.Policy X} (hp : (ofMarket M pref).ValidPolicy π) :
+    M.IndRational ((ofMarket M pref).rawOutcome π) :=
+  indRational_of_run_of_local M pref hsub hlocal haccept ((ofMarket M pref).execute_run hp _)
+
+/-- Buyer IRC also gives individual rationality for finite execution of a valid policy. -/
+theorem indRational_rawOutcome [Finite X]
+    (hsub : ∀ b, (M.choiceB b).Substitutable)
+    (hcons : ∀ b, (M.choiceB b).Consistent)
+    (hlocal : ∀ s A, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
+    (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})
     {π : CumulativeOfferProcess.Policy X} (hp : (ofMarket M pref).ValidPolicy π) :
     M.IndRational ((ofMarket M pref).rawOutcome π) :=
   indRational_of_run M pref hsub hcons hlocal haccept ((ofMarket M pref).execute_run hp _)
 
-/-- Under buyer substitutability and IRC, a valid run has market individual rationality when
-seller choices are induced by strict preferences and buyer choices respect buyer identities.
-The seller choices supply locality and acceptance of strictly acceptable singleton menus.
-No finiteness or off-run buyer feasibility is needed. -/
-theorem indRational_ofSellerPreferences_of_run
-    (buyer : X → B) (seller : X → S) (choiceB : B → ChoiceFunction X)
+section SellerPreferences
+
+variable (buyer : X → B) (seller : X → S) (choiceB : B → ChoiceFunction X)
     (hB : ∀ ⦃b Y x⦄, x ∈ choiceB b Y → buyer x = b)
     (pref : ∀ s, LinearOrder (Option {x : X // seller x = s}))
+
+/-- With strict preference-induced sellers, buyer substitutability and buyer locality suffice
+for individual rationality in every valid run. -/
+theorem indRational_ofSellerPreferences_of_run_of_local
+    (hsub : ∀ b, (choiceB b).Substitutable)
+    (hlocal : ∀ b A, choiceB b {x ∈ A | buyer x = b} = choiceB b A)
+    {h : List (Set X)}
+    (hr : (ofMarket (Market.ofSellerPreferences buyer seller choiceB hB pref)
+      (fun s ↦ CompletePreference.ofLinearOrder (pref s))).Run h) :
+    (Market.ofSellerPreferences buyer seller choiceB hB pref).IndRational
+      ((ofMarket (Market.ofSellerPreferences buyer seller choiceB hB pref)
+        (fun s ↦ CompletePreference.ofLinearOrder (pref s))).heldContracts
+          (CumulativeOfferProcess.offers h)) := by
+  apply indRational_of_run_of_local _ _ hsub
+    ⟨hlocal, Market.choiceS_sellerSide_ofSellerPreferences buyer seller choiceB hB pref⟩ ?_ hr
+  intro x hx
+  let := pref (seller x)
+  exact Market.mem_choiceS_singleton_ofSellerPreferences buyer seller choiceB hB pref x
+    (lt_iff_le_not_ge.mpr hx)
+
+/-- For preference-induced sellers, buyer IRC supplies the buyer-locality hypothesis. -/
+theorem indRational_ofSellerPreferences_of_run
     (hsub : ∀ b, (choiceB b).Substitutable)
     (hcons : ∀ b, (choiceB b).Consistent)
     {h : List (Set X)}
     (hr : (ofMarket (Market.ofSellerPreferences buyer seller choiceB hB pref)
-      (fun s => CompletePreference.ofLinearOrder (pref s))).Run h) :
+      (fun s ↦ CompletePreference.ofLinearOrder (pref s))).Run h) :
     (Market.ofSellerPreferences buyer seller choiceB hB pref).IndRational
       ((ofMarket (Market.ofSellerPreferences buyer seller choiceB hB pref)
-        (fun s => CompletePreference.ofLinearOrder (pref s))).heldContracts
-          (CumulativeOfferProcess.offers h)) := by
-  apply indRational_of_run _ _ hsub hcons ?_ ?_ hr
-  · intro s A
-    have hmenu : (fun y : {x : X // seller x = s} => y.val) ⁻¹' {x ∈ A | seller x = s} =
-        (fun y : {x : X // seller x = s} => y.val) ⁻¹' A := by
-      ext y
-      exact ⟨fun hy => hy.1, fun hy => ⟨hy, y.property⟩⟩
-    change Subtype.val '' (ChoiceFunction.ofOptionLinearOrder (pref s))
-      ((fun y : {x : X // seller x = s} => y.val) ⁻¹' {x ∈ A | seller x = s}) =
-        Subtype.val '' (ChoiceFunction.ofOptionLinearOrder (pref s))
-          ((fun y : {x : X // seller x = s} => y.val) ⁻¹' A)
-    rw [hmenu]
-  · intro x hx
-    change ∃ y : {z : X // seller z = seller x},
-      y ∈ ChoiceFunction.ofOptionLinearOrder (pref (seller x))
-        ((fun z : {z : X // seller z = seller x} => z.val) ⁻¹' {x}) ∧ y.val = x
-    refine ⟨⟨x, rfl⟩, (ChoiceFunction.mem_ofOptionLinearOrder _).2 ⟨?_, hx.1, ?_⟩, rfl⟩
-    · exact Set.mem_singleton x
-    · intro y hy
-      have he : y = ⟨x, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp hy)
-      rw [he]
+        (fun s ↦ CompletePreference.ofLinearOrder (pref s))).heldContracts
+          (CumulativeOfferProcess.offers h)) :=
+  indRational_ofSellerPreferences_of_run_of_local buyer seller choiceB hB pref hsub
+    (fun b ↦ (Market.ofSellerPreferences buyer seller choiceB hB pref).choiceB_buyerSide
+      (hcons b)) hr
+
+end SellerPreferences
 
 end MathEconLib.Matching.CumulativeOffer
