@@ -18,7 +18,7 @@ The table records subsequent repairs and links the remaining work.
 
 | Finding | Minimal witness and intended distinction | Repair |
 | --- | --- | --- |
-| F1: marginal beliefs used for interim incentives and participation | Perfectly correlated Bernoulli types make unconditional opponent averages misclassify both incentive compatibility and interim IR. Hold the true type and its conditional beliefs fixed while comparing reports. | #210 supplies the quasilinear conditional-belief API and its IPV specialization. The conditional all-purchase adapter remains in [#212](https://github.com/matheconlib/matheconlib/issues/212). |
+| F1: marginal beliefs used for interim incentives and participation | Perfectly correlated Bernoulli types make unconditional opponent averages misclassify both incentive compatibility and interim IR. Hold the true type and its conditional beliefs fixed while comparing reports. | #210 supplies the quasilinear conditional-belief API and its IPV specialization. The conditional all-purchase adapter uses the same belief API. [#212](https://github.com/matheconlib/matheconlib/issues/212). |
 | F2: revenue averages already-marginalized payments | With diagonal Bernoulli reports and one payment `b₀ * b₁`, actual revenue is `1/2`, while the old expression gives `1/4`. Integrate realized joint payments; an unconditional marginal-payment bridge needs independence and integrability. | Implemented in #210; follow-up [#213](https://github.com/matheconlib/matheconlib/issues/213). |
 | F3: atomlessness checks only bidder zero | One uniform type and one constant type satisfy the old field while the second marginal has an atom. Quantify over every bidder, or explicitly require a common law. | [#214](https://github.com/matheconlib/matheconlib/issues/214). Identical-law assumptions protect the inspected symmetric consumers. |
 | F4: raw signal weights need not define a probability law | The one-bidder zero-weight environment has total mass zero and satisfies `HasFactorizedWeights`, `HasAffiliatedWeights` and `IsPrivateValuesWithFactorizedWeights`. | [#268](https://github.com/matheconlib/matheconlib/pull/268) clarifies the algebraic API and its distinction from a probability law. The probability-law wrapper and density bridge remain in [#215](https://github.com/matheconlib/matheconlib/issues/215). |
@@ -39,6 +39,9 @@ repaired mechanism API is explicitly its quasilinear specialization. See
   merged with #210, exercise the actual auction interfaces: conditional
   incentives, profitable deviations, belief-version dependence and realized
   revenue, including an independent positive control.
+- [AllPurchaseConditional.lean](../MathEconLibTest/Auction/AllPurchaseConditional.lean)
+  verifies that the marginal menu and the conditional utility rank two purchases
+  in opposite orders at a positive-probability type.
 - [SignalValueBoundaries.lean](../MathEconLibTest/Auction/SignalValueBoundaries.lean)
   retains `zeroDensityEnv_mass`, which checks that an admissible zero-weight
   environment has integral zero.

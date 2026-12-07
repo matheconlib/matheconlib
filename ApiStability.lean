@@ -201,6 +201,23 @@ example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω
     {n : ℕ} (A : MathEconLib.Auction Ω n) [A.IsIPV]
     [h : MathEconLib.Auction.IPV.BIC A] : A.BIC A.independentBeliefs := h.conditional_bic
 
+-- The monetary all-purchase mechanism recovers scalar conditional utility at truthful play.
+example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
+    {n : ℕ} (A : MathEconLib.AllPurchaseBidderModel Ω n)
+    (B : MathEconLib.GameTheory.BayesianPrior.ConditionalBeliefs A.toNetCostAuction.typeLaw)
+    (i : Fin n) (v b : ℝ) :
+    A.conditionalUtility B i v b (fun _ ↦ ⟨id, measurable_id⟩) =
+      A.toNetCostAuction.conditionalUtility B i v b :=
+  A.conditionalUtility_truthful_eq B i v b
+
+-- The all-purchase BIC bridge uses the monetary mechanism and its resale valuations.
+example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
+    {n : ℕ} (A : MathEconLib.AllPurchaseBidderModel Ω n)
+    (B : MathEconLib.GameTheory.BayesianPrior.ConditionalBeliefs A.toNetCostAuction.typeLaw) :
+    MathEconLib.Mechanism.DirectMechanism.Quasilinear.IsBICOn A.environment A.toMechanism
+      A.toNetCostAuction.typeLaw B A.toNetCostAuction.interval ↔ A.toNetCostAuction.BIC B :=
+  A.isBICOn_iff_netCostAuction B
+
 -- Revenue is realized revenue under the joint prior, including correlated type laws.
 example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
     {n : ℕ} (A : MathEconLib.Auction Ω n) :

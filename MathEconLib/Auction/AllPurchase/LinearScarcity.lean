@@ -104,10 +104,9 @@ namespace Auction
 
 variable (A : Auction Ω n) (spec : AllPurchaseBidderSpec A.rules)
 
-/-- Expected net cost for bidder `i` in auction `A`, using the posted unit price and scarcity
-schedule supplied by `spec`. The bidder purchases `b` editions and opponents purchase according to
-`β`. Net cost is gross expenditure `spec.price * b` minus the expected value of the purchased
-editions, whose per-edition value depends on total purchases. -/
+/-- Marginal expected net cost of purchasing `b` editions when opponents use `β`.
+The resale value is averaged over the unconditional opponent law. The conditional all-purchase
+utility uses selected beliefs at the bidder's true type. -/
 noncomputable def allPurchaseNetCost
     (β : ℝ → ℝ) (i : Fin n) (b : ℝ) : ℝ :=
   spec.price * b - b *
@@ -232,7 +231,7 @@ theorem p_strat_eq_allPurchaseNetCost
     integral_const, probReal_univ, one_smul, integral_const_mul]
   ring
 
-/-- Under linear scarcity, bidder `i`'s interim payment against opponents using `β` is
+/-- Under linear scarcity, bidder `i`'s marginal net cost against opponents using `β` is
 `p_strat(β, i, b) = α·b² + K·b`, where `K = K_linear β`. -/
 theorem p_strat_eq_quadratic
     (β : ℝ → ℝ) (hβ_meas : Measurable β)
@@ -242,11 +241,12 @@ theorem p_strat_eq_quadratic
   rw [A.p_strat_eq_allPurchaseNetCost β hβ_int i b]
   exact A.allPurchaseNetCost_eq β hβ_meas hβ_int i b
 
-/-- Bidder `i`'s interim problem in a linear scarcity auction when opponents use strategy `β`. At
-purchase `b`, winning probability is `A.toNetCostAuction.q_strat β i b` and net cost is
-`α·b² + (K_linear β)·b`,
-so type `v` receives expected utility equal to `v` times that winning probability minus this cost.
-The bidder's prescribed strategy is also `β`. -/
+/-- The fixed marginal bidder problem when opponents use `β`. The win probability and
+quadratic net cost at each purchase average over the unconditional opponent law. The bidder's
+prescribed strategy is also `β`.
+
+Under independent types this is the interim menu for constant opponent beliefs. With correlated
+types, use the conditional utility of the all-purchase model's induced Bayesian game. -/
 noncomputable def toQuadraticCostProblem
     (β : ℝ → ℝ) (hβ_meas : Measurable β)
     (hβ_int : ∀ j, Integrable (fun ω => β (A.toNetCostAuction.θ j ω)) ℙ)
