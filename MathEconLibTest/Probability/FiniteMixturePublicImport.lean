@@ -41,8 +41,8 @@ example (f : E →ᵃ[ℝ] F) (v : T → E) (y : F) :
   FinDist.exists_expect_comp_eq_iff f v y
 
 /-- The finite-mixture expectation identity is available for vector-valued payoffs. -/
-example {B : Type*} [Fintype B] (weights : FinDist T)
-    (beliefs : T → FinDist B) (f : B → E) :
+example {B V : Type*} [Fintype B] [AddCommMonoid V] [Module ℝ V]
+    (weights : FinDist T) (beliefs : T → FinDist B) (f : B → V) :
     (FinDist.finMixture weights beliefs).expect f =
       weights.expect (fun t ↦ (beliefs t).expect f) :=
   FinDist.expect_finMixture weights beliefs f
