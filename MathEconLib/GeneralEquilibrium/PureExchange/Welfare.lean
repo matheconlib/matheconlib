@@ -44,6 +44,53 @@ def IsLocallyNonsatiated (P : CompletePreference (Orthant L)) : Prop :=
   ∀ x (U : Set (Orthant L)), IsOpen U → x ∈ U →
     ∃ y ∈ U, P.toPreference.lt x y
 
+/-- A strictly beneficial uniform positive increment gives local nonsatiation.
+The continuous perturbation remains inside the orthant even at its boundary. -/
+theorem isLocallyNonsatiated_of_uniformIncrease
+    (P : CompletePreference (Orthant L))
+    (h : ∀ (x y : Orthant L) (δ : ℝ), 0 < δ →
+      (∀ k, y.val k = x.val k + δ) → P.toPreference.lt x y) :
+    IsLocallyNonsatiated P := by
+  intro x U hU hx
+  let g (t : ℝ) : Orthant L :=
+    ⟨fun k => x.val k + max t 0, fun k => add_nonneg (x.property k) (le_max_right _ _)⟩
+  have hg : Continuous g := by
+    apply Continuous.subtype_mk
+    exact continuous_pi fun _ => continuous_const.add (continuous_id.max continuous_const)
+  have hg0 : g 0 = x := by
+    apply Subtype.ext
+    funext k
+    simp [g]
+  have hpre : IsOpen (g ⁻¹' U) := hU.preimage hg
+  have hzero : (0 : ℝ) ∈ g ⁻¹' U := by
+    change g 0 ∈ U
+    rw [hg0]
+    exact hx
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hpre 0 hzero
+  have ht : 0 < ε / 2 := by positivity
+  have hmem : ε / 2 ∈ Metric.ball (0 : ℝ) ε := by
+    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht]
+    linarith
+  refine ⟨g (ε / 2), hball hmem, h x (g (ε / 2)) (ε / 2) ht ?_⟩
+  intro k
+  change x.val k + max (ε / 2) 0 = x.val k + ε / 2
+  rw [max_eq_left ht.le]
+
+/-- Strong monotonicity implies relative local nonsatiation when a good exists. -/
+theorem isLocallyNonsatiated_of_strongMono (hL : 0 < L)
+    (P : CompletePreference (Orthant L))
+    (h : ∀ {x y : Orthant L}, x.val < y.val → P.toPreference.lt x y) :
+    IsLocallyNonsatiated P := by
+  apply isLocallyNonsatiated_of_uniformIncrease P
+  intro x y δ hδ heq
+  apply h
+  apply lt_iff_le_and_ne.mpr
+  refine ⟨fun k => by rw [heq k]; linarith, ?_⟩
+  intro he
+  have hk := congrFun he ⟨0, hL⟩
+  rw [heq] at hk
+  linarith
+
 private theorem expenditure_sum (p : Bundle L) (z : I → Bundle L) :
     dot p (∑ i, z i) = ∑ i, dot p (z i) := by
   simp only [dot, dotProduct, Finset.sum_apply, Finset.mul_sum]
