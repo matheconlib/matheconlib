@@ -51,6 +51,58 @@ example (hx : x ∉ F) : ¬ IsParetoEfficient R F x ∧ ¬ IsWeaklyParetoEfficie
 example : ¬ IsParetoEfficient R ∅ x ∧ ¬ IsWeaklyParetoEfficient R ∅ x :=
   ⟨fun h ↦ h.1, fun h ↦ h.1⟩
 
+section AgentRestriction
+
+variable (A B : Set I)
+
+example : (unanimousPreference (A.domRestrict R)).le x y ↔ ∀ i ∈ A, (R i).le x y :=
+  unanimousPreference_domRestrict_le_iff R A x y
+
+example : ParetoImprovement (A.domRestrict R) x y ↔
+    (∀ i ∈ A, (R i).le x y) ∧ ∃ i ∈ A, (R i).lt x y :=
+  paretoImprovement_domRestrict_iff R A x y
+
+example : UnanimousStrictImprovement (A.domRestrict R) x y ↔ ∀ i ∈ A, (R i).lt x y :=
+  unanimousStrictImprovement_domRestrict_iff R A x y
+
+example (hAB : A ⊆ B) (hx : IsWeaklyParetoEfficient (A.domRestrict R) F x) :
+    IsWeaklyParetoEfficient (B.domRestrict R) F x :=
+  hx.domRestrict_mono hAB
+
+example : IsParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔ IsParetoEfficient R F x :=
+  isParetoEfficient_domRestrict_univ_iff R
+
+example : IsWeaklyParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔
+    IsWeaklyParetoEfficient R F x :=
+  isWeaklyParetoEfficient_domRestrict_univ_iff R
+
+-- For the empty subset, no one can witness a strict gain, and everyone vacuously gains strictly.
+example : (IsParetoEfficient ((∅ : Set I).domRestrict R) F x ↔ x ∈ F) ∧
+    ¬ IsWeaklyParetoEfficient ((∅ : Set I).domRestrict R) F x := by simp
+
+-- Adoption benefits only household true. Counting just household false removes the strict gain.
+example :
+    let u := fun i a : Bool ↦ if i && a then (1 : ℕ) else 0
+    let P := fun i ↦ Preference.ofUtility (u i)
+    IsParetoEfficient (({false} : Set Bool).domRestrict P) Set.univ false ∧
+      ¬ IsParetoEfficient P Set.univ false := by
+  intro u P
+  have hrep (i : Bool) : (P i).IsRepresentedBy (u i) := Preference.isRepresentedBy_ofUtility _
+  constructor
+  · refine (isParetoEfficient_iff _ _ _).2 ⟨Set.mem_univ _, fun z _ hz ↦ ?_⟩
+    obtain ⟨i, hi, hlt⟩ := ((paretoImprovement_domRestrict_iff P {false} false z).1 hz).2
+    rw [Set.mem_singleton_iff] at hi
+    subst i
+    exact (lt_irrefl (0 : ℕ)) ((hrep false).lt_iff_lt.1 hlt)
+  · intro hx
+    apply ((isParetoEfficient_iff _ _ _).1 hx).2 true (Set.mem_univ _)
+    refine ⟨(unanimousPreference_le_iff P false true).2 ?_, true,
+      (hrep true).lt_iff_lt.2 Nat.zero_lt_one⟩
+    intro i
+    exact (hrep i false true).2 (by cases i <;> decide)
+
+end AgentRestriction
+
 section Representation
 
 variable {V : I → Type*} [∀ i, Preorder (V i)] (u : (i : I) → X → V i)
