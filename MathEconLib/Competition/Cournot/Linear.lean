@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Sven Hardy Benson
 -/
 module
 
@@ -110,5 +110,45 @@ theorem symmetricProfile_isNash (n : ℕ) (a b k : ℝ) (hb : 0 < b) (hk : k ≤
     (game n a b k).IsNash (symmetricProfile n a b k hb hk) :=
   (unconstrained_symmetricProfile_isNash n a b k hb).comapActions
     (fun _ (q : {q : ℝ // 0 ≤ q}) => q.val)
+
+/-- Profit of any firm at the symmetric stationary profile. Under `k ≤ a` this is
+the payoff of the nonnegative-quantity Nash profile (`symmetricProfile_isNash`). -/
+theorem symmetric_profit_eq {n : ℕ} (a b k : ℝ) (hb : 0 < b) (i : Fin n) :
+    profit a b k i (fun _ => symmetricQuantity n a b k) =
+      (a - k) ^ 2 / (b * ((n : ℝ) + 1) ^ 2) := by
+  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
+  simp only [profit, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, symmetricQuantity]
+  field_simp [ne_of_gt hb, hn] <;> ring
+
+/-- The two-firm case of the Cournot merger paradox: with at least one outsider
+(`n + 3` firms before the merger), the merged firm's profit at the new symmetric Nash
+profile is strictly less than the sum of the two merging firms' old profits.
+
+The merger is an exogenous change in the number of independent quantity setters, with
+unchanged inverse demand and constant marginal cost; there are no merger efficiencies.
+This compares symmetric equilibria, not arbitrary equilibria or a full merger game.
+
+Stephen W. Salant, Sheldon Switzer and Robert J. Reynolds (1983),
+*Losses From Horizontal Merger: The Effects of an Exogenous Change in Industry Structure
+on Cournot-Nash Equilibrium*, QJE 98(2), 185–199, §III.
+https://doi.org/10.2307/1885620 -/
+theorem symmetric_two_firm_merger_loss (n : ℕ) (a b k : ℝ)
+    (hb : 0 < b) (hk : k < a) (merged : Fin (n + 2))
+    (i j : Fin (n + 3)) :
+    profit a b k merged (fun _ => symmetricQuantity (n + 2) a b k) <
+      profit a b k i (fun _ => symmetricQuantity (n + 3) a b k) +
+      profit a b k j (fun _ => symmetricQuantity (n + 3) a b k) := by
+  simp only [symmetric_profit_eq a b k hb]
+  push_cast
+  rw [← add_div]
+  apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
+  have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+  have hgap : 0 < 2 * ((n : ℝ) + 3) ^ 2 - ((n : ℝ) + 4) ^ 2 := by
+    nlinarith only [hn, sq_nonneg (n : ℝ)]
+  have hmargin : 0 < (a - k) ^ 2 := by
+    positivity
+  have hscaled := mul_pos (mul_pos hmargin hb) hgap
+  nlinarith only [hscaled]
 
 end MathEconLib.Competition.Cournot
