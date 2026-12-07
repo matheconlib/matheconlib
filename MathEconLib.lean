@@ -50,7 +50,12 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.JointCaps
+public import MathEconLib.Competition.Permits
+public import MathEconLib.Competition.Pigou
+public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.Externalities.Cap
 public import MathEconLib.Externalities.JointCaps
