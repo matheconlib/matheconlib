@@ -7,8 +7,9 @@ module
 
 public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import Mathlib.Combinatorics.SetFamily.FourFunctions
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Tactic.Ring
@@ -70,7 +71,7 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
     · by_cases hb : b ∈ B
       · have hi : a ⊓ b ∈ A := horder.inf_mem ha hb
         have hs : a ⊔ b ∈ B := horder.sup_mem ha hb
-        simp only [GA, FB, FA, GB, if_pos ha, if_pos hb, if_pos hi, if_pos hs]
+        simp only [GA, FB, FA, GB, ite_eq_left ha, ite_eq_left hb, ite_eq_left hi, ite_eq_left hs]
         calc
           g a * f a * f b = g a * (f a * f b) := by ring
           _ ≤ g (a ⊔ b) * (f (a ⊓ b) * f (a ⊔ b)) :=
