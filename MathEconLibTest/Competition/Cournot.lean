@@ -68,6 +68,15 @@ example (i : Fin 2) :
   rw [symmetric_profit_eq 12 1 0 (by norm_num)]
   norm_num
 
+-- The nonmerging firm's gain is a distinct prediction of the same model:
+-- its individual profit rises from 9 to 16 when its two rivals merge.
+-- The two markets use different index types; the indices identify the outsider
+-- in each respective market, not a transport of firm identities.
+example : profit 12 1 0 (2 : Fin 3) (fun _ => symmetricQuantity 3 12 1 0) <
+    profit 12 1 0 (1 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) := by
+  simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
+  norm_num
+
 -- Boundary: merging a duopoly into a monopoly is profitable (36 > 32).
 example :
     profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) +
