@@ -146,8 +146,7 @@ theorem symmetric_two_firm_merger_loss (n : ℕ) (a b k : ℝ)
   have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
   have hgap : 0 < 2 * ((n : ℝ) + 3) ^ 2 - ((n : ℝ) + 4) ^ 2 := by
     nlinarith only [hn, sq_nonneg (n : ℝ)]
-  have hmargin : 0 < (a - k) ^ 2 := by
-    positivity
+  have hmargin : 0 < (a - k) ^ 2 := pow_pos (sub_pos.mpr hk) 2
   have hscaled := mul_pos (mul_pos hmargin hb) hgap
   nlinarith only [hscaled]
 
