@@ -7,6 +7,7 @@ module
 
 import MathEconLib
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-! Public signatures and an infinite, nonattaining menu for #488. -/
 
