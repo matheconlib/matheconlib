@@ -55,6 +55,7 @@ theorem monotone_expect_iff_stochasticLE_rows {ι : Type*} [Preorder ι]
 
 -- Keep the finite-sum calculation private until the independent public
 -- FinDist.expect_finMixture in PR #472 is available on main.
+omit [MeasurableSpace α] [Preorder α] [MeasurableSingletonClass α] in
 private theorem expect_transition_mixture {ι : Type*} [Fintype ι]
     (d : FinDist ι) (P : ι → FinDist α) (u : α → ℝ) :
     (finMixture d P).expect u = d.expect (fun i ↦ (P i).expect u) := by
