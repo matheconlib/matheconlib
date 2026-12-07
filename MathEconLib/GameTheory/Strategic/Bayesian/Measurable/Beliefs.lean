@@ -147,8 +147,7 @@ def IsIndependentOfOpponents (μ : Measure (∀ i, Θ i)) : Prop :=
 theorem isIndependentOfOpponents_of_iIndepFun {μ : Measure (∀ i, Θ i)}
     (h : iIndepFun (fun i (θ : ∀ j, Θ j) => θ i) μ) : IsIndependentOfOpponents μ := by
   intro i
-  have hi := h.indepFun_set {i} {i}ᶜ (Set.disjoint_compl_right_iff_subset.mpr subset_rfl)
-    measurable_pi_apply
+  have hi := h.indepFun_set {i} {i}ᶜ disjoint_compl_right measurable_pi_apply
   let f : (∀ j : ({i} : Set I), Θ j) → Θ i := fun x => x ⟨i, rfl⟩
   have hf : Measurable f := measurable_pi_apply _
   exact hi.comp hf measurable_id

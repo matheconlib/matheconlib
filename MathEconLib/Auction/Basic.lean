@@ -120,13 +120,9 @@ noncomputable abbrev conditionalUtility (B : ConditionalBeliefs A.typeLaw)
 
 /-- Independence of each coordinate and its opponents under the joint value law. -/
 theorem independentOfOpponents [A.IsIPV] : IsIndependentOfOpponents A.typeLaw := by
-  refine isIndependentOfOpponents_of_iIndepFun ?_
-  have hlaw := (iIndepFun_iff_map_fun_eq_pi_map
-    (fun i ↦ (A.θ_measurable i).aemeasurable)).mp
-    (HasIndependentTypes.θ_indep (A := A))
-  change iIndepFun _ (Measure.map (fun ω i ↦ A.θ i ω) ℙ)
-  rw [hlaw]
-  exact iIndepFun_pi (fun _ ↦ measurable_id.aemeasurable)
+  rw [typeLaw, (HasIndependentTypes.θ_indep (A := A)).map_fun_eq_pi_map
+    fun i ↦ (A.θ_measurable i).aemeasurable]
+  exact isIndependentOfOpponents_pi _
 
 /-- The constant opponent-belief version for an IPV auction, at every declared own type. -/
 noncomputable def independentBeliefs [A.IsIPV] : ConditionalBeliefs A.typeLaw :=
