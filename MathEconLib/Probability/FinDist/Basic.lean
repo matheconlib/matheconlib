@@ -257,7 +257,6 @@ lemma finMixture_pure_left [DecidableEq β] (b : β) (beliefs : β → FinDist �
     FinDist.finMixture (FinDist.pure b) beliefs = beliefs b := by
   apply FinDist.ext
   intro a
-  change (FinDist.finMixture (FinDist.pure b) beliefs).pmf a = (beliefs b).pmf a
   simp only [finMixture_pmf, pure_pmf]
   simp [ite_mul]
 
@@ -266,7 +265,6 @@ lemma finMixture_pure_right [DecidableEq α] (weights : FinDist α) :
     FinDist.finMixture weights FinDist.pure = weights := by
   apply FinDist.ext
   intro a
-  change (FinDist.finMixture weights FinDist.pure).pmf a = weights.pmf a
   simp only [finMixture_pmf, pure_pmf]
   simp [mul_ite]
 
