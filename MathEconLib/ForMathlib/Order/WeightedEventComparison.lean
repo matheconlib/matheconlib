@@ -9,6 +9,10 @@ public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import Mathlib.Combinatorics.SetFamily.FourFunctions
 public import Mathlib.Data.Real.Basic
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Pi
+import Mathlib.Tactic.Ring
+
 /-! # Weighted sums on strongly ordered finite events
 
 The Ahlswede–Daykin four-functions theorem compares weighted sums on finite
