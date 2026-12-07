@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
 
@@ -75,5 +76,20 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
     StochasticLE p₁.toMeasure q₁.toMeasure → StochasticLE p₂.toMeasure q₂.toMeasure →
       StochasticLE (FinDist.mixture t p₁ p₂).toMeasure (FinDist.mixture t q₁ q₂).toMeasure :=
   @FinDist.stochasticLE_toMeasure_mixture
+
+/-! ## Association and likelihood-ratio sufficient conditions -/
+
+example : ∀ {α : Type u} [Fintype α] (d : FinDist α) (f g : α → ℝ),
+    (∀ a b, 0 ≤ (f a - f b) * (g a - g b)) →
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
+  @FinDist.mul_expect_le_expect_mul_of_pairwise
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [LinearOrder α]
+    [MeasurableSingletonClass α] {p q : FinDist α},
+    (∀ a b : α, a ≤ b → p.pmf b * q.pmf a ≤ p.pmf a * q.pmf b) →
+    StochasticLE p.toMeasure q.toMeasure := by
+  intros
+  apply FinDist.stochasticLE_toMeasure_of_pmf_cross_mul
+  assumption
 
 end MathEconLibTest.FinDistStochasticDominance
