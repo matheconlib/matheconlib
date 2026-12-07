@@ -54,14 +54,14 @@ example :
   -- Expand the public pmf equation before simplification can erase the pmf head.
   rw [FinDist.finMixture_pmf, Fin.sum_univ_two]
   have h00 : (transition 0).pmf 0 = 1 / 2 := by
-    rw [transition, if_pos rfl, FinDist.mixture_pmf, FinDist.pure_pmf_self,
+    rw [transition, ite_eq_left rfl, FinDist.mixture_pmf, FinDist.pure_pmf_self,
       FinDist.pure_pmf_of_ne (by decide : (1 : Fin 2) ≠ 0)]
     norm_num
   have h01 : (transition 0).pmf 1 = 1 / 2 := by
-    rw [transition, if_pos rfl, FinDist.mixture_pmf,
+    rw [transition, ite_eq_left rfl, FinDist.mixture_pmf,
       FinDist.pure_pmf_of_ne (by decide : (0 : Fin 2) ≠ 1), FinDist.pure_pmf_self]
     norm_num
   have h11 : (transition 1).pmf 1 = 1 := by
-    rw [transition, if_neg (by decide : (1 : Fin 2) ≠ 0), FinDist.pure_pmf_self]
+    rw [transition, ite_eq_right (by decide : (1 : Fin 2) ≠ 0), FinDist.pure_pmf_self]
   rw [h00, h01, h11]
   norm_num
