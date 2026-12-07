@@ -9,9 +9,9 @@ import MathEconLib
 
 /-! Pins of the finitely-many-caps statements through the umbrella import. -/
 
-open MathEconLib.Competition.SupportingPrice
+open MathEconLib.Externalities.SupportingPrice
 
-namespace MathEconLibTest.Competition.JointCaps
+namespace MathEconLibTest.Externalities.JointCaps
 
 variable {I : Type*} {A : I → Type*} {E : Type*} [AddCommGroup E] [Module ℝ E] {K : Type*}
 
@@ -39,4 +39,4 @@ example [Fintype I] {P : Problem I A E} (L : E →ₗ[ℝ] ℝ) (b : ℝ) :
 
 #print axioms Problem.mem_jointWelfareMaximizers_of_isPriceResponse
 
-end MathEconLibTest.Competition.JointCaps
+end MathEconLibTest.Externalities.JointCaps

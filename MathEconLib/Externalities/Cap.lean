@@ -5,12 +5,12 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.JointCaps
+public import MathEconLib.Externalities.JointCaps
 
 /-!
 # A linear cap on the aggregate
 
-A supporting-price problem (`MathEconLib.Competition.SupportingPrice`) with one shared constraint:
+A supporting-price problem (`MathEconLib.Externalities.SupportingPrice`) with one shared constraint:
 a linear functional `L : E →ₗ[ℝ] ℝ` of the aggregate is capped, `L (aggregate a) ≤ b` (a cap on
 total emissions, or on a weighted total). Welfare is now maximized over the profiles that are
 privately feasible and meet the cap (`capFeasibleProfiles`), and the candidate's feasibility, cap
@@ -21,7 +21,7 @@ quantity (a permit price). If the cap price satisfies complementary slackness at
 `λ * (L z⋆ - b) = 0` with `z⋆` its aggregate, and `p` supports the damage at `z⋆` on a set
 containing the aggregates of the cap-feasible profiles, then the responses maximize welfare among
 the cap-feasible profiles (`mem_capWelfareMaximizers_of_isPriceResponse`). The theorem is the case
-`K = Unit` of the finite-family theorem of `MathEconLib.Competition.JointCaps`, whose proof sums
+`K = Unit` of the finite-family theorem of `MathEconLib.Externalities.JointCaps`, whose proof sums
 the caps weighted by their prices and applies the pointwise comparison of the supporting-price
 theorem. The support set is explicit, so the statement covers both support on all privately
 attainable aggregates and support on the cap-feasible ones only.
@@ -40,7 +40,7 @@ converse.
 
 @[expose] public noncomputable section
 
-namespace MathEconLib.Competition.SupportingPrice
+namespace MathEconLib.Externalities.SupportingPrice
 
 open MathEconLib.Choice
 
@@ -92,4 +92,4 @@ theorem mem_capWelfareMaximizers_of_isPriceResponse {p L : E →ₗ[ℝ] ℝ} {b
 
 end Problem
 
-end MathEconLib.Competition.SupportingPrice
+end MathEconLib.Externalities.SupportingPrice

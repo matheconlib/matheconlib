@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.SupportingPrice
+public import MathEconLib.Externalities.SupportingPrice
 
 import Mathlib.Algebra.Module.Submodule.LinearMap
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 /-!
 # Finitely many shared linear caps on the aggregate
 
-A supporting-price problem (`MathEconLib.Competition.SupportingPrice`) with a finite family of
+A supporting-price problem (`MathEconLib.Externalities.SupportingPrice`) with a finite family of
 shared constraints: for each `k` in a finite type `K`, a linear functional `L k : E →ₗ[ℝ] ℝ` of the
 aggregate is capped, `L k (aggregate a) ≤ b k` (the loads of the links of a network, several
 pollutants under separate caps). Welfare is maximized over the *jointly feasible* profiles, those
@@ -31,7 +31,7 @@ Proof: for a jointly feasible aggregate `z`, each cap and its complementary slac
 `λ k * L k z ≤ λ k * b k = λ k * L k z⋆`; summing, `∑ k, λ k * L k (z - z⋆) ≤ 0`. So the combined
 price supports the damage at `z⋆` on the comparison domain wherever `p` does, and the pointwise
 comparison `welfare_le_of_isPriceResponse` applies. The multipliers are hypotheses; their
-existence is not covered. The one-cap theorem of `MathEconLib.Competition.Cap` is the case
+existence is not covered. The one-cap theorem of `MathEconLib.Externalities.Cap` is the case
 `K = Unit`.
 
 As in the supporting-price module, the model is deterministic and price-taking, benefits and
@@ -40,7 +40,7 @@ damage are in common money units, and cap charges are signed transfers, left out
 
 @[expose] public noncomputable section
 
-namespace MathEconLib.Competition.SupportingPrice
+namespace MathEconLib.Externalities.SupportingPrice
 
 open Finset MathEconLib.Choice
 
@@ -99,4 +99,4 @@ theorem mem_jointWelfareMaximizers_of_isPriceResponse [Fintype K] {p : E →ₗ[
 
 end Problem
 
-end MathEconLib.Competition.SupportingPrice
+end MathEconLib.Externalities.SupportingPrice

@@ -28,13 +28,13 @@ supports the damage at their aggregate on a set containing every attainable aggr
 (`SupportsOn`: the damage lies above the affine function through the aggregate with linear part
 `p`), then the profile maximizes welfare over feasible profiles.
 
-Pigou's scalar rule (`MathEconLib.Competition.Pigou`) is the case of one real action per firm on
+Pigou's scalar rule (`MathEconLib.Externalities.Pigou`) is the case of one real action per firm on
 `Set.Ici 0`, contributions the identity, and `p` multiplication by the charge.
 -/
 
 @[expose] public noncomputable section
 
-namespace MathEconLib.Competition.SupportingPrice
+namespace MathEconLib.Externalities.SupportingPrice
 
 open Finset MathEconLib.Choice
 
@@ -133,4 +133,4 @@ theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i
 
 end Problem
 
-end MathEconLib.Competition.SupportingPrice
+end MathEconLib.Externalities.SupportingPrice

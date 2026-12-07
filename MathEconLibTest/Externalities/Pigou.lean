@@ -11,9 +11,9 @@ public import MathEconLib
 
 public section
 
-open Set MathEconLib.Competition.Pigou
+open Set MathEconLib.Externalities.Pigou
 
-namespace MathEconLibTest.Competition.Pigou
+namespace MathEconLibTest.Externalities.Pigou
 
 /-! ## Interface -/
 
@@ -72,6 +72,6 @@ theorem isTaxResponse_derivWithin_iff_pin {I : Type*} [Fintype I] {P : Problem I
 #print axioms Problem.mem_welfareMaximizers_of_pigou
 #print axioms Problem.isTaxResponse_of_mem_welfareMaximizers
 
-end MathEconLibTest.Competition.Pigou
+end MathEconLibTest.Externalities.Pigou
 
 end

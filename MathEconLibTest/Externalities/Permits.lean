@@ -9,9 +9,9 @@ import MathEconLib
 
 /-! Pins of the permit statements through the umbrella import. -/
 
-open MathEconLib.Competition.SupportingPrice
+open MathEconLib.Externalities.SupportingPrice
 
-namespace MathEconLibTest.Competition.Permits
+namespace MathEconLibTest.Externalities.Permits
 
 variable {I : Type*} {A : I → Type*} {E : Type*} [AddCommGroup E] [Module ℝ E]
 
@@ -46,4 +46,4 @@ example [Fintype I] {P : Problem I A E} {L : E →ₗ[ℝ] ℝ} {b lam : ℝ} {a
 #print axioms Problem.IsPermitEquilibrium.isMaxOn_totalBenefit
 #print axioms Problem.IsPermitEquilibrium.mem_capWelfareMaximizers_of_damage_const
 
-end MathEconLibTest.Competition.Permits
+end MathEconLibTest.Externalities.Permits

@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.Pigou
+public import MathEconLib.Externalities.Pigou
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Mul
@@ -40,9 +40,9 @@ response to the charge `1`; it is not a response to the charge `0`, the ordinary
 
 @[expose] public noncomputable section
 
-namespace MathEconLibExamples.Competition.Pigou
+namespace MathEconLibExamples.Externalities.Pigou
 
-open Set MathEconLib.Competition.Pigou
+open Set MathEconLib.Externalities.Pigou
 
 /-- Two firms with linear damage. -/
 def twoFirmProblem : Problem (Fin 2) where
@@ -232,4 +232,4 @@ theorem kinkProblem_not_isTaxResponse_zero : ¬ kinkProblem.IsTaxResponse 0 0 :=
   have := isMaxOn_iff.1 (h.isMaxOn 0) 1 (by norm_num)
   norm_num [kinkProblem] at this
 
-end MathEconLibExamples.Competition.Pigou
+end MathEconLibExamples.Externalities.Pigou

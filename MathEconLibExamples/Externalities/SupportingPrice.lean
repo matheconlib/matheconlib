@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.SupportingPrice
+public import MathEconLib.Externalities.SupportingPrice
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -25,9 +25,9 @@ makes the contribution maps explicit.
 
 @[expose] public noncomputable section
 
-namespace MathEconLibExamples.Competition.SupportingPrice
+namespace MathEconLibExamples.Externalities.SupportingPrice
 
-open Set MathEconLib.Competition.SupportingPrice
+open Set MathEconLib.Externalities.SupportingPrice
 
 /-- Two firms with weighted contributions to a linear damage. -/
 def weightedProblem : Problem (Fin 2) (fun _ ↦ ℝ) ℝ where
@@ -49,4 +49,4 @@ theorem weightedProblem_mem_welfareMaximizers :
   Problem.mem_welfareMaximizers_of_isPriceResponse (S := univ) weightedProblem_isPriceResponse
     (fun _ _ ↦ trivial) fun _ _ ↦ by simp [weightedProblem]
 
-end MathEconLibExamples.Competition.SupportingPrice
+end MathEconLibExamples.Externalities.SupportingPrice

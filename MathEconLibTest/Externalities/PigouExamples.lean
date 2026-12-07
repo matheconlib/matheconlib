@@ -12,9 +12,9 @@ examples umbrella. -/
 
 public section
 
-namespace MathEconLibTest.Competition.PigouExamples
+namespace MathEconLibTest.Externalities.PigouExamples
 
-open MathEconLib.Competition.Pigou MathEconLibExamples.Competition.Pigou
+open MathEconLib.Externalities.Pigou MathEconLibExamples.Externalities.Pigou
 
 theorem twoFirmProblem_pin : ![(1 : ℝ), 0] ∈ twoFirmProblem.welfareMaximizers :=
   twoFirmProblem_mem_welfareMaximizers
@@ -23,8 +23,8 @@ theorem zeroTotalProblem_pin : (0 : Fin 2 → ℝ) ∈ zeroTotalProblem.welfareM
   zeroTotalProblem_mem_welfareMaximizers
 
 theorem weightedProblem_pin : (fun _ ↦ (1 : ℝ)) ∈
-    MathEconLibExamples.Competition.SupportingPrice.weightedProblem.welfareMaximizers :=
-  MathEconLibExamples.Competition.SupportingPrice.weightedProblem_mem_welfareMaximizers
+    MathEconLibExamples.Externalities.SupportingPrice.weightedProblem.welfareMaximizers :=
+  MathEconLibExamples.Externalities.SupportingPrice.weightedProblem_mem_welfareMaximizers
 
 theorem twoFirmProblem_converse_pin {e : Fin 2 → ℝ} (he : e ∈ twoFirmProblem.welfareMaximizers) :
     twoFirmProblem.IsTaxResponse 1 e :=
@@ -57,6 +57,6 @@ theorem kinkProblem_not_isTaxResponse_zero_pin : ¬ kinkProblem.IsTaxResponse 0 
 #print axioms twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers
 #print axioms kinkProblem_isTaxResponse_iff
 
-end MathEconLibTest.Competition.PigouExamples
+end MathEconLibTest.Externalities.PigouExamples
 
 end

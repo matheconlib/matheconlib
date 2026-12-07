@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.SupportingPrice
+public import MathEconLib.Externalities.SupportingPrice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Convex.Deriv
 
@@ -42,9 +42,9 @@ damage within `Set.Ici 0` at its own total. The charge is evaluated at the candi
 fixed across deviations. With both hypotheses, `isTaxResponse_derivWithin_iff` states the
 equivalence.
 
-The definitions and the main step are the scalar case of `MathEconLib.Competition.SupportingPrice`:
-`toProblem` sees each firm's emission as an action in `Set.Ici 0` contributing itself to the total,
-and `charge τ` is the price `T ↦ τ * T`.
+The definitions and the main step are the scalar case of
+`MathEconLib.Externalities.SupportingPrice`: `toProblem` sees each firm's emission as an action
+in `Set.Ici 0` contributing itself to the total, and `charge τ` is the price `T ↦ τ * T`.
 
 Permits and uncertainty are not covered here; see #356.
 
@@ -59,7 +59,7 @@ this module's.
 
 @[expose] public noncomputable section
 
-namespace MathEconLib.Competition.Pigou
+namespace MathEconLib.Externalities.Pigou
 
 open Finset Set Filter Topology MathEconLib.Choice
 
@@ -254,4 +254,4 @@ theorem isTaxResponse_derivWithin_iff {e : I → ℝ} (hB : ∀ i, ConcaveOn ℝ
 
 end Problem
 
-end MathEconLib.Competition.Pigou
+end MathEconLib.Externalities.Pigou

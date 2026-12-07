@@ -5,13 +5,13 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.Cap
+public import MathEconLib.Externalities.Cap
 
 /-!
 # Tradable permits under a cap
 
 A reduced-form, one-cap version of Montgomery's permit market. A cap `L (aggregate a) ≤ b` on a
-supporting-price problem (`MathEconLib.Competition.Cap`) is implemented by tradable permits: firm
+supporting-price problem (`MathEconLib.Externalities.Cap`) is implemented by tradable permits: firm
 `i` taking the action `x` needs `L (contribution i x)` permits, bought at the price `λ`. The API
 allows this quantity to be signed, so it is a net demand for permits; an application in which it
 means gross permit use supplies nonnegative use on each firm's feasible menu. A *permit
@@ -42,7 +42,7 @@ Economic Theory 5(3) (1972), 395–418, §3.1, Theorem 3.2. DOI 10.1016/0022-053
 
 @[expose] public noncomputable section
 
-namespace MathEconLib.Competition.SupportingPrice
+namespace MathEconLib.Externalities.SupportingPrice
 
 variable {I : Type*} {A : I → Type*} {E : Type*} [AddCommGroup E] [Module ℝ E]
 
@@ -103,4 +103,4 @@ theorem IsPermitEquilibrium.mem_capWelfareMaximizers_of_damage_const {L : E →�
 
 end Problem
 
-end MathEconLib.Competition.SupportingPrice
+end MathEconLib.Externalities.SupportingPrice
