@@ -141,6 +141,8 @@ Before opening a public pull request, including a draft, coordinate disclosure
 and credit with your collaborators. Share nonpublic drafts, links, or results
 only with permission.
 
+To cite a merged declaration, see [Citing MathEconLib results](CITING.md).
+
 For PRs formalizing new results, consider naming the people who contributed
 to the mathematics or the Lean development in the PR description and saying
 what they contributed. Follow the existing guidance for the copyright and
