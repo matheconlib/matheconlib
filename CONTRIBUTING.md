@@ -129,6 +129,27 @@ Gary S. Becker (1968), *Crime and Punishment: An Economic Approach*,
 Standard textbook examples do not need to be cited. Sources without a DOI can use
 a stable link. For ported Lean code, record its source and preserve author credit.
 
+### Adapting other Lean formalizations
+
+MathEconLib welcomes adaptations of economics-related formalizations from
+other open-source Lean libraries. Verify that the license or other permission
+for the specific material at the pinned upstream revision allows you to adapt
+and contribute it to MathEconLib. Check for file-specific or third-party
+terms. If you need separate permission, obtain it from someone authorized
+to grant it.
+
+Follow the applicable requirements for attribution, copyright and license
+notices, and marking modified files. Keep the required notices and license
+copies where the applicable terms require them. Put source links and the
+adaptation record in [ADAPTATIONS.md](ADAPTATIONS.md).
+
+We prefer that you also coordinate with the original authors or upstream
+maintainers before adapting the code. Discuss the planned adaptation and how
+to credit their role. Record any agreement about additional credit in the
+adaptation entry. This can include the Lean file’s `Authors` line,
+`Co-authored-by` trailers on jointly authored commits, or an acknowledgment
+in the pull request or design issue.
+
 ### Original and unpublished research
 
 MathEconLib welcomes original research under the usual contribution and review
