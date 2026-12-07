@@ -217,7 +217,7 @@ variable (A : LinearScarcityAuction Ω n)
 
 /-- In an all-purchase auction with linear scarcity and identical type distributions, a measurable
 common strategy `β` with integrable purchases satisfies
-`β(v) = (−K + √(K² + 4α · allPayBid(v))) / (2α)` when bidder `i`'s induced problem is
+`β(v) = (−K + √(K² + 4α · allPayBid(v))) / (2α)` when bidder `i`'s fixed marginal problem is
 type-deviation incentive compatible, `U(lowestType) = 0`, and `K ≥ 0`. Here `v` lies in the
 bidder's type interval, and both `β(v)` and the induced all-pay bid are nonnegative. -/
 theorem boundary_regime_strategy_auction
@@ -245,7 +245,7 @@ theorem boundary_regime_strategy_auction
 
 /-- In an all-purchase auction with linear scarcity and identical type distributions, a measurable
 common strategy `β` with integrable purchases satisfies `β(v) = −K/(2α) + √(allPayBid(v)/α)` when
-bidder `i`'s induced problem is type-deviation incentive compatible, `K < 0`, and
+bidder `i`'s fixed marginal problem is type-deviation incentive compatible, `K < 0`, and
 `U(lowestType) = K²/(4α)`. Here `v` lies in the bidder's type interval, the induced all-pay bid is
 nonnegative, and `β(v) ≥ −K/(2α)`. -/
 theorem interior_regime_strategy_auction

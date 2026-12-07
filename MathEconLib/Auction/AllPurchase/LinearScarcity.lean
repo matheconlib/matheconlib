@@ -19,9 +19,10 @@ The `AllPurchaseBidderModel` parent separates seller receipts from bidder net co
 The scalar auction is available only by explicit `toNetCostAuction` projection; its `p_strat`
 and `Auction.expectedRevenue` are bidder net costs.
 
-With scarcity `φ(B) = φ̄ − αB`, a bidder's expected net cost of purchasing `b` editions is
-`αb² + Kb`. The coefficient `K` depends on the posted price and opponents' expected purchases under
-their strategy. Boundary and interior regimes specify the lowest type's utility.
+With scarcity `φ(B) = φ̄ − αB`, a bidder's net cost of purchasing `b` editions, averaged over the
+marginal opponent law, is `αb² + Kb`. The coefficient `K` depends on the posted price and
+opponents' expected purchases under their strategy. Boundary and interior regimes specify the
+lowest type's utility.
 
 See `docs/AuctionReferences.md` for the all-purchase analysis provenance and citation guidance.
 
@@ -32,14 +33,14 @@ See `docs/AuctionReferences.md` for the all-purchase analysis provenance and cit
   utility, with negative marginal net cost at zero purchases in the interior regime.
 * `Auction.allPurchaseNetCost`: gross purchase expenditure minus expected edition value.
 * `LinearScarcityAuction`: an all-purchase auction with linear scarcity.
-* `LinearScarcityAuction.toQuadraticCostProblem`: a bidder's interim winning probability and
-  quadratic net cost against opponents using a given strategy.
+* `LinearScarcityAuction.toQuadraticCostProblem`: a fixed menu of marginal winning
+  probabilities and quadratic net costs against a given opponent strategy.
 
 ## Main statements
 
 * `LinearScarcityAuction.expected_scarcity_linear`: expected per-edition value depends on the
   bidder's own purchase and opponents' mean purchases.
-* `LinearScarcityAuction.p_strat_eq_quadratic`: interim net payment has the form `αb² + Kb`.
+* `LinearScarcityAuction.p_strat_eq_quadratic`: marginal net cost has the form `αb² + Kb`.
 
 ## Tags
 
@@ -200,10 +201,10 @@ theorem allPurchaseNetCost_eq
   rw [Nat.cast_sub hn]
   ring
 
-/-! ## Interim bidder problem -/
+/-! ## Marginal bidder problem -/
 
 omit [NeZero n] [n.AtLeastTwo] [A.toNetCostAuction.HasIdenticalTypes] in
-/-- Bidder `i`'s interim payment for purchasing `b` against opponents using `β` equals gross
+/-- Bidder `i`'s marginal payment for purchasing `b` against opponents using `β` equals gross
 expenditure minus expected edition value: `p·b − b·𝔼[φ(b + Σ_{j≠i} β(θⱼ))]`. -/
 theorem p_strat_eq_allPurchaseNetCost
     (β : ℝ → ℝ)
