@@ -191,4 +191,27 @@ theorem nonmonotone_tilt_not_stochasticLE :
     rw [FinDist.expect_pure, expect_low_shiftedUtility] at hle
     norm_num [shiftedUtility] at hle
 
+/-! ### Likelihood-ratio dominance without absolute continuity
+
+The lotteries `low` and `high` have respective masses (1/2, 1/2, 0) and (0, 1/2, 1/2).
+The new cross-product criterion proves dominance even though no multiplication of
+`low`'s masses can create the positive mass at outcome 2. -/
+
+/-- The cross-product likelihood-ratio condition proves dominance with changing support. -/
+theorem low_stochasticLE_high_of_cross_mul :
+    StochasticLE low.toMeasure high.toMeasure := by
+  apply FinDist.stochasticLE_toMeasure_of_pmf_cross_mul
+  intro a b hab
+  fin_cases a <;> fin_cases b <;>
+    norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+      FinDist.pure_pmf] at hab ⊢
+
+/-- No finite reweighting of the original masses can produce the new lottery. -/
+theorem not_exists_low_reweight_high :
+    ¬ ∃ w : Fin 3 → ℝ, ∀ i, high.pmf i = low.pmf i * w i := by
+  rintro ⟨w, hw⟩
+  have h := hw (2 : Fin 3)
+  norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+    FinDist.pure_pmf] at h
+
 end MathEconLib.Probability.StochasticDominanceExamples
