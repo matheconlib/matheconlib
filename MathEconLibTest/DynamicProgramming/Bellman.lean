@@ -11,7 +11,7 @@ import MathEconLib
 
 set_option linter.privateModule false
 
-open MathEconLib.DynamicProgramming NNReal
+open MathEconLib.DynamicProgramming NNReal Function
 
 variable {S A : Type*} [Fintype S] (D : FiniteDecisionProblem S A)
 
@@ -33,3 +33,8 @@ example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) (hv : D.bellman β v = v) 
 example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) :
     ‖v - D.valueFunction β hβ‖ ≤ ‖v - D.bellman β v‖ / (1 - (β : ℝ)) :=
   D.norm_sub_valueFunction_le β hβ v
+
+example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) (n : ℕ) :
+    ‖(D.bellman β)^[n] v - D.valueFunction β hβ‖ ≤
+      ‖v - D.bellman β v‖ * (β : ℝ) ^ n / (1 - (β : ℝ)) :=
+  D.norm_iterate_sub_valueFunction_le β hβ v n
