@@ -73,4 +73,4 @@ example :
         FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩
           (FinDist.pure true) (FinDist.pure false))).expect
       (fun b ↦ if b then (4 : ℝ) else 0) = 3 := by
-  simp [FinDist.expect_finMixture, FinDist.expect_mixture, FinDist.expect_pure] <;> norm_num
+  norm_num [FinDist.expect_finMixture, FinDist.expect_mixture, FinDist.expect_pure]
