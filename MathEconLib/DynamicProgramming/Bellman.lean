@@ -15,14 +15,25 @@ import Mathlib.Tactic.Linarith
 # Finite-state deterministic Bellman operators
 
 A finite-state, finite-menu adaptation of Robert Kirkby's
-[LeanEconomics Blackwell contraction](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Blackwell.lean)
+[LeanEconomics Blackwell contraction](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Blackwell.lean#L79-L148)
 (`Blackwell.contractingWith`, `Blackwell.norm_iterate_sub_valueFunction_le`) and
-[Bellman operator](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Bellman.lean)
+[Bellman operator](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Bellman.lean#L153-L189)
 (`DynamicProgram.blackwell`, `bellman_valueFunction`, `exists_optimal_action`).
 We use the shared finite choice API and Mathlib's sup norm and contraction theorem,
 rather than porting the continuous-state/hemicontinuity infrastructure.
 The fixed point is a Bellman solution; full infinite-horizon policy verification
 is intentionally outside this first contribution (MathEconLib issue #459).
+
+## References
+
+* Richard Bellman (1957), *Dynamic Programming*, Princeton University Press.
+  <https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming>.
+* David Blackwell (1965), *Discounted Dynamic Programming*, Annals of Mathematical
+  Statistics 36(1), 226–235. <https://doi.org/10.1214/aoms/1177700285>.
+* Robert Kirkby (2026), LeanEconomics, Apache-2.0, pinned declarations above.
+  This adaptation uses Mathlib's existing `ContractingWith` fixed-point machinery;
+  the pointwise comparison is specialized to finite feasible menus and does not
+  port the upstream bounded-continuous-function `Blackwell` predicate.
 -/
 
 @[expose] public section
@@ -137,6 +148,14 @@ theorem norm_sub_valueFunction_le (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) 
     ‖v - D.valueFunction β hβ‖ ≤ ‖v - D.bellman β v‖ / (1 - (β : ℝ)) := by
   simpa only [dist_eq_norm, valueFunction] using
     (D.bellman_contractingWith β hβ).dist_fixedPoint_le v
+
+/-- A priori geometric error bound for value iteration, in the existing finite-state sup norm. -/
+theorem norm_iterate_sub_valueFunction_le (β : ℝ≥0) (hβ : β < 1)
+    (v : S → ℝ) (n : ℕ) :
+    ‖(D.bellman β)^[n] v - D.valueFunction β hβ‖ ≤
+      ‖v - D.bellman β v‖ * (β : ℝ) ^ n / (1 - (β : ℝ)) := by
+  simpa only [dist_eq_norm, valueFunction] using
+    (D.bellman_contractingWith β hβ).apriori_dist_iterate_fixedPoint_le v n
 
 /-- Value iteration converges from every finite-state initial value function. -/
 theorem tendsto_iterate_valueFunction (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) :
