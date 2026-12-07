@@ -1,7 +1,6 @@
 /-
-Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
@@ -202,9 +201,9 @@ theorem low_stochasticLE_high_of_cross_mul :
     StochasticLE low.toMeasure high.toMeasure := by
   apply FinDist.stochasticLE_toMeasure_of_pmf_cross_mul
   intro a b hab
-  fin_cases a <;> fin_cases b <;>
-    norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
-      FinDist.pure_pmf] at hab ⊢
+  fin_cases a <;> fin_cases b <;> norm_num at hab
+  all_goals norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+    FinDist.pure_pmf]
 
 /-- No finite reweighting of the original masses can produce the new lottery. -/
 theorem not_exists_low_reweight_high :
