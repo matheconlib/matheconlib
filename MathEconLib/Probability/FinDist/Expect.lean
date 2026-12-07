@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Sven Benson
 -/
 module
 
@@ -12,7 +12,8 @@ public import MathEconLib.Probability.FinDist.Basic
 
 Expectation under a finite distribution is the probability-weighted sum of a function taking values
 in a real module. It is linear, and taking a binary mixture of distributions takes the same convex
-combination of expectations. Expectation is monotone when the order respects addition and
+combination of expectations. A finite mixture similarly averages the component expectations.
+Expectation is monotone when the order respects addition and
 nonnegative scalar multiplication.
 
 Distributions supported on maximizers achieve maximal expectation. Conversely, if a distribution's
@@ -27,6 +28,7 @@ expectation.
 
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
+* `FinDist.expect_finMixture`: Expectation of a finite mixture.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -107,6 +109,15 @@ lemma expect_mixture (t : unitInterval) (d₁ d₂ : FinDist α) (f : α → V) 
     (FinDist.mixture t d₁ d₂).expect f =
       (t : ℝ) • d₁.expect f + (1 - (t : ℝ)) • d₂.expect f := by
   simp only [expect, mixture_pmf, add_smul, mul_smul, Finset.sum_add_distrib, Finset.smul_sum]
+
+/-- The expectation under a finite mixture is the expectation of the component
+expectations under the mixing distribution. -/
+lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
+    (beliefs : β → FinDist α) (f : α → V) :
+    (FinDist.finMixture weights beliefs).expect f =
+      weights.expect (fun b ↦ (beliefs b).expect f) := by
+  simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
+  exact Finset.sum_comm
 
 section Ordered
 
