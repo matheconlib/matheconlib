@@ -76,7 +76,7 @@ theorem box_masses :
 theorem boxes_condExp_le : condExpOn weight payoff lowerBox ≤ condExpOn weight payoff upperBox := by
   apply condExpOn_le_condExpOn_of_strongSetLE boxes_ordered
   · exact fun x _ ↦ weight_nonneg x
-  · exact payoff_monotone.monotoneOn
+  · exact payoff_monotone.monotoneOn _
   · exact fun a _ b _ ↦ weight_product a b
   · rw [box_masses.1]
     norm_num
@@ -129,7 +129,7 @@ theorem fibers_condExp_le :
     condExpOn weight payoff lowerFiber ≤ condExpOn weight payoff upperFiber := by
   apply condExpOn_le_condExpOn_of_strongSetLE fibers_ordered
   · exact fun x _ ↦ weight_nonneg x
-  · exact payoff_monotone.monotoneOn
+  · exact payoff_monotone.monotoneOn _
   · exact fun a _ b _ ↦ weight_product a b
   · norm_num [lowerFiber, weight, Finset.sum_insert]
   · norm_num [upperFiber, weight, Finset.sum_insert]
