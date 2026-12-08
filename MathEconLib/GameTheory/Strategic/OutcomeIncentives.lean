@@ -43,7 +43,7 @@ variable {I : Type*} {T : I → Type*} {A : I → Type*} {X V : Type*} [Decidabl
 /-- Every action profile is a valid candidate, and each player may replace its own action.
 The value is the resulting outcome, shared by the players' supplied comparisons. -/
 def nashProblem (g : OutcomeGame I A X) :
-    EquilibriumProblem ((i : I) → A i) I X :=
+    EquilibriumProblem I ((i : I) → A i) X :=
   .ofDeviation (fun i a a' ↦ ∃ s, a' = Function.update a i s) (fun _ a ↦ g.outcome a)
 
 /-- One player's outcome optimality is exactly its unilateral outcome comparisons. -/
