@@ -105,7 +105,7 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
     refine HasDerivWithinAt.mono_of_mem_nhdsWithin
       (HasDerivWithinAt.comp_of_eq (hh₂ := hd) (hh := hlin) (hst := fun t ht ↦ ?_) (hy := by simp))
       (mem_of_superset (Ioo_mem_nhdsGT zero_lt_one) Ioo_subset_Icc_self)
-    rw [mem_Ici, show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
+    rw [Set.mem_Ici, show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
     exact add_nonneg hR (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1 hx))
   have hle : B x - B y ≤ τ * (x - y) := by
     have hT := (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hg
