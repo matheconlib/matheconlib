@@ -295,6 +295,18 @@ where to put shared feedback and which PR owns a blocker.
 - Keep PRs single-purpose and reviewable: one theme per PR, with a short
   description of what is proved and where it sits in the library.
 
+### After receiving a review
+
+1. Reply to each inline review thread. Say what changed, or explain how you
+   propose to handle the feedback.
+2. Resolve threads once the feedback is addressed or the reviewer agrees to
+   defer it. Leave threads open when there’s still a question or the reviewer
+   asked to verify the fix.
+3. When you’ve finished the revision, post “Ready for another review” in the PR
+   conversation. Briefly summarize what changed and flag any threads that still
+   need a decision. Re-request review from the relevant reviewer if you need
+   another pass.
+
 ### Maintainer merge queue
 
 An allowlisted maintainer can queue an approved PR once its required checks pass.
