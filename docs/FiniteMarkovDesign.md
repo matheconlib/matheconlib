@@ -1,31 +1,30 @@
 # Finite Markov laws on FinDist — rank 2 design checkpoint
 
-Status: proposal only, pending agreement on [#464](https://github.com/matheconlib/matheconlib/issues/464) and consultation with Daniel Lyng under [#447](https://github.com/matheconlib/matheconlib/issues/447). This document is a draft implementation contract, not a checked formalization or an adaptation of Econlib proof code. AI-assisted.
+Status: implementation contract following [Bo's decision on #464](https://github.com/matheconlib/matheconlib/issues/464#issuecomment-7503308887). The Mathlib-only Cesàro route and finite stationarity equation are agreed; production scope and credit still need coordination with Daniel Lyng under [#447](https://github.com/matheconlib/matheconlib/issues/447). This document is a draft implementation contract, not a checked formalization or an adaptation of Econlib proof code. AI-assisted.
 
 ## Shared interface
 
 Reuse `MathEconLib.Probability.FinDist` (the existing real standard simplex), with `P : α → FinDist α` for a finite state type. No new carrier, transition matrix, or probability-distance API. The single-step operation is `finMixture μ P`; use the existing `finMixture_pmf` for coordinates. For heterogeneous kernels the same row shape works for persuasion. Keep a named step alias only if reviewers want it.
 
-Proposed declarations (names and signatures are provisional, not Lean-checked):
+Proposed declarations (names and signatures are provisional, not Lean-checked here). State stationarity directly as `finMixture μ P = μ`; do not introduce a named predicate or step alias unless reviewers request one:
 
 | Declaration | Contract |
 |---|---|
 | `iterStep P k μ` | Ordinary function iteration of the mixture, with zero and successor laws |
-| `IsStationary P μ` | `finMixture μ P = μ` |
-| `isStationary_iff` | For every t, Σ_s μ(s) P(s,t) = μ(t) |
-| `expect_step` | Expectation of g after one step equals μ-expectation of the row expectations of g |
-| `exists_isStationary` | For every kernel on a nonempty finite state space, a stationary law exists |
-| `IsStationary.eq_of_pos` | Strict positivity of every entry implies any two stationary laws coincide |
-| `IsStationary.geometric_convergence` | Under the same positivity, for each stationary μ and initial d, there exist C > 0 and 0 ≤ ρ < 1 with every coordinate error bounded by C ρ^k |
-| `isStationary_iff_invariant` | Proposed bridge to Mathlib measure-kernel invariance on a finite discrete measurable space; pinned `Kernel.Invariant` confirmed; construction and proof still to elaborate |
+| Coordinate stationarity | For every t, Σ_s μ(s) P(s,t) = μ(t) |
+| Stationary existence | For every kernel on a nonempty finite state space, a stationary law exists |
+| Stationary uniqueness | Strict positivity of every entry implies any two stationary laws coincide |
+| Geometric convergence | Under the same positivity, for each stationary μ and initial d, there exist C > 0 and 0 ≤ ρ < 1 with every coordinate error bounded by C ρ^k |
+| Stationarity/invariance equivalence | `finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure`; expose after the #497 bridge lands |
 
-The expectation identity follows by swapping finite sums. For a deterministic row kernel, the step is the law pushed forward by that deterministic map. Iteration preserves stationary laws by induction. Do not require a nonempty type for purely conditional identities if a law is already supplied.
+Reuse the shared `FinDist.expect_finMixture` from #472 rather than exporting a duplicate expectation identity. For a deterministic row kernel, the step is the law pushed forward by that deterministic map. Iteration preserves stationary laws by induction. Do not require a nonempty type for purely conditional identities if a law is already supplied.
 
 ## Proof route and decision points
 
-1. Existence: use a continuous affine map from the real simplex to itself. Prefer the Cesàro proof: the targeted Mathlib search did not establish availability of a Schauder/Brouwer fixed-point declaration at the pinned revision. Reconsider a verified shorter existing result if one is found. The latter uses averages of the first N iterates for N > 0, the telescoping residual (μ_N − μ_0)/N, compactness of the simplex, and continuity. Choose the route with fewer dependencies after elaboration; no new Brouwer development.
+1. Existence: use the Mathlib-only Cesàro proof selected in #464. Bo reports both cross-pin jobs passed the dependency and theorem-axiom checks, and the Schauder pilot proves the same finite nonempty existence statement. Do not pursue a second fixed-point development. Use averages of the first N iterates for N > 0, the telescoping residual (μ_N − μ_0)/N, compactness of the simplex, and continuity. Coordinate production scope and credit with Daniel before importing the existence proof into the library.
 2. Strict positivity: for nonempty finite α choose ε > 0 below every transition entry and set δ = card(α) ε. Row normalization gives δ ≤ 1. Choose ε strictly below the minimum (e.g. half) to ensure 0 < δ < 1, eliminating division by zero. Write each row as δ times the uniform law plus (1−δ) times a residual probability law. The common part cancels for two initial laws. Triangle inequality and row normalization give L1 contraction by 1−δ; iterate, obtain uniqueness and coordinate convergence. For uniqueness, apply the one-step bound to two fixed points, rather than assuming convergence. Keep this elementary bound private unless a second consumer or Mathlib review warrants an exported API.
-3. Measure bridge: the pinned Mathlib [Invariance.lean](https://github.com/leanprover-community/mathlib4/blob/56a005855ea17e0b0958f73ec801ae140b0a1679/Mathlib/Probability/Kernel/Invariance.lean) defines `ProbabilityTheory.Kernel.Invariant κ μ` as `μ.bind κ = μ`. On a discrete measurable state space, use the row measures `P s |>.toMeasure` and the existing kernel constructor, discharging measurability via discreteness; check the exact constructor proof during elaboration. Establish the one-step measure identity (kernel composition equals the measure of the finite mixture) and injectivity of the finite-law-to-measure map on a discrete finite space, using singleton masses. Reuse [FinDist.Measure](https://github.com/matheconlib/matheconlib/blob/6795adb2db3a7ee7295d4c6481c13b06a95d4527/MathEconLib/Probability/FinDist/Measure.lean#L87-L114), especially `toMeasure_real_apply` and `toMeasure_eq_equivStdSimplex_symm`. Then stationarity and invariance follow in both directions. Defer the bridge if it would force a broader interface decision; do not promise an unverified signature.
+3. Measure bridge: [#492](https://github.com/matheconlib/matheconlib/pull/492) supplies `toPMF_finMixture` and [#497](https://github.com/matheconlib/matheconlib/pull/497) is the separate stacked kernel draft. Its `toKernel` uses `Kernel.ofFunOfCountable`; `toMeasure_finMixture` identifies the measure of the mixture with `toKernel P ∘ₘ μ.toMeasure`, and `toKernel_finMixture` preserves kernel composition. The test-local stationarity equivalence uses `FinDist.toPMF_injective` and `PMF.toMeasure_injective`. Expose the equivalence after the bridge lands, with the finite state space carrying measurable singletons. Do not introduce a competing measure-level predicate.
+4. Proof reuse and coordination: after #473 and #492 land, assess replacing the three finite identity/composition proofs using Mathlib's PMF laws while preserving `FinDist.Basic` and its import cost. Coordinate #450 with Arthur so its refresh reuses #472's `FinDist.expect_finMixture`; full-disclosure and signal reachability are follow-on clients, not new carriers. Keep #480's existing lower-envelope bound as the candidate shared contraction lemma instead of duplicating its proof. No merge or author approval is inferred from the draft status.
 
 ## Economic client and regression oracles
 
@@ -43,7 +42,7 @@ For s+f>0, the only stationary unemployment share is s/(s+f), with error after k
 | Flip | 1 | 1 | 1/2 | Unique stationary law; starting from E gives u=0 on even k, u=1 on odd k; no convergence |
 | Absorbing E | 0 | 1/2 | 0 | Unique stationary law and convergence despite zero entry |
 
-For the primary client, construct actual `FinDist` rows, prove row normalization and positivity, verify stationary masses, and apply the general uniqueness and convergence theorems. The identity and flip cases must construct the corresponding rows and prove the counterexamples, not just pin theorem types. For the absorbing case, derive uniqueness directly from u'=u/2. Check k=0 and k=1 separately as iteration orientation regressions.
+For the primary client, reuse the test-local employment regression in #497 (employment mass 4/5), then exercise the public existence theorem and invariance bridge together once available. Verify stationary masses and apply the general uniqueness and convergence theorems when those separately scoped results land. The identity and flip cases must construct the corresponding rows and prove the counterexamples, not just pin theorem types. For the absorbing case, derive uniqueness directly from u'=u/2. Check k=0 and k=1 separately as iteration orientation regressions.
 
 ## Placement and verification
 
@@ -69,5 +68,5 @@ References identified in #464 and intake notes; this document does not certify s
 - The economic oracles are correct: primary unemployment 1/5 and multiplier 1/2, alternate 1/6 and multiplier 2/5. A negative multiplier describes alternating signed errors, not failure of convergence unless its magnitude is one.
 - The source existence theorem is independent of positivity; source uniqueness and geometric coordinate convergence require every entry positive. The half-minimum construction deliberately trades a sharper bound for a simple strictly positive residual mass. The absorbing example guards against mistaking the sufficient condition for necessity.
 - For the Cesàro proof, N>0 is essential; use finite convex combinations of actual laws (or prove the coordinate sum and nonnegativity directly). The residual is exactly the difference between the Nth and zeroth laws divided by N. The compact simplex and continuity of the step, not convergence of raw iterates, are the existence argument.
-- Prior-art audit: verified the pinned source declarations and the target's measure interface; Mathlib invariance is already defined, so do not introduce a competing measure-level stationary predicate. The bridge is an optional separate leaf, not a blocker for the finite core.
+- Prior-art audit: verified the pinned source declarations and the target's measure interface; Mathlib invariance is already defined, so do not introduce a competing measure-level stationary predicate. The bridge remains a separate stacked leaf; the later #464 decision requires its public equivalence after #497 lands, without blocking the independent finite existence proof.
 - Attribution remains a consultation request, not permission or co-authorship. [Daniel/Arthur coordination](https://github.com/matheconlib/matheconlib/issues/464#issuecomment-7466383173); no upstream proof code or new public API in this documentation PR.
