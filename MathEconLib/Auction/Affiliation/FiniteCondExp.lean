@@ -134,7 +134,8 @@ theorem sum_mul_sum_le_of_affiliated {n : ℕ}
     (∑ x ∈ A, g x * f x) * (∑ x ∈ B, f x) ≤
       (∑ x ∈ B, g x * f x) * (∑ x ∈ A, f x) := by
   -- The compatibility statement retains its original (now redundant) premises.
-  clear hsub hg0
+  have _ := hsub
+  have _ := hg0
   apply sum_mul_sum_le_of_strongSetLE
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx
@@ -200,7 +201,7 @@ theorem condExpOn_le_condExpOn_of_affiliated {n : ℕ}
     (hinfAB : ∀ a ∈ A, ∀ b ∈ B, a ⊓ b ∈ A) :
     condExpOn f g A ≤ condExpOn f g B := by
   -- The compatibility statement retains the common-sublattice premise.
-  clear hsub
+  have _ := hsub
   apply condExpOn_le_condExpOn_of_strongSetLE
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx

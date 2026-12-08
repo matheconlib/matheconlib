@@ -51,8 +51,8 @@ private theorem weight_product (a b : Grid) :
   let w : Fin 3 → ℝ := fun x ↦ if x = 1 then 0 else 1
   change w a.1 * w b.1 ≤ w (a.1 ⊓ b.1) * w (a.1 ⊔ b.1)
   rcases le_total a.1 b.1 with h | h
-  · rw [inf_eq_left.mpr h, sup_eq_right.mpr h] <;> exact le_rfl
-  · rw [inf_eq_right.mpr h, sup_eq_left.mpr h, mul_comm (w b.1)] <;> exact le_rfl
+  · rw [inf_eq_left.mpr h, sup_eq_right.mpr h]
+  · rw [inf_eq_right.mpr h, sup_eq_left.mpr h, mul_comm (w b.1)]
 
 private theorem boxes_ordered : StrongSetLE (lowerBox : Set Grid) (upperBox : Set Grid) := by
   change ∀ a : Grid, a ∈ lowerBox → ∀ b : Grid, b ∈ upperBox →
@@ -110,9 +110,11 @@ private theorem fibers_ordered : StrongSetLE (lowerFiber : Set Grid) (upperFiber
   have hb' := (mem_upperFiber b).mp hb
   constructor
   · apply (mem_lowerFiber _).mpr
-    rw [map_inf, ha', hb'] <;> decide
+    rw [map_inf, ha', hb']
+    decide
   · apply (mem_upperFiber _).mpr
-    rw [map_sup, ha', hb'] <;> decide
+    rw [map_sup, ha', hb']
+    decide
 
 /-- The same theorem compares the positive-mass fibers of a lattice-homomorphic observation. -/
 theorem fibers_condExp_le :

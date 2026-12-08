@@ -34,8 +34,9 @@ example : ∀ {α : Type u} [DistribLattice α] {f g : α → ℝ} {A B : Finset
 example {α : Type u} [DistribLattice α] (B : Finset α) (g : α → ℝ) (hg : Monotone g) :
     (∑ x ∈ (∅ : Finset α), g x * (1 : ℝ)) * (∑ _x ∈ B, (1 : ℝ)) ≤
       (∑ x ∈ B, g x * (1 : ℝ)) * (∑ _x ∈ (∅ : Finset α), (1 : ℝ)) := by
-  apply sum_mul_sum_le_of_strongSetLE (f := fun _ ↦ 1) (g := g)
-  · exact empty_strongSetLE _
+  apply sum_mul_sum_le_of_strongSetLE (A := (∅ : Finset α)) (B := B)
+    (f := fun _ ↦ 1) (g := g)
+  · exact empty_strongSetLE (B : Set α)
   · intro x _
     exact zero_le_one
   · exact hg
@@ -53,3 +54,30 @@ example : condExpOn weight payoff lowerBox ≤ condExpOn weight payoff upperBox 
 
 example : condExpOn weight payoff lowerFiber ≤ condExpOn weight payoff upperFiber :=
   fibers_condExp_le
+
+-- Also check an empty upper event: the cross-multiplied inequality is vacuous.
+example {α : Type u} [DistribLattice α] (A : Finset α) (g : α → ℝ) (hg : Monotone g) :
+    (∑ x ∈ A, g x * (1 : ℝ)) * (∑ _x ∈ (∅ : Finset α), (1 : ℝ)) ≤
+      (∑ x ∈ (∅ : Finset α), g x * (1 : ℝ)) * (∑ _x ∈ A, (1 : ℝ)) := by
+  apply sum_mul_sum_le_of_strongSetLE (A := A) (B := (∅ : Finset α))
+    (f := fun _ ↦ 1) (g := g)
+  · exact strongSetLE_empty (A : Set α)
+  · intro x _
+    exact zero_le_one
+  · exact hg
+  · simp
+
+example : condExpOn weight payoff lowerBox = -(3 / 2) ∧
+    condExpOn weight payoff upperBox = 3 / 2 :=
+  box_condExp_values
+
+-- Pin the actual report fibers, not merely the numerical singleton comparison.
+example : (∀ x : Fin 2 × Fin 2, x ∈ ({(1, 0)} : Finset (Fin 2 × Fin 2)) ↔ report x = 1) ∧
+    (∀ x : Fin 2 × Fin 2, x ∈ ({(0, 1)} : Finset (Fin 2 × Fin 2)) ↔ report x = 2) := by
+  decide
+
+example : Monotone report ∧
+    report ((1, 0) ⊔ (0, 1)) ≠ report (1, 0) ⊔ report (0, 1) ∧
+    condExpOn (fun _ ↦ 1) (fun x : Fin 2 × Fin 2 ↦ (x.1.val : ℝ)) {(0, 1)} <
+      condExpOn (fun _ ↦ 1) (fun x : Fin 2 × Fin 2 ↦ (x.1.val : ℝ)) {(1, 0)} :=
+  ⟨report_monotone, report_not_preserves_join, report_condExp_reversal⟩
