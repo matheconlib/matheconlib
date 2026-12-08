@@ -60,7 +60,7 @@ theorem toMeasure_finMixture (μ : FinDist α) (P : α → FinDist β) :
     Measure.comp_eq_sum_of_countable, Measure.sum_apply _ hs]
   apply tsum_congr
   intro a
-  rw [Measure.smul_apply, toKernel_apply]
+  rw [smul_apply, toKernel_apply]
   rw [FinDist.toMeasure, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
   rfl
 
