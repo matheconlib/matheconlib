@@ -84,8 +84,6 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
     (hy : 0 ≤ y) (hx : 0 ≤ x) (hR : 0 ≤ S - y) (hd : HasDerivWithinAt D τ (Ici 0) S)
     (hmax : ∀ z, 0 ≤ z → B z - D (S - y + z) ≤ B y - D S) :
     B x - τ * x ≤ B y - τ * y := by
-  rcases eq_or_ne (x - y) 0 with hxy | hxy
-  · rw [sub_eq_zero.1 hxy]
   have hz (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : 0 ≤ (1 - t) * y + t * x :=
     add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1.le hx)
   -- along the segment from `y` to `x`, concavity and `hmax` bound the damage increment
@@ -98,22 +96,18 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
     rw [show S - y + ((1 - t) * y + t * x) = S + t * (x - y) by ring] at hm
     rw [le_div_iff₀ ht.1]
     linear_combination hc + hm
-  have hφ : Tendsto (fun t ↦ S + t * (x - y)) (𝓝[>] 0) (𝓝[Ici 0 \ {S}] S) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((continuous_const.add (continuous_id.mul continuous_const)).tendsto' 0 S
-        (by simp)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-      refine ⟨mem_Ici.2 ?_, fun h ↦ ?_⟩
-      · rw [show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
-        exact add_nonneg hR (hz t ht)
-      · exact mul_ne_zero ht.1.ne' hxy (by linarith [Set.mem_singleton_iff.1 h])
-  have hT := ((hasDerivWithinAt_iff_tendsto_slope.1 hd).comp hφ).mul_const (x - y)
+  -- `t ↦ D (S + t (x - y))` has derivative `τ (x - y)` at `0` from the right
+  have hg : HasDerivWithinAt (fun t ↦ D (S + t * (x - y))) (τ * (x - y)) (Ioi 0) 0 := by
+    have hlin : HasDerivWithinAt (fun t : ℝ ↦ S + t * (x - y)) (x - y) (Icc 0 1) 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).mul_const (x - y)).const_add S).hasDerivWithinAt
+    refine (hd.comp_of_eq (hh := hlin) (hst := fun t ht ↦ ?_) (hy := by simp))
+      |>.mono_of_mem_nhdsWithin (mem_of_superset (Ioo_mem_nhdsGT zero_lt_one) Ioo_subset_Icc_self)
+    rw [mem_Ici, show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
+    exact add_nonneg hR (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1 hx))
   have hle : B x - B y ≤ τ * (x - y) := by
-    refine ge_of_tendsto hT ?_
+    refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl 0)).1 hg) ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    rw [Function.comp_apply, slope_def_field, show S + t * (x - y) - S = t * (x - y) by ring,
-      div_mul_eq_mul_div, mul_div_mul_right _ _ hxy]
-    exact hkey t ht
+    simpa [slope_def_field] using hkey t ht
   linear_combination hle
 
 /-- Firms with private benefits from emissions, and a damage depending on total emissions. -/
