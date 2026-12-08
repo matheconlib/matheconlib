@@ -138,7 +138,7 @@ theorem sum_mul_sum_le_of_affiliated {n : ℕ}
   apply sum_mul_sum_le_of_strongSetLE
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx
-    exact (hpos x (hx.elim hAS hBS)).le
+    exact (hpos x (hx.elim (fun ha => hAS ha) (fun hb => hBS hb))).le
   · exact hg
   · intro a _ b _
     simpa only [mul_comm (f (a ⊔ b))] using hf a b
@@ -204,7 +204,7 @@ theorem condExpOn_le_condExpOn_of_affiliated {n : ℕ}
   apply condExpOn_le_condExpOn_of_strongSetLE
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx
-    exact (hpos x (hx.elim hAS hBS)).le
+    exact (hpos x (hx.elim (fun ha => hAS ha) (fun hb => hBS hb))).le
   · exact hg
   · intro a _ b _
     simpa only [mul_comm (f (a ⊔ b))] using hf a b
