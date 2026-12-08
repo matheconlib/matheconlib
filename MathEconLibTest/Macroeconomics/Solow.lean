@@ -162,3 +162,31 @@ example : (id : ℝ → ℝ) 3 - 1 * 3 ≤ id 1 - 1 * 1 := by
   exact steadyConsumption_le_of_concaveOn_hasDerivAt id 1 1 3
     (concaveOn_id (convex_Ici (0 : ℝ))) (by norm_num) (by norm_num)
     (hasDerivAt_id 1)
+
+-- A non-square-root elasticity at nonunit growth: A = 3, α = 1/3,
+-- Γ = 3/2, δ = 1/2 give k* = 1 and c* = 2.
+example :
+    Function.IsFixedPt (step (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ))
+      (1 / 3) (1 / 2) (3 / 2)) 1 ∧
+      ∀ s k : ℝ, 0 ≤ k →
+        Function.IsFixedPt (step (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) s (1 / 2) (3 / 2)) k →
+          consumption (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) s k ≤ 2 ∧
+          (consumption (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) s k = 2 ↔
+            k = 1 ∧ s = 1 / 3) := by
+  have hcap : cobbDouglasGoldenCapital 3 (1 / 3) (3 / 2 - 1 + 1 / 2) = 1 := by
+    unfold cobbDouglasGoldenCapital
+    norm_num [Real.one_rpow]
+  have hc : consumption (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) (1 / 3) 1 = 2 := by
+    norm_num [consumption, Real.one_rpow]
+  have h := cobbDouglas_goldenRule 3 (1 / 3) (1 / 2) (3 / 2)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  dsimp only at h
+  rw [hcap, hc] at h
+  exact h.2
+
+-- The absorbing zero is feasible but cannot attain the positive optimum.
+example :
+    consumption (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) (1 / 3) 0 <
+      consumption (fun x : ℝ => 3 * x ^ (1 / 3 : ℝ)) (1 / 3) 1 := by
+  norm_num [consumption, Real.zero_rpow (by norm_num : (1 / 3 : ℝ) ≠ 0),
+    Real.one_rpow]
