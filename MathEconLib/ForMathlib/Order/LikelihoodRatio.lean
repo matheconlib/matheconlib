@@ -5,7 +5,7 @@ Authors: Ruiz Chen, Sven Hardy Benson
 -/
 module
 
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.Pi
 import Mathlib.Tactic.Ring
 
@@ -38,8 +38,8 @@ theorem LikelihoodRatioLEOn.refl {α : Type*} [Preorder α] (p : α → ℝ) : L
   fun x y _ => (mul_comm (p x) (p y)).le
 
 /-- The likelihood-ratio order is preserved by nonnegative constant rescaling. -/
-theorem LikelihoodRatioLEOn.const_mul {α : Type*} [Preorder α] {p q : α → ℝ} (hlr : LikelihoodRatioLEOn p q)
-    {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
+theorem LikelihoodRatioLEOn.const_mul {α : Type*} [Preorder α] {p q : α → ℝ}
+    (hlr : LikelihoodRatioLEOn p q) {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
     LikelihoodRatioLEOn (fun x => c * p x) (fun x => d * q x) := by
   intro x y hxy
   dsimp only
