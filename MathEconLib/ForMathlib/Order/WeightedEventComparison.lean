@@ -139,7 +139,7 @@ theorem sum_mul_sum_le_of_strongSetLE
     exact sub_nonneg.mpr (hm x (Finset.mem_union.mpr hx))
   have hgc : MonotoneOn (fun x ↦ g x + c) ((A : Set α) ∪ (B : Set α)) := by
     intro x hx y hy hxy
-    exact add_le_add_right (hg hx hy hxy) c
+    exact add_le_add_left (hg hx hy hxy) c
   have h := sum_mul_sum_le_of_strongSetLE_of_nonneg horder hf hgc hc hmul
   have hshift (E : Finset α) :
       ∑ x ∈ E, (g x + c) * f x = (∑ x ∈ E, g x * f x) + c * ∑ x ∈ E, f x := by
