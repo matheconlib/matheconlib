@@ -140,7 +140,7 @@ theorem stochasticLE_toMeasure_of_likelihoodRatioLE [LinearOrder α]
   have hpair (a b : α) :
       0 ≤ (p.pmf a * q.pmf b - p.pmf b * q.pmf a) * (u b - u a) := by
     have hs := h.sub_mul_sub_nonneg hu b a
-    convert hs using 1 <;> ring
+    convert hs using 1; ring
   have hsum (r s : FinDist α) :
       (∑ a, ∑ b, r.pmf a * s.pmf b * u b) = s.expect u := by
     calc
