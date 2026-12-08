@@ -64,9 +64,9 @@ open Classical in
 /-- The measure of a set of states is the sum of the weights of its states. -/
 theorem weighted_apply (w : Fin 4 → ℝ≥0) (s : Set (Fin 4)) :
     weighted w s = ((∑ i, if i ∈ s then w i else 0 : ℝ≥0) : ℝ≥0∞) := by
-  rw [weighted, Measure.coe_finsetSum, Finset.sum_apply, ENNReal.ofNNReal_finsetSum]
+  rw [weighted, FunLike.coe_sum, Finset.sum_apply, ENNReal.ofNNReal_finsetSum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Measure.smul_apply, Measure.dirac_apply' _ MeasurableSet.of_discrete, Set.indicator_apply]
+  rw [smul_apply, Measure.dirac_apply' _ MeasurableSet.of_discrete, Set.indicator_apply]
   split_ifs <;> simp [ENNReal.smul_def]
 
 /-- Every partition of the four states is measurable. -/
