@@ -7,6 +7,8 @@ module
 
 import MathEconLib
 import Mathlib.Probability.Kernel.Invariance
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
 /-!
 # Public finite transition/kernel compatibility
@@ -80,3 +82,43 @@ example [DecidableEq A] (a b : A) (hab : a ≠ b) :
     have hm := congrArg (fun d : FinDist A ↦ d.pmf b) heq
     rw [FinDist.pure_pmf_self, FinDist.pure_pmf_of_ne hab] at hm
     exact one_ne_zero hm
+
+/-! ## Employment transition regression (#464)
+
+State 0 is employed and state 1 unemployed. Employment persists with
+probability 9/10; unemployed workers find employment with probability 2/5.
+The explicit stationary law assigns 4/5 mass to employment. This tests the
+kernel bridge before the separate general existence theorem is integrated.
+-/
+
+private noncomputable def employmentLaw : FinDist (Fin 2) :=
+  FinDist.mixture ⟨(4 : ℝ) / 5, by constructor <;> norm_num⟩
+    (FinDist.pure 0) (FinDist.pure 1)
+
+private noncomputable def employmentRow (i : Fin 2) : FinDist (Fin 2) :=
+  if i = 0 then
+    FinDist.mixture ⟨(9 : ℝ) / 10, by constructor <;> norm_num⟩
+      (FinDist.pure 0) (FinDist.pure 1)
+  else
+    FinDist.mixture ⟨(2 : ℝ) / 5, by constructor <;> norm_num⟩
+      (FinDist.pure 0) (FinDist.pure 1)
+
+private theorem employment_stationary :
+    FinDist.finMixture employmentLaw employmentRow = employmentLaw := by
+  apply FinDist.ext
+  intro i
+  rw [FinDist.finMixture_pmf, Fin.sum_univ_two]
+  fin_cases i <;>
+    norm_num [employmentLaw, employmentRow, FinDist.mixture_pmf, FinDist.pure_pmf]
+
+/-- The explicit employment law is invariant as a measure as well as a finite
+distribution. The measurable structure need only have measurable singletons. -/
+example [MeasurableSpace (Fin 2)] [MeasurableSingletonClass (Fin 2)] :
+    (FinDist.toKernel employmentRow).Invariant employmentLaw.toMeasure :=
+  (stationary_iff_invariant employmentLaw employmentRow).mp employment_stationary
+
+/-- The invariant law has the intended economic interpretation:
+four fifths employed and one fifth unemployed. -/
+example : employmentLaw.pmf 0 = (4 : ℝ) / 5 ∧
+    employmentLaw.pmf 1 = (1 : ℝ) / 5 := by
+  constructor <;> norm_num [employmentLaw, FinDist.mixture_pmf, FinDist.pure_pmf]
