@@ -7,7 +7,6 @@ module
 
 import MathEconLib
 import Mathlib.Probability.Kernel.Invariance
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -126,22 +125,25 @@ private theorem employment_mass_one : employmentLaw.pmf 1 = (1 : ℝ) / 5 := by
 private theorem employment_stationary :
     FinDist.finMixture employmentLaw employmentRow = employmentLaw := by
   have h00 : (employmentRow 0).pmf 0 = (9 : ℝ) / 10 := by
-    rw [employmentRow, if_pos rfl, binary_mixture_mass_zero]
+    rw [employmentRow, ite_eq_left rfl, binary_mixture_mass_zero]
   have h01 : (employmentRow 0).pmf 1 = (1 : ℝ) / 10 := by
-    rw [employmentRow, if_pos rfl, binary_mixture_mass_one]
+    rw [employmentRow, ite_eq_left rfl, binary_mixture_mass_one]
     norm_num
   have h10 : (employmentRow 1).pmf 0 = (2 : ℝ) / 5 := by
-    rw [employmentRow, if_neg (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_zero]
+    rw [employmentRow, ite_eq_right (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_zero]
   have h11 : (employmentRow 1).pmf 1 = (3 : ℝ) / 5 := by
-    rw [employmentRow, if_neg (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_one]
+    rw [employmentRow, ite_eq_right (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_one]
     norm_num
   apply FinDist.ext
   intro i
   rw [FinDist.finMixture_pmf, Fin.sum_univ_two, employment_mass_zero, employment_mass_one]
-  fin_cases i
-  · rw [h00, h10, employment_mass_zero]
+  by_cases hi : i = 0
+  · subst i
+    rw [h00, h10, employment_mass_zero]
     norm_num
-  · rw [h01, h11, employment_mass_one]
+  · have hi' : i = 1 := by omega
+    subst i
+    rw [h01, h11, employment_mass_one]
     norm_num
 
 /-- The explicit employment law is invariant as a measure as well as a finite
