@@ -100,12 +100,13 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
   have hg : HasDerivWithinAt (fun t ↦ D (S + t * (x - y))) (τ * (x - y)) (Ioi 0) 0 := by
     have hlin : HasDerivWithinAt (fun t : ℝ ↦ S + t * (x - y)) (x - y) (Icc 0 1) 0 := by
       simpa using (((hasDerivAt_id (0 : ℝ)).mul_const (x - y)).const_add S).hasDerivWithinAt
-    refine (hd.comp_of_eq (hh := hlin) (hst := fun t ht ↦ ?_) (hy := by simp))
-      |>.mono_of_mem_nhdsWithin (mem_of_superset (Ioo_mem_nhdsGT zero_lt_one) Ioo_subset_Icc_self)
+    refine HasDerivWithinAt.mono_of_mem_nhdsWithin
+      (HasDerivWithinAt.comp_of_eq (hh₂ := hd) (hh := hlin) (hst := fun t ht ↦ ?_) (hy := by simp))
+      (mem_of_superset (Ioo_mem_nhdsGT zero_lt_one) Ioo_subset_Icc_self)
     rw [mem_Ici, show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
     exact add_nonneg hR (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1 hx))
   have hle : B x - B y ≤ τ * (x - y) := by
-    refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl 0)).1 hg) ?_
+    refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 hg) ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
     simpa [slope_def_field] using hkey t ht
   linear_combination hle
