@@ -19,7 +19,9 @@ the agent `p`-believes it whenever it occurs. An event `C` is *common `p`-belief
 family of agents if some event containing `ω`, the witness, is evident `p`-belief for every
 agent and implies that every agent `p`-believes `C`.
 
-Monderer and Samet introduce common `p`-belief as an approximation to common knowledge.
+Monderer and Samet introduce common `p`-belief as an approximation to common knowledge. Common
+`1`-belief is still weaker than common knowledge, because belief ignores null states
+(`MathEconLibExamples.Epistemic.CommonBeliefNotKnowledge`).
 
 ## Common belief and the common prior
 

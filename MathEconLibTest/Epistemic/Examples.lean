@@ -10,8 +10,10 @@ import MathEconLibExamples
 /-!
 # Regression checks for the worked epistemic models
 
-The models are developed in `MathEconLibExamples.Epistemic.FourState` and
-`MathEconLibExamples.Epistemic.SeparatePriors` and imported here through the examples umbrella.
+The models are developed in `MathEconLibExamples.Epistemic.FourState`,
+`MathEconLibExamples.Epistemic.SeparatePriors` and
+`MathEconLibExamples.Epistemic.CommonBeliefNotKnowledge`, and imported here through the examples
+umbrella.
 Each check restates a conclusion of a model, so that a change to the model or to a library
 statement that it applies breaks the build.
 -/
@@ -83,8 +85,34 @@ example (ω : Bool) :
 
 end SeparatePriors
 
+/-! ## Common `1`-belief without common knowledge -/
+
+section CommonBeliefNotKnowledge
+
+open MathEconLib.Epistemic.CommonBeliefNotKnowledgeExample
+
+/-- Every information cell has positive prior mass, the posterior profile `(1, 1)` is common
+`1`-belief at the state `0`, and it is not common knowledge there. -/
+example :
+    (∀ ω, 0 < prior (P₁.partOf ω)) ∧ (∀ ω, 0 < prior (P₂.partOf ω)) ∧
+      IsCommonBeliefAt ![P₁, P₂] prior 1 {ω | ∀ i, posterior (![P₁, P₂] i) prior E ω = 1} 0 ∧
+      ¬(P₁ ⊔ P₂).partOf 0 ⊆ {ω | posterior P₁ prior E ω = 1 ∧ posterior P₂ prior E ω = 1} :=
+  ⟨prior_partOf₁_pos, prior_partOf₂_pos, posteriorProfile_commonBelief,
+    posteriorProfile_not_commonKnowledge⟩
+
+end CommonBeliefNotKnowledge
+
 #print axioms MathEconLib.Epistemic.FourStateExample.posteriorProfile_not_commonKnowledge
 #print axioms MathEconLib.Epistemic.FourStateExample.posteriorProfile_not_commonBelief
 #print axioms MathEconLib.Epistemic.FourStateExample.agreement_of_distinct_priors
 #print axioms MathEconLib.Epistemic.FourStateExample.posterior_sup_uniform_ne_skewed
 #print axioms MathEconLib.Epistemic.SeparatePriorsExample.posteriorProfile_commonBelief
+
+section
+
+open MathEconLib.Epistemic.CommonBeliefNotKnowledgeExample
+
+#print axioms posteriorProfile_commonBelief
+#print axioms posteriorProfile_not_commonKnowledge
+
+end
