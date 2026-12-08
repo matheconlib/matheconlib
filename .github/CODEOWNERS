@@ -1,14 +1,25 @@
 # Review routing: these entries auto-request reviewers for PRs touching each
 # area. They do not block merges (code-owner reviews are not required).
-
-* @Ruizsolveall
+# Paths not listed here have no default reviewer.
 
 # Core layers
-/MathEconLib/Mechanism/     @Ruizsolveall @jjaassoonn
-/MathEconLib/BidderProblem/ @Ruizsolveall @jjaassoonn
-/MathEconLib/GameTheory/    @Ruizsolveall @jjaassoonn
-/MathEconLib/Auction/       @Ruizsolveall @jjaassoonn
+/MathEconLib/Mechanism/     @jjaassoonn
+/MathEconLib/BidderProblem/ @jjaassoonn
+/MathEconLib/GameTheory/    @jjaassoonn
+/MathEconLib/Auction/       @jjaassoonn
 
 # Single-parameter layer
-/MathEconLib/SingleParameter/     @bocowgill @Ruizsolveall
-/MathEconLibTest/SingleParameter/ @bocowgill @Ruizsolveall
+/MathEconLib/SingleParameter/     @bocowgill
+/MathEconLibTest/SingleParameter/ @bocowgill
+
+# Lean engineering and the Mathlib interface
+/.github/                @Ruizsolveall
+/scripts/                @Ruizsolveall
+/lakefile.toml           @Ruizsolveall
+/lean-toolchain          @Ruizsolveall
+/lake-manifest.json      @Ruizsolveall
+/MathEconLib/ForMathlib/ @Ruizsolveall
+
+# Stochastic orders and affiliation
+/MathEconLib/ValueDistribution/StochasticDominance.lean @Ruizsolveall
+/MathEconLib/Auction/Affiliation/                      @Ruizsolveall @jjaassoonn
