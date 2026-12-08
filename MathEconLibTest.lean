@@ -9,6 +9,7 @@ import MathEconLibTest.Auction.SignalValueBoundaries
 import MathEconLibTest.Auction.SignalValueEnv
 import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Auction.WeightedEventComparison
+import MathEconLibTest.Auction.WeightedEventComparisonPublicImport
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport

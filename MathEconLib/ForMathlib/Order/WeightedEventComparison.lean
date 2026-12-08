@@ -36,7 +36,7 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
     {f g : α → ℝ} {A B : Finset α}
     (horder : StrongSetLE (A : Set α) (B : Set α))
     (hf : ∀ x, x ∈ A ∨ x ∈ B → 0 ≤ f x)
-    (hg : Monotone g) (hg0 : ∀ x, x ∈ A ∨ x ∈ B → 0 ≤ g x)
+    (hg : MonotoneOn g ((A : Set α) ∪ (B : Set α))) (hg0 : ∀ x, x ∈ A ∨ x ∈ B → 0 ≤ g x)
     (hmul : ∀ a ∈ A, ∀ b ∈ B, f a * f b ≤ f (a ⊓ b) * f (a ⊔ b)) :
     (∑ x ∈ A, g x * f x) * (∑ x ∈ B, f x) ≤
       (∑ x ∈ B, g x * f x) * (∑ x ∈ A, f x) := by
@@ -75,7 +75,7 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
         calc
           g a * f a * f b = g a * (f a * f b) := by ring
           _ ≤ g (a ⊔ b) * (f (a ⊓ b) * f (a ⊔ b)) :=
-            mul_le_mul (hg le_sup_left) (hmul a ha b hb)
+            mul_le_mul (hg (Or.inl ha) (Or.inr hs) le_sup_left) (hmul a ha b hb)
               (mul_nonneg (hf a (Or.inl ha)) (hf b (Or.inr hb))) (hg0 _ (Or.inr hs))
           _ = f (a ⊓ b) * (g (a ⊔ b) * f (a ⊔ b)) := by ring
       · rw [show FB b = 0 by simp [FB, hb], mul_zero]
@@ -112,13 +112,14 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
 
 /-- A signed monotone payoff has weakly ordered cross-multiplied weighted sums
 on strongly ordered finite events, under the mixed-pair weight inequality.
-Weights need only be nonnegative on the two events; empty events are allowed.
+The payoff need only be monotone on the union of the events, and weights need
+only be nonnegative there; empty events are allowed.
 No normalization or common finite ambient sublattice is required. -/
 theorem sum_mul_sum_le_of_strongSetLE
     {f g : α → ℝ} {A B : Finset α}
     (horder : StrongSetLE (A : Set α) (B : Set α))
     (hf : ∀ x, x ∈ A ∨ x ∈ B → 0 ≤ f x)
-    (hg : Monotone g)
+    (hg : MonotoneOn g ((A : Set α) ∪ (B : Set α)))
     (hmul : ∀ a ∈ A, ∀ b ∈ B, f a * f b ≤ f (a ⊓ b) * f (a ⊔ b)) :
     (∑ x ∈ A, g x * f x) * (∑ x ∈ B, f x) ≤
       (∑ x ∈ B, g x * f x) * (∑ x ∈ A, f x) := by
@@ -136,7 +137,10 @@ theorem sum_mul_sum_le_of_strongSetLE
     change 0 ≤ g x + -g m
     rw [← sub_eq_add_neg]
     exact sub_nonneg.mpr (hm x (Finset.mem_union.mpr hx))
-  have h := sum_mul_sum_le_of_strongSetLE_of_nonneg horder hf (hg.add_const c) hc hmul
+  have hgc : MonotoneOn (fun x ↦ g x + c) ((A : Set α) ∪ (B : Set α)) := by
+    intro x hx y hy hxy
+    exact add_le_add_right (hg hx hy hxy) c
+  have h := sum_mul_sum_le_of_strongSetLE_of_nonneg horder hf hgc hc hmul
   have hshift (E : Finset α) :
       ∑ x ∈ E, (g x + c) * f x = (∑ x ∈ E, g x * f x) + c * ∑ x ∈ E, f x := by
     rw [mul_sum, ← sum_add_distrib]

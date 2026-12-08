@@ -85,13 +85,13 @@ theorem condExpOn_add_const {α : Type*} (f g : α → ℝ) (A : Finset α) (c :
 /-! ## Finite lattice event comparison -/
 
 /-- Strongly ordered finite events with nonnegative weights and positive masses
-have ordered conditional averages of every monotone payoff, whenever the
-mixed-pair product inequality holds. The weights may vanish at individual points. -/
+have ordered conditional averages of every payoff monotone on their union,
+whenever the mixed-pair product inequality holds. The weights may vanish at individual points. -/
 theorem condExpOn_le_condExpOn_of_strongSetLE {α : Type*} [DistribLattice α]
     {f g : α → ℝ} {A B : Finset α}
     (horder : StrongSetLE (A : Set α) (B : Set α))
     (hf : ∀ x, x ∈ A ∨ x ∈ B → 0 ≤ f x)
-    (hg : Monotone g)
+    (hg : MonotoneOn g ((A : Set α) ∪ (B : Set α)))
     (hmul : ∀ a ∈ A, ∀ b ∈ B, f a * f b ≤ f (a ⊓ b) * f (a ⊔ b))
     (hA : 0 < ∑ x ∈ A, f x) (hB : 0 < ∑ x ∈ B, f x) :
     condExpOn f g A ≤ condExpOn f g B := by
@@ -140,7 +140,7 @@ theorem sum_mul_sum_le_of_affiliated {n : ℕ}
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx
     exact (hpos x (hx.elim (fun ha => hAS ha) (fun hb => hBS hb))).le
-  · exact hg
+  · exact hg.monotoneOn
   · intro a _ b _
     simpa only [mul_comm (f (a ⊔ b))] using hf a b
 
@@ -206,7 +206,7 @@ theorem condExpOn_le_condExpOn_of_affiliated {n : ℕ}
   · exact fun a ha b hb ↦ ⟨hinfAB a ha b hb, hsupAB a ha b hb⟩
   · intro x hx
     exact (hpos x (hx.elim (fun ha => hAS ha) (fun hb => hBS hb))).le
-  · exact hg
+  · exact hg.monotoneOn
   · intro a _ b _
     simpa only [mul_comm (f (a ⊔ b))] using hf a b
   · exact sum_pos_on_of_pos hpos hAS hA

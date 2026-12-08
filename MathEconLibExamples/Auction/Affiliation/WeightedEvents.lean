@@ -55,9 +55,17 @@ private theorem weight_product (a b : Grid) :
   · rw [inf_eq_right.mpr h, sup_eq_left.mpr h, mul_comm (w b.1)]
 
 private theorem boxes_ordered : StrongSetLE (lowerBox : Set Grid) (upperBox : Set Grid) := by
-  change ∀ a : Grid, a ∈ lowerBox → ∀ b : Grid, b ∈ upperBox →
-    a ⊓ b ∈ lowerBox ∧ a ⊔ b ∈ upperBox
-  decide
+  have hl : (lowerBox : Set Grid) = Set.Icc (0, 0) (1, 1) := by
+    have h : ∀ x : Grid, x ∈ lowerBox ↔ (0, 0) ≤ x ∧ x ≤ (1, 1) := by decide
+    ext x
+    exact h x
+  have hu : (upperBox : Set Grid) = Set.Icc (1, 1) (2, 2) := by
+    have h : ∀ x : Grid, x ∈ upperBox ↔ (1, 1) ≤ x ∧ x ≤ (2, 2) := by decide
+    ext x
+    exact h x
+  rw [hl, hu]
+  exact strongSetLE_Icc (show (0, 0) ≤ ((1, 1) : Grid) by decide)
+    (show (1, 1) ≤ ((2, 2) : Grid) by decide)
 
 /-- Both events have mass two, although some of their points have zero weight. -/
 theorem box_masses :
@@ -68,7 +76,7 @@ theorem box_masses :
 theorem boxes_condExp_le : condExpOn weight payoff lowerBox ≤ condExpOn weight payoff upperBox := by
   apply condExpOn_le_condExpOn_of_strongSetLE boxes_ordered
   · exact fun x _ ↦ weight_nonneg x
-  · exact payoff_monotone
+  · exact payoff_monotone.monotoneOn
   · exact fun a _ b _ ↦ weight_product a b
   · rw [box_masses.1]
     norm_num
@@ -121,7 +129,7 @@ theorem fibers_condExp_le :
     condExpOn weight payoff lowerFiber ≤ condExpOn weight payoff upperFiber := by
   apply condExpOn_le_condExpOn_of_strongSetLE fibers_ordered
   · exact fun x _ ↦ weight_nonneg x
-  · exact payoff_monotone
+  · exact payoff_monotone.monotoneOn
   · exact fun a _ b _ ↦ weight_product a b
   · norm_num [lowerFiber, weight, Finset.sum_insert]
   · norm_num [upperFiber, weight, Finset.sum_insert]

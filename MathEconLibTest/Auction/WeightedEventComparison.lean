@@ -8,27 +8,11 @@ module
 import MathEconLib
 import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 
-/-! # Public API pins and boundary checks for weighted event comparison -/
+/-! # Boundary checks for weighted event comparison -/
 
 open Finset MathEconLib MathEconLib.Auction.Affiliation
 
 universe u
-
-example : ∀ {α : Type u} [DistribLattice α] {f g : α → ℝ} {A B : Finset α},
-    StrongSetLE (A : Set α) (B : Set α) →
-    (∀ x, x ∈ A ∨ x ∈ B → 0 ≤ f x) → Monotone g →
-    (∀ a ∈ A, ∀ b ∈ B, f a * f b ≤ f (a ⊓ b) * f (a ⊔ b)) →
-    (∑ x ∈ A, g x * f x) * (∑ x ∈ B, f x) ≤
-      (∑ x ∈ B, g x * f x) * (∑ x ∈ A, f x) :=
-  @sum_mul_sum_le_of_strongSetLE
-
-example : ∀ {α : Type u} [DistribLattice α] {f g : α → ℝ} {A B : Finset α},
-    StrongSetLE (A : Set α) (B : Set α) →
-    (∀ x, x ∈ A ∨ x ∈ B → 0 ≤ f x) → Monotone g →
-    (∀ a ∈ A, ∀ b ∈ B, f a * f b ≤ f (a ⊓ b) * f (a ⊔ b)) →
-    (0 < ∑ x ∈ A, f x) → (0 < ∑ x ∈ B, f x) →
-    condExpOn f g A ≤ condExpOn f g B :=
-  @condExpOn_le_condExpOn_of_strongSetLE
 
 -- Empty events do not require division or a nonempty ambient sublattice.
 example {α : Type u} [DistribLattice α] (B : Finset α) (g : α → ℝ) (hg : Monotone g) :
@@ -36,10 +20,10 @@ example {α : Type u} [DistribLattice α] (B : Finset α) (g : α → ℝ) (hg :
       (∑ x ∈ B, g x * (1 : ℝ)) * (∑ _x ∈ (∅ : Finset α), (1 : ℝ)) := by
   apply sum_mul_sum_le_of_strongSetLE (A := (∅ : Finset α)) (B := B)
     (f := fun _ ↦ 1) (g := g)
-  · exact empty_strongSetLE (B : Set α)
+  · simpa only [Finset.coe_empty] using empty_strongSetLE (B : Set α)
   · intro x _
     exact zero_le_one
-  · exact hg
+  · exact hg.monotoneOn
   · simp
 
 -- Zero total mass is not a genuine posterior, even for a nonempty event.
@@ -61,10 +45,10 @@ example {α : Type u} [DistribLattice α] (A : Finset α) (g : α → ℝ) (hg :
       (∑ x ∈ (∅ : Finset α), g x * (1 : ℝ)) * (∑ _x ∈ A, (1 : ℝ)) := by
   apply sum_mul_sum_le_of_strongSetLE (A := A) (B := (∅ : Finset α))
     (f := fun _ ↦ 1) (g := g)
-  · exact strongSetLE_empty (A : Set α)
+  · simpa only [Finset.coe_empty] using strongSetLE_empty (A : Set α)
   · intro x _
     exact zero_le_one
-  · exact hg
+  · exact hg.monotoneOn
   · simp
 
 example : condExpOn weight payoff lowerBox = -(3 / 2) ∧
