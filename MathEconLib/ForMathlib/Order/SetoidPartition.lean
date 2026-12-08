@@ -97,6 +97,12 @@ equivalence class. -/
 lemma partOf_orderIso (r : Setoid α) (a : α) : (Partition.orderIso α r).partOf a = {b | r b a} :=
   partOf_eq_of_mem (r.mem_classes a) (r.refl a)
 
+/-- In the partition with a single part, the part of every point is the whole type. -/
+@[simp]
+lemma partOf_top (a : α) : (⊤ : Partitions α).partOf a = Set.univ := by
+  rw [← map_top (Partition.orderIso α), partOf_orderIso]
+  exact Set.eq_univ_of_forall fun _ ↦ trivial
+
 /-- Refining a partition shrinks the part of every point. -/
 lemma partOf_mono (h : P ≤ Q) (a : α) : P.partOf a ⊆ Q.partOf a :=
   fun _ hb ↦ h hb

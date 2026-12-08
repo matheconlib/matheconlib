@@ -16,34 +16,69 @@ import Mathlib.Tactic.LinearCombination
 An agent with information partition `P` and prior `μ` *`p`-believes* an event `E` at `ω` when
 the posterior of `E` at `ω` is at least `p`. An event is *evident `p`-belief* for the agent if
 the agent `p`-believes it whenever it occurs. An event `C` is *common `p`-belief* at `ω` for a
-family of agents if some event containing `ω` is evident `p`-belief for every agent and implies
-that every agent `p`-believes `C`.
+family of agents if some event containing `ω`, the witness, is evident `p`-belief for every
+agent and implies that every agent `p`-believes `C`.
 
 Monderer and Samet introduce common `p`-belief as an approximation to common knowledge.
-With a common prior, posteriors of a measurable event that are common `p`-belief at some state
-differ by at most `2 * (1 - p)`. All partitions are measurable with parts of positive prior
-probability, the prior need only be finite, and `0 < p`. Thresholds and posteriors are values in
-`ℝ≥0∞`; the bound is stated for their real parts.
 
-Theorem 8.1 of Chen et al. assumes a finite nonempty family of agents and a measurable witness
-to common `p`-belief. As in Appendix B, `IsCommonBeliefAt` allows any agent index type and
-an arbitrary witness set. The proof constructs a measurable witness for each pair of agents.
+## Common belief and the common prior
+
+Common `p`-belief does not refer to a common prior. `IsCommonBeliefAtWithPriors` gives each
+agent `i` a prior `μ i`, and `IsCommonBeliefAt` is its specialization to a constant family. To
+restrict attention to a group of agents, index by the subtype of its members: this restricts
+both whose beliefs are required and whose reports form the joint announcement.
+
+The common prior enters only in the numerical bound: under a common prior, posteriors of a
+measurable event that are common `p`-belief at some state differ by at most `2 * (1 - p)`.
+Without it the bound fails. With two states, uninformative partitions and full-support priors
+giving `E` probabilities `1/3` and `2/3`, the unequal reports are common knowledge and common
+`1`-belief (`MathEconLibExamples.Epistemic.SeparatePriors`).
+
+## Hypotheses and scope
+
+In the bound, all partitions are measurable with parts of positive prior probability, the prior
+need only be finite, and `0 < p`. The threshold must be positive: every event is `0`-believed
+at every state (`belief_zero`), so every announcement is common `0`-belief, including ones that
+are made at no state. Thresholds and posteriors are values in `ℝ≥0∞`; the bound is stated for
+their real parts.
+
+Theorem 8.1 of Chen et al. assumes a finite nonempty family of agents, `0 < p ≤ 1`, reports in
+`[0, 1]` and a measurable witness to common `p`-belief. `abs_toReal_sub_le_of_measurableSet` is
+that statement; it does not need finiteness, nonemptiness or the upper bounds. As in the paper's
+Appendix B, `IsCommonBeliefAt` allows any agent index type and an arbitrary witness set, and
+`abs_toReal_sub_le_of_isCommonBeliefAt` is the bound in that generality.
+
+The two formulations agree for countably many agents with countable measurable partitions:
+every witness `F` can be replaced by the measurable witness `⋂ i, belief (P i) (μ i) p F`
+(`isCommonBeliefAtWithPriors_iff_exists_measurableSet`). They do not agree in general, which is
+why the proof of the unrestricted bound builds a measurable witness for each pair of agents
+rather than one for the whole family. Let a fair coin select the all-zero or the all-one profile
+in `{0, 1}^I` with the product σ-algebra, let agent `i` observe coordinate `i`, and let `E` be
+the event that a fixed coordinate is zero. At the all-zero profile it is common `p`-belief among
+a set `S` of agents, for every `0 < p ≤ 1`, that all of them report one; any witness contains
+that profile and lies in `{w | ∀ i ∈ S, w i = 0}`. A measurable set depends on countably many
+coordinates, so for uncountable `S` no witness is measurable, also after completing the prior.
 
 ## Main definitions
 
 * `MathEconLib.Epistemic.belief`: the event that an agent `p`-believes a given event.
 * `MathEconLib.Epistemic.IsEvidentBelief`: an event that an agent `p`-believes whenever it occurs.
-* `MathEconLib.Epistemic.IsCommonBeliefAt`: common `p`-belief of an event at a state.
+* `MathEconLib.Epistemic.IsCommonBeliefAtWithPriors`: common `p`-belief of an event at a state,
+  with a prior for each agent.
+* `MathEconLib.Epistemic.IsCommonBeliefAt`: its specialization to a common prior.
 
 ## Main statements
 
-* `MathEconLib.Epistemic.belief_belief_subset`: for `0 < p`, `p`-believing that one
-  `p`-believes an event implies `p`-believing the event.
+* `MathEconLib.Epistemic.belief_belief`: the belief operator is idempotent at every threshold.
+* `MathEconLib.Epistemic.isCommonBeliefAtWithPriors_iff_exists_measurableSet`: for countably
+  many agents with countable measurable partitions, common `p`-belief has a measurable witness.
 * `MathEconLib.Epistemic.IsEvidentBelief.abs_toReal_sub_le`: on an evident `p`-belief on which
   an agent's posterior of `E` is constantly `r`, the probability of `E` conditional on that event
   is within `1 - p` of `r`.
-* `MathEconLib.Epistemic.abs_toReal_sub_le_of_isCommonBeliefAt`: posteriors that are common
-  `p`-belief differ by at most `2 * (1 - p)`.
+* `MathEconLib.Epistemic.abs_toReal_sub_le_of_isCommonBeliefAt`: under a common prior,
+  posteriors that are common `p`-belief differ by at most `2 * (1 - p)`.
+* `MathEconLib.Epistemic.abs_toReal_sub_le_of_measurableSet`: the same bound from a measurable
+  witness (Chen et al., Theorem 8.1).
 
 ## References
 
@@ -86,17 +121,46 @@ def IsEvidentBelief (P : Partitions Ω) (μ : Measure Ω) (p : ℝ≥0∞) (E : 
   E ⊆ belief P μ p E
 
 /-- An event `C` is a common `p`-belief at `ω` for agents with information partitions `P i` and
+priors `μ i` if some event `F` containing `ω` is an evident `p`-belief for every agent and every
+agent `p`-believes `C` throughout `F`.
+
+The priors are not assumed equal, the index type is arbitrary and the witness `F` is an
+arbitrary set. For a group of agents, index by the subtype of its members. -/
+def IsCommonBeliefAtWithPriors (P : ι → Partitions Ω) (μ : ι → Measure Ω) (p : ℝ≥0∞)
+    (C : Set Ω) (ω : Ω) : Prop :=
+  ∃ F : Set Ω, ω ∈ F ∧ (∀ i, IsEvidentBelief (P i) (μ i) p F) ∧
+    ∀ i, F ⊆ belief (P i) (μ i) p C
+
+/-- Unfolds `IsCommonBeliefAtWithPriors`. -/
+lemma isCommonBeliefAtWithPriors_iff {P : ι → Partitions Ω} {μ : ι → Measure Ω} {p : ℝ≥0∞}
+    {C : Set Ω} {ω : Ω} :
+    IsCommonBeliefAtWithPriors P μ p C ω ↔
+      ∃ F : Set Ω, ω ∈ F ∧ (∀ i, IsEvidentBelief (P i) (μ i) p F) ∧
+        ∀ i, F ⊆ belief (P i) (μ i) p C :=
+  Iff.rfl
+
+/-- An event `C` is a common `p`-belief at `ω` for agents with information partitions `P i` and
 common prior `μ` if some event `E` containing `ω` is an evident `p`-belief for every agent and
-every agent `p`-believes `C` throughout `E`. -/
+every agent `p`-believes `C` throughout `E`. This is `IsCommonBeliefAtWithPriors` for the
+constant family of priors. The index type is arbitrary and the witness `E` need not be
+measurable; see `isCommonBeliefAtWithPriors_iff_exists_measurableSet` for when a measurable
+witness exists. -/
 def IsCommonBeliefAt (P : ι → Partitions Ω) (μ : Measure Ω) (p : ℝ≥0∞) (C : Set Ω) (ω : Ω) :
     Prop :=
-  ∃ E : Set Ω, ω ∈ E ∧ (∀ i, IsEvidentBelief (P i) μ p E) ∧ ∀ i, E ⊆ belief (P i) μ p C
+  IsCommonBeliefAtWithPriors P (fun _ ↦ μ) p C ω
 
 /-- Unfolds `IsCommonBeliefAt`. -/
 lemma isCommonBeliefAt_iff {P : ι → Partitions Ω} {μ : Measure Ω} {p : ℝ≥0∞} {C : Set Ω}
     {ω : Ω} :
     IsCommonBeliefAt P μ p C ω ↔
       ∃ E : Set Ω, ω ∈ E ∧ (∀ i, IsEvidentBelief (P i) μ p E) ∧ ∀ i, E ⊆ belief (P i) μ p C :=
+  Iff.rfl
+
+/-- Common `p`-belief under a common prior is common `p`-belief for the constant family of
+priors. -/
+lemma isCommonBeliefAtWithPriors_const {P : ι → Partitions Ω} {μ : Measure Ω} {p : ℝ≥0∞}
+    {C : Set Ω} {ω : Ω} :
+    IsCommonBeliefAtWithPriors P (fun _ ↦ μ) p C ω ↔ IsCommonBeliefAt P μ p C ω :=
   Iff.rfl
 
 /-- Arithmetic for one part `s`, writing `m`, `a`, `e`, `e'` for the probabilities of `s`,
@@ -148,11 +212,16 @@ lemma belief_eq_biUnion (μ : Measure Ω) (p : ℝ≥0∞) (X : Set Ω) :
   rintro ⟨s, ⟨hs, hps⟩, hωs⟩
   rwa [posterior_eq_of_mem hs hωs]
 
-/-- For a countable measurable partition, every belief event is measurable. -/
+/-- For a countable measurable partition, every belief event is measurable. The event `X` need
+not be measurable. -/
 lemma measurableSet_belief (hP : P.Measurable) (hPc : (P : Set (Set Ω)).Countable)
-    (μ : Measure Ω) (p : ℝ≥0∞) (X : Set Ω) : MeasurableSet (belief P μ p X) := by
-  rw [belief_eq_biUnion]
-  exact .biUnion (hPc.mono fun _ hs ↦ hs.1) fun s hs ↦ hP s hs.1
+    (μ : Measure Ω) (p : ℝ≥0∞) (X : Set Ω) : MeasurableSet (belief P μ p X) :=
+  measurableSet_preimage_posterior hP hPc μ X (Ici p)
+
+/-- Every event is `0`-believed at every state. -/
+@[simp]
+lemma belief_zero (P : Partitions Ω) (μ : Measure Ω) (X : Set Ω) : belief P μ 0 X = univ :=
+  eq_univ_of_forall fun _ ↦ mem_belief.2 bot_le
 
 /-- An agent who `p`-believes `X` for some `0 < p` considers `X` possible: `X` meets the agent's
 part. -/
@@ -165,6 +234,23 @@ lemma belief_belief_subset (hp : 0 < p) (X : Set Ω) :
     belief P μ p (belief P μ p X) ⊆ belief P μ p X := fun ω hω ↦ by
   obtain ⟨ω', hω'X, hω'⟩ := inter_partOf_nonempty_of_mem_belief hp hω
   exact (mem_belief.1 hω'X).trans_eq (posterior_eq_posterior_of_mem_partOf hω')
+
+/-- **Belief is idempotent**: an agent `p`-believes that it `p`-believes `X` exactly when it
+`p`-believes `X`. This holds for every threshold and every measure. At a positive threshold, the
+part of a believing state has positive finite mass and lies inside the belief event. -/
+@[simp]
+lemma belief_belief (P : Partitions Ω) (μ : Measure Ω) (p : ℝ≥0∞) (X : Set Ω) :
+    belief P μ p (belief P μ p X) = belief P μ p X := by
+  obtain rfl | hp := eq_zero_or_pos p
+  · simp
+  refine (belief_belief_subset hp X).antisymm fun ω hω ↦ ?_
+  have hl : p ≤ posterior P μ X ω := hω
+  obtain ⟨h0, hfin⟩ := ENNReal.div_pos_iff.1 (hp.trans_le hl)
+  have hcell : P.partOf ω ⊆ belief P μ p X := fun _ hw ↦
+    mem_belief.2 (hl.trans_eq (posterior_eq_posterior_of_mem_partOf hw).symm)
+  rw [mem_belief, posterior, inter_eq_right.2 hcell, ENNReal.div_self
+    (fun h ↦ h0 (measure_mono_null inter_subset_right h)) hfin]
+  exact hl.trans posterior_le_one
 
 /-- For `0 < p`, an agent who `p`-believes that the posterior of `E` is `r` has posterior `r`. -/
 lemma posterior_eq_of_mem_belief (hp : 0 < p)
@@ -180,14 +266,14 @@ lemma IsEvidentBelief.measure_pos (hA : IsEvidentBelief P μ p A) (hp : 0 < p) (
 
 /-- The bound of `IsEvidentBelief.abs_toReal_sub_le` on a single part, scaled by the probability
 of `A` on that part. -/
-private lemma abs_mul_sub_le_of_mem [IsFiniteMeasure μ] (hP' : ∀ s ∈ P, 0 < μ s)
+private lemma abs_mul_sub_le_of_mem [IsFiniteMeasure μ] (hpos : ∀ s ∈ P, 0 < μ s)
     (hA : MeasurableSet A) (hev : IsEvidentBelief P μ p A)
     (hr : ∀ ω ∈ A, posterior P μ E ω = r) {s : Set Ω} (hs : s ∈ P) :
     |r.toReal * (μ (A ∩ s)).toReal - (μ (E ∩ A ∩ s)).toReal| ≤
       (1 - p.toReal) * (μ (A ∩ s)).toReal := by
   obtain h | ⟨ω, hωA, hωs⟩ := (A ∩ s).eq_empty_or_nonempty
   · simp [h, inter_assoc]
-  have hμs := (hP' s hs).ne'
+  have hμs := (hpos s hs).ne'
   have hEs : μ (E ∩ s) = r * μ s := by
     rw [← hr ω hωA, posterior_eq_of_mem hs hωs,
       ENNReal.div_mul_cancel hμs (measure_ne_top μ s)]
@@ -218,16 +304,16 @@ measurable information partition `P` into parts of positive probability. If the 
 posterior of a measurable event `E` is `r` throughout `A`, then the probability of `E`
 conditional on `A` is within `1 - p` of `r`. -/
 theorem IsEvidentBelief.abs_toReal_sub_le [IsFiniteMeasure μ] (hAev : IsEvidentBelief P μ p A)
-    (hP : P.Measurable) (hP' : ∀ s ∈ P, 0 < μ s) (hA : MeasurableSet A) (hAmu : 0 < μ A)
+    (hP : P.Measurable) (hpos : ∀ s ∈ P, 0 < μ s) (hA : MeasurableSet A) (hAmu : 0 < μ A)
     (hE : MeasurableSet E) (hAR : ∀ ω ∈ A, posterior P μ E ω = r) :
     |r.toReal - (μ (E ∩ A) / μ A).toReal| ≤ 1 - p.toReal := by
-  have hc := Partitions.countable_of_measure_pos hP hP'
+  have hc := Partitions.countable_of_measure_pos hP hpos
   have hμA := Partitions.measure_eq_tsum_inter μ hP hc hA
   have hμEA := Partitions.measure_eq_tsum_inter μ hP hc (hE.inter hA)
   have key := abs_mul_tsum_sub_tsum_le (r := r.toReal) (c := 1 - p.toReal)
     (ENNReal.summable_toReal (hμA ▸ measure_ne_top μ A))
     (ENNReal.summable_toReal (hμEA ▸ measure_ne_top μ _))
-    fun s ↦ abs_mul_sub_le_of_mem hP' hA hAev hAR s.2
+    fun s ↦ abs_mul_sub_le_of_mem hpos hA hAev hAR s.2
   rw [← ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top μ _, ← hμA,
     ← ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top μ _, ← hμEA] at key
   have hpos : 0 < (μ A).toReal := ENNReal.toReal_pos hAmu.ne' (measure_ne_top μ A)
@@ -238,14 +324,37 @@ theorem IsEvidentBelief.abs_toReal_sub_le [IsFiniteMeasure μ] (hAev : IsEvident
 
 end SingleAgent
 
+/-- **Measurable witnesses.** For countably many agents with countable measurable partitions,
+common `p`-belief at `ω` is witnessed by a measurable set: any witness `F` can be replaced by
+`⋂ i, belief (P i) (μ i) p F`. This holds at every threshold and for separate priors. For
+uncountably many agents a measurable witness need not exist; see the module docstring. -/
+theorem isCommonBeliefAtWithPriors_iff_exists_measurableSet [Countable ι]
+    {P : ι → Partitions Ω} {μ : ι → Measure Ω} (hP : ∀ i, (P i).Measurable)
+    (hc : ∀ i, (P i : Set (Set Ω)).Countable) {p : ℝ≥0∞} {C : Set Ω} {ω : Ω} :
+    IsCommonBeliefAtWithPriors P μ p C ω ↔
+      ∃ A : Set Ω, MeasurableSet A ∧ ω ∈ A ∧ (∀ i, IsEvidentBelief (P i) (μ i) p A) ∧
+        ∀ i, A ⊆ belief (P i) (μ i) p C := by
+  refine ⟨fun ⟨F, hω, hev, hbel⟩ ↦ ?_, fun ⟨A, _, hω, hev, hbel⟩ ↦ ⟨A, hω, hev, hbel⟩⟩
+  have hFA : F ⊆ ⋂ i, belief (P i) (μ i) p F := fun _ hw ↦ mem_iInter.2 fun i ↦ hev i hw
+  refine ⟨⋂ i, belief (P i) (μ i) p F,
+    .iInter fun i ↦ measurableSet_belief (hP i) (hc i) (μ i) p F, hFA hω,
+    fun i _ hw ↦ belief_mono _ _ _ hFA (mem_iInter.1 hw i), fun i w hw ↦ ?_⟩
+  rw [← belief_belief]
+  exact belief_mono _ _ _ (hbel i) (mem_iInter.1 hw i)
+
 /-- **Approximate agreement under common `p`-belief** (Monderer and Samet). Let agents indexed by
 `ι` have measurable information partitions `P i` with parts of positive probability under a
 common prior `μ`, let `E` be a measurable event and `0 < p`. If it is common `p`-belief at `ω`
 that each agent `i`'s posterior of `E` is `r i`, then any two of these posteriors differ by at
-most `2 * (1 - p)`. -/
+most `2 * (1 - p)`.
+
+The index type is arbitrary and the witness to common `p`-belief need not be measurable (Chen
+et al., Appendix B): the proof builds a measurable witness for each pair of agents. The common
+prior is needed; common `p`-belief itself is defined for separate priors by
+`IsCommonBeliefAtWithPriors`, and the bound fails there. -/
 theorem abs_toReal_sub_le_of_isCommonBeliefAt {μ : Measure Ω} [IsFiniteMeasure μ]
     {P : ι → Partitions Ω}
-    (hP : ∀ i, (P i).Measurable) (hP' : ∀ i, ∀ s ∈ P i, 0 < μ s)
+    (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s)
     {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p : ℝ≥0∞} (hp : 0 < p) {r : ι → ℝ≥0∞}
     (h : IsCommonBeliefAt P μ p {ω | ∀ i, posterior (P i) μ E ω = r i} ω) :
     ∀ i j, |(r i).toReal - (r j).toReal| ≤ 2 * (1 - p.toReal) := by
@@ -254,8 +363,8 @@ theorem abs_toReal_sub_le_of_isCommonBeliefAt {μ : Measure Ω} [IsFiniteMeasure
   -- `A` is a measurable event containing `A₀` that is an evident `p`-belief for `i` and `j`.
   let A := belief (P i) μ p A₀ ∩ belief (P j) μ p A₀
   have hA : MeasurableSet A :=
-    (measurableSet_belief (hP i) (Partitions.countable_of_measure_pos (hP i) (hP' i)) μ p A₀).inter
-      (measurableSet_belief (hP j) (Partitions.countable_of_measure_pos (hP j) (hP' j)) μ p A₀)
+    (measurableSet_belief (hP i) (Partitions.countable_of_measure_pos (hP i) (hpos i)) μ p A₀).inter
+      (measurableSet_belief (hP j) (Partitions.countable_of_measure_pos (hP j) (hpos j)) μ p A₀)
   have hA₀A : A₀ ⊆ A := fun _ h ↦ ⟨hev i h, hev j h⟩
   have hevi : IsEvidentBelief (P i) μ p A := fun _ h ↦ belief_mono _ _ _ hA₀A h.1
   have hevj : IsEvidentBelief (P j) μ p A := fun _ h ↦ belief_mono _ _ _ hA₀A h.2
@@ -265,9 +374,31 @@ theorem abs_toReal_sub_le_of_isCommonBeliefAt {μ : Measure Ω} [IsFiniteMeasure
     posterior_eq_of_mem_belief hp <| belief_mono _ _ _ (hC k) <|
       belief_belief_subset hp _ (belief_mono _ _ _ (hbel k) h)
   have hAμ : 0 < μ A := hevi.measure_pos hp (hA₀A hωA₀)
-  have hi := hevi.abs_toReal_sub_le (hP i) (hP' i) hA hAμ hE fun ω' h ↦ hpost i ω' h.1
-  have hj := hevj.abs_toReal_sub_le (hP j) (hP' j) hA hAμ hE fun ω' h ↦ hpost j ω' h.2
+  have hi := hevi.abs_toReal_sub_le (hP i) (hpos i) hA hAμ hE fun ω' h ↦ hpost i ω' h.1
+  have hj := hevj.abs_toReal_sub_le (hP j) (hpos j) hA hAμ hE fun ω' h ↦ hpost j ω' h.2
   rw [abs_sub_comm] at hj
   linarith [abs_sub_le (r i).toReal (μ (E ∩ A) / μ A).toReal (r j).toReal]
+
+/-- **Approximate agreement from a measurable witness** (Chen et al., Theorem 8.1). Let agents
+have measurable information partitions `P i` with parts of positive probability under a common
+prior `μ`, let `E` be a measurable event and `0 < p`. Let `A` be a measurable event containing
+`ω` that is an evident `p`-belief for every agent and on which every agent `p`-believes that each
+agent `i`'s posterior of `E` is `r i`. Then any two of these posteriors differ by at most
+`2 * (1 - p)`.
+
+Theorem 8.1 also assumes that the family of agents is finite and nonempty, that `p ≤ 1` and that
+the reports `r i` are at most one. The bound does not use these assumptions, so they are not
+hypotheses here. For countably many agents this statement is equivalent to
+`abs_toReal_sub_le_of_isCommonBeliefAt`, by
+`isCommonBeliefAtWithPriors_iff_exists_measurableSet`: partitions into parts of positive
+probability are countable. -/
+theorem abs_toReal_sub_le_of_measurableSet {μ : Measure Ω} [IsFiniteMeasure μ]
+    {P : ι → Partitions Ω}
+    (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s)
+    {E : Set Ω} (hE : MeasurableSet E) {ω : Ω} {p : ℝ≥0∞} (hp : 0 < p) {r : ι → ℝ≥0∞}
+    {A : Set Ω} (_hA : MeasurableSet A) (hω : ω ∈ A) (hev : ∀ i, IsEvidentBelief (P i) μ p A)
+    (hbel : ∀ i, A ⊆ belief (P i) μ p {ω | ∀ i, posterior (P i) μ E ω = r i}) :
+    ∀ i j, |(r i).toReal - (r j).toReal| ≤ 2 * (1 - p.toReal) :=
+  abs_toReal_sub_le_of_isCommonBeliefAt hP hpos hE ω hp ⟨A, hω, hev, hbel⟩
 
 end MathEconLib.Epistemic

@@ -14,9 +14,13 @@ public import MathEconLib.Epistemic.Posterior
 
 Agents share a measurable state space and each has an information partition and a prior.
 `Posterior` defines an agent's posterior probability of an event at a state. `Agreement` proves
-Aumann's agreement theorem: posteriors that are common knowledge are equal under a common prior.
-`CommonBelief` defines `p`-belief, evident belief and common `p`-belief, and proves that
-posteriors that are common `p`-belief differ by at most `2 * (1 - p)`.
+Aumann's agreement theorem: posteriors that are common knowledge are equal under a common prior,
+and more generally whenever the agents' priors give the event the same posterior on the
+common-knowledge cell. `CommonBelief` defines `p`-belief, evident belief and common `p`-belief,
+none of which refers to a common prior, and proves that under a common prior posteriors that are
+common `p`-belief differ by at most `2 * (1 - p)`.
+
+Worked models are in `MathEconLibExamples.Epistemic`.
 
 Information partitions are Mathlib's `Setoid.Partitions`; the general facts about them used here
 are in `MathEconLib.ForMathlib.Order.SetoidPartition` and

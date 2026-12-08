@@ -17,9 +17,11 @@ partitions. Since `Setoid.Partitions` is ordered by refinement, that coarsening 
 
 Aumann's theorem says that agents with a common prior cannot agree to disagree: if their
 posteriors of an event are common knowledge, the posteriors are equal. The statements here allow
-each agent a separate prior and assume instead that the priors give the same posterior to the
-common-knowledge partition at `ω`. The common-prior statements follow because that assumption
-then holds by definition.
+each agent a separate prior. Aggregation over information cells (`posterior_eq_of_le`) identifies
+each agent's reported posterior with that agent's own posterior of the event on the
+common-knowledge cell at `ω`. The only relation between the priors that the proof uses is
+`hcoarse`: the priors give this event the same posterior on this cell. The common-prior
+statements follow because that assumption then holds by reflexivity.
 
 All partitions are measurable with parts of positive prior probability; such partitions are
 countable. The priors need only be finite measures, and the event must be measurable.
@@ -69,46 +71,46 @@ of `E` is `p₁` and the second agent's is `p₂`, and that the two priors give 
 posterior on the common-knowledge partition `P₁ ⊔ P₂` at `ω`. Then `p₁ = p₂`. -/
 theorem aumann_agreement {P₁ P₂ : Partitions Ω} {μ₁ μ₂ : Measure Ω} [IsFiniteMeasure μ₁]
     [IsFiniteMeasure μ₂] (hP₁ : P₁.Measurable) (hP₂ : P₂.Measurable)
-    (hP₁' : ∀ s ∈ P₁, 0 < μ₁ s) (hP₂' : ∀ s ∈ P₂, 0 < μ₂ s)
+    (hpos₁ : ∀ s ∈ P₁, 0 < μ₁ s) (hpos₂ : ∀ s ∈ P₂, 0 < μ₂ s)
     {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p₁ p₂ : ℝ≥0∞}
     (h : (P₁ ⊔ P₂).partOf ω ⊆ {ω' | posterior P₁ μ₁ E ω' = p₁ ∧ posterior P₂ μ₂ E ω' = p₂})
-    (h' : posterior (P₁ ⊔ P₂) μ₁ E ω = posterior (P₁ ⊔ P₂) μ₂ E ω) :
+    (hcoarse : posterior (P₁ ⊔ P₂) μ₁ E ω = posterior (P₁ ⊔ P₂) μ₂ E ω) :
     p₁ = p₂ := by
-  rw [← posterior_eq_of_le hP₁ hP₁' le_sup_left hE ω fun _ hω' ↦ (h hω').1,
-    ← posterior_eq_of_le hP₂ hP₂' le_sup_right hE ω fun _ hω' ↦ (h hω').2]
-  exact h'
+  rw [← posterior_eq_of_le hP₁ hpos₁ le_sup_left hE ω fun _ hω' ↦ (h hω').1,
+    ← posterior_eq_of_le hP₂ hpos₂ le_sup_right hE ω fun _ hω' ↦ (h hω').2]
+  exact hcoarse
 
 /-- **Aumann's agreement theorem** for a family of agents indexed by `ι`. If every agent's
 posterior of a measurable event `E` is common knowledge at `ω`, and all priors give `E` the same
 posterior on the common-knowledge partition `⨆ i, P i` at `ω`, then all posteriors agree. -/
 theorem aumann_agreement_iSup {ι : Type*} {μ : ι → Measure Ω} [∀ i, IsFiniteMeasure (μ i)]
-    {P : ι → Partitions Ω} (hP : ∀ i, (P i).Measurable) (hP' : ∀ i, ∀ s ∈ P i, 0 < μ i s)
+    {P : ι → Partitions Ω} (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ i s)
     {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p : ι → ℝ≥0∞}
     (h : (⨆ i, P i).partOf ω ⊆ {ω' | ∀ i, posterior (P i) (μ i) E ω' = p i})
-    (h' : ∀ i j, posterior (⨆ i, P i) (μ i) E ω = posterior (⨆ i, P i) (μ j) E ω) :
+    (hcoarse : ∀ i j, posterior (⨆ i, P i) (μ i) E ω = posterior (⨆ i, P i) (μ j) E ω) :
     ∀ i j, p i = p j := by
   intro i j
-  rw [← posterior_eq_of_le (hP i) (hP' i) (le_iSup P i) hE ω fun _ hω' ↦ h hω' i,
-    ← posterior_eq_of_le (hP j) (hP' j) (le_iSup P j) hE ω fun _ hω' ↦ h hω' j]
-  exact h' i j
+  rw [← posterior_eq_of_le (hP i) (hpos i) (le_iSup P i) hE ω fun _ hω' ↦ h hω' i,
+    ← posterior_eq_of_le (hP j) (hpos j) (le_iSup P j) hE ω fun _ hω' ↦ h hω' j]
+  exact hcoarse i j
 
 /-- **Aumann's agreement theorem** with a common prior: two agents whose posteriors of a
 measurable event are common knowledge at `ω` have equal posteriors. -/
 theorem aumann_agreement_of_commonPrior {P₁ P₂ : Partitions Ω} {μ : Measure Ω}
     [IsFiniteMeasure μ] (hP₁ : P₁.Measurable) (hP₂ : P₂.Measurable)
-    (hP₁' : ∀ s ∈ P₁, 0 < μ s) (hP₂' : ∀ s ∈ P₂, 0 < μ s)
+    (hpos₁ : ∀ s ∈ P₁, 0 < μ s) (hpos₂ : ∀ s ∈ P₂, 0 < μ s)
     {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p₁ p₂ : ℝ≥0∞}
     (h : (P₁ ⊔ P₂).partOf ω ⊆ {ω' | posterior P₁ μ E ω' = p₁ ∧ posterior P₂ μ E ω' = p₂}) :
     p₁ = p₂ :=
-  aumann_agreement hP₁ hP₂ hP₁' hP₂' hE ω h rfl
+  aumann_agreement hP₁ hP₂ hpos₁ hpos₂ hE ω h rfl
 
 /-- **Aumann's agreement theorem** with a common prior for a family of agents: if all
 posteriors of a measurable event are common knowledge at `ω`, they are equal. -/
 theorem aumann_agreement_iSup_of_commonPrior {ι : Type*} {μ : Measure Ω} [IsFiniteMeasure μ]
-    {P : ι → Partitions Ω} (hP : ∀ i, (P i).Measurable) (hP' : ∀ i, ∀ s ∈ P i, 0 < μ s)
+    {P : ι → Partitions Ω} (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s)
     {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p : ι → ℝ≥0∞}
     (h : (⨆ i, P i).partOf ω ⊆ {ω' | ∀ i, posterior (P i) μ E ω' = p i}) :
     ∀ i j, p i = p j :=
-  aumann_agreement_iSup (μ := fun _ ↦ μ) hP hP' hE ω h fun _ _ ↦ rfl
+  aumann_agreement_iSup (μ := fun _ ↦ μ) hP hpos hE ω h fun _ _ ↦ rfl
 
 end MathEconLib.Epistemic
