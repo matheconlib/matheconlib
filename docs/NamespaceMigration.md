@@ -90,3 +90,42 @@ raw lattice under substitutability alone. The stable-outcome abbreviation is
 reducible: its proof parameter documents the interface assumptions rather
 than defining a distinct proof-carrying type. See `MatchingArchitecture.md`
 for the migration details and the canonical replacement theorem names.
+
+## Externalities (December 2026)
+
+The supporting-price, Pigou, cap, joint-cap and permit modules moved from `Competition` to
+`Externalities`, and their declarations from `MathEconLib.Competition.*` to
+`MathEconLib.Externalities.*` with the same suffixes.
+
+| Earlier module | Public module |
+| --- | --- |
+| `MathEconLib.Competition.SupportingPrice` | `MathEconLib.Externalities.SupportingPrice` |
+| `MathEconLib.Competition.Pigou` | `MathEconLib.Externalities.Pigou` |
+| `MathEconLib.Competition.Cap` | `MathEconLib.Externalities.Cap` |
+| `MathEconLib.Competition.JointCaps` | `MathEconLib.Externalities.JointCaps` |
+| `MathEconLib.Competition.Permits` | `MathEconLib.Externalities.Permits` |
+
+| Earlier name | Public name |
+| --- | --- |
+| `MathEconLib.Competition.SupportingPrice.*` | `MathEconLib.Externalities.SupportingPrice.*` |
+| `MathEconLib.Competition.Pigou.*` | `MathEconLib.Externalities.Pigou.*` |
+
+What remains supported, deprecated since 2026-12-07:
+
+* **Old library import paths.** Each earlier module is a `deprecated_module` that re-exports the
+  public module; importing it warns. `MathEconLibTest/Externalities/OldPaths/` imports each one
+  alone and uses the declarations it provided.
+* **Old declaration names.** Every declaration those modules introduced under
+  `MathEconLib.Competition` (definitions, theorems, structures, their constructors and fields) is
+  a deprecated alias of the same name under `MathEconLib.Externalities`, defined in the old
+  module, so it is available from the old path and from `import MathEconLib`.
+  `MathEconLibTest/Externalities/OldNames.lean` checks each alias against its target. The
+  aliases of the structures `Problem` and `IsPermitEquilibrium` are not structures:
+  structure-instance and anonymous-constructor notation (`{ benefit := … }`, `⟨…⟩`) need the new
+  name. Declarations added after the move, such as the Pigou converse, exist only under
+  `MathEconLib.Externalities`.
+
+Not kept: the worked examples. `MathEconLibExamples.Competition.{SupportingPrice, Pigou, Cap,
+JointCaps, Permits, Weitzman}` are now `MathEconLibExamples.Externalities.*`, with their
+declarations under `MathEconLibExamples.Externalities.*`; there are no shims or aliases for them.
+The `MathEconLibExamples` umbrella imports the new paths.

@@ -33,6 +33,12 @@ import MathEconLibTest.Externalities.Cap
 import MathEconLibTest.Externalities.CapExamples
 import MathEconLibTest.Externalities.JointCaps
 import MathEconLibTest.Externalities.JointCapsExamples
+import MathEconLibTest.Externalities.OldNames
+import MathEconLibTest.Externalities.OldPaths.Cap
+import MathEconLibTest.Externalities.OldPaths.JointCaps
+import MathEconLibTest.Externalities.OldPaths.Permits
+import MathEconLibTest.Externalities.OldPaths.Pigou
+import MathEconLibTest.Externalities.OldPaths.SupportingPrice
 import MathEconLibTest.Externalities.Permits
 import MathEconLibTest.Externalities.PermitsExamples
 import MathEconLibTest.Externalities.Pigou
