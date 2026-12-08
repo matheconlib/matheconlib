@@ -18,6 +18,8 @@ import tempfile
 REPO = Path(__file__).resolve().parents[1]
 BACKEND = Path(__file__).with_name("CheckProofIntegrity.lean")
 EXCLUDED_DIRS = {".git", ".lake", "node_modules", ".venv"}
+# Test fixtures are inputs to other tools, never project modules.
+EXCLUDED_PATHS = {Path("scripts/tests/fixtures")}
 FORBIDDEN_TOKENS = {"sorry", "admit", "native_decide"}
 RAW_STRING = re.compile(r'r(#+)?"')
 CHARACTER = re.compile(r"'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\])'")
@@ -104,7 +106,8 @@ def discover_sources(root):
     """Include orphan sources as well as umbrella imports; exclude dependencies and this tool."""
     sources = []
     for directory, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
+        relative = Path(directory).relative_to(root)
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS and relative / d not in EXCLUDED_PATHS)
         for name in sorted(files):
             path = Path(directory) / name
             if path.suffix != ".lean" or path.resolve() == BACKEND.resolve():
@@ -137,16 +140,29 @@ def digest(value):
 
 def tracked_audit_inputs(root):
     # Lean elaborators can read project data in addition to importing Lean modules.
+    root = root.resolve()
     listed = subprocess.check_output(["git", "ls-files", "-z", "--", "."], cwd=root)
-    paths = sorted(set(os.fsdecode(listed).split("\0")) - {""})
+    paths = set(os.fsdecode(listed).split("\0")) - {""}
     inputs = []
-    for name in paths:
+    for name in sorted(paths):
         if name.endswith(".lean"):
             continue
         path = root / name
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            # A tracked link is stable only when its resolved target is tracked too.
+            try:
+                target = path.resolve(strict=True)
+                target_name = target.relative_to(root).as_posix()
+            except (OSError, RuntimeError, ValueError) as error:
+                raise ValueError(f"cannot fingerprint tracked input {name}") from error
+            if target_name not in paths or not target.is_file():
+                raise ValueError(f"cannot fingerprint tracked input {name}")
+            content = hashlib.sha256(target.read_bytes()).hexdigest()
+            inputs.append((name, digest([os.readlink(path), target_name, content])))
+        elif path.is_file():
+            inputs.append((name, hashlib.sha256(path.read_bytes()).hexdigest()))
+        else:
             raise ValueError(f"cannot fingerprint tracked input {name}")
-        inputs.append((name, hashlib.sha256(path.read_bytes()).hexdigest()))
     return inputs
 
 

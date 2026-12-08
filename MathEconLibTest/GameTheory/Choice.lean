@@ -26,17 +26,17 @@ example {I : Type*} {A : I → Type*} {V : Type*} [Preorder V] [DecidableEq I]
     G.IsNash a ↔ ∀ i, a i ∈ G.bestResponses i a :=
   StrategicGame.isNash_iff_mem_bestResponses G a
 
-example {I S V : Type*} [Preorder V] (P : EquilibriumProblem S I V) (s : S) :
+example {I S V : Type*} [Preorder V] (P : EquilibriumProblem I S V) (s : S) :
     P.IsDeviationOptimal s ↔
       ∀ i, s ∈ ChoiceFunction.ofValue (P.value i) (insert s {t | P.deviation i s t}) :=
   P.isDeviationOptimal_iff_mem_ofValue s
 
-example {I S V : Type*} [Preorder V] (P : EquilibriumProblem S I V) (s : S) :
+example {I S V : Type*} [Preorder V] (P : EquilibriumProblem I S V) (s : S) :
     P.IsEquilibrium s ↔ P.valid s ∧
       ∀ i, s ∈ ChoiceFunction.ofValue (P.value i) (insert s {t | P.deviation i s t}) :=
   P.isEquilibrium_iff_mem_ofValue s
 
-private def noDeviations : EquilibriumProblem ℕ Unit ℕ :=
+private def noDeviations : EquilibriumProblem Unit ℕ ℕ :=
   .ofDeviation (fun _ _ _ ↦ False) (fun _ ↦ id)
 
 /-- Staying put need not be admitted: equilibrium still gives incumbent choice membership. -/
@@ -49,7 +49,7 @@ example : 0 ∉ ChoiceFunction.ofValue (noDeviations.value ())
     {t | noDeviations.deviation () 0 t} :=
   fun h ↦ h.1.elim
 
-private def invalidNoDeviations : EquilibriumProblem ℕ Unit ℕ :=
+private def invalidNoDeviations : EquilibriumProblem Unit ℕ ℕ :=
   noDeviations.refine (fun _ ↦ False)
 
 /-- Choice membership still holds at an invalid incumbent with no admissible deviations. -/
