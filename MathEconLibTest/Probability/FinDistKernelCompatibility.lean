@@ -103,13 +103,46 @@ private noncomputable def employmentRow (i : Fin 2) : FinDist (Fin 2) :=
     FinDist.mixture ⟨(2 : ℝ) / 5, by constructor <;> norm_num⟩
       (FinDist.pure 0) (FinDist.pure 1)
 
+private theorem binary_mixture_mass_zero (t : unitInterval) :
+    (FinDist.mixture t (FinDist.pure (0 : Fin 2)) (FinDist.pure 1)).pmf 0 = (t : ℝ) := by
+  rw [FinDist.mixture_pmf, FinDist.pure_pmf_self,
+    FinDist.pure_pmf_of_ne (show (1 : Fin 2) ≠ 0 by decide), mul_one, mul_zero, add_zero]
+
+private theorem binary_mixture_mass_one (t : unitInterval) :
+    (FinDist.mixture t (FinDist.pure (0 : Fin 2)) (FinDist.pure 1)).pmf 1 =
+      1 - (t : ℝ) := by
+  rw [FinDist.mixture_pmf, FinDist.pure_pmf_of_ne (show (0 : Fin 2) ≠ 1 by decide),
+    FinDist.pure_pmf_self, mul_zero, mul_one, zero_add]
+
+private theorem employment_mass_zero : employmentLaw.pmf 0 = (4 : ℝ) / 5 := by
+  unfold employmentLaw
+  rw [binary_mixture_mass_zero]
+
+private theorem employment_mass_one : employmentLaw.pmf 1 = (1 : ℝ) / 5 := by
+  unfold employmentLaw
+  rw [binary_mixture_mass_one]
+  norm_num
+
 private theorem employment_stationary :
     FinDist.finMixture employmentLaw employmentRow = employmentLaw := by
+  have h00 : (employmentRow 0).pmf 0 = (9 : ℝ) / 10 := by
+    rw [employmentRow, if_pos rfl, binary_mixture_mass_zero]
+  have h01 : (employmentRow 0).pmf 1 = (1 : ℝ) / 10 := by
+    rw [employmentRow, if_pos rfl, binary_mixture_mass_one]
+    norm_num
+  have h10 : (employmentRow 1).pmf 0 = (2 : ℝ) / 5 := by
+    rw [employmentRow, if_neg (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_zero]
+  have h11 : (employmentRow 1).pmf 1 = (3 : ℝ) / 5 := by
+    rw [employmentRow, if_neg (show (1 : Fin 2) ≠ 0 by decide), binary_mixture_mass_one]
+    norm_num
   apply FinDist.ext
   intro i
-  rw [FinDist.finMixture_pmf, Fin.sum_univ_two]
-  fin_cases i <;>
-    norm_num [employmentLaw, employmentRow, FinDist.mixture, FinDist.pure]
+  rw [FinDist.finMixture_pmf, Fin.sum_univ_two, employment_mass_zero, employment_mass_one]
+  fin_cases i
+  · rw [h00, h10, employment_mass_zero]
+    norm_num
+  · rw [h01, h11, employment_mass_one]
+    norm_num
 
 /-- The explicit employment law is invariant as a measure as well as a finite
 distribution. The measurable structure need only have measurable singletons. -/
@@ -120,5 +153,5 @@ example [MeasurableSpace (Fin 2)] [MeasurableSingletonClass (Fin 2)] :
 /-- The invariant law has the intended economic interpretation:
 four fifths employed and one fifth unemployed. -/
 example : employmentLaw.pmf 0 = (4 : ℝ) / 5 ∧
-    employmentLaw.pmf 1 = (1 : ℝ) / 5 := by
-  constructor <;> norm_num [employmentLaw, FinDist.mixture, FinDist.pure]
+    employmentLaw.pmf 1 = (1 : ℝ) / 5 :=
+  ⟨employment_mass_zero, employment_mass_one⟩
