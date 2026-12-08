@@ -8,23 +8,33 @@ module
 
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
+public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Core.Bayesian
 public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
+public import MathEconLib.Mechanism.Core.DeterministicIC
+public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
 public import MathEconLib.Mechanism.Core.SolutionConcepts
 public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
+public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.Groves
 
 /-!
 # Mechanisms, incentives, and induced games
 
 Mechanisms assign outcomes and signed monetary transfers to action profiles without specifying
-preferences. Quasilinear environments evaluate outcomes at true type profiles and add the signed
-transfer to outcome value. The incentive, participation and welfare APIs here use that utility
-model; incentive compatibility as an economic concept does not require quasilinearity. Budget
-balance and revenue accounting depend only on transfers. All-purchase specifications describe
-allocation and payment rules for auctions in which every agent pays.
+preferences. Deterministic incentive compatibility can use explicit comparisons of complete
+consequences: physical outcomes and signed transfer vectors, evaluated at fixed true type profiles.
+`Mechanism.IsDSICWith` requires dominant intended actions; `Mechanism.IsExPostICWith` requires
+intended play to be Nash. These comparison predicates require neither a numerical utility
+representation nor quasilinearity.
+
+Quasilinear environments evaluate outcomes at true type profiles and add signed transfers to
+outcome values. The retained quasilinear incentive, participation and total-value efficiency APIs
+use this evaluator. Budget balance and revenue accounting depend only on transfers. All-purchase
+specifications describe allocation and payment rules for auctions in which every agent pays.
 
 Direct mechanisms induce strategic games in which dominant-strategy incentive compatibility is
 equivalent to dominance of truthful reporting. Mechanisms also induce Bayesian games whose payoffs
@@ -37,8 +47,12 @@ equilibrium under the stated analytic hypotheses.
 ## Main definitions
 
 * `Mechanism`: Outcome and signed-transfer rules for dependent action profiles.
+* `Mechanism.IsDSICWith`: Dominant intended actions under explicit consequence comparisons.
+* `Mechanism.IsExPostICWith`: Ex-post Nash intended play under explicit consequence comparisons.
 * `QuasilinearEnvironment`: Values at true type profiles and quasilinear utility.
 * `DirectMechanism.IsDSIC`: Quasilinear dominant-strategy IC without a type prior.
+* `DirectMechanism.IsTotalValueMaximizingOn`: At each truthful profile, the selected outcome
+  belongs to a fixed feasible set and maximizes total value there.
 * `DirectMechanism.Quasilinear.IsBICOn`: Quasilinear conditional Bayesian IC on declared type/report
   sets.
 * `QuasilinearEnvironment.utilityGame`: The strategic game induced at a fixed true type profile.
@@ -48,10 +62,16 @@ equilibrium under the stated analytic hypotheses.
 ## Main statements
 
 * `DirectMechanism.isDSIC_iff_isDominant`: Truthful dominance characterizes incentive compatibility.
+* `DirectMechanism.Quasilinear.isDSIC_groves`: An efficient Groves rule with private values and an
+  own-report-invariant offset is dominant-strategy incentive compatible.
+* `DirectMechanism.Quasilinear.isDSIC_clarkePivot`: Attained opponents' welfare gives the offset.
 * `DirectMechanism.IsDSIC.isNash`: Incentive compatibility gives a truthful Nash equilibrium.
 * `DirectMechanism.Quasilinear.IsBIC.isBNE`: Full-space pointwise BIC gives a truthful Bayesian
   equilibrium.
 * `Mechanism.inducedBayesianGame_comap`: Translating mechanism actions translates its Bayesian game.
+* `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
+  under private values, DSIC transfers exist exactly when every agent's slice is cyclically
+  monotone.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
