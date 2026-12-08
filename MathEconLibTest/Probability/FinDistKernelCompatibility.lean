@@ -109,7 +109,7 @@ private theorem employment_stationary :
   intro i
   rw [FinDist.finMixture_pmf, Fin.sum_univ_two]
   fin_cases i <;>
-    norm_num [employmentLaw, employmentRow, FinDist.mixture_pmf, FinDist.pure_pmf]
+    norm_num [employmentLaw, employmentRow, FinDist.mixture, FinDist.pure]
 
 /-- The explicit employment law is invariant as a measure as well as a finite
 distribution. The measurable structure need only have measurable singletons. -/
@@ -121,4 +121,4 @@ example [MeasurableSpace (Fin 2)] [MeasurableSingletonClass (Fin 2)] :
 four fifths employed and one fifth unemployed. -/
 example : employmentLaw.pmf 0 = (4 : ℝ) / 5 ∧
     employmentLaw.pmf 1 = (1 : ℝ) / 5 := by
-  constructor <;> norm_num [employmentLaw, FinDist.mixture_pmf, FinDist.pure_pmf]
+  constructor <;> norm_num [employmentLaw, FinDist.mixture, FinDist.pure]
