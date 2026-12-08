@@ -6,6 +6,7 @@ Authors: Sven Benson
 module
 
 import MathEconLib
+import Mathlib.Probability.Kernel.Invariance
 
 /-!
 # Public finite transition/kernel compatibility
@@ -45,3 +46,15 @@ example [MeasurableSingletonClass B] [MeasurableSpace C]
     (FinDist.finMixture (FinDist.finMixture μ P) Q).toMeasure =
       (FinDist.toKernel Q ∘ₖ FinDist.toKernel P) ∘ₘ μ.toMeasure := by
   rw [FinDist.toMeasure_finMixture, FinDist.toMeasure_finMixture, Measure.comp_assoc]
+
+/-- Finite stationarity is exactly Mathlib kernel invariance on a finite discrete space.
+This is a checked client of the compatibility API, not a second stationarity predicate. -/
+example (μ : FinDist A) (P : A → FinDist A) :
+    FinDist.finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure := by
+  change FinDist.finMixture μ P = μ ↔ FinDist.toKernel P ∘ₘ μ.toMeasure = μ.toMeasure
+  rw [← FinDist.toMeasure_finMixture]
+  constructor
+  · exact congrArg FinDist.toMeasure
+  · intro h
+    apply FinDist.toPMF_injective
+    exact PMF.toMeasure_injective h
