@@ -9,6 +9,8 @@ public import MathEconLib.Competition.SupportingPrice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Convex.Deriv
 
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 
@@ -106,7 +108,8 @@ private theorem sub_mul_le_of_forall_le {B D : ℝ → ℝ} {τ S x y : ℝ} (hB
     rw [mem_Ici, show S + t * (x - y) = S - y + ((1 - t) * y + t * x) by ring]
     exact add_nonneg hR (add_nonneg (mul_nonneg (by linarith [ht.2]) hy) (mul_nonneg ht.1 hx))
   have hle : B x - B y ≤ τ * (x - y) := by
-    refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl (0 : ℝ))).1 hg) ?_
+    have hT := (hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hg
+    refine ge_of_tendsto hT ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
     simpa [slope_def_field] using hkey t ht
   linear_combination hle
