@@ -204,6 +204,40 @@ To test the checker, run `python3 scripts/tests/test_proof_integrity.py`. Its
 deliberately invalid fixtures use `.lean.txt` filenames and are compiled only
 inside temporary test projects.
 
+### Windows
+
+The commands above assume a Unix shell. On Windows without `bash`, the following worked in
+PowerShell.
+
+- **Imports.** `scripts/update-imports.sh` wraps `mk_all`. Run it directly for both libraries,
+  then verify:
+
+  ```powershell
+  lake exe mk_all --lib MathEconLib --git
+  lake exe mk_all --lib MathEconLibTest --git
+  lake exe mk_all --lib MathEconLib --git --check
+  lake exe mk_all --lib MathEconLibTest --git --check
+  ```
+
+  Without `--check`, `mk_all` exits with status 1 when it updates a file; that is not an error.
+  The `--check` runs should exit with status 0.
+- **Proof integrity.** The checker reads files with Python's default encoding, which fails with a
+  `charmap` decode error on Windows. Enable UTF-8 mode first:
+
+  ```powershell
+  $env:PYTHONUTF8 = '1'
+  python scripts/check-proof-integrity.py
+  ```
+
+  The checker also builds every `.lean` file in the repository, so remove scratch `.lean` files
+  from the repository root before running it.
+- **Line endings.** The repository uses LF line endings. Git for Windows converts them to CRLF by
+  default, and then `mk_all --check` can report the root import files as out of date. Clone with
+  `git clone -c core.autocrlf=false …`, or run `git config core.autocrlf false` in an existing
+  clone before editing. Editors can still save files with CRLF; `git ls-files --eol` shows the
+  ending of each file, and a diff that marks every line as changed usually means a file was
+  converted.
+
 ### Build warnings
 
 Contributions should avoid introducing new compiler or linter warnings. Fix new
