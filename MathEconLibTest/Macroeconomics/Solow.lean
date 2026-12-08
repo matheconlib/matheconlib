@@ -6,6 +6,8 @@ Authors: Sven Hardy Benson
 module
 
 import MathEconLibExamples
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -126,3 +128,37 @@ example :
     kStar (1 / 2) (1 / 2) < kStar (3 / 4) (1 / 2) ∧
       cStar (3 / 4) (1 / 2) < cStar (1 / 2) (1 / 2) :=
   higherSaving_comparison
+
+-- The general theorem is applied to a concrete concave technology, not merely
+-- checked for its signature. With nonunit growth, the Golden Rule stock is 1/4.
+example :
+    ∃ s : ℝ, 0 ≤ s ∧ s ≤ 1 ∧
+      Function.IsFixedPt (step Real.sqrt s (1 / 2) (3 / 2)) (1 / 4) ∧
+      consumption Real.sqrt 1 1 < consumption Real.sqrt s (1 / 4) ∧
+      consumption Real.sqrt 0 0 < consumption Real.sqrt s (1 / 4) := by
+  have hroot : Real.sqrt (1 / 4) = 1 / 2 := by
+    rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hd : HasDerivAt Real.sqrt ((3 / 2 : ℝ) - 1 + 1 / 2) (1 / 4) := by
+    have hs := Real.hasDerivAt_sqrt (x := (1 / 4 : ℝ)) (by norm_num)
+    norm_num [hroot] at hs ⊢
+    exact hs
+  have hc : 0 ≤ Real.sqrt (1 / 4) - (3 / 2 - 1 + 1 / 2) * (1 / 4) := by
+    norm_num [hroot]
+  obtain ⟨s, hs, hs1, hfix, hbetter⟩ :=
+    exists_saving_goldenRule_of_strictConcaveOn_hasDerivAt Real.sqrt
+      (1 / 2) (3 / 2) (1 / 4) (by norm_num) (by norm_num) (by norm_num)
+      Real.strictConcaveOn_sqrt hd hc
+  have hf1 : Function.IsFixedPt (step Real.sqrt 1 (1 / 2) (3 / 2)) 1 := by
+    apply (isFixedPt_step_iff _ _ _ _ _ (by norm_num)).2
+    norm_num [Real.sqrt_one]
+  have hf0 : Function.IsFixedPt (step Real.sqrt 0 (1 / 2) (3 / 2)) 0 :=
+    isFixedPt_zero _ _ _ _ Real.sqrt_zero
+  exact ⟨s, hs, hs1, hfix, hbetter 1 1 (by norm_num) hf1 (by norm_num),
+    hbetter 0 0 (by norm_num) hf0 (by norm_num)⟩
+
+-- Weak concavity does not give uniqueness: a linear production function with
+-- marginal product equal to the break-even coefficient has constant net output.
+example : (id : ℝ → ℝ) 3 - 1 * 3 ≤ id 1 - 1 * 1 := by
+  exact steadyConsumption_le_of_concaveOn_hasDerivAt id 1 1 3
+    (concaveOn_id (convex_Ici (0 : ℝ))) (by norm_num) (by norm_num)
+    (hasDerivAt_id 1)
