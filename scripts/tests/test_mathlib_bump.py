@@ -90,6 +90,7 @@ case "$url" in
     ref=${url#https://raw.githubusercontent.com/leanprover-community/mathlib4/}
     git -C "$MATHLIB_URL" show "${ref%/lean-toolchain}:lean-toolchain" ;;
   https://api.github.com/repos/leanprover-community/mathlib4/releases/tags/*)
+    [ "${FAKE_FAIL:-}" = release-lookup ] && exit 22
     echo '{"published_at": "2026-11-16T19:03:49Z"}' ;;
   *) exit 22 ;;
 esac
@@ -315,6 +316,23 @@ class BumpTest(unittest.TestCase):
         self.assertEqual(s["target_sha"], self.sha["v4.36.1"])  # annotated tag, peeled
         self.assertEqual(s["skipped_releases"], "v4.36.0")
         self.assertEqual(s["release_date"], RELEASE_DATE)
+
+    def test_release_date_falls_back_to_tagged_commit_date(self):
+        # An annotated and a lightweight tag: both resolve to the commit's date.
+        for target in ["v4.36.1", "v4.36.0"]:
+            with self.subTest(target=target):
+                proc, s = self.bump("--no-commit", "--target", target, fail="release-lookup",
+                                    log_dir=self.tmp / f"logs-{target}")
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                expected = subprocess.run(
+                    ["git", "log", "-1", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "--format=%cd",
+                     self.sha[target]], cwd=self.env["MATHLIB_URL"], check=True, text=True,
+                    capture_output=True, env={**GIT_ENV, "TZ": "UTC"}).stdout.strip()
+                self.assertRegex(expected, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                self.assertEqual(
+                    s["release_date"],
+                    f"{expected} (date of the tagged commit; GitHub release lookup failed)")
+                git(self.repo, "reset", "-q", "--hard")
 
     def test_rc_target_rejected(self):
         proc, s = self.bump("--target", "v4.37.0-rc1")

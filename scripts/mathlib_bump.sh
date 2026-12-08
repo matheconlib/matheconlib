@@ -244,8 +244,22 @@ case "$toolchain" in
   *) fail discover "Unexpected toolchain for Mathlib $target: '$toolchain'" ;;
 esac
 output toolchain "$toolchain"
+# The release date is informational. The GitHub API call is unauthenticated and
+# shared runners can exhaust its rate limit, so fall back to the committer date
+# of the tagged commit, read over the git protocol, before giving up.
+tagged_commit_date() {
+  local tmp date
+  tmp=$(mktemp -d) || return 1
+  date=$(git init -q --bare "$tmp" \
+    && git -C "$tmp" fetch -q --depth 1 --filter=blob:none "$MATHLIB_URL" "refs/tags/$target" \
+    && TZ=UTC git -C "$tmp" log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd \
+      'FETCH_HEAD^{commit}') 2> /dev/null || date=""
+  rm -rf "$tmp"
+  [ -n "$date" ] && echo "$date (date of the tagged commit; GitHub release lookup failed)"
+}
 release_date=$(curl -fsSL "$MATHLIB_API/releases/tags/$target" \
   | python3 -c 'import json, sys; print(json.load(sys.stdin)["published_at"])' 2> /dev/null) \
+  || release_date=$(tagged_commit_date) \
   || release_date="unknown (GitHub release lookup failed)"
 output release_date "$release_date"
 echo "Mathlib $target is $target_sha, released $release_date; Lean toolchain: $(cat lean-toolchain) -> $toolchain"
