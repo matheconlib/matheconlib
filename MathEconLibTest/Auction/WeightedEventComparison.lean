@@ -23,7 +23,7 @@ example {α : Type u} [DistribLattice α] (B : Finset α) (g : α → ℝ) (hg :
   · simpa only [Finset.coe_empty] using empty_strongSetLE (B : Set α)
   · intro x _
     exact zero_le_one
-  · exact hg.monotoneOn
+  · exact hg.monotoneOn _
   · simp
 
 -- Zero total mass is not a genuine posterior, even for a nonempty event.
@@ -48,7 +48,7 @@ example {α : Type u} [DistribLattice α] (A : Finset α) (g : α → ℝ) (hg :
   · simpa only [Finset.coe_empty] using strongSetLE_empty (A : Set α)
   · intro x _
     exact zero_le_one
-  · exact hg.monotoneOn
+  · exact hg.monotoneOn _
   · simp
 
 example : condExpOn weight payoff lowerBox = -(3 / 2) ∧
