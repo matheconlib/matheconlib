@@ -131,6 +131,7 @@ theorem IsWalrasianEquilibrium.isWeaklyParetoEfficient [Nonempty I]
     (h : IsWalrasianEquilibrium e P p x) :
     IsWeaklyParetoEfficient (allocationPreferences P) (feasibleAllocations e) x := by
   classical
+  apply (isWeaklyParetoEfficient_iff _ _ _).mpr
   refine ⟨le_of_eq h.clearing, ?_⟩
   intro y hy himprove
   have hstrict : ∀ i, dot p (e i) < dot p (y i).val :=
