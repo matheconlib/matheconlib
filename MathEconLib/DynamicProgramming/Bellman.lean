@@ -48,9 +48,12 @@ open scoped Topology
 Rewards and transitions at infeasible actions do not enter the Bellman operator.
 Discount restrictions are theorem hypotheses, not part of the raw decision data. -/
 structure FiniteDecisionProblem (S A : Type*) where
+  /-- The finite menu of actions available in each state. -/
   feasible : S → Finset A
   feasible_nonempty : ∀ s, (feasible s).Nonempty
+  /-- The immediate reward for taking an action in a state. -/
   reward : S → A → ℝ
+  /-- The next state after taking an action in the current state. -/
   transition : S → A → S
 
 namespace FiniteDecisionProblem
