@@ -23,6 +23,9 @@ public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Epistemic.CommonBeliefNotKnowledge
+public import MathEconLibExamples.Epistemic.FourState
+public import MathEconLibExamples.Epistemic.SeparatePriors
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.TicTacToe

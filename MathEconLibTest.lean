@@ -40,6 +40,10 @@ import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Epistemic.Compatibility
+import MathEconLibTest.Epistemic.Examples
+import MathEconLibTest.Epistemic.FinDist
+import MathEconLibTest.Epistemic.RootExport
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
