@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Bump the Mathlib pin (and the Lean toolchain it requires) to a stable Mathlib
-# release, rebuild, run every check that CI runs plus the audit scripts, and
-# commit the result on a fresh branch. This script never pushes and never opens
-# a PR; in GitHub Actions, scripts/mathlib_bump_publish.sh does that.
+# release, rebuild, run the steps named in STEPS below, and commit the result on
+# a fresh branch. The steps are the header, import list, build, environment
+# linter and proof integrity checks of CI's build job, the tests of the helpers
+# used here, and the audit scripts. This is not all of CI: CI_NOT_RUN below
+# names the CI checks that are left to the bump PR. This script never pushes and
+# never opens a PR; in GitHub Actions, scripts/mathlib_bump_publish.sh does that.
 #
 # Usage: bash scripts/mathlib_bump.sh [options]
 #   --target TAG      stable Mathlib tag vX.Y.Z (default: the latest one); it must
 #                     be newer than the current pin, or equal to it with --probe
 #   --branch NAME     branch to create (default: chore/bump-mathlib-TAG)
 #   --log-dir DIR     where to write logs and evidence (default: .lake/mathlib-bump)
-#   --probe           compatibility probe: run every check against the target,
+#   --probe           compatibility probe: run every step against the target,
 #                     even if it equals the pin; never creates a branch or commit
 #   --allow-unstable  with --probe only: also accept an RC or an older tag
 #   --no-commit       leave the bump uncommitted on the current branch
@@ -18,11 +21,13 @@
 #   result=up-to-date     the pin equals the target and the pins are consistent;
 #                         this is release discovery, not compatibility evidence
 #   result=branch-exists  origin already has the bump branch; nothing was run
-#   result=bumped         every check passed; committed unless --no-commit
-#   result=compatible     --probe and every check passed
+#   result=bumped         every step passed; committed unless --no-commit
+#   result=compatible     --probe and every step passed
 #   result=failed         failed_step names the failed step. If the pins had been
 #                         changed on the bump branch, the partial bump is committed
 #                         with an "(unverified)" subject so it can become a draft PR.
+# passed_steps and, after a failure, remaining_steps name what ran and what did
+# not; ci_not_run is CI_NOT_RUN.
 # The log dir also keeps the step logs, lake-manifest.json, warning-counts.json,
 # proof-integrity-report.json and, after a commit, bump.bundle.
 # Exit status: 0 unless result=failed (1), or a usage or precondition error (2).
@@ -36,7 +41,18 @@ STABLE='^v[0-9]+\.[0-9]+\.[0-9]+$'
 # The steps run after discovery, in order.
 STEPS="set-pins elan-toolchain lake-update check-pins cache-get check-headers
 test-update-imports test-warning-counts test-mathlib-bump check-imports lake-build
-test-proof-integrity proof-integrity bic-regressions bic-contract"
+lake-lint test-proof-integrity proof-integrity bic-regressions bic-contract"
+# Checks of .github/workflows/lean_action_ci.yaml that no step runs. The nolints
+# comparison is between the scripts/nolints.json of two commits, and a bump
+# commit changes only the pins. The cache restore, documentation Worker and
+# documentation helper tests do not read the pins. The docs job's documentation
+# build and signature checks do depend on the pins, but they need a doc-gen4
+# build of the project and its dependencies, uncached for new pins; that job is
+# advisory, and CI runs it on the bump PR because the pins are documentation
+# inputs.
+CI_NOT_RUN="the nolints baseline comparison; the cache restore helper test; the \
+documentation Worker test; the docs job (helper tests, API documentation build, \
+signature index, fixture comparison)"
 
 target=""
 branch=""
@@ -52,7 +68,7 @@ while [ "$#" -gt 0 ]; do
     --probe) probe=true; commit=false; shift ;;
     --allow-unstable) allow_unstable=true; shift ;;
     --no-commit) commit=false; shift ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -143,6 +159,8 @@ record_commit() {
 # Commit a partial bump so that adaptations can continue on a draft PR. The
 # subject says it is unverified; the body says where it stopped.
 commit_partial() {
+  local remaining
+  remaining=$(sed -n 's/^remaining_steps=//p' "$summary")
   git add lean-toolchain lakefile.toml lake-manifest.json
   if git diff --cached --quiet; then return 0; fi
   git commit -q -F - <<EOF && record_commit
@@ -155,7 +173,7 @@ $(sed -n 's/^failed_step=//p' "$summary").
 
 Passed: $(sed -n 's/^passed_steps=//p' "$summary").
 
-Not run: $(sed -n 's/^remaining_steps=//p' "$summary").
+Not run: ${remaining:-none}.
 EOF
 }
 
@@ -187,6 +205,7 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
 fi
 base=$(git rev-parse HEAD)
 output base "$base"
+output ci_not_run "$CI_NOT_RUN"
 
 current_rev() {
   python3 - <<'EOF'
@@ -369,7 +388,8 @@ step lake-update lake update mathlib
 step check-pins check_pins "$target" "$target_sha" "$toolchain" package
 step cache-get lake exe cache get
 
-# The checks below mirror .github/workflows/lean_action_ci.yaml, in order.
+# The checks below follow the build job of .github/workflows/lean_action_ci.yaml,
+# in order; CI_NOT_RUN names the checks of that workflow that are left out.
 step check-headers bash scripts/check-headers.sh
 step test-update-imports python3 scripts/tests/test_update_imports.py
 step test-warning-counts node --test scripts/tests/test_warning_counts.cjs
@@ -377,6 +397,7 @@ step test-mathlib-bump python3 scripts/tests/test_mathlib_bump.py
 step check-imports bash scripts/update-imports.sh --check
 step lake-build lake --rehash --no-ansi build
 record_warnings "$log_dir/$(printf '%02d' "$step_number")-lake-build.log"
+step lake-lint lake lint
 step test-proof-integrity python3 scripts/tests/test_proof_integrity.py
 step proof-integrity python3 scripts/check-proof-integrity.py --report "$log_dir/proof-integrity-report.json"
 # Audit scripts that are not part of CI.

@@ -61,7 +61,10 @@ evidence() {
 - Stable releases between the pins, not ported separately: $(get skipped_releases)
 - Failed step: ${failed_step:-none}
 - Passed steps: $(get passed_steps)
-- Not run: $(get remaining_steps)
+EOF
+  # After a failure, the steps that did not run; nothing when every step passed.
+  if [ -n "$(get remaining_steps)" ]; then echo "- Not run: $(get remaining_steps)"; fi
+  cat <<EOF
 - Project warnings in the build log: $(get warnings_total)
 - Owner: $owner
 - Run, logs and evidence (artifact \`mathlib-bump-logs\`): $run_url
@@ -135,6 +138,14 @@ $others
 "
   fi
   local ci="The required \`build\` check must pass on this PR's head before merging. Per GitHub's documentation, CI runs on a PR opened with \`GITHUB_TOKEN\` wait for a maintainer to select \"Approve workflows to run\"."
+  # The CI checks that scripts/mathlib_bump.sh has no step for, as it recorded them.
+  local ci_not_run
+  ci_not_run=$(get ci_not_run)
+  if [ -n "$ci_not_run" ]; then
+    ci="$ci
+
+\`scripts/mathlib_bump.sh\` does not run these CI checks; they are left to CI on this PR: $ci_not_run."
+  fi
   if [ "$1" = ready ]; then
     gh pr create --base main --head "$branch" --title "chore: bump Mathlib to $target" --body "\
 Automated bump of Mathlib to \`$target\`. Every step of \`scripts/mathlib_bump.sh\` passed on the bump runner; review new warnings under the warning policy.

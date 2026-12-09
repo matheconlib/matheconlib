@@ -70,6 +70,10 @@ elif args == ["--rehash", "--no-ansi", "build"]:
         print(f"info: MathEconLibTest/Basic.lean:{i}:0: 'x{i}' depends on axioms: [propext]")
     print("Build completed successfully." if fail != "lake-build" else "error: build failed")
     sys.exit(1 if fail == "lake-build" else 0)
+elif args == ["lint"]:
+    if fail == "lake-lint":
+        sys.exit("error: MathEconLib.foo: unused argument")
+    print("-- Linting passed for MathEconLib.")
 else:
     sys.exit("unexpected lake call: " + " ".join(args))
 '''
@@ -380,8 +384,12 @@ class BumpTest(unittest.TestCase):
         self.assertEqual(s["passed_steps"].split(), [
             "set-pins", "elan-toolchain", "lake-update", "check-pins", "cache-get",
             "check-headers", "test-update-imports", "test-warning-counts", "test-mathlib-bump",
-            "check-imports", "lake-build", "test-proof-integrity", "proof-integrity",
-            "bic-regressions", "bic-contract"])
+            "check-imports", "lake-build", "lake-lint", "test-proof-integrity",
+            "proof-integrity", "bic-regressions", "bic-contract"])
+        # The environment linters run on the build's output, as in CI.
+        self.assertEqual(self.calls("lake")[-2:], ["lake --rehash --no-ansi build", "lake lint"])
+        self.assertNotIn("remaining_steps", s)
+        self.assertIn("docs job", s["ci_not_run"])
         logs = self.tmp / "logs"
         self.assertEqual(json.loads((logs / "warning-counts.json").read_text())["total"], 2)
         self.assertTrue((logs / "proof-integrity-report.json").exists())
@@ -416,13 +424,32 @@ class BumpTest(unittest.TestCase):
         proc, s = self.bump(fail="lake-build")
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(s["failed_step"], "lake-build")
-        self.assertTrue(s["remaining_steps"].startswith("test-proof-integrity"))
+        self.assertTrue(s["remaining_steps"].startswith("lake-lint test-proof-integrity"))
+        self.assertNotIn("lake lint", self.calls("lake"))
         message = git(self.repo, "log", "-1", "--format=%B")
         self.assertTrue(message.startswith("chore: bump Mathlib to v4.36.1 (unverified)\n"))
         self.assertIn("NOT verified", message)
         self.assertEqual(s["commit"], git(self.repo, "rev-parse", "HEAD"))
         self.assertEqual(s["warnings_total"], "2")
         self.assertTrue((self.tmp / "logs/warning-counts.json").exists())
+
+    def test_lint_failure_commits_unverified_partial_bump(self):
+        proc, s = self.bump(fail="lake-lint")
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(s["failed_step"], "lake-lint")
+        self.assertTrue(s["passed_steps"].endswith("check-imports lake-build"))
+        self.assertTrue(s["remaining_steps"].startswith("test-proof-integrity proof-integrity"))
+        self.assertEqual(s["warnings_total"], "2")
+        self.assertIn("unused argument", (self.tmp / "logs/12-lake-lint.log").read_text())
+        message = git(self.repo, "log", "-1", "--format=%B")
+        self.assertTrue(message.startswith("chore: bump Mathlib to v4.36.1 (unverified)\n"))
+
+    def test_help_prints_the_header_only(self):
+        proc, _ = self.bump("--help")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        lines = proc.stdout.splitlines()
+        self.assertTrue(lines[0].startswith("Bump the Mathlib pin"))
+        self.assertTrue(lines[-1].startswith("Exit status:"))
 
     def test_audit_failure_keeps_report(self):
         proc, s = self.bump(fail="proof-integrity")
@@ -443,6 +470,24 @@ class BumpTest(unittest.TestCase):
         self.assertEqual(pr["title"], "chore: bump Mathlib to v4.36.1")
         self.assertIn(self.sha["v4.36.1"], pr["body"])
         self.assertIn("Approve workflows to run", pr["body"])
+        # Every step passed, so there is no "Not run" line; the CI checks that the
+        # script has no step for are named instead.
+        self.assertIn("- Passed steps: set-pins ", pr["body"])
+        self.assertNotIn("Not run:", pr["body"])
+        self.assertIn("left to CI on this PR: the nolints baseline comparison; ", pr["body"])
+        self.assertIn("the docs job (", pr["body"])
+
+    def test_pr_body_omits_ci_checks_when_the_summary_has_none(self):
+        self.bump()
+        summary = self.tmp / "logs/summary.txt"
+        summary.write_text("".join(line for line in summary.read_text().splitlines(keepends=True)
+                                   if not line.startswith("ci_not_run=")))
+        proc = self.publish()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        [pr] = self.github()["prs"]
+        self.assertNotIn("left to CI", pr["body"])
+        self.assertNotIn("Not run:", pr["body"])
+        self.assertIn("- Project warnings in the build log: 2", pr["body"])
 
     def test_check_failure_opens_draft_pr_with_failed_step(self):
         self.bump(fail="bic-contract")
@@ -453,7 +498,10 @@ class BumpTest(unittest.TestCase):
         self.assertIn("(unverified)", pr["title"])
         self.assertIn("Failed step: bic-contract", pr["body"])
         self.assertIn("Owner: @lead", pr["body"])
-        self.assertIn("Errors and last lines of 15-bic-contract.log", pr["body"])
+        self.assertIn("Errors and last lines of 16-bic-contract.log", pr["body"])
+        self.assertNotIn("Not run:", pr["body"])  # the last step failed
+        self.assertIn("\nNot run: none.", git(self.repo, "log", "-1", "--format=%B"))
+        self.assertIn("left to CI on this PR: ", pr["body"])
 
     def test_build_failure_draft_shows_errors_above_the_tail(self):
         self.bump(fail="lake-build")
@@ -461,6 +509,8 @@ class BumpTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         [pr] = self.github()["prs"]
         self.assertIn("unknown identifier 'foo'", pr["body"])
+        self.assertIn("- Not run: lake-lint test-proof-integrity proof-integrity "
+                      "bic-regressions bic-contract\n", pr["body"])
 
     def test_early_failure_reported_once_on_tracking_issue(self):
         self.bump(fail="discover")
