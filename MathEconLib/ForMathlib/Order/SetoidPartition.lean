@@ -44,7 +44,7 @@ namespace Setoid.Partitions
 variable {α : Type*}
 
 /-- The parts of a partition, so that `s ∈ P` means that `s` is a part of `P`. -/
-instance : SetLike (Partitions α) (Set α) where
+instance instSetLikeSet : SetLike (Partitions α) (Set α) where
   coe := Partitions.toSet
   coe_injective := Subtype.val_injective
 
