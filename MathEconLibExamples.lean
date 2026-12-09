@@ -8,6 +8,7 @@ module
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
+public import MathEconLibExamples.Auction.Affiliation.OwnSignal
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
@@ -82,6 +83,11 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+
+* For the uniform weight on the unit cube restricted to `x₂ ≤ x₀`, which is affiliated and does
+  not factor, integrating out both rival coordinates at an observed own signal `t` gives mass
+  `t` and average rival signal `t / 2`, nondecreasing on `(0, 1]` as the monotone slice-average
+  comparison for affiliated weights predicts.
 
 ## Tags
 
