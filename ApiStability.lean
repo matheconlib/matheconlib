@@ -189,6 +189,12 @@ example : ∀ (B : MathEconLib.BidderProblem),
 
 /-! ## MathEconLib.Auction — payment and revenue equivalence -/
 
+-- Atomlessness applies to the marginal type distribution of each bidder.
+example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
+    {n : ℕ} (A : MathEconLib.Auction Ω n) [A.HasAtomlessTypes] :
+    ∀ i, NullSingletonClass (Measure.map (A.θ i) volume) :=
+  MathEconLib.Auction.HasAtomlessTypes.θ_noAtoms
+
 -- Auction BIC specializes quasilinear conditional IC, with no IPV hypothesis.
 example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
     {n : ℕ} (A : MathEconLib.Auction Ω n)

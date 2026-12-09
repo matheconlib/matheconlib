@@ -2,6 +2,7 @@ import MathEconLibTest.AllPurchase.PricingAxioms
 import MathEconLibTest.AllPurchase.WelfareAxioms
 import MathEconLibTest.Auction.AllPurchaseAccounting
 import MathEconLibTest.Auction.AllPurchaseConditional
+import MathEconLibTest.Auction.AtomlessTypes
 import MathEconLibTest.Auction.CorrelatedValues
 import MathEconLibTest.Auction.ExAnteIR
 import MathEconLibTest.Auction.IndependentValues
@@ -109,6 +110,8 @@ import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
+import MathEconLibTest.Probability.FinDistConditionalMeasure
+import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
