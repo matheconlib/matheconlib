@@ -118,6 +118,7 @@ Reusable results in analysis, order theory, measure theory, and fixed points.
 Lean and Mathlib upgrades, build tooling, CI, and documentation generation.
 [Scripts](../scripts/) · [Workflows](../.github/workflows/)
 
+- Arthur742Ramos
 - danlyng
 - Ruizsolveall
 
