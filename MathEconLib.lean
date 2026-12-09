@@ -58,6 +58,11 @@ public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.RiskAversion
+public import MathEconLib.Externalities.Cap
+public import MathEconLib.Externalities.JointCaps
+public import MathEconLib.Externalities.Permits
+public import MathEconLib.Externalities.Pigou
+public import MathEconLib.Externalities.SupportingPrice
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential

@@ -9,7 +9,7 @@ import MathEconLibExamples
 
 /-! Regression checks of the two-link network, imported through the examples umbrella. -/
 
-open MathEconLib.Competition.SupportingPrice MathEconLibExamples.Competition.JointCaps
+open MathEconLib.Externalities.SupportingPrice MathEconLibExamples.Externalities.JointCaps
 
 example : (fun _ ↦ (1 : ℝ)) ∈ twoLinkProblem.jointWelfareMaximizers linkLoad linkCapacity :=
   twoLinkProblem_mem_jointWelfareMaximizers

@@ -9,8 +9,8 @@ import MathEconLibExamples
 
 /-! Regression checks of the worked permit example, imported through the examples umbrella. -/
 
-open MathEconLib.Competition.SupportingPrice MathEconLibExamples.Competition.Cap
-  MathEconLibExamples.Competition.Permits
+open MathEconLib.Externalities.SupportingPrice MathEconLibExamples.Externalities.Cap
+  MathEconLibExamples.Externalities.Permits
 
 example : twoFirmCapProblem.IsPermitEquilibrium LinearMap.id 2 1 fun _ ↦ 1 :=
   twoFirmCapProblem_isPermitEquilibrium
