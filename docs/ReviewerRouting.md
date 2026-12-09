@@ -25,11 +25,6 @@ notes. Use the existing [design-first guidance](../CONTRIBUTING.md#design-first-
 [design principles](../DESIGN.md), and [reviewing guide](REVIEWING.md) to assess
 scope.
 
-## Proposed merge guidance
-
-We recommend getting approval from at least two reviewers before merging.
-Maintainers may make exceptions.
-
 ## First deliverable
 
 Start with the decision table above and run it offline on about ten merged
