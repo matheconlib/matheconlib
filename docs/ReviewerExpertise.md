@@ -127,3 +127,8 @@ Lean and Mathlib upgrades, build tooling, CI, and documentation generation.
 Maintainers designate architecture reviewers and record the specific shared
 APIs or layers each reviewer is approved to cover in private maintainer notes.
 List those reviewers here using one GitHub username per bullet.
+
+- bocowgill
+- danlyng
+- Ruizsolveall
+- scduko
