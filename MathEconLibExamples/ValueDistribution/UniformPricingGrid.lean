@@ -39,18 +39,16 @@ namespace MathEconLibExamples.ValueDistribution.UniformPricingGrid
 open MathEconLib MathEconLib.ValueDistribution Set SingleParameterProblem
 open scoped NNReal
 
-theorem zero_lt_one_real : (0 : ℝ) < 1 := zero_lt_one
-
 /-- Seller profit for uniform values on `[0, 1]` with zero continuation value and cost. -/
 def profit (price : ℝ) : ℝ :=
-  (uniformInterval 0 1 zero_lt_one_real).sellerProfit (postedPriceProblem 0 1 price) 0 0
+  (uniformInterval 0 1 (zero_lt_one' ℝ)).sellerProfit (postedPriceProblem 0 1 price) 0 0
 
 /-- The four quotes the seller may post. -/
 def grid : Set ℝ := {0, 1/3, 2/3, 1}
 
 theorem profit_eq {price : ℝ} (hprice : price ∈ Icc (0 : ℝ) 1) :
     profit price = price * (1 - price) := by
-  rw [profit, sellerProfit_uniformInterval 0 1 zero_lt_one_real price 0 0 hprice]
+  rw [profit, sellerProfit_uniformInterval 0 1 (zero_lt_one' ℝ) price 0 0 hprice]
   ring
 
 theorem grid_subset : grid ⊆ Icc (0 : ℝ) 1 := by
@@ -108,13 +106,13 @@ theorem profit_optimal_sub_profit_grid :
 /-- The Lipschitz constant is `1` here. -/
 theorem uniformProfitLipschitzConst_eq : uniformProfitLipschitzConst 0 1 0 = 1 := by
   apply NNReal.coe_injective
-  rw [coe_uniformProfitLipschitzConst 0 1 0 zero_lt_one_real]
+  rw [coe_uniformProfitLipschitzConst 0 1 0 (zero_lt_one' ℝ)]
   norm_num
 
 /-- The general certificate bounds the loss by `1 * 1/6`. -/
 theorem profit_optimal_sub_profit_grid_mem :
     profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1/6) := by
-  have h := sellerProfit_uniformOptimalPrice_sub_mem_of_isCover 0 1 zero_lt_one_real 0 0
+  have h := sellerProfit_uniformOptimalPrice_sub_mem_of_isCover 0 1 (zero_lt_one' ℝ) 0 0
     isCover_grid grid_subset (by simp [grid]) isMaxOn_profit_grid_oneThird
   rw [uniformProfitLipschitzConst_eq] at h
   simpa [profit] using h
