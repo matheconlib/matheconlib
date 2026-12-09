@@ -8,9 +8,12 @@ which covers the toolchain, the editor loop, and how to read the library's
 core files. Small, well-scoped additions to `ForMathlib/` can be suitable first
 contributions; the folder also contains substantial results.
 
-Looking for a first contribution? Browse
-[open issues labeled “good first issue”](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
-If you’d like help finding a small task, ask in [GitHub Discussions](https://github.com/matheconlib/matheconlib/discussions).
+Looking for a first contribution? Browse our
+[open issues](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+is%3Aopen).
+If you use an LLM, ask it to suggest a small task that fits your Lean experience
+and check whether someone is already working on it. Ask for links so you can
+verify its suggestions. You can also ask for help choosing a task in
+[GitHub Discussions](https://github.com/matheconlib/matheconlib/discussions).
 
 ## Design first for core layers
 
