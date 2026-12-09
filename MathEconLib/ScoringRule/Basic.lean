@@ -30,20 +30,24 @@ namespace MathEconLib
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- A real-valued reward for an admissible report and a realized outcome. -/
-def ScoringRule (D : Set (ProbabilityMeasure Ω)) := D → Ω → ℝ
+abbrev ScoringRule (D : Set (ProbabilityMeasure Ω)) := D → Ω → ℝ
 
 namespace ScoringRule
 
 variable {D E : Set (ProbabilityMeasure Ω)} (S : ScoringRule D)
 
-/-- Expected reward for report `Q` when the outcome has law `P`. -/
+/-- Expected reward for report `Q` when the outcome has law `P`.
+This uses the totalized real Bochner integral. As a finite expectation it requires `S Q`
+to be integrable under `P`. -/
 def expectedScore (P Q : D) : ℝ :=
   ∫ y, S Q y ∂(P.val : Measure Ω)
 
 /-- Expected reward from reporting the true law. -/
 def truthfulScore (P : D) : ℝ := S.expectedScore P P
 
-/-- The loss in expected reward from reporting `Q` instead of the true law `P`. -/
+/-- The truthful expected score minus the reported expected score, both under `P`.
+Both integrals are totalized; a finite comparison requires the truthful row `S P` and
+the reported row `S Q` to be integrable under `P`. Propriety implies nonnegativity. -/
 def regret (P Q : D) : ℝ := S.truthfulScore P - S.expectedScore P Q
 
 /-- Every admissible report's reward is integrable under every admissible true law. -/
@@ -67,8 +71,8 @@ theorem isProper_iff :
     S.IsProper ↔ S.HasIntegrableScores ∧
       ∀ P Q : D, S.expectedScore P Q ≤ S.truthfulScore P := by
   constructor
-  · exact fun h ↦ ⟨h.integrable, fun P Q ↦ h.isMaxOn P (Set.mem_univ Q)⟩
-  · exact fun ⟨hi, ho⟩ ↦ ⟨hi, fun P _ _ ↦ ho P _⟩
+  · exact fun h ↦ ⟨h.integrable, fun P Q ↦ (isMaxOn_univ_iff.mp (h.isMaxOn P)) Q⟩
+  · exact fun ⟨hi, ho⟩ ↦ ⟨hi, fun P ↦ isMaxOn_univ_iff.mpr (ho P)⟩
 
 /-- Strict comparisons and integrability suffice for strict propriety. -/
 theorem isStrictlyProper_iff :
@@ -87,6 +91,11 @@ theorem isStrictlyProper_iff :
 theorem IsProper.expectedScore_le {S : ScoringRule D} (h : S.IsProper) (P Q : D) :
     S.expectedScore P Q ≤ S.truthfulScore P :=
   (S.isProper_iff.mp h).2 P Q
+
+/-- A strictly proper score gives strictly less expected reward to a distinct report. -/
+theorem IsStrictlyProper.expectedScore_lt {S : ScoringRule D} (h : S.IsStrictlyProper)
+    (P Q : D) (hQP : Q ≠ P) : S.expectedScore P Q < S.truthfulScore P :=
+  h.strict P Q hQP
 
 /-- There is no regret from reporting truthfully. -/
 @[simp] theorem regret_self (P : D) : S.regret P P = 0 := sub_self _

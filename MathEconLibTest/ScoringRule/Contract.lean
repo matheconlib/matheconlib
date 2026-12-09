@@ -45,4 +45,16 @@ example (h : E ⊆ D) (P Q : E) :
     (S.restrict h).expectedScore P Q = S.expectedScore (Set.inclusion h P) (Set.inclusion h Q) :=
   S.expectedScore_restrict h P Q
 
+example (h : S.IsStrictlyProper) (P Q : D) (hQP : Q ≠ P) :
+    S.expectedScore P Q < S.truthfulScore P := h.expectedScore_lt P Q hQP
+
+example (h : S.IsProper) (hED : E ⊆ D) : (S.restrict hED).IsProper :=
+  h.restrict hED
+
+example (h : S.IsStrictlyProper) (hED : E ⊆ D) : (S.restrict hED).IsStrictlyProper :=
+  h.restrict hED
+
+example (T : ScoringRule D) (a : ℝ) (Q : D) (y : Ω) :
+    (a • S + T) Q y = a * S Q y + T Q y := rfl
+
 end MathEconLibTest.ScoringRuleContract
