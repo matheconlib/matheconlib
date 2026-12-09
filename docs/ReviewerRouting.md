@@ -1,9 +1,9 @@
-# Pull request reviewer routing pilot
+# Design Doc and Pull request reviewer routing 
 
-Test whether MathEconLib can route pull requests to someone with the right
-expertise and flag changes that need architecture review. Start with
-recommendations on past PRs. Maintainers make reviewer assignments and design
-decisions. [CODEOWNERS change #565](https://github.com/matheconlib/matheconlib/pull/565)
+This doc contains guidlines for routing new PRs. Our goal is to route pull requests to 
+someone with the right expertise. These will be implemented by an LLM-driven automated 
+assignment system based on a human-maintained directory of expertise. We also aim to avoid 
+concentrating reviews into a small group of reviewers' hands. 
 
 ## What to recommend
 
@@ -24,6 +24,11 @@ individual availability and reviewer feedback in the maintainers' private
 notes. Use the existing [design-first guidance](../CONTRIBUTING.md#design-first-for-core-layers),
 [design principles](../DESIGN.md), and [reviewing guide](REVIEWING.md) to assess
 scope.
+
+## Proposed merge guidance
+
+We recommend getting approval from at least two reviewers before merging.
+Maintainers may make exceptions.
 
 ## First deliverable
 
