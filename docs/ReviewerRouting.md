@@ -29,7 +29,8 @@ title and description for both, plus the changed paths and diff for PRs.
 On PRs, the router sends GitHub review requests directly. On design issues,
 it posts a `Reviewers` comment naming and @mentioning the selected reviewers
 by role. When a PR implements a linked design issue, the router also
-requests its eligible design reviewers.
+requests the same subject-area expert as on the design issue. The outside
+reviewer can be different than the one on the design issue.
 
 Exclude the author, send each selected reviewer one request, and skip anyone
 already requested on the PR. If the scope is unclear or an assignment cannot
