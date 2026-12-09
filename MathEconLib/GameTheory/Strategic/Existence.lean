@@ -301,11 +301,8 @@ lemma continuous_decode {ι : Type*} {A : ι → Type*} {E : ι → Type*}
 
 /-- The best response correspondence has a closed graph for continuous payoffs. -/
 lemma bestResponseCorr_isClosed_graph {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
-    [Finite ι] [DecidableEq ι]
-    [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)] [∀ i, Nonempty (A i)]
-    [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)] [∀ i, TopologicalSpace (E i)]
-    [∀ i, IsTopologicalAddGroup (E i)] [∀ i, ContinuousSMul ℝ (E i)]
-    [∀ i, T2Space (E i)] [∀ i, LocallyConvexSpace ℝ (E i)]
+    [DecidableEq ι] [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)]
+    [∀ i, TopologicalSpace (E i)] [∀ i, T2Space (E i)]
     [TopologicalSpace O]
     [Preorder V] [TopologicalSpace V] [OrderClosedTopology V]
     (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
@@ -374,11 +371,8 @@ lemma uhc_of_closedGraph_compact {ι : Type*} {E : ι → Type*}
 /-- The best response correspondence is upper hemicontinuous for continuous payoffs on compact
 spaces. -/
 lemma bestResponseCorr_uhc {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
-    [Finite ι] [DecidableEq ι]
-    [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)] [∀ i, Nonempty (A i)]
-    [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)] [∀ i, TopologicalSpace (E i)]
-    [∀ i, IsTopologicalAddGroup (E i)] [∀ i, ContinuousSMul ℝ (E i)]
-    [∀ i, T2Space (E i)] [∀ i, LocallyConvexSpace ℝ (E i)]
+    [DecidableEq ι] [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)]
+    [∀ i, TopologicalSpace (E i)] [∀ i, T2Space (E i)]
     [TopologicalSpace O]
     [Preorder V] [TopologicalSpace V] [OrderClosedTopology V]
     (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
