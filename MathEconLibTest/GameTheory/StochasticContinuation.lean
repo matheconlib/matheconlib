@@ -41,12 +41,14 @@ private noncomputable def actionLaw : FinDist (Fin 2) :=
 private noncomputable def profile (_ : Fin 2) (_ : Fin 2) : FinDist (Fin 2) :=
   actionLaw
 
-private lemma mass_zero : actionLaw.pmf 0 = 2 / 3 := by
+private lemma mass_zero : actionLaw 0 = 2 / 3 := by
+  change actionLaw.pmf 0 = 2 / 3
   rw [actionLaw, FinDist.mixture_pmf, FinDist.pure_pmf_self,
     FinDist.pure_pmf_of_ne (by decide : (1 : Fin 2) ≠ 0)]
   norm_num
 
-private lemma mass_one : actionLaw.pmf 1 = 1 / 3 := by
+private lemma mass_one : actionLaw 1 = 1 / 3 := by
+  change actionLaw.pmf 1 = 1 / 3
   rw [actionLaw, FinDist.mixture_pmf,
     FinDist.pure_pmf_of_ne (by decide : (0 : Fin 2) ≠ 1), FinDist.pure_pmf_self]
   norm_num
@@ -56,14 +58,16 @@ private lemma retention :
   rw [StrategicGame.mixedTransitionRow, FinDist.finMixture_pmf]
   change (∑ a : Fin 2 → Fin 2, (∏ i, actionLaw.pmf (a i)) * (rows 0 a).pmf 0) = _
   rw [sum_action_profile]
-  norm_num [Fin.prod_univ_two, rows, FinDist.pure_pmf, heads, tails, mass_zero, mass_one]
+  norm_num [Fin.prod_univ_two, rows, FinDist.pure_pmf, heads, tails] <;>
+    rw [mass_zero, mass_one] <;> norm_num
 
 private lemma immediate :
     (FinDist.productD (profile 0)).expect (reward 0) = 13 / 9 := by
   rw [FinDist.expect_eq_sum]
   change (∑ a : Fin 2 → Fin 2, (∏ i, actionLaw.pmf (a i)) * reward 0 a) = _
   rw [sum_action_profile]
-  norm_num [Fin.prod_univ_two, reward, heads, tails, mass_zero, mass_one]
+  norm_num [Fin.prod_univ_two, reward, heads, tails] <;>
+    rw [mass_zero, mass_one] <;> norm_num
 
 private lemma continuation :
     (StrategicGame.mixedTransitionRow (A := fun _ _ ↦ Fin 2) rows profile 0).expect value =
