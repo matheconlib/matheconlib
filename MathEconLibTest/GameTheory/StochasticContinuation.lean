@@ -87,6 +87,23 @@ example :
     rows profile reward 0 (1 / 2) value, immediate, continuation]
   norm_num
 
+/-- View the same one-stage continuation payoff as an existing zero-sum strategic game. -/
+private noncomputable def continuationGame : StrategicGame (Fin 2) (fun _ ↦ Fin 2) ℝ where
+  payoff i a :=
+    if i = 0 then reward 0 a + (1 / 2 : ℝ) * (rows 0 a).expect value
+    else -(reward 0 a + (1 / 2 : ℝ) * (rows 0 a).expect value)
+
+/-- The actual strategic-game payoff API gives the same total at the same mixed profile. -/
+example : continuationGame.finiteExpectedPayoff 0 (profile 0) = 2 := by
+  have hpay : continuationGame.payoff 0 =
+      fun a ↦ reward 0 a + (1 / 2 : ℝ) * (rows 0 a).expect value := by
+    funext a
+    simp only [continuationGame, ite_eq_left rfl]
+  rw [StrategicGame.finiteExpectedPayoff_eq_discountedContinuation
+    (A := fun _ _ ↦ Fin 2) rows profile reward 0 (1 / 2) value continuationGame 0 hpay,
+    immediate, continuation]
+  norm_num
+
 /-- Pure profile reduction, using probability one at the chosen profile.
 The named general productD_pure law is separately under review in #557. -/
 example (s : Fin 2) (a : Fin 2 → Fin 2) :

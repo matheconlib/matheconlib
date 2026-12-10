@@ -63,4 +63,17 @@ theorem expect_discountedContinuation (P : ∀ s, (∀ i, A s i) → FinDist S)
   change μ.expect (r s + β • f) = μ.expect (r s) + β • μ.expect f
   rw [FinDist.expect_add, FinDist.expect_smul]
 
+/-- A strategic game's finite expected payoff agrees with the induced-row formula
+when its stage payoff is immediate reward plus discounted continuation.
+This is an adapter to the existing strategic-game API, not a new game carrier. -/
+theorem finiteExpectedPayoff_eq_discountedContinuation (P : ∀ s, (∀ i, A s i) → FinDist S)
+    (σ : ∀ s, FiniteMixedStrategy (A s)) (r : ∀ s, (∀ i, A s i) → ℝ)
+    (s : S) (β : ℝ) (v : S → ℝ) (G : StrategicGame (Fin 2) (A s) ℝ) (i : Fin 2)
+    (hpay : G.payoff i = fun a ↦ r s a + β * (P s a).expect v) :
+    G.finiteExpectedPayoff i (σ s) =
+      (FinDist.productD (σ s)).expect (r s) + β * (mixedTransitionRow P σ s).expect v := by
+  unfold finiteExpectedPayoff
+  rw [hpay]
+  exact expect_discountedContinuation P σ r s β v
+
 end MathEconLib.GameTheory.StrategicGame
