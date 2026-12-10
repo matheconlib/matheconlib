@@ -89,7 +89,7 @@ example (n : ℕ) : expectedAverageProposerRank (uniformProfile n n)
     (fun p ↦ p.toMarriageMarket.galeShapleyComputable) =
     (MathEconLib.Probability.FinDist.uniform (α := RankProfile n n)).expect
       (fun p ↦ p.averageProposerRank p.toMarriageMarket.galeShapleyComputable) := by
-  rw [expectedAverageProposerRank, uniformProfile, PMF.integral_uniformOfFintype,
+  rw [expectedAverageProposerRank, uniformProfile, PMF.integral_uniformFintype,
     MathEconLib.Probability.FinDist.expect_uniform]
 
 example (m n : ℕ) :

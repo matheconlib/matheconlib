@@ -46,7 +46,7 @@ theorem toMeasure_uniformFintype {α : Type*} [Fintype α] [Nonempty α]
   simp
 
 /-- A bijective change of representation preserves the uniform law on a finite space. -/
-theorem map_uniformOfFintype {α β : Type*} [Fintype α] [Fintype β]
+theorem map_uniformFintype {α β : Type*} [Fintype α] [Fintype β]
     [Nonempty α] [Nonempty β] (e : α ≃ β) :
     (uniformFintype α).map e = uniformFintype β := by
   classical
@@ -63,7 +63,7 @@ theorem uniformFintype_pi_apply {ι : Type*} [Fintype ι] [DecidableEq ι] {α :
 
 /-- Uniform sampling of a finite family of finite coordinates has their product law,
 including the empty product. -/
-theorem toMeasure_uniformOfFintype_pi {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
+theorem toMeasure_uniformFintype_pi {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
     [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)] [∀ i, MeasurableSpace (α i)]
     [∀ i, MeasurableSingletonClass (α i)] :
     (uniformFintype (∀ i, α i)).toMeasure =
@@ -74,7 +74,7 @@ theorem toMeasure_uniformOfFintype_pi {ι : Type*} [Fintype ι] [DecidableEq ι]
     uniformFintype_pi_apply f
 
 /-- A uniform finite expectation is the ordinary average over the outcome space. -/
-theorem integral_uniformOfFintype {α : Type*} [Fintype α] [Nonempty α]
+theorem integral_uniformFintype {α : Type*} [Fintype α] [Nonempty α]
     [MeasurableSpace α] [MeasurableSingletonClass α] (f : α → ℝ) :
     (∫ a, f a ∂(uniformFintype α).toMeasure) = 𝔼 a, f a := by
   rw [integral_eq_sum, Fintype.expect_eq_sum_div_card]

@@ -14,6 +14,7 @@ run_cmd do
     if entry.module == `MathEconLib.ForMathlib.Uniform then
       logError m!"General profile laws import uniform-law helpers through {entry.module}."
     if (`MathEconLib.Matching).isPrefixOf entry.module &&
+        entry.module != `MathEconLib.Matching.PartnerComparisons &&
         entry.module != `MathEconLib.Matching.Classical.Marriage.Preferences &&
         entry.module != `MathEconLib.Matching.Classical.Marriage.RankPreferences &&
         entry.module != `MathEconLib.Matching.Classical.Marriage.RandomPreferences then

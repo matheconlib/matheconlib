@@ -106,7 +106,7 @@ theorem expectedAverageProposerRank_eq_three_halves :
   rw [expectedAverageProposerRank, law, ← PMF.toMeasure_map _ _ Measurable.of_discrete]
   rw [integral_map Measurable.of_discrete.aemeasurable
     Measurable.of_discrete.aestronglyMeasurable]
-  rw [PMF.integral_uniformOfFintype, Fintype.expect_eq_sum_div_card]
+  rw [PMF.integral_uniformFintype, Fintype.expect_eq_sum_div_card]
   simp_rw [averageProposerRank_eq_total_div]
   rw [← Finset.sum_div, ← Nat.cast_sum]
   have h : (∑ r : Equiv.Perm (Fin 2),

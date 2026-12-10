@@ -66,8 +66,8 @@ theorem uniformProfile_map_agentRanks (m n : ℕ) :
     (uniformProfile m n).toMeasure.map (equivAgentRanks m n) =
       Measure.pi (fun a ↦ (PMF.uniformFintype (Ranking m n a)).toMeasure) := by
   rw [PMF.toMeasure_map _ _ Measurable.of_discrete]
-  rw [uniformProfile, PMF.map_uniformOfFintype]
-  exact PMF.toMeasure_uniformOfFintype_pi (α := Ranking m n)
+  rw [uniformProfile, PMF.map_uniformFintype]
+  exact PMF.toMeasure_uniformFintype_pi (α := Ranking m n)
 
 /-- Independent uniform individual laws give exactly the uniform law on full profiles. -/
 theorem independentProfile_uniform (m n : ℕ) :
@@ -109,7 +109,7 @@ theorem expectedAverageProposerRank_uniform_eq_sum
     expectedAverageProposerRank (uniformProfile m n) outcome =
       (∑ p : RankProfile m n, (p.totalProposerRank (outcome p) : ℝ)) /
         ((Fintype.card (RankProfile m n) : ℝ) * m) := by
-  rw [expectedAverageProposerRank, uniformProfile, PMF.integral_uniformOfFintype,
+  rw [expectedAverageProposerRank, uniformProfile, PMF.integral_uniformFintype,
     Fintype.expect_eq_sum_div_card]
   simp_rw [averageProposerRank_eq_total_div]
   rw [← Finset.sum_div, div_div, mul_comm (m : ℝ)]

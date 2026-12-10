@@ -79,7 +79,7 @@ def BlocksW (μ : M ≃. W) (w : W) (m : M) : Prop :=
 /-- `(m, w)` blocks `μ` if both agents strictly prefer one another to their
 current assignments. -/
 def IsBlockingPair (μ : M ≃. W) (m : M) (w : W) : Prop :=
-  mkt.BlocksM μ m w ∧ mkt.BlocksW μ w m
+  mkt.toPartnerComparisons.Blocks m w (μ m) (μ.symm w)
 
 /-- No blocking pair involves man `m`. -/
 def UnblockedM (μ : M ≃. W) (m : M) : Prop :=
@@ -134,7 +134,8 @@ This transports outcomes; it makes no claim about the intermediate states of an 
     (mkt.relabel eM eW).IsStableMatching (μ.relabel eM eW) ↔ mkt.IsStableMatching μ := by
   simp only [IsStableMatching, IndividuallyRational, IndividuallyRationalM,
     IndividuallyRationalW, IndividuallyRationalForM, IndividuallyRationalForW,
-    Unblocked, UnblockedM, UnblockedW, IsBlockingPair, BlocksM, BlocksW,
+    Unblocked, UnblockedM, UnblockedW, IsBlockingPair, PartnerComparisons.Blocks,
+    toPartnerComparisons,
     relabel_leM, relabel_leW, relabel_ltM, relabel_ltW, PEquiv.relabel_symm,
     PEquiv.relabel_apply, Option.map_none, Option.map_some, Option.map_map]
   simp only [Equiv.symm_comp_self, Option.map_id, id_eq]
@@ -194,7 +195,8 @@ theorem IsStableMatching.unblockedW
 
 @[simp] theorem isBlockingPair_symm (μ : M ≃. W) (w : W) (m : M) :
     mkt.symm.IsBlockingPair μ.symm w m ↔ mkt.IsBlockingPair μ m w := by
-  exact and_comm
+  simpa only [IsBlockingPair, toPartnerComparisons_symm, PEquiv.symm_symm] using
+    mkt.toPartnerComparisons.blocks_symm m w (μ m) (μ.symm w)
 
 @[simp] theorem unblockedM_symm (μ : M ≃. W) (w : W) :
     mkt.symm.UnblockedM μ.symm w ↔ mkt.UnblockedW μ w := by
@@ -225,8 +227,8 @@ theorem Unblocked.isSome_of_card_le [Fintype M] [Fintype W] {μ : M ≃. W}
     by_contra h
     have hw' : μ.symm w = none := Option.not_isSome_iff_eq_none.mp h
     apply hμ.1 m w
-    exact ⟨by simpa [BlocksM, hm', AcceptableM] using hA.acceptableM m w,
-      by simpa [BlocksW, hw', AcceptableW] using hA.acceptableW w m⟩
+    exact ⟨by simpa [toPartnerComparisons, hm', AcceptableM] using hA.acceptableM m w,
+      by simpa [toPartnerComparisons, hw', AcceptableW] using hA.acceptableW w m⟩
   exact hm (μ.isSome_of_forall_symm_isSome_of_card_le hcard hw m)
 
 /-- In a finite balanced market where all partners are mutually acceptable,
@@ -410,7 +412,7 @@ instance : DecidablePred mkt.IsStableMatching := by
   unfold IndividuallyRationalM IndividuallyRationalW
   unfold IndividuallyRationalForM IndividuallyRationalForW
   unfold Unblocked UnblockedM UnblockedW
-  unfold IsBlockingPair BlocksM BlocksW
+  unfold IsBlockingPair PartnerComparisons.Blocks toPartnerComparisons
   unfold leM leW ltM ltW
   infer_instance
 

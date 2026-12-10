@@ -19,6 +19,7 @@ run_cmd do
         (`MathEconLib.Probability).isPrefixOf entry.module then
       logError m!"Deterministic ranks import probability through {entry.module}."
     if (`MathEconLib.Matching).isPrefixOf entry.module &&
+        entry.module != `MathEconLib.Matching.PartnerComparisons &&
         entry.module != `MathEconLib.Matching.Classical.Marriage.Preferences &&
         entry.module != `MathEconLib.Matching.Classical.Marriage.RankPreferences then
       logError m!"Deterministic ranks import the matching theory through {entry.module}."

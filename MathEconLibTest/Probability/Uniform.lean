@@ -31,7 +31,7 @@ example : ∀ {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
 
 example : ∀ {α β : Type*} [Fintype α] [Fintype β] [Nonempty α] [Nonempty β] (e : α ≃ β),
     (PMF.uniformFintype α).map e = PMF.uniformFintype β :=
-  @PMF.map_uniformOfFintype
+  @PMF.map_uniformFintype
 
 example : ∀ {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
     [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)] (f : ∀ i, α i),
@@ -43,12 +43,12 @@ example : ∀ {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
     [∀ i, MeasurableSingletonClass (α i)],
     (PMF.uniformFintype (∀ i, α i)).toMeasure =
       Measure.pi (fun i ↦ (PMF.uniformFintype (α i)).toMeasure) :=
-  @PMF.toMeasure_uniformOfFintype_pi
+  @PMF.toMeasure_uniformFintype_pi
 
 example : ∀ {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
     [MeasurableSingletonClass α] (f : α → ℝ),
     (∫ a, f a ∂(PMF.uniformFintype α).toMeasure) = 𝔼 a, f a :=
-  @PMF.integral_uniformOfFintype
+  @PMF.integral_uniformFintype
 
 example : ∀ {α : Type*} [Fintype α] [Nonempty α],
     (FinDist.uniform (α := α)).toPMF = PMF.uniformFintype α :=
@@ -64,7 +64,7 @@ example {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α]
     [MeasurableSingletonClass α] (f : α → ℝ) :
     (∫ a, f a ∂(PMF.uniformFintype α).toMeasure) =
       (FinDist.uniform (α := α)).expect f := by
-  rw [PMF.integral_uniformOfFintype, FinDist.expect_uniform]
+  rw [PMF.integral_uniformFintype, FinDist.expect_uniform]
 
 example {α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] :
     (FinDist.uniform (α := α)).toMeasure = (PMF.uniformFintype α).toMeasure := by
@@ -77,7 +77,7 @@ example : (FinDist.uniform (α := Fin 3)).expect (fun i ↦ (i.val + 1 : ℝ)) =
 
 -- A nonmatching application: relabeling three possible outcomes preserves their uniform law.
 example : (PMF.uniformFintype (Fin 3)).map (Equiv.swap 0 1) =
-    PMF.uniformFintype (Fin 3) := PMF.map_uniformOfFintype (Equiv.swap 0 1)
+    PMF.uniformFintype (Fin 3) := PMF.map_uniformFintype (Equiv.swap 0 1)
 
 section BinarySignals
 
@@ -86,17 +86,17 @@ local instance : MeasurableSpace Bool := ⊤
 -- Three binary signals and the empty family use the same product-law lemma as rankings.
 example : (PMF.uniformFintype (Fin 3 → Bool)).toMeasure =
     Measure.pi (fun _ : Fin 3 ↦ (PMF.uniformFintype Bool).toMeasure) :=
-  PMF.toMeasure_uniformOfFintype_pi
+  PMF.toMeasure_uniformFintype_pi
 
 example : (PMF.uniformFintype (Fin 0 → Bool)).toMeasure =
     Measure.pi (fun _ : Fin 0 ↦ (PMF.uniformFintype Bool).toMeasure) :=
-  PMF.toMeasure_uniformOfFintype_pi
+  PMF.toMeasure_uniformFintype_pi
 
 end BinarySignals
 
-#print axioms PMF.integral_uniformOfFintype
-#print axioms PMF.map_uniformOfFintype
-#print axioms PMF.toMeasure_uniformOfFintype_pi
+#print axioms PMF.integral_uniformFintype
+#print axioms PMF.map_uniformFintype
+#print axioms PMF.toMeasure_uniformFintype_pi
 #print axioms MathEconLib.Probability.FinDist.expect_uniform
 #print axioms MathEconLib.Probability.FinDist.toPMF_uniform
 
