@@ -64,15 +64,13 @@ lemma exAntePayoffFin_update (i : I) (s : G.PureStrategy) (f : Θ i → A i) :
     refine Finset.sum_congr (Finset.filter_congr fun _ _ => Iff.rfl) fun θ hθ => ?_
     have hθ' : θ i = t := (Finset.mem_filter.mp hθ).2
     rw [FinDist.pmf_eq_coe]
+    subst hθ'
     congr 2
     funext j
-    by_cases h : j = i
-    · subst j
-      simp [actionProfile, hθ']
-    · simp [actionProfile, Function.update_of_ne h]
+    exact Function.apply_update (fun k (g : Θ k → A k) => g (θ k)) s i f j
   · -- On a null fiber every joint weight vanishes, matching the zero interim payoff.
     have hzero : d.marginalD i t = 0 := le_antisymm (not_lt.mp hpos) (d.marginalD_nonneg i t)
-    rw [G.interimPayoffActionFin_eq_zero_of_marginal_not_pos d i t (f t) s hpos, smul_zero]
+    rw [hzero, zero_smul]
     refine Finset.sum_eq_zero fun θ hθ => ?_
     have hd := d.marginalD_mul_condProbD i t θ
     rw [hzero, zero_mul, ite_eq_left (Finset.mem_filter.mp hθ).2] at hd
