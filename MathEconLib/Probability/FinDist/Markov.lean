@@ -46,12 +46,12 @@ def iterStep (P : α → FinDist α) (n : ℕ) (μ : FinDist α) : FinDist α :=
 /-- Advancing one additional period applies the transition to the current law. -/
 theorem iterStep_succ (P : α → FinDist α) (n : ℕ) (μ : FinDist α) :
     iterStep P (n + 1) μ = step P (iterStep P n μ) :=
-  Function.iterate_succ_apply' n μ
+  Function.iterate_succ_apply' (step P) n μ
 
 /-- Successive horizons compose by adding their lengths. -/
 theorem iterStep_add (P : α → FinDist α) (m n : ℕ) (μ : FinDist α) :
     iterStep P (m + n) μ = iterStep P m (iterStep P n μ) :=
-  Function.iterate_add_apply m n μ
+  Function.iterate_add_apply (step P) m n μ
 
 /-- The stationarity equation is equivalent to the coordinatewise balance equations. -/
 theorem stationary_iff_pmf (P : α → FinDist α) (μ : FinDist α) :
