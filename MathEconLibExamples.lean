@@ -22,6 +22,7 @@ public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
+public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
@@ -49,6 +50,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
+public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 
 /-!
 # Mathematical economics examples
@@ -74,6 +76,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Moving from a point mass at `0` to a fair coin on `{0, 1}` is a first-order stochastic
   improvement, so demand is weakly higher at every posted price; at price `1` it rises from `0`
   to `1 / 2` through buyers whose value equals the price.
+* A seller limited to the prices `{0, 1/3, 2/3, 1}` with uniform values on `[0, 1]` loses exactly
+  `1/36` relative to the optimal price `1/2`; the general grid certificate bounds the loss by
+  `1/6`.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
