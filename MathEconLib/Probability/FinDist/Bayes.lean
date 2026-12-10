@@ -33,7 +33,6 @@ vanish, so the likelihood row there is irrelevant.
 
 ## Main statements
 
-* `FinDist.expect_finMixture`: Expectations average over the components of a mixture.
 * `FinDist.expect_posterior`: Posterior expectations are conditional expectations of the joint
   law given the signal.
 * `FinDist.signalLaw_congr`, `FinDist.posterior_congr_of_prior`: Likelihood rows at zero-prior
@@ -184,13 +183,6 @@ theorem expect_posterior [DecidableEq S] {V : Type*} [AddCommGroup V] [Module �
   rfl
 
 /-! ## Splittings -/
-
-/-- The expectation under a mixture is the weighted average of the component expectations. -/
-lemma expect_finMixture {V : Type*} [AddCommMonoid V] [Module ℝ V] (w : FinDist S)
-    (μ : S → FinDist Ω) (f : Ω → V) :
-    (finMixture w μ).expect f = w.expect fun s ↦ (μ s).expect f := by
-  simp only [expect_eq_sum, finMixture_pmf, Finset.sum_smul, Finset.smul_sum, smul_smul]
-  exact Finset.sum_comm
 
 /-- A **splitting** of `prior` into beliefs `μ` with weights `w`: the mixture of the beliefs is the
 prior. -/

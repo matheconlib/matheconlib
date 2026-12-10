@@ -119,10 +119,8 @@ theorem senderValue_le {S : Type*} [Fintype S] (π : Bool → FinDist S) :
 
 /-- **Full disclosure convicts only the guilty**, with probability `3/10`. -/
 theorem senderValue_fullDisclosure : senderValue prior fullDisclosure convicts = 3 / 10 := by
-  have hlaw : ∀ s, (signalLaw prior fullDisclosure).pmf s = prior.pmf s := by
-    intro s
-    rw [signalLaw_pmf, Fintype.sum_bool]
-    cases s <;> simp [fullDisclosure]
+  have hlaw : ∀ s, (signalLaw prior fullDisclosure).pmf s = prior.pmf s := fun s ↦
+    congrArg (fun d : FinDist Bool ↦ d.pmf s) (FinDist.finMixture_pure_right prior)
   have ht : 0 < (signalLaw prior fullDisclosure).pmf true := by
     rw [hlaw, prior_true]; norm_num
   have hf : 0 < (signalLaw prior fullDisclosure).pmf false := by

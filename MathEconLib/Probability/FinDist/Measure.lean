@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Sven Benson
 -/
 module
 
 public import MathEconLib.ForMathlib.ProbabilityMeasure
+public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
@@ -26,6 +27,12 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
 
 * `FinDist.toPMF_ofPMF`: Converting a probability mass function to real-valued masses and back
   preserves it.
+* `FinDist.ofPMF_toPMF`, `FinDist.toPMF_injective`: The reverse conversion and injectivity.
+* `FinDist.toPMF_pure`, `FinDist.toPMF_finMixture`: Agreement with `PMF.pure` and `PMF.bind`.
+* `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
+  measure is the event probability `probEvent`.
+* `FinDist.toMeasure_conditionalOn`: On a measurable event of positive probability, conditioning
+  the distribution and then taking its measure gives Mathlib's conditional measure.
 * `FinDist.toMeasure_eq_equivStdSimplex_symm`: The finite distribution and its simplex probability
   measure assign the same mass to every event on a discrete space.
 * `FinDist.integrable_toMeasure`: Functions on finite discrete spaces are integrable.
@@ -71,6 +78,46 @@ lemma toPMF_ofPMF {α : Type*} [Fintype α] (p : PMF α) :
   simp only [toPMF, ofPMF]
   exact ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (PMF.coe_le_one p a))
 
+/-- Converting a finite distribution to a probability mass function and back preserves it. -/
+lemma ofPMF_toPMF {α : Type*} [Fintype α] (d : FinDist α) :
+    FinDist.ofPMF d.toPMF = d := by
+  apply FinDist.ext
+  intro a
+  exact ENNReal.toReal_ofReal (d.nonneg a)
+
+/-- The probability mass representation distinguishes finite distributions. -/
+lemma toPMF_injective {α : Type*} [Fintype α] :
+    Function.Injective (FinDist.toPMF (α := α)) :=
+  Function.LeftInverse.injective ofPMF_toPMF
+
+/-- The finite point mass agrees with Mathlib's pure probability mass function. -/
+lemma toPMF_pure {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
+    (FinDist.pure a).toPMF = PMF.pure a := by
+  apply PMF.ext
+  intro b
+  change ENNReal.ofReal ((FinDist.pure a).pmf b) = PMF.pure a b
+  rw [pure_pmf, PMF.pure_apply]
+  by_cases h : a = b
+  · subst b
+    simp
+  · simp [h, Ne.symm h]
+
+/-- A finite mixture is Mathlib's probability mass bind in the real-mass representation.
+No measurable-space assumptions are needed on either finite type. -/
+lemma toPMF_finMixture {α β : Type*} [Fintype α] [Fintype β]
+    (weights : FinDist α) (rows : α → FinDist β) :
+    (FinDist.finMixture weights rows).toPMF =
+      weights.toPMF.bind (fun a ↦ (rows a).toPMF) := by
+  apply PMF.ext
+  intro b
+  change ENNReal.ofReal ((FinDist.finMixture weights rows).pmf b) =
+    weights.toPMF.bind (fun a ↦ (rows a).toPMF) b
+  rw [finMixture_pmf, PMF.bind_apply, tsum_fintype,
+    ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ mul_nonneg (weights.nonneg a) ((rows a).nonneg b))]
+  apply Finset.sum_congr rfl
+  intro a _
+  exact ENNReal.ofReal_mul (weights.nonneg a)
+
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
 
 /-- The probability measure assigning each measurable event its total probability mass. -/
@@ -79,6 +126,36 @@ def toMeasure (d : FinDist α) : Measure α := d.toPMF.toMeasure
 /-- The measure induced by a finite distribution is a probability measure. -/
 instance (d : FinDist α) : IsProbabilityMeasure d.toMeasure :=
   PMF.toMeasure.isProbabilityMeasure d.toPMF
+
+/-- On a measurable event, the measure induced by a finite distribution is its event probability. -/
+theorem toMeasure_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
+    (he : MeasurableSet e) : d.toMeasure e = ENNReal.ofReal (d.probEvent e) := by
+  rw [toMeasure, PMF.toMeasure_apply _ he, tsum_fintype, probEvent_eq_sum_ite,
+    ENNReal.ofReal_sum_of_nonneg fun x _ => by split_ifs <;> simp]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  by_cases hx : x ∈ e
+  · rw [Set.indicator_of_mem hx, ite_eq_left hx]
+    rfl
+  · simp [hx]
+
+/-- On a measurable event, the real-valued measure induced by a finite distribution is its event
+probability. -/
+theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
+    (he : MeasurableSet e) : d.toMeasure.real e = d.probEvent e := by
+  rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
+
+/-- On a measurable event of positive probability, the measure induced by the conditional
+distribution is Mathlib's conditional measure `ProbabilityTheory.cond`. The positive-mass guard is
+needed: on a null event, `conditionalOnOrSelf` returns the prior, while `ProbabilityTheory.cond`
+returns the zero measure. -/
+theorem toMeasure_conditionalOn (d : FinDist α) {A : Set α} [DecidablePred (· ∈ A)]
+    (hA : MeasurableSet A) (hpos : 0 < d.probEvent A) :
+    (d.conditionalOn A hpos).toMeasure = ProbabilityTheory.cond d.toMeasure A := by
+  classical
+  ext B hB
+  rw [ProbabilityTheory.cond_apply hA, toMeasure_apply _ hB, probEvent_conditionalOn d A B hpos,
+    toMeasure_apply d hA, toMeasure_apply d (hA.inter hB), ENNReal.ofReal_div_of_pos hpos,
+    ENNReal.div_eq_inv_mul]
 
 /-- On a finite discrete space, the measure of a finite distribution equals the probability measure
 corresponding to its simplex weights. -/
