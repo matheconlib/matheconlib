@@ -222,6 +222,12 @@ Replace `INPUT_REV` with the `inputRev` of the `mathlib` entry in
 `lake-manifest.json`, the release tag Lake resolved the dependency from.
 Before continuing, the printed commit must match that entry's `rev`.
 Leave `lean-toolchain` and `lake-manifest.json` unchanged.
+
+This shortcut applies when the `mathlib` entry's `inputRev` in `lake-manifest.json`
+is a release tag. If `inputRev` is a commit SHA, or if the printed `HEAD` differs from
+that entry's `rev`, skip the shallow clone and rerun `lake exe cache get`, which fetches
+the exact revision pinned in the manifest.
+
 Then rerun `lake exe cache get`. After it succeeds, continue with import regeneration
 and `lake build`.
 
