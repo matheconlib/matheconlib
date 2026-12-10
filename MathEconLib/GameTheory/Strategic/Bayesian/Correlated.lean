@@ -103,22 +103,29 @@ theorem obedienceSlack_eq_expect (i : I) (s : T i) (r b : A i) :
         else 0 := by
   simp only [obedienceSlack, exAnteLaw_expect, observation, Set.mem_ofPred_eq]
 
+open Classical in
+/-- The local slack is the observation mass times the totalized conditional expectation of the
+payoff from playing the recommendation `r` minus the payoff from switching to `b`. This holds
+for null observations too, where both sides vanish. -/
+private lemma obedienceSlack_eq_probEvent_smul (i : I) (s : T i) (r b : A i) :
+    obedienceSlack G ψ π σ i s r b =
+      (exAnteLaw ψ π σ).probEvent (observation i s r) •
+        ((exAnteLaw ψ π σ).conditionalOnOrSelf (observation i s r)).expect fun x ↦
+          (G x.1).payoff i (Function.update x.2.2 i r) -
+            (G x.1).payoff i (Function.update x.2.2 i b) := by
+  rw [FinDist.probEvent_smul_expect_conditionalOnOrSelf, obedienceSlack]
+  congr 1
+  funext x
+  split_ifs with hx
+  · rw [show Function.update x.2.2 i r = x.2.2 by rw [← hx.2, Function.update_eq_self]]
+  · rfl
+
 /-- At a null observation every unilateral switch has zero weighted slack. -/
 theorem obedienceSlack_eq_zero_of_observationMass_eq_zero (i : I) (s : T i) (r b : A i)
     (h : observationMass ψ π σ i s r = 0) : obedienceSlack G ψ π σ i s r b = 0 := by
   classical
-  let μ := exAnteLaw ψ π σ
-  let E := observation (Ω := Ω) i s r
-  have hmass : (∑ x ∈ Finset.univ.filter (· ∈ E), μ x) = 0 := h
-  apply Finset.sum_eq_zero
-  intro x _
-  by_cases hx : x ∈ E
-  · have hx0 := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ ↦ μ.nonneg y)).mp hmass x
-      (Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx⟩)
-    change μ.pmf x • _ = 0
-    rw [hx0, zero_smul]
-  · change μ.pmf x • (if x ∈ E then _ else 0) = 0
-    simp [hx]
+  rw [obedienceSlack_eq_probEvent_smul, show (exAnteLaw ψ π σ).probEvent (observation i s r) = 0
+    from h, zero_smul]
 
 /-- Conditional payoff from playing `b` on the observed pair, with opponents following.
 The given observation must have positive probability. -/
@@ -158,25 +165,10 @@ theorem obedienceSlack_nonneg_iff_conditionalPayoff_le (i : I) (s : T i) (r b : 
     0 ≤ obedienceSlack G ψ π σ i s r b ↔
       conditionalPayoff G ψ π σ i s r b h ≤ conditionalPayoff G ψ π σ i s r r h := by
   classical
-  let μ := exAnteLaw ψ π σ
-  let E := observation (Ω := Ω) i s r
-  have hpos : 0 < μ.probEvent E := h
-  have scaled : obedienceSlack G ψ π σ i s r b = μ.probEvent E *
-      (conditionalPayoff G ψ π σ i s r r h - conditionalPayoff G ψ π σ i s r b h) := by
-    unfold conditionalPayoff
-    rw [expect_sub]
-    change _ = μ.probEvent E * (μ.conditionalOn E hpos).expect fun x ↦
-      (G x.1).payoff i (Function.update x.2.2 i r) - (G x.1).payoff i (Function.update x.2.2 i b)
-    rw [FinDist.expect_conditionalOn, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
-    unfold obedienceSlack
-    rw [FinDist.expect_eq_sum]
-    simp_rw [smul_ite, smul_zero]
-    rw [← Finset.sum_filter]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    have hr : x.2.2 i = r := (Finset.mem_filter.mp hx).2.2
-    rw [FinDist.pmf_eq_coe, show Function.update x.2.2 i r = x.2.2 by
-      rw [← hr, Function.update_eq_self]]
-  rw [scaled, mul_nonneg_iff_of_pos_left hpos, sub_nonneg]
+  have hpos : 0 < (exAnteLaw ψ π σ).probEvent (observation i s r) := h
+  rw [obedienceSlack_eq_probEvent_smul, ← FinDist.conditionalOn_eq_conditionalOnOrSelf _ _ hpos,
+    ← expect_sub, smul_eq_mul, mul_nonneg_iff_of_pos_left hpos, sub_nonneg]
+  rfl
 
 /-- A unilateral response only changes the realized action of the responding player. -/
 private lemma follow_sub_response (i : I) (d : T i → A i → A i) :
