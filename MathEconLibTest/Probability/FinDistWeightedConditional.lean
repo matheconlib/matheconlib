@@ -17,6 +17,8 @@ build. The examples evaluate the identity at a vector-valued payoff on an event 
 between zero and one, and on a null event, where the fallback distribution is multiplied by zero.
 -/
 
+@[expose] public section
+
 open MathEconLib.Probability
 
 variable {α : Type*} [Fintype α] {V : Type*} [AddCommMonoid V] [Module ℝ V]
