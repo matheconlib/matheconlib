@@ -83,6 +83,7 @@ public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
 public import MathEconLib.ForMathlib.StochasticOrder
+public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
@@ -224,4 +225,5 @@ public import MathEconLib.ValueDistribution.StochasticDominance
 public import MathEconLib.ValueDistribution.TailIntegral
 public import MathEconLib.ValueDistribution.Uniform
 public import MathEconLib.ValueDistribution.UniformPricing
+public import MathEconLib.ValueDistribution.UniformPricingGrid
 public import MathEconLib.ValueDistribution.VirtualValue
