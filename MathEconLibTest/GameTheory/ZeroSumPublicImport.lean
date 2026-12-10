@@ -14,8 +14,11 @@ Import only the library umbrella, so the worked examples cannot supply a missing
 These checks pin the zero-sum equivalence between Nash equilibria and saddle points of player 0's
 payoff, for pure actions, finite weights, and probability measures, over a generic payoff type
 with the assumptions each theorem states. Each equivalence is used in both directions, and the
-negation lemmas behind the mixed versions are pinned too. A concrete game gives the two players
-different action types.
+negation lemmas behind the mixed versions are pinned too. The equal-value results are pinned
+over a generic partial order: Mathlib's saddle points, saddle profiles of a two-player game,
+Nash equilibria of a zero-sum game, and saddle profiles of the finite mixed extension. A concrete
+game gives the two players different action types, with player 1's minimizing action first in
+the saddle-point view.
 -/
 
 @[expose] public section
@@ -27,6 +30,55 @@ namespace MathEconLibTest.GameTheory.ZeroSumPublicImport
 section Generic
 
 variable {A : Fin 2 → Type*} {V : Type*}
+
+section Value
+
+/-- Two saddle points in the feasible sets give the same value, over any partial order. -/
+example {E F β : Type*} [PartialOrder β] {X : Set E} {Y : Set F} {f : E → F → β} {a a' : E}
+    {b b' : F} (ha : a ∈ X) (ha' : a' ∈ X) (hb : b ∈ Y) (hb' : b' ∈ Y)
+    (h : IsSaddlePointOn X Y f a b) (h' : IsSaddlePointOn X Y f a' b') : f a b = f a' b' :=
+  h.value_eq ha ha' hb hb' h'
+
+/-- Over a preordered payoff type, the saddle inequalities are Mathlib's `IsSaddlePointOn`, with
+player 1's minimizing action first. -/
+example [Preorder V] (G : StrategicGame (Fin 2) A V) (s : ∀ i, A i) :
+    IsSaddlePointOn Set.univ Set.univ
+        (fun (a₁ : A 1) (a₀ : A 0) ↦ G.payoff 0 ((piFinTwoEquiv A).symm (a₀, a₁))) (s 1) (s 0) ↔
+      (∀ a₀ : A 0, G.payoff 0 (Function.update s 0 a₀) ≤ G.payoff 0 s) ∧
+      ∀ a₁ : A 1, G.payoff 0 s ≤ G.payoff 0 (Function.update s 1 a₁) :=
+  G.isSaddlePointOn_payoff_zero_iff s
+
+/-- Two saddle profiles give player 0 the same payoff, over any partial order and without the
+zero-sum assumption. -/
+example [PartialOrder V] (G : StrategicGame (Fin 2) A V) {s t : ∀ i, A i}
+    (hs₀ : ∀ a₀ : A 0, G.payoff 0 (Function.update s 0 a₀) ≤ G.payoff 0 s)
+    (hs₁ : ∀ a₁ : A 1, G.payoff 0 s ≤ G.payoff 0 (Function.update s 1 a₁))
+    (ht₀ : ∀ a₀ : A 0, G.payoff 0 (Function.update t 0 a₀) ≤ G.payoff 0 t)
+    (ht₁ : ∀ a₁ : A 1, G.payoff 0 t ≤ G.payoff 0 (Function.update t 1 a₁)) :
+    G.payoff 0 s = G.payoff 0 t :=
+  G.payoff_zero_eq_of_saddle hs₀ hs₁ ht₀ ht₁
+
+/-- All Nash equilibria of a zero-sum game give player 0 the same payoff. -/
+example [AddCommGroup V] [PartialOrder V] [IsOrderedAddMonoid V] (G : StrategicGame (Fin 2) A V)
+    (hG : G.payoff 1 = -G.payoff 0) {s t : ∀ i, A i} (hs : G.IsNash s) (ht : G.IsNash t) :
+    G.payoff 0 s = G.payoff 0 t :=
+  G.payoff_zero_eq_of_isNash_of_zeroSum hG hs ht
+
+/-- The saddle-profile adapter applies directly to the finite mixed extension. -/
+example [∀ i, Fintype (A i)] [AddCommGroup V] [Module ℝ V] [PartialOrder V]
+    (G : StrategicGame (Fin 2) A V) {σ τ : StrategicGame.FiniteMixedStrategy A}
+    (hσ₀ : ∀ μ : FinDist (A 0),
+      G.finiteExpectedPayoff 0 (Function.update σ 0 μ) ≤ G.finiteExpectedPayoff 0 σ)
+    (hσ₁ : ∀ μ : FinDist (A 1),
+      G.finiteExpectedPayoff 0 σ ≤ G.finiteExpectedPayoff 0 (Function.update σ 1 μ))
+    (hτ₀ : ∀ μ : FinDist (A 0),
+      G.finiteExpectedPayoff 0 (Function.update τ 0 μ) ≤ G.finiteExpectedPayoff 0 τ)
+    (hτ₁ : ∀ μ : FinDist (A 1),
+      G.finiteExpectedPayoff 0 τ ≤ G.finiteExpectedPayoff 0 (Function.update τ 1 μ)) :
+    G.finiteExpectedPayoff 0 σ = G.finiteExpectedPayoff 0 τ :=
+  G.finiteMixedExtension.payoff_zero_eq_of_saddle hσ₀ hσ₁ hτ₀ hτ₁
+
+end Value
 
 section Pure
 
@@ -151,7 +203,7 @@ lemma unitBoolGame_zeroSum : unitBoolGame.payoff 1 = -unitBoolGame.payoff 0 := b
   cases b <;> norm_num
 
 /-- The saddle inequalities show that player 1 choosing `false` is a Nash equilibrium. -/
-example : unitBoolGame.IsNash unitFalse := by
+lemma unitFalse_isNash : unitBoolGame.IsNash unitFalse := by
   refine (unitBoolGame.isNash_iff_saddle_of_zeroSum unitBoolGame_zeroSum _).2 ⟨?_, ?_⟩
   · intro a₀
     simp [unitBoolGame, unitFalse, piFinTwoEquiv]
@@ -159,5 +211,23 @@ example : unitBoolGame.IsNash unitFalse := by
     have h : (unitFalse 1 : Bool) = false := rfl
     simp only [unitBoolGame, Function.update_self, h]
     cases a₁ <;> norm_num
+
+/-- Every Nash equilibrium of `unitBoolGame` gives player 0 the payoff of `unitFalse`, which is
+zero. -/
+example {s : ∀ i, ![Unit, Bool] i} (hs : unitBoolGame.IsNash s) : unitBoolGame.payoff 0 s = 0 :=
+  (unitBoolGame.payoff_zero_eq_of_isNash_of_zeroSum unitBoolGame_zeroSum hs unitFalse_isNash).trans
+    rfl
+
+/-- With player 1's Boolean choice first and player 0's unit action second, every saddle point of
+player 0's payoff has the value of the saddle point at `unitFalse`, which is zero. -/
+example {b : Bool} {u : Unit}
+    (h : IsSaddlePointOn Set.univ Set.univ
+      (fun (a₁ : Bool) (a₀ : Unit) ↦
+        unitBoolGame.payoff 0 ((piFinTwoEquiv ![Unit, Bool]).symm (a₀, a₁))) b u) :
+    unitBoolGame.payoff 0 ((piFinTwoEquiv ![Unit, Bool]).symm (u, b)) = 0 :=
+  (h.value_eq (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _)
+    ((unitBoolGame.isNash_iff_isSaddlePointOn_of_zeroSum unitBoolGame_zeroSum unitFalse).1
+      unitFalse_isNash)).trans rfl
+
 
 end MathEconLibTest.GameTheory.ZeroSumPublicImport
