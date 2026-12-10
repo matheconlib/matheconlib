@@ -19,8 +19,9 @@ and the recommended actions can both be correlated across players.
 
 `isObedient_iff_isNash_follow` characterizes obedience by optimality of following against every
 deterministic unilateral response. Weighting the local comparison by its observation probability
-gives zero slack at a null observation. On positive observations the slack has the same sign
-as the conditional payoff difference. Bergemann and Morris assume a full-support common prior;
+gives zero slack at a null observation. On positive observations the slack is the observation
+probability times the conditional payoff difference (`obedienceSlack_eq_observationMass_mul`), so
+it has the same sign. Bergemann and Morris assume a full-support common prior;
 this formalization also permits zero-prior states, where the ex-ante weighted obedience
 inequalities remain valid.
 
@@ -158,17 +159,26 @@ private lemma sum_expect {X K : Type*} [Fintype X] [Fintype K] (p : FinDist X)
   simp only [FinDist.expect_eq_sum, Finset.smul_sum]
   exact Finset.sum_comm
 
+/-- On a positive observation, the local slack is the observation probability times the
+conditional payoff from following `r` minus the conditional payoff from switching to `b`. This
+measures the size of the incentive to obey, not only its sign. -/
+theorem obedienceSlack_eq_observationMass_mul (i : I) (s : T i) (r b : A i)
+    (h : 0 < observationMass ψ π σ i s r) :
+    obedienceSlack G ψ π σ i s r b = observationMass ψ π σ i s r *
+      (conditionalPayoff G ψ π σ i s r r h - conditionalPayoff G ψ π σ i s r b h) := by
+  classical
+  have hpos : 0 < (exAnteLaw ψ π σ).probEvent (observation i s r) := h
+  rw [obedienceSlack_eq_probEvent_smul, ← FinDist.conditionalOn_eq_conditionalOnOrSelf _ _ hpos,
+    ← expect_sub, smul_eq_mul]
+  rfl
+
 /-- On a positive observation, following has at least the conditional payoff of switching to
 `b` exactly when the weighted slack is nonnegative. -/
 theorem obedienceSlack_nonneg_iff_conditionalPayoff_le (i : I) (s : T i) (r b : A i)
     (h : 0 < observationMass ψ π σ i s r) :
     0 ≤ obedienceSlack G ψ π σ i s r b ↔
       conditionalPayoff G ψ π σ i s r b h ≤ conditionalPayoff G ψ π σ i s r r h := by
-  classical
-  have hpos : 0 < (exAnteLaw ψ π σ).probEvent (observation i s r) := h
-  rw [obedienceSlack_eq_probEvent_smul, ← FinDist.conditionalOn_eq_conditionalOnOrSelf _ _ hpos,
-    ← expect_sub, smul_eq_mul, mul_nonneg_iff_of_pos_left hpos, sub_nonneg]
-  rfl
+  rw [obedienceSlack_eq_observationMass_mul, mul_nonneg_iff_of_pos_left h, sub_nonneg]
 
 /-- A unilateral response only changes the realized action of the responding player. -/
 private lemma follow_sub_response (i : I) (d : T i → A i → A i) :

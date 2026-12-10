@@ -46,6 +46,12 @@ example (i : I) (s : T i) (r b : A i)
 
 example (i : I) (s : T i) (r b : A i)
     (h : 0 < observationMass ψ π σ i s r) :
+    obedienceSlack G ψ π σ i s r b = observationMass ψ π σ i s r *
+      (conditionalPayoff G ψ π σ i s r r h - conditionalPayoff G ψ π σ i s r b h) :=
+  obedienceSlack_eq_observationMass_mul (G := G) (ψ := ψ) (π := π) (σ := σ) i s r b h
+
+example (i : I) (s : T i) (r b : A i)
+    (h : 0 < observationMass ψ π σ i s r) :
     0 ≤ obedienceSlack G ψ π σ i s r b ↔
       conditionalPayoff G ψ π σ i s r b h ≤ conditionalPayoff G ψ π σ i s r r h :=
   obedienceSlack_nonneg_iff_conditionalPayoff_le (G := G) (ψ := ψ) (π := π) (σ := σ)
