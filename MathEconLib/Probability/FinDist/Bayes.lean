@@ -79,7 +79,11 @@ def jointLaw (prior : FinDist Ω) (π : Ω → FinDist S) : FinDist (Ω × S) :=
       simp only [Fintype.sum_prod_type, ← Finset.mul_sum, FinDist.sum_one, mul_one]⟩
 
 /-- Mass of a state and a signal under the joint law. -/
-@[simp] lemma jointLaw_pmf (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
+@[simp] lemma jointLaw_apply (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
+    jointLaw prior π x = prior x.1 * π x.1 x.2 := rfl
+
+/-- The probability mass function of the joint law. -/
+lemma jointLaw_pmf (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
     (jointLaw prior π).pmf x = prior.pmf x.1 * (π x.1).pmf x.2 := rfl
 
 /-- The marginal law of the signal, the prior mixture of the likelihood rows. -/
