@@ -166,15 +166,52 @@ def tracked_audit_inputs(root):
     return inputs
 
 
-def source_cache_keys(root, source_hashes, workers):
+def capture_lake_env(root, *, env=None):
+    # `lake env` without a command prints unset variables as empty strings.
+    # Capture the actual child environment, not an overlay on the parent.
+    if sys.platform == "linux":
+        output = subprocess.check_output(["lake", "env", "/usr/bin/env", "-0"],
+                                         cwd=root, env=env)
+        return dict(os.fsdecode(entry).split("=", 1)
+                    for entry in output.split(b"\0") if entry)
+    # Use Python on platforms without GNU env (notably Windows).
+    output = subprocess.check_output(
+        ["lake", "env", sys.executable, "-I", "-S", "-c",
+         "import json, os; print(json.dumps(dict(os.environ)))"], cwd=root, env=env,
+    )
+    return json.loads(output)
+
+
+def checker_command(root, work, env):
+    """Prepare one checker command for this run; never fall back after a build error."""
+    lean = env.get("LEAN")
+    if not lean:
+        raise ValueError("Lake child environment does not specify LEAN")
+    if sys.platform != "linux":
+        # Keep the interpreter on macOS, Windows and other unvalidated platforms.
+        return [lean, "--run", str(BACKEND)]
+    c_file = work / "checker.c"
+    executable = work / "checker"
+    if not env.get("LEAN_SYSROOT"):
+        raise ValueError("Lake child environment does not specify LEAN_SYSROOT")
+    libdir = Path(env["LEAN_SYSROOT"]) / "lib" / "lean"
+    subprocess.run([lean, "-R", str(BACKEND.parent), "-c", str(c_file), str(BACKEND)],
+                   cwd=root, env=env, check=True)
+    # Export symbols needed by the elaborator/interpreter (e.g. interpolations).
+    subprocess.run([str(Path(lean).with_name("leanc")), "-O2", "-rdynamic", "-o",
+                    str(executable), str(c_file), f"-Wl,-rpath,{libdir}"],
+                   cwd=root, env=env, check=True)
+    return [str(executable)]
+
+
+def source_cache_keys(root, source_hashes, workers, env):
     # Lean parses the real import header, including private and meta imports.
     # Outside the project, the pinned toolchain and manifest identify the inputs.
-    output = subprocess.check_output(["lake", "env"], cwd=root, text=True)
-    lake_env = dict(line.split("=", 1) for line in output.splitlines())
-    env = os.environ | lake_env
+    if not env.get("LEAN_GITHASH"):
+        raise ValueError("Lake child environment does not specify LEAN_GITHASH")
     context = digest([
         platform.system(), platform.machine(), platform.libc_ver(), platform.mac_ver()[0],
-        env.get("ImageOS"), lake_env["LEAN_GITHASH"],
+        env.get("ImageOS"), env["LEAN_GITHASH"],
         tracked_audit_inputs(root),
         [hashlib.sha256(path.read_bytes()).hexdigest() for path in (
             Path(__file__), BACKEND, root / "lean-toolchain", root / "lakefile.toml",
@@ -185,7 +222,7 @@ def source_cache_keys(root, source_hashes, workers):
 
     def project_imports(source):
         output = subprocess.check_output(
-            [lake_env["LEAN"], "--src-deps", source], cwd=root, env=env, text=True,
+            [env["LEAN"], "--src-deps", source], cwd=root, env=env, text=True,
         )
         return sorted({
             project_paths[absolute] for path in output.splitlines()
@@ -217,11 +254,11 @@ def save_source_cache(path, results):
         staged.replace(path)
 
 
-def audit_source(root, work, index, path, module):
+def audit_source(root, work, checker, env, index, path, module):
     source_report = work / f"source-{index}.json"
     checked = subprocess.run(
-        ["lake", "env", "lean", "--run", str(BACKEND), "--source",
-         str(source_report), path.as_posix(), module], cwd=root,
+        [*checker, "--source", str(source_report), path.as_posix(), module],
+        cwd=root, env=env,
     )
     if not source_report.exists():
         raise ValueError("Lean did not write a source audit report: " + str(path))
@@ -283,11 +320,12 @@ def run(root, report_path, jobs=1, source_cache=None, *, audit_only=False):
         report["stage"] = "audit"
         write_report(report_path, report)
         with tempfile.TemporaryDirectory(prefix="proof-integrity-") as work:
-            backend_report = Path(work) / "report.json"
-            checked = subprocess.run(
-                ["lake", "env", "lean", "--run", str(BACKEND), str(backend_report), *modules],
-                cwd=root,
-            )
+            work = Path(work)
+            env = capture_lake_env(root)
+            checker = checker_command(root, work, env)
+            backend_report = work / "report.json"
+            checked = subprocess.run([*checker, str(backend_report), *modules],
+                                     cwd=root, env=env)
             if not backend_report.exists():
                 raise ValueError("Lean checker did not write an audit report")
             result = json.loads(backend_report.read_text())
@@ -307,12 +345,12 @@ def run(root, report_path, jobs=1, source_cache=None, *, audit_only=False):
             report["elaboration_violations"] = []
             write_report(report_path, report)
             failed = False
-            audit = partial(audit_source, root, Path(work))
+            audit = partial(audit_source, root, work, checker, env)
             with ThreadPoolExecutor(max_workers=jobs) as workers:
                 keys = {}
                 if source_cache:
                     try:
-                        keys = source_cache_keys(root, report["source_sha256"], workers)
+                        keys = source_cache_keys(root, report["source_sha256"], workers, env)
                     except (OSError, ValueError, subprocess.SubprocessError) as error:
                         print(f"Source audit cache unavailable: {error}", file=sys.stderr)
                         source_cache = None
