@@ -1,0 +1,55 @@
+name: Roadmap
+description: Plan and track a set of related MathEconLib contributions.
+labels: [roadmap]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Existing roadmaps][roadmaps] · [Design principles][design] ·
+        [Contributor guidance][contributing]
+
+        [roadmaps]: https://github.com/matheconlib/matheconlib/issues/234
+        [design]: https://github.com/matheconlib/matheconlib/blob/main/DESIGN.md#design-principles
+        [contributing]: https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md
+  - type: textarea
+    id: roadmap
+    attributes:
+      label: Roadmap
+      value: |
+        ## Scope
+
+        <!--
+        What would you like MathEconLib to develop? Name the main models, results,
+        or pieces of infrastructure you want this roadmap to cover.
+        -->
+
+        ## Starting point
+
+        <!--
+        What is already in place? Name or link the MathEconLib and Mathlib
+        definitions, theorems, or interfaces this work can build on. Link related
+        roadmaps, ongoing work, and key references where applicable.
+        -->
+
+        ## Work items
+
+        <!--
+        Give each item a stable ID so contributors can refer to it as the roadmap
+        evolves. In a sentence or two, name the result or deliverable. Add relevant
+        sources, dependencies, and links to design issues or PRs as they become
+        available.
+        -->
+
+        - [ ] R1 — Name the result or deliverable.
+
+        ## Suggested sequence
+
+        <!--
+        Which item would you start with, and what would the first contribution
+        deliver? Which items depend on earlier work, and which can proceed in
+        parallel? If someone is already working on an item, note that next to it.
+
+        Use focused design issues to settle shared definitions and public API
+        decisions. Link each design issue or implementation PR back to its roadmap
+        item.
+        -->
