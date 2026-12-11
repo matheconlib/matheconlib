@@ -129,6 +129,48 @@ Gary S. Becker (1968), *Crime and Punishment: An Economic Approach*,
 Standard textbook examples do not need to be cited. Sources without a DOI can use
 a stable link. For ported Lean code, record its source and preserve author credit.
 
+### Original and unpublished research
+
+MathEconLib welcomes original research under the usual contribution and review
+standards. You can contribute a result while a paper is in preparation or
+without an accompanying manuscript. If a write-up is planned, please mention
+it in the module documentation and add a citation when a public version is
+available.
+
+Before opening a public pull request, including a draft, coordinate disclosure
+and credit with your collaborators. Share nonpublic drafts, links, or results
+only with permission.
+
+For PRs formalizing new results, consider naming the people who contributed
+to the mathematics or the Lean development in the PR description and saying
+what they contributed. Follow the existing guidance for the copyright and
+`Authors` lines. For jointly authored commits, you can also use GitHub’s
+`Co-authored-by` trailer.
+
+If you claim a novel mathematical result, economic application, or proof,
+identify the specific contribution and explain what is new. When citing related
+work, make clear what that work establishes and what your claim adds. For
+example, “The cited theorem assumes finitely many contracts. I demonstrate the
+extension to arbitrary contract types.” If an earlier reference comes to light,
+update the citation and revise or withdraw the novelty claim as appropriate.
+
+**Source discrepancies.** If you find a possible error or missing assumption
+in a cited result, identify the version and the relevant theorem, section, or
+page. Explain the discrepancy and link to a Lean counterexample or a corrected
+statement when available.
+
+You can flag either in a pull request or design issue with the `novelty claim`
+or `source discrepancy` label. If you have triage access, apply the label
+yourself. Otherwise, request it in the description. The labels record what
+the contributor is claiming or reporting.
+
+Lean checks the proof against the formal statement and its hypotheses. The
+library’s proof-integrity checks enforce its axiom policy. Maintainers review
+the formalization, its economic interpretation, its documentation, and its API.
+
+MathEconLib reviewers may offer feedback on novelty claims. A full assessment
+of novelty or literature priority belongs to scholarly peer review.
+
 ## Copyright headers
 
 Every Lean file starts with the Mathlib-style header below; CI checks it. Add your name to the copyright and `Authors` lines of a file you contribute to substantially.
