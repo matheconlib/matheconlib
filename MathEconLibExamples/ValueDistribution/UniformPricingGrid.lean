@@ -19,7 +19,9 @@ which earns `1/4`.
 Suppose the seller may post only a price from the grid `{0, 1/3, 2/3, 1}`. Every price in
 `[0, 1]` lies within `1/6` of a grid price. The two interior prices tie at `2/9`, so the grid
 loses exactly `1/4 - 2/9 = 1/36`. The Lipschitz constant `uniformProfitLipschitzConst 0 1 0` is
-`1`, so the general certificate bounds the loss by `1 * 1/6 = 1/6`.
+`1`, so the general certificate bounds the loss by `1 * 1/6 = 1/6`. The stationary point `1/2` is
+feasible, so the quadratic certificate bounds the loss by `(1/6) ^ 2 / 1 = 1/36`, which the grid
+attains.
 
 ## Main statements
 
@@ -28,6 +30,9 @@ loses exactly `1/4 - 2/9 = 1/36`. The Lipschitz constant `uniformProfitLipschitz
   maximize profit over the grid.
 * `profit_optimal_sub_profit_grid`: the exact loss is `1/36`.
 * `profit_optimal_sub_profit_grid_mem`: the certificate places the loss in `[0, 1/6]`.
+* `profit_optimal_sub_profit_grid_mem_sq`: the quadratic certificate places the loss in
+  `[0, 1/36]`.
+* `profit_optimal_sub_profit_grid_eq_sq_bound`: the loss equals the quadratic bound.
 -/
 
 @[expose] public section
@@ -120,6 +125,21 @@ theorem profit_optimal_sub_profit_grid_mem :
 /-- The certificate is valid but not tight here: the exact loss `1/36` is well below `1/6`. -/
 theorem profit_optimal_sub_profit_grid_lt :
     profit (uniformOptimalPrice 0 1 0) - profit (1/3) < 1/6 := by
+  rw [profit_optimal_sub_profit_grid]; norm_num
+
+/-- The stationary point `(1 + 0) / 2 = 1/2` is feasible, so the quadratic certificate bounds the
+loss by `(1/6) ^ 2 / (1 - 0) = 1/36`. -/
+theorem profit_optimal_sub_profit_grid_mem_sq :
+    profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1/36) := by
+  have h := sellerProfit_uniformOptimalPrice_sub_mem_sq_of_isCover 0 1 (zero_lt_one' ℝ) 0 0
+    ⟨by norm_num, by norm_num⟩ isCover_grid grid_subset (by simp [grid])
+    isMaxOn_profit_grid_oneThird
+  norm_num at h
+  simpa [profit] using h
+
+/-- The quadratic certificate is tight here: the exact loss equals the bound `1/36`. -/
+theorem profit_optimal_sub_profit_grid_eq_sq_bound :
+    profit (uniformOptimalPrice 0 1 0) - profit (1/3) = ((1/6 : ℝ≥0) : ℝ) ^ 2 / (1 - 0) := by
   rw [profit_optimal_sub_profit_grid]; norm_num
 
 end MathEconLibExamples.ValueDistribution.UniformPricingGrid

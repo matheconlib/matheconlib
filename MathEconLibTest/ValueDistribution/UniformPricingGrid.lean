@@ -56,6 +56,39 @@ example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS :
         Icc 0 (uniformProfitLipschitzConst a b r * δ : ℝ) :=
   exists_isMaxOn_sellerProfit_uniformInterval_of_isCover a b hab r c hG hGS hfin
 
+/-- With a feasible stationary point, the loss at a feasible price is quadratic. -/
+example (hpeak : (b + r) / 2 ∈ Icc a b) {q : ℝ} (hq : q ∈ Icc a b) :
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b (uniformOptimalPrice a b r)) r c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b q) r c =
+      (uniformOptimalPrice a b r - q) ^ 2 / (b - a) :=
+  sellerProfit_uniformOptimalPrice_sub_eq_sq a b hab r c hpeak hq
+
+/-- The stationary point may be an endpoint: `r = 2 * a - b` puts it at `a`. -/
+example {q : ℝ} (hq : q ∈ Icc a b) :
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b (uniformOptimalPrice a b (2 * a - b))) (2 * a - b) c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b q) (2 * a - b) c =
+      (a - q) ^ 2 / (b - a) := by
+  have hpeak : (b + (2 * a - b)) / 2 ∈ Icc a b := by
+    rw [show (b + (2 * a - b)) / 2 = a by ring]
+    exact left_mem_Icc.mpr hab.le
+  have hopt : uniformOptimalPrice a b (2 * a - b) = a := by
+    rw [uniformOptimalPrice_eq_peak a b _ hpeak]
+    ring
+  simpa only [hopt] using sellerProfit_uniformOptimalPrice_sub_eq_sq a b hab (2 * a - b) c hpeak hq
+
+/-- With a feasible stationary point, a grid maximizer loses at most `δ ^ 2 / (b - a)`. -/
+example (hpeak : (b + r) / 2 ∈ Icc a b) {δ : ℝ≥0} {G : Set ℝ}
+    (hG : Metric.IsCover δ (Icc a b) G) (hGS : G ⊆ Icc a b) {g : ℝ} (hgG : g ∈ G)
+    (hg : IsMaxOn (fun p ↦
+      (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c) G g) :
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b (uniformOptimalPrice a b r)) r c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b g) r c ∈
+      Icc 0 ((δ : ℝ) ^ 2 / (b - a)) :=
+  sellerProfit_uniformOptimalPrice_sub_mem_sq_of_isCover a b hab r c hpeak hG hGS hgG hg
+
 end UniformPricingGridCompatibility
 
 namespace UniformPricingGridExample
@@ -70,5 +103,9 @@ example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) = 1/36 :=
 example : uniformProfitLipschitzConst 0 1 0 = 1 := uniformProfitLipschitzConst_eq
 example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1/6) :=
   profit_optimal_sub_profit_grid_mem
+example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1/36) :=
+  profit_optimal_sub_profit_grid_mem_sq
+example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) = ((1/6 : ℝ≥0) : ℝ) ^ 2 / (1 - 0) :=
+  profit_optimal_sub_profit_grid_eq_sq_bound
 
 end UniformPricingGridExample
