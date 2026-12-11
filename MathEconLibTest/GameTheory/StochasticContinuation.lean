@@ -58,16 +58,16 @@ private lemma retention :
   rw [StrategicGame.mixedTransitionRow, FinDist.finMixture_pmf]
   change (∑ a : Fin 2 → Fin 2, (∏ i, actionLaw.pmf (a i)) * (rows 0 a).pmf 0) = _
   rw [sum_action_profile]
-  norm_num [Fin.prod_univ_two, rows, FinDist.pure_pmf, heads, tails] <;>
-    rw [mass_zero, mass_one] <;> norm_num
+  norm_num [Fin.prod_univ_two, rows, FinDist.pure_pmf, heads, tails] ;
+    rw [mass_zero, mass_one]; norm_num
 
 private lemma immediate :
     (FinDist.productD (profile 0)).expect (reward 0) = 13 / 9 := by
   rw [FinDist.expect_eq_sum]
   change (∑ a : Fin 2 → Fin 2, (∏ i, actionLaw.pmf (a i)) * reward 0 a) = _
   rw [sum_action_profile]
-  norm_num [Fin.prod_univ_two, reward, heads, tails] <;>
-    rw [mass_zero, mass_one] <;> norm_num
+  norm_num [Fin.prod_univ_two, reward, heads, tails] ;
+    rw [mass_zero, mass_one]; norm_num
 
 private lemma continuation :
     (StrategicGame.mixedTransitionRow (A := fun _ _ ↦ Fin 2) rows profile 0).expect value =
@@ -98,7 +98,7 @@ example : continuationGame.finiteExpectedPayoff 0 (profile 0) = 2 := by
   have hpay : continuationGame.payoff 0 =
       fun a ↦ reward 0 a + (1 / 2 : ℝ) * (rows 0 a).expect value := by
     funext a
-    simp only [continuationGame, ite_eq_left rfl]
+    simp [continuationGame]
   rw [StrategicGame.finiteExpectedPayoff_eq_discountedContinuation
     (A := fun _ _ ↦ Fin 2) rows profile reward 0 (1 / 2) value continuationGame 0 hpay,
     immediate, continuation]
@@ -114,5 +114,10 @@ example (s : Fin 2) (a : Fin 2 → Fin 2) :
     change (∏ i, (FinDist.pure (a i)).pmf (a i)) = 1
     simp only [FinDist.pure_pmf_self, Finset.prod_const_one]
   rw [StrategicGame.mixedTransitionRow, hp, FinDist.finMixture_pure_left]
+
+/-- Audit the dependencies of the three public bridge theorems in CI. -/
+#print axioms StrategicGame.expect_mixedTransitionRow
+#print axioms StrategicGame.expect_discountedContinuation
+#print axioms StrategicGame.finiteExpectedPayoff_eq_discountedContinuation
 
 end MathEconLibTest.GameTheory.StochasticContinuation
