@@ -104,7 +104,7 @@ lemma auctionDemand_mem_of_tendsto
     (tendsto_dot hp hz) (hmem.mono fun _ hn => hn.2 hq)
 
 lemma isCompact_auctionDemand (z : Bundle L) : IsCompact (auctionDemand z) := by
-  apply isCompact_priceSimplex.of_isClosed_subset _ (fun _ h => h.1)
+  apply isCompact_priceSimplex.of_isClosed_subset _ (fun _ (h : _ ∈ auctionDemand z) => h.1)
   apply IsSeqClosed.isClosed
   intro ps p hmem hp
   exact auctionDemand_mem_of_tendsto tendsto_const_nhds hp (Eventually.of_forall hmem)
