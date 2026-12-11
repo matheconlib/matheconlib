@@ -235,7 +235,7 @@ theorem upperHemicontinuous_cappedDemand
     UpperHemicontinuous (fun p : P => cappedDemand R e M p.val) := by
   intro p
   apply UpperHemicontinuousAt.of_sequences (isCompact_consumptionBox M).isSeqCompact
-    (Eventually.of_forall (fun q x hx => hx.choose_spec.1.1))
+    (Eventually.of_forall (fun q _ hx => cappedDemand_subset_box R e M q.val hx))
   intro ps hps xs hxs x hx
   exact cappedDemand_mem_of_tendsto R hR (hm p.val p.property)
     (continuous_subtype_val.tendsto p |>.comp hps) hx hxs
