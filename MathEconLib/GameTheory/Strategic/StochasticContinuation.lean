@@ -36,7 +36,7 @@ namespace MathEconLib.GameTheory.StrategicGame
 
 variable {S : Type*} [Fintype S]
 variable {A : S → Fin 2 → Type*}
-variable [∀ s i, Fintype (A s i)] [∀ s i, DecidableEq (A s i)]
+variable [∀ s i, Fintype (A s i)]
 
 /-- The transition row induced by the independent mixed profile at a state. -/
 def mixedTransitionRow (P : ∀ s, (∀ i, A s i) → FinDist S)
