@@ -1,4 +1,4 @@
-name: Manage issue labels from author comments
+name: Manage labels from author comments
 
 on:
   issue_comment:
@@ -7,7 +7,6 @@ on:
 jobs:
   label:
     if: >-
-      github.event.issue.pull_request == null &&
       github.event.issue.user.id != null &&
       github.event.issue.user.id == github.event.comment.user.id &&
       (github.event.comment.body == '+novelty-claim' ||
@@ -21,11 +20,11 @@ jobs:
     permissions:
       issues: write
     concurrency:
-      group: author-issue-labels-${{ github.event.issue.number }}
+      group: author-labels-${{ github.event.issue.number }}
       queue: max
 
     steps:
-      - name: Apply the issue author's command
+      - name: Apply the author's label command
         uses: actions/github-script@v8
         env:
           # Three-character codes from the AEA JEL classification (2026-12-10).
@@ -122,7 +121,7 @@ jobs:
         with:
           script: |
             const { issue, comment } = context.payload;
-            if (issue.pull_request || !issue.user || comment.user?.id !== issue.user.id) return;
+            if (!issue.user || comment.user?.id !== issue.user.id) return;
 
             const target = { ...context.repo, issue_number: issue.number };
             const noveltyClaim = {

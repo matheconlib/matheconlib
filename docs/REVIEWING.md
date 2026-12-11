@@ -93,8 +93,9 @@ mix, and curation is kindness - a ten-item review is help, a forty-five-item
 review is hostility.
 
 Apply `awaiting-author` when review is waiting for the author to answer a
-specific question or make a revision. Once the issue is ready for another look,
-its author can clear the label with a standalone `-awaiting-author` comment.
+specific question or make a revision. When the author has responded, they can
+clear the label on their issue or PR with a standalone `-awaiting-author`
+comment.
 
 For a stack: systemic feedback is stated once on the tracking issue and the
 per-PR reviews point back to it. Request Changes only on the PRs that own a
