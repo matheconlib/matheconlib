@@ -294,7 +294,7 @@ jobs:
       - name: Check signatures against the Lean fixture
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache"
+        run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache" --tool-builds-dir "$RUNNER_TEMP/doc-cache/tool-builds"
       - name: Remove temporary documentation outputs
         if: always()
         run: rm -rf "$RUNNER_TEMP/doc-artifacts" "$RUNNER_TEMP/doc-cache" "$RUNNER_TEMP/doc-fixture-cache"
