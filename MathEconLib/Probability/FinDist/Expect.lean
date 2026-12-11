@@ -6,6 +6,7 @@ Authors: Daniel Lyng, Sven Hardy Benson
 module
 
 public import MathEconLib.Probability.FinDist.Basic
+public import Mathlib.Algebra.Order.Monovary
 
 /-!
 # Expectations for finite distributions
@@ -27,7 +28,7 @@ expectation.
 
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
-* `FinDist.mul_expect_le_expect_mul_of_pairwise`: Weighted Chebyshev association inequality.
+* `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -123,6 +124,13 @@ lemma expect_mono (d : FinDist α) (f g : α → V) (h : ∀ a, f a ≤ g a) :
     d.expect f ≤ d.expect g :=
   Finset.sum_le_sum fun a _ ↦ smul_le_smul_of_nonneg_left (h a) (d.nonneg a)
 
+/-- Expectation is monotone in the integrand on the support. -/
+lemma expect_mono_of_support (d : FinDist α) (f g : α → V)
+    (h : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f ≤ d.expect g := by
+  simp only [expect_eq_sum_support]
+  exact Finset.sum_le_sum fun a ha ↦ smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)
+
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/
 lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
@@ -162,12 +170,14 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
     (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
   exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
 
-/-- Weighted Chebyshev association inequality. No order on the outcome type is needed:
-it suffices that the pairwise differences of the two functions have nonnegative product.
-The distribution need not have full support, and the functions may take negative values. -/
-theorem mul_expect_le_expect_mul_of_pairwise (d : FinDist α) (f g : α → ℝ)
-    (h : ∀ a b, 0 ≤ (f a - f b) * (g a - g b)) :
+/-- Weighted Chebyshev association inequality: if `f` monovaries with `g` on the support of `d`,
+then `f` and `g` have nonnegative covariance under `d`. No order on the outcome type is needed, and
+the functions may take negative values. -/
+theorem mul_expect_le_expect_mul_of_monovaryOn (d : FinDist α) {f g : α → ℝ}
+    (hfg : MonovaryOn f g d.support) :
     d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
+  have h : ∀ a ∈ d.support, ∀ b ∈ d.support, 0 ≤ (f a - f b) * (g a - g b) :=
+    fun a ha b hb ↦ hfg.sub_mul_sub_nonneg (Finset.mem_coe.2 hb) (Finset.mem_coe.2 ha)
   have hadd (u v : α → ℝ) :
       d.expect (fun a ↦ u a + v a) = d.expect u + d.expect v :=
     d.expect_add u v
@@ -175,16 +185,17 @@ theorem mul_expect_le_expect_mul_of_pairwise (d : FinDist α) (f g : α → ℝ)
       d.expect (fun a ↦ c * u a) = c * d.expect u := by
     change d.expect (c • u) = c • d.expect u
     exact d.expect_smul c u
-  have hinner (a : α) :
+  have hinner : ∀ a ∈ d.support,
       d.expect g * f a + d.expect f * g a ≤ f a * g a + d.expect (fun b ↦ f b * g b) := by
+    intro a ha
     calc
       _ = f a * d.expect g + g a * d.expect f := by ring
       _ = d.expect (fun b ↦ f a * g b + g a * f b) := by
         rw [hadd, hscale, hscale]
       _ ≤ d.expect (fun b ↦ f a * g a + f b * g b) :=
-        d.expect_mono _ _ (fun b ↦ by nlinarith only [h a b])
+        d.expect_mono_of_support _ _ (fun b hb ↦ by nlinarith only [h a ha b hb])
       _ = _ := by rw [d.expect_const_add]
-  have hout := d.expect_mono _ _ hinner
+  have hout := d.expect_mono_of_support _ _ hinner
   have hleft :
       d.expect (fun a ↦ d.expect g * f a + d.expect f * g a) =
         d.expect g * d.expect f + d.expect f * d.expect g := by
@@ -200,12 +211,8 @@ theorem mul_expect_le_expect_mul_of_pairwise (d : FinDist α) (f g : α → ℝ)
 have nonnegative covariance. -/
 theorem mul_expect_le_expect_mul_of_monotone [LinearOrder α] (d : FinDist α)
     {f g : α → ℝ} (hf : Monotone f) (hg : Monotone g) :
-    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
-  apply d.mul_expect_le_expect_mul_of_pairwise f g
-  intro a b
-  rcases le_total a b with hab | hba
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (hf hab)) (sub_nonpos.mpr (hg hab))
-  · exact mul_nonneg (sub_nonneg.mpr (hf hba)) (sub_nonneg.mpr (hg hba))
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
+  d.mul_expect_le_expect_mul_of_monovaryOn ((hf.monovary hg).monovaryOn _)
 
 end FinDist
 

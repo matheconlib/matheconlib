@@ -78,10 +78,9 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
 
 /-! ## Weighted association -/
 
-example : ∀ {α : Type u} [Fintype α] (d : FinDist α) (f g : α → ℝ),
-    (∀ a b, 0 ≤ (f a - f b) * (g a - g b)) →
-    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
-  @FinDist.mul_expect_le_expect_mul_of_pairwise
+example : ∀ {α : Type u} [Fintype α] (d : FinDist α) {f g : α → ℝ},
+    MonovaryOn f g d.support → d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
+  @FinDist.mul_expect_le_expect_mul_of_monovaryOn
 
 example : ∀ {α : Type u} [Fintype α] [LinearOrder α] (d : FinDist α) {f g : α → ℝ},
     Monotone f → Monotone g → d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
