@@ -8,9 +8,9 @@ which covers the toolchain, the editor loop, and how to read the library's
 core files. Small, well-scoped additions to `ForMathlib/` can be suitable first
 contributions; the folder also contains substantial results.
 
-For a small documentation task, start with
-[documenting the BidderProblem umbrella (#118)](https://github.com/matheconlib/matheconlib/issues/118).
-The issue gives the starting file, expected result, and build check.
+For a small first task, look for an issue labelled
+[good first issue](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+state%3Aopen+label%3A%22good+first+issue%22).
+These issues describe scoped tasks with a starting file and expected result.
 
 ## Design first for core layers
 
