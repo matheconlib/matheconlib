@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
 
@@ -75,5 +75,16 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
     StochasticLE p₁.toMeasure q₁.toMeasure → StochasticLE p₂.toMeasure q₂.toMeasure →
       StochasticLE (FinDist.mixture t p₁ p₂).toMeasure (FinDist.mixture t q₁ q₂).toMeasure :=
   @FinDist.stochasticLE_toMeasure_mixture
+
+/-! ## Weighted association -/
+
+example : ∀ {α : Type u} [Fintype α] (d : FinDist α) {f g : α → ℝ},
+    MonovaryOn f g d.support → d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
+  @FinDist.mul_expect_le_expect_mul_of_monovaryOn
+
+example : ∀ {α : Type u} [Fintype α] [LinearOrder α] (d : FinDist α) {f g : α → ℝ},
+    Monotone f → Monotone g → d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
+  intros
+  apply FinDist.mul_expect_le_expect_mul_of_monotone <;> assumption
 
 end MathEconLibTest.FinDistStochasticDominance
