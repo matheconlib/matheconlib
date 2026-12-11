@@ -115,7 +115,7 @@ example (s : Fin 2) (a : Fin 2 → Fin 2) :
     simp only [FinDist.pure_pmf_self, Finset.prod_const_one]
   rw [StrategicGame.mixedTransitionRow, hp, FinDist.finMixture_pure_left]
 
-/-- Audit the dependencies of the three public bridge theorems in CI. -/
+-- Audit the dependencies of the three public bridge theorems in CI.
 #print axioms StrategicGame.expect_mixedTransitionRow
 #print axioms StrategicGame.expect_discountedContinuation
 #print axioms StrategicGame.finiteExpectedPayoff_eq_discountedContinuation
