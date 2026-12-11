@@ -53,15 +53,6 @@ theorem monotone_expect_iff_stochasticLE_rows {ι : Type*} [Preorder ι]
   · intro h u hu i j hij
     exact stochasticLE_toMeasure_iff_expect_le.1 (h i j hij) u hu
 
--- Keep the finite-sum calculation private until the independent public
--- FinDist.expect_finMixture in PR #472 is available on main.
-omit [MeasurableSpace α] [Preorder α] [MeasurableSingletonClass α] in
-private theorem expect_transition_mixture {ι : Type*} [Fintype ι]
-    (d : FinDist ι) (P : ι → FinDist α) (u : α → ℝ) :
-    (finMixture d P).expect u = d.expect (fun i ↦ (P i).expect u) := by
-  simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
-  exact Finset.sum_comm
-
 /-- Finite mixtures with common weights preserve rowwise stochastic dominance.
 The mixing index need not carry an order or a measurable space. -/
 theorem stochasticLE_toMeasure_finMixture {ι : Type*} [Fintype ι]
@@ -70,7 +61,7 @@ theorem stochasticLE_toMeasure_finMixture {ι : Type*} [Fintype ι]
     StochasticLE (finMixture d P).toMeasure (finMixture d Q).toMeasure := by
   rw [stochasticLE_toMeasure_iff_expect_le]
   intro u hu
-  rw [expect_transition_mixture, expect_transition_mixture]
+  rw [expect_finMixture, expect_finMixture]
   exact d.expect_mono _ _ (fun i ↦ stochasticLE_toMeasure_iff_expect_le.1 (h i) u hu)
 
 /-- A stochastically increasing transition preserves stochastic dominance of the initial laws.
@@ -83,7 +74,7 @@ theorem stochasticLE_toMeasure_finMixture_of_monotone {ι : Type*} [Fintype ι]
     StochasticLE (finMixture p P).toMeasure (finMixture q P).toMeasure := by
   rw [stochasticLE_toMeasure_iff_expect_le]
   intro u hu
-  rw [expect_transition_mixture, expect_transition_mixture]
+  rw [expect_finMixture, expect_finMixture]
   exact stochasticLE_toMeasure_iff_expect_le.1 h _
     ((monotone_expect_iff_stochasticLE_rows P).2 hP u hu)
 

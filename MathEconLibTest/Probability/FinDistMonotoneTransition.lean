@@ -87,14 +87,6 @@ example : (reset 0).expect shiftedUtility = -1 ∧
     (reset 1).expect shiftedUtility = -(1 / 2) := by
   constructor <;> norm_num [reset, FinDist.expect_mixture, FinDist.expect_pure, shiftedUtility]
 
--- A local calculation keeps the boundary case independent of the unmerged #473.
-private theorem mixture_from_pure (s : Fin 2) (P : Fin 2 → FinDist (Fin 2)) :
-    FinDist.finMixture (FinDist.pure s) P = P s := by
-  apply FinDist.ext
-  intro a
-  simp only [FinDist.finMixture_pmf, FinDist.pure_pmf]
-  simp [ite_mul]
-
 private noncomputable def flip (i : Fin 2) : FinDist (Fin 2) :=
   FinDist.pure (if i = 0 then 1 else 0)
 
@@ -104,7 +96,7 @@ example : StochasticLE (FinDist.pure (0 : Fin 2)).toMeasure (FinDist.pure 1).toM
     ¬ StochasticLE (FinDist.finMixture (FinDist.pure (0 : Fin 2)) flip).toMeasure
       (FinDist.finMixture (FinDist.pure 1) flip).toMeasure := by
   refine ⟨FinDist.stochasticLE_toMeasure_pure_iff.2 (by decide), ?_⟩
-  rw [mixture_from_pure, mixture_from_pure]
+  rw [FinDist.finMixture_pure_left, FinDist.finMixture_pure_left]
   simp only [flip, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
   intro h
   exact (by decide : ¬ (1 : Fin 2) ≤ 0) (FinDist.stochasticLE_toMeasure_pure_iff.1 h)
