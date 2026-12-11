@@ -28,6 +28,8 @@ or `+msc:91B26`.
 
 ---
 
+<!-- Keep the divider. Put verification, follow-ups, and suggested reviewers below it. -->
+
 ## Verification and follow-ups
 
 <!--
