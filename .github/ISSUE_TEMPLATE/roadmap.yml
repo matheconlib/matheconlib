@@ -34,10 +34,9 @@ body:
         ## Work items
 
         <!--
-        Give each item a stable ID so contributors can refer to it as the roadmap
-        evolves. In a sentence or two, name the result or deliverable. Add relevant
-        sources, dependencies, and links to design issues or PRs as they become
-        available.
+        Give each item a stable ID and name its deliverable. Aim for one PR per
+        near-term item. For larger items, identify the first concrete step. Note
+        dependencies and link design issues and PRs as they open.
         -->
 
         - [ ] R1 — Name the result or deliverable.
