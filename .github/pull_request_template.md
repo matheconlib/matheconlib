@@ -11,7 +11,12 @@
 <!--
 Describe any material departures from the agreed design. Name any changed public
 declarations and explain why the changes are needed.
+For a move or rename, give the old and new names or module paths, as in
+`Old.name → New.name`. For a deletion, name the declaration and its replacement,
+if any.
 -->
+
+---
 
 ## Verification and follow-ups
 
@@ -19,6 +24,8 @@ declarations and explain why the changes are needed.
 List the checks that ran and their results, including the build, import checks,
 and any relevant axiom or API stability checks. Link related PRs or follow-up issues.
 For a stacked PR, name its base branch and link its parent and any known children.
+For each prerequisite PR, add a checkbox below this comment, such as
+`- [ ] depends on: #123`.
 -->
 
 ## Suggested reviewers (optional)
