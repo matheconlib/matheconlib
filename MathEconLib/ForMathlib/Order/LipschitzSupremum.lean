@@ -6,7 +6,6 @@ Authors: Sven Benson
 module
 
 public import Mathlib.Topology.MetricSpace.Lipschitz
-public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Tactic.Linarith
 
 /-!
