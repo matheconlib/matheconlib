@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-  Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos
 -/
 module
 
