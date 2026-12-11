@@ -16,17 +16,15 @@ set_option linter.privateModule false
 open MathEconLib NNReal
 
 example {A : Type*} (M : Set A) (hM : M.Nonempty)
-    (f g : A → ℝ) (hf : BddAbove (f '' M)) (hg : BddAbove (g '' M))
-    (C : ℝ) (h : ∀ a ∈ M, |f a - g a| ≤ C) :
+    (f g : A → ℝ) (C : ℝ) (h : ∀ a ∈ M, |f a - g a| ≤ C) :
     |sSup (f '' M) - sSup (g '' M)| ≤ C :=
-  abs_sSup_image_sub_le M hM f g hf hg C h
+  abs_sSup_image_sub_le M hM f g C h
 
 example {A X : Type*} [PseudoMetricSpace X]
     (M : Set A) (hM : M.Nonempty) (f : A → X → ℝ) (K : ℝ≥0)
-    (hb : ∀ x, BddAbove ((fun a => f a x) '' M))
     (h : ∀ a ∈ M, LipschitzWith K (f a)) :
     LipschitzWith K (fun x => sSup ((fun a => f a x) '' M)) :=
-  lipschitzWith_sSup_image M hM f K hb h
+  lipschitzWith_sSup_image M hM f K h
 
 -- A strict upper bound on every feasible action need not be attained.
 private theorem openMenu_bdd (x : ℝ) :
@@ -67,7 +65,7 @@ example :
     LipschitzWith 1 (fun x : ℝ => sSup ((fun a : ℝ => x + a) '' Set.Iio 0)) := by
   apply lipschitzWith_sSup_image (Set.Iio (0 : ℝ))
     (show (Set.Iio (0 : ℝ)).Nonempty from ⟨-1, by change (-1 : ℝ) < 0; linarith⟩)
-    (fun a x : ℝ => x + a) 1 openMenu_bdd
+    (fun a x : ℝ => x + a) 1
   intro a _
   apply LipschitzWith.of_dist_le_mul
   intro x y
