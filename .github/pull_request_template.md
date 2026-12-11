@@ -24,8 +24,6 @@ If the PR includes a novelty claim, use `+novelty-claim` to flag it or
 `-novelty-claim` to remove the label.
 Add relevant classifications with commands such as `+jel:D44`, `+arxiv:econ.TH`,
 or `+msc:91B26`.
-If a reviewer applied `awaiting-author`, use `-awaiting-author` once you’ve
-responded.
 -->
 
 ---
@@ -38,6 +36,8 @@ and any relevant axiom or API stability checks. Link related PRs or follow-up is
 For a stacked PR, name its base branch and link its parent and any known children.
 For each prerequisite PR, add a checkbox below this comment, such as
 `- [ ] depends on: #123`.
+If a reviewer applied `awaiting-author`, use `-awaiting-author` once you’ve
+responded.
 -->
 
 ## Suggested reviewers (optional)
