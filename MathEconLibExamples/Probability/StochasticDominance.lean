@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Authors: Jingyuan Li, Sven Hardy Benson
 -/
 module
 
@@ -146,5 +146,57 @@ theorem not_risky_stochasticLE_pure_one :
   intro h
   have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_outcome
   linarith [expect_pure_one_lt_expect_risky]
+
+/-! ### Likelihood-ratio order: support changes and the strictness of the implication -/
+
+/-- The existing low/high fixture satisfies the cross-product criterion despite changing support. -/
+theorem low_likelihoodRatio_high : LikelihoodRatioLEOn low.pmf high.pmf := by
+  intro a b hab
+  fin_cases a <;> fin_cases b <;> norm_num at hab
+  all_goals norm_num [low, high, half, ← FinDist.pmf_eq_coe, FinDist.mixture_pmf,
+    FinDist.pure_pmf]
+
+/-- Application of the shared algebra and finite dominance bridge to the existing fixture. -/
+theorem low_stochasticLE_high_of_likelihoodRatio :
+    StochasticLE low.toMeasure high.toMeasure :=
+  FinDist.stochasticLE_toMeasure_of_likelihoodRatioLE low_likelihoodRatio_high
+
+/-- The cross-product comparison also works for disjoint supports. -/
+theorem pure_zero_likelihoodRatio_pure_two :
+    LikelihoodRatioLEOn (FinDist.pure (0 : Fin 3)).pmf (FinDist.pure (2 : Fin 3)).pmf := by
+  intro a b hab
+  fin_cases a <;> fin_cases b <;> norm_num at hab
+  all_goals norm_num [FinDist.pure_pmf, ← FinDist.pmf_eq_coe]
+
+theorem pure_zero_stochasticLE_pure_two_of_likelihoodRatio :
+    StochasticLE (FinDist.pure (0 : Fin 3)).toMeasure (FinDist.pure (2 : Fin 3)).toMeasure :=
+  FinDist.stochasticLE_toMeasure_of_likelihoodRatioLE pure_zero_likelihoodRatio_pure_two
+
+/-- Masses (1/4, 1/2, 1/4). -/
+noncomputable def fullLow : FinDist (Fin 3) := FinDist.mixture half low high
+
+/-- Masses (1/4, 1/4, 1/2), moving mass from the middle to the top. -/
+noncomputable def fullHigh : FinDist (Fin 3) := FinDist.mixture half low (FinDist.pure 2)
+
+theorem fullSupport : (∀ i, 0 < fullLow.pmf i) ∧ (∀ i, 0 < fullHigh.pmf i) := by
+  constructor <;> intro i <;> fin_cases i <;>
+    norm_num [fullLow, fullHigh, low, high, half, ← FinDist.pmf_eq_coe,
+      FinDist.mixture_pmf, FinDist.pure_pmf]
+
+theorem fullLow_stochasticLE_fullHigh : StochasticLE fullLow.toMeasure fullHigh.toMeasure := by
+  apply FinDist.stochasticLE_toMeasure_mixture half
+  · exact FinDist.stochasticLE_toMeasure_iff_expect_le.mpr (fun _ _ => le_rfl)
+  · rw [FinDist.stochasticLE_toMeasure_iff_expect_le]
+    intro u hu
+    simp [high, half, FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul]
+    linarith [hu (show (1 : Fin 3) ≤ 2 by decide)]
+
+/-- FOSD does not imply likelihood-ratio order, even with full support. -/
+theorem fullLow_not_likelihoodRatio_fullHigh :
+    ¬ LikelihoodRatioLEOn fullLow.pmf fullHigh.pmf := by
+  intro h
+  have h01 := h (show (0 : Fin 3) ≤ 1 by decide)
+  norm_num [fullLow, fullHigh, low, high, half, ← FinDist.pmf_eq_coe,
+    FinDist.mixture_pmf, FinDist.pure_pmf] at h01
 
 end MathEconLib.Probability.StochasticDominanceExamples

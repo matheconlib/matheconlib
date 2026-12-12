@@ -76,4 +76,38 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
       StochasticLE (FinDist.mixture t p₁ p₂).toMeasure (FinDist.mixture t q₁ q₂).toMeasure :=
   @FinDist.stochasticLE_toMeasure_mixture
 
+/-! ## Shared likelihood-ratio algebra and exact legacy signatures -/
+
+example : (ℝ → ℝ) → (ℝ → ℝ) → Prop := LikelihoodRatioLE
+
+example : ∀ p : ℝ → ℝ, LikelihoodRatioLE p p := @LikelihoodRatioLE.refl
+
+example : ∀ {p q : ℝ → ℝ}, LikelihoodRatioLE p q → ∀ {c d : ℝ},
+    0 ≤ c → 0 ≤ d → LikelihoodRatioLE (fun x => c * p x) (fun x => d * q x) :=
+  @LikelihoodRatioLE.const_mul
+
+example : ∀ {p r : ℝ → ℝ}, 0 ≤ p → Monotone r →
+    LikelihoodRatioLE p (fun x => r x * p x) :=
+  @LikelihoodRatioLE.of_monotone_mul
+
+example : ∀ {p q g : ℝ → ℝ}, LikelihoodRatioLE p q → Monotone g → ∀ x y : ℝ,
+    0 ≤ (g x - g y) * (q x * p y - p x * q y) :=
+  @LikelihoodRatioLE.sub_mul_sub_nonneg
+
+example {p q : ℝ → ℝ} : LikelihoodRatioLE p q ↔
+    ∀ ⦃x y : ℝ⦄, x ≤ y → q x * p y ≤ q y * p x := Iff.rfl
+
+example : ∀ {α : Type u} [Preorder α], (α → ℝ) → (α → ℝ) → Prop :=
+  @LikelihoodRatioLEOn
+
+example : ∀ {α : Type u} [LinearOrder α] {p q g : α → ℝ},
+    LikelihoodRatioLEOn p q → Monotone g → ∀ x y : α,
+    0 ≤ (g x - g y) * (q x * p y - p x * q y) :=
+  @LikelihoodRatioLEOn.sub_mul_sub_nonneg
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [LinearOrder α]
+    [MeasurableSingletonClass α] {p q : FinDist α},
+    LikelihoodRatioLEOn p.pmf q.pmf → StochasticLE p.toMeasure q.toMeasure :=
+  @FinDist.stochasticLE_toMeasure_of_likelihoodRatioLE
+
 end MathEconLibTest.FinDistStochasticDominance
