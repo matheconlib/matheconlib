@@ -24,6 +24,11 @@ docstring is treated as a pre-merge blocker.
 
 ## The review order
 
+**Check alignment with the design and roadmap.** Where applicable, compare the
+PR’s scope, definitions, and public API with the linked design issue or document
+and the relevant roadmap item. Flag material departures and check whether they
+were agreed to.
+
 1. Statements first. Read the headline against the cited economics:
    quantifiers, claimed generality, silently strong hypotheses. Junk values
    and edge behavior get documented, not engineered away. Assumptions enter
@@ -86,6 +91,13 @@ thing: it is evidence you read the work. Number the blocking asks, label
 everything else ("Non-blocking:", "take or leave"); blockers and nits never
 mix, and curation is kindness - a ten-item review is help, a forty-five-item
 review is hostility.
+
+Apply `awaiting-author` when review is waiting for the author to answer a
+specific question or make a revision. Leave optional suggestions in the review
+comments. Once the author has addressed the outstanding request, they can clear
+the label with a standalone `-awaiting-author` comment on their issue or PR.
+On an unlabeled PR, check the open threads and pending review requests to see
+who should act next.
 
 For a stack: systemic feedback is stated once on the tracking issue and the
 per-PR reviews point back to it. Request Changes only on the PRs that own a
