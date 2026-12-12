@@ -21,6 +21,7 @@ be flattened by integration.
 ## Main definitions
 
 * `OutcomeGame`: Outcomes determined by action profiles.
+* `OutcomeGame.comapActions`: Outcomes induced by player-specific action maps.
 * `PayoffStructure`: Players' utilities over outcomes.
 * `StrategicGame.ofOutcome`: Strategic payoffs obtained by evaluating outcomes.
 * `OutcomeGame.mixed`: Outcome distributions induced by independent mixed actions.
@@ -80,6 +81,11 @@ def StrategicGame.ofOutcome (G : OutcomeGame ι A O) (P : PayoffStructure ι O V
 @[simp] lemma StrategicGame.ofOutcome_payoff (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
     (i : ι) (a : ∀ i, A i) : (StrategicGame.ofOutcome G P).payoff i a =
       P.payoff i (G.outcome a) := rfl
+
+/-- Translate each player's action before applying the original outcome rule. -/
+@[simps] def OutcomeGame.comapActions {B : ι → Type*} (G : OutcomeGame ι A O)
+    (κ : (i : ι) → B i → A i) : OutcomeGame ι B O where
+  outcome b := G.outcome (fun i ↦ κ i (b i))
 
 section Measurable
 
