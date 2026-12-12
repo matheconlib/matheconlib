@@ -6,10 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.DiDEventStudy
-public import MathEconLibExamples.Econometrics.DiDSampling
-public import MathEconLibExamples.Econometrics.DiDConfidence
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+public import MathEconLibExamples.Econometrics.DiDWeighted
 
 /-!
 # Pointwise event-time inference from independent sampling blocks
@@ -32,12 +29,15 @@ namespace MathEconLib.Examples.Econometrics.StaggeredDiD.EventStudy
 variable {Ω Ξ : Type*} [Fintype Ω]
     {D : Panel Ω} {G : Finset ℤ} {lag : ℕ}
 
+/-- One observed change gap within a block, before averaging over cohorts. -/
+noncomputable def gap (S : EventStudy D G lag) (T C : G → Ξ → Ω) (g : G) (z : Ξ) : ℝ :=
+  (D.observed (g.val + lag) (T g z) - D.observed (S.baseline g) (T g z)) -
+  (D.observed (g.val + lag) (C g z) - D.observed (S.baseline g) (C g z))
+
 /-- The fixed weighted change gap in one sampling block. -/
 noncomputable def blockScore (S : EventStudy D G lag) (weights : FinDist G)
     (T C : G → Ξ → Ω) (z : Ξ) : ℝ :=
-  weights.expect (fun g ↦
-    (D.observed (g.val + lag) (T g z) - D.observed (S.baseline g) (T g z)) -
-    (D.observed (g.val + lag) (C g z) - D.observed (S.baseline g) (C g z)))
+  Weighted.score weights (S.gap T C) z
 
 /-- Common bounds on all component gaps also bound their fixed convex average. -/
 theorem blockScore_mem_Icc (S : EventStudy D G lag) (weights : FinDist G)
@@ -45,13 +45,8 @@ theorem blockScore_mem_Icc (S : EventStudy D G lag) (weights : FinDist G)
     (bounded : ∀ g : G,
       (D.observed (g.val + lag) (T g z) - D.observed (S.baseline g) (T g z)) -
       (D.observed (g.val + lag) (C g z) - D.observed (S.baseline g) (C g z)) ∈
-        Set.Icc L U) : S.blockScore weights T C z ∈ Set.Icc L U := by
-  unfold blockScore
-  constructor
-  · simpa only [FinDist.expect_const] using
-      weights.expect_mono (fun _ ↦ L) _ (fun g ↦ (bounded g).1)
-  · simpa only [FinDist.expect_const] using
-      weights.expect_mono _ (fun _ ↦ U) (fun g ↦ (bounded g).2)
+        Set.Icc L U) : S.blockScore weights T C z ∈ Set.Icc L U :=
+  Weighted.score_mem_Icc weights (S.gap T C) z L U bounded
 
 variable [Fintype Ξ]
 
@@ -64,21 +59,8 @@ theorem blockScore_expect (S : EventStudy D G lag) (weights : FinDist G)
     (control : ∀ (g : G) (f : Ω → ℝ),
       B.expect (fun z ↦ f (C g z)) = mean D (S.control g) (S.control_pos g) f) :
     B.expect (S.blockScore weights T C) = weights.expect S.contrast := by
-  let gap (g : G) (z : Ξ) :=
-    (D.observed (g.val + lag) (T g z) - D.observed (S.baseline g) (T g z)) -
-    (D.observed (g.val + lag) (C g z) - D.observed (S.baseline g) (C g z))
-  have swap : B.expect (S.blockScore weights T C) =
-      weights.expect (fun g ↦ B.expect (gap g)) := by
-    simp only [blockScore, FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum, gap]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro g _
-    apply Finset.sum_congr rfl
-    intro z _
-    ring
-  rw [swap]
-  congr 1
-  funext g
+  apply Weighted.score_expect weights B (S.gap T C) S.contrast
+  intro g
   have hT := target g (D.observed (g.val + lag) - D.observed (S.baseline g))
   have hC := control g (D.observed (g.val + lag) - D.observed (S.baseline g))
   rw [contrast, ← hT, ← hC]
@@ -87,7 +69,7 @@ theorem blockScore_expect (S : EventStudy D G lag) (weights : FinDist G)
 /-- Average the scores from `N` blocks. -/
 noncomputable def blockAverage (S : EventStudy D G lag) (weights : FinDist G)
     (T C : G → Ξ → Ω) (N : ℕ) (z : Fin N → Ξ) : ℝ :=
-  ∑ i, (1 / (N : ℝ)) * S.blockScore weights T C (z i)
+  Weighted.average weights (S.gap T C) N z
 
 variable [MeasurableSpace Ξ] [MeasurableSingletonClass Ξ]
 
@@ -100,23 +82,8 @@ theorem blockAverage_subGaussian (S : EventStudy D G lag) (weights : FinDist G)
       (fun z : Fin N → Ξ ↦ S.blockAverage weights T C N z -
         B.expect (S.blockScore weights T C))
       ((‖U - L‖₊ / 2) ^ 2 / (N : ℝ≥0))
-      (Measure.pi (fun _ : Fin N ↦ B.toMeasure)) := by
-  have hn : (N : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hN)
-  have h := weighted_subGaussian (fun _ : Fin N ↦ B)
-    (fun _ ↦ S.blockScore weights T C) (fun _ ↦ 1 / (N : ℝ))
-    (fun _ ↦ L) (fun _ ↦ U) (fun _ ↦ bounded)
-  have hmean : (∑ _ : Fin N, (1 / (N : ℝ)) *
-      B.expect (S.blockScore weights T C)) = B.expect (S.blockScore weights T C) := by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
-  rw [hmean] at h
-  convert h using 1
-  · rfl
-  · apply NNReal.coe_injective
-    simp only [NNReal.coe_div, NNReal.coe_pow, NNReal.coe_mul,
-      NNReal.coe_natCast, NNReal.coe_ofNat, coe_nnNorm, Real.norm_eq_abs, sq_abs,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
+      (Measure.pi (fun _ : Fin N ↦ B.toMeasure)) :=
+  Weighted.average_subGaussian weights B (S.gap T C) hN L U bounded
 
 /-- Pointwise coverage for the fixed weighted ATT, under causal identification,
 correct arm marginals, bounded block scores, and independent repeated blocks. -/

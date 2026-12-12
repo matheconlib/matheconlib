@@ -64,7 +64,7 @@ private def C (_ : G) (z : Fin 2) : Fin 4 := if z = 0 then 2 else 3
 
 private lemma score (w : FinDist G) (z : Fin 2) :
     study.blockScore w T C z = if z = 0 then 2 else 0 := by
-  unfold EventStudy.blockScore
+  unfold EventStudy.blockScore Weighted.score EventStudy.gap
   refine Eq.trans ?_ (w.expect_const _)
   apply congrArg w.expect
   funext g
