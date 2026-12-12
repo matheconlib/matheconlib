@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Jingyuan Li
 -/
 module
 
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
+public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.Simplex
 
 /-!
@@ -28,6 +29,12 @@ totalized to zero.
 
 ## Main statements
 
+* `BayesianGame.interimPayoffActionFin_eq_expect_conditionalOn`,
+  `BayesianGame.interimPayoffFin_eq_expect_conditionalOn`: At a positive-marginal type, the
+  deviating and prescribed interim payoffs are expectations under the prior conditioned on that
+  type.
+* `BayesianGame.interimPayoffActionFin_sub_eq_expect_conditionalOn`: The gain from a deviation is
+  the conditional expectation of the payoff difference under the same posterior.
 * `BayesianGame.isBNEFin_iff`: Best-response characterization at positive-marginal types.
 * `BayesianGame.isBNEFin_iff_isNash_expandedGame`: Equivalence with Nash equilibrium in the
   expanded game.
@@ -113,6 +120,59 @@ lemma interimPayoffActionFin_pure (θ : ∀ i, Θ i) (i : I) (a : A i) (s : G.Pu
   · intro θ' _ hne
     simp [FinDist.condProbD, FinDist.condProb, Ne.symm hne]
   · simp
+
+/-! ### Interim payoffs as conditional expectations
+
+At a type with positive marginal probability, the interim payoff sums are expectations under the
+prior conditioned on the type fiber `{θ | θ i = θ_i}`. The definitions keep their zero
+totalization on null fibers; the conditional form is stated only on positive-mass fibers, since
+`FinDist.conditionalOnOrSelf` returns the prior on a null fiber. -/
+
+/-- **Deviating interim payoff as a conditional expectation.** At a type with positive marginal
+probability, the interim payoff from action `a_i` is the expectation of the deviation payoff under
+the prior conditioned on that type. -/
+theorem interimPayoffActionFin_eq_expect_conditionalOn (i : I) (θ_i : Θ i) (a_i : A i)
+    (s : G.PureStrategy) (hpos : 0 < d.marginalD i θ_i) :
+    G.interimPayoffActionFin d i θ_i a_i s =
+      (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
+        (fun θ => G.payoff i (update (G.actionProfile s θ) i a_i) θ) := by
+  rw [FinDist.expect_conditionalOn]
+  unfold interimPayoffActionFin
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr (Finset.filter_congr fun _ _ => Iff.rfl) fun θ hθ => ?_
+  rw [FinDist.condProbD_eq_of_pos d i θ_i (Finset.mem_filter.mp hθ).2 hpos, smul_smul,
+    ← FinDist.probEvent_coordFiber d i θ_i, div_eq_inv_mul]
+
+/-- **Prescribed interim payoff as a conditional expectation.** At a type with positive marginal
+probability, the interim payoff under `s` is the expectation of the realized payoff under the
+prior conditioned on that type. -/
+theorem interimPayoffFin_eq_expect_conditionalOn (i : I) (θ_i : Θ i) (s : G.PureStrategy)
+    (hpos : 0 < d.marginalD i θ_i) :
+    G.interimPayoffFin d i θ_i s =
+      (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
+        (fun θ => G.payoff i (G.actionProfile s θ) θ) := by
+  rw [G.interimPayoffFin_eq_interimPayoffActionFin d i θ_i s,
+    G.interimPayoffActionFin_eq_expect_conditionalOn d i θ_i (s i θ_i) s hpos]
+  refine FinDist.expect_conditionalOn_congr _ _ _ fun θ hθ => ?_
+  have hθ' : θ i = θ_i := hθ
+  have hupdate : update (G.actionProfile s θ) i (s i θ_i) = G.actionProfile s θ := by
+    rw [← hθ']
+    exact update_eq_self i (G.actionProfile s θ)
+  rw [hupdate]
+
+/-- **Deviation gain as a conditional expectation.** At a type with positive marginal probability,
+the gain from deviating to `a_i` is the expectation, under the same posterior, of the difference
+between the deviation payoff and the prescribed payoff. -/
+theorem interimPayoffActionFin_sub_eq_expect_conditionalOn {W : Type*} [AddCommGroup W]
+    [Module ℝ W] (H : BayesianGame I Θ A W) (d : FinDist (∀ i, Θ i)) (i : I) (θ_i : Θ i)
+    (a_i : A i) (s : H.PureStrategy) (hpos : 0 < d.marginalD i θ_i) :
+    H.interimPayoffActionFin d i θ_i a_i s - H.interimPayoffFin d i θ_i s =
+      (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
+        (fun θ => H.payoff i (update (H.actionProfile s θ) i a_i) θ -
+          H.payoff i (H.actionProfile s θ) θ) := by
+  rw [H.interimPayoffActionFin_eq_expect_conditionalOn d i θ_i a_i s hpos,
+    H.interimPayoffFin_eq_expect_conditionalOn d i θ_i s hpos]
+  simp only [FinDist.expect_eq_sum, smul_sub, Finset.sum_sub_distrib]
 
 /-- Convert a Bayesian strategy profile to an expanded-game strategy profile. -/
 def toExpandedProfile (s : G.PureStrategy) :

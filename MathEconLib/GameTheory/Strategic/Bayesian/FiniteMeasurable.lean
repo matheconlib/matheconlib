@@ -53,28 +53,28 @@ def exAntePayoffFin (i : I) (s : G.PureStrategy) : V :=
 lemma exAntePayoffFin_update (i : I) (s : G.PureStrategy) (f : Θ i → A i) :
     G.exAntePayoffFin d i (update s i f) =
       ∑ t, d.marginalD i t • G.interimPayoffActionFin d i t (f t) s := by
-  unfold exAntePayoffFin FinDist.expect interimPayoffActionFin
-  simp_rw [Finset.smul_sum]
-  conv_rhs =>
-    arg 2
-    ext t
-    arg 2
-    ext θ
-    rw [← mul_smul, d.marginalD_mul_condProbD]
-  simp_rw [Finset.sum_filter]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro θ _
-  simp only [ite_smul, zero_smul]
-  simp only [← ite_and, and_self]
-  rw [Finset.sum_ite_eq]
-  simp only [Finset.mem_univ, ite_true]
-  congr 2
-  funext j
-  by_cases h : j = i
-  · subst j
-    simp [actionProfile]
-  · simp [actionProfile, Function.update_of_ne h]
+  -- Group type profiles by player `i`'s own type, then compare each fiber with its interim payoff.
+  unfold exAntePayoffFin
+  rw [FinDist.expect_eq_sum, ← Finset.sum_fiberwise Finset.univ (fun θ : ∀ j, Θ j => θ i)]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  by_cases hpos : 0 < d.marginalD i t
+  · rw [G.interimPayoffActionFin_eq_expect_conditionalOn d i t (f t) s hpos,
+      FinDist.expect_conditionalOn, smul_smul, FinDist.probEvent_coordFiber,
+      mul_inv_cancel₀ hpos.ne', one_smul]
+    refine Finset.sum_congr (Finset.filter_congr fun _ _ => Iff.rfl) fun θ hθ => ?_
+    have hθ' : θ i = t := (Finset.mem_filter.mp hθ).2
+    rw [FinDist.pmf_eq_coe]
+    subst hθ'
+    congr 2
+    funext j
+    exact Function.apply_update (fun k (g : Θ k → A k) => g (θ k)) s i f j
+  · -- On a null fiber every joint weight vanishes, matching the zero interim payoff.
+    have hzero : d.marginalD i t = 0 := le_antisymm (not_lt.mp hpos) (d.marginalD_nonneg i t)
+    rw [hzero, zero_smul]
+    refine Finset.sum_eq_zero fun θ hθ => ?_
+    have hd := d.marginalD_mul_condProbD i t θ
+    rw [hzero, zero_mul, ite_eq_left (Finset.mem_filter.mp hθ).2] at hd
+    rw [FinDist.pmf_eq_coe, ← hd, zero_smul]
 
 /-- Ex-ante payoff is the marginal average of the player's interim payoffs. -/
 lemma exAntePayoffFin_eq_sum (i : I) (s : G.PureStrategy) :
