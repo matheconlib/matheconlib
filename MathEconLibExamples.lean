@@ -23,7 +23,10 @@ public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
+public import MathEconLibExamples.Econometrics.AlreadyTreated
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.DiDEventStudy
+public import MathEconLibExamples.Econometrics.StaggeredDiD
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
@@ -58,6 +61,9 @@ Concrete economic models illustrate the library's definitions and results.
 
 ## Main statements
 
+* Staggered difference-in-differences identifies cohort effects and their weighted
+  averages under explicit timing, anticipation and parallel-trends assumptions.
+  Using an already-treated control subtracts the change in its own treatment effect.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
