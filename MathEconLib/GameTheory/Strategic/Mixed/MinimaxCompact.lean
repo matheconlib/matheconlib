@@ -8,6 +8,7 @@ module
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 import MathEconLib.ForMathlib.Order.SaddlePoint
 import MathEconLib.GameTheory.Strategic.Existence
+import MathEconLib.GameTheory.Strategic.Mixed.ZeroSum
 
 /-!
 # Minimax for continuous payoffs on compact action spaces
@@ -113,11 +114,6 @@ private lemma mixedExtension_zeroSumOfPayoffZero_payoff_zero (G : StrategicGame 
     (σ : MixedStrategy A) :
     (zeroSumOfPayoffZero G).mixedExtension.payoff 0 σ = G.mixedExtension.payoff 0 σ := by
   simp [zeroSumOfPayoffZero, mixedExtension]
-
-private lemma mixedExtension_zeroSumOfPayoffZero_payoff_one (G : StrategicGame (Fin 2) A ℝ)
-    (σ : MixedStrategy A) :
-    (zeroSumOfPayoffZero G).mixedExtension.payoff 1 σ = -G.mixedExtension.payoff 0 σ := by
-  simp [zeroSumOfPayoffZero, mixedExtension, integral_neg]
 
 /-! ### Saddle points and security values -/
 
@@ -275,14 +271,13 @@ theorem exists_saddlePoint_mixedExtension_payoff [∀ i, Nonempty (A i)]
       dsimp only [zeroSumOfPayoffZero]
       split_ifs
       exacts [hG, hG.neg]⟩
+  have hzero : (zeroSumOfPayoffZero G).payoff 1 = -(zeroSumOfPayoffZero G).payoff 0 := by
+    simp [zeroSumOfPayoffZero]
   obtain ⟨σ, hσ⟩ := (zeroSumOfPayoffZero G).exists_isMixedNash_of_isCompact
-  have hle (i : Fin 2) (τ : ProbabilityMeasure (A i)) :
-      (zeroSumOfPayoffZero G).mixedExtension.payoff i (Function.update σ i τ) ≤
-        (zeroSumOfPayoffZero G).mixedExtension.payoff i σ :=
-    ((isMixedNash_iff _ σ).1 hσ).2 i τ (hcont.continuous_payoff i).integrable
-  refine ⟨σ, fun τ ↦ ?_, fun τ ↦ ?_⟩
-  · simpa only [mixedExtension_zeroSumOfPayoffZero_payoff_zero] using hle 0 τ
-  · simpa only [mixedExtension_zeroSumOfPayoffZero_payoff_one, neg_le_neg_iff] using hle 1 τ
+  refine ⟨σ, ?_⟩
+  simpa only [mixedExtension_zeroSumOfPayoffZero_payoff_zero] using
+    ((zeroSumOfPayoffZero G).isMixedNash_iff_saddle_of_zeroSum hzero σ
+      (fun i _ ↦ (hcont.continuous_payoff i).integrable)).1 hσ
 
 /-- **Minimax theorem for compact action spaces**: in a two-player game with nonempty compact
 metrizable action spaces in which player 0's payoff is continuous, player 0's security level
