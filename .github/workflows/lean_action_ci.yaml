@@ -267,7 +267,7 @@ jobs:
       - name: Check signatures against the Lean fixture
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache"
+        run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache" --tool-builds-dir "$RUNNER_TEMP/doc-cache/tool-builds"
       - name: Publish documentation to R2
         if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
         env:

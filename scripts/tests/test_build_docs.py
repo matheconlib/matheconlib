@@ -112,13 +112,59 @@ class DocumentationTest(unittest.TestCase):
         else:
             self.fail(f"Unexpected command: {command}")
 
-    def build(self, docgen_revision=None):
+    def build(self, docgen_revision=None, tool_builds=None, cache=True):
         with patch.object(docs.shutil, "which", return_value="lake"), \
              patch.object(docs, "resolve_docgen", return_value=("v4.28.0-matheconlib.1", DOCGEN_REV)) as resolve, \
              patch.object(docs.subprocess, "run", side_effect=self.fake_lake), \
              patch.object(docs.subprocess, "check_output", return_value="b" * 40 + "\n"):
-            docs.build_docs(self.output, self.cache, self.repo, docgen_revision=docgen_revision)
+            docs.build_docs(self.output, self.cache if cache else None, self.repo,
+                            docgen_revision=docgen_revision, tool_builds=tool_builds)
         resolve.assert_called_with("v4.28.0", docgen_revision)
+
+    def test_external_tool_builds_do_not_depend_on_database_restore(self):
+        source = self.base / "external-tools"
+        saved = source / "doc-gen4/compiled-tool"
+        saved.parent.mkdir(parents=True)
+        saved.write_text("cached tool")
+        # This build has no database cache at all. The fake Lake update creates
+        # the package, and the first build checks that copying has already happened.
+        self.expect_restored_tool = True
+        self.build(tool_builds=source, cache=False)
+        self.assertFalse(self.cache.exists())
+        self.assertEqual(saved.read_text(), "cached tool")
+
+        # A rejected fingerprint must not prevent the external tool copy either.
+        shutil.rmtree(self.repo / ".lake/packages/doc-gen4")
+        self.cache.mkdir()
+        (self.cache / "fingerprint.json").write_text("{}")
+        self.build(tool_builds=source)
+        self.assertEqual(saved.read_text(), "cached tool")
+
+    def test_copy_tool_builds_preserves_package_sources_and_skips_missing_packages(self):
+        source = self.base / "external-tools"
+        for name in ("doc-gen4", "leansqlite", "unrelated"):
+            (source / name).mkdir(parents=True)
+            (source / name / "tool").write_text(name)
+        package = self.repo / ".lake/packages/doc-gen4"
+        package.mkdir(parents=True)
+        (package / "source.lean").write_text("original source")
+        docs.copy_tool_builds(source, self.repo)
+        self.assertEqual((package / "source.lean").read_text(), "original source")
+        self.assertEqual((package / ".lake/build/tool").read_text(), "doc-gen4")
+        self.assertFalse((self.repo / ".lake/packages/leansqlite").exists())
+        self.assertFalse((self.repo / ".lake/packages/unrelated").exists())
+        docs.copy_tool_builds(self.base / "missing", self.repo)
+
+    def test_external_tool_builds_are_copied_after_accepted_cache(self):
+        self.build()
+        (self.cache / "tool-builds/doc-gen4/compiled-tool").write_text("older tool")
+        source = self.base / "external-tools/doc-gen4"
+        source.mkdir(parents=True)
+        (source / "compiled-tool").write_text("cached tool")
+        shutil.rmtree(self.repo / ".lake/packages/doc-gen4")
+        self.expect_restored_tool = True
+        self.build(tool_builds=source.parent)
+        self.assertEqual((source / "compiled-tool").read_text(), "cached tool")
 
     def test_export_cleanup_and_dependency_only_cache(self):
         self.build()
