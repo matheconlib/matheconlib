@@ -27,9 +27,8 @@ The infimum is attained, since the partial weights form a compact set. The botto
 `0`, equals the mean at `1`, lies below `p` times the mean, and is convex in `p`; for `f ≥ 0` it is
 also monotone. The quantile bounds turn a few reported quantiles into upper bounds on the bottom
 mass, and so into lower bounds on top shares: if at least `p` of the mass has `f ≤ q`, the bottom
-`p` carries at most `p * q`, and the bound stacks over increasing levels. The stacked bound is
-attained when the outcomes below each cutoff carry exactly the reported mass
-(`bottomMass_probEvent_eq`).
+`p` carries at most `p * q`, and the bound stacks over increasing levels. The distribution
+`stackedDist` attains the stacked bound (`exists_one_sub_lorenz_eq_of_quantiles`).
 
 ## Main definitions
 
@@ -345,8 +344,7 @@ theorem bottomMass_le_sum_of_quantiles {p q : ℕ → ℝ} (h0 : p 0 = 0) (n : �
   exact key n le_rfl
 
 /-- **Sharpness.** If `f ≤ t` on an event `s` and `t ≤ f` off it, the bottom `d.probEvent s` of
-the mass is exactly `s`: its bottom mass is `∑ a ∈ s, d a * f a`. In particular, when the outcomes
-below each reported cutoff carry exactly the reported mass, the stacked bound is attained. -/
+the mass is exactly `s`: its bottom mass is `∑ a ∈ s, d a * f a`. -/
 theorem bottomMass_probEvent_eq {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ}
     (hs : ∀ a ∈ s, f a ≤ t) (hsc : ∀ a ∉ s, t ≤ f a) :
     d.bottomMass f (d.probEvent s) = ∑ a, if a ∈ s then d a * f a else 0 := by
@@ -575,9 +573,9 @@ end Sharpness
 /-- **Sharpness of the top-share bound.** Given levels `0 = p 0 ≤ ⋯ ≤ p n < 1`, increasing
 quantiles `q 0 ≤ ⋯ ≤ q (n - 1)` and a mean `μ` large enough that the top value
 `t = (μ - S) / (1 - p n)` is at least every quantile, where `S = ∑ i < n, (p (i + 1) - p i) * q i`,
-some distribution has mean `μ`, at least `p (i + 1)` of its mass at values `≤ q i`, bottom mass
-`S` at `p n`, and top share exactly `1 - S / μ`. So `one_sub_sum_div_le_one_sub_lorenz` is the best
-bound that follows from these statistics. -/
+some distribution has mean `μ`, `p (j + 1) ≤ P(f ≤ q j)` for every `j < n`, bottom mass `S` at
+`p n`, and `1 - lorenz` at `p n` equal to `1 - S / μ`. When `0 < μ`, this is its top share, so
+`one_sub_sum_div_le_one_sub_lorenz` is the best bound that follows from these statistics. -/
 theorem exists_one_sub_lorenz_eq_of_quantiles {p q : ℕ → ℝ} {μ : ℝ} (h0 : p 0 = 0) (n : ℕ)
     (hp : ∀ i < n, p i ≤ p (i + 1)) (hpn : p n < 1) (hq : ∀ i j, i ≤ j → j < n → q i ≤ q j)
     (hμ : ∀ j < n, q j ≤ (μ - ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / (1 - p n)) :

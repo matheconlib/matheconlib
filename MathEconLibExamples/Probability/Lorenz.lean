@@ -21,7 +21,9 @@ at most `(m / 2 + 2 r / 5) / μ` of the total (`topDecile_ge_of_stats`), and the
 is at least `r`, the top-decile bound is attained by a distribution on three points
 (`exists_topDecile_eq`, an instance of `FinDist.exists_one_sub_lorenz_eq_of_quantiles`).
 
-The rows of Table 1, with the top decile's guaranteed share:
+The rows of Table 1, with the top decile's guaranteed share. Each bound assumes that at least 50%
+and 90% of the same query weight lie at or below the displayed thresholds, and a weighted mean equal
+to the displayed mean:
 
 * energy: median `0.33` Wh, p90 `2.7` Wh, mean `2.9` Wh; top 10% holds at least 57%
   (`energy_topDecile_share_ge`);
@@ -34,8 +36,9 @@ The rows of Table 1, with the top decile's guaranteed share:
 * emissions (U.S. only): `0.15`, `1.5`, `1.5` g CO2e; at least 55%
   (`emissions_topDecile_share_ge`).
 
-The bounds are sharp: the `_topDecile_sharp` theorems exhibit a distribution with the row's three
-statistics whose top decile holds exactly `1 - (m / 2 + 2 r / 5) / μ` (for energy,
+The bounds are sharp: the `_topDecile_sharp` theorems exhibit a distribution with the row's mean
+and at least 50% and 90% of its weight at or below the row's thresholds, whose top decile holds
+exactly `1 - (m / 2 + 2 r / 5) / μ` (for energy,
 `331/580 ≈ 57.07%`). The top half
 of queries uses at least 94% of the energy (`energy_topHalf_share_ge`). The decimals of the report
 are written as fractions. The report states that the means are skewed by heavy users but gives no
@@ -105,8 +108,9 @@ theorem sum_decile (m r : ℝ) :
   ring
 
 /-- **Sharpness of the top-decile bound.** If `m ≤ r` and the top value `(μ - m/2 - 2r/5) / 0.1` is
-at least `r`, some distribution on three points has median at most `m`, 90th percentile at most
-`r`, mean `μ`, and top decile holding exactly `1 - (m / 2 + 2 r / 5) / μ`. -/
+at least `r`, some distribution on three points has mean `μ`, `1 / 2 ≤ P(x ≤ m)`,
+`9 / 10 ≤ P(x ≤ r)`, and `1 - lorenz` at `9 / 10` equal to `1 - (m / 2 + 2 r / 5) / μ`. When
+`0 < μ`, this is the share held by its top decile. -/
 theorem exists_topDecile_eq {m r μ : ℝ} (hmr : m ≤ r)
     (hr : r ≤ (μ - (m / 2 + 2 * r / 5)) / (1 / 10)) :
     ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = μ ∧
