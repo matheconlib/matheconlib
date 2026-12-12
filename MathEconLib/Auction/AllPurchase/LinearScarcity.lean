@@ -19,9 +19,10 @@ The `AllPurchaseBidderModel` parent separates seller receipts from bidder net co
 The scalar auction is available only by explicit `toNetCostAuction` projection; its `p_strat`
 and `Auction.expectedRevenue` are bidder net costs.
 
-With scarcity `φ(B) = φ̄ − αB`, a bidder's expected net cost of purchasing `b` editions is
-`αb² + Kb`. The coefficient `K` depends on the posted price and opponents' expected purchases under
-their strategy. Boundary and interior regimes specify the lowest type's utility.
+With scarcity `φ(B) = φ̄ − αB`, a bidder's net cost of purchasing `b` editions, averaged over the
+marginal opponent law, is `αb² + Kb`. The coefficient `K` depends on the posted price and
+opponents' expected purchases under their strategy. Boundary and interior regimes specify the
+lowest type's utility.
 
 See `docs/AuctionReferences.md` for the all-purchase analysis provenance and citation guidance.
 
@@ -32,14 +33,14 @@ See `docs/AuctionReferences.md` for the all-purchase analysis provenance and cit
   utility, with negative marginal net cost at zero purchases in the interior regime.
 * `Auction.allPurchaseNetCost`: gross purchase expenditure minus expected edition value.
 * `LinearScarcityAuction`: an all-purchase auction with linear scarcity.
-* `LinearScarcityAuction.toQuadraticCostProblem`: a bidder's interim winning probability and
-  quadratic net cost against opponents using a given strategy.
+* `LinearScarcityAuction.toQuadraticCostProblem`: a fixed menu of marginal winning
+  probabilities and quadratic net costs against a given opponent strategy.
 
 ## Main statements
 
 * `LinearScarcityAuction.expected_scarcity_linear`: expected per-edition value depends on the
   bidder's own purchase and opponents' mean purchases.
-* `LinearScarcityAuction.p_strat_eq_quadratic`: interim net payment has the form `αb² + Kb`.
+* `LinearScarcityAuction.p_strat_eq_quadratic`: marginal net cost has the form `αb² + Kb`.
 
 ## Tags
 
@@ -104,10 +105,9 @@ namespace Auction
 
 variable (A : Auction Ω n) (spec : AllPurchaseBidderSpec A.rules)
 
-/-- Expected net cost for bidder `i` in auction `A`, using the posted unit price and scarcity
-schedule supplied by `spec`. The bidder purchases `b` editions and opponents purchase according to
-`β`. Net cost is gross expenditure `spec.price * b` minus the expected value of the purchased
-editions, whose per-edition value depends on total purchases. -/
+/-- Marginal expected net cost of purchasing `b` editions when opponents use `β`.
+The resale value is averaged over the unconditional opponent law. The conditional all-purchase
+utility uses selected beliefs at the bidder's true type. -/
 noncomputable def allPurchaseNetCost
     (β : ℝ → ℝ) (i : Fin n) (b : ℝ) : ℝ :=
   spec.price * b - b *
@@ -201,10 +201,10 @@ theorem allPurchaseNetCost_eq
   rw [Nat.cast_sub hn]
   ring
 
-/-! ## Interim bidder problem -/
+/-! ## Marginal bidder problem -/
 
 omit [NeZero n] [n.AtLeastTwo] [A.toNetCostAuction.HasIdenticalTypes] in
-/-- Bidder `i`'s interim payment for purchasing `b` against opponents using `β` equals gross
+/-- Bidder `i`'s marginal payment for purchasing `b` against opponents using `β` equals gross
 expenditure minus expected edition value: `p·b − b·𝔼[φ(b + Σ_{j≠i} β(θⱼ))]`. -/
 theorem p_strat_eq_allPurchaseNetCost
     (β : ℝ → ℝ)
@@ -232,7 +232,7 @@ theorem p_strat_eq_allPurchaseNetCost
     integral_const, probReal_univ, one_smul, integral_const_mul]
   ring
 
-/-- Under linear scarcity, bidder `i`'s interim payment against opponents using `β` is
+/-- Under linear scarcity, bidder `i`'s marginal net cost against opponents using `β` is
 `p_strat(β, i, b) = α·b² + K·b`, where `K = K_linear β`. -/
 theorem p_strat_eq_quadratic
     (β : ℝ → ℝ) (hβ_meas : Measurable β)
@@ -242,11 +242,12 @@ theorem p_strat_eq_quadratic
   rw [A.p_strat_eq_allPurchaseNetCost β hβ_int i b]
   exact A.allPurchaseNetCost_eq β hβ_meas hβ_int i b
 
-/-- Bidder `i`'s interim problem in a linear scarcity auction when opponents use strategy `β`. At
-purchase `b`, winning probability is `A.toNetCostAuction.q_strat β i b` and net cost is
-`α·b² + (K_linear β)·b`,
-so type `v` receives expected utility equal to `v` times that winning probability minus this cost.
-The bidder's prescribed strategy is also `β`. -/
+/-- The fixed marginal bidder problem when opponents use `β`. The win probability and
+quadratic net cost at each purchase average over the unconditional opponent law. The bidder's
+prescribed strategy is also `β`.
+
+Under independent types this is the interim menu for constant opponent beliefs. With correlated
+types, use the conditional utility of the all-purchase model's induced Bayesian game. -/
 noncomputable def toQuadraticCostProblem
     (β : ℝ → ℝ) (hβ_meas : Measurable β)
     (hβ_int : ∀ j, Integrable (fun ω => β (A.toNetCostAuction.θ j ω)) ℙ)
