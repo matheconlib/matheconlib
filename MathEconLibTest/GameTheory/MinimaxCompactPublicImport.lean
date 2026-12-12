@@ -12,10 +12,12 @@ public import MathEconLib
 
 Import only the library umbrella. These checks pin the signatures of saddle-point existence, the
 two saddle-point value lemmas, and the headline equality for continuous payoffs on compact action
-spaces, then apply the headline equality to a game on the unit interval. The value lemmas take a
-payoff bound and measurability of player 0's payoff but no topology and no `Nonempty` assumptions.
-On finite discrete action spaces, the saddle points and both security values agree with those of the
-finite formulation, again without `Nonempty` assumptions.
+spaces, then apply the headline equality to a game on the unit interval. They also pin the two
+order-theoretic lemmas that compute a saddle point's value in a conditionally complete lattice.
+The game-facing value lemmas take a payoff bound and measurability of player 0's payoff but no
+topology and no `Nonempty` assumptions. On finite discrete action spaces, the saddle points and
+both security values agree with those of the finite formulation, again without `Nonempty`
+assumptions.
 -/
 
 @[expose] public noncomputable section
@@ -72,6 +74,25 @@ example (G : StrategicGame (Fin 2) A ℝ) (hG : Continuous (G.payoff 0)) :
   G.iSup_iInf_mixedExtension_payoff_eq_iInf_iSup hG
 
 end Signatures
+
+section SaddlePointValues
+
+variable {E F β : Type*} [ConditionallyCompleteLattice β] {f : E → F → β} {a : E} {b : F}
+
+/-- At a global saddle point, the infimum of the suprema is the saddle value when each row is
+bounded above. -/
+example (h : IsSaddlePointOn Set.univ Set.univ f a b) (hf : ∀ x, BddAbove (Set.range (f x))) :
+    ⨅ x, ⨆ y, f x y = f a b :=
+  h.ciInf_ciSup_eq hf
+
+/-- At a global saddle point, the supremum of the infima is the saddle value when each column is
+bounded below. -/
+example (h : IsSaddlePointOn Set.univ Set.univ f a b)
+    (hf : ∀ y, BddBelow (Set.range (f · y))) :
+    ⨆ y, ⨅ x, f x y = f a b :=
+  h.ciSup_ciInf_eq hf
+
+end SaddlePointValues
 
 section Finite
 
