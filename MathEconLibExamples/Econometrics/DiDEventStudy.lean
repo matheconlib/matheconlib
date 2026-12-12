@@ -20,8 +20,9 @@ Liyang Sun and Sarah Abraham (2021), *Estimating dynamic treatment effects in ev
 studies with heterogeneous treatment effects*, Journal of Econometrics 225(2), 175–199.
 [DOI: 10.1016/j.jeconom.2020.09.006](https://doi.org/10.1016/j.jeconom.2020.09.006).
 We use the population counterpart of the cohort-share aggregation in Section 4.1
-at a single relative time. Each input is identified by a direct comparison. The
-interacted regression and the sampling theory are outside this example.
+at a single relative time. Each input is identified by a direct comparison.
+`DiDEventInference` studies independent draws of blocks with fixed cohort weights.
+The interacted regression estimator is outside the scope of these examples.
 -/
 
 @[expose] public section

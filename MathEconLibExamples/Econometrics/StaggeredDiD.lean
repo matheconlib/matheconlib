@@ -32,10 +32,9 @@ multiple time periods*, Journal of Econometrics 225(2), 200–230.
 This finite example uses a single
 comparison cohort and parallel untreated mean changes over a chosen interval. We prove
 a version with restrictions on three cohort means and a corollary with pointwise
-bounded anticipation. The panel here has no sampling or estimation layer.
-
-The calendar follows [Lean DiD](https://github.com/vaguiarl/lean-did). Observation
-coverage and within-stratum sampling are implicit in the choice of a complete panel.
+bounded anticipation. The calendar follows [Lean DiD](https://github.com/vaguiarl/lean-did).
+We take the complete panel as the population. `DiDInference` samples units from
+its cohort laws and derives a finite-sample confidence interval.
 -/
 
 @[expose] public section
