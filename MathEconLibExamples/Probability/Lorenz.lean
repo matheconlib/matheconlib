@@ -6,6 +6,7 @@ Authors: Michel Hua
 module
 
 public import MathEconLib.Probability.FinDist.Lorenz
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Top shares of inference energy, water and emissions from three reported statistics
