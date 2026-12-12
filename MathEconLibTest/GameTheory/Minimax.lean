@@ -13,10 +13,9 @@ public import MathEconLibExamples
 
 These checks use von Neumann's minimax theorem through the library and examples umbrellas. They
 apply the theorem to a game whose players have different numbers of actions. For matching pennies
-and rock paper scissors, the uniform profile is verified independently to be a saddle point whose
-payoff agrees with the minimax value derived from the theorem's unnamed saddle point. Both games are
-imported from their canonical examples rather than defined again. The core signatures are pinned in
-`MinimaxPublicImport`, which imports only the library umbrella.
+and rock paper scissors, the checks use the canonical examples' uniform saddle points and show that
+their payoffs agree with the minimax values derived from the theorem's unnamed saddle points. The
+core signatures are pinned in `MinimaxPublicImport`, which imports only the library umbrella.
 -/
 
 @[expose] public noncomputable section
@@ -52,15 +51,9 @@ example :
       matchingPennies.finiteExpectedPayoff p0 uniformProfile =
         ⨆ σ : Fin 2 → FinDist (Fin 2), ⨅ τ : FinDist (Fin 2),
           matchingPennies.finiteExpectedPayoff p0 (Function.update σ p1 τ) := by
-  have hzero (i : Fin 2) (τ : FinDist (Fin 2)) :
-      matchingPennies.finiteExpectedPayoff p0 (Function.update uniformProfile i τ) = 0 := by
-    fin_cases i <;> simp [expectedPayoff_p0_closed, headsBias, uniformProfile, p0, p1]
-  have hσ : matchingPennies.finiteExpectedPayoff p0 uniformProfile = 0 := by
-    simp [expectedPayoff_p0_closed, headsBias, uniformProfile]
-  refine ⟨fun τ ↦ ?_, fun τ ↦ ?_, ?_⟩
-  · rw [hzero, hσ]
-  · rw [hzero, hσ]
-  · rw [matchingPennies_minimax_value.1, hσ]
+  obtain ⟨h₀, h₁⟩ := matchingPennies_uniform_saddle
+  exact ⟨h₀, h₁, (matchingPennies_finiteExpectedPayoff_eq_zero_of_saddlePoint h₀ h₁).trans
+    matchingPennies_minimax_value.1.symm⟩
 
 /-- Pure and mixed security values differ: randomization closes the gap from `-1` to `1`. -/
 example :
@@ -90,18 +83,9 @@ example :
       rockPaperScissors.finiteExpectedPayoff p0 uniformProfile =
         ⨆ σ : Fin 2 → FinDist (Fin 3), ⨅ τ : FinDist (Fin 3),
           rockPaperScissors.finiteExpectedPayoff p0 (Function.update σ p1 τ) := by
-  have hzero (i : Fin 2) (τ : FinDist (Fin 3)) :
-      rockPaperScissors.finiteExpectedPayoff p0 (Function.update uniformProfile i τ) = 0 := by
-    fin_cases i
-    · simp [expectedPayoff_p0_closed, expectedPayoff_p0, uniformProfile, uniformAction, p0, p1]
-    · simp [expectedPayoff_p0_closed, expectedPayoff_p0, uniformProfile, uniformAction, p0, p1]
-      ring
-  have hσ : rockPaperScissors.finiteExpectedPayoff p0 uniformProfile = 0 := by
-    simp [expectedPayoff_p0_closed, expectedPayoff_p0, uniformProfile, uniformAction]
-  refine ⟨fun τ ↦ ?_, fun τ ↦ ?_, ?_⟩
-  · rw [hzero, hσ]
-  · rw [hzero, hσ]
-  · rw [rockPaperScissors_minimax_value.1, hσ]
+  obtain ⟨h₀, h₁⟩ := rockPaperScissors_uniform_saddle
+  exact ⟨h₀, h₁, (rockPaperScissors_finiteExpectedPayoff_eq_zero_of_saddlePoint h₀ h₁).trans
+    rockPaperScissors_minimax_value.1.symm⟩
 
 end RockPaperScissors
 
