@@ -112,7 +112,7 @@ theorem mul_pmf_mem_partialWeights {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     (fun a ↦ p * d.pmf a) ∈ d.partialWeights p := by
   refine ⟨fun a ↦ mul_nonneg hp.1 (d.nonneg a), fun a ↦ mul_le_of_le_one_left (d.nonneg a) hp.2,
     ?_⟩
-  show ∑ a, p * d.pmf a = p
+  change ∑ a, p * d.pmf a = p
   rw [← Finset.mul_sum, d.sum_one, mul_one]
 
 /-- Partial weights of every mass `p ∈ [0, 1]` exist. -/
@@ -140,7 +140,7 @@ theorem exists_mem_partialWeights_bottomMass_eq {p : ℝ} (hp : p ∈ Set.Icc (0
   obtain ⟨w, hw, hmin⟩ := (d.isCompact_partialWeights p).exists_isMinOn
     (d.partialWeights_nonempty hp) (continuous_sum_mul f).continuousOn
   refine ⟨w, hw, le_antisymm (d.bottomMass_le f hw) ?_⟩
-  haveI : Nonempty (d.partialWeights p) := ⟨⟨w, hw⟩⟩
+  have : Nonempty (d.partialWeights p) := ⟨⟨w, hw⟩⟩
   unfold bottomMass
   exact le_ciInf fun v ↦ isMinOn_iff.1 hmin v v.2
 
@@ -188,12 +188,12 @@ theorem convexOn_bottomMass : ConvexOn ℝ (Set.Icc 0 1) (d.bottomMass f) := by
   obtain ⟨v, ⟨hv0, hvd, hvs⟩, hBv⟩ := d.exists_mem_partialWeights_bottomMass_eq f hy
   have hmem : (fun a ↦ s * u a + t * v a) ∈ d.partialWeights (s • x + t • y) := by
     refine ⟨fun a ↦ add_nonneg (mul_nonneg hs (hu0 a)) (mul_nonneg ht (hv0 a)), fun a ↦ ?_, ?_⟩
-    · show s * u a + t * v a ≤ d.pmf a
+    · change s * u a + t * v a ≤ d.pmf a
       calc s * u a + t * v a ≤ s * d.pmf a + t * d.pmf a :=
             add_le_add (mul_le_mul_of_nonneg_left (hud a) hs)
               (mul_le_mul_of_nonneg_left (hvd a) ht)
         _ = d.pmf a := by rw [← add_mul, hst, one_mul]
-    · show ∑ a, (s * u a + t * v a) = s • x + t • y
+    · change ∑ a, (s * u a + t * v a) = s • x + t • y
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hus, hvs, smul_eq_mul,
         smul_eq_mul]
   calc d.bottomMass f (s • x + t • y) ≤ ∑ a, (s * u a + t * v a) * f a :=
@@ -216,7 +216,7 @@ theorem monotoneOn_bottomMass (hf : ∀ a, 0 ≤ f a) :
     have hv : (fun a ↦ p / q * w a) ∈ d.partialWeights p := by
       refine ⟨fun a ↦ mul_nonneg hr0 (hw0 a),
         fun a ↦ (mul_le_of_le_one_left (hw0 a) hr1).trans (hwd a), ?_⟩
-      show ∑ a, p / q * w a = p
+      change ∑ a, p / q * w a = p
       rw [← Finset.mul_sum, hws, div_mul_cancel₀ p hqpos.ne']
     have hsum : 0 ≤ ∑ a, w a * f a := Finset.sum_nonneg fun a _ ↦ mul_nonneg (hw0 a) (hf a)
     calc d.bottomMass f p ≤ ∑ a, p / q * w a * f a := d.bottomMass_le f hv
@@ -291,13 +291,13 @@ theorem bottomMass_le_add {p₁ p₂ q₂ : ℝ} (hp₁ : 0 ≤ p₁) (h₁₂ :
     have hcR : c * R = p₂ - p₁ := by rw [hc]; exact div_mul_cancel₀ _ hRpos.ne'
     have hv : (fun a ↦ u a + c * g a) ∈ d.partialWeights p₂ := by
       refine ⟨fun a ↦ add_nonneg (hu0 a) (mul_nonneg hc0 (hg0 a)), fun a ↦ ?_, ?_⟩
-      · show u a + c * g a ≤ d.pmf a
+      · change u a + c * g a ≤ d.pmf a
         have hc1 : c ≤ 1 := by
           rw [hc]
           exact (div_le_one hRpos).2 hRge
         have := mul_le_of_le_one_left (hg0 a) hc1
         linarith [hgd a]
-      · show ∑ a, (u a + c * g a) = p₂
+      · change ∑ a, (u a + c * g a) = p₂
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← hR, hus, hcR]
         ring
     have hgsum : ∑ a, g a * f a ≤ R * q₂ := by
@@ -367,7 +367,7 @@ theorem bottomMass_probEvent_eq {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ
     split_ifs
     · rfl
     · simp
-  haveI : Nonempty (d.partialWeights (d.probEvent s)) := ⟨⟨w₀, hw₀⟩⟩
+  have : Nonempty (d.partialWeights (d.probEvent s)) := ⟨⟨w₀, hw₀⟩⟩
   refine le_antisymm ((d.bottomMass_le f hw₀).trans hval.le) (le_ciInf fun w ↦ ?_)
   obtain ⟨hw0, hwd, hws⟩ := mem_partialWeights.1 w.2
   have key : ∀ a, (if a ∈ s then d a * f a else 0) + t * (w : α → ℝ) a ≤

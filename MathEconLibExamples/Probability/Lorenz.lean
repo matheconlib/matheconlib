@@ -80,20 +80,23 @@ noncomputable def extremal : FinDist (Fin 3) :=
     · fin_cases i <;> norm_num
     · norm_num [Fin.sum_univ_three]⟩
 
+/-- The masses of `extremal`, read off its defining vector. -/
+theorem extremal_apply (i : Fin 3) : extremal i = ![1 / 2, 2 / 5, 1 / 10] i := rfl
+
 /-- Energy per query in each class: `0.33`, `2.7` and `16.55` Wh. -/
 noncomputable def extremalEnergy : Fin 3 → ℝ := ![33 / 100, 27 / 10, 331 / 20]
 
 /-- Half of the mass of `extremal` uses at most `0.33` Wh. -/
 theorem extremal_median : extremal.probEvent {a | extremalEnergy a ≤ 33 / 100} = 1 / 2 := by
-  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal, extremalEnergy]
+  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal_apply, extremalEnergy]
 
 /-- Nine tenths of the mass of `extremal` use at most `2.7` Wh. -/
 theorem extremal_p90 : extremal.probEvent {a | extremalEnergy a ≤ 27 / 10} = 9 / 10 := by
-  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal, extremalEnergy]
+  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal_apply, extremalEnergy]
 
 /-- The mean energy under `extremal` is `2.9` Wh. -/
 theorem extremal_mean : extremal.expect extremalEnergy = 29 / 10 := by
-  norm_num [expect_eq_sum, Fin.sum_univ_three, extremal, extremalEnergy]
+  norm_num [expect_eq_sum, Fin.sum_univ_three, extremal_apply, extremalEnergy]
 
 /-- **Sharpness.** The top decile of `extremal` uses exactly `331/580 ≈ 57.07%` of the energy, so
 no better bound than `topDecile_share_ge` follows from the median, the 90th percentile and the
@@ -103,6 +106,6 @@ theorem extremal_topDecile_share : 1 - extremal.lorenz extremalEnergy (9 / 10) =
     (t := 27 / 10) (fun _ h ↦ h) (fun _ h ↦ (not_le.1 h).le)
   rw [extremal_p90] at h
   rw [lorenz, h, extremal_mean]
-  norm_num [Fin.sum_univ_three, extremal, extremalEnergy]
+  norm_num [Fin.sum_univ_three, extremal_apply, extremalEnergy]
 
 end MathEconLib.Probability.LorenzExamples
