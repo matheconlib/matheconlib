@@ -20,9 +20,10 @@ the equivalence assumes integrability under every unilateral replacement, as in
 
 ## Main statements
 
-* `StrategicGame.finiteExpectedPayoff_one_eq_neg_of_zeroSum` and
-  `StrategicGame.mixedExtension_payoff_one_eq_neg_of_zeroSum`: Expected payoffs of a zero-sum game
-  are zero-sum.
+* `StrategicGame.finiteExpectedPayoff_one_eq_neg_of_zeroSum`: Finite expected payoffs of a
+  zero-sum game are zero-sum.
+* `StrategicGame.mixedExtension_payoff_one_eq_neg_of_zeroSum`: Integrated payoffs of a zero-sum
+  game are zero-sum. This identity holds without integrability.
 * `StrategicGame.isFiniteMixedNash_iff_saddle_of_zeroSum`: Finite mixed Nash equilibrium is a
   saddle point of player 0's finite expected payoff.
 * `StrategicGame.isMixedNash_iff_saddle_of_zeroSum`: With integrable unilateral payoffs, mixed Nash
