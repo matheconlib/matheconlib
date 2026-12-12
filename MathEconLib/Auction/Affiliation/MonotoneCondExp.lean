@@ -9,9 +9,11 @@ public import MathEconLib.Auction.Affiliation.FiniteCondExp
 
 /-! # Monotone conditional expectations (finite case)
 
-This file proves monotonicity of finite conditional expectations: if the signal
-weights `f` are affiliated (`Affiliated`) and `g` is a nondecreasing function of the
-signal profile, then the conditional expectation `E[g(X) | Xᵢ = t]` is nondecreasing in `t`.
+The theorem `monotoneOn_condExpOn_signalBlockSlice_of_affiliated` is the finite
+exact-observation analogue of the block-conditioning consequence of Milgrom and
+Weber (1982), §3, Theorem 5. With affiliated weights and a nondecreasing payoff,
+the conditional average is nondecreasing in the coordinatewise order on realized
+blocks of signals.
 
 We work over a finite support `S : Finset (Fin n → ℝ)` closed under the
 pointwise lattice operations (`IsSublattice`), with weights `f` positive
@@ -23,14 +25,20 @@ law; no continuous signal law or continuous conditional-expectation identity is 
 The reusable conditional-expectation comparison is proved in
 `FiniteCondExp.lean`.  Its proof uses the **four functions theorem
 (Ahlswede–Daykin inequality)** on the distributive lattice `Fin n → ℝ`.
-This file verifies that the slices at heights `t ≤ t'` satisfy the required
-supremum and infimum conditions, then applies that comparison directly.
+This file verifies the required supremum and infimum conditions for the fibers at
+comparable blocks. Conditioning on one signal is the singleton-block case.
 `WinnersCurse.lean` uses the same finite comparison for the winner's-curse inequality.
 This approach avoids the Holley/FOSD route entirely.
 
 The continuous case (affiliation ⇒ monotone likelihood ratio ⇒ first-order
 stochastic dominance ⇒ monotone conditional expectations) and the linkage principle
 are future work.
+
+## References
+
+Paul R. Milgrom and Robert J. Weber (1982), *A Theory of Auctions and Competitive Bidding*,
+Econometrica 50(5), 1089–1122, §3, Theorem 5, p. 1100.
+[Paper](https://web.stanford.edu/~milgrom/publishedarticles/A%20Theory%20of%20Auctions%20and%20Competitive%20Bidding.pdf)
 -/
 
 namespace MathEconLib
@@ -40,6 +48,53 @@ namespace MathEconLib
 open Finset
 
 namespace Auction.Affiliation
+
+/-- The profiles in `S` whose observed coordinates `I` agree with the block `s`.
+The coordinates outside `I` are restricted only by membership in `S`. -/
+noncomputable def signalBlockSlice {n : ℕ} (S : Finset (Fin n → ℝ))
+    (I : Finset (Fin n)) (s : ↥I → ℝ) : Finset (Fin n → ℝ) := by
+  classical
+  exact S.filter (fun x ↦ I.restrict x = s)
+
+@[simp] theorem mem_signalBlockSlice {n : ℕ} {S : Finset (Fin n → ℝ)}
+    {I : Finset (Fin n)} {s : ↥I → ℝ} {x : Fin n → ℝ} :
+    x ∈ signalBlockSlice S I s ↔ x ∈ S ∧ ∀ j : ↥I, x j = s j := by
+  simp [signalBlockSlice, funext_iff]
+
+/-- Under affiliated weights that are strictly positive on the finite sublattice `S`,
+the conditional average of a monotone payoff is nondecreasing in the observed block.
+The order on blocks is coordinatewise. Strict positivity on `S` ensures that every
+nonempty fiber has the positive total mass needed for conditioning. For a finitely
+supported nonnegative affiliated mass function one may take `S` to be its positive
+support. Affiliation forces the meet and join of two positive-weight profiles to
+have positive weight, and dropping zero-weight profiles preserves the weighted sums. -/
+theorem monotoneOn_condExpOn_signalBlockSlice_of_affiliated {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
+    (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
+    (hsub : IsSublattice (↑S : Set (Fin n → ℝ)))
+    (hg : Monotone g) (I : Finset (Fin n)) :
+    MonotoneOn (fun s ↦ condExpOn f g (signalBlockSlice S I s))
+      {s | (signalBlockSlice S I s).Nonempty} := by
+  intro s hs t ht hst
+  refine condExpOn_le_condExpOn_of_affiliated hf hpos hsub hg
+    (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1)
+    (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1) hs ht ?_ ?_
+  all_goals intro a ha b hb
+  all_goals rw [mem_signalBlockSlice] at ha hb ⊢
+  · exact ⟨hsub.supClosed ha.1 hb.1, fun j ↦ by
+      rw [Pi.sup_apply, ha.2 j, hb.2 j, sup_eq_right.2 (hst j)]⟩
+  · exact ⟨hsub.infClosed ha.1 hb.1, fun j ↦ by
+      rw [Pi.inf_apply, ha.2 j, hb.2 j, inf_eq_left.2 (hst j)]⟩
+
+/-- Observing one coordinate gives the usual scalar signal slice. -/
+@[simp] theorem signalBlockSlice_singleton {n : ℕ}
+    (S : Finset (Fin n → ℝ)) (i : Fin n) (t : ℝ) :
+    signalBlockSlice S {i} (fun _ ↦ t) = S.filter (fun x ↦ x i = t) := by
+  ext x
+  simp only [mem_signalBlockSlice, mem_filter]
+  exact and_congr_right fun _ ↦
+    ⟨fun h ↦ h ⟨i, mem_singleton_self i⟩, fun h j ↦ by
+      rwa [mem_singleton.mp j.property]⟩
 
 /-- The discrete conditional expectation `E[g(X) | Xᵢ = t]` of `g` under the
 (possibly unnormalized) weights `f` on `S`: the `f`-weighted average of `g`
@@ -57,11 +112,7 @@ sublattice `S` of signal profiles, and let `g` be nondecreasing.  Then the
 discrete conditional expectation `t ↦ E[g(X) | Xᵢ = t]` (`condExpSlice`) is
 nondecreasing on the set of realized heights `{x i | x ∈ S}`.
 
-For realized heights `t ≤ t'`, let `A` and `B` be the corresponding slices of
-`S`.  Both slices are nonempty.  Moreover, the pointwise infimum of a profile
-in `A` with a profile in `B` returns to `A`, while their pointwise supremum
-returns to `B`.  The result is therefore a direct application of
-`condExpOn_le_condExpOn_of_affiliated`. -/
+This is `monotoneOn_condExpOn_signalBlockSlice_of_affiliated` for the singleton block `{i}`. -/
 theorem monotoneOn_condExpSlice_of_affiliated {n : ℕ}
     {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
     (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
@@ -69,53 +120,12 @@ theorem monotoneOn_condExpSlice_of_affiliated {n : ℕ}
     (hg : Monotone g) (i : Fin n) :
     MonotoneOn (condExpSlice f g S i) ↑(S.image fun x => x i) := by
   intro t ht t' ht' htt'
-  -- Since `t` and `t'` are realized heights, choose one profile from each
-  -- corresponding slice.
-  rw [mem_coe, mem_image] at ht
-  rw [mem_coe, mem_image] at ht'
-  obtain ⟨x, hxS, hxi⟩ := ht
-  obtain ⟨y, hyS, hyi⟩ := ht'
-  have hA_nonempty : (S.filter fun z => z i = t).Nonempty :=
-    ⟨x, mem_filter.2 ⟨hxS, hxi⟩⟩
-  have hB_nonempty : (S.filter fun z => z i = t').Nonempty :=
-    ⟨y, mem_filter.2 ⟨hyS, hyi⟩⟩
-  -- Each slice is a subset of the original finite support `S`.
-  have hA_subset : S.filter (fun z => z i = t) ⊆ S :=
-    filter_subset _ _
-  have hB_subset : S.filter (fun z => z i = t') ⊆ S :=
-    filter_subset _ _
-  -- The supremum of a profile at height `t` and a profile at height `t'`
-  -- has height `t'`, because `t ≤ t'`.
-  have hsupAB : ∀ a ∈ S.filter (fun z => z i = t),
-      ∀ b ∈ S.filter (fun z => z i = t'),
-        a ⊔ b ∈ S.filter (fun z => z i = t') := by
-    intro a ha b hb
-    obtain ⟨haS, hai⟩ := mem_filter.1 ha
-    obtain ⟨hbS, hbi⟩ := mem_filter.1 hb
-    have hsupS : a ⊔ b ∈ S :=
-      mem_coe.1 (hsub.supClosed (mem_coe.2 haS) (mem_coe.2 hbS))
-    refine mem_filter.2 ⟨hsupS, ?_⟩
-    rw [Pi.sup_apply, hai, hbi]
-    exact sup_eq_right.2 htt'
-  -- Dually, the infimum of the same two profiles has height `t`.
-  have hinfAB : ∀ a ∈ S.filter (fun z => z i = t),
-      ∀ b ∈ S.filter (fun z => z i = t'),
-        a ⊓ b ∈ S.filter (fun z => z i = t) := by
-    intro a ha b hb
-    obtain ⟨haS, hai⟩ := mem_filter.1 ha
-    obtain ⟨hbS, hbi⟩ := mem_filter.1 hb
-    have hinfS : a ⊓ b ∈ S :=
-      mem_coe.1 (hsub.infClosed (mem_coe.2 haS) (mem_coe.2 hbS))
-    refine mem_filter.2 ⟨hinfS, ?_⟩
-    rw [Pi.inf_apply, hai, hbi]
-    exact inf_eq_left.2 htt'
-  -- The generic finite comparison now applies to the two slices.
-  change
-    condExpOn f g (S.filter fun z => z i = t) ≤
-      condExpOn f g (S.filter fun z => z i = t')
-  exact condExpOn_le_condExpOn_of_affiliated
-    hf hpos hsub hg
-    hA_subset hB_subset hA_nonempty hB_nonempty hsupAB hinfAB
+  have hrealized {u : ℝ} (hu : u ∈ S.image (fun x ↦ x i)) :
+      (signalBlockSlice S {i} (fun _ ↦ u)).Nonempty := by
+    simpa only [signalBlockSlice_singleton, filter_nonempty_iff, mem_image] using hu
+  simpa only [condExpSlice, signalBlockSlice_singleton] using
+    (monotoneOn_condExpOn_signalBlockSlice_of_affiliated hf hpos hsub hg {i})
+      (hrealized ht) (hrealized ht') (fun _ ↦ htt')
 
 end Auction.Affiliation
 

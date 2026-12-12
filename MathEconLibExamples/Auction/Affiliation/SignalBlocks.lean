@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bo Cowgill
+-/
+module
+
+public import MathEconLib.Auction.Affiliation.MonotoneCondExp
+
+/-! # Conditioning on a bidder's two binary signals
+
+A bidder observes quality and demand signals `a` and `b`. A rival observes `r`.
+On the binary cube, the profile `(a, b, r)` has weight `2 ^ (r * (a + b))`.
+The example applies finite block monotonicity to the payoff `a + 2 * b + r`
+at the observed blocks `(0, 0) ≤ (1, 1)`.
+
+The blocks `(1, 0)` and `(0, 1)` are incomparable. At either block the two rival
+signals have weights `1` and `2`, so the mean of `r` is `2 / 3` in both cases.
+The two conditional payoffs are therefore `5 / 3` and `8 / 3` respectively.
+Changing the payoff to `2 * a + b + r` reverses the ordering.
+-/
+
+@[expose] public section
+
+namespace MathEconLib.Auction.Affiliation.SignalBlockExamples
+
+open Finset
+
+/-- The eight profiles of the three binary signals. -/
+noncomputable def cube : Finset (Fin 3 → ℝ) :=
+  Fintype.piFinset (fun _ ↦ {0, 1})
+
+/-- The two coordinates observed by the first bidder. -/
+def observed : Finset (Fin 3) := {0, 1}
+
+/-- The unnormalized weights pair each of the first bidder's signals with the rival's. -/
+noncomputable def weight (x : Fin 3 → ℝ) : ℝ :=
+  (2 : ℝ) ^ (x 0 * x 2 + x 1 * x 2)
+
+/-- A payoff that weights demand twice as heavily as quality or the rival's signal. -/
+noncomputable def payoff (x : Fin 3 → ℝ) : ℝ := x 0 + 2 * x 1 + x 2
+
+private theorem mul_add_mul_le_sorted (a b c d : ℝ) :
+    a * c + b * d ≤ (a ⊔ b) * (c ⊔ d) + (a ⊓ b) * (c ⊓ d) := by
+  rcases le_total a b with hab | hba <;> rcases le_total c d with hcd | hdc
+  all_goals simp only [max_eq_left, max_eq_right, min_eq_left, min_eq_right, add_comm, le_refl, *]
+  all_goals first | exact mul_add_mul_le_mul_add_mul hab hdc
+                  | exact mul_add_mul_le_mul_add_mul' hba hcd
+
+private theorem affiliated_weight : Affiliated weight := by
+  intro x y
+  simp only [weight, ← Real.rpow_add (by norm_num : 0 < (2 : ℝ))]
+  apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
+  simpa only [Pi.sup_apply, Pi.inf_apply, add_add_add_comm] using
+    add_le_add (mul_add_mul_le_sorted (x 0) (y 0) (x 2) (y 2))
+      (mul_add_mul_le_sorted (x 1) (y 1) (x 2) (y 2))
+
+private theorem mem_cube {x : Fin 3 → ℝ} : x ∈ cube ↔ ∀ i, x i = 0 ∨ x i = 1 := by
+  simp [cube]
+
+private theorem cube_sublattice : IsSublattice (↑cube : Set (Fin 3 → ℝ)) := by
+  unfold cube
+  rw [Fintype.coe_piFinset]
+  exact isSublattice_pi fun _ _ ↦ LinearOrder.isSublattice _
+
+private theorem monotone_payoff : Monotone payoff :=
+  fun _ _ h ↦ add_le_add (add_le_add (h 0) (mul_le_mul_of_nonneg_left (h 1) (by norm_num))) (h 2)
+
+/-- The expected payoff rises weakly as the bidder moves from both low signals to both high. -/
+theorem condExp_low_le_high :
+    condExpOn weight payoff (signalBlockSlice cube observed (fun _ ↦ 0)) ≤
+      condExpOn weight payoff (signalBlockSlice cube observed (fun _ ↦ 1)) := by
+  refine (monotoneOn_condExpOn_signalBlockSlice_of_affiliated affiliated_weight
+    (fun _ _ ↦ Real.rpow_pos_of_pos (by norm_num : 0 < (2 : ℝ)) _)
+    cube_sublattice monotone_payoff observed) ?_ ?_ (fun _ ↦ zero_le_one)
+  · exact ⟨fun _ ↦ 0, mem_signalBlockSlice.2 ⟨mem_cube.2 (fun _ ↦ Or.inl rfl), fun _ ↦ rfl⟩⟩
+  · exact ⟨fun _ ↦ 1, mem_signalBlockSlice.2 ⟨mem_cube.2 (fun _ ↦ Or.inr rfl), fun _ ↦ rfl⟩⟩
+
+private theorem signalBlockSlice_eq_pair (a b : ℝ) (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) :
+    signalBlockSlice cube observed (observed.restrict ![a, b, 0]) =
+      {![a, b, 0], ![a, b, 1]} := by
+  classical
+  ext x
+  simp [mem_cube, observed, funext_iff, Fin.forall_fin_succ]
+  aesop
+
+private theorem condExpOn_binaryFiber (g : (Fin 3 → ℝ) → ℝ) (a b : ℝ)
+    (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) :
+    condExpOn weight g (signalBlockSlice cube observed (observed.restrict ![a, b, 0])) =
+      (g ![a, b, 0] + g ![a, b, 1] * (2 : ℝ) ^ (a + b)) / (1 + (2 : ℝ) ^ (a + b)) := by
+  rw [signalBlockSlice_eq_pair a b ha hb]
+  have hne : (![a, b, 0] : Fin 3 → ℝ) ≠ ![a, b, 1] := fun h ↦ by
+    simpa using congrFun h (2 : Fin 3)
+  simp [condExpOn, sum_insert, hne, weight]
+
+-- Each pair gives the means at (1, 0) and (0, 1), in that order.
+example :
+    let A := signalBlockSlice cube observed (observed.restrict ![1, 0, 0])
+    let B := signalBlockSlice cube observed (observed.restrict ![0, 1, 0])
+    let g (x : Fin 3 → ℝ) := 2 * x 0 + x 1 + x 2
+    (condExpOn weight payoff A, condExpOn weight payoff B) = (5 / 3, 8 / 3) ∧
+      (condExpOn weight g A, condExpOn weight g B) = (8 / 3, 5 / 3) := by
+  norm_num [condExpOn_binaryFiber, payoff]
+
+end MathEconLib.Auction.Affiliation.SignalBlockExamples

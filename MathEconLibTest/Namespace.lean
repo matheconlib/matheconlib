@@ -47,3 +47,17 @@ run_cmd do
 #check MathEconLib.InteriorRegimeProblem
 #check MathEconLib.orderStatistics
 #check MathEconLib.OrderStatisticsSetup
+
+-- Exercise the public block theorem and its singleton specialization from the root import.
+open MathEconLib.Auction.Affiliation in
+example {n : ℕ} {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
+    (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
+    (hsub : IsSublattice (↑S : Set (Fin n → ℝ))) (hg : Monotone g)
+    (i : Fin n) {s t : ℝ} (hst : s ≤ t)
+    (hs : (S.filter fun x ↦ x i = s).Nonempty) (ht : (S.filter fun x ↦ x i = t).Nonempty) :
+    condExpSlice f g S i s ≤ condExpSlice f g S i t := by
+  have hs' : (signalBlockSlice S {i} (fun _ ↦ s)).Nonempty := by simpa using hs
+  have ht' : (signalBlockSlice S {i} (fun _ ↦ t)).Nonempty := by simpa using ht
+  simpa only [condExpSlice, signalBlockSlice_singleton] using
+    (monotoneOn_condExpOn_signalBlockSlice_of_affiliated hf hpos hsub hg (I := {i}))
+      hs' ht' (fun _ ↦ hst)
