@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
+public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
 
 /-!
 # Finite pure-exchange equilibrium
