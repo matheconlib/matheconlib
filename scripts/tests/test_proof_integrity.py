@@ -12,7 +12,6 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BACKEND = ROOT / "scripts/CheckProofIntegrity.lean"
 DRIVER = ROOT / "scripts/check-proof-integrity.py"
 FIXTURES = Path(__file__).with_name("fixtures") / "proof_integrity"
 spec = importlib.util.spec_from_file_location("proof_integrity", DRIVER)
@@ -20,21 +19,163 @@ driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 
 
+class CheckerCommandTest(unittest.TestCase):
+    def test_capture_linux_child_environment(self):
+        output = b"LEAN=/toolchain/bin/lean\0EMPTY=\0MULTILINE=a=b\nc\0"
+        with (patch.object(driver.sys, "platform", "linux"),
+              patch.object(driver.subprocess, "check_output", return_value=output) as child):
+            env = driver.capture_lake_env(ROOT, env={"LEAN_CC": "old-cc"})
+        self.assertEqual(env, {"LEAN": "/toolchain/bin/lean", "EMPTY": "", "MULTILINE": "a=b\nc"})
+        self.assertNotIn("LEAN_CC", env)
+        child.assert_called_once_with(["lake", "env", "/usr/bin/env", "-0"],
+                                      cwd=ROOT, env={"LEAN_CC": "old-cc"})
+
+    def test_capture_non_linux_child_environment(self):
+        expected = {"LEAN": "lean", "EMPTY": "", "MULTILINE": "a=b\nc"}
+        for system in ("darwin", "win32"):
+            with (self.subTest(system=system), patch.object(driver.sys, "platform", system),
+                  patch.object(driver.subprocess, "check_output",
+                               return_value=json.dumps(expected).encode()) as child):
+                self.assertEqual(driver.capture_lake_env(ROOT), expected)
+                self.assertEqual(child.call_count, 1)
+                self.assertEqual(child.call_args.args[0][:3], ["lake", "env", sys.executable])
+
+    def test_linux_build_exports_symbols_and_uses_captured_environment(self):
+        env = {"LEAN": str(ROOT / "bin/lean"), "LEAN_SYSROOT": str(ROOT)}
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            with (patch.object(driver.sys, "platform", "linux"),
+                  patch.object(driver.subprocess, "run") as run):
+                self.assertEqual(driver.checker_command(ROOT, work, env), [str(work / "checker")])
+            self.assertEqual(run.call_count, 2)
+            for call in run.call_args_list:
+                self.assertEqual(call.kwargs, {"cwd": ROOT, "env": env, "check": True})
+            generate, link = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(generate[0], env["LEAN"])
+            self.assertIn(str(work / "checker.c"), generate)
+            self.assertEqual(link[0], str(ROOT / "bin/leanc"))
+            self.assertIn("-rdynamic", link)
+            self.assertIn(f"-Wl,-rpath,{ROOT / 'lib' / 'lean'}", link)
+
+    def test_non_linux_keeps_interpreter(self):
+        for system in ("darwin", "win32"):
+            with (self.subTest(system=system), patch.object(driver.sys, "platform", system),
+                  patch.object(driver.subprocess, "run") as run):
+                self.assertEqual(driver.checker_command(ROOT, ROOT, {"LEAN": "lean"}),
+                                 ["lean", "--run", str(driver.BACKEND)])
+                run.assert_not_called()
+
+    def test_build_failure_is_an_error_not_an_interpreter_fallback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Fixture.lean").write_text("example : True := True.intro\n")
+            (root / "lean-toolchain").write_text("test-toolchain\n")
+            env = {"LEAN": "lean", "LEAN_SYSROOT": directory}
+            for failing_command in ("lean", "leanc"):
+                commands = []
+
+                def run(command, *args, **kwargs):
+                    commands.append(command)
+                    if command[0] == failing_command:
+                        raise subprocess.CalledProcessError(1, command)
+                    return subprocess.CompletedProcess(command, 0, stdout="revision\n")
+
+                with (self.subTest(command=failing_command),
+                      patch.object(driver.sys, "platform", "linux"),
+                      patch.object(driver, "capture_lake_env", return_value=env),
+                      patch.object(driver.subprocess, "run", side_effect=run)):
+                    report_path = root / "report.json"
+                    self.assertEqual(driver.run(root, report_path, audit_only=True), 1)
+                    report = json.loads(report_path.read_text())
+                    self.assertEqual((report["status"], report["stage"]), ("error", "audit"))
+                    self.assertIn(failing_command, report["error"])
+                    self.assertFalse(any("--run" in command or "--source" in command
+                                         for command in commands))
+
+    def test_environment_and_checker_reused_for_workers_and_cache(self):
+        # Exercise the driver orchestration without a Lean installation.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            backend = root / "CheckProofIntegrity.lean"
+            backend.write_text("")
+            for name in ("One", "Two"):
+                (root / (name + ".lean")).write_text("example : True := True.intro\n")
+            for name in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"):
+                (root / name).write_text("fixture\n")
+            env = {"LEAN": "lean", "LEAN_GITHASH": "fixture", "EMPTY": ""}
+            checker = ["checker"]
+            calls = []
+
+            def run(command, *args, **kwargs):
+                if command[0] == "git":
+                    return subprocess.CompletedProcess(command, 0, stdout="revision\n")
+                self.assertEqual(command[0], checker[0])
+                self.assertIs(kwargs["env"], env)
+                self.assertEqual(kwargs["cwd"], root)
+                calls.append(command)
+                if command[1] == "--source":
+                    _, _, path, source, module = command
+                    result = {"status": "passed", "source": source, "module": module,
+                              "declarations_checked": 1, "violations": []}
+                else:
+                    path = command[1]
+                    result = {"status": "passed", "modules": command[2:],
+                              "declarations_checked": 2, "violations": []}
+                Path(path).write_text(json.dumps(result))
+                return subprocess.CompletedProcess(command, 0)
+
+            def check_output(command, *args, **kwargs):
+                if command[0] == "git":
+                    return b""
+                self.assertEqual(command[:2], ["lean", "--src-deps"])
+                self.assertIs(kwargs["env"], env)
+                return ""
+
+            report_path, source_cache = root / "report.json", root / "cache.json"
+            with (patch.object(driver, "BACKEND", backend),
+                  patch.object(driver, "capture_lake_env", return_value=env) as capture,
+                  patch.object(driver, "checker_command", return_value=checker) as prepare,
+                  patch.object(driver.subprocess, "run", side_effect=run),
+                  patch.object(driver.subprocess, "check_output", side_effect=check_output)):
+                self.assertEqual(driver.run(root, report_path, jobs=3, source_cache=source_cache,
+                                            audit_only=True), 0)
+                cold = report_path.read_bytes()
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(sum("--source" in c for c in calls), 2)
+                capture.assert_called_once_with(root)
+                prepare.assert_called_once()
+                calls.clear()
+                self.assertEqual(driver.run(root, report_path, jobs=3, source_cache=source_cache,
+                                            audit_only=True), 0)
+                self.assertEqual(report_path.read_bytes(), cold)
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(capture.call_count, 2)
+                self.assertEqual(prepare.call_count, 2)
+
+
 class CompiledProofIntegrityTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory(prefix="proof-integrity-checker-")
+        cls.addClassCleanup(temp.cleanup)
+        env = driver.capture_lake_env(ROOT)
+        cls.checker = driver.checker_command(ROOT, Path(temp.name), env)
+
     def setUp(self):
         parent = ROOT / ".lake" / "build"
         parent.mkdir(parents=True, exist_ok=True)
         self.temp = tempfile.TemporaryDirectory(prefix="proof-integrity-tests-", dir=parent)
         self.addCleanup(self.temp.cleanup)
         self.work = Path(self.temp.name)
-        self.env = dict(os.environ)
-        self.env["LEAN_PATH"] = str(self.work) + os.pathsep + self.env.get("LEAN_PATH", "")
+        env = dict(os.environ)
+        env["LEAN_PATH"] = str(self.work) + os.pathsep + env.get("LEAN_PATH", "")
+        self.env = driver.capture_lake_env(ROOT, env=env)
 
     def compile_fixture(self, name):
         path = self.work / (name + ".lean")
         path.write_text((FIXTURES / (name + ".lean.txt")).read_text())
         result = subprocess.run(
-            ["lake", "env", "lean", "-R", str(self.work), "-o",
+            [self.env["LEAN"], "-R", str(self.work), "-o",
              str(path.with_suffix(".olean")), str(path)],
             cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=90,
         )
@@ -43,7 +184,7 @@ class CompiledProofIntegrityTest(unittest.TestCase):
     def audit(self, *modules):
         path = self.work / "report.json"
         result = subprocess.run(
-            ["lake", "env", "lean", "--run", str(BACKEND), str(path), *modules],
+            [*self.checker, str(path), *modules],
             cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=90,
         )
         self.assertTrue(path.exists(), result.stdout + result.stderr)
@@ -99,7 +240,7 @@ class CompiledProofIntegrityTest(unittest.TestCase):
 
     def test_missing_compiled_module_fails(self):
         result = subprocess.run(
-            ["lake", "env", "lean", "--run", str(BACKEND), str(self.work / "missing.json"),
+            [*self.checker, str(self.work / "missing.json"),
              "ThisModuleDoesNotExist"],
             cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=90,
         )
