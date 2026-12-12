@@ -69,14 +69,15 @@ theorem isWeaklyParetoEfficient_matchingPreferenceM_iff (F : Set (M ≃. W)) (μ
 on the stable set. -/
 theorem isManOptimal_iff_mem_maximizers (μ : M ≃. W) :
     mkt.IsManOptimal μ ↔
-      μ ∈ Choice.maximizers (unanimousPreference mkt.matchingPreferenceM) mkt.IsStableMatching :=
+      μ ∈ Choice.maximizers (unanimousPreference mkt.matchingPreferenceM)
+        {ν | mkt.IsStableMatching ν} :=
   Iff.rfl
 
 variable {mkt}
 
 /-- A man-optimal stable matching is Pareto efficient for the men among stable matchings. -/
 theorem IsManOptimal.isParetoEfficient_among_stable {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
-    IsParetoEfficient mkt.matchingPreferenceM mkt.IsStableMatching μ :=
+    IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   isParetoEfficient_of_mem_maximizers ((mkt.isManOptimal_iff_mem_maximizers μ).mp hμ)
 
 end MathEconLib.Matching.MarriageMarket
