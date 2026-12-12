@@ -435,8 +435,8 @@ theorem probEvent_mono {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred
   rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
   refine Finset.sum_le_sum fun a _ ↦ ?_
   by_cases h1 : a ∈ e
-  · simp only [if_pos h1, if_pos (h h1), le_refl]
-  · rw [if_neg h1]
+  · simp only [ite_eq_left h1, ite_eq_left (h h1), le_refl]
+  · rw [ite_eq_right h1]
     split_ifs
     · exact d.nonneg a
     · exact le_rfl
@@ -461,16 +461,16 @@ def stackedValue (q : ℕ → ℝ) (t : ℝ) (n i : ℕ) : ℝ :=
 variable (p q : ℕ → ℝ) (t : ℝ) (n : ℕ)
 
 theorem stackedMass_of_lt {i : ℕ} (hi : i < n) : stackedMass p n i = p (i + 1) - p i := by
-  rw [stackedMass, if_pos hi]
+  rw [stackedMass, ite_eq_left hi]
 
 theorem stackedMass_self : stackedMass p n n = 1 - p n := by
-  rw [stackedMass, if_neg (lt_irrefl n)]
+  rw [stackedMass, ite_eq_right (lt_irrefl n)]
 
 theorem stackedValue_of_lt {i : ℕ} (hi : i < n) : stackedValue q t n i = q i := by
-  rw [stackedValue, if_pos hi]
+  rw [stackedValue, ite_eq_left hi]
 
 theorem stackedValue_self : stackedValue q t n n = t := by
-  rw [stackedValue, if_neg (lt_irrefl n)]
+  rw [stackedValue, ite_eq_right (lt_irrefl n)]
 
 theorem stackedMass_nonneg (hp : ∀ i < n, p i ≤ p (i + 1)) (hpn : p n ≤ 1) (i : ℕ) :
     0 ≤ stackedMass p n i := by
@@ -516,7 +516,6 @@ theorem probEvent_stackedDist_lt {m : ℕ} (hm : m ≤ n) :
   rw [probEvent_eq_sum_ite]
   refine (Fin.sum_univ_eq_sum_range
     (fun k ↦ if k < m then stackedMass p n k else 0) (n + 1)).trans ?_
-  beta_reduce
   rw [sum_range_ite_lt _ (by omega : m ≤ n + 1), sum_range_stackedMass_of_le p n hm, h0, sub_zero]
 
 /-- The mean of the extremal distribution is the stacked bound plus `(1 - p n) * t`. -/
@@ -526,7 +525,6 @@ theorem expect_stackedDist :
   rw [expect_eq_sum]
   refine (Fin.sum_univ_eq_sum_range
     (fun k ↦ stackedMass p n k * stackedValue q t n k) (n + 1)).trans ?_
-  beta_reduce
   rw [Finset.sum_range_succ, stackedMass_self, stackedValue_self]
   congr 1
   refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -567,7 +565,6 @@ theorem bottomMass_stackedDist (ht : ∀ j < n, q j ≤ t) :
   rw [hs]
   refine (Fin.sum_univ_eq_sum_range
     (fun k ↦ if k < n then stackedMass p n k * stackedValue q t n k else 0) (n + 1)).trans ?_
-  beta_reduce
   rw [sum_range_ite_lt _ n.le_succ]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi' := Finset.mem_range.1 hi
