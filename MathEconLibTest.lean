@@ -53,6 +53,7 @@ import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
 import MathEconLibTest.GameTheory.Choice
 import MathEconLibTest.GameTheory.ConditionalBeliefs
+import MathEconLibTest.GameTheory.DeviationQuiver
 import MathEconLibTest.GameTheory.ExplicitComparisonValidity
 import MathEconLibTest.GameTheory.ExplicitComparisons
 import MathEconLibTest.GameTheory.FiniteBayesian
@@ -63,6 +64,8 @@ import MathEconLibTest.GameTheory.MeasurableBayesian
 import MathEconLibTest.GameTheory.Minimax
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.OrderedPayoffs
+import MathEconLibTest.GameTheory.Potential
+import MathEconLibTest.GameTheory.PotentialPublicImport
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Strategic
