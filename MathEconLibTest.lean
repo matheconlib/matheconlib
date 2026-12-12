@@ -49,6 +49,8 @@ import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.GameTheory.ActionMaps
+import MathEconLibTest.GameTheory.BayesCorrelatedNull
+import MathEconLibTest.GameTheory.BayesCorrelatedPublicImport
 import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
 import MathEconLibTest.GameTheory.Choice
@@ -63,6 +65,8 @@ import MathEconLibTest.GameTheory.MeasurableBayesian
 import MathEconLibTest.GameTheory.Minimax
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.OrderedPayoffs
+import MathEconLibTest.GameTheory.PersuasionNull
+import MathEconLibTest.GameTheory.PersuasionPublicImport
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Strategic

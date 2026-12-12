@@ -24,7 +24,9 @@ public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.ProsecutorJudge
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.TicTacToe
@@ -81,6 +83,9 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+* In Kamenica and Gentzkow's prosecutor–judge example, the prosecutor's signal convicts with
+  probability `3/5`, no signal on any finite signal set does better, and following its
+  recommendation is obedient for the judge.
 
 ## Tags
 
