@@ -122,6 +122,16 @@ Suppose instead each concept is written directly. Nash equilibrium becomes `∀ 
 
 Applying P2 provides a shared structure such that the deviation is a named field of the specialization. The `IsEquilibrium` predicate is defined using the specialization's `deviation`, `value`, and `valid` fields.
 
+#### Choose representations by what the theorem uses
+
+Use the existing library objects that capture the assumptions of the result. Put each restriction on the part of the model that needs it. A binary instrument restricts the instrument’s range, and a finite list of regressors restricts the regressor index. In both cases, the population can still be continuous.
+
+Use Mathlib’s `ProbabilityMeasure Ω` as the default representation for a probability law on a measurable space. State the assumptions each operation needs, such as integrability for an expected payoff or positive mass for conditioning on an event. Use `FinDist` when the statement or computation uses finite weights directly, as in uniform sample averages or algebraic expectations in a real module. A finite lottery can place weights on a finite index and map those indices into an arbitrary outcome space.
+
+When there is an identifiable use for transporting a result between representations, reuse an existing bridge or prove the one needed. For example, `FinDist.expect_eq_integral` connects weighted sums to integrals, and the stochastic-dominance API uses the measure-level order to give finite CDF and sum characterizations. Keep finite theorems where they provide useful formulas or hold under weaker assumptions.
+
+**Example.** Use `FinDist.uniform` on a finite sample to compute the mean within a nonempty instrument group as the sum of its outcomes divided by the number of observations in the group. For a population mean, use a law `μ : ProbabilityMeasure Ω` and a measurable binary instrument `Z : Ω → Bool`. On a group `{ω | Z ω = z}` of positive mass, integrate the outcome against the conditional law, assuming the outcome is integrable on that group. Applying this definition to the empirical law recovers the finite sample formula.
+
 ### P3. Compose high-level concepts from library primitives
 
 To the greatest extent possible, compose high-level economic concepts through shared library primitives rather than by assembling the same ingredients afresh in each application. When a concept is built from shared parts, it naturally interoperates with everything else built from them and is able to use lemmas proved elsewhere in the library. A theorem about a quasilinear agent's expected payoff, for example, should be stated in terms of the library's mechanism, environment, and probability law, so that it applies to every model expressed in those terms.
