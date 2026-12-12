@@ -31,6 +31,7 @@ public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
+public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
@@ -81,6 +82,10 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+
+* A discrete-time Solow economy has a general steady-state investment identity; the square-root
+  specialization has a unique Golden Rule saving share on the selected steady-state branch,
+  including the zero-saving boundary.
 
 ## Tags
 
