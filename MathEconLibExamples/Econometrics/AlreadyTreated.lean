@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLibExamples.Econometrics.StaggeredDiD
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
 import Mathlib.Tactic.Ring
 
 /-!

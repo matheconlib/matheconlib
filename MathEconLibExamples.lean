@@ -37,6 +37,13 @@ public import MathEconLibExamples.Econometrics.DiDStrata
 public import MathEconLibExamples.Econometrics.DiDUnified
 public import MathEconLibExamples.Econometrics.DiDWeighted
 public import MathEconLibExamples.Econometrics.StaggeredDiD
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Aggregation
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Draw
+public import MathEconLibExamples.Econometrics.StaggeredDiD.EventBridge
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
+public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax

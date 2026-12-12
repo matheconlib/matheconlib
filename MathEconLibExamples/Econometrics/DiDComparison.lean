@@ -5,7 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLibExamples.Econometrics.StaggeredDiD
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
 public import MathEconLibExamples.Econometrics.DiDStrata
 public import MathEconLibExamples.Econometrics.DiDAdjustment
 
@@ -51,14 +52,6 @@ namespace Comparison
 
 open Strata Adjustment
 
-/-- All units whose treatment cannot yet affect either observation under the bound `a`. -/
-def notYet (t : ℤ) (a : ℕ) : Option ℤ → Bool
-  | none => true
-  | some k => decide (t + a < k)
-
-theorem notYet_safe (t : ℤ) (a : ℕ) (k : ℤ) :
-    notYet t a (some k) = true ↔ t + a < k := by simp [notYet]
-
 /-- Recover the original one-control comparison, including never-treated controls. -/
 def single (w : Window)
     (hg : 0 < D.law.probEvent {i | D.cohort i = some w.g})
@@ -81,6 +74,25 @@ def target : FinDist Ω := D.law.conditionalOn {i | D.cohort i = some C.g} C.hg
 
 /-- The original law restricted to the eligible control pool. -/
 def controls : FinDist Ω := D.law.conditionalOn {i | C.pool (D.cohort i) = true} C.hc
+
+private theorem conditionalOn_congr (d : FinDist Ω) {e f : Set Ω}
+    [ie : DecidablePred (· ∈ e)] [jf : DecidablePred (· ∈ f)]
+    (he : 0 < d.probEvent e) (hf : 0 < d.probEvent f) (hef : e = f) :
+    d.conditionalOn e he = d.conditionalOn f hf := by
+  subst f
+  have hd : ie = jf := Subsingleton.elim _ _
+  cases hd
+  rfl
+
+/-- Selecting one cohort by its Boolean membership test gives the original cohort law. -/
+theorem single_controls (w : Window)
+    (hg : 0 < D.law.probEvent {i | D.cohort i = some w.g})
+    (hc : 0 < D.law.probEvent {i | D.cohort i = w.control}) :
+    (single (D := D) w hg hc).controls = D.law.conditionalOn {i | D.cohort i = w.control} hc := by
+  unfold controls
+  apply conditionalOn_congr
+  ext i
+  exact decide_eq_true_iff
 
 /-- The within-unit long difference in observed outcomes. -/
 def change : Ω → ℝ := D.observed C.t - D.observed C.b
@@ -151,6 +163,18 @@ density-ratio functions. A zero regression and a unit ratio give raw DiD. -/
 def adjusted (r ρ : X → ℝ) : ℝ :=
   C.target.expect (fun i ↦ C.change i - r (x i)) -
     C.controls.expect (fun i ↦ ρ (x i) * (C.change i - r (x i)))
+
+omit [Fintype X] in
+/-- Zero regression and a unit density ratio recover the two cohort means for any covariates. -/
+theorem single_raw (w : Window)
+    (hg : 0 < D.law.probEvent {i | D.cohort i = some w.g})
+    (hc : 0 < D.law.probEvent {i | D.cohort i = w.control}) (cov : Ω → X) :
+    (single (D := D) w hg hc).adjusted cov 0 1 =
+      mean D (some w.g) hg (D.observed w.t - D.observed w.b) -
+        mean D w.control hc (D.observed w.t - D.observed w.b) := by
+  rw [adjusted, single_controls]
+  simp only [Pi.zero_apply, Pi.one_apply, sub_zero, one_mul]
+  rfl
 
 /-- The exact discrepancy is the product of covariate imbalance and regression error,
 summed across covariate values. -/

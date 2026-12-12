@@ -5,7 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.Probability.FinDist.ConditionalExpect
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
 import Mathlib.Tactic.Ring
 
 /-!
@@ -45,79 +46,7 @@ namespace MathEconLib.Examples.Econometrics.StaggeredDiD
 
 variable {Ω : Type*} [Fintype Ω]
 
-/-- One population, with outcomes indexed by date and potential adoption history. -/
-structure Panel (Ω : Type*) [Fintype Ω] where
-  law : FinDist Ω
-  cohort : Ω → Option ℤ
-  observed : ℤ → Ω → ℝ
-  potential : Option ℤ → ℤ → Ω → ℝ
-
-/-- The target adopts at `g` between baseline `b` and follow-up `t`. With `a` periods of
-possible anticipation, the target must be unaffected at baseline. The control must
-be never treated or outside its anticipation window through follow-up. -/
-structure Window where
-  g : ℤ
-  control : Option ℤ
-  b : ℤ
-  t : ℤ
-  a : ℕ
-  before : b + a < g
-  after : g ≤ t
-  safe : ∀ k, control = some k → t + a < k
-
-/-- A control cannot also be the target cohort. -/
-theorem Window.distinct (w : Window) : w.control ≠ some w.g := by
-  intro h
-  have hs := w.safe w.g h
-  have ht := w.after
-  omega
-
 variable (D : Panel Ω) (w : Window)
-
-/-- A group mean requires a positive-mass conditioning event. -/
-noncomputable def mean (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (f : Ω → ℝ) : ℝ :=
-  (D.law.conditionalOn {i | D.cohort i = c} h).expect f
-
-/-- A conditional mean only depends on values in its cohort. -/
-theorem mean_congr (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    {f g : Ω → ℝ} (he : ∀ i, D.cohort i = c → f i = g i) :
-    mean D c h f = mean D c h g := by
-  unfold mean
-  rw [FinDist.expect_conditionalOn, FinDist.expect_conditionalOn]
-  congr 1
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [he i (Finset.mem_filter.mp hi).2]
-
-/-- The conditional mean of a difference is the difference of conditional means. -/
-theorem mean_sub (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (f g : Ω → ℝ) : mean D c h (f - g) = mean D c h f - mean D c h g := by
-  simp only [mean, FinDist.expect_eq_sum, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
-
-/-- The mean effect of a cohort's own adoption history relative to never adopting. -/
-noncomputable def effect (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (s : ℤ) : ℝ :=
-  mean D c h (D.potential c s - D.potential none s)
-
-/-- Equal potential outcomes in a cohort imply a zero mean effect. -/
-theorem effect_eq_zero (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (s : ℤ) (he : ∀ i, D.cohort i = c → D.potential c s i = D.potential none s i) :
-    effect D c h s = 0 := by
-  rw [effect, mean_sub, mean_congr D c h he, sub_self]
-
-/-- Consistency decomposes each observed change into its untreated change and the
-change in its own treatment effect. This holds even for previously treated cohorts. -/
-theorem change_eq (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (b t : ℤ) (consistent : ∀ s, s = b ∨ s = t → ∀ i,
-      D.observed s i = D.potential (D.cohort i) s i) :
-    mean D c h (D.observed t - D.observed b) =
-      mean D c h (D.potential none t - D.potential none b) +
-        (effect D c h t - effect D c h b) := by
-  have obs (s : ℤ) (hs : s = b ∨ s = t) :
-      mean D c h (D.observed s) = mean D c h (D.potential c s) :=
-    mean_congr D c h fun i hi ↦ by rw [consistent s hs i, hi]
-  simp only [effect, mean_sub, obs t (.inr rfl), obs b (.inl rfl)]
-  ring
 
 /-- Three zero mean effects suffice under consistency and parallel untreated changes.
 They are economic assumptions beyond the calendar restrictions. -/
@@ -158,8 +87,7 @@ theorem did_eq_att
     cases hk : w.control with
     | none => rfl
     | some k =>
-      have ht := w.safe k hk
-      exact anticipation s k i (hi.trans hk) (by omega)
+      exact anticipation s k i (hi.trans hk) (w.safe_at hs k hk)
   have hb := w.before
   have ht := w.after
   exact did_eq_att_of_means D w hg hc consistent

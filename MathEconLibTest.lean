@@ -44,6 +44,7 @@ import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.DiDAdjustment
 import MathEconLibTest.Econometrics.DiDComparison
 import MathEconLibTest.Econometrics.DiDInference
+import MathEconLibTest.Econometrics.DiDModules
 import MathEconLibTest.Econometrics.DiDSharedControl
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
