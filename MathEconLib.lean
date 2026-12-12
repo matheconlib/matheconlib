@@ -173,6 +173,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.CyclicMonotonicity.Efficiency
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic

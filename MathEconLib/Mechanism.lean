@@ -19,6 +19,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.CyclicMonotonicity.Efficiency
 public import MathEconLib.Mechanism.Groves
 
 /-!
@@ -72,6 +73,9 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
   under private values, DSIC transfers exist exactly when every agent's slice is cyclically
   monotone.
+* `DirectMechanism.Quasilinear.sliceCyclicallyMonotone_of_isTotalValueMaximizingOn`: under private
+  values, a feasible total-value maximizer is slice-cyclically monotone, so Rochet transfers
+  implement it.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
