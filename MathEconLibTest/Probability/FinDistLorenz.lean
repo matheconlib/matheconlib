@@ -75,6 +75,15 @@ example {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ} (hs : ∀ a ∈ s, f a
     d.bottomMass f (d.probEvent s) = ∑ a, if a ∈ s then d a * f a else 0 :=
   d.bottomMass_probEvent_eq f hs hsc
 
+example {p q : ℕ → ℝ} {μ : ℝ} (h0 : p 0 = 0) (n : ℕ) (hp : ∀ i < n, p i ≤ p (i + 1))
+    (hpn : p n < 1) (hq : ∀ i j, i ≤ j → j < n → q i ≤ q j)
+    (hμ : ∀ j < n, q j ≤ (μ - ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / (1 - p n)) :
+    ∃ (d : FinDist (Fin (n + 1))) (f : Fin (n + 1) → ℝ), d.expect f = μ ∧
+      (∀ j < n, p (j + 1) ≤ d.probEvent {a | f a ≤ q j}) ∧
+      d.bottomMass f (p n) = ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i ∧
+      1 - d.lorenz f (p n) = 1 - (∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / μ :=
+  FinDist.exists_one_sub_lorenz_eq_of_quantiles h0 n hp hpn hq hμ
+
 /-! ## A boundary case -/
 
 /-- A sure outcome has a diagonal Lorenz curve: the bottom `p` carries `p` times the mean. Here

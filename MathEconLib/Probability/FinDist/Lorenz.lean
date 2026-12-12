@@ -36,6 +36,7 @@ attained when the outcomes below each cutoff carry exactly the reported mass
 * `FinDist.partialWeights`: Vectors `0 ≤ w ≤ d.pmf` of total mass `p`.
 * `FinDist.bottomMass`: Least `f`-mass carried by a partial weight of total mass `p`.
 * `FinDist.lorenz`: The Lorenz curve, `d.bottomMass f p / d.expect f`.
+* `FinDist.stackedDist`: The extremal distribution of the stacked bound.
 
 ## Main statements
 
@@ -48,8 +49,9 @@ attained when the outcomes below each cutoff carry exactly the reported mass
 * `FinDist.bottomMass_le_add`: The stacked bound `B(p₂) ≤ B(p₁) + (p₂ - p₁) * q₂`.
 * `FinDist.bottomMass_le_sum_of_quantiles`: The stacked bound over `n` levels.
 * `FinDist.one_sub_sum_div_le_one_sub_lorenz`: The resulting lower bound on a top share.
-* `FinDist.bottomMass_probEvent_eq`: The bottom mass of a lower set of outcomes, which makes the
-  stacked bound sharp.
+* `FinDist.bottomMass_probEvent_eq`: The bottom mass of a lower set of outcomes.
+* `FinDist.exists_one_sub_lorenz_eq_of_quantiles`: The top-share bound is attained by the
+  extremal distribution `FinDist.stackedDist`, so it is sharp.
 
 ## Implementation notes
 
@@ -426,5 +428,179 @@ theorem one_sub_sum_div_le_one_sub_lorenz (hμ : 0 < d.expect f) {p q : ℕ → 
     1 - (∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / d.expect f ≤ 1 - d.lorenz f (p n) :=
   sub_le_sub_left (div_le_div_of_nonneg_right
     (d.bottomMass_le_sum_of_quantiles f h0 n hp hq) hμ.le) 1
+
+/-- Event mass is monotone in the event. -/
+theorem probEvent_mono {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')]
+    (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
+  rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  by_cases h1 : a ∈ e
+  · simp only [if_pos h1, if_pos (h h1), le_refl]
+  · rw [if_neg h1]
+    split_ifs
+    · exact d.nonneg a
+    · exact le_rfl
+
+/-! ### The extremal distribution of the stacked bound
+
+Given levels `0 = p 0 ≤ p 1 ≤ ⋯ ≤ p n ≤ 1`, quantiles `q 0 ≤ ⋯ ≤ q (n - 1)` and a top value
+`t ≥ q i`, the distribution `stackedDist` on `Fin (n + 1)` puts mass `p (i + 1) - p i` at the value
+`q i` for `i < n`, and the remaining mass `1 - p n` at `t`. It satisfies the quantile hypotheses of
+`bottomMass_le_sum_of_quantiles`, and its bottom mass at `p n` equals the bound. -/
+
+section Sharpness
+
+/-- Masses of the extremal distribution: `p (i + 1) - p i` at `i < n` and `1 - p n` at `n`. -/
+noncomputable def stackedMass (p : ℕ → ℝ) (n i : ℕ) : ℝ :=
+  if i < n then p (i + 1) - p i else 1 - p n
+
+/-- Values of the extremal distribution: `q i` at `i < n` and the top value `t` at `n`. -/
+def stackedValue (q : ℕ → ℝ) (t : ℝ) (n i : ℕ) : ℝ :=
+  if i < n then q i else t
+
+variable (p q : ℕ → ℝ) (t : ℝ) (n : ℕ)
+
+theorem stackedMass_of_lt {i : ℕ} (hi : i < n) : stackedMass p n i = p (i + 1) - p i := by
+  rw [stackedMass, if_pos hi]
+
+theorem stackedMass_self : stackedMass p n n = 1 - p n := by
+  rw [stackedMass, if_neg (lt_irrefl n)]
+
+theorem stackedValue_of_lt {i : ℕ} (hi : i < n) : stackedValue q t n i = q i := by
+  rw [stackedValue, if_pos hi]
+
+theorem stackedValue_self : stackedValue q t n n = t := by
+  rw [stackedValue, if_neg (lt_irrefl n)]
+
+theorem stackedMass_nonneg (hp : ∀ i < n, p i ≤ p (i + 1)) (hpn : p n ≤ 1) (i : ℕ) :
+    0 ≤ stackedMass p n i := by
+  rw [stackedMass]
+  split_ifs with hi
+  · exact sub_nonneg.2 (hp i hi)
+  · exact sub_nonneg.2 hpn
+
+/-- The masses below `m ≤ n` telescope to `p m - p 0`. -/
+theorem sum_range_stackedMass_of_le {m : ℕ} (hm : m ≤ n) :
+    ∑ i ∈ Finset.range m, stackedMass p n i = p m - p 0 := by
+  rw [← Finset.sum_range_sub p m]
+  exact Finset.sum_congr rfl fun i hi ↦
+    stackedMass_of_lt p n (lt_of_lt_of_le (Finset.mem_range.1 hi) hm)
+
+theorem sum_range_succ_stackedMass (h0 : p 0 = 0) :
+    ∑ i ∈ Finset.range (n + 1), stackedMass p n i = 1 := by
+  rw [Finset.sum_range_succ, sum_range_stackedMass_of_le p n le_rfl, stackedMass_self, h0]
+  ring
+
+private theorem sum_range_ite_lt (g : ℕ → ℝ) {m N : ℕ} (hm : m ≤ N) :
+    ∑ k ∈ Finset.range N, (if k < m then g k else 0) = ∑ k ∈ Finset.range m, g k := by
+  rw [← Finset.sum_filter]
+  congr 1
+  ext k
+  simp only [Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
+  omega
+
+variable (h0 : p 0 = 0) (hp : ∀ i < n, p i ≤ p (i + 1)) (hpn : p n ≤ 1)
+
+/-- The extremal distribution of the stacked bound on `Fin (n + 1)`: mass `p (i + 1) - p i` on
+`i < n` and `1 - p n` on `n`. -/
+noncomputable def stackedDist : FinDist (Fin (n + 1)) :=
+  ⟨fun i ↦ stackedMass p n i, fun i ↦ stackedMass_nonneg p n hp hpn i,
+    (Fin.sum_univ_eq_sum_range (stackedMass p n) (n + 1)).trans (sum_range_succ_stackedMass p n h0)⟩
+
+theorem stackedDist_apply (i : Fin (n + 1)) : stackedDist p n h0 hp hpn i = stackedMass p n i :=
+  rfl
+
+/-- The outcomes below `m ≤ n` carry mass `p m`. -/
+theorem probEvent_stackedDist_lt {m : ℕ} (hm : m ≤ n) :
+    (stackedDist p n h0 hp hpn).probEvent {i : Fin (n + 1) | (i : ℕ) < m} = p m := by
+  rw [probEvent_eq_sum_ite]
+  refine (Fin.sum_univ_eq_sum_range
+    (fun k ↦ if k < m then stackedMass p n k else 0) (n + 1)).trans ?_
+  beta_reduce
+  rw [sum_range_ite_lt _ (by omega : m ≤ n + 1), sum_range_stackedMass_of_le p n hm, h0, sub_zero]
+
+/-- The mean of the extremal distribution is the stacked bound plus `(1 - p n) * t`. -/
+theorem expect_stackedDist :
+    (stackedDist p n h0 hp hpn).expect (fun i : Fin (n + 1) ↦ stackedValue q t n i) =
+      ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i + (1 - p n) * t := by
+  rw [expect_eq_sum]
+  refine (Fin.sum_univ_eq_sum_range
+    (fun k ↦ stackedMass p n k * stackedValue q t n k) (n + 1)).trans ?_
+  beta_reduce
+  rw [Finset.sum_range_succ, stackedMass_self, stackedValue_self]
+  congr 1
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi' := Finset.mem_range.1 hi
+  rw [stackedMass_of_lt p n hi', stackedValue_of_lt q t n hi']
+
+/-- For increasing quantiles, at least `p (j + 1)` of the extremal mass has value at most `q j`. -/
+theorem le_probEvent_stackedDist (hq : ∀ i j, i ≤ j → j < n → q i ≤ q j) {j : ℕ} (hj : j < n) :
+    p (j + 1) ≤
+      (stackedDist p n h0 hp hpn).probEvent {i : Fin (n + 1) | stackedValue q t n i ≤ q j} := by
+  rw [← probEvent_stackedDist_lt p n h0 hp hpn (by omega : j + 1 ≤ n)]
+  refine probEvent_mono _ fun i hi ↦ ?_
+  have hi' : (i : ℕ) < j + 1 := hi
+  change stackedValue q t n i ≤ q j
+  rw [stackedValue_of_lt q t n (by omega)]
+  exact hq _ _ (by omega) hj
+
+/-- When the top value is at least every quantile, the bottom `p n` of the extremal mass carries
+exactly the stacked bound. -/
+theorem bottomMass_stackedDist (ht : ∀ j < n, q j ≤ t) :
+    (stackedDist p n h0 hp hpn).bottomMass (fun i : Fin (n + 1) ↦ stackedValue q t n i) (p n) =
+      ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i := by
+  have hs := (stackedDist p n h0 hp hpn).bottomMass_probEvent_eq
+    (fun i : Fin (n + 1) ↦ stackedValue q t n i) (s := {i : Fin (n + 1) | (i : ℕ) < n}) (t := t)
+    (fun i hi ↦ by
+      have hi' : (i : ℕ) < n := hi
+      change stackedValue q t n i ≤ t
+      rw [stackedValue_of_lt q t n hi']
+      exact ht _ hi')
+    (fun i hi ↦ by
+      have hi' : (i : ℕ) = n := by
+        have h1 : ¬ (i : ℕ) < n := hi
+        have h2 := i.isLt
+        omega
+      change t ≤ stackedValue q t n i
+      exact le_of_eq (by rw [hi', stackedValue_self]))
+  rw [probEvent_stackedDist_lt p n h0 hp hpn le_rfl] at hs
+  rw [hs]
+  refine (Fin.sum_univ_eq_sum_range
+    (fun k ↦ if k < n then stackedMass p n k * stackedValue q t n k else 0) (n + 1)).trans ?_
+  beta_reduce
+  rw [sum_range_ite_lt _ n.le_succ]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi' := Finset.mem_range.1 hi
+  rw [stackedMass_of_lt p n hi', stackedValue_of_lt q t n hi']
+
+end Sharpness
+
+/-- **Sharpness of the top-share bound.** Given levels `0 = p 0 ≤ ⋯ ≤ p n < 1`, increasing
+quantiles `q 0 ≤ ⋯ ≤ q (n - 1)` and a mean `μ` large enough that the top value
+`t = (μ - S) / (1 - p n)` is at least every quantile, where `S = ∑ i < n, (p (i + 1) - p i) * q i`,
+some distribution has mean `μ`, at least `p (i + 1)` of its mass at values `≤ q i`, bottom mass
+`S` at `p n`, and top share exactly `1 - S / μ`. So `one_sub_sum_div_le_one_sub_lorenz` is the best
+bound that follows from these statistics. -/
+theorem exists_one_sub_lorenz_eq_of_quantiles {p q : ℕ → ℝ} {μ : ℝ} (h0 : p 0 = 0) (n : ℕ)
+    (hp : ∀ i < n, p i ≤ p (i + 1)) (hpn : p n < 1) (hq : ∀ i j, i ≤ j → j < n → q i ≤ q j)
+    (hμ : ∀ j < n, q j ≤ (μ - ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / (1 - p n)) :
+    ∃ (d : FinDist (Fin (n + 1))) (f : Fin (n + 1) → ℝ), d.expect f = μ ∧
+      (∀ j < n, p (j + 1) ≤ d.probEvent {a | f a ≤ q j}) ∧
+      d.bottomMass f (p n) = ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i ∧
+      1 - d.lorenz f (p n) = 1 - (∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / μ := by
+  obtain ⟨t, ht⟩ : ∃ t : ℝ,
+      t = (μ - ∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / (1 - p n) := ⟨_, rfl⟩
+  have hne : 1 - p n ≠ 0 := (sub_pos.2 hpn).ne'
+  have htq : ∀ j < n, q j ≤ t := fun j hj ↦ by
+    rw [ht]
+    exact hμ j hj
+  have hmean : (stackedDist p n h0 hp hpn.le).expect
+      (fun i : Fin (n + 1) ↦ stackedValue q t n i) = μ := by
+    rw [expect_stackedDist, ht, mul_comm (1 - p n), div_mul_cancel₀ _ hne]
+    ring
+  have hB := bottomMass_stackedDist p q t n h0 hp hpn.le htq
+  refine ⟨stackedDist p n h0 hp hpn.le, fun i ↦ stackedValue q t n i, hmean,
+    fun j hj ↦ le_probEvent_stackedDist p q t n h0 hp hpn.le hq hj, hB, ?_⟩
+  rw [lorenz, hB, hmean]
 
 end MathEconLib.Probability.FinDist
