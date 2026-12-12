@@ -53,6 +53,9 @@ class DocumentationTest(unittest.TestCase):
         self.fail_build = False
         self.expect_restored_tool = False
         self.build_targets = []
+        self.extra_dependency_batch = False
+        self.reanalyze_dependency_batch = False
+        self.extra_core_analysis = False
 
     def fake_lake(self, command, *, cwd, **kwargs):
         cwd = Path(cwd)
@@ -93,8 +96,22 @@ class DocumentationTest(unittest.TestCase):
                     (data / "Mathlib--library.docInfoBatch.doc").write_text("marker")
                     (data / "Mathlib--library.docInfoBatch.doc.trace").write_text("trace")
                     (data / "Mathlib--library.modules.txt").write_text("Mathlib.Base\n")
+                if self.extra_dependency_batch:
+                    database(build / "api-docs.db", names=("Batteries.Base",))
+                    (data / "Batteries--library.docInfoBatch.doc").write_text("marker")
+                    (data / "Batteries--library.modules.txt").write_text("Batteries.Base\n")
+                if self.reanalyze_dependency_batch:
+                    # An existing batch can rerun without changing its trace hash
+                    # or module set. Force a distinct mtime without sleeping.
+                    marker = data / "Mathlib--library.docInfoBatch.doc"
+                    previous = marker.stat().st_mtime_ns
+                    marker.write_text("marker")
+                    docs.os.utime(marker, ns=(previous, previous + 1_000_000_000))
                 return
             self.assertEqual(command[2:], ["MathEconLib:docs"])
+            if self.extra_core_analysis:
+                database(build / "api-docs.db", names=("Lean.Core",))
+                (data / "core-Lean.doc").write_text("marker")
             database(build / "api-docs.db", names=("MathEconLib", "MathEconLib.A"))
             for name in ["MathEconLib--library.docInfoBatch.doc", "MathEconLib--library.docInfoBatch.doc.trace",
                          "MathEconLib--library.modules.txt", "MathEconLib--library.docs_built"]:
@@ -112,13 +129,78 @@ class DocumentationTest(unittest.TestCase):
         else:
             self.fail(f"Unexpected command: {command}")
 
-    def build(self, docgen_revision=None):
+    def build(self, docgen_revision=None, github_output=None):
         with patch.object(docs.shutil, "which", return_value="lake"), \
              patch.object(docs, "resolve_docgen", return_value=("v4.28.0-matheconlib.1", DOCGEN_REV)) as resolve, \
              patch.object(docs.subprocess, "run", side_effect=self.fake_lake), \
              patch.object(docs.subprocess, "check_output", return_value="b" * 40 + "\n"):
-            docs.build_docs(self.output, self.cache, self.repo, docgen_revision=docgen_revision)
+            if github_output is None:
+                result = docs.build_docs(self.output, self.cache, self.repo, docgen_revision=docgen_revision)
+            else:
+                argv = ["build_docs.py", "--output-dir", str(self.output), "--cache-dir", str(self.cache),
+                        "--project", str(self.repo), "--github-output", str(github_output)]
+                if docgen_revision is not None:
+                    argv += ["--docgen-revision", docgen_revision]
+                with patch.object(docs.sys, "argv", argv):
+                    result = docs.main()
         resolve.assert_called_with("v4.28.0", docgen_revision)
+        return result
+
+    def test_cache_upload_signal_on_miss_and_unchanged_restore(self):
+        output = self.base / "github-output"
+        output.write_text("existing=value\n")
+        self.assertEqual(self.build(github_output=output), 0)
+        self.assertEqual(output.read_text(), "existing=value\ncache_needs_upload=true\n")
+        # Simulate a fresh checkout of the tool packages on a warm CI run.
+        shutil.rmtree(self.repo / ".lake/packages/doc-gen4")
+        self.expect_restored_tool = True
+        self.assertEqual(self.build(github_output=output), 0)
+        self.assertEqual(output.read_text(), "existing=value\ncache_needs_upload=true\ncache_needs_upload=false\n")
+        self.assertTrue((self.cache / "tool-builds/doc-gen4/compiled-tool").is_file())
+        self.assertTrue((self.output / "doc/index.html").is_file())
+
+    def test_cache_upload_signal_on_rejected_restore(self):
+        self.build()
+        output = self.base / "github-output"
+        for path, contents in [("fingerprint.json", "{}"), ("build/api-docs.db", "not sqlite")]:
+            with self.subTest(path=path):
+                (self.cache / path).write_text(contents)
+                self.assertEqual(self.build(github_output=output), 0)
+                self.assertEqual(output.read_text(), "cache_needs_upload=true\n")
+                output.unlink()
+                # A rejected cache must have been replaced by a usable one.
+                self.assertFalse(self.build())
+
+    def test_cache_upload_signal_on_new_dependency_batch(self):
+        self.build()
+        output = self.base / "github-output"
+        self.extra_dependency_batch = True
+        self.assertEqual(self.build(github_output=output), 0)
+        self.assertEqual(output.read_text(), "cache_needs_upload=true\n")
+        with docs.closing(sqlite3.connect(self.cache / "build/api-docs.db")) as conn:
+            self.assertIn(("Batteries.Base",), conn.execute("SELECT name FROM modules").fetchall())
+        self.extra_dependency_batch = False
+        self.assertFalse(self.build())
+
+    def test_cache_upload_signal_on_reanalyzed_dependency_batch(self):
+        self.build()
+        self.reanalyze_dependency_batch = True
+        output = self.base / "github-output"
+        self.assertEqual(self.build(github_output=output), 0)
+        self.assertEqual(output.read_text(), "cache_needs_upload=true\n")
+
+    def test_cache_upload_signal_on_core_analysis_during_docs_build(self):
+        self.build()
+        self.extra_core_analysis = True
+        output = self.base / "github-output"
+        self.assertEqual(self.build(github_output=output), 0)
+        self.assertEqual(output.read_text(), "cache_needs_upload=true\n")
+
+    def test_failed_build_does_not_emit_cache_upload_signal(self):
+        self.fail_build = True
+        output = self.base / "github-output"
+        self.assertEqual(self.build(github_output=output), 1)
+        self.assertFalse(output.exists())
 
     def test_export_cleanup_and_dependency_only_cache(self):
         self.build()

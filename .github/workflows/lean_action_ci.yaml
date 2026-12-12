@@ -232,10 +232,12 @@ jobs:
           key: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-
       - name: Build and export API documentation
+        id: build-docs
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache"
+        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache" --github-output "$GITHUB_OUTPUT"
       - name: Save dependency documentation cache
+        if: steps.build-docs.outputs.cache_needs_upload != 'false'
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/doc-cache

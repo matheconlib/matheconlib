@@ -239,6 +239,19 @@ def restore_cache(cache: Path, build_dir: Path, expected: dict, library: str = D
         return False
 
 
+def dependency_analysis_markers(build_dir: Path, library: str) -> dict:
+    """Record dependency analysis markers in the live workspace, not the cache."""
+    markers = {}
+    for marker in (build_dir / "doc-data").glob("*.doc"):
+        if marker.name.startswith((library + ".", library + "--")):
+            continue
+        stat = marker.stat()
+        # doc-gen4 writes a .doc marker after analysis. Include timestamps so a
+        # rerun with the same trace hash is detected as well as new markers.
+        markers[marker.name] = (stat.st_mtime_ns, stat.st_ctime_ns, marker.read_bytes())
+    return markers
+
+
 def save_cache(build_dir: Path, cache: Path, state: dict, repo: Path,
                library: str = DEFAULT_LIBRARY) -> None:
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -263,7 +276,9 @@ def save_cache(build_dir: Path, cache: Path, state: dict, repo: Path,
 
 
 def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
-               library: str = DEFAULT_LIBRARY, docgen_revision: str | None = None) -> None:
+               library: str = DEFAULT_LIBRARY, docgen_revision: str | None = None) -> bool:
+    """Build and export docs; return whether the dependency cache needs uploading."""
+    cache_needs_upload = False
     output = output.resolve()
     cache = cache.resolve() if cache else None
     repo = repo.resolve()
@@ -320,7 +335,9 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
         if library != DEFAULT_LIBRARY:
             state["library"] = library
         build_dir = workspace / ".lake/build"
+        restored_markers = None
         if cache and restore_cache(cache, build_dir, state, library):
+            restored_markers = dependency_analysis_markers(build_dir, library)
             # Clone sources first: restoring build-only package directories before
             # `lake update` would leave non-Git directories at Lake's clone paths.
             for name in DOC_TOOLS:
@@ -363,14 +380,22 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
                         archive_sha256=sha256(output / "api-docs.db.gz"))
         (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
         if cache:
+            cache_needs_upload = (restored_markers is None or
+                                  dependency_analysis_markers(build_dir, library) != restored_markers)
+            # Always refresh the local cache (including tool builds). Only the
+            # remote upload is conditional on new dependency analysis.
             save_cache(build_dir, cache, state, repo, library)
+            if not cache_needs_upload:
+                print("Restored dependency analysis unchanged; no cache upload needed.", flush=True)
     print(f"Exported API documentation and standalone database to {output}", flush=True)
+    return cache_needs_upload
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path, help="Directory for HTML, database, and provenance")
     parser.add_argument("--cache-dir", type=Path, help="Optional dependency documentation cache directory")
+    parser.add_argument("--github-output", type=Path, help="Optional GitHub Actions step output file")
     parser.add_argument("--project", type=Path, default=REPO_ROOT, help="Lake project directory (default: repository root)")
     parser.add_argument("--library", default=DEFAULT_LIBRARY, help="Library to document (default: MathEconLib)")
     parser.add_argument("--docgen-revision", metavar="SHA",
@@ -378,7 +403,11 @@ def main() -> int:
                              "project toolchain (default: the highest patch tag)")
     args = parser.parse_args()
     try:
-        build_docs(args.output_dir, args.cache_dir, args.project, args.library, args.docgen_revision)
+        cache_needs_upload = build_docs(args.output_dir, args.cache_dir, args.project, args.library,
+                                        args.docgen_revision)
+        if args.github_output is not None:
+            with args.github_output.open("a", encoding="utf-8") as output_file:
+                output_file.write(f"cache_needs_upload={str(cache_needs_upload).lower()}\n")
     except (OSError, ValueError, sqlite3.Error, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
