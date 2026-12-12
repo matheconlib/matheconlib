@@ -8,23 +8,37 @@ module
 public import MathEconLib.Probability.FinDist.Lorenz
 
 /-!
-# Top shares of inference energy from three reported statistics
+# Top shares of inference energy, water and emissions from three reported statistics
 
-For the energy used per ChatGPT or Codex query, the report cited below gives only three numbers
-(Table 1): a median of `0.33` Wh, a 90th percentile of `2.7` Wh and a mean of `2.9` Wh. Queries are
-weighted to match traffic, so the setting is a weighted finite distribution `d : FinDist α` with
-energy `energy : α → ℝ`.
+For each resource used per ChatGPT or Codex query, the report cited below gives only three numbers
+(Table 1): the median, the 90th percentile and the mean. Queries are weighted to match traffic, so
+the setting is a weighted finite distribution `d : FinDist α` with a resource `x : α → ℝ`.
 
-* `topDecile_share_ge`: from these three numbers alone, the top 10% of queries use at least 57% of
-  the energy, since the bottom 90% use at most `(0.5 · 0.33 + 0.4 · 2.7) / 2.9 ≈ 42.9%`.
-* `topHalf_share_ge`: the top half of queries use at least 94% of the energy.
-* `extremal_topDecile_share`: the bound is sharp. Mass `1/2` at `0.33` Wh, `2/5` at `2.7` Wh and
-  `1/10` at `16.55` Wh has the reported median, 90th percentile and mean, and its top decile uses
-  exactly `331/580 ≈ 57.07%` of the energy.
+From a median `m`, a 90th percentile `r` and a mean `μ > 0` alone, the bottom 90% of queries use
+at most `(m / 2 + 2 r / 5) / μ` of the total (`topDecile_ge_of_stats`), and the bottom half at most
+`(m / 2) / μ` (`topHalf_ge_of_stats`). When `m ≤ r` and the top value `(μ - m / 2 - 2 r / 5) / 0.1`
+is at least `r`, the top-decile bound is attained by a distribution on three points
+(`exists_topDecile_eq`, an instance of `FinDist.exists_one_sub_lorenz_eq_of_quantiles`).
 
-Both bounds apply `FinDist.bottomMass_le_of_quantile` and `FinDist.bottomMass_le_add`; sharpness
-applies `FinDist.bottomMass_probEvent_eq`. The decimals of the report are written as fractions.
-The report states that the means are skewed by heavy users but gives no share.
+The rows of Table 1, with the top decile's guaranteed share:
+
+* energy: median `0.33` Wh, p90 `2.7` Wh, mean `2.9` Wh; top 10% holds at least 57%
+  (`energy_topDecile_share_ge`);
+* direct (onsite) water: `0.002`, `1.0`, `0.97` mL; at least 58.6%
+  (`directWater_topDecile_share_ge`);
+* indirect water (U.S. only): `0.91`, `11`, `11` mL; at least 55.8%
+  (`indirectWater_topDecile_share_ge`);
+* indirect water excluding hydropower (U.S. only): `0.55`, `4.9`, `5.7` mL; at least 60.7%
+  (`indirectWaterExHydro_topDecile_share_ge`);
+* emissions (U.S. only): `0.15`, `1.5`, `1.5` g CO2e; at least 55%
+  (`emissions_topDecile_share_ge`).
+
+The bounds are sharp: the `_topDecile_sharp` theorems exhibit a distribution with the row's three
+statistics whose top decile holds exactly `1 - (m / 2 + 2 r / 5) / μ` (for energy,
+`331/580 ≈ 57.07%`). The top half
+of queries uses at least 94% of the energy (`energy_topHalf_share_ge`). The decimals of the report
+are written as fractions. The report states that the means are skewed by heavy users but gives no
+share.
 
 ## References
 
@@ -40,72 +54,211 @@ open FinDist
 
 variable {α : Type*} [Fintype α]
 
-/-- **Top decile.** A weighted distribution of query energy with median at most `0.33`, 90th
-percentile at most `2.7` and mean `2.9` puts at least `57%` of the energy in the top `10%` of
-queries. -/
-theorem topDecile_share_ge (d : FinDist α) (energy : α → ℝ)
+/-! ### Bounds from a median, a 90th percentile and a mean -/
+
+/-- **Top decile from three statistics.** If half of the mass has `x ≤ m`, nine tenths has
+`x ≤ r`, and the mean is `μ > 0`, the top tenth holds at least `1 - (m / 2 + 2 r / 5) / μ` of the
+total. -/
+theorem topDecile_ge_of_stats (d : FinDist α) (x : α → ℝ) {m r μ : ℝ} (hμ : 0 < μ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | x a ≤ m}) (hp90 : 9 / 10 ≤ d.probEvent {a | x a ≤ r})
+    (hmean : d.expect x = μ) :
+    1 - (m / 2 + 2 * r / 5) / μ ≤ 1 - d.lorenz x (9 / 10) := by
+  have h₁ : d.bottomMass x (1 / 2) ≤ 1 / 2 * m :=
+    d.bottomMass_le_of_quantile x (by norm_num) hmedian
+  have h₂ : d.bottomMass x (9 / 10) ≤ d.bottomMass x (1 / 2) + (9 / 10 - 1 / 2) * r :=
+    d.bottomMass_le_add x (by norm_num) (by norm_num) hp90
+  have h₃ : d.lorenz x (9 / 10) ≤ (m / 2 + 2 * r / 5) / μ := by
+    rw [lorenz, hmean]
+    exact div_le_div_of_nonneg_right (by linarith) hμ.le
+  linarith
+
+/-- **Top half from two statistics.** If half of the mass has `x ≤ m` and the mean is `μ > 0`, the
+top half holds at least `1 - (m / 2) / μ` of the total. -/
+theorem topHalf_ge_of_stats (d : FinDist α) (x : α → ℝ) {m μ : ℝ} (hμ : 0 < μ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | x a ≤ m}) (hmean : d.expect x = μ) :
+    1 - (m / 2) / μ ≤ 1 - d.lorenz x (1 / 2) := by
+  have h₁ : d.bottomMass x (1 / 2) ≤ 1 / 2 * m :=
+    d.bottomMass_le_of_quantile x (by norm_num) hmedian
+  have h₂ : d.lorenz x (1 / 2) ≤ (m / 2) / μ := by
+    rw [lorenz, hmean]
+    exact div_le_div_of_nonneg_right (by linarith) hμ.le
+  linarith
+
+/-- The levels `0`, `1/2` and `9/10`. -/
+noncomputable def decileLevel : ℕ → ℝ
+  | 0 => 0
+  | 1 => 1 / 2
+  | _ + 2 => 9 / 10
+
+/-- The quantiles: the median `m` at level `1/2` and the 90th percentile `r` at level `9/10`. -/
+def decileQuantile (m r : ℝ) : ℕ → ℝ
+  | 0 => m
+  | _ + 1 => r
+
+/-- The stacked bound at the levels `1/2` and `9/10` is `m / 2 + 2 r / 5`. -/
+theorem sum_decile (m r : ℝ) :
+    ∑ i ∈ Finset.range 2, (decileLevel (i + 1) - decileLevel i) * decileQuantile m r i =
+      m / 2 + 2 * r / 5 := by
+  rw [Finset.sum_range_succ, Finset.sum_range_one]
+  change ((1 / 2 : ℝ) - 0) * m + (9 / 10 - 1 / 2) * r = m / 2 + 2 * r / 5
+  ring
+
+/-- **Sharpness of the top-decile bound.** If `m ≤ r` and the top value `(μ - m/2 - 2r/5) / 0.1` is
+at least `r`, some distribution on three points has median at most `m`, 90th percentile at most
+`r`, mean `μ`, and top decile holding exactly `1 - (m / 2 + 2 r / 5) / μ`. -/
+theorem exists_topDecile_eq {m r μ : ℝ} (hmr : m ≤ r)
+    (hr : r ≤ (μ - (m / 2 + 2 * r / 5)) / (1 / 10)) :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = μ ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ m} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ r} ∧
+      1 - d.lorenz x (9 / 10) = 1 - (m / 2 + 2 * r / 5) / μ := by
+  have h2 : decileLevel 2 = 9 / 10 := rfl
+  have hp : ∀ i < 2, decileLevel i ≤ decileLevel (i + 1) := by
+    intro i hi
+    interval_cases i
+    · change (0 : ℝ) ≤ 1 / 2
+      norm_num
+    · change (1 / 2 : ℝ) ≤ 9 / 10
+      norm_num
+  have hpn : decileLevel 2 < 1 := by
+    rw [h2]
+    norm_num
+  have hq : ∀ i j, i ≤ j → j < 2 → decileQuantile m r i ≤ decileQuantile m r j := by
+    intro i j hij hj
+    interval_cases j <;> interval_cases i
+    · exact le_rfl
+    · exact hmr
+    · exact le_rfl
+  have hμ : ∀ j < 2, decileQuantile m r j ≤
+      (μ - ∑ i ∈ Finset.range 2, (decileLevel (i + 1) - decileLevel i) * decileQuantile m r i) /
+        (1 - decileLevel 2) := by
+    intro j hj
+    rw [sum_decile, h2, show (1 : ℝ) - 9 / 10 = 1 / 10 by norm_num]
+    interval_cases j
+    · exact hmr.trans hr
+    · exact hr
+  obtain ⟨d, x, hmean, hquant, -, hL⟩ :=
+    FinDist.exists_one_sub_lorenz_eq_of_quantiles (p := decileLevel)
+      (q := decileQuantile m r) (μ := μ) rfl 2 hp hpn hq hμ
+  rw [h2, sum_decile] at hL
+  exact ⟨d, x, hmean, hquant 0 (by norm_num), hquant 1 (by norm_num), hL⟩
+
+/-! ### Energy -/
+
+/-- **Energy, top decile.** With median `0.33` Wh, 90th percentile `2.7` Wh and mean `2.9` Wh,
+the top 10% of queries use at least 57% of the energy. -/
+theorem energy_topDecile_share_ge (d : FinDist α) (energy : α → ℝ)
     (hmedian : 1 / 2 ≤ d.probEvent {a | energy a ≤ 33 / 100})
     (hp90 : 9 / 10 ≤ d.probEvent {a | energy a ≤ 27 / 10})
     (hmean : d.expect energy = 29 / 10) :
     57 / 100 ≤ 1 - d.lorenz energy (9 / 10) := by
-  have h₁ : d.bottomMass energy (1 / 2) ≤ 1 / 2 * (33 / 100) :=
-    d.bottomMass_le_of_quantile energy (by norm_num) hmedian
-  have h₂ : d.bottomMass energy (9 / 10) ≤
-      d.bottomMass energy (1 / 2) + (9 / 10 - 1 / 2) * (27 / 10) :=
-    d.bottomMass_le_add energy (by norm_num) (by norm_num) hp90
-  have h₃ : d.lorenz energy (9 / 10) ≤ 43 / 100 := by
-    rw [lorenz, hmean, div_le_iff₀ (by norm_num)]
-    linarith
-  linarith
+  refine le_trans ?_ (topDecile_ge_of_stats d energy (by norm_num) hmedian hp90 hmean)
+  norm_num
 
-/-- **Top half.** Under the same median and mean, the top half of queries use at least `94%` of
-the energy. -/
-theorem topHalf_share_ge (d : FinDist α) (energy : α → ℝ)
+/-- **Energy, top half.** With median `0.33` Wh and mean `2.9` Wh, the top half of queries use at
+least 94% of the energy. -/
+theorem energy_topHalf_share_ge (d : FinDist α) (energy : α → ℝ)
     (hmedian : 1 / 2 ≤ d.probEvent {a | energy a ≤ 33 / 100})
     (hmean : d.expect energy = 29 / 10) :
     47 / 50 ≤ 1 - d.lorenz energy (1 / 2) := by
-  have h₁ : d.bottomMass energy (1 / 2) ≤ 1 / 2 * (33 / 100) :=
-    d.bottomMass_le_of_quantile energy (by norm_num) hmedian
-  have h₂ : d.lorenz energy (1 / 2) ≤ 3 / 50 := by
-    rw [lorenz, hmean, div_le_iff₀ (by norm_num)]
-    linarith
-  linarith
+  refine le_trans ?_ (topHalf_ge_of_stats d energy (by norm_num) hmedian hmean)
+  norm_num
 
-/-! ### Sharpness -/
+/-- **Energy, sharpness.** Some distribution with the reported energy statistics has a top decile
+using exactly `331/580 ≈ 57.07%` of the energy. -/
+theorem energy_topDecile_sharp :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = 29 / 10 ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ 33 / 100} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ 27 / 10} ∧
+      1 - d.lorenz x (9 / 10) = 331 / 580 := by
+  obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
+    exists_topDecile_eq (m := 33 / 100) (r := 27 / 10) (μ := 29 / 10) (by norm_num) (by norm_num)
+  exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
 
-/-- Three classes of queries, with masses `1/2`, `2/5` and `1/10`. -/
-noncomputable def extremal : FinDist (Fin 3) :=
-  ⟨![1 / 2, 2 / 5, 1 / 10], by
-    refine ⟨fun i ↦ ?_, ?_⟩
-    · fin_cases i <;> norm_num
-    · norm_num [Fin.sum_univ_three]⟩
+/-! ### Direct (onsite) water -/
 
-/-- The masses of `extremal`, read off its defining vector. -/
-theorem extremal_apply (i : Fin 3) : extremal i = ![1 / 2, 2 / 5, 1 / 10] i := rfl
+/-- **Direct water, top decile.** With median `0.002` mL, 90th percentile `1.0` mL and mean
+`0.97` mL, the top 10% of queries use at least 58.6% of the onsite water. -/
+theorem directWater_topDecile_share_ge (d : FinDist α) (water : α → ℝ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | water a ≤ 1 / 500})
+    (hp90 : 9 / 10 ≤ d.probEvent {a | water a ≤ 1})
+    (hmean : d.expect water = 97 / 100) :
+    293 / 500 ≤ 1 - d.lorenz water (9 / 10) := by
+  refine le_trans ?_ (topDecile_ge_of_stats d water (by norm_num) hmedian hp90 hmean)
+  norm_num
 
-/-- Energy per query in each class: `0.33`, `2.7` and `16.55` Wh. -/
-noncomputable def extremalEnergy : Fin 3 → ℝ := ![33 / 100, 27 / 10, 331 / 20]
+/-- **Direct water, sharpness.** Some distribution with these statistics has a top decile using
+exactly `1 - 0.401 / 0.97 = 569/970 ≈ 58.66%` of the onsite water. -/
+theorem directWater_topDecile_sharp :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = 97 / 100 ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ 1 / 500} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ 1} ∧
+      1 - d.lorenz x (9 / 10) = 569 / 970 := by
+  obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
+    exists_topDecile_eq (m := 1 / 500) (r := 1) (μ := 97 / 100) (by norm_num) (by norm_num)
+  exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
 
-/-- Half of the mass of `extremal` uses at most `0.33` Wh. -/
-theorem extremal_median : extremal.probEvent {a | extremalEnergy a ≤ 33 / 100} = 1 / 2 := by
-  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal_apply, extremalEnergy]
+/-! ### Indirect water (U.S. only) -/
 
-/-- Nine tenths of the mass of `extremal` use at most `2.7` Wh. -/
-theorem extremal_p90 : extremal.probEvent {a | extremalEnergy a ≤ 27 / 10} = 9 / 10 := by
-  norm_num [probEvent_eq_sum_ite, Fin.sum_univ_three, extremal_apply, extremalEnergy]
+/-- **Indirect water, top decile.** With median `0.91` mL, 90th percentile `11` mL and mean
+`11` mL, the top 10% of queries use at least 55.8% of the indirect water. -/
+theorem indirectWater_topDecile_share_ge (d : FinDist α) (water : α → ℝ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | water a ≤ 91 / 100})
+    (hp90 : 9 / 10 ≤ d.probEvent {a | water a ≤ 11})
+    (hmean : d.expect water = 11) :
+    279 / 500 ≤ 1 - d.lorenz water (9 / 10) := by
+  refine le_trans ?_ (topDecile_ge_of_stats d water (by norm_num) hmedian hp90 hmean)
+  norm_num
 
-/-- The mean energy under `extremal` is `2.9` Wh. -/
-theorem extremal_mean : extremal.expect extremalEnergy = 29 / 10 := by
-  norm_num [expect_eq_sum, Fin.sum_univ_three, extremal_apply, extremalEnergy]
+/-- **Indirect water, sharpness.** Some distribution with these statistics has a top decile using
+exactly `1 - 4.855 / 11 = 1229/2200 ≈ 55.86%` of the indirect water. -/
+theorem indirectWater_topDecile_sharp :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = 11 ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ 91 / 100} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ 11} ∧
+      1 - d.lorenz x (9 / 10) = 1229 / 2200 := by
+  obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
+    exists_topDecile_eq (m := 91 / 100) (r := 11) (μ := 11) (by norm_num) (by norm_num)
+  exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
 
-/-- **Sharpness.** The top decile of `extremal` uses exactly `331/580 ≈ 57.07%` of the energy, so
-no better bound than `topDecile_share_ge` follows from the median, the 90th percentile and the
-mean. -/
-theorem extremal_topDecile_share : 1 - extremal.lorenz extremalEnergy (9 / 10) = 331 / 580 := by
-  have h := extremal.bottomMass_probEvent_eq extremalEnergy (s := {a | extremalEnergy a ≤ 27 / 10})
-    (t := 27 / 10) (fun _ h ↦ h) (fun _ h ↦ (not_le.1 h).le)
-  rw [extremal_p90] at h
-  rw [lorenz, h, extremal_mean]
-  norm_num [Fin.sum_univ_three, extremal_apply, extremalEnergy]
+/-! ### Indirect water excluding hydropower (U.S. only) -/
+
+/-- **Indirect water excluding hydropower, top decile.** With median `0.55` mL, 90th percentile
+`4.9` mL and mean `5.7` mL, the top 10% of queries use at least 60.7% of this water. -/
+theorem indirectWaterExHydro_topDecile_share_ge (d : FinDist α) (water : α → ℝ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | water a ≤ 55 / 100})
+    (hp90 : 9 / 10 ≤ d.probEvent {a | water a ≤ 49 / 10})
+    (hmean : d.expect water = 57 / 10) :
+    607 / 1000 ≤ 1 - d.lorenz water (9 / 10) := by
+  refine le_trans ?_ (topDecile_ge_of_stats d water (by norm_num) hmedian hp90 hmean)
+  norm_num
+
+/-- **Indirect water excluding hydropower, sharpness.** Some distribution with these statistics
+has a top decile using exactly `1 - 2.235 / 5.7 = 231/380 ≈ 60.79%` of this water. -/
+theorem indirectWaterExHydro_topDecile_sharp :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = 57 / 10 ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ 55 / 100} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ 49 / 10} ∧
+      1 - d.lorenz x (9 / 10) = 231 / 380 := by
+  obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
+    exists_topDecile_eq (m := 55 / 100) (r := 49 / 10) (μ := 57 / 10) (by norm_num) (by norm_num)
+  exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
+
+/-! ### Emissions (U.S. only) -/
+
+/-- **Emissions, top decile.** With median `0.15` g CO2e, 90th percentile `1.5` g and mean
+`1.5` g, the top 10% of queries account for at least 55% of the emissions. -/
+theorem emissions_topDecile_share_ge (d : FinDist α) (co2 : α → ℝ)
+    (hmedian : 1 / 2 ≤ d.probEvent {a | co2 a ≤ 15 / 100})
+    (hp90 : 9 / 10 ≤ d.probEvent {a | co2 a ≤ 3 / 2})
+    (hmean : d.expect co2 = 3 / 2) :
+    11 / 20 ≤ 1 - d.lorenz co2 (9 / 10) := by
+  refine le_trans ?_ (topDecile_ge_of_stats d co2 (by norm_num) hmedian hp90 hmean)
+  norm_num
+
+/-- **Emissions, sharpness.** Some distribution with these statistics has a top decile accounting
+for exactly 55% of the emissions. -/
+theorem emissions_topDecile_sharp :
+    ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = 3 / 2 ∧
+      1 / 2 ≤ d.probEvent {a | x a ≤ 15 / 100} ∧ 9 / 10 ≤ d.probEvent {a | x a ≤ 3 / 2} ∧
+      1 - d.lorenz x (9 / 10) = 11 / 20 := by
+  obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
+    exists_topDecile_eq (m := 15 / 100) (r := 3 / 2) (μ := 3 / 2) (by norm_num) (by norm_num)
+  exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
 
 end MathEconLib.Probability.LorenzExamples
