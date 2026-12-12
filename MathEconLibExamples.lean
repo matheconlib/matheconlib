@@ -46,6 +46,7 @@ public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
+public import MathEconLibExamples.RevealedPreference.CobbDouglasExpenditure
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance

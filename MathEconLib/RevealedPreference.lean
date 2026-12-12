@@ -10,10 +10,11 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.HomotheticIntegrability
 public import MathEconLib.RevealedPreference.WGARP
 
 /-!
-# Finite revealed preference
+# Revealed preference and homothetic demand
 
 Afriat's theorem connects GARP, positive-multiplier Afriat inequalities, and a continuous,
 concave, strictly increasing utility rationalization of finite observations. The rationalizing
@@ -27,6 +28,13 @@ independently of GARP. `GARP` constructs certificates from the revealed-preferen
 `WGARP` reuses finite Afriat on each pair of observations to characterize WGARP by
 continuous, strictly increasing, sign-asymmetric numerical preferences and finite
 coherent coalitional multi-utility. Its choice interface accommodates cyclic preferences.
+
+For homothetic demand, the Slutsky conditions on unit-income demand construct
+one utility whose unique maximizer is the observed bundle at every positive income
+and every price in the supplied open convex domain of strictly positive prices.
+Clients with unit expenditure and supporting Hicksian demand can import
+`UnitExpenditure` directly. This gives the same choice conclusion on their
+supplied open domain of strictly positive prices.
 
 See the leaf modules for hypotheses, sources, and proof provenance, and
 `MathEconLibExamples.RevealedPreference` for checked applications.
