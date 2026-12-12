@@ -83,6 +83,8 @@ import MathEconLibTest.Matching.CountingFoundations
 import MathEconLibTest.Matching.CountingFoundationsApplications
 import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
+import MathEconLibTest.Matching.CumulativeOfferInvariants
+import MathEconLibTest.Matching.CumulativeOfferInvariantsPublicImport
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.PublicImport
