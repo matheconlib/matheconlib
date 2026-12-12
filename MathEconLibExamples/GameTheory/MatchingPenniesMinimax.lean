@@ -7,15 +7,14 @@ module
 
 public import MathEconLib.GameTheory.Strategic.Mixed.Minimax
 public import MathEconLibExamples.GameTheory.MatchingPennies
+import MathEconLib.GameTheory.Strategic.ZeroSum
 
 /-!
 # The minimax value of matching pennies
 
-Apply von Neumann's minimax theorem to the canonical matching-pennies game. The theorem supplies a
-mixed saddle point of player 0's expected payoff without naming it. Player 0's expected payoff is
-the product of the two players' heads biases, so testing the saddle point against pure deviations
-forces the saddle payoff to be zero. Player 0's security level and player 1's ceiling are therefore
-both zero.
+Apply von Neumann's minimax theorem to the canonical matching-pennies game. The uniform
+profile is a saddle point with zero expected payoff because both heads biases are zero. Every
+saddle point has that payoff, so player 0's security level and player 1's ceiling are both zero.
 
 Pure actions have no such common value. Player 1 can mismatch whichever coin player 0 shows, and
 player 0 can match whichever coin player 1 shows, so player 0's pure security level is `-1` while
@@ -41,17 +40,7 @@ open MathEconLib.GameTheory MathEconLib.Probability
 
 namespace MathEconLibExamples.GameTheory.MatchingPennies
 
-/-- When player 1 changes their mixed action, player 0's expected payoff is player 0's heads bias
-times the new action's heads bias. -/
-private lemma finiteExpectedPayoff_p0_update_p1 (σ : Fin 2 → FinDist (Fin 2))
-    (τ : FinDist (Fin 2)) :
-    matchingPennies.finiteExpectedPayoff p0 (Function.update σ p1 τ) =
-      headsBias σ p0 * (τ heads - τ tails) := by
-  simp [expectedPayoff_p0_closed, headsBias, p0, p1]
-
-/-- Player 0's expected payoff is zero at every saddle point: pure deviations bound the product of
-the heads biases below by the absolute value of player 1's bias and above by the negative absolute
-value of player 0's bias. -/
+/-- Player 0's expected payoff is zero at every saddle point. -/
 theorem matchingPennies_finiteExpectedPayoff_eq_zero_of_saddlePoint
     {σ : Fin 2 → FinDist (Fin 2)}
     (h₀ : ∀ τ, matchingPennies.finiteExpectedPayoff p0 (Function.update σ p0 τ) ≤
@@ -59,15 +48,12 @@ theorem matchingPennies_finiteExpectedPayoff_eq_zero_of_saddlePoint
     (h₁ : ∀ τ, matchingPennies.finiteExpectedPayoff p0 σ ≤
       matchingPennies.finiteExpectedPayoff p0 (Function.update σ p1 τ)) :
     matchingPennies.finiteExpectedPayoff p0 σ = 0 := by
-  have hh₀ := h₀ (FinDist.pure heads)
-  have ht₀ := h₀ (FinDist.pure tails)
-  have hh₁ := h₁ (FinDist.pure heads)
-  have ht₁ := h₁ (FinDist.pure tails)
-  rw [dev_p0_payoff, expectedPayoff_p0_closed] at hh₀ ht₀
-  rw [finiteExpectedPayoff_p0_update_p1, expectedPayoff_p0_closed] at hh₁ ht₁
-  rw [expectedPayoff_p0_closed]
-  norm_num [heads, tails] at hh₀ ht₀ hh₁ ht₁
-  linarith
+  have h := matchingPennies.finiteMixedExtension.payoff_zero_eq_of_saddle
+    (s := σ) (t := uniformProfile) h₀ h₁
+    matchingPennies_uniform_saddle.1 matchingPennies_uniform_saddle.2
+  refine h.trans ?_
+  change matchingPennies.finiteExpectedPayoff p0 uniformProfile = 0
+  simp [expectedPayoff_p0_closed, headsBias, uniformProfile]
 
 /-- **Matching pennies has minimax value zero.** Von Neumann's minimax theorem supplies a saddle
 point, at which player 0's expected payoff is zero; hence player 0's security level and player 1's
