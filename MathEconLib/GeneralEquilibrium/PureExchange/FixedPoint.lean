@@ -57,30 +57,28 @@ lemma wealth_pos_of_mem_priceSimplex {e p : Bundle L}
   exact Finset.sum_pos' (fun j _ => mul_nonneg (hp.1 j) (he j).le)
     ⟨k, Finset.mem_univ k, mul_pos hk (he k)⟩
 
+/-- The ambient price simplex is the range of the standard simplex's weights. -/
+private lemma priceSimplex_eq_range_weights :
+    priceSimplex (L := L) = Set.range (fun p : Convexity.StdSimplex ℝ (Fin L) ↦
+      (p.weights : Bundle L)) := by
+  rw [Convexity.StdSimplex.range_toFun_comp_weights]
+  ext p
+  simp only [priceSimplex, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
+  rfl
+
 lemma isCompact_priceSimplex : IsCompact (priceSimplex (L := L)) := by
-  have hclosed : IsClosed (priceSimplex (L := L)) := by
-    change IsClosed (Set.Ici (0 : Bundle L) ∩ {p | ∑ k, p k = 1})
-    exact isClosed_Ici.inter (isClosed_eq
-      (continuous_finsetSum _ (fun k _ => continuous_apply k)) continuous_const)
-  apply (isCompact_Icc : IsCompact (Set.Icc (0 : Bundle L) 1)).of_isClosed_subset hclosed
-  intro p hp
-  refine ⟨hp.1, fun k => ?_⟩
-  change p k ≤ 1
-  rw [← hp.2]
-  exact Finset.single_le_sum (fun j _ => hp.1 j) (Finset.mem_univ k)
+  rw [priceSimplex_eq_range_weights]
+  exact isCompact_range (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin L)).continuous
 
 lemma convex_priceSimplex : Convex ℝ (priceSimplex (L := L)) := by
-  intro p hp q hq a b ha hb hab
-  refine ⟨fun k => add_nonneg (mul_nonneg ha (hp.1 k)) (mul_nonneg hb (hq.1 k)), ?_⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-    ← Finset.mul_sum, hp.2, hq.2, mul_one, hab]
+  rw [priceSimplex_eq_range_weights]
+  rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ a b ha hb hab
+  exact ⟨Convexity.convexCombPair a b ha hb hab p q, by
+    simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul]⟩
 
 lemma priceSimplex_nonempty (hL : 0 < L) : (priceSimplex (L := L)).Nonempty := by
-  classical
-  let k : Fin L := ⟨0, hL⟩
-  refine ⟨Pi.single k 1, (fun j => ?_), ?_⟩
-  · by_cases h : k = j <;> simp [h]
-  · simp
+  rw [priceSimplex_eq_range_weights]
+  exact ⟨_, Convexity.StdSimplex.single (⟨0, hL⟩ : Fin L), rfl⟩
 
 /-- The auctioneer chooses every normalized price maximizing excess-demand value. -/
 def auctionDemand (z : Bundle L) : Set (Bundle L) :=
