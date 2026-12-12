@@ -26,6 +26,9 @@ not determine the selected beliefs on sets of marginal measure zero.
 
 ## Main statements
 
+* `BayesianPrior.isIndependentOfOpponents_of_iIndepFun` and
+  `BayesianPrior.isIndependentOfOpponents_pi`: Mutually independent coordinates, in particular a
+  product prior, make each own type independent of the opponent profile.
 * `BayesianPrior.ConditionalBeliefs.ae_eq`: Versions agree almost everywhere with respect to each
   player's own-type marginal.
 * `BayesianPrior.ConditionalBeliefs.integral_insert` and
@@ -70,6 +73,11 @@ def insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
 @[simp] lemma insert_drop [DecidableEq I] (i : I) (θ : ∀ j, Θ j) :
     insert i (θ i) (drop i θ) = θ := (Equiv.piSplitAt i Θ).symm_apply_apply θ
 
+/-- Dropping an inserted own type recovers the opponents' types. -/
+lemma drop_insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
+    drop i (insert i θᵢ θo) = θo :=
+  congrArg Prod.snd ((Equiv.piSplitAt i Θ).apply_symm_apply (θᵢ, θo))
+
 /-- Inserting a new own type into the dropped profile changes only that coordinate. -/
 lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j) :
     insert i s (drop i θ) = Function.update θ i s := by
@@ -77,6 +85,11 @@ lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j
   by_cases hj : j = i
   · subst j; simp
   · simp [insert_of_ne, Function.update_of_ne, hj, drop]
+
+/-- Updating the own type of an inserted profile inserts the new own type. -/
+lemma update_insert [DecidableEq I] (i : I) (s r : Θ i) (θo : OpponentProfile Θ i) :
+    Function.update (insert i s θo) i r = insert i r θo := by
+  rw [← insert_drop_eq_update, drop_insert]
 
 variable [∀ i, MeasurableSpace (Θ i)]
 
@@ -139,6 +152,22 @@ def canonicalBeliefs [Countable I] [∀ i, StandardBorelSpace (Θ i)]
 /-- Own type is independent of the entire opponent-type profile. -/
 def IsIndependentOfOpponents (μ : Measure (∀ i, Θ i)) : Prop :=
   ∀ i, IndepFun (fun θ => θ i) (drop i) μ
+
+/-- Mutually independent coordinates make each own type independent of the opponent profile. -/
+theorem isIndependentOfOpponents_of_iIndepFun {μ : Measure (∀ i, Θ i)}
+    (h : iIndepFun (fun i (θ : ∀ j, Θ j) => θ i) μ) : IsIndependentOfOpponents μ := by
+  intro i
+  have hi := h.indepFun_set {i} {i}ᶜ (Set.disjoint_compl_right_iff_subset.mpr subset_rfl)
+    measurable_pi_apply
+  let f : (∀ j : ({i} : Set I), Θ j) → Θ i := fun x => x ⟨i, rfl⟩
+  have hf : Measurable f := measurable_pi_apply _
+  exact hi.comp hf measurable_id
+
+/-- A product prior has each own type independent of the opponent profile. -/
+theorem isIndependentOfOpponents_pi [Fintype I] (ν : ∀ i, Measure (Θ i))
+    [∀ i, IsProbabilityMeasure (ν i)] : IsIndependentOfOpponents (Measure.pi ν) :=
+  isIndependentOfOpponents_of_iIndepFun
+    (iIndepFun_pi (X := fun _ x => x) fun _ => measurable_id.aemeasurable)
 
 /-- Constant opponent beliefs for a prior with independent own and opponent types. -/
 def independentBeliefs {μ : Measure (∀ i, Θ i)} [IsProbabilityMeasure μ]
