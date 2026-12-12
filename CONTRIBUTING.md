@@ -349,6 +349,21 @@ where to put shared feedback and which PR owns a blocker.
 - Keep PRs single-purpose and reviewable: one theme per PR, with a short
   description of what is proved and where it sits in the library.
 
+### After receiving a review
+
+1. Reply inline when the reviewer asks a question, when a change needs
+   explanation, or when you propose a different fix or want to defer the
+   feedback. A typo or formatting fix that is clear in the diff needs no reply.
+2. Resolve straightforward fixes once they are in the diff. Give the reviewer
+   another look before resolving if the fix needs judgment, a question remains,
+   or the reviewer asked to verify it. If you’re unsure, ask in the thread.
+   Resolve deferred feedback once the reviewer agrees, and link any follow-up.
+3. When the revision is pushed and ready for another pass, use GitHub’s
+   **Re-request review** control in the **Reviewers** sidebar. Include anyone
+   who requested changes and any prior approver whose sign-off needs to be
+   renewed after a substantive revision. Post one short PR update summarizing
+   what changed and linking any threads that still need a decision.
+
 ### Maintainer merge queue
 
 An allowlisted maintainer can queue an approved PR once its required checks pass.
