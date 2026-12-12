@@ -6,6 +6,7 @@ Authors: Daniel Lyng, Sven Benson
 module
 
 public import MathEconLib.Probability.FinDist.Basic
+public import MathEconLib.ForMathlib.WeightedSum
 
 /-!
 # Expectations for finite distributions
@@ -18,7 +19,8 @@ nonnegative scalar multiplication.
 
 Distributions supported on maximizers achieve maximal expectation. Conversely, if a distribution's
 expectation bounds the function everywhere, every outcome with positive probability attains that
-expectation.
+expectation. For real-valued functions, being supported on maximizers is equivalent to maximizing
+expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum_mul_le`.
 
 ## Main definitions
 
@@ -34,6 +36,8 @@ expectation.
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
   maximal expectation.
+* `FinDist.forall_pmf_pos_le_iff_forall_expect_le`: A distribution maximizes the expectation of a
+  real function exactly when it is supported on maximizers.
 
 ## Tags
 
@@ -192,6 +196,15 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
   have hterm : d.pmf a • (d.expect f - f a) = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
   exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
+
+/-- A distribution maximizes the expectation of a real function exactly when it is supported on
+maximizers. This is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum_mul_le`. -/
+lemma forall_pmf_pos_le_iff_forall_expect_le {d : FinDist α} {f : α → ℝ} :
+    (∀ a, 0 < d.pmf a → ∀ b, f b ≤ f a) ↔ ∀ d' : FinDist α, d'.expect f ≤ d.expect f := by
+  rw [Fintype.forall_pos_le_iff_forall_sum_mul_le d.nonneg]
+  simp only [expect_eq_sum, smul_eq_mul]
+  exact ⟨fun h d' ↦ h d'.pmf d'.nonneg (by rw [d'.sum_one, d.sum_one]),
+    fun h v hv hsum ↦ h ⟨v, hv, by rw [hsum, d.sum_one]⟩⟩
 
 end FinDist
 
