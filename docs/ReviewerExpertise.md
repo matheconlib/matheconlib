@@ -113,9 +113,25 @@ Reusable results in analysis, order theory, measure theory, and fixed points.
 
 - Ruizsolveall
 
+### Core Docs and Contributor Process
+
+Public website content, `README.md`, `CONTRIBUTING.md`, design and review
+guidance, and issue and PR templates. Review this material for clarity,
+consistency, and whether contributors can follow the instructions in practice.
+
+Use [Lean engineering](#lean-engineering) for documentation generation, CI,
+and deployment. In a mixed change, record both material areas for outside-area
+selection and retain a targeted engineering check where appropriate. For
+example, [PR #584](https://github.com/matheconlib/matheconlib/pull/584) combines
+an issue form and review guidance with a GitHub Actions workflow.
+
+If the subject slot cannot be filled, follow the
+[maintainer triage rule](ReviewerRouting.md#how-requests-are-sent).
+
 ### Lean engineering
 
-Lean and Mathlib upgrades, build tooling, CI, and documentation generation.
+Lean and Mathlib upgrades, build tooling, CI, documentation generation, and
+deployment.
 [Scripts](../scripts/) · [Workflows](../.github/workflows/)
 
 - Arthur742Ramos
