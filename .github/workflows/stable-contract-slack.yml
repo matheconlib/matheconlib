@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'research/stable-contract-slack/**'
+      - 'MathEconLib/Matching/Contracts/StableContract*.lean'
       - '.github/workflows/stable-contract-slack.yml'
   push:
     branches: ['research/stable-contract-slack']
     paths:
       - 'research/stable-contract-slack/**'
+      - 'MathEconLib/Matching/Contracts/StableContract*.lean'
       - '.github/workflows/stable-contract-slack.yml'
   workflow_dispatch:
 permissions:
@@ -33,6 +35,6 @@ jobs:
       - name: Fetch dependencies and build public adapters
         run: |
           lake exe cache get
-          lake build MathEconLib.Matching.Contracts.Basic MathEconLib.ForMathlib.Data.SetFiber
+          lake build MathEconLib.Matching.Contracts.StableContractMarket
       - name: Replay the exact theorems
         run: lake env bash research/stable-contract-slack/check.sh

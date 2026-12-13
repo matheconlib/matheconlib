@@ -3,14 +3,19 @@ set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-cp "$src"/*.lean "$tmp"
-cd "$tmp"
-export LEAN_PATH="$tmp${LEAN_PATH:+:$LEAN_PATH}"
 lean --version | grep -F 'version 4.36.0'
-for f in StableContractSlack StableContractMarket; do
-  if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$f.lean"; then exit 1; fi
-  lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
-done
+cd "$tmp"
+lean -DwarningAsError=true --stdin <<'LEAN' | tee axioms.log
+import MathEconLib.Matching.Contracts.StableContractMarket
+
+#print axioms MathEconLib.Matching.ContractSlack.signed_balance
+#print axioms MathEconLib.Matching.ContractSlack.nonnegative_balance
+#print axioms MathEconLib.Matching.ContractSlack.refined_bound
+#print axioms MathEconLib.Matching.ContractSlack.equality_iff
+#print axioms MathEconLib.Matching.Market.stable_contract_slack
+#print axioms MathEconLib.Matching.Market.stable_contract_overlap_bound
+#print axioms MathEconLib.Matching.Market.stable_contract_overlap_eq_iff
+LEAN
 python3 - <<'PY'
 import pathlib,re
 prefix = 'MathEconLib.Matching.'

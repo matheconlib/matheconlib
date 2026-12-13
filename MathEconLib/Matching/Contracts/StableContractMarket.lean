@@ -3,11 +3,15 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson (with AI assistance)
 -/
-import StableContractSlack
-import MathEconLib.Matching.Contracts.Basic
-import MathEconLib.ForMathlib.Data.SetFiber
+module
+
+public import MathEconLib.Matching.Contracts.StableContractSlack
+public import MathEconLib.Matching.Contracts.Basic
+public import MathEconLib.ForMathlib.Data.SetFiber
 
 /-! The signed accounting theorem on the public MathEconLib contracts API. -/
+
+@[expose] public section
 
 open scoped BigOperators
 open MathEconLib.Choice
@@ -39,18 +43,18 @@ private theorem accepted_demand {I : Type*} (f : C → I) (ch : I → ChoiceFunc
     fun c hc => Finset.mem_image_of_mem _ (hT.mem_toFinset.mpr hc)
   have hy := (hT.subset hY).ncard_eq_sum_ncard_fiber f ids (fun c hc => hf c (hY hc))
   change Y.ncard ≤ P.ncard
-  rw [hy,(hT.subset hp).ncard_eq_sum_ncard_fiber f ids (fun c hc => hf c (hp hc))]
+  rw [hy, (hT.subset hp).ncard_eq_sum_ncard_fiber f ids (fun c hc => hf c (hp hc))]
   apply Finset.sum_le_sum
   intro i _
   have hi : ({c ∈ P | f c = i} : Set C) = ch i T := by
     ext c
-    change (c ∈ ch (f c) T ∧ f c=i) ↔ c ∈ ch i T
+    change (c ∈ ch (f c) T ∧ f c = i) ↔ c ∈ ch i T
     constructor
     · rintro ⟨hc,he⟩; rwa [he] at hc
     · intro hc
       have he := hsupport i T c hc
-      exact ⟨by rw [he]; exact hc,he⟩
-  rw [hi,← hIR i]
+      exact ⟨by rw [he]; exact hc, he⟩
+  rw [hi, ← hIR i]
   exact (hload i).ncard_le_of_finite hT hY
 
 private theorem no_joint_new (M : Market B S C) {X Y : Set C}
@@ -70,7 +74,7 @@ private theorem no_joint_new (M : Market B S C) {X Y : Set C}
     have h := hsub.2 (M.seller c) (show X ⊆ X ∪ Y from Set.subset_union_left) hn
     rw [he] at h
     exact h hS
-  exact hno c (M.blocks_singleton_iff.mpr ⟨hx,hb,hs⟩)
+  exact hno c (M.blocks_singleton_iff.mpr ⟨hx, hb, hs⟩)
 
 /-- Exact nonnegative decomposition for a stable outcome and any finite
 individually rational comparison. The result is about contracts, not utility. -/
@@ -80,7 +84,7 @@ theorem stable_contract_slack (M : Market B S C) {X Y : Set C}
     let P := M.acceptedByBuyers (X ∪ Y)
     let Q := M.acceptedBySellers (X ∪ Y)
     2 * X.ncard = Y.ncard + (X ∩ Y).ncard + ((Y \ X) \ (P ∪ Q)).ncard +
-      (X \ P).ncard + (X \ Q).ncard + (P.ncard-Y.ncard) + (Q.ncard-Y.ncard) := by
+      (X \ P).ncard + (X \ Q).ncard + (P.ncard - Y.ncard) + (Q.ncard - Y.ncard) := by
   dsimp only
   apply ContractSlack.nonnegative_balance X Y _ _ hX hY
     (fun c h => (M.choiceB (M.buyer c)).choose_subset _ h)
@@ -120,8 +124,3 @@ theorem stable_contract_overlap_eq_iff (M : Market B S C) {X Y : Set C}
   · exact no_joint_new M hsub (fun c => hs.2 {c})
 
 end MathEconLib.Matching.Market
-
-#print axioms MathEconLib.Matching.Market.stable_contract_slack
-#print axioms MathEconLib.Matching.Market.stable_contract_overlap_bound
-
-#print axioms MathEconLib.Matching.Market.stable_contract_overlap_eq_iff
