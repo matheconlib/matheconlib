@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,9 +37,18 @@ class CheckerCommandTest(unittest.TestCase):
             with (self.subTest(system=system), patch.object(driver.sys, "platform", system),
                   patch.object(driver.subprocess, "check_output",
                                return_value=json.dumps(expected).encode()) as child):
-                self.assertEqual(driver.capture_lake_env(ROOT), expected)
+                self.assertEqual(driver.capture_lake_env(ROOT, env={}), expected)
                 self.assertEqual(child.call_count, 1)
                 self.assertEqual(child.call_args.args[0][:3], ["lake", "env", sys.executable])
+
+    def test_macos_capture_undoes_python_locale_coercion(self):
+        output = b'{"LEAN": "lean", "LC_CTYPE": "C.UTF-8"}'
+        with (patch.object(driver.sys, "platform", "darwin"),
+              patch.object(driver.subprocess, "check_output", return_value=output)):
+            for locale in ({}, {"LC_CTYPE": ""}, {"LC_CTYPE": "C"}):
+                with self.subTest(locale=locale):
+                    env = driver.capture_lake_env(ROOT, env=locale)
+                    self.assertEqual(env, {"LEAN": "lean", **locale})
 
     def test_linux_build_exports_symbols_and_uses_captured_environment(self):
         env = {"LEAN": str(ROOT / "bin/lean"), "LEAN_SYSROOT": str(ROOT)}
@@ -156,20 +166,20 @@ class CheckerCommandTest(unittest.TestCase):
 class CompiledProofIntegrityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        temp = tempfile.TemporaryDirectory(prefix="proof-integrity-checker-")
-        cls.addClassCleanup(temp.cleanup)
-        env = driver.capture_lake_env(ROOT)
-        cls.checker = driver.checker_command(ROOT, Path(temp.name), env)
-
-    def setUp(self):
         parent = ROOT / ".lake" / "build"
         parent.mkdir(parents=True, exist_ok=True)
-        self.temp = tempfile.TemporaryDirectory(prefix="proof-integrity-tests-", dir=parent)
-        self.addCleanup(self.temp.cleanup)
-        self.work = Path(self.temp.name)
+        temp = tempfile.TemporaryDirectory(prefix="proof-integrity-tests-", dir=parent)
+        cls.addClassCleanup(temp.cleanup)
+        # A stable search path lets every fixture use the same Lake environment.
+        cls.work = Path(temp.name) / "fixtures"
         env = dict(os.environ)
-        env["LEAN_PATH"] = str(self.work) + os.pathsep + env.get("LEAN_PATH", "")
-        self.env = driver.capture_lake_env(ROOT, env=env)
+        env["LEAN_PATH"] = str(cls.work) + os.pathsep + env.get("LEAN_PATH", "")
+        cls.env = driver.capture_lake_env(ROOT, env=env)
+        cls.checker = driver.checker_command(ROOT, Path(temp.name), cls.env)
+
+    def setUp(self):
+        self.work.mkdir()
+        self.addCleanup(shutil.rmtree, self.work)
 
     def compile_fixture(self, name):
         path = self.work / (name + ".lean")
@@ -379,6 +389,20 @@ class DriverIntegrationTest(unittest.TestCase):
         )
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
         return self.check(source, expected_exit, jobs=jobs)
+
+    def test_c_locale_does_not_introduce_lc_ctype_during_audit(self):
+        source = (
+            'import Lean\n'
+            'run_cmd do\n'
+            '  if (← IO.getEnv "LC_CTYPE").isSome then\n'
+            '    throwError "unexpected LC_CTYPE"\n'
+            'example : True := True.intro\n')
+        with patch.dict(os.environ, LANG="C", PYTHONCOERCECLOCALE="0"):
+            os.environ.pop("LC_ALL", None)
+            os.environ.pop("LC_CTYPE", None)
+            report = self.check(source, expected_exit=0)
+        self.assertEqual(report["status"], "passed")
+        self.assertIn("Fixture/Orphan.lean", report["elaboration_sources"])
 
     def test_parallel_reports_match_default(self):
         for fixture, expected_exit in (("CompleteInterpolations", 0), ("MacroHole", 1)):

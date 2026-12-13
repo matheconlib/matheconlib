@@ -174,12 +174,21 @@ def capture_lake_env(root, *, env=None):
                                          cwd=root, env=env)
         return dict(os.fsdecode(entry).split("=", 1)
                     for entry in output.split(b"\0") if entry)
-    # Use Python on platforms without GNU env (notably Windows).
+    # On macOS /usr/bin/env strips Lake's DYLD_LIBRARY_PATH.
     output = subprocess.check_output(
         ["lake", "env", sys.executable, "-I", "-S", "-c",
          "import json, os; print(json.dumps(dict(os.environ)))"], cwd=root, env=env,
     )
-    return json.loads(output)
+    child = json.loads(output)
+    if sys.platform == "darwin":
+        # Lake passes LC_CTYPE through, but -I ignores PYTHONCOERCECLOCALE
+        # and Python startup can set or replace it before we read os.environ.
+        parent = os.environ if env is None else env
+        if "LC_CTYPE" in parent:
+            child["LC_CTYPE"] = parent["LC_CTYPE"]
+        else:
+            child.pop("LC_CTYPE", None)
+    return child
 
 
 def checker_command(root, work, env):
