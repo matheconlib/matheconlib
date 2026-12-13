@@ -51,7 +51,6 @@ theorem ncard_add_ncard_inter_eq_two_mul_ncard_iff_of_stable
       (⋃ s, M.choiceS s (A ∪ Y)).ncard = Y.ncard ∧
       (⋃ b, M.choiceB b (A ∪ Y)) ∪ (⋃ s, M.choiceS s (A ∪ Y)) = A ∪ Y ∧
       (⋃ b, M.choiceB b (A ∪ Y)) ∩ (⋃ s, M.choiceS s (A ∪ Y)) = A := by
-
   classical
   set U : Set X := A ∪ Y with hU
   have hUfin : U.Finite := hAfin.union hYfin
