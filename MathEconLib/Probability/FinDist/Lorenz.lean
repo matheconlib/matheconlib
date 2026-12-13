@@ -25,10 +25,12 @@ the total held by the top `1 - p` of the mass.
 
 The infimum is attained, since the partial weights form a compact set. The bottom mass vanishes at
 `0`, equals the mean at `1`, lies below `p` times the mean, and is convex in `p`; for `f ≥ 0` it is
-also monotone. The quantile bounds turn a few reported quantiles into upper bounds on the bottom
-mass, and so into lower bounds on top shares: if at least `p` of the mass has `f ≤ q`, the bottom
-`p` carries at most `p * q`, and the bound stacks over increasing levels. The distribution
-`stackedDist` attains the stacked bound (`exists_one_sub_lorenz_eq_of_quantiles`).
+also monotone. The bottom mass is Shorrocks's generalized Lorenz curve; dominance of generalized
+Lorenz curves is equivalent to the increasing concave order. The quantile bounds turn a few
+reported quantiles into upper bounds on the bottom mass, and so into lower bounds on top shares:
+if at least `p` of the mass has `f ≤ q`, the bottom `p` carries at most `p * q`, and the bound
+stacks over increasing levels. The distribution `stackedDist` attains the stacked bound
+(`exists_one_sub_lorenz_eq_of_quantiles`).
 
 ## Main definitions
 
@@ -41,7 +43,8 @@ mass, and so into lower bounds on top shares: if at least `p` of the mass has `f
 
 * `FinDist.exists_mem_partialWeights_bottomMass_eq`: The bottom mass is attained.
 * `FinDist.bottomMass_zero`, `FinDist.bottomMass_one`: The endpoint values `0` and the mean.
-* `FinDist.convexOn_bottomMass`, `FinDist.convexOn_lorenz`: Convexity on `[0, 1]`.
+* `FinDist.convexOn_bottomMass`, `FinDist.convexOn_lorenz`: Convexity on `[0, 1]` (for `lorenz`,
+  when the mean is nonnegative).
 * `FinDist.monotoneOn_bottomMass`, `FinDist.monotoneOn_lorenz`: Monotonicity for `f ≥ 0`.
 * `FinDist.lorenz_le_self`: The Lorenz curve lies below the diagonal.
 * `FinDist.bottomMass_le_of_quantile`: A quantile bounds the bottom mass, `B(p) ≤ p * q`.
@@ -78,7 +81,8 @@ def partialWeights (p : ℝ) : Set (α → ℝ) :=
   {w | (∀ a, 0 ≤ w a) ∧ (∀ a, w a ≤ d.pmf a) ∧ ∑ a, w a = p}
 
 /-- The bottom mass: the least `f`-mass `∑ a, w a * f a` carried by a partial weight of `d` with
-total mass `p`. Fractional weights split atoms and ties at the cutoff. -/
+total mass `p`. Fractional weights split atoms and ties at the cutoff. This is Shorrocks's
+generalized Lorenz curve. -/
 noncomputable def bottomMass (p : ℝ) : ℝ :=
   ⨅ w : d.partialWeights p, ∑ a, (w : α → ℝ) a * f a
 
@@ -396,10 +400,13 @@ theorem lorenz_zero : d.lorenz f 0 = 0 := by
 theorem lorenz_one (hμ : d.expect f ≠ 0) : d.lorenz f 1 = 1 := by
   rw [lorenz, bottomMass_one, div_self hμ]
 
-/-- For a positive mean, the Lorenz curve lies below the diagonal. -/
-theorem lorenz_le_self (hμ : 0 < d.expect f) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+/-- For a nonnegative mean, the Lorenz curve lies below the diagonal. -/
+theorem lorenz_le_self (hμ : 0 ≤ d.expect f) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     d.lorenz f p ≤ p := by
-  rw [lorenz, div_le_iff₀ hμ]
+  rcases hμ.eq_or_lt with h | h
+  · rw [lorenz, ← h, div_zero]
+    exact hp.1
+  rw [lorenz, div_le_iff₀ h]
   exact d.bottomMass_le_mul_expect f hp
 
 /-- For a nonnegative function, the Lorenz curve is nonnegative. -/
@@ -411,9 +418,9 @@ theorem monotoneOn_lorenz (hf : ∀ a, 0 ≤ f a) : MonotoneOn (d.lorenz f) (Set
   fun _ hp _ hq hpq ↦
     div_le_div_of_nonneg_right (d.monotoneOn_bottomMass f hf hp hq hpq) (d.expect_nonneg f hf)
 
-/-- For a nonnegative function, the Lorenz curve is convex on `[0, 1]`. -/
-theorem convexOn_lorenz (hf : ∀ a, 0 ≤ f a) : ConvexOn ℝ (Set.Icc 0 1) (d.lorenz f) := by
-  refine ((d.convexOn_bottomMass f).smul (inv_nonneg.2 (d.expect_nonneg f hf))).congr
+/-- For a nonnegative mean, the Lorenz curve is convex on `[0, 1]`. -/
+theorem convexOn_lorenz (hμ : 0 ≤ d.expect f) : ConvexOn ℝ (Set.Icc 0 1) (d.lorenz f) := by
+  refine ((d.convexOn_bottomMass f).smul (inv_nonneg.2 hμ)).congr
     fun p _ ↦ ?_
   simp only [lorenz, smul_eq_mul, div_eq_inv_mul]
 

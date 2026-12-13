@@ -46,10 +46,10 @@ example : d.lorenz f 0 = 0 := d.lorenz_zero f
 
 example (hμ : d.expect f ≠ 0) : d.lorenz f 1 = 1 := d.lorenz_one f hμ
 
-example (hμ : 0 < d.expect f) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) : d.lorenz f p ≤ p :=
+example (hμ : 0 ≤ d.expect f) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) : d.lorenz f p ≤ p :=
   d.lorenz_le_self f hμ hp
 
-example (hf : ∀ a, 0 ≤ f a) : ConvexOn ℝ (Set.Icc 0 1) (d.lorenz f) := d.convexOn_lorenz f hf
+example (hμ : 0 ≤ d.expect f) : ConvexOn ℝ (Set.Icc 0 1) (d.lorenz f) := d.convexOn_lorenz f hμ
 
 example (hf : ∀ a, 0 ≤ f a) : MonotoneOn (d.lorenz f) (Set.Icc 0 1) := d.monotoneOn_lorenz f hf
 

@@ -44,6 +44,12 @@ of queries uses at least 94% of the energy (`energy_topHalf_share_ge`). The deci
 are written as fractions. The report states that the means are skewed by heavy users but gives no
 share.
 
+The guarantees use the displayed values exactly. If each figure is only correct to half a unit in
+its last displayed digit, the worst case (medians and 90th percentiles at the top of their
+rounding intervals, means at the bottom) gives top-decile shares of at least 55.5% (energy), 56.3%
+(direct water), 51.8% (indirect water), 60.0% (excluding hydropower) and 51.8% (emissions), so the
+headline shares should not be quoted as robust to rounding.
+
 ## References
 
 Chun, Donnelly, Mohammad, Gaubert (2026), *Inference Water and Energy Use*, OpenAI, Table 1.
@@ -110,7 +116,10 @@ theorem sum_decile (m r : ℝ) :
 /-- **Sharpness of the top-decile bound.** If `m ≤ r` and the top value `(μ - m/2 - 2r/5) / 0.1` is
 at least `r`, some distribution on three points has mean `μ`, `1 / 2 ≤ P(x ≤ m)`,
 `9 / 10 ≤ P(x ≤ r)`, and `1 - lorenz` at `9 / 10` equal to `1 - (m / 2 + 2 r / 5) / μ`. When
-`0 < μ`, this is the share held by its top decile. -/
+`0 < μ`, this is the share held by its top decile. The distribution puts mass `1 / 2` at `m`,
+`2 / 5` at `r` and `1 / 10` at the top value, so also `P(x ≥ m) = 1` and `P(x ≥ r) = 1 / 2`: `m`
+is a median and `r` a 90th percentile in the usual two-sided sense, and the bound is sharp for the
+reported statistics read as quantiles, not only for the one-sided hypotheses. -/
 theorem exists_topDecile_eq {m r μ : ℝ} (hmr : m ≤ r)
     (hr : r ≤ (μ - (m / 2 + 2 * r / 5)) / (1 / 10)) :
     ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = μ ∧
