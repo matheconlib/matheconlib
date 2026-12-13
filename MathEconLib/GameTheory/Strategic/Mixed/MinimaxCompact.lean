@@ -186,7 +186,7 @@ variable [∀ i, Fintype (A i)] [∀ i, DiscreteMeasurableSpace (A i)]
 private lemma finiteExpectedPayoff_eq_mixedExtension_payoff (G : StrategicGame (Fin 2) A ℝ)
     (i : Fin 2) (σ : FiniteMixedStrategy A) :
     G.finiteExpectedPayoff i σ = G.mixedExtension.payoff i (toProbability σ) := by
-  rw [mixedExtension_payoff_eq_finiteExpectedPayoff, toSimplex_toProbability]
+  exact G.finiteMixedExtension_payoff_eq_mixedExtension i σ
 
 /-- Replacing one player's probability measure in the measure profile of finite weights is the
 same as replacing that player's weights. -/
