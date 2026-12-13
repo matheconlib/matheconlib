@@ -159,6 +159,7 @@ public import MathEconLib.Matching.Contracts.RosterSupermodular
 public import MathEconLib.Matching.Contracts.RuralHospitals
 public import MathEconLib.Matching.Contracts.StableContractMarket
 public import MathEconLib.Matching.Contracts.StableContractSlack
+public import MathEconLib.Matching.Contracts.StableEquality
 public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.StableSizeBound
