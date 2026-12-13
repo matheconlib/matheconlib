@@ -9,6 +9,8 @@ The LLM classifier uses the title and description for both design issues and PRs
 plus the changed paths and diff for PRs. It suggests the primary subject and
 cites one or two relevant paths or declarations, with a brief rationale.
 For design issues, this evidence can refer to proposed paths or declarations.
+The classifier also identifies material secondary subject areas for
+outside-area reviewer selection.
 Selection rules then choose reviewers from the maintainer-approved roster on
 the PR's base branch, or on `main` for a design issue.
 
@@ -16,7 +18,8 @@ The dry run produces a report visible only to maintainers. Key each PR report
 to the PR number and exact tested head SHA, and each design issue report to
 the issue ID and the revision of the issue assessed. Refresh the evidence when
 the PR head or issue revision changes. Include the suggested subject and its
-evidence, proposed reviewer selections, and any carryover or triage decisions.
+evidence, any material secondary subjects, proposed reviewer selections, and
+any carryover or triage decisions.
 Keep raw diffs out of the report. The dry run sends no review requests and
 posts nothing to the public PR or design issue.
 
@@ -26,10 +29,12 @@ posts nothing to the public PR or design issue.
   [reviewer directory](ReviewerExpertise.md) whose expertise best fits the
   contribution's primary subject. Among equally suitable reviewers, prefer
   the person least recently requested. Break any remaining tie at random.
-- **Outside-area reviewer — always.** Randomly choose one available reviewer
-  from the roster whose listed expertise is outside the contribution's
-  primary subject area. Their job is to give the contribution a fresh read,
-  especially its assumptions, main claim, and exposition.
+- **Outside-area reviewer — always.** Choose one available reviewer from the
+  roster whose listed subject expertise falls entirely outside the
+  contribution's material subject areas, including secondary areas. Among
+  eligible reviewers, choose the person least recently requested. Break
+  any remaining tie at random. Their job is to give the contribution a fresh
+  read, especially its assumptions, main claim, and exposition.
 - **Architecture review — at maintainer discretion.** Flag the change for
   manual triage if it introduces a cross-cutting or potentially shared
   abstraction, changes a shared API, adds a second representation or a new
