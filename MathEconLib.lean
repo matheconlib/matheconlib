@@ -58,6 +58,7 @@ public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.RiskAversion
+public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
@@ -82,6 +83,7 @@ public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
 public import MathEconLib.ForMathlib.StochasticOrder
+public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
@@ -100,6 +102,7 @@ public import MathEconLib.GameTheory.Strategic.BestResponse
 public import MathEconLib.GameTheory.Strategic.Existence
 public import MathEconLib.GameTheory.Strategic.Mixed
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
+public import MathEconLib.GameTheory.Strategic.Mixed.Minimax
 public import MathEconLib.GameTheory.Strategic.Outcome
 public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
 public import MathEconLib.GeneralEquilibrium.PureExchange
@@ -188,6 +191,7 @@ public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex
+public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
@@ -223,4 +227,5 @@ public import MathEconLib.ValueDistribution.StochasticDominance
 public import MathEconLib.ValueDistribution.TailIntegral
 public import MathEconLib.ValueDistribution.Uniform
 public import MathEconLib.ValueDistribution.UniformPricing
+public import MathEconLib.ValueDistribution.UniformPricingGrid
 public import MathEconLib.ValueDistribution.VirtualValue
