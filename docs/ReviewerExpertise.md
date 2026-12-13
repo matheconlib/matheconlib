@@ -116,11 +116,22 @@ Reusable results in analysis, order theory, measure theory, and fixed points.
 ### Core Docs and Contributor Process
 
 Content affecting the core development, contribution, routing, and review
-process. The repository's outward-facing docs and processes. This includes
-`README.md`, `CONTRIBUTING.md`, design principles, modeling guidance, review
-guidance, routing instructions, reviewer expertise files, and templates for
-issues, PRs, and roadmaps. This includes all meta-level process and guidance for
-the repository.
+process, including the repository's outward-facing docs and processes.
+
+Core guidance includes [`README.md`](../README.md),
+[`CONTRIBUTING.md`](../CONTRIBUTING.md), the [design principles](../DESIGN.md#design-principles),
+[economic modeling guidance](../DESIGN.md#design-principles-for-economic-models),
+the [review guide](REVIEWING.md) and its [tooling companion](TOOLING.md),
+[reviewer routing instructions](ReviewerRouting.md), and the
+[reviewer expertise roster](#reviewer-expertise).
+
+Related proposals cover
+[original and unpublished research contributions](https://github.com/matheconlib/matheconlib/pull/430/files),
+[adapting work from other Lean libraries](https://github.com/matheconlib/matheconlib/pull/460/files),
+and templates for
+[design issues](https://github.com/matheconlib/matheconlib/pull/584/files),
+[pull requests](https://github.com/matheconlib/matheconlib/pull/585/files), and
+[roadmaps](https://github.com/matheconlib/matheconlib/pull/587/files).
 
 - bocowgill
 - danlyng
