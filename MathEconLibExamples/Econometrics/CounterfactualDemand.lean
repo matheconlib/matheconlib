@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Sharp counterfactual demand identification
@@ -271,6 +272,158 @@ theorem grid_disagreement {S : Finset ℝ} {q : ℝ → ℝ} {L H : ℝ} (hL : 0
     ((hf.2.2 a ha).trans (hg.2.2 a ha).symm)
     ((hf.2.2 b hb).trans (hg.2.2 b hb).symm)
   exact h.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hgap hL) (by norm_num))
+
+
+/-- Adjacent observations alone determine the lower envelope in their gap.
+Other observations are redundant by the directed pairwise consistency conditions. -/
+theorem adjacent_lowerEnvelope {S : Finset ℝ} (hs : S.Nonempty) {q : ℝ → ℝ}
+    {L a b p : ℝ} (hc : Consistent S q L) (ha : a ∈ S) (hb : b ∈ S)
+    (hap : a ≤ p) (hpb : p ≤ b) (hadj : ∀ s ∈ S, s ≤ a ∨ b ≤ s) :
+    lowerEnvelope S hs q L p = max (q b) (q a - L * (p - a)) := by
+  unfold lowerEnvelope
+  apply le_antisymm
+  · apply max_le_iff.mpr
+    refine ⟨(hc.1 b hb).trans (le_max_left _ _), ?_⟩
+    apply Finset.sup'_le hs _
+    intro s hm
+    rcases hadj s hm with hsa | hbs
+    · have h := hc.2 s hm a ha
+      rw [posGap_of_le hsa] at h
+      rw [posGap_of_le (hsa.trans hap)]
+      have h' : q s - L * (p - s) ≤ q a - L * (p - a) := by
+        nlinarith only [h]
+      exact h'.trans (le_max_right _ _)
+    · have h := hc.2 s hm b hb
+      rw [posGap_of_ge hbs, mul_zero, add_zero] at h
+      rw [posGap_of_ge (hpb.trans hbs), mul_zero, sub_zero]
+      exact h.trans (le_max_left _ _)
+  · apply max_le_iff.mpr
+    constructor
+    · have h := Finset.le_sup' (fun t => q t - L * posGap t p) hb
+      simp only [posGap_of_ge hpb, mul_zero, sub_zero] at h
+      exact h.trans (le_max_right _ _)
+    · have h := Finset.le_sup' (fun t => q t - L * posGap t p) ha
+      simp only [posGap_of_le hap] at h
+      exact h.trans (le_max_right _ _)
+
+/-- Adjacent observations alone determine the upper envelope in their gap. -/
+theorem adjacent_upperEnvelope {S : Finset ℝ} (hs : S.Nonempty) {q : ℝ → ℝ}
+    {L a b p : ℝ} (hc : Consistent S q L) (ha : a ∈ S) (hb : b ∈ S)
+    (hap : a ≤ p) (hpb : p ≤ b) (hadj : ∀ s ∈ S, s ≤ a ∨ b ≤ s) :
+    upperEnvelope S hs q L p = min (q a) (q b + L * (b - p)) := by
+  unfold upperEnvelope
+  apply le_antisymm
+  · apply le_min_iff.mpr
+    constructor
+    · have h := Finset.inf'_le (fun t => q t + L * posGap p t) ha
+      simpa only [posGap_of_ge hap, mul_zero, add_zero] using h
+    · have h := Finset.inf'_le (fun t => q t + L * posGap p t) hb
+      simpa only [posGap_of_le hpb] using h
+  · apply Finset.le_inf' hs _
+    intro s hm
+    rcases hadj s hm with hsa | hbs
+    · have h := hc.2 a ha s hm
+      rw [posGap_of_ge hsa, mul_zero, add_zero] at h
+      rw [posGap_of_ge (hsa.trans hap), mul_zero, add_zero]
+      exact (min_le_left _ _).trans h
+    · have h := hc.2 b hb s hm
+      rw [posGap_of_le hbs] at h
+      rw [posGap_of_le (hpb.trans hbs)]
+      have h' : q b + L * (b - p) ≤ q s + L * (s - p) := by
+        nlinarith only [h]
+      exact (min_le_right _ _).trans h'
+
+/-- Sharp data-dependent ambiguity in a gap of a finite validation grid. -/
+theorem adjacent_width {S : Finset ℝ} (hs : S.Nonempty) {q : ℝ → ℝ}
+    {L a b p : ℝ} (hc : Consistent S q L) (ha : a ∈ S) (hb : b ∈ S)
+    (hap : a ≤ p) (hpb : p ≤ b) (hadj : ∀ s ∈ S, s ≤ a ∨ b ≤ s) :
+    upperEnvelope S hs q L p - lowerEnvelope S hs q L p =
+      min (min (q a - q b) (L * (p - a) + L * (b - p) - (q a - q b)))
+        (min (L * (p - a)) (L * (b - p))) := by
+  rw [adjacent_upperEnvelope hs hc ha hb hap hpb hadj,
+    adjacent_lowerEnvelope hs hc ha hb hap hpb hadj]
+  exact twoPoint_width _ _ _ _
+
+theorem BoundedSlope.const (L c : ℝ) (hL : 0 ≤ L) :
+    BoundedSlope L (fun _ => c) := by
+  intro x y
+  exact le_add_of_nonneg_right (mul_nonneg hL (posGap_nonneg x y))
+
+/-- Two admissible schedules can hide the full half-gap slope budget while
+agreeing at every price outside the open gap. This supplies sharpness, not
+only an upper bound, for a fixed validation grid. -/
+theorem exists_hidden_gap_pair {L a b : ℝ} (hL : 0 ≤ L) (hab : a ≤ b) :
+    ∃ f g : ℝ → ℝ, (∀ x, 0 ≤ f x) ∧ (∀ x, 0 ≤ g x) ∧
+      BoundedSlope L f ∧ BoundedSlope L g ∧
+      (∀ x, x ≤ a ∨ b ≤ x → f x = g x) ∧
+      |f ((a + b) / 2) - g ((a + b) / 2)| = L * (b - a) / 2 := by
+  let δ : ℝ := L * (b - a) / 2
+  have hfull : 0 ≤ L * (b - a) := mul_nonneg hL (sub_nonneg.mpr hab)
+  have hδ : 0 ≤ δ := div_nonneg hfull (by norm_num)
+  let f : ℝ → ℝ := fun x => max 0 (δ - L * posGap a x)
+  let g : ℝ → ℝ := fun x => min δ (L * posGap x b)
+  have hf0 : BoundedSlope L (fun x => δ - L * posGap a x) := by
+    intro x y
+    dsimp
+    linarith only [scaled_triangle L hL a x y]
+  have hg0 : BoundedSlope L (fun x => L * posGap x b) := by
+    intro x y
+    dsimp
+    linarith only [scaled_triangle L hL x y b]
+  refine ⟨f, g, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    exact le_max_left _ _
+  · intro x
+    exact le_min_iff.mpr ⟨hδ, mul_nonneg hL (posGap_nonneg x b)⟩
+  · exact (BoundedSlope.const L 0 hL).max hf0
+  · exact (BoundedSlope.const L δ hL).min hg0
+  · intro x hx
+    change max 0 (δ - L * posGap a x) = min δ (L * posGap x b)
+    rcases hx with h | h
+    · rw [posGap_of_ge h, mul_zero, sub_zero, max_eq_right hδ,
+        posGap_of_le (h.trans hab)]
+      have hm := mul_le_mul_of_nonneg_left (show b - a ≤ b - x by linarith) hL
+      have hle : δ ≤ L * (b - x) := by
+        dsimp [δ]
+        linarith only [hm, hfull]
+      exact (min_eq_left hle).symm
+    · rw [posGap_of_le (hab.trans h), posGap_of_ge h, mul_zero, min_eq_right hδ]
+      apply max_eq_left
+      have hm := mul_le_mul_of_nonneg_left (show b - a ≤ x - a by linarith) hL
+      dsimp [δ]
+      linarith only [hm, hfull]
+  · let m : ℝ := (a + b) / 2
+    have hm1 : a ≤ m := by dsimp [m]; linarith
+    have hm2 : m ≤ b := by dsimp [m]; linarith
+    change |max 0 (δ - L * posGap a m) - min δ (L * posGap m b)| = δ
+    rw [posGap_of_le hm1, posGap_of_le hm2]
+    have he1 : L * (m - a) = δ := by dsimp [m, δ]; ring
+    have he2 : L * (b - m) = δ := by dsimp [m, δ]; ring
+    rw [he1, he2, sub_self, max_self, min_self, zero_sub, abs_neg, abs_of_nonneg hδ]
+
+/-- Sharpness for any finite grid with an empty open gap: choose the observations
+from the first witness, and the second witness reproduces every observation. -/
+theorem grid_gap_sharp (S : Finset ℝ) {L a b : ℝ} (hL : 0 ≤ L) (hab : a ≤ b)
+    (havoid : ∀ s ∈ S, s ≤ a ∨ b ≤ s) :
+    ∃ q f g : ℝ → ℝ, Admissible S q L f ∧ Admissible S q L g ∧
+      |f ((a + b) / 2) - g ((a + b) / 2)| = L * (b - a) / 2 := by
+  obtain ⟨f, g, hf, hg, hfs, hgs, hagree, hmid⟩ := exists_hidden_gap_pair hL hab
+  exact ⟨f, f, g, ⟨hf, hfs, fun _ _ => rfl⟩,
+    ⟨hg, hgs, fun s hs => (hagree s (havoid s hs)).symm⟩, hmid⟩
+
+/-- Robust revenue bounds at a nonnegative price are attained at the same
+two extremal schedules. No optimizer existence or financial claim is needed. -/
+theorem revenue_bounds {S : Finset ℝ} (hs : S.Nonempty) {q : ℝ → ℝ} {L : ℝ}
+    {f : ℝ → ℝ} (hf : Admissible S q L f) {p : ℝ} (hp : 0 ≤ p) :
+    p * lowerEnvelope S hs q L p ≤ p * f p ∧
+      p * f p ≤ p * upperEnvelope S hs q L p :=
+  ⟨mul_le_mul_of_nonneg_left (envelope_bounds hs hf p).1 hp,
+    mul_le_mul_of_nonneg_left (envelope_bounds hs hf p).2 hp⟩
+
+#print axioms identifiedSet_eq_Icc
+#print axioms adjacent_width
+#print axioms grid_disagreement
+#print axioms grid_gap_sharp
 
 end
 
