@@ -1,6 +1,7 @@
 import MathEconLibTest.AllPurchase.PricingAxioms
 import MathEconLibTest.AllPurchase.WelfareAxioms
 import MathEconLibTest.Auction.AllPurchaseAccounting
+import MathEconLibTest.Auction.AtomlessTypes
 import MathEconLibTest.Auction.CorrelatedValues
 import MathEconLibTest.Auction.ExAnteIR
 import MathEconLibTest.Auction.IndependentValues
@@ -38,6 +39,7 @@ import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
+import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
@@ -46,6 +48,7 @@ import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
+import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
@@ -58,6 +61,8 @@ import MathEconLibTest.GameTheory.Integrability
 import MathEconLibTest.GameTheory.MatchingPennies
 import MathEconLibTest.GameTheory.MatchingPenniesBestResponses
 import MathEconLibTest.GameTheory.MeasurableBayesian
+import MathEconLibTest.GameTheory.Minimax
+import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
@@ -109,6 +114,12 @@ import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
+import MathEconLibTest.Probability.FinDistConditionalMeasure
+import MathEconLibTest.Probability.FinDistExpectSub
+import MathEconLibTest.Probability.FinDistMixtureComposition
+import MathEconLibTest.Probability.FinDistPMFCompatibility
+import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
@@ -123,3 +134,4 @@ import MathEconLibTest.Taxation.Schedule
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.UniformPricing
+import MathEconLibTest.ValueDistribution.UniformPricingGrid

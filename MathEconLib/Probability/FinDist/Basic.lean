@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Sven Benson
 -/
 module
 
@@ -32,6 +32,8 @@ positive has support equal to the union of its components' supports.
 
 * `FinDist.pmf_le_one`: Each probability is at most one.
 * `FinDist.support_mixture`: Support of a strict mixture is the union of supports.
+* `FinDist.finMixture_pure_left`, `FinDist.finMixture_pure_right`: Point-mass identities.
+* `FinDist.finMixture_assoc`: Composition of successive finite mixtures.
 
 ## Tags
 
@@ -249,6 +251,34 @@ noncomputable def finMixture (weights : FinDist β) (beliefs : β → FinDist α
     (a : α) :
     (FinDist.finMixture weights beliefs).pmf a = ∑ s, weights.pmf s * (beliefs s).pmf a :=
   rfl
+
+/-- Mixing with a point mass as the weights selects its component distribution. -/
+lemma finMixture_pure_left [DecidableEq β] (b : β) (beliefs : β → FinDist α) :
+    FinDist.finMixture (FinDist.pure b) beliefs = beliefs b := by
+  apply FinDist.ext
+  intro a
+  simp only [finMixture_pmf, pure_pmf]
+  simp [ite_mul]
+
+/-- Mixing point masses with a distribution's own weights recovers that distribution. -/
+lemma finMixture_pure_right [DecidableEq α] (weights : FinDist α) :
+    FinDist.finMixture weights FinDist.pure = weights := by
+  apply FinDist.ext
+  intro a
+  simp only [finMixture_pmf, pure_pmf]
+  simp [mul_ite]
+
+/-- Successive finite mixtures agree with the single mixture of the composed component laws.
+The source, intermediate, and destination types may differ and are each finite.
+For general measurable outcome spaces, use Mathlib's probability kernel composition. -/
+lemma finMixture_assoc {γ : Type*} [Fintype γ] (weights : FinDist γ)
+    (rows : γ → FinDist β) (beliefs : β → FinDist α) :
+    FinDist.finMixture (FinDist.finMixture weights rows) beliefs =
+      FinDist.finMixture weights (fun c ↦ FinDist.finMixture (rows c) beliefs) := by
+  apply FinDist.ext
+  intro a
+  simp only [finMixture_pmf, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
 end FinDist
 

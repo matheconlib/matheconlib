@@ -89,6 +89,11 @@ theorem antitone_toBuyers (hsub : ∀ s, (M.choiceS s).Substitutable) :
   intro Y Z hYZ x hx
   exact (hsub (M.seller x)).mem_insert_of_subset hYZ hx
 
+/-- One step of generalized deferred acceptance on seller and buyer availability sets.
+The new seller coordinate contains exactly the contracts accepted by their buyers when
+individually added to the current buyer availability set; the new buyer coordinate is
+defined symmetrically using sellers' choices. The buyer coordinate is ordered by
+reverse inclusion. -/
 def deferredAcceptanceOperator : Set X × (Set X)ᵒᵈ → Set X × (Set X)ᵒᵈ :=
   fun p => (M.toSellers (ofDual p.2), toDual (M.toBuyers p.1))
 
@@ -99,10 +104,16 @@ theorem monotone_deferredAcceptanceOperator (hsub : M.Substitutable) :
   intro p q h
   exact ⟨M.antitone_toSellers hsub.1 h.2, M.antitone_toBuyers hsub.2 h.1⟩
 
+/-- The generalized deferred-acceptance operator as an order homomorphism on
+seller and buyer availability sets, ordered by inclusion and reverse inclusion,
+respectively. Substitutability of all agents ensures monotonicity. -/
 def deferredAcceptanceOrderHom (hsub : M.Substitutable) :
     Set X × (Set X)ᵒᵈ →o Set X × (Set X)ᵒᵈ :=
   ⟨M.deferredAcceptanceOperator, M.monotone_deferredAcceptanceOperator hsub⟩
 
+/-- The contracts available to both sides in a state, obtained by intersecting its
+two underlying sets. For a deferred-acceptance fixed point, this outcome is stable
+under substitutability and IRC (see `stable_outcomeOf`). -/
 def outcomeOf (_M : Market B S X) (p : Set X × (Set X)ᵒᵈ) : Set X :=
   p.1 ∩ ofDual p.2
 

@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jingyuan Li
+-/
+module
+
+import MathEconLib
+
+/-!
+# First-order stochastic dominance for finite lotteries: API pins
+
+This client imports only the public `MathEconLib` umbrella. The pins fix the statements agreed in
+#422: the bridge from `probEvent` to `toMeasure`, the upper-set and expected-utility
+characterizations of `StochasticLE p.toMeasure q.toMeasure`, the direction of the finite CDF
+results for measures and for finite lotteries, and the sure-outcome and mixture lemmas. Under
+`StochasticLE p.toMeasure q.toMeasure`, upper sets and expectations are larger under `q`, and the
+CDF is larger under `p`.
+
+Numerical applications live in `MathEconLibExamples/Probability/StochasticDominance.lean`.
+-/
+
+open MeasureTheory Set MathEconLib MathEconLib.Probability
+
+universe u
+
+namespace MathEconLibTest.FinDistStochasticDominance
+
+/-! ## Measure-level CDF result on a finite linear order -/
+
+example : ∀ {β : Type u} [MeasurableSpace β] [LinearOrder β] [Finite β]
+    [MeasurableSingletonClass β] {μ ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν], StochasticLE μ ν ↔ ∀ a, ν (Iic a) ≤ μ (Iic a) :=
+  @stochasticLE_iff_forall_measure_Iic_le_of_finite
+
+/-! ## Event probabilities and the induced measure -/
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] (d : FinDist α) {e : Set α}
+    [DecidablePred (· ∈ e)], MeasurableSet e → d.toMeasure e = ENNReal.ofReal (d.probEvent e) :=
+  @FinDist.toMeasure_apply
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] (d : FinDist α) {e : Set α}
+    [DecidablePred (· ∈ e)], MeasurableSet e → d.toMeasure.real e = d.probEvent e :=
+  @FinDist.toMeasure_real_apply
+
+/-! ## Characterizations -/
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] {p q : FinDist α},
+    StochasticLE p.toMeasure q.toMeasure ↔
+      ∀ (s : Set α) [DecidablePred (· ∈ s)], IsUpperSet s → p.probEvent s ≤ q.probEvent s :=
+  @FinDist.stochasticLE_toMeasure_iff_probEvent_le
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] {p q : FinDist α},
+    StochasticLE p.toMeasure q.toMeasure ↔
+      ∀ u : α → ℝ, Monotone u → p.expect u ≤ q.expect u :=
+  @FinDist.stochasticLE_toMeasure_iff_expect_le
+
+/-- The CDF direction: the CDF of the larger lottery `q` lies below the CDF of `p`. -/
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [LinearOrder α]
+    [MeasurableSingletonClass α] {p q : FinDist α},
+    StochasticLE p.toMeasure q.toMeasure ↔ ∀ a, q.probEvent (Iic a) ≤ p.probEvent (Iic a) :=
+  @FinDist.stochasticLE_toMeasure_iff_probEvent_Iic_le
+
+/-! ## Sure outcomes and mixtures -/
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] [DecidableEq α] {a b : α},
+    StochasticLE (FinDist.pure a).toMeasure (FinDist.pure b).toMeasure ↔ a ≤ b :=
+  @FinDist.stochasticLE_toMeasure_pure_iff
+
+example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
+    [MeasurableSingletonClass α] {p₁ p₂ q₁ q₂ : FinDist α} (t : unitInterval),
+    StochasticLE p₁.toMeasure q₁.toMeasure → StochasticLE p₂.toMeasure q₂.toMeasure →
+      StochasticLE (FinDist.mixture t p₁ p₂).toMeasure (FinDist.mixture t q₁ q₂).toMeasure :=
+  @FinDist.stochasticLE_toMeasure_mixture
+
+end MathEconLibTest.FinDistStochasticDominance
