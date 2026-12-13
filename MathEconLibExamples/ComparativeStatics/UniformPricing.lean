@@ -131,16 +131,12 @@ theorem objective_sub_objective (m : UniformMarket) (p p' : ℝ) :
 gain `(p' - p) * (b + r - p - p')` from `p` to `p'` does not fall as the market rises. -/
 theorem singleCrossing_objective :
     SingleCrossing fun m : UniformMarket ↦ Preference.ofUtility (objective m) := by
-  have hrise {p p' : ℝ} {m m' : UniformMarket} (hp : p ≤ p') (hm : m ≤ m') :
-      objective m p' - objective m p ≤ objective m' p' - objective m' p := by
-    obtain ⟨-, hb, hr⟩ := le_def.mp hm
-    rw [objective_sub_objective, objective_sub_objective]
-    exact mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.mpr hp)
-  refine (singleCrossing_ofUtility_iff (f := fun price m ↦ objective m price)).mpr ⟨?_, ?_⟩
-  · intro p p' m m' hp hm h
-    linarith [hrise hp hm]
-  · intro p p' m m' hp hm h
-    linarith [hrise hp hm]
+  refine singleCrossing_ofUtility_of_increasingDifferences (f := fun price m ↦ objective m price) ?_
+  intro p p' m m' hp hm
+  refine sub_le_sub_iff.mp ?_
+  obtain ⟨-, hb, hr⟩ := le_def.mp hm
+  rw [objective_sub_objective, objective_sub_objective]
+  exact mul_le_mul_of_nonneg_left (by linarith) (sub_nonneg.mpr hp)
 
 /-- On feasible prices, the projected peak `uniformOptimalPrice a b r` is the unique maximizer of
 the objective. Existence and uniqueness come from `isMaxOn_sellerProfit_uniformInterval` and
