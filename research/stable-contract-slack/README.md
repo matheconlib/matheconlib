@@ -19,6 +19,8 @@ when both demand increments, both incumbent abandonment counts, and joint refusa
 The proof works for arbitrary agent and contract types; only the two compared outcomes
 must be finite. No rationalization, IRC, strict rankings or finite-agent assumptions are introduced.
 
+The overlap inequality alone is already on fork main in `MathEconLib/Matching/Contracts/StableSizeBound.lean` (#37, regression fix #38). This draft adds the exact decomposition and equality test; it is not a second implementation of the base bound.
+
 ### Exact Lean endpoints
 
 - `ContractSlack.signed_balance`: the assumption-free accounting law for feasible selections.
@@ -59,4 +61,4 @@ lake env bash research/stable-contract-slack/check.sh
 
 Local source-interface replay used Lean 4.33.1 with Mathlib 0df444a and unchanged
 MathEconLib source modules from the fork's pinned base. Dedicated CI targets the
-fork's native Lean 4.36.0. Configuration is not evidence of a passing run.
+fork's native Lean 4.36.0. Configuration is not evidence of a passing run. For a native receipt, check that the workflow's `Source HEAD` matches the PR head, and that the final job logs contain both `7 named transitive axiom audits: standard only` and `STABLE_CONTRACT_SLACK_EXIT=0`.
