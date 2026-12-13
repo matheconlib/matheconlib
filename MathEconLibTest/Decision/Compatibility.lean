@@ -10,9 +10,10 @@ import MathEconLib
 /-!
 # Compatibility pins for risk aversion and certainty equivalents over finite lotteries
 
-Compile-time checks of the public statements of `MathEconLib.Decision.RiskAversion` and
-`MathEconLib.Decision.CertaintyEquivalent`. Each pin
-fixes a declaration's type, so an accidental change to a hypothesis or conclusion fails the build.
+Compile-time checks of the public statements of `MathEconLib.Decision.RiskAversion`,
+`MathEconLib.Decision.CertaintyEquivalent` and `MathEconLib.Decision.LawCertaintyEquivalent`, with
+the finite bridge `MathEconLib.Probability.FinDist.OutcomeLaw`. Each pin fixes a declaration's
+type, so an accidental change to a hypothesis or conclusion fails the build.
 Abstract outcome spaces and the monetary specialization use the same named API. The final checks
 exercise the scalar comparison and wealth-form uses needed by F2. Only the public umbrella is
 imported, so a missing export fails these checks.
@@ -187,5 +188,136 @@ example {u : ℝ → ℝ} {I : Set ℝ} (hI : Convex ℝ I) :
 example {α V : Type*} [Fintype α] [AddCommMonoid V] [Module ℝ V] (d : FinDist α) (c : V)
     (f : α → V) : d.expect (fun a ↦ c + f a) = c + d.expect f :=
   d.expect_const_add c f
+
+/-! ### Certainty equivalents and risk premia of probability laws -/
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {c : ℝ} :
+    IsLawCertaintyEquivalent u I μ c ↔
+      c ∈ I ∧ MeasureTheory.Integrable u (μ : MeasureTheory.Measure ℝ) ∧
+        u c = ∫ w, u w ∂(μ : MeasureTheory.Measure ℝ) :=
+  Iff.rfl
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {π : ℝ} :
+    IsLawRiskPremium u I μ π ↔
+      MeasureTheory.Integrable (fun w : ℝ ↦ w) (μ : MeasureTheory.Measure ℝ) ∧
+        IsLawCertaintyEquivalent u I μ ((∫ w, w ∂(μ : MeasureTheory.Measure ℝ)) - π) :=
+  Iff.rfl
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {π : ℝ}
+    (hπ : IsLawRiskPremium u I μ π) :
+    IsLawCertaintyEquivalent u I μ ((∫ w, w ∂(μ : MeasureTheory.Measure ℝ)) - π) :=
+  hπ.isLawCertaintyEquivalent
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {c : ℝ}
+    (hμ : MeasureTheory.Integrable (fun w : ℝ ↦ w) (μ : MeasureTheory.Measure ℝ))
+    (hc : IsLawCertaintyEquivalent u I μ c) :
+    IsLawRiskPremium u I μ ((∫ w, w ∂(μ : MeasureTheory.Measure ℝ)) - c) :=
+  hc.isLawRiskPremium hμ
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {c : ℝ}
+    (hμ : MeasureTheory.Integrable (fun w : ℝ ↦ w) (μ : MeasureTheory.Measure ℝ)) :
+    IsLawCertaintyEquivalent u I μ c ↔
+      IsLawRiskPremium u I μ ((∫ w, w ∂(μ : MeasureTheory.Measure ℝ)) - c) :=
+  isLawCertaintyEquivalent_iff_isLawRiskPremium_integral_sub hμ
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b)
+    (hu : ContinuousOn u (Set.Icc a b)) :
+    MeasureTheory.Integrable u (μ : MeasureTheory.Measure ℝ) :=
+  hμ.integrable_of_continuousOn hu
+
+example {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    ∫ w, w ∂(μ : MeasureTheory.Measure ℝ) ∈ Set.Icc a b :=
+  hμ.integral_id_mem_Icc
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    ∃ c, IsLawCertaintyEquivalent u (Set.Icc a b) μ c :=
+  exists_isLawCertaintyEquivalent hu hμ
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    ∃ π, IsLawRiskPremium u (Set.Icc a b) μ π :=
+  exists_isLawRiskPremium hu hμ
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} (hu : Set.InjOn u I)
+    {c₁ c₂ : ℝ} (h₁ : IsLawCertaintyEquivalent u I μ c₁)
+    (h₂ : IsLawCertaintyEquivalent u I μ c₂) : c₁ = c₂ :=
+  h₁.eq_of_injOn hu h₂
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} (hu : Set.InjOn u I)
+    {π₁ π₂ : ℝ} (h₁ : IsLawRiskPremium u I μ π₁) (h₂ : IsLawRiskPremium u I μ π₂) : π₁ = π₂ :=
+  h₁.eq_of_injOn hu h₂
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b)) (hinj : Set.InjOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    ∃! c, IsLawCertaintyEquivalent u (Set.Icc a b) μ c :=
+  existsUnique_isLawCertaintyEquivalent hu hinj hμ
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b)) (hinj : Set.InjOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    ∃! π, IsLawRiskPremium u (Set.Icc a b) μ π :=
+  existsUnique_isLawRiskPremium hu hinj hμ
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b)) (hconc : ConcaveOn ℝ (Set.Icc a b) u)
+    (hmono : StrictMonoOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) {c : ℝ}
+    (hc : IsLawCertaintyEquivalent u (Set.Icc a b) μ c) :
+    c ≤ ∫ w, w ∂(μ : MeasureTheory.Measure ℝ) :=
+  hc.le_integral hu hconc hmono hμ
+
+example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hu : ContinuousOn u (Set.Icc a b)) (hconc : ConcaveOn ℝ (Set.Icc a b) u)
+    (hmono : StrictMonoOn u (Set.Icc a b))
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) {π : ℝ}
+    (hπ : IsLawRiskPremium u (Set.Icc a b) μ π) : 0 ≤ π :=
+  hπ.nonneg hu hconc hmono hμ
+
+-- The law of a finite lottery: no measurable structure on the labels and no regularity of `u`.
+example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) :
+    (d.outcomeLaw x : MeasureTheory.Measure ℝ) =
+      ∑ a, ENNReal.ofReal (d.pmf a) • MeasureTheory.Measure.dirac (x a) :=
+  d.toMeasure_outcomeLaw x
+
+example {α : Type*} [Fintype α] [MeasurableSpace α] [DiscreteMeasurableSpace α] (d : FinDist α)
+    (x : α → ℝ) :
+    MeasureTheory.Measure.map x d.toMeasure = (d.outcomeLaw x : MeasureTheory.Measure ℝ) :=
+  d.map_toMeasure_eq_outcomeLaw x
+
+example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) (u : ℝ → ℝ) :
+    MeasureTheory.Integrable u (d.outcomeLaw x : MeasureTheory.Measure ℝ) :=
+  d.integrable_outcomeLaw x u
+
+example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) (u : ℝ → ℝ) :
+    ∫ t, u t ∂(d.outcomeLaw x : MeasureTheory.Measure ℝ) = d.expect (u ∘ x) :=
+  d.integral_outcomeLaw x u
+
+example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) :
+    ∫ t, t ∂(d.outcomeLaw x : MeasureTheory.Measure ℝ) = d.expect x :=
+  d.integral_id_outcomeLaw x
+
+example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) (s : Set ℝ) :
+    (∀ᵐ t ∂(d.outcomeLaw x : MeasureTheory.Measure ℝ), t ∈ s) ↔ ∀ a, 0 < d.pmf a → x a ∈ s :=
+  d.ae_outcomeLaw_iff x s
+
+-- Exact agreement with the finite predicates, for an arbitrary utility and domain.
+example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} {d : FinDist α} {x : α → ℝ} {c : ℝ} :
+    IsLawCertaintyEquivalent u I (d.outcomeLaw x) c ↔ IsCertaintyEquivalent u I d x c :=
+  isLawCertaintyEquivalent_outcomeLaw_iff
+
+example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} {d : FinDist α} {x : α → ℝ} {π : ℝ} :
+    IsLawRiskPremium u I (d.outcomeLaw x) π ↔ IsRiskPremium u I d x π :=
+  isLawRiskPremium_outcomeLaw_iff
+
+example {α : Type*} [Fintype α] {d : FinDist α} {x : α → ℝ} {a b : ℝ} :
+    MathEconLib.ValueDistribution.IsSupportedOnInterval (d.outcomeLaw x) a b ↔
+      ∀ i, 0 < d.pmf i → x i ∈ Set.Icc a b :=
+  isSupportedOnInterval_outcomeLaw_iff
 
 end DecisionCompatibility
