@@ -14,6 +14,7 @@ declarations and explain why the changes are needed.
 For a move or rename, give the old and new names or module paths, as in
 `Old.name → New.name`. For a deletion, name the declaration and its replacement,
 if any.
+What, if anything, does a caller need to change? One example or link is enough.
 -->
 
 ## Labels (optional)
