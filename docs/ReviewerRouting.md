@@ -25,9 +25,9 @@ posts nothing to the public PR or design issue.
 
 ## Reviewer requests
 
-- **Subject-area reviewer — always.** Choose one available reviewer from the
-  [reviewer directory](ReviewerExpertise.md) whose expertise best fits the
-  contribution's primary subject. Among equally suitable reviewers, prefer
+- **Subject-area review — always.** Normally choose one available reviewer
+  from the [reviewer directory](ReviewerExpertise.md) whose expertise best fits
+  the contribution's primary subject. Among equally suitable reviewers, prefer
   the person least recently requested. Break any remaining tie at random.
 - **Outside-area reviewer — always.** Choose one available reviewer from the
   roster whose listed subject expertise falls entirely outside the
@@ -49,6 +49,17 @@ its confirmed subject-area reviewer into the PR's subject slot if the PR still
 fits the design topic and the reviewer remains eligible and available. If
 carryover does not apply, record why and use the normal subject selection
 rules. The PR's outside-area reviewer can differ from the design issue's.
+
+### Core process documents
+
+For any PR that changes a document or template covered by
+[Core Docs and Contributor Process](ReviewerExpertise.md#core-docs-and-contributor-process),
+request a review from every reviewer listed in that area except the PR author.
+If core process docs are the primary subject, these requests fill the
+subject-area slot, including any eligible reviewer carried over from a linked
+design issue. If another area is primary, apply its usual subject-review rule
+as well. Include Core Docs and Contributor Process among the material areas
+when choosing the outside-area reviewer.
 
 ## How requests are sent
 
