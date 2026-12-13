@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Palomar package metadata, PREPARED 2026-12-13, NOT SUBMITTED.
+# Submission and any upstream MathEconLib PR require Sven Hardy Benson's
+# explicit approval. Statement file: Statement.lean.txt in this directory
+# (Mathlib-only restatement; renamed Statement.lean at submission time).
+version: "v0.4"
+
+project:
+  name: "Stable outcomes are at least half as large as individually rational outcomes in matching with contracts"
+  description: >-
+    In a many-to-many matching market with contracts where every agent's
+    choice function is substitutable and satisfies the law of aggregate
+    demand (size monotonicity), every stable outcome A and every finite
+    individually rational outcome Y satisfy |Y| + |A ∩ Y| ≤ 2|A|; in
+    particular |Y| ≤ 2|A|. The bound is tight, and each hypothesis is
+    necessary with unbounded ratio when dropped (both families formalized).
+    No finiteness of agent or contract types is assumed, only of the two
+    outcomes. Label: candidate-novel generalization; priority not
+    independently refereed. The one-to-one case is Gutin–Neary–Yeo (2025);
+    the closest classical relative is the folk bound that a maximal common
+    independent set of two matroids is at least half a maximum one
+    (matroid kernels, Fleiner 2001; Korte–Vygen Prop. 13.26). No statement
+    in contracts / substitutable-choice form was found in the 2026-12-13
+    prior-art audit recorded in docs/StableSizeBound.md.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+
+classification:
+  arxiv: ["econ.TH", "math.CO"]
+  msc2020: ["91B68", "05C70", "91A40"]
+
+sources:
+  - title: "Note on the size of a stable matching"
+    authors: ["Gregory Z. Gutin", "Philip R. Neary", "Anders Yeo"]
+    id: "arXiv:2505.24637"
+    type: "paper"
+    relationship: "generalizes"
+    note: "One-to-one markets: stable matching at least ceil(n/2) pairs vs largest individually rational matching, with equality characterization. No contracts/many-to-many statement."
+  - title: "Matching with contracts"
+    authors: ["John William Hatfield", "Paul Milgrom"]
+    type: "paper"
+    location: "American Economic Review 95 (2005), 913–935"
+    relationship: "background"
+    note: "Substitutability and law of aggregate demand; existence and lattice structure, no size-vs-IR comparison."
+  - title: "On the contracts between doctors and rural hospitals / rural hospitals theorem for matching with contracts"
+    authors: ["John William Hatfield", "Scott Duke Kominers"]
+    type: "paper"
+    location: "Games and Economic Behavior 101 (2017), 75–85"
+    relationship: "background"
+    note: "Contract-count invariance across stable outcomes; definitions in MathEconLib follow this lane."
+  - title: "A matroid generalization of the stable matching problem"
+    authors: ["Tamás Fleiner"]
+    type: "paper"
+    location: "IPCO 2001"
+    relationship: "background"
+    note: "Matroid kernels. A kernel is a maximal common independent set, hence at least half a maximum one (folk bound, Korte–Vygen Prop. 13.26). Not stated for stable outcomes under substitutable size-monotone choice, and without the intersection refinement or hypothesis-sharpness families."
+
+status:
+  scope: >-
+    Theorem, corollary, tightness example, and both hypothesis-dropping
+    unbounded families proved in Lean in Svyable/matheconlib fork
+    (PR #37/#38 merged, main 1c684df). Zero sorry in the proof module;
+    standard axioms only (propext, Classical.choice, Quot.sound) to be
+    re-printed at the exact submission commit. NOT submitted to Palomar;
+    no upstream PR opened.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude"]
+      tool_setup: "AI-assisted proof, prior-art audit, finite checker and brute-force controls under maintainer direction."
+  notes: "AI assistance materially contributed; no independent human referee review claimed. Claim language stays candidate-novel until refereed."
+
+fidelity:
+  divergences: >-
+    Definitions are MathEconLib's existing Market/Substitutable/SizeMonotone/
+    Stable, restated verbatim in the Mathlib-only statement file. Contracts
+    are counted, not weighted. Individual rationality of Y is required;
+    stability of A includes its individual rationality.
+
+review:
+  status: "Author-side Lean proof + finite checker + brute-force controls; prior-art audit 2026-12-13, medium risk; not independently refereed"
+  notes: "Proof is short and the matroid ancestor is classical, so an expert referee could locate a folk version. Equality-case characterization in contracts form is open (Gutin–Neary–Yeo characterize one-to-one)."
+
+alignment:
+  namespace: "StableSizeBound"
+  statements:
+    - source: "|Y| + |A ∩ Y| ≤ 2|A| for stable A, finite individually rational Y, substitutable size-monotone choice"
+      lean: "StableSizeBound.Market.ncard_add_ncard_inter_le_two_mul_ncard_of_stable"
+      module: "Statement"
+      status: "proved"
