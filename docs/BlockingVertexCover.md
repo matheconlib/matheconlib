@@ -69,6 +69,14 @@ open; do not quote this as NP-complete.
 - Lehmann, *Revealed Preferences for Matching with Contracts*,
   arXiv:1908.08823: stable agreements in a revealed-preference framework;
   does not ask what pair observations alone force about blocking contracts.
+- Demuynck–Salman, *On the revealed preference analysis of stable
+  aggregate matchings*, Theoretical Economics 17 (2022) 1651–1682:
+  rationalizability of an observed aggregate matching, minimum matches /
+  types to remove (the latter NP-complete). Different object: preferences
+  over types and a given aggregate matching, not pair observations
+  constraining one firm's substitutable aggregate-demand choice against a
+  fixed incumbent. Closest NP-hardness-in-revealed-preference-matching
+  relative; cite and distinguish.
 - Minimum-blocking-pairs literature (counting/minimizing blocking pairs of
   a *given* matching, e.g. in roommates/marriage markets) is a different
   problem: there preferences are known and the matching varies; here the
