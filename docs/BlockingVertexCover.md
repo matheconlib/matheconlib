@@ -1,103 +1,100 @@
 # Fewest blocking contracts is a minimum vertex cover
 
-Status: Lean equivalence certified in
-`MathEconLib/Matching/Contracts/BlockingVertexCover.lean` (both directions,
-standard axioms). Complexity consequence **written, not formalized in Lean**.
-Label: candidate-novel, priority not independently refereed. No Palomar or
-upstream submission.
+**Author:** Sven Hardy Benson, 2026-12-13.
+**Label:** candidate-novel; priority not independently refereed.
+**Status:** equivalence proved in Lean
+(`MathEconLib/Matching/Contracts/BlockingVertexCover.lean`), triangle example
+in `MathEconLibTest/Matching/BlockingVertexCover.lean`, checker
+`scripts/tests/check_blocking_vertex_cover.py`. The NP-hardness consequence
+below is **written, not formalized in Lean**. Palomar package prepared
+below; **not submitted** — submission requires Sven's explicit approval.
+Upstream MathEconLib PR likewise not opened.
 
-## Setup
+## Theorem
 
-One firm, one incumbent contract `none`, contracts `some v` for `v : V`
-(finite, linearly ordered), workers always accept. Contract `some v`
-**blocks** the incumbent outcome iff the firm chooses it from
-`{none, some v}`. The analyst observes individually rational pair outcomes:
-for each observed pair `e = {u, v}` (`u ≠ v`), the firm chooses both
-contracts from the menu `some '' e`. The firm's choice function is
-substitutable (arbitrary-superset form; on finite types this is
-Hatfield–Kojima Definition 2) and satisfies the law of aggregate demand
-(size monotonicity).
+One firm, one incumbent contract, and contracts whose workers always
+accept, so a contract blocks the incumbent outcome exactly when the firm
+chooses it from the menu consisting of the incumbent and that contract.
+The analyst observes individually rational pair outcomes: for each observed
+pair, the firm accepts both contracts together.
 
-## Theorem (Lean)
+If the firm's choice function is substitutable and satisfies the law of
+aggregate demand and is consistent with the observed pairs, then its set of
+blocking contracts is a vertex cover of the observed pairs. Conversely,
+every vertex cover is realized exactly as the blocking set of such a choice
+function. Hence the achievable blocking-set cardinalities are exactly the
+vertex-cover cardinalities: **the fewest possible blocking contracts is a
+minimum vertex cover.**
 
-`exists_consistent_blockingSet_eq_iff`: a set `K` of contracts is the
-blocking set of a consistent (substitutable + aggregate demand +
-pair-accepting) choice function **iff** `K` is a vertex cover of the
-observed pairs. Hence (`achievable_blocking_cardinalities`) the achievable
-blocking-set cardinalities are exactly the vertex-cover cardinalities, and
-the fewest possible blocking contracts is a minimum vertex cover.
-`triangle_forces_two_blockers`: the triangle `{{0,1},{1,2},{0,2}}` forces
-two blockers although each pair alone forces one.
+**Necessity.** If neither contract of an observed pair blocked,
+substitutability would keep both unchosen from the menu containing the
+incumbent and the pair, so at most one contract is chosen there; but the
+law of aggregate demand and acceptance of the pair together force at least
+two.
 
-Necessity is the counting argument: if neither endpoint of an observed
-pair blocked, substitutability keeps both unchosen from
-`{none, some u, some v}` (at most one chosen), while aggregate demand plus
-pair acceptance force at least two. Sufficiency is `coverChoice K`:
-incumbent and `K`-contracts always chosen; outside `K`, only the least
-outside contract on the menu, and only when the incumbent is absent — the
-last clause is exactly what aggregate demand forces, and it is what makes
-every cover, not just minimal ones, exactly realizable.
+**Sufficiency.** Given a cover `K`, let the incumbent have priority over
+contracts outside `K`: contracts in `K` and the incumbent are always
+chosen, and a contract outside `K` is chosen only when the incumbent is
+absent and it is the least outside contract on the menu. The last clause is
+forced by the law of aggregate demand (a menu of outside contracts must
+still yield a choice), and it is exactly what makes each observed pair —
+which contains a cover contract — accepted together while no outside
+contract blocks. Both hypotheses are necessary: dropping aggregate demand
+or substitutability admits consistent choice with zero blockers on a pair
+(checker falsifiers).
 
-Both hypotheses are load-bearing (checker falsifiers in
-`scripts/tests/check_blocking_vertex_cover.py`): dropping aggregate demand,
-"accept pairs, incumbent crowds out everything" is substitutable with zero
-blockers; dropping substitutability, "choose everything except against the
-incumbent alone" is size-monotone with zero blockers. The pair hypothesis
-`u ≠ v` is also load-bearing: a singleton observation `{u}` is accepted
-trivially and forces nothing, while the vertex-cover predicate would force
-`u ∈ K`.
+**Triangle.** Three observed pairs forming a triangle force two blockers,
+although each pair alone forces only one (Lean test file).
 
-## Complexity (written)
+## Complexity consequence (written)
 
-Decision problem **BLOCKING-AT-MOST**: given a finite vertex set `V`, a list
-`E` of two-element subsets (the observed pairs), and `k`, does some
-consistent choice function have at most `k` blocking contracts?
-`hasBlockingAtMost_iff_hasVertexCoverAtMost` is the exact reduction
-interface: the identity map `(E, k) ↦ (E, k)` sends vertex-cover instances
-to blocking instances with the same yes/no answer. The identity map is
-polynomial-time, and vertex cover is NP-hard (Karp 1972), so
-BLOCKING-AT-MOST is **NP-hard**, even with one firm, one incumbent
-contract, and workers who always accept.
+Deciding, given observed pairs and `k`, whether some substitutable,
+aggregate-demand choice function consistent with the observations has at
+most `k` blocking contracts is NP-hard, by the identity reduction from
+vertex cover via the equivalence above — even with one firm, one incumbent
+contract, and workers who always accept. This paragraph is a written
+consequence of the Lean equivalence plus classical NP-hardness of vertex
+cover; no complexity theory is formalized in Lean here.
 
-No NP-**membership** claim: the input contains no encoding of a choice
-function, and a naive certificate (the chosen set for every menu) is
-exponential in `|V|`. Whether a succinct certificate always exists is left
-open; do not quote this as NP-complete.
-
-## Prior art and priority risk (audit 2026-12-13, medium)
+## Prior-art audit (2026-12-13)
 
 - Lehmann, *Revealed Preferences for Matching with Contracts*,
-  arXiv:1908.08823: stable agreements in a revealed-preference framework;
-  does not ask what pair observations alone force about blocking contracts.
+  arXiv:1908.08823 (2019, rev. 2020): many-to-many matching with contracts
+  in a revealed-preference framework, stable agreements, lattice structure,
+  Gale–Shapley-type algorithm. It studies stable agreements; it does not
+  ask what individually rational pair observations alone force about the
+  number of blocking contracts, and contains no vertex-cover equivalence.
 - Demuynck–Salman, *On the revealed preference analysis of stable
   aggregate matchings*, Theoretical Economics 17 (2022) 1651–1682:
   rationalizability of an observed aggregate matching, minimum matches /
-  types to remove (the latter NP-complete). Different object: preferences
-  over types and a given aggregate matching, not pair observations
-  constraining one firm's substitutable aggregate-demand choice against a
-  fixed incumbent. Closest NP-hardness-in-revealed-preference-matching
-  relative; cite and distinguish.
-- Minimum-blocking-pairs literature (counting/minimizing blocking pairs of
-  a *given* matching, e.g. in roommates/marriage markets) is a different
-  problem: there preferences are known and the matching varies; here the
-  choice function is unknown, observations constrain it, and the blocking
-  set of the fixed incumbent outcome varies over rationalizations. This is
-  the main confusion/priority risk and must be distinguished in any writeup.
-- Fork PR #41 (hypergraph blocker sets) generalizes the rank-two,
-  one-incumbent statement to bounded-rank hypergraph hitting sets; this
-  file is the vertex-cover specialization with the complexity interface.
+  types to remove (latter NP-complete). Different object (type preferences,
+  given aggregate matching) from pair observations constraining one firm's
+  substitutable aggregate-demand choice against a fixed incumbent; closest
+  NP-hardness-in-revealed-preference-matching relative, cite and distinguish.
+- Searches run: vertex cover + blocking contracts + substitutable +
+  aggregate demand + observed outcomes; minimum blocking set + revealed
+  preference + matching with contracts + NP-hard. No statement of this
+  equivalence was found. Closest relatives are revealed-preference
+  rationalizability/minimum-deletion NP-completeness results in allocation
+  settings, which ask a different question (restoring rationalizability by
+  deletions, not forced blockers). Label stays candidate-novel until
+  refereed.
 
-## Verification
+## Palomar package (prepared, not submitted)
 
-- `lake build MathEconLib.Matching.Contracts.BlockingVertexCover` exit 0,
-  `-DwarningAsError` clean; `#print axioms` on
-  `exists_consistent_blockingSet_eq_iff`,
-  `achievable_blocking_cardinalities`,
-  `hasBlockingAtMost_iff_hasVertexCoverAtMost`,
-  `triangle_forces_two_blockers`: `propext`, `Classical.choice`,
-  `Quot.sound` only.
-- `python3 scripts/tests/check_blocking_vertex_cover.py` and under
-  `python3 -O`: PASS (all graphs on ≤4 vertices, all covers realized by
-  `coverChoice` verified substitutable/size-monotone/pair-accepting over
-  all menus; triangle falsifier; both hypothesis-dropping falsifiers;
-  empty/single-pair boundaries).
+Palomar accepts new economics results without an open-problem source; the
+statement file may import only Mathlib, so definitions are restated there,
+while the proof may depend on MathEconLib.
+
+- Statement (Mathlib-only restatement):
+  `docs/blocking-vertex-cover/Statement.lean.txt` — choice function,
+  substitutability, aggregate demand, observed pairs, vertex cover,
+  blocking set, consistency, and the exact equivalence/cardinality
+  statements. Kept outside the lake libraries so its placeholder proof is
+  never built by CI; at submission time it becomes the Palomar statement
+  file verbatim.
+- Proof: `MathEconLib.Matching.BlockingVertexCover` in this repository.
+- Suggested title: "Fewest blocking contracts is a minimum vertex cover".
+- Suggested description: theorem above, triangle example, both hypotheses
+  necessary, NP-hardness consequence labelled written, Lehmann
+  revealed-preference predecessor disclosed.

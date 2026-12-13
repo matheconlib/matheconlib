@@ -98,27 +98,35 @@ theorem isVertexCover_blockingSet {E : Set (Set V)} (hE : IsObservedPairs E)
   have hv : some v ∉ C {none, some v} := hcon v (by simp)
   -- Substitutability: both stay unchosen from the triple menu.
   have hu3 : some u ∉ C {none, some u, some v} := by
-    have hmenu : ({none, some u, some v} : Set (Option V)) =
-        insert (some u) {none, some v} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    have hmenu' : insert (some u) ({none} : Set (Option V)) =
-        {none, some u} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hmenu]
-    exact hsub (Y := {none}) (Z := {none, some v})
-      (by intro x hx; simp at hx ⊢; tauto) (x := some u)
-      (hmenu' ▸ hu)
+    have h := hsub (Y := {none}) (Z := {none, some v})
+      (by intro x hx; simp at hx ⊢; tauto) (x := some u) ?_
+    · have hset : ({none, some u, some v} : Set (Option V)) =
+          insert (some u) {none, some v} := by
+        ext x
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+        tauto
+      rw [hset]; exact h
+    · have hset : ({none, some u} : Set (Option V)) =
+          insert (some u) {none} := by
+        ext x
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+        tauto
+      rw [hset] at hu; exact hu
   have hv3 : some v ∉ C {none, some u, some v} := by
-    have hmenu : ({none, some u, some v} : Set (Option V)) =
-        insert (some v) {none, some u} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    have hmenu' : insert (some v) ({none} : Set (Option V)) =
-        {none, some v} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [hmenu]
-    exact hsub (Y := {none}) (Z := {none, some u})
-      (by intro x hx; simp at hx ⊢; tauto) (x := some v)
-      (hmenu' ▸ hv)
+    have h := hsub (Y := {none}) (Z := {none, some u})
+      (by intro x hx; simp at hx ⊢; tauto) (x := some v) ?_
+    · have hset : ({none, some u, some v} : Set (Option V)) =
+          insert (some v) {none, some u} := by
+        ext x
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+        tauto
+      rw [hset]; exact h
+    · have hset : ({none, some v} : Set (Option V)) =
+          insert (some v) {none} := by
+        ext x
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+        tauto
+      rw [hset] at hv; exact hv
   -- So at most one contract is chosen from the triple.
   have hle1 : (C {none, some u, some v}).ncard ≤ 1 := by
     have hsub1 : C {none, some u, some v} ⊆ {none} := by
@@ -184,7 +192,7 @@ theorem blockingSet_coverChoice (K : Set V) :
     · exact Option.some_inj.mp hw ▸ hwK
     · exact absurd (by simp) hnone
   · intro hvK
-    show some v ∈ coverChoice K {none, some v}
+    change some v ∈ coverChoice K {none, some v}
     rw [mem_coverChoice]
     exact ⟨by simp, Or.inr (Or.inl ⟨v, hvK, rfl⟩)⟩
 

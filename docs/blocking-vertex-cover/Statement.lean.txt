@@ -1,0 +1,71 @@
+/-
+Palomar statement file (Mathlib-only restatement), prepared 2026-12-13.
+At submission time this file is renamed to Statement.lean verbatim; the
+proof is supplied by MathEconLib's
+`MathEconLib.Matching.BlockingVertexCover`, whose definitions these restate
+exactly. Kept as .txt in the repository so the placeholder below is never
+built by CI.
+-/
+import Mathlib.Data.Set.Card
+
+namespace BlockingVertexCover
+
+/-- A choice function selects a subset of each menu. -/
+structure ChoiceFunction (α : Type*) where
+  toFun : Set α → Set α
+  choose_subset : ∀ Y, toFun Y ⊆ Y
+
+instance : FunLike (ChoiceFunction α) (Set α) (Set α) where
+  coe := ChoiceFunction.toFun
+  coe_injective := by
+    rintro ⟨f, _⟩ ⟨g, _⟩ h
+    simpa using h
+
+/-- Substitutability: a contract rejected from a menu stays rejected when
+the menu grows. -/
+def ChoiceFunction.Substitutable {α : Type*} (C : ChoiceFunction α) : Prop :=
+  ∀ ⦃x : α⦄ ⦃Y Z : Set α⦄,
+    Y ⊆ Z → x ∉ C (insert x Y) → x ∉ C (insert x Z)
+
+/-- Law of aggregate demand on finite menus. -/
+def ChoiceFunction.SizeMonotone {α : Type*} (C : ChoiceFunction α) : Prop :=
+  ∀ ⦃Y Z : Set α⦄, Z.Finite → Y ⊆ Z → (C Y).ncard ≤ (C Z).ncard
+
+variable {V : Type*} [LinearOrder V] [Finite V]
+
+/-- The observed pairs: a family of two-element sets of contracts. -/
+def IsObservedPairs (E : Set (Set V)) : Prop :=
+  ∀ e ∈ E, ∃ u v : V, u ≠ v ∧ e = {u, v}
+
+/-- `K` is a vertex cover of the observed pairs `E`. -/
+def IsVertexCover (E : Set (Set V)) (K : Set V) : Prop :=
+  ∀ e ∈ E, ∃ v ∈ e, v ∈ K
+
+/-- Contracts that block the incumbent outcome `{none}`. -/
+def blockingSet (C : ChoiceFunction (Option V)) : Set V :=
+  {v | some v ∈ C {none, some v}}
+
+/-- Consistency with the observations. -/
+def Consistent (E : Set (Set V)) (C : ChoiceFunction (Option V)) : Prop :=
+  C.Substitutable ∧ C.SizeMonotone ∧
+    ∀ e ∈ E, ∀ v ∈ e, some v ∈ C (some '' e)
+
+/-- A set of contracts is the blocking set of a consistent choice function
+if and only if it is a vertex cover of the observed pairs. -/
+theorem exists_consistent_blockingSet_eq_iff {E : Set (Set V)}
+    (hE : IsObservedPairs E) {K : Set V} :
+    (∃ C : ChoiceFunction (Option V), Consistent E C ∧ blockingSet C = K) ↔
+      IsVertexCover E K := by
+  sorry
+
+/-- The achievable blocking-set cardinalities are exactly the vertex-cover
+cardinalities; the fewest possible blocking contracts is a minimum vertex
+cover. -/
+theorem achievable_blocking_cardinalities {E : Set (Set V)}
+    (hE : IsObservedPairs E) :
+    {n : ℕ | ∃ C : ChoiceFunction (Option V),
+        Consistent E C ∧ (blockingSet C).ncard = n} =
+      {n : ℕ | ∃ K : Set V, IsVertexCover E K ∧ K.ncard = n} := by
+  sorry
+
+end BlockingVertexCover
