@@ -66,3 +66,5 @@ lake env bash research/stable-contract-slack/check.sh
 Local source-interface replay used Lean 4.33.1 with Mathlib 0df444a and unchanged
 MathEconLib source modules from the fork's pinned base. Dedicated CI targets the
 fork's native Lean 4.36.0. Configuration is not evidence of a passing run. For a native receipt, check that the workflow's `Source HEAD` matches the PR head, and that the final job logs contain both `7 named transitive axiom audits: standard only` and `STABLE_CONTRACT_SLACK_EXIT=0`.
+
+The fork-wide gate also checks environment lints in the inherited Shapley module.
