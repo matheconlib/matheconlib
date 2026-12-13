@@ -27,6 +27,7 @@ expectation.
 ## Main statements
 
 * `FinDist.expect_add`: Additivity of expectation.
+* `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
@@ -159,6 +160,17 @@ end Ordered
 
 end Module
 
+section Group
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- Expectation commutes with subtraction. -/
+lemma expect_sub (d : FinDist α) (f g : α → V) :
+    d.expect (fun a ↦ f a - g a) = d.expect f - d.expect g := by
+  simp only [expect, smul_sub, Finset.sum_sub_distrib]
+
+end Group
+
 /-- A pointwise error bound for two real-valued payoff functions also bounds the
 error in their expectations under the same finite law. In particular, a transition
 row is nonexpansive in the finite-state sup norm. -/
@@ -187,8 +199,8 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
   have hnonneg : ∀ b ∈ Finset.univ, 0 ≤ d.pmf b • (d.expect f - f b) :=
     fun b _ ↦ smul_nonneg (d.nonneg b) (sub_nonneg.mpr (h b))
   have hsum : ∑ b, d.pmf b • (d.expect f - f b) = 0 := by
-    simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, d.sum_one, one_smul]
-    exact sub_self _
+    change d.expect (fun b ↦ d.expect f - f b) = 0
+    rw [expect_sub, expect_const, sub_self]
   have hterm : d.pmf a • (d.expect f - f a) = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
   exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
