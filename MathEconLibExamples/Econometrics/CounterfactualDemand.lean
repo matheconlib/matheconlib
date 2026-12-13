@@ -420,6 +420,36 @@ theorem revenue_bounds {S : Finset ℝ} (hs : S.Nonempty) {q : ℝ → ℝ} {L :
   ⟨mul_le_mul_of_nonneg_left (envelope_bounds hs hf p).1 hp,
     mul_le_mul_of_nonneg_left (envelope_bounds hs hf p).2 hp⟩
 
+
+/-- Two schedules with the same observations at prices 1 and 3 imply
+strictly opposite revenue rankings of prices 2 and 3 (zero marginal cost). -/
+theorem two_price_ranking_reversal :
+    ∃ f g : ℝ → ℝ, BoundedSlope 4 f ∧ BoundedSlope 4 g ∧
+      (∀ x, 0 ≤ f x) ∧ (∀ x, 0 ≤ g x) ∧
+      f 1 = 8 ∧ g 1 = 8 ∧ f 3 = 4 ∧ g 3 = 4 ∧
+      2 * f 2 < 3 * f 3 ∧ 3 * g 3 < 2 * g 2 := by
+  let f : ℝ → ℝ := fun x => max 4 (8 - 4 * posGap 1 x)
+  let g : ℝ → ℝ := fun x => min 8 (4 + 4 * posGap x 3)
+  have hL : (0 : ℝ) ≤ 4 := by norm_num
+  have hf : BoundedSlope 4 (fun x => 8 - 4 * posGap 1 x) := by
+    intro x y
+    dsimp
+    linarith only [scaled_triangle 4 hL 1 x y]
+  have hg : BoundedSlope 4 (fun x => 4 + 4 * posGap x 3) := by
+    intro x y
+    dsimp
+    linarith only [scaled_triangle 4 hL x y 3]
+  refine ⟨f, g, (BoundedSlope.const 4 4 hL).max hf,
+    (BoundedSlope.const 4 8 hL).min hg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    exact (show (0 : ℝ) ≤ 4 by norm_num).trans (le_max_left _ _)
+  · intro x
+    apply le_min_iff.mpr
+    exact ⟨by norm_num, add_nonneg hL (mul_nonneg hL (posGap_nonneg x 3))⟩
+  all_goals norm_num [f, g, posGap, max_def, min_def]
+
+#print axioms two_price_ranking_reversal
+
 #print axioms identifiedSet_eq_Icc
 #print axioms adjacent_width
 #print axioms grid_disagreement
