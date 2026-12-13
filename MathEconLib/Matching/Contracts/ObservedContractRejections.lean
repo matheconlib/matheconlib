@@ -296,7 +296,8 @@ section NativeChoice
 
 open MathEconLib.Choice
 
-private theorem finite_choice (C : ChoiceFunction α) (S : Finset α) :
+/-- A native choice from a finite menu is finite. -/
+theorem finite_choice (C : ChoiceFunction α) (S : Finset α) :
     (C (S : Set α)).Finite :=
   S.finite_toSet.subset (C.choose_subset _)
 

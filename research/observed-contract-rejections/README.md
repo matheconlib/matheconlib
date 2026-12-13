@@ -25,4 +25,4 @@ lake env bash research/observed-contract-rejections/check.sh
 ```
 
 The theorem is the hitting-set equivalence, not a complexity or optimization theorem.
-The checker imports the published module and audits 23 named proofs.
+The checker imports the published module and audits 24 named proofs.
