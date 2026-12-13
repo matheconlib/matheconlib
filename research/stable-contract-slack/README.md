@@ -19,7 +19,13 @@ when both demand increments, both incumbent abandonment counts, and joint refusa
 The proof works for arbitrary agent and contract types; only the two compared outcomes
 must be finite. No rationalization, IRC, strict rankings or finite-agent assumptions are introduced.
 
+The overlap inequality alone is already on fork main in `MathEconLib/Matching/Contracts/StableSizeBound.lean` (#37, regression fix #38). This package adds the exact decomposition and equality test; it is not a second implementation of the base bound.
+
 ### Exact Lean endpoints
+
+The proof modules are `MathEconLib.Matching.Contracts.StableContractSlack` and
+`MathEconLib.Matching.Contracts.StableContractMarket`. The audit imports the
+latter and asks Lean to print all seven transitive axiom sets.
 
 - `ContractSlack.signed_balance`: the assumption-free accounting law for feasible selections.
 - `Market.stable_contract_slack`: nonnegative decomposition on MathEconLib's existing `Market`.
@@ -53,10 +59,12 @@ in the sources inspected; historical priority is not asserted.
 
 ```sh
 lake exe cache get
-lake build MathEconLib.Matching.Contracts.Basic MathEconLib.ForMathlib.Data.SetFiber
+lake build MathEconLib.Matching.Contracts.StableContractMarket
 lake env bash research/stable-contract-slack/check.sh
 ```
 
 Local source-interface replay used Lean 4.33.1 with Mathlib 0df444a and unchanged
 MathEconLib source modules from the fork's pinned base. Dedicated CI targets the
-fork's native Lean 4.36.0. Configuration is not evidence of a passing run.
+fork's native Lean 4.36.0. Configuration is not evidence of a passing run. For a native receipt, check that the workflow's `Source HEAD` matches the PR head, and that the final job logs contain both `7 named transitive axiom audits: standard only` and `STABLE_CONTRACT_SLACK_EXIT=0`.
+
+The fork-wide gate also checks environment lints in the inherited Shapley module.

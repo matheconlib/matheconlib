@@ -3,7 +3,9 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson (with AI assistance)
 -/
-import Mathlib.Data.Set.Card
+module
+
+public import Mathlib.Data.Set.Card
 
 /-!
 # Stable contract size: a signed accounting identity
@@ -15,6 +17,8 @@ abandonments and menu size changes. The signed identity is valid even
 without economic assumptions. Mathematical priority is not asserted.
 -/
 
+@[expose] public section
+
 namespace MathEconLib.Matching.ContractSlack
 
 universe u
@@ -24,10 +28,10 @@ private theorem splitCount (A B : Set C) (hA : A.Finite) :
     (A \ B).ncard + (A ∩ B).ncard = A.ncard := by
   have h : A \ B = A \ (A ∩ B) := by
     ext x
-    simp only [Set.mem_sdiff,Set.mem_inter_iff]
+    simp only [Set.mem_sdiff, Set.mem_inter_iff]
     tauto
   have hs : A ∩ B ⊆ A := Set.inter_subset_left
-  rw [h,Set.ncard_sdiff hs (hA.subset hs)]
+  rw [h, Set.ncard_sdiff hs (hA.subset hs)]
   have hh := Set.ncard_le_ncard hs hA
   omega
 
@@ -47,7 +51,7 @@ theorem signed_balance (X Y P Q : Set C) (hX : X.Finite) (hY : Y.Finite)
   have hnew : (P ∪ Q) \ X ⊆ Y \ X := by
     rintro a ⟨ha, hx⟩
     have hh := Set.union_subset hP hQ ha
-    exact ⟨hh.resolve_left hx,hx⟩
+    exact ⟨hh.resolve_left hx, hx⟩
   have hrest : (Y \ X) \ (P ∪ Q) = (Y \ X) \ ((P ∪ Q) \ X) := by
     ext a
     simp only [Set.mem_sdiff]
@@ -59,9 +63,9 @@ theorem signed_balance (X Y P Q : Set C) (hX : X.Finite) (hY : Y.Finite)
     (((hX.union hY).subset hQ).subset Set.sdiff_subset)
   have hi : (P \ X) ∩ (Q \ X) = (P ∩ Q) \ X := by
     ext a
-    simp only [Set.mem_sdiff,Set.mem_inter_iff]
+    simp only [Set.mem_sdiff, Set.mem_inter_iff]
     tauto
-  rw [hi,← Set.union_sdiff_distrib] at hu
+  rw [hi, ← Set.union_sdiff_distrib] at hu
   rw [← hrest] at hcount
   rw [Set.inter_comm P X] at hp
   rw [Set.inter_comm Q X] at hq
@@ -75,9 +79,9 @@ theorem nonnegative_balance (X Y P Q : Set C) (hX : X.Finite) (hY : Y.Finite)
     (hBP : Y.ncard ≤ P.ncard) (hSQ : Y.ncard ≤ Q.ncard)
     (hno : (P ∩ Q) \ X = ∅) :
     2 * X.ncard = Y.ncard + (X ∩ Y).ncard + ((Y \ X) \ (P ∪ Q)).ncard +
-      (X \ P).ncard + (X \ Q).ncard + (P.ncard-Y.ncard) + (Q.ncard-Y.ncard) := by
+      (X \ P).ncard + (X \ Q).ncard + (P.ncard - Y.ncard) + (Q.ncard - Y.ncard) := by
   have hh := signed_balance X Y P Q hX hY hP hQ
-  rw [hno,Set.ncard_empty] at hh
+  rw [hno, Set.ncard_empty] at hh
   omega
 
 /-- The bound retains both incumbent abandonment terms and the joint-refusal term. -/
@@ -104,13 +108,8 @@ theorem equality_iff (X Y P Q : Set C) (hX : X.Finite) (hY : Y.Finite)
   have hB := Set.ncard_eq_zero (s := X \ Q) (hX.subset Set.sdiff_subset)
   have hAP : (X \ P).ncard = 0 ↔ X ⊆ P := hA.trans Set.sdiff_eq_empty
   have hBQ : (X \ Q).ncard = 0 ↔ X ⊆ Q := hB.trans Set.sdiff_eq_empty
-  rw [← hD,← hAP,← hBQ]
+  rw [← hD, ← hAP, ← hBQ]
   have hh := nonnegative_balance X Y P Q hX hY hP hQ hBP hSQ hno
   omega
 
 end MathEconLib.Matching.ContractSlack
-
-#print axioms MathEconLib.Matching.ContractSlack.signed_balance
-#print axioms MathEconLib.Matching.ContractSlack.nonnegative_balance
-#print axioms MathEconLib.Matching.ContractSlack.refined_bound
-#print axioms MathEconLib.Matching.ContractSlack.equality_iff

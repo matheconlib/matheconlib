@@ -1,0 +1,84 @@
+/-
+Palomar statement file (Mathlib-only restatement), prepared 2026-12-13.
+At submission time this file is renamed to Statement.lean verbatim; the
+proof is supplied by MathEconLib's
+`Market.ncard_add_ncard_inter_le_two_mul_ncard_of_stable`, whose definitions
+these restate exactly. Kept as .txt in the repository so the placeholder
+below is never built by CI.
+-/
+import Mathlib.Data.Set.Card
+
+namespace StableSizeBound
+
+universe u v w
+
+/-- A choice function selects a subset of each menu. -/
+structure ChoiceFunction (α : Type u) where
+  toFun : Set α → Set α
+  choose_subset : ∀ Y, toFun Y ⊆ Y
+
+instance : FunLike (ChoiceFunction α) (Set α) (Set α) where
+  coe := ChoiceFunction.toFun
+  coe_injective := by
+    rintro ⟨f, _⟩ ⟨g, _⟩ h
+    simpa using h
+
+/-- Substitutability: a contract rejected from a menu stays rejected when
+the menu grows. -/
+def ChoiceFunction.Substitutable {α : Type u} (C : ChoiceFunction α) : Prop :=
+  ∀ ⦃x : α⦄ ⦃Y Z : Set α⦄,
+    Y ⊆ Z → x ∉ C (insert x Y) → x ∉ C (insert x Z)
+
+/-- Law of aggregate demand on finite menus. -/
+def ChoiceFunction.SizeMonotone {α : Type u} (C : ChoiceFunction α) : Prop :=
+  ∀ ⦃Y Z : Set α⦄, Z.Finite → Y ⊆ Z → (C Y).ncard ≤ (C Z).ncard
+
+/-- A two-sided market with contracts. -/
+structure Market (B : Type u) (S : Type v) (X : Type w) where
+  buyer : X → B
+  seller : X → S
+  choiceB : B → ChoiceFunction X
+  choiceS : S → ChoiceFunction X
+  buyer_eq_of_mem : ∀ ⦃b Y x⦄, x ∈ choiceB b Y → buyer x = b
+  seller_eq_of_mem : ∀ ⦃s Y x⦄, x ∈ choiceS s Y → seller x = s
+
+namespace Market
+
+variable {B : Type u} {S : Type v} {X : Type w} (M : Market B S X)
+
+def buyerSide (b : B) (Y : Set X) : Set X := {x ∈ Y | M.buyer x = b}
+
+def sellerSide (s : S) (Y : Set X) : Set X := {x ∈ Y | M.seller x = s}
+
+def Substitutable : Prop :=
+  (∀ b, (M.choiceB b).Substitutable) ∧ ∀ s, (M.choiceS s).Substitutable
+
+def SizeMonotone : Prop :=
+  (∀ b, (M.choiceB b).SizeMonotone) ∧ ∀ s, (M.choiceS s).SizeMonotone
+
+def IndRational (A : Set X) : Prop :=
+  (∀ b, M.choiceB b A = M.buyerSide b A) ∧
+    ∀ s, M.choiceS s A = M.sellerSide s A
+
+def Blocks (A Z : Set X) : Prop :=
+  Z.Nonempty ∧ Disjoint Z A ∧
+    (∀ b, M.buyerSide b Z ⊆ M.choiceB b (A ∪ Z)) ∧
+      ∀ s, M.sellerSide s Z ⊆ M.choiceS s (A ∪ Z)
+
+def Stable (A : Set X) : Prop :=
+  M.IndRational A ∧ ∀ Z, ¬ M.Blocks A Z
+
+/-- **Stable outcomes are at least half as large as individually rational
+ones** (Sven Hardy Benson, 2026): under substitutability and the law of
+aggregate demand, `|Y| + |A ∩ Y| ≤ 2|A|` for stable `A` and finite
+individually rational `Y`. -/
+theorem ncard_add_ncard_inter_le_two_mul_ncard_of_stable
+    (hsub : M.Substitutable) (hload : M.SizeMonotone)
+    {A Y : Set X} (hAfin : A.Finite) (hYfin : Y.Finite)
+    (hA : M.Stable A) (hY : M.IndRational Y) :
+    Y.ncard + (A ∩ Y).ncard ≤ 2 * A.ncard := by
+  sorry
+
+end Market
+
+end StableSizeBound
