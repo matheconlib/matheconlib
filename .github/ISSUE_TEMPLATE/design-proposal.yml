@@ -35,8 +35,9 @@ body:
 
         <!--
         State the main definitions and results, their assumptions, and their intended
-        interpretation. For an economic model, describe the setting and the conventions
-        that affect the conclusions.
+        interpretation. If the hypotheses vary, say which results use each one.
+        For an economic model, describe the setting and the conventions that affect
+        the conclusions.
         -->
 
         ## Foundations
@@ -75,8 +76,8 @@ body:
         ## Novelty claims
 
         <!--
-        If you are contributing original results that are not in the prior literature, state this
-        here.
+        If you claim a new result, economic application, or proof, what does it add to
+        the closest prior work? Flag any comparison still open.
         If your proposal includes a novelty claim, add the `novelty claim` label after
         opening the issue by posting `+novelty-claim` as a standalone comment. Post
         `-novelty-claim` on its own to remove it.
