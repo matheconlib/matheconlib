@@ -117,6 +117,7 @@ import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
