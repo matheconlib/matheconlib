@@ -100,11 +100,11 @@ def constants : Fin 3 → ℝ := ![0, 1, 2]
 
 /-- Select a maximizer of the weighted welfare. -/
 noncomputable def weightedRule (v : Fin 2 → Fin 3 → ℝ) : Fin 3 :=
-  (Finite.exists_max (affineWelfare weights constants v)).choose
+  favorite (affineWelfare weights constants v)
 
 theorem isMaxOn_weightedRule (v : Fin 2 → Fin 3 → ℝ) :
     IsMaxOn (affineWelfare weights constants v) Set.univ (weightedRule v) :=
-  isMaxOn_univ_iff.2 fun a ↦ (Finite.exists_max (affineWelfare weights constants v)).choose_spec a
+  isMaxOn_favorite _
 
 /-- The weighted VCG rule is an affine maximizer. -/
 theorem isAffineMaximizer_weightedRule : IsAffineMaximizer weightedRule := by

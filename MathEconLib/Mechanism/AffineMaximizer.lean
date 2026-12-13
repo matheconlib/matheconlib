@@ -18,16 +18,17 @@ On the unrestricted quasilinear domain every agent's type is a valuation `vᵢ :
 outcomes. An outcome rule is an affine maximizer when it always selects a maximizer of the
 weighted welfare `Σᵢ kᵢ vᵢ(a) + C(a)` for some nonnegative, nonzero weights `k` and outcome
 constants `C`. Ties are allowed: the selection need only be one of the maximizers. Roberts'
-theorem says that with at least three outcomes, every onto rule that is weakly monotone on each
-agent's slice is of this form. This file sets up the definitions and the positive-weight converse.
+theorem says that with finitely many agents and a finite set of at least three outcomes, every onto
+rule that is weakly monotone on each agent's slice is of this form. This file sets up the
+definitions and the positive-weight converse.
 
-When every weight is positive, weighted Groves transfers implement an affine maximizer. Agent `i`
-receives the other agents' weighted welfare plus one copy of `C`, both divided by `kᵢ`, minus an
-offset that does not depend on `i`'s own report. Scaling `i`'s utility by `kᵢ` gives the weighted
-welfare at `i`'s true type, less `kᵢ` times the offset, so truthful reporting is dominant. Ties are
-harmless because all maximizers give the same weighted welfare. With a zero weight the converse
-fails: an agent with weight zero does not influence the welfare comparison, and ties can be broken
-against that agent's report.
+Weighted Groves transfers implement a rule when its maximizing weights are strictly positive and
+its offsets are own-report invariant. Agent `i` receives the other agents' weighted welfare plus
+one copy of `C`, both divided by `kᵢ`, minus an offset that does not depend on `i`'s own report.
+Scaling `i`'s utility by `kᵢ` gives the weighted welfare at `i`'s true type, less `kᵢ` times the
+offset, so truthful reporting is dominant. Ties are harmless because all maximizers give the same
+weighted welfare. With a zero weight the converse fails: an agent with weight zero does not
+influence the welfare comparison, and ties can be broken against that agent's report.
 
 The efficient rules are the affine maximizers with unit weights and no constants, and weighted
 Groves transfers with these parameters are the Groves transfers of `MathEconLib.Mechanism.Groves`.
@@ -48,8 +49,8 @@ Groves transfers with these parameters are the Groves transfers of `MathEconLib.
 * `DirectMechanism.Quasilinear.mul_utility_affineGroves`: scaling agent `i`'s utility under
   weighted Groves transfers by `kᵢ` gives the weighted welfare at `i`'s true type, less `kᵢ` times
   the offset.
-* `DirectMechanism.Quasilinear.isDSIC_affineGroves`: weighted Groves transfers with positive
-  weights and own-report-invariant offsets implement every affine maximizer.
+* `DirectMechanism.Quasilinear.isDSIC_affineGroves`: weighted Groves transfers implement a rule
+  when its maximizing weights are strictly positive and its offsets are own-report invariant.
 * `DirectMechanism.Quasilinear.affineGroves_one_zero`: with unit weights and no constants,
   weighted Groves transfers are Groves transfers.
 
@@ -150,9 +151,9 @@ theorem mul_utility_affineGroves {i : I} (hk : k i ≠ 0) (θ r : I → A → �
   field_simp
   ring
 
-/-- **Weighted Groves transfers implement affine maximizers.** If every weight is positive, the
-rule selects a maximizer of `affineWelfare k C` at every report, and changing an agent's own
-report leaves that agent's offset unchanged, then truthful reporting is dominant. -/
+/-- **Weighted Groves transfers implement positive-weight affine maximizers.** If every weight is
+positive, the rule selects a maximizer of `affineWelfare k C` at every report, and changing an
+agent's own report leaves that agent's offset unchanged, then truthful reporting is dominant. -/
 theorem isDSIC_affineGroves (hk : ∀ i, 0 < k i)
     (hmax : ∀ v, IsMaxOn (affineWelfare k C v) Set.univ (f v))
     (hoff : ∀ i (r : I → A → ℝ) (t : A → ℝ), h i (Function.update r i t) = h i r) :
