@@ -111,7 +111,9 @@ bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econom
 Reusable results in analysis, order theory, measure theory, and fixed points.
 [ForMathlib](../MathEconLib/ForMathlib/)
 
+- bocowgill
 - Ruizsolveall
+- scduko
 
 ### Core Docs and Contributor Process
 
