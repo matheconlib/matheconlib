@@ -41,11 +41,17 @@ body:
         Use focused design issues to settle shared definitions and public API
         decisions. Link each design issue or implementation PR back to its roadmap
         item.
+
+        This example shows two items that can proceed in parallel.
+
+        - [x] R1 — Shared weighted expectation identities (#583).
+        - [ ] R2 — Migrate the Bayesian payoff proof once R1 is available and #437 has merged.
+        - [ ] R3 — Use R1 in #395. Can proceed independently of R2.
         -->
 
         - [ ] R1 — Name the result or deliverable.
 
-        ## Starting point
+        ## Existing work to build on
 
         <!--
         What is already in place? Name or link the MathEconLib and Mathlib
