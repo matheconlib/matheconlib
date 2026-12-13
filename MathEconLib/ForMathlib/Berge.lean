@@ -50,7 +50,7 @@ open scoped Topology
 
 namespace MathEconLib.Berge
 
-variable {Θ X : Type*} [TopologicalSpace Θ] [TopologicalSpace X]
+variable {Θ X : Type*}
 variable {C : Θ → Set X} {f : Θ → X → ℝ}
 
 /-- The value function: supremum of the objective over the feasible set.
@@ -63,14 +63,18 @@ noncomputable def maxValue (C : Θ → Set X) (f : Θ → X → ℝ) (θ : Θ) :
 def argmaxSet (C : Θ → Set X) (f : Θ → X → ℝ) (θ : Θ) : Set X :=
   {x ∈ C θ | ∀ y ∈ C θ, f θ y ≤ f θ x}
 
-omit [TopologicalSpace Θ] [TopologicalSpace X] in
 theorem mem_argmaxSet {θ : Θ} {x : X} :
     x ∈ argmaxSet C f θ ↔ x ∈ C θ ∧ ∀ y ∈ C θ, f θ y ≤ f θ x :=
   Iff.rfl
 
-omit [TopologicalSpace Θ] [TopologicalSpace X] in
 theorem argmaxSet_subset (θ : Θ) : argmaxSet C f θ ⊆ C θ :=
   fun _ hx ↦ hx.1
+
+theorem maxValue_le {θ : Θ} {a : ℝ} (h : ∀ x ∈ C θ, f θ x ≤ a) (hne : (C θ).Nonempty) :
+    maxValue C f θ ≤ a :=
+  csSup_le (hne.image _) (by rintro _ ⟨y, hy, rfl⟩; exact h y hy)
+
+variable [TopologicalSpace Θ] [TopologicalSpace X]
 
 section Pointwise
 
@@ -102,14 +106,8 @@ theorem maxValue_eq_of_mem_argmaxSet {x : X} (hx : x ∈ argmaxSet C f θ) :
     (csSup_le (hCne.image _) (by rintro _ ⟨y, hy, rfl⟩; exact hx.2 y hy))
     (le_maxValue hC hCne hf hx.1)
 
-omit hCne [TopologicalSpace Θ] [TopologicalSpace X] in
-theorem maxValue_le {a : ℝ} (h : ∀ x ∈ C θ, f θ x ≤ a) (hCne' : (C θ).Nonempty) :
-    maxValue C f θ ≤ a := by
-  unfold maxValue
-  exact csSup_le (hCne'.image _) (by rintro _ ⟨y, hy, rfl⟩; exact h y hy)
-
 include hC hf in
-/-- Maximizers form a compact set: a closed subset of the compact feasible set. -/
+/-- The maximizers form the intersection of a compact feasible set with a closed level set. -/
 theorem isCompact_argmaxSet : IsCompact (argmaxSet C f θ) := by
   by_cases hne : (C θ).Nonempty
   · have hcont : Continuous (f θ) :=
@@ -119,7 +117,7 @@ theorem isCompact_argmaxSet : IsCompact (argmaxSet C f θ) := by
       constructor
       · intro hx
         refine ⟨hx.1, ?_⟩
-        change f θ x ∈ ({maxValue C f θ} : Set ℝ)
+        show f θ x ∈ ({maxValue C f θ} : Set ℝ)
         rw [maxValue_eq_of_mem_argmaxSet hC hne hf hx]
         exact rfl
       · rintro ⟨hx, hfx⟩
