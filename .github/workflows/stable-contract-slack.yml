@@ -35,6 +35,6 @@ jobs:
       - name: Fetch dependencies and build public adapters
         run: |
           lake exe cache get
-          lake build MathEconLib.Matching.Contracts.StableContractMarket
+          lake build MathEconLib.Matching.Contracts.StableContractCharges MathEconLib.Matching.Contracts.StableContractMarket
       - name: Replay the exact theorems
         run: lake env bash research/stable-contract-slack/check.sh

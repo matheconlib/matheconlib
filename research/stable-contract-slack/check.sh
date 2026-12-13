@@ -6,6 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 lean --version | grep -F 'version 4.36.0'
 cd "$tmp"
 lean -DwarningAsError=true --stdin <<'LEAN' | tee axioms.log
+import MathEconLib.Matching.Contracts.StableContractCharges
 import MathEconLib.Matching.Contracts.StableContractMarket
 
 #print axioms MathEconLib.Matching.ContractSlack.signed_balance
@@ -15,6 +16,12 @@ import MathEconLib.Matching.Contracts.StableContractMarket
 #print axioms MathEconLib.Matching.Market.stable_contract_slack
 #print axioms MathEconLib.Matching.Market.stable_contract_overlap_bound
 #print axioms MathEconLib.Matching.Market.stable_contract_overlap_eq_iff
+#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity
+#print axioms MathEconLib.Matching.ContractCharges.rejection_embedding
+#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity_on_support
+#print axioms MathEconLib.Matching.Market.buyer_refusal_capacity
+#print axioms MathEconLib.Matching.Market.seller_refusal_capacity
+#print axioms MathEconLib.Matching.Market.stable_refusal_cover
 LEAN
 python3 - <<'PY'
 import pathlib,re
@@ -25,6 +32,12 @@ expected = {
 } | {
     prefix+'Market.'+name for name in
     ('stable_contract_slack','stable_contract_overlap_bound','stable_contract_overlap_eq_iff')
+} | {
+    prefix+'ContractCharges.'+name for name in
+    ('rejection_capacity','rejection_embedding','rejection_capacity_on_support')
+} | {
+    prefix+'Market.'+name for name in
+    ('buyer_refusal_capacity','seller_refusal_capacity','stable_refusal_cover')
 }
 logs = '\n'.join(p.read_text() for p in pathlib.Path('.').glob('*.log'))
 rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", logs)
@@ -33,7 +46,7 @@ if len(rows) != len(expected) or {k for k,_ in rows} != expected:
 for k,s in rows:
     if not set(s.replace(' ','').replace('\n','').split(',')) - {''} <= {'propext','Classical.choice','Quot.sound'}:
         raise SystemExit((k,s))
-print('7 named transitive axiom audits: standard only')
+print('13 named transitive axiom audits: standard only')
 PY
 python3 "$src/replay.py" > normal.out
 python3 -O "$src/replay.py" > optimized.out
