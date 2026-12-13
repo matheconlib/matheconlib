@@ -6,6 +6,7 @@ Authors: Ruiz Chen, Scott Duke Kominers, Daniel Lyng, Jujian Zhang, Bo Cowgill
 -/
 module
 
+public import MathEconLib.Mechanism.AffineMaximizer
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 public import MathEconLib.Mechanism.Choice
@@ -72,6 +73,8 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
   under private values, DSIC transfers exist exactly when every agent's slice is cyclically
   monotone.
+* `DirectMechanism.Quasilinear.isDSIC_affineGroves`: Weighted Groves transfers with positive
+  weights implement every affine maximizer on the unrestricted quasilinear domain.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.

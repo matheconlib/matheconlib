@@ -36,6 +36,7 @@ public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
+public import MathEconLibExamples.Mechanism.AffineMaximizer
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
@@ -81,6 +82,9 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+* Dictatorship is an affine maximizer with unit-vector weights and is DSIC without transfers. A
+  weighted VCG rule with weights `(1, 2)` and outcome constants `(0, 1, 2)` is DSIC under weighted
+  Groves transfers.
 
 ## Tags
 
