@@ -137,9 +137,10 @@ without an accompanying manuscript. If a write-up is planned, please mention
 it in the module documentation and add a citation when a public version is
 available.
 
-Before opening a public pull request, including a draft, coordinate disclosure
-and credit with your collaborators. Share nonpublic drafts, links, or results
-only with permission.
+For joint unpublished work, coordinate disclosure and credit with your
+collaborators before opening a public pull request, including a draft. Share
+nonpublic drafts, links, or results only with permission. For independent
+work, you can open a pull request when you’re ready.
 
 For PRs formalizing new results, consider naming the people who contributed
 to the mathematics or the Lean development in the PR description and saying
