@@ -21,6 +21,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Mechanism.Roberts
 
 /-!
 # Mechanisms, incentives, and induced games
@@ -76,6 +77,8 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.isDSIC_affineGroves`: Weighted Groves transfers implement a rule on
   the unrestricted quasilinear domain when its maximizing weights are strictly positive and its
   offsets are own-report invariant.
+* `DirectMechanism.Quasilinear.isAffineMaximizer_of_isDSIC`: Roberts' theorem: with at least three
+  outcomes, every onto DSIC rule on the unrestricted quasilinear domain is an affine maximizer.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
