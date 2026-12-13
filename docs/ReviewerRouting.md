@@ -1,13 +1,26 @@
 # Reviewer routing
 
-This document describes how an LLM-based routing system would use a
-maintainer-curated directory to match new design issues and PRs to reviewers
-with the right expertise and spread requests across the roster.
+This proposal describes how a router would match MathEconLib design issues
+and PRs to reviewers using a maintainer-curated roster.
+
+## Classification and dry run
+
+The LLM classifier uses the title and description for both design issues and PRs,
+plus the changed paths and diff for PRs. It suggests the primary subject and
+cites one or two relevant paths or declarations, with a brief rationale.
+For design issues, this evidence can refer to proposed paths or declarations.
+Selection rules then choose reviewers from the maintainer-approved roster on
+the PR's base branch, or on `main` for a design issue.
+
+The dry run produces a report visible only to maintainers. Key each PR report
+to the PR number and exact tested head SHA, and each design issue report to
+the issue ID and the revision of the issue assessed. Refresh the evidence when
+the PR head or issue revision changes. Include the suggested subject and its
+evidence, proposed reviewer selections, and any carryover or triage decisions.
+Keep raw diffs out of the report. The dry run sends no review requests and
+posts nothing to the public PR or design issue.
 
 ## Reviewer requests
-
-The router directly assigns reviewers to design issues and PRs. It uses the
-title and description for both, plus the changed paths and diff for PRs.
 
 - **Subject-area reviewer — always.** Choose one available reviewer from the
   [reviewer directory](ReviewerExpertise.md) whose expertise best fits the
@@ -17,24 +30,33 @@ title and description for both, plus the changed paths and diff for PRs.
   from the roster whose listed expertise is outside the contribution's
   primary subject area. Their job is to give the contribution a fresh read,
   especially its assumptions, main claim, and exposition.
-- **Architecture reviewer — when needed.** Choose a reviewer from the
-  [Architecture list](ReviewerExpertise.md#architecture) whom maintainers
-  have designated for the affected APIs or layers. Request this review for
-  a new shared abstraction, a change to a shared API, a second public
-  representation of an existing concept, or a new dependency between
-  layers. Record the change that triggered the request.
+- **Architecture review — at maintainer discretion.** Flag the change for
+  manual triage if it introduces a cross-cutting or potentially shared
+  abstraction, changes a shared API, adds a second representation or a new
+  dependency across layers, or leaves a genuine decision about where a
+  definition or abstraction belongs. Record the specific trigger. A maintainer
+  decides whether to request architecture review and whom to choose from the
+  [Architecture list](ReviewerExpertise.md#architecture). Paths may support
+  subject classification. Architecture ownership requires maintainer judgment.
+
+When a PR implements a maintainer-confirmed linked design issue, carry over
+its confirmed subject-area reviewer into the PR's subject slot if the PR still
+fits the design topic and the reviewer remains eligible and available. If
+carryover does not apply, record why and use the normal subject selection
+rules. The PR's outside-area reviewer can differ from the design issue's.
 
 ## How requests are sent
 
-On PRs, the router sends GitHub review requests directly. On design issues,
-it posts a `Reviewers` comment naming and @mentioning the selected reviewers
-by role. When a PR implements a linked design issue, the router also
-requests the same subject-area expert as on the design issue. The outside
-reviewer can be different than the one on the design issue.
+When routing is enabled, the router sends GitHub review requests directly
+on PRs. On design issues, it posts a `Reviewers` comment naming and @mentioning
+the selected reviewers by role. Architecture requests follow the
+maintainer's decision.
 
-Exclude the author, send each selected reviewer one request, and skip anyone
-already requested on the PR. If the scope is unclear or an assignment cannot
-be filled, send it to a maintainer for manual triage with the reason.
+Exclude the author and send each reviewer one request, recording all roles
+they cover. Keep a record of decisions and requests so reruns avoid repeating
+design-issue mentions or PR requests that are pending, completed, or
+deliberately removed. If the subject is unclear or a reviewer slot cannot be
+filled, send it to a maintainer for manual triage with the reason.
 
 Keep individual availability and reviewer feedback in the maintainers'
 private notes. Use the existing [design-first guidance](../CONTRIBUTING.md#design-first-for-core-layers),
