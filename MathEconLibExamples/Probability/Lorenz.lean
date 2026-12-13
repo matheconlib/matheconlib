@@ -117,9 +117,10 @@ theorem sum_decile (m r : ℝ) :
 at least `r`, some distribution on three points has mean `μ`, `1 / 2 ≤ P(x ≤ m)`,
 `9 / 10 ≤ P(x ≤ r)`, and `1 - lorenz` at `9 / 10` equal to `1 - (m / 2 + 2 r / 5) / μ`. When
 `0 < μ`, this is the share held by its top decile. The distribution puts mass `1 / 2` at `m`,
-`2 / 5` at `r` and `1 / 10` at the top value, so also `P(x ≥ m) = 1` and `P(x ≥ r) = 1 / 2`: `m`
-is a median and `r` a 90th percentile in the usual two-sided sense, and the bound is sharp for the
-reported statistics read as quantiles, not only for the one-sided hypotheses. -/
+`2 / 5` at `r` and `1 / 10` at the top value, so also `P(x ≥ m) = 1` and `P(x ≥ r) ≥ 1 / 2`, with
+equality when `m < r` (when `m = r`, all the mass is at or above `r`). So `m` is a median and `r` a
+90th percentile in the usual two-sided sense, and the bound is sharp for the reported statistics
+read as quantiles, not only for the one-sided hypotheses. -/
 theorem exists_topDecile_eq {m r μ : ℝ} (hmr : m ≤ r)
     (hr : r ≤ (μ - (m / 2 + 2 * r / 5)) / (1 / 10)) :
     ∃ (d : FinDist (Fin 3)) (x : Fin 3 → ℝ), d.expect x = μ ∧
