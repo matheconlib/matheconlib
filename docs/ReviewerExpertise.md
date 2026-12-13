@@ -115,18 +115,18 @@ Reusable results in analysis, order theory, measure theory, and fixed points.
 
 ### Core Docs and Contributor Process
 
-Public website content, `README.md`, `CONTRIBUTING.md`, design and review
-guidance, and issue and PR templates. Review this material for clarity,
-consistency, and whether contributors can follow the instructions in practice.
+Content affecting the core development, contribution, routing, and review
+process. The repository's outward-facing docs and processes. This includes
+`README.md`, `CONTRIBUTING.md`, design principles, modeling guidance, review
+guidance, routing instructions, reviewer expertise files, and templates for
+issues, PRs, and roadmaps. This includes all meta-level process and guidance for
+the repository.
 
-Use [Lean engineering](#lean-engineering) for documentation generation, CI,
-and deployment. In a mixed change, record both material areas for outside-area
-selection and retain a targeted engineering check where appropriate. For
-example, [PR #584](https://github.com/matheconlib/matheconlib/pull/584) combines
-an issue form and review guidance with a GitHub Actions workflow.
-
-If the subject slot cannot be filled, follow the
-[maintainer triage rule](ReviewerRouting.md#how-requests-are-sent).
+- bocowgill
+- danlyng
+- morankor
+- Ruizsolveall
+- scduko
 
 ### Lean engineering
 
