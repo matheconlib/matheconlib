@@ -19,9 +19,10 @@ body:
         ## Scope
 
         <!--
-        What would you like to develop in MathEconLib? State the main
-        models, results, literature,
-        or pieces of infrastructure you want this roadmap to cover.
+        What would you like to develop in MathEconLib? State the main models, results,
+        literature, or pieces of infrastructure you want this roadmap to cover.
+        Highlight a small selection of headline theorem targets from the roadmap.
+        For any planned applications, say what they would demonstrate.
         -->
 
         ## Work items and sequence
@@ -59,13 +60,6 @@ body:
         roadmap develop? If this infrastructure could support work elsewhere in
         MathEconLib, name a concrete new application or an existing result it could
         simplify.
-        -->
-
-        ## Key results and applications
-
-        <!--
-        Highlight a small selection of headline theorem targets from the roadmap.
-        For any planned applications, say what they would demonstrate.
         -->
 
         ## Citations
