@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Choice.Conditions
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Finite.Lemmas
 public import Mathlib.Tactic.Linarith
 
@@ -364,5 +365,77 @@ theorem achievable_blocking_cardinalities {E : Set (Set V)}
   · rintro ⟨K, hK, hn⟩
     obtain ⟨C, hC, hCK⟩ := exists_consistent_blockingSet_eq hE hK
     exact ⟨C, hC, by rw [hCK]; exact hn⟩
+
+/-- Decision interface, blocking side: some consistent choice function has
+at most `k` blocking contracts. -/
+def HasBlockingAtMost (E : Set (Set V)) (k : ℕ) : Prop :=
+  ∃ C : ChoiceFunction (Option V), Consistent E C ∧ (blockingSet C).ncard ≤ k
+
+/-- Decision interface, cover side: some vertex cover has at most `k`
+vertices. -/
+def HasVertexCoverAtMost (E : Set (Set V)) (k : ℕ) : Prop :=
+  ∃ K : Set V, IsVertexCover E K ∧ K.ncard ≤ k
+
+/-- **Exact complexity reduction interface.** The map `(E, k) ↦ (E, k)` is
+an identity reduction from vertex cover to fewest-blocking-contracts:
+the two decision problems have exactly the same yes-instances. The
+NP-hardness consequence (vertex cover is NP-hard, Karp 1972; the identity
+map is polynomial-time) is written in `docs/BlockingVertexCover.md`, not
+formalized in Lean. No NP-membership claim is made: a choice function has
+no canonical succinct encoding, so membership depends on the certificate
+representation and is left open. -/
+theorem hasBlockingAtMost_iff_hasVertexCoverAtMost {E : Set (Set V)}
+    (hE : IsObservedPairs E) (k : ℕ) :
+    HasBlockingAtMost E k ↔ HasVertexCoverAtMost E k := by
+  constructor
+  · rintro ⟨C, hC, hk⟩
+    exact ⟨blockingSet C, isVertexCover_blockingSet hE hC, hk⟩
+  · rintro ⟨K, hK, hk⟩
+    obtain ⟨C, hC, hCK⟩ := exists_consistent_blockingSet_eq hE hK
+    exact ⟨C, hC, hCK ▸ hk⟩
+
+/-- Triangle falsifier: three observed pairs forming a triangle force two
+blockers, although each pair alone forces only one. One blocker does not
+suffice; two do. -/
+theorem triangle_forces_two_blockers :
+    ¬ HasBlockingAtMost (V := Fin 3) {{0, 1}, {1, 2}, {0, 2}} 1 ∧
+      HasBlockingAtMost (V := Fin 3) {{0, 1}, {1, 2}, {0, 2}} 2 := by
+  have hE : IsObservedPairs (V := Fin 3) {{0, 1}, {1, 2}, {0, 2}} := by
+    intro e he
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
+    rcases he with rfl | rfl | rfl
+    · exact ⟨0, 1, by decide, rfl⟩
+    · exact ⟨1, 2, by decide, rfl⟩
+    · exact ⟨0, 2, by decide, rfl⟩
+  rw [hasBlockingAtMost_iff_hasVertexCoverAtMost hE,
+    hasBlockingAtMost_iff_hasVertexCoverAtMost hE]
+  constructor
+  · rintro ⟨K, hK, hk⟩
+    by_cases h0 : (0 : Fin 3) ∈ K <;> by_cases h1 : (1 : Fin 3) ∈ K <;>
+      by_cases h2 : (2 : Fin 3) ∈ K
+    · have h := (Set.one_lt_ncard_iff).mpr ⟨0, 1, h0, h1, by decide⟩; omega
+    · have h := (Set.one_lt_ncard_iff).mpr ⟨0, 1, h0, h1, by decide⟩; omega
+    · have h := (Set.one_lt_ncard_iff).mpr ⟨0, 2, h0, h2, by decide⟩; omega
+    · obtain ⟨a, ha, haK⟩ := hK {1, 2} (by simp)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
+      rcases ha with rfl | rfl <;> contradiction
+    · have h := (Set.one_lt_ncard_iff).mpr ⟨1, 2, h1, h2, by decide⟩; omega
+    · obtain ⟨a, ha, haK⟩ := hK {0, 2} (by simp)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
+      rcases ha with rfl | rfl <;> contradiction
+    · obtain ⟨a, ha, haK⟩ := hK {0, 1} (by simp)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
+      rcases ha with rfl | rfl <;> contradiction
+    · obtain ⟨a, ha, haK⟩ := hK {0, 1} (by simp)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha
+      rcases ha with rfl | rfl <;> contradiction
+  · refine ⟨{0, 1}, ?_, by rw [Set.ncard_pair (by decide)]⟩
+    intro e he
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
+    rcases he with rfl | rfl | rfl
+    · exact ⟨0, by simp, by simp⟩
+    · exact ⟨1, by simp, by simp⟩
+    · exact ⟨0, by simp, by simp⟩
+
 
 end MathEconLib.Matching.BlockingVertexCover

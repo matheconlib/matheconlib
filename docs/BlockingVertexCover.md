@@ -64,6 +64,13 @@ cover; no complexity theory is formalized in Lean here.
   Gale–Shapley-type algorithm. It studies stable agreements; it does not
   ask what individually rational pair observations alone force about the
   number of blocking contracts, and contains no vertex-cover equivalence.
+- Demuynck–Salman, *On the revealed preference analysis of stable
+  aggregate matchings*, Theoretical Economics 17 (2022) 1651–1682:
+  rationalizability of an observed aggregate matching, minimum matches /
+  types to remove (latter NP-complete). Different object (type preferences,
+  given aggregate matching) from pair observations constraining one firm's
+  substitutable aggregate-demand choice against a fixed incumbent; closest
+  NP-hardness-in-revealed-preference-matching relative, cite and distinguish.
 - Searches run: vertex cover + blocking contracts + substitutable +
   aggregate demand + observed outcomes; minimum blocking set + revealed
   preference + matching with contracts + NP-hard. No statement of this

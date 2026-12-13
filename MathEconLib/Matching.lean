@@ -21,6 +21,7 @@ public import MathEconLib.Matching.Classical.Roommates
 public import MathEconLib.Matching.Classical.Roommates.Basic
 public import MathEconLib.Matching.Classical.Roommates.NonExistence
 public import MathEconLib.Matching.Contracts.Basic
+public import MathEconLib.Matching.Contracts.BlockingVertexCover
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
