@@ -19,36 +19,58 @@ body:
         ## Scope
 
         <!--
-        What would you like MathEconLib to develop? Name the main models, results,
+        What would you like to develop in MathEconLib? State the main
+        models, results, literature,
         or pieces of infrastructure you want this roadmap to cover.
         -->
 
-        ## Starting point
-
-        <!--
-        What is already in place? Name or link the MathEconLib and Mathlib
-        definitions, theorems, or interfaces this work can build on. Link related
-        roadmaps, ongoing work, and key references where applicable.
-        -->
-
-        ## Work items
+        ## Work items and sequence
 
         <!--
         Give each item a stable ID and name its deliverable. Aim for one PR per
         near-term item. For larger items, identify the first concrete step. Note
         dependencies and link design issues and PRs as they open.
-        -->
 
-        - [ ] R1 — Name the result or deliverable.
-
-        ## Suggested sequence
-
-        <!--
         Which item would you start with, and what would the first contribution
         deliver? Which items depend on earlier work, and which can proceed in
         parallel? If someone is already working on an item, note that next to it.
+        Indicate which items you plan to implement and which are open to other
+        contributors.
 
         Use focused design issues to settle shared definitions and public API
         decisions. Link each design issue or implementation PR back to its roadmap
         item.
+        -->
+
+        - [ ] R1 — Name the result or deliverable.
+
+        ## Starting point
+
+        <!--
+        What is already in place? Name or link the MathEconLib and Mathlib
+        definitions, theorems, or interfaces this work can use. Link related
+        roadmaps, ongoing work, and key references where applicable.
+        -->
+
+        ## Core re-usable infrastructure planned
+
+        <!--
+        Which shared definitions, interfaces, or foundational results should this
+        roadmap develop? If this infrastructure could support work elsewhere in
+        MathEconLib, name a concrete new application or an existing result it could
+        simplify.
+        -->
+
+        ## Key results and applications
+
+        <!--
+        Name the main results you plan to formalize and any concrete applications you
+        plan to develop.
+        -->
+
+        ## Citations
+
+        <!--
+        Cite relevant papers, textbooks, or other academic literature that this roadmap draws
+        from.
         -->
