@@ -139,6 +139,7 @@ public import MathEconLib.Matching.Continuum.Basic
 public import MathEconLib.Matching.Continuum.Stability
 public import MathEconLib.Matching.Continuum.ToClassical
 public import MathEconLib.Matching.Contracts.Basic
+public import MathEconLib.Matching.Contracts.BlockingVertexCover
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Basic

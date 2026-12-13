@@ -92,6 +92,7 @@ import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Matching.BlockingVertexCover
 import MathEconLibTest.Matching.StableSizeBound
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
