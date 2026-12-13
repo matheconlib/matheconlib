@@ -50,6 +50,7 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
 public import MathEconLib.Competition.JointCaps
@@ -63,6 +64,8 @@ public import MathEconLib.DynamicProgramming.BellmanOperator
 public import MathEconLib.DynamicProgramming.Shapley
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
+public import MathEconLib.ForMathlib.Berge
+public import MathEconLib.ForMathlib.Brouwer
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
