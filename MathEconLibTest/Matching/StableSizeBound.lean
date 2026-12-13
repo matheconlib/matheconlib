@@ -268,7 +268,8 @@ theorem oneBuyerMarket_indRational {n : ℕ}
   · intro b
     ext x
     simp only [oneBuyerMarket, Market.buyerSide, and_true]
-    simp [hCrange]
+    rw [hCrange]
+    exact Iff.rfl
   · intro s
     ext x
     simp [oneBuyerMarket, Market.sellerSide]
