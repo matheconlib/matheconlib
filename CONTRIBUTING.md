@@ -41,6 +41,29 @@ requesting a refactor or downstream port.
 Leaf contributions — new theorems in existing chapters, documentation, applications
 built on the existing layers — can go straight to a PR.
 
+## Roadmaps
+
+Use a roadmap issue to plan a set of related contributions. Briefly describe the
+results you plan to cover and the literature they draw on. Break the work into
+numbered items, suggest where to start, and record dependencies. Aim for one PR
+per near-term item.
+
+Where practical, use early items to develop the shared definitions,
+infrastructure, and results that later applications can build on. Follow the
+[design principles](DESIGN.md#design-principles) and, for economic models, the
+[modeling guidelines](DESIGN.md#design-principles-for-economic-models).
+Indicate which items you plan to implement yourself and which are open to
+other contributors.
+
+When an item needs design agreement, open or link a focused design issue.
+Link each design issue and implementation PR back to its numbered roadmap item.
+
+Roadmap review is optional. Authors are welcome to request feedback at any
+stage. As implementation progresses, mark completed items and revise or add
+items as the plan develops. Once your roadmap is ready to share, post a link in
+a comment on the
+[MathEconLib roadmap index](https://github.com/matheconlib/matheconlib/issues/234).
+
 ## ForMathlib and upstream contributions
 
 `ForMathlib/` contains general mathematical definitions and results needed by
