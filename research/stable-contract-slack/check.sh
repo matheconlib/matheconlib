@@ -6,6 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 lean --version | grep -F 'version 4.36.0'
 cd "$tmp"
 lean -DwarningAsError=true --stdin <<'LEAN' | tee axioms.log
+import MathEconLib.Matching.Contracts.StableContractCharges
 import MathEconLib.Matching.Contracts.StableContractMarket
 
 #print axioms MathEconLib.Matching.ContractSlack.signed_balance
@@ -15,9 +16,13 @@ import MathEconLib.Matching.Contracts.StableContractMarket
 #print axioms MathEconLib.Matching.Market.stable_contract_slack
 #print axioms MathEconLib.Matching.Market.stable_contract_overlap_bound
 #print axioms MathEconLib.Matching.Market.stable_contract_overlap_eq_iff
+#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity
+#print axioms MathEconLib.Matching.ContractCharges.rejection_embedding
+#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity_on_support
+#print axioms MathEconLib.Matching.Market.buyer_refusal_capacity
+#print axioms MathEconLib.Matching.Market.seller_refusal_capacity
+#print axioms MathEconLib.Matching.Market.stable_refusal_cover
 LEAN
-if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$src/StableContractCharges.lean"; then exit 1; fi
-lean -DwarningAsError=true "$src/StableContractCharges.lean" | tee charges.log
 python3 - <<'PY'
 import pathlib,re
 prefix = 'MathEconLib.Matching.'

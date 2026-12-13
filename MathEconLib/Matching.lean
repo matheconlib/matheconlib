@@ -28,6 +28,7 @@ public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.ManyToOne
 public import MathEconLib.Matching.Contracts.RuralHospitals
+public import MathEconLib.Matching.Contracts.StableContractCharges
 public import MathEconLib.Matching.Contracts.StableContractMarket
 public import MathEconLib.Matching.Contracts.StableContractSlack
 public import MathEconLib.Matching.Contracts.StableEquality

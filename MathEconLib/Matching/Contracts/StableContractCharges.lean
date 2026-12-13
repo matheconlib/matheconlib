@@ -3,11 +3,19 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson (with AI assistance)
 -/
-import MathEconLib.Matching.Contracts.Basic
-import Mathlib.Data.Set.Card
+module
 
-/-! A local capacity theorem: a singleton refusal can spend only that
-agent's own nonshared incumbent contracts. -/
+public import MathEconLib.Matching.Contracts.Basic
+public import Mathlib.Data.Set.Card
+
+/-!
+# Local incumbent budgets for stable contract refusals
+
+A local capacity theorem: a singleton refusal can spend only that
+agent's own nonshared incumbent contracts.
+-/
+
+@[expose] public section
 
 open MathEconLib.Choice
 
@@ -67,7 +75,8 @@ theorem rejection_embedding (ch : ChoiceFunction C) (hsub : ch.Substitutable)
   let := (hA.subset (Set.sdiff_subset : A \ B ⊆ A)).fintype
   apply Function.Embedding.nonempty_iff_card_le.mpr
   rw [← Set.toFinset_card,← Set.toFinset_card]
-  simpa only [← Set.ncard_eq_toFinset_card'] using rejection_capacity ch hsub hload hA hB hIR hR hRej
+  simpa only [← Set.ncard_eq_toFinset_card'] using
+    rejection_capacity ch hsub hload hA hB hIR hR hRej
 
 /-- Version with an explicit support restriction and a common menu for all agents. -/
 theorem rejection_capacity_on_support (ch : ChoiceFunction C) (hsub : ch.Substitutable)
@@ -113,8 +122,6 @@ theorem rejection_capacity_on_support (ch : ChoiceFunction C) (hsub : ch.Substit
 
 end MathEconLib.Matching.ContractCharges
 
-#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity
-#print axioms MathEconLib.Matching.ContractCharges.rejection_embedding
 
 namespace MathEconLib.Matching.Market
 universe u v w
@@ -174,8 +181,4 @@ theorem stable_refusal_cover (M : Market B S C) {X Y : Set C}
 
 end MathEconLib.Matching.Market
 
-#print axioms MathEconLib.Matching.ContractCharges.rejection_capacity_on_support
-#print axioms MathEconLib.Matching.Market.buyer_refusal_capacity
-#print axioms MathEconLib.Matching.Market.seller_refusal_capacity
 
-#print axioms MathEconLib.Matching.Market.stable_refusal_cover
