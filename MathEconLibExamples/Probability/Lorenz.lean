@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Michel Hua. All rights reserved.
+Copyright (c) 2026 Michel Hua, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Michel Hua
+Authors: Michel Hua, Sven Hardy Benson
 -/
 module
 
@@ -275,5 +275,40 @@ theorem emissions_topDecile_sharp :
   obtain ⟨d, x, h₁, h₂, h₃, h₄⟩ :=
     exists_topDecile_eq (m := 15 / 100) (r := 3 / 2) (μ := 3 / 2) (by norm_num) (by norm_num)
   exact ⟨d, x, h₁, h₂, h₃, h₄.trans (by norm_num)⟩
+
+
+/-! ### Fractional cutoff at an atom (#590) -/
+
+/-- Three quarters of the weight at outcome zero and one quarter at outcome one. -/
+noncomputable def unequalCutoffLaw : FinDist (Fin 2) :=
+  ⟨fun a ↦ if a = 0 then 3 / 4 else 1 / 4,
+    fun a ↦ by split_ifs <;> norm_num,
+    by rw [Fin.sum_univ_two]; norm_num⟩
+
+/-- The two outcomes carry values zero and four. -/
+def unequalCutoffValue (a : Fin 2) : ℝ := if a = 0 then 0 else 4
+
+/-- The bottom seven eighths includes one eighth of the mass at four,
+so it carries exactly one half. -/
+theorem unequalCutoff_bottomMass :
+    unequalCutoffLaw.bottomMass unequalCutoffValue (7 / 8) = 1 / 2 := by
+  have h₀ : unequalCutoffLaw.pmf 0 = (3 : ℝ) / 4 := rfl
+  have h₁ : unequalCutoffLaw.pmf 1 = (1 : ℝ) / 4 := rfl
+  have hl : unequalCutoffLaw.probEvent {a | unequalCutoffValue a < 4} ≤ 7 / 8 := by
+    rw [probEvent_eq_sum_ite, Fin.sum_univ_two]
+    norm_num [unequalCutoffValue, ← pmf_eq_coe, h₀, h₁]
+  have hu : (7 : ℝ) / 8 ≤ unequalCutoffLaw.probEvent {a | unequalCutoffValue a ≤ 4} := by
+    rw [probEvent_eq_sum_ite, Fin.sum_univ_two]
+    norm_num [unequalCutoffValue, ← pmf_eq_coe, h₀, h₁]
+  rw [unequalCutoffLaw.bottomMass_cutoff_eq unequalCutoffValue hl hu,
+    expect_eq_sum, Fin.sum_univ_two]
+  norm_num [unequalCutoffValue, smul_eq_mul, h₀, h₁]
+
+/-- The unequal-weight example has mean one. -/
+theorem unequalCutoff_mean : unequalCutoffLaw.expect unequalCutoffValue = 1 := by
+  have h₀ : unequalCutoffLaw.pmf 0 = (3 : ℝ) / 4 := rfl
+  have h₁ : unequalCutoffLaw.pmf 1 = (1 : ℝ) / 4 := rfl
+  rw [expect_eq_sum, Fin.sum_univ_two]
+  norm_num [unequalCutoffValue, smul_eq_mul, h₀, h₁]
 
 end MathEconLib.Probability.LorenzExamples
