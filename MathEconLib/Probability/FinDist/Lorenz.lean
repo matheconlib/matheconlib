@@ -377,9 +377,9 @@ theorem bottomMass_cutoff_eq {p t : ℝ}
   let hi : α → ℝ := fun a ↦ if f a ≤ t then d.pmf a else 0
   let c : ℝ := (p - L) / (U - L)
   have hlo : (∑ a, lo a) = L := by
-    rw [show L = d.probEvent {a | f a < t} from rfl, probEvent_eq_sum_ite] <;> rfl
+    rw [show L = d.probEvent {a | f a < t} from rfl, probEvent_eq_sum_ite]; rfl
   have hhi : (∑ a, hi a) = U := by
-    rw [show U = d.probEvent {a | f a ≤ t} from rfl, probEvent_eq_sum_ite] <;> rfl
+    rw [show U = d.probEvent {a | f a ≤ t} from rfl, probEvent_eq_sum_ite]; rfl
   have hc0 : 0 ≤ c := div_nonneg (sub_nonneg.mpr hL) (sub_nonneg.mpr hLU)
   have hc1 : c ≤ 1 := by
     by_cases hz : U - L = 0
@@ -392,11 +392,11 @@ theorem bottomMass_cutoff_eq {p t : ℝ}
     · exact div_mul_cancel₀ _ hz
   let w : α → ℝ := fun a ↦ lo a + c * (hi a - lo a)
   have hwbelow (a : α) (ha : f a < t) : w a = d.pmf a := by
-    simp only [w, lo, hi, if_pos ha, if_pos ha.le, sub_self, mul_zero, add_zero]
+    simp only [w, lo, hi, ite_eq_left ha, ite_eq_left ha.le, sub_self, mul_zero, add_zero]
   have hwtie (a : α) (ha : f a = t) : w a = c * d.pmf a := by
     simp [w, lo, hi, ha]
   have hwabove (a : α) (ha : t < f a) : w a = 0 := by
-    simp only [w, lo, hi, if_neg (not_lt_of_ge ha.le), if_neg (not_le_of_gt ha),
+    simp only [w, lo, hi, ite_eq_right (not_lt_of_ge ha.le), ite_eq_right (not_le_of_gt ha),
       sub_self, mul_zero, add_zero]
   have hws : (∑ a, w a) = p := by
     change (∑ a, (lo a + c * (hi a - lo a))) = p
@@ -445,10 +445,10 @@ theorem bottomMass_probEvent_eq {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ
     Finset.sum_mul, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   by_cases h : a ∈ s
-  · simp only [if_pos h, smul_eq_mul, max_eq_left (sub_nonneg.mpr (hs a h))]
+  · simp only [ite_eq_left h, smul_eq_mul, max_eq_left (sub_nonneg.mpr (hs a h))]
     change d.pmf a * t - d.pmf a * (t - f a) = d.pmf a * f a
     ring
-  · simp only [if_neg h, smul_eq_mul, max_eq_right (sub_nonpos.mpr (hsc a h)),
+  · simp only [ite_eq_right h, smul_eq_mul, max_eq_right (sub_nonpos.mpr (hsc a h)),
       zero_mul, mul_zero, sub_zero]
 
 /-! ### The Lorenz curve -/
