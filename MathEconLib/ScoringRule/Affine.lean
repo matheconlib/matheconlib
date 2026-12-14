@@ -77,7 +77,7 @@ theorem IsProper.affine {S : ScoringRule D} (hS : S.IsProper) (a : ℝ) (b : Ω 
   intro P Q
   rw [S.expectedScore_affine a b hS.integrable hb P Q,
     S.truthfulScore_affine a b hS.integrable hb P]
-  exact add_le_add_right (mul_le_mul_of_nonneg_left (hS.expectedScore_le P Q) ha.le) _
+  exact add_le_add_left (mul_le_mul_of_nonneg_left (hS.expectedScore_le P Q) ha.le) _
 
 /-- A positive affine transformation of a strictly proper scoring rule is strictly proper. -/
 theorem IsStrictlyProper.affine {S : ScoringRule D} (hS : S.IsStrictlyProper)
@@ -88,6 +88,6 @@ theorem IsStrictlyProper.affine {S : ScoringRule D} (hS : S.IsStrictlyProper)
   intro P Q hn
   rw [S.expectedScore_affine a b hS.toIsProper.integrable hb P Q,
     S.truthfulScore_affine a b hS.toIsProper.integrable hb P]
-  exact add_lt_add_right (mul_lt_mul_of_pos_left (hS.expectedScore_lt P Q hn) ha) _
+  exact add_lt_add_left (mul_lt_mul_of_pos_left (hS.expectedScore_lt P Q hn) ha) _
 
 end MathEconLib.ScoringRule
