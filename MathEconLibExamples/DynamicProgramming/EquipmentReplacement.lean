@@ -154,7 +154,8 @@ theorem secondIterate_strict (s b : Bool) (hb : b ≠ (!s)) :
   apply sub_pos.mp
   refine lt_of_lt_of_le ?_ (replacement.objective_gap_lower_bound (1 / 2) (by norm_num)
     secondIterate hr s (!s) b)
-  cases s <;> cases b <;>
-    norm_num [FiniteDecisionProblem.objective, replacement, secondIterate] at hb ⊢
+  cases s <;> cases b <;> first
+    | exact (hb rfl).elim
+    | norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
 
 end MathEconLib.DynamicProgramming.EquipmentReplacement

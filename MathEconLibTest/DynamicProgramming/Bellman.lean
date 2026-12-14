@@ -109,4 +109,4 @@ example (β : ℝ≥0) (hβ : β < 1) :
       rw [ha]
       simp [FiniteDecisionProblem.objective, dropProblem]
     rw [← dropProblem.eq_valueFunction β hβ hzero]
-    simp [FiniteDecisionProblem.objective]
+    simp [FiniteDecisionProblem.objective, dropProblem]
