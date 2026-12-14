@@ -103,7 +103,8 @@ theorem secondIterate_eq :
     refine replacement.bellman_eq_of_isMax _ _ _ (a := false) (Finset.mem_univ _) ?_
     intro b _
     cases s <;> cases b <;>
-      norm_num [FiniteDecisionProblem.objective, replacement, hz] <;> linarith
+      norm_num [FiniteDecisionProblem.objective, replacement, hz]
+    linarith
   have h₀ (s : Bool) := h 0 (by norm_num) rfl s
   funext s
   rw [h (replacement.bellman (1 / 2) 0)
