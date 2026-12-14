@@ -60,3 +60,15 @@ example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) :
     Filter.Tendsto (fun n : ℕ => (D.bellman β)^[n] v) Filter.atTop
       (nhds (D.valueFunction β hβ)) :=
   D.tendsto_iterate_valueFunction β hβ v
+
+example (β : ℝ≥0) (v : S → ℝ) (s : S) {a b : A}
+    (h : D.transition s a = D.transition s b) :
+    D.objective β v s a - D.objective β v s b = D.reward s a - D.reward s b :=
+  D.objective_sub_of_transition_eq β v s h
+
+example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) {δ : ℝ}
+    (hr : ∀ x y, (v x - D.bellman β v x) - (v y - D.bellman β v y) ≤ δ)
+    (s : S) (a b : A)
+    (hg : (β : ℝ) * (δ / (1 - (β : ℝ))) < D.objective β v s a - D.objective β v s b) :
+    D.objective β (D.valueFunction β hβ) s b < D.objective β (D.valueFunction β hβ) s a :=
+  sub_pos.mp ((sub_pos.mpr hg).trans_le (D.objective_gap_lower_bound β hβ v hr s a b))
