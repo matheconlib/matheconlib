@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Michel Hua. All rights reserved.
+Copyright (c) 2026 Michel Hua, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Michel Hua
+Authors: Michel Hua, Sven Hardy Benson
 -/
 module
 
@@ -51,6 +51,7 @@ stacks over increasing levels. The distribution `stackedDist` attains the stacke
 * `FinDist.bottomMass_le_add`: The stacked bound `B(p₂) ≤ B(p₁) + (p₂ - p₁) * q₂`.
 * `FinDist.bottomMass_le_sum_of_quantiles`: The stacked bound over `n` levels.
 * `FinDist.one_sub_sum_div_le_one_sub_lorenz`: The resulting lower bound on a top share.
+* `FinDist.bottomMass_cutoff_eq`: The fractional cutoff formula, including mass tied at the cutoff.
 * `FinDist.bottomMass_probEvent_eq`: The bottom mass of a lower set of outcomes.
 * `FinDist.exists_one_sub_lorenz_eq_of_quantiles`: The top-share bound is attained by the
   extremal distribution `FinDist.stackedDist`, so it is sharp.
@@ -231,14 +232,6 @@ theorem monotoneOn_bottomMass (hf : ∀ a, 0 ≤ f a) :
       _ ≤ ∑ a, w a * f a := mul_le_of_le_one_left hsum hr1
       _ = d.bottomMass f q := hBw.symm
 
-/-- Event mass is at most one. -/
-theorem probEvent_le_one (e : Set α) [DecidablePred (· ∈ e)] : d.probEvent e ≤ 1 := by
-  rw [probEvent_eq_sum_ite, ← d.sum_one]
-  refine Finset.sum_le_sum fun a _ ↦ ?_
-  split_ifs
-  · exact le_rfl
-  · exact d.nonneg a
-
 /-- **Stacked quantile bound.** If at least `p₂` of the mass has `f ≤ q₂`, raising the level from
 `p₁` to `p₂` adds at most `(p₂ - p₁) * q₂` to the bottom mass. The added mass is taken from the
 outcomes with `f ≤ q₂` that the optimal partial weight at `p₁` leaves unused. -/
@@ -347,48 +340,118 @@ theorem bottomMass_le_sum_of_quantiles {p q : ℕ → ℝ} (h0 : p 0 = 0) (n : �
       linarith [ih (by omega)]
   exact key n le_rfl
 
+/-- **Fractional cutoff.** When the mass strictly below `t` is at most `p`, and the
+mass weakly below it is at least `p`, the bottom mass is the affine cutoff formula.
+Keep all strictly lower mass and fill the remaining weight from outcomes tied at `t`.
+The observable need not be nonnegative. -/
+theorem bottomMass_cutoff_eq {p t : ℝ}
+    (hl : d.probEvent {a | f a < t} ≤ p)
+    (hu : p ≤ d.probEvent {a | f a ≤ t}) :
+    d.bottomMass f p = p * t - d.expect (fun a ↦ max (t - f a) 0) := by
+  classical
+  let L := d.probEvent {a | f a < t}
+  let U := d.probEvent {a | f a ≤ t}
+  have hL : L ≤ p := hl
+  have hU : p ≤ U := hu
+  have hLU : L ≤ U := hL.trans hU
+  have hp : p ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨(d.probEvent_nonneg {a | f a < t}).trans hl,
+      hu.trans (d.probEvent_le_one {a | f a ≤ t})⟩
+  -- The lower bound applies to every partial weight, including an attained minimizer.
+  obtain ⟨v, hv, hB⟩ := d.exists_mem_partialWeights_bottomMass_eq f hp
+  obtain ⟨hv0, hvd, hvs⟩ := mem_partialWeights.1 hv
+  have hkey (a : α) : v a * t ≤ v a * f a + d.pmf a * max (t - f a) 0 := by
+    by_cases h : f a ≤ t
+    · rw [max_eq_left (sub_nonneg.mpr h)]
+      have hm := mul_le_mul_of_nonneg_right (hvd a) (sub_nonneg.mpr h)
+      nlinarith only [hm]
+    · rw [max_eq_right (sub_nonpos.mpr (le_of_not_ge h)), mul_zero, add_zero]
+      exact mul_le_mul_of_nonneg_left (le_of_not_ge h) (hv0 a)
+  have hvsum := Finset.sum_le_sum (fun a (_ : a ∈ Finset.univ) ↦ hkey a)
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, hvs, ← hB] at hvsum
+  rw [expect_eq_sum]
+  simp only [smul_eq_mul]
+  apply le_antisymm _ (by linarith)
+  -- Interpolate the strict and weak event weights, handling zero tied mass explicitly.
+  let lo : α → ℝ := fun a ↦ if f a < t then d.pmf a else 0
+  let hi : α → ℝ := fun a ↦ if f a ≤ t then d.pmf a else 0
+  let c : ℝ := (p - L) / (U - L)
+  have hlo : (∑ a, lo a) = L := by
+    rw [show L = d.probEvent {a | f a < t} from rfl, probEvent_eq_sum_ite]
+    rfl
+  have hhi : (∑ a, hi a) = U := by
+    rw [show U = d.probEvent {a | f a ≤ t} from rfl, probEvent_eq_sum_ite]
+    rfl
+  have hc0 : 0 ≤ c := div_nonneg (sub_nonneg.mpr hL) (sub_nonneg.mpr hLU)
+  have hc1 : c ≤ 1 := by
+    by_cases hz : U - L = 0
+    · simp [c, hz]
+    · exact (div_le_one (lt_of_le_of_ne (sub_nonneg.mpr hLU) (Ne.symm hz))).2 (by linarith)
+  have hcR : c * (U - L) = p - L := by
+    by_cases hz : U - L = 0
+    · have h : p - L = 0 := by linarith
+      rw [hz, mul_zero, h]
+    · exact div_mul_cancel₀ _ hz
+  let w : α → ℝ := fun a ↦ lo a + c * (hi a - lo a)
+  have hwbelow (a : α) (ha : f a < t) : w a = d.pmf a := by
+    simp only [w, lo, hi, if_pos ha, if_pos ha.le, sub_self, mul_zero, add_zero]
+  have hwtie (a : α) (ha : f a = t) : w a = c * d.pmf a := by
+    simp [w, lo, hi, ha]
+  have hwabove (a : α) (ha : t < f a) : w a = 0 := by
+    simp only [w, lo, hi, if_neg (not_lt_of_ge ha.le), if_neg (not_le_of_gt ha),
+      sub_self, mul_zero, add_zero]
+  have hws : (∑ a, w a) = p := by
+    change (∑ a, (lo a + c * (hi a - lo a))) = p
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib, hlo, hhi, hcR]
+    ring
+  have hw : w ∈ d.partialWeights p := by
+    refine mem_partialWeights.2 ⟨?_, ?_, hws⟩
+    · intro a
+      rcases lt_trichotomy (f a) t with h | h | h
+      · rw [hwbelow a h]
+        exact d.nonneg a
+      · rw [hwtie a h]
+        exact mul_nonneg hc0 (d.nonneg a)
+      · rw [hwabove a h]
+    · intro a
+      rcases lt_trichotomy (f a) t with h | h | h
+      · rw [hwbelow a h]
+      · rw [hwtie a h]
+        exact mul_le_of_le_one_left (d.nonneg a) hc1
+      · rw [hwabove a h]
+        exact d.nonneg a
+  have hwkey (a : α) :
+      w a * t = w a * f a + d.pmf a * max (t - f a) 0 := by
+    rcases lt_trichotomy (f a) t with h | h | h
+    · rw [hwbelow a h, max_eq_left (sub_nonneg.mpr h.le)]
+      ring
+    · simp [h]
+    · simp only [hwabove a h, max_eq_right (sub_nonpos.mpr h.le), mul_zero, zero_mul, add_zero]
+  have hwval : p * t = (∑ a, w a * f a) + ∑ a, d.pmf a * max (t - f a) 0 := by
+    rw [← hws, Finset.sum_mul, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun a _ ↦ hwkey a
+  linarith [d.bottomMass_le f hw]
+
 /-- **Sharpness.** If `f ≤ t` on an event `s` and `t ≤ f` off it, the bottom `d.probEvent s` of
 the mass is exactly `s`: its bottom mass is `∑ a ∈ s, d a * f a`. -/
 theorem bottomMass_probEvent_eq {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ}
     (hs : ∀ a ∈ s, f a ≤ t) (hsc : ∀ a ∉ s, t ≤ f a) :
     d.bottomMass f (d.probEvent s) = ∑ a, if a ∈ s then d a * f a else 0 := by
-  obtain ⟨w₀, hw₀def⟩ : ∃ w₀ : α → ℝ, w₀ = fun a ↦ if a ∈ s then d a else 0 := ⟨_, rfl⟩
-  have hw₀ : w₀ ∈ d.partialWeights (d.probEvent s) := by
-    refine ⟨fun a ↦ ?_, fun a ↦ ?_, ?_⟩
-    · simp only [hw₀def]
-      split_ifs
-      · exact d.nonneg a
-      · exact le_rfl
-    · simp only [hw₀def]
-      split_ifs
-      · exact le_rfl
-      · exact d.nonneg a
-    · simp only [hw₀def]
-      rw [probEvent_eq_sum_ite]
-  have hval : ∑ a, w₀ a * f a = ∑ a, if a ∈ s then d a * f a else 0 := by
-    simp only [hw₀def]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    split_ifs
-    · rfl
-    · simp
-  have : Nonempty (d.partialWeights (d.probEvent s)) := ⟨⟨w₀, hw₀⟩⟩
-  refine le_antisymm ((d.bottomMass_le f hw₀).trans hval.le) (le_ciInf fun w ↦ ?_)
-  obtain ⟨hw0, hwd, hws⟩ := mem_partialWeights.1 w.2
-  have key : ∀ a, (if a ∈ s then d a * f a else 0) + t * (w : α → ℝ) a ≤
-      (w : α → ℝ) a * f a + t * (if a ∈ s then d a else 0) := by
-    intro a
-    split_ifs with h
-    · have hwa : (w : α → ℝ) a ≤ d a := hwd a
-      have := mul_le_mul_of_nonneg_left (hs a h) (sub_nonneg.2 hwa)
-      nlinarith
-    · have := mul_le_mul_of_nonneg_left (hsc a h) (hw0 a)
-      nlinarith
-  have h1 : ∑ a, t * (w : α → ℝ) a = t * d.probEvent s := by rw [← Finset.mul_sum, hws]
-  have h2 : ∑ a, t * (if a ∈ s then d a else 0) = t * d.probEvent s := by
-    rw [← Finset.mul_sum, probEvent_eq_sum_ite]
-  have h3 := Finset.sum_le_sum fun a (_ : a ∈ Finset.univ) ↦ key a
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, h1, h2] at h3
-  linarith
+  have hl : d.probEvent {a | f a < t} ≤ d.probEvent s :=
+    d.probEvent_mono (fun a ha ↦ by
+      by_contra h
+      exact (not_lt_of_ge (hsc a h)) ha)
+  have hu : d.probEvent s ≤ d.probEvent {a | f a ≤ t} :=
+    d.probEvent_mono hs
+  rw [d.bottomMass_cutoff_eq f hl hu, probEvent_eq_sum_ite, expect_eq_sum,
+    Finset.sum_mul, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  by_cases h : a ∈ s
+  · simp only [if_pos h, smul_eq_mul, max_eq_left (sub_nonneg.mpr (hs a h))]
+    change d.pmf a * t - d.pmf a * (t - f a) = d.pmf a * f a
+    ring
+  · simp only [if_neg h, smul_eq_mul, max_eq_right (sub_nonpos.mpr (hsc a h)),
+      zero_mul, mul_zero, sub_zero]
 
 /-! ### The Lorenz curve -/
 
@@ -433,18 +496,6 @@ theorem one_sub_sum_div_le_one_sub_lorenz (hμ : 0 < d.expect f) {p q : ℕ → 
     1 - (∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / d.expect f ≤ 1 - d.lorenz f (p n) :=
   sub_le_sub_left (div_le_div_of_nonneg_right
     (d.bottomMass_le_sum_of_quantiles f h0 n hp hq) hμ.le) 1
-
-/-- Event mass is monotone in the event. -/
-theorem probEvent_mono {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')]
-    (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
-  rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
-  refine Finset.sum_le_sum fun a _ ↦ ?_
-  by_cases h1 : a ∈ e
-  · simp only [ite_eq_left h1, ite_eq_left (h h1), le_refl]
-  · rw [ite_eq_right h1]
-    split_ifs
-    · exact d.nonneg a
-    · exact le_rfl
 
 /-! ### The extremal distribution of the stacked bound
 
