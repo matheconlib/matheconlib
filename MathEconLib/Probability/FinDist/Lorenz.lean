@@ -377,11 +377,9 @@ theorem bottomMass_cutoff_eq {p t : ℝ}
   let hi : α → ℝ := fun a ↦ if f a ≤ t then d.pmf a else 0
   let c : ℝ := (p - L) / (U - L)
   have hlo : (∑ a, lo a) = L := by
-    rw [show L = d.probEvent {a | f a < t} from rfl, probEvent_eq_sum_ite]
-    rfl
+    rw [show L = d.probEvent {a | f a < t} from rfl, probEvent_eq_sum_ite] <;> rfl
   have hhi : (∑ a, hi a) = U := by
-    rw [show U = d.probEvent {a | f a ≤ t} from rfl, probEvent_eq_sum_ite]
-    rfl
+    rw [show U = d.probEvent {a | f a ≤ t} from rfl, probEvent_eq_sum_ite] <;> rfl
   have hc0 : 0 ≤ c := div_nonneg (sub_nonneg.mpr hL) (sub_nonneg.mpr hLU)
   have hc1 : c ≤ 1 := by
     by_cases hz : U - L = 0
