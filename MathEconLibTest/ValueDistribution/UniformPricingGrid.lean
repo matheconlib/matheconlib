@@ -108,4 +108,16 @@ example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1
 example : profit (uniformOptimalPrice 0 1 0) - profit (1/3) = ((1/6 : ℝ≥0) : ℝ) ^ 2 / (1 - 0) :=
   profit_optimal_sub_profit_grid_eq_sq_bound
 
+/-! The clipped case: the stationary point `-1/2` is infeasible, and the quadratic bound fails. -/
+
+example (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) : clippedProfit p = -2 + (p + 2) * (1 - p) :=
+  clippedProfit_eq hp
+example : (1 + -2) / 2 ∉ Icc (0 : ℝ) 1 := peak_not_mem_clipped
+example : uniformOptimalPrice 0 1 (-2) = 0 := uniformOptimalPrice_clipped
+example : clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) = 7/36 :=
+  clippedProfit_optimal_sub_clippedProfit_oneSixth
+example : (uniformOptimalPrice 0 1 (-2) - 1/6) ^ 2 / (1 - 0) <
+    clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) :=
+  sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth
+
 end UniformPricingGridExample
