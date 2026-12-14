@@ -85,6 +85,7 @@ Competition models, posted prices, and single-parameter pricing problems.
 
 - bocowgill
 - scduko
+- vaguiarl
 
 ### Comparative statics
 
