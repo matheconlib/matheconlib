@@ -29,6 +29,13 @@ jobs:
           # can commit back to it. Fork PRs and pushes: default checkout, which for
           # a PR is the merge ref - i.e. the contributor's code merged onto the base branch.
           ref: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.head.ref || '' }}
+      - name: Check for new nolints entries
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$GITHUB_SHA"
+          python3 scripts/check-nolints.py "$BASE_SHA" "$GITHUB_SHA"
       - name: Check copyright headers
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
@@ -75,6 +82,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/library-warnings"
           set -o pipefail
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
+      - name: Run environment linters
+        run: lake lint
       - name: Commit verified import lists (same-repo PRs only)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
