@@ -68,6 +68,7 @@ import MathEconLibTest.GameTheory.VectorPayoffs
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
+import MathEconLibTest.IndexNumber.Bilateral
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
 import MathEconLibTest.Matching.Completion
