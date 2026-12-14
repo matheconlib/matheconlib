@@ -67,7 +67,8 @@ lemma probEvent_eq_sum_ite (d : FinDist α) (e : Set α) [DecidablePred (· ∈ 
 
 /- Event bounds moved from Michel Hua's Lorenz development (#595), with signatures unchanged. -/
 /-- Event mass is at most one. -/
-theorem probEvent_le_one (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] : d.probEvent e ≤ 1 := by
+theorem probEvent_le_one (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
+    d.probEvent e ≤ 1 := by
   rw [probEvent_eq_sum_ite, ← d.sum_one]
   refine Finset.sum_le_sum fun a _ ↦ ?_
   split_ifs
@@ -75,8 +76,8 @@ theorem probEvent_le_one (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)
   · exact d.nonneg a
 
 /-- Event mass is monotone in the event. -/
-theorem probEvent_mono (d : FinDist α) {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')]
-    (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
+theorem probEvent_mono (d : FinDist α) {e e' : Set α} [DecidablePred (· ∈ e)]
+    [DecidablePred (· ∈ e')] (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
   rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
   refine Finset.sum_le_sum fun a _ ↦ ?_
   by_cases h1 : a ∈ e
