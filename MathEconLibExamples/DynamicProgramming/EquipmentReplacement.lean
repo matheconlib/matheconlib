@@ -143,4 +143,18 @@ theorem secondIterate_policy (s : Bool) :
     intro x y
     simp only [secondIterate_residual, sub_self, le_refl]
 
+/-- At the second iterate the chosen action strictly beats every distinct rival. -/
+theorem secondIterate_strict (s b : Bool) (hb : b ≠ (!s)) :
+    replacement.objective (1 / 2) (replacement.valueFunction (1 / 2) (by norm_num)) s b <
+      replacement.objective (1 / 2) (replacement.valueFunction (1 / 2) (by norm_num)) s (!s) := by
+  have hr (x y : Bool) :
+      (secondIterate x - replacement.bellman (1 / 2) secondIterate x) -
+      (secondIterate y - replacement.bellman (1 / 2) secondIterate y) ≤ 0 := by
+    simp only [secondIterate_residual, sub_self, le_refl]
+  apply sub_pos.mp
+  refine lt_of_lt_of_le ?_ (replacement.objective_gap_lower_bound (1 / 2) (by norm_num)
+    secondIterate hr s (!s) b)
+  cases s <;> cases b <;>
+    norm_num [FiniteDecisionProblem.objective, replacement, secondIterate] at hb ⊢
+
 end MathEconLib.DynamicProgramming.EquipmentReplacement

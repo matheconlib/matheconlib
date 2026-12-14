@@ -26,12 +26,22 @@ rather than porting the continuous-state/hemicontinuity infrastructure.
 The fixed point is a Bellman solution; full infinite-horizon policy verification
 is intentionally outside this first contribution (MathEconLib issue #459).
 
+The action certificate specializes classical action elimination (MacQueen 1967,
+Puterman 1994, Chapter 6) to deterministic transitions. For any approximate value,
+bound the spread of its signed Bellman residual by δ. A feasible action attains the
+fixed-point maximum if its advantage over each rival is at least βδ / (1 - β).
+For a shared successor it suffices to compare rewards. Equality permits ties.
+
 ## References
 
 * Richard Bellman (1957), *Dynamic Programming*, Princeton University Press.
   <https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming>.
 * David Blackwell (1965), *Discounted Dynamic Programming*, Annals of Mathematical
   Statistics 36(1), 226–235. <https://doi.org/10.1214/aoms/1177700285>.
+* J. MacQueen (1967), *A Test for Suboptimal Actions in Markovian Decision Problems*,
+  Operations Research 15(3), 559–561. <https://doi.org/10.1287/opre.15.3.559>.
+* Martin L. Puterman (1994), *Markov Decision Processes: Discrete Stochastic Dynamic
+  Programming*, Chapter 6. <https://doi.org/10.1002/9780470316887.ch6>.
 * Robert Kirkby (2026), LeanEconomics, Apache-2.0, pinned declarations above.
   This adaptation uses Mathlib's existing `ContractingWith` fixed-point machinery;
   the pointwise comparison is specialized to finite feasible menus and does not

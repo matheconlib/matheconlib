@@ -72,3 +72,41 @@ example (β : ℝ≥0) (hβ : β < 1) (v : S → ℝ) {δ : ℝ}
     (hg : (β : ℝ) * (δ / (1 - (β : ℝ))) < D.objective β v s a - D.objective β v s b) :
     D.objective β (D.valueFunction β hβ) s b < D.objective β (D.valueFunction β hβ) s a :=
   sub_pos.mp ((sub_pos.mpr hg).trans_le (D.objective_gap_lower_bound β hβ v hr s a b))
+
+/- Sharpness for every discount. The low state is absorbing, and in the high state
+one may stay or drop. Both actions pay zero. The approximate advantage of staying
+equals the full threshold even though the actions tie at the fixed point. -/
+private def dropProblem : FiniteDecisionProblem Bool Bool where
+  feasible := fun _ => Finset.univ
+  feasible_nonempty := fun _ => ⟨false, Finset.mem_univ _⟩
+  reward := fun _ _ => 0
+  transition := fun s a => s && a
+
+private def highOnly : Bool → ℝ := fun s => if s then 1 else 0
+
+example (β : ℝ≥0) (hβ : β < 1) :
+    (∀ s, highOnly s - dropProblem.bellman β highOnly s =
+      if s then 1 - (β : ℝ) else 0) ∧
+    dropProblem.objective β highOnly true true - dropProblem.objective β highOnly true false =
+      (β : ℝ) * ((1 - (β : ℝ)) / (1 - (β : ℝ))) ∧
+    dropProblem.objective β (dropProblem.valueFunction β hβ) true true =
+      dropProblem.objective β (dropProblem.valueFunction β hβ) true false := by
+  have hpos : (0 : ℝ) < 1 - (β : ℝ) := sub_pos.mpr (show (β : ℝ) < 1 from hβ)
+  refine ⟨?_, ?_, ?_⟩
+  · intro s
+    have h : dropProblem.bellman β highOnly s = dropProblem.objective β highOnly s true := by
+      refine dropProblem.bellman_eq_of_isMax β highOnly s (a := true) (Finset.mem_univ _) ?_
+      intro b _
+      cases s <;> cases b <;>
+        simp [FiniteDecisionProblem.objective, dropProblem, highOnly, β.coe_nonneg]
+    rw [h]
+    cases s <;> simp [FiniteDecisionProblem.objective, dropProblem, highOnly]
+  · rw [div_self hpos.ne']
+    simp [FiniteDecisionProblem.objective, dropProblem, highOnly]
+  · have hzero : dropProblem.bellman β 0 = 0 := by
+      funext s
+      obtain ⟨a, _, ha⟩ := dropProblem.exists_bellman_eq β 0 s
+      rw [ha]
+      simp [FiniteDecisionProblem.objective, dropProblem]
+    rw [← dropProblem.eq_valueFunction β hβ hzero]
+    simp [FiniteDecisionProblem.objective]
