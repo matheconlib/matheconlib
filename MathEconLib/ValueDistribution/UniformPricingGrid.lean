@@ -34,9 +34,10 @@ When the unconstrained stationary point `(b + r) / 2` is itself feasible, the op
 stationary point and the loss at a feasible price `q` is exactly `(p* - q) ^ 2 / (b - a)`. The loss
 of a grid maximizer is then at most `δ ^ 2 / (b - a)`, which is second order in `δ`. This includes
 the boundary cases `(b + r) / 2 = a` and `(b + r) / 2 = b`, where the optimum is an endpoint at
-which the profit's derivative vanishes. When `(b + r) / 2` lies outside `[a, b]`, the optimum is a
-clipped endpoint with nonzero derivative, the loss is first order in `p* - q`, and only the
-Lipschitz certificate above applies; this file makes no quadratic claim in that case.
+which the profit's slope from within `[a, b]` vanishes. When `(b + r) / 2` lies outside `[a, b]`,
+the optimum is a clipped endpoint with nonzero slope from within `[a, b]`, the loss is first order
+in `p* - q`, and only the Lipschitz certificate above applies; this file makes no quadratic claim
+in that case.
 
 ## Main definitions
 
