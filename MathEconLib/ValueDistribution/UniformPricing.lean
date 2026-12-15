@@ -27,8 +27,11 @@ the unconditional acquisition cost does not affect the maximizing price.
 
 The uniform virtual-surplus weight supplies the sign conditions for
 `PostedPriceOptimality`, including at both boundaries. At an interior optimum,
-`PostedPriceFirstOrder` gives virtual value equal to continuation value. A
-private quadratic profit-gap identity establishes uniqueness on `[a, b]`.
+`PostedPriceFirstOrder` gives virtual value equal to continuation value.
+`sellerProfit_uniformInterval_sub` factors the difference in profit between two feasible prices.
+`sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul` gives the exact loss from the optimal price
+and establishes uniqueness on `[a, b]`. The loss is quadratic in the distance from the optimum,
+with an additional linear term when the stationary price is outside `[a, b]`.
 -/
 
 namespace MathEconLib
@@ -123,25 +126,6 @@ private theorem uniformInterval_netVirtualSurplus_sign
           div_nonneg (by linarith [hvalue.1]) (sub_nonneg.mpr hab.le)
         _ = (2 * value - b) / (b - a) - continuationValue * (1 / (b - a)) := by ring
 
-/-- A feasible price with zero quadratic margin gap equals the projected peak. -/
-private theorem uniform_price_eq_of_margin_gap_eq_zero
-    (a b continuationValue price : ℝ) (hab : a < b) (hprice : price ∈ Icc a b)
-    (hzero : (uniformOptimalPrice a b continuationValue - price) *
-      (b + continuationValue - uniformOptimalPrice a b continuationValue - price) = 0) :
-    price = uniformOptimalPrice a b continuationValue := by
-  rcases mul_eq_zero.mp hzero with hsame | hreflected
-  · exact (sub_eq_zero.mp hsame).symm
-  · by_cases hlow : (b + continuationValue) / 2 ≤ a
-    · rw [uniformOptimalPrice_eq_left a b continuationValue hlow] at hreflected ⊢
-      linarith [hprice.1]
-    · by_cases hhigh : b ≤ (b + continuationValue) / 2
-      · rw [uniformOptimalPrice_eq_right a b continuationValue hab hhigh] at hreflected ⊢
-        linarith [hprice.2]
-      · have hpeak : (b + continuationValue) / 2 ∈ Icc a b :=
-          ⟨le_of_lt (lt_of_not_ge hlow), le_of_lt (lt_of_not_ge hhigh)⟩
-        rw [uniformOptimalPrice_eq_peak a b continuationValue hpeak] at hreflected ⊢
-        linarith
-
 /-- Uniform posted-price seller profit is continuation value minus the
 unconditional acquisition cost, plus margin times the fraction of buyers
 whose values meet the price. -/
@@ -154,20 +138,50 @@ theorem sellerProfit_uniformInterval (a b : ℝ) (hab : a < b)
   rw [(uniformInterval a b hab).sellerProfit_postedPriceProblem,
     uniformInterval_probAtLeast a b hab price hprice]
 
-private theorem sellerProfit_uniformInterval_gap (a b : ℝ) (hab : a < b)
-    (price continuationValue acquisitionCost : ℝ) (hprice : price ∈ Icc a b) :
-    let candidate := uniformOptimalPrice a b continuationValue
+/-- For feasible prices `p` and `q`, the difference in uniform seller profit factors as
+`(p - q) * (b + r - p - q) / (b - a)`, where `r` is the continuation value. -/
+theorem sellerProfit_uniformInterval_sub (a b : ℝ) (hab : a < b)
+    (continuationValue acquisitionCost : ℝ) {p q : ℝ} (hp : p ∈ Icc a b) (hq : q ∈ Icc a b) :
     (uniformInterval a b hab).sellerProfit
-        (postedPriceProblem a b candidate) continuationValue acquisitionCost -
-      (uniformInterval a b hab).sellerProfit
-        (postedPriceProblem a b price) continuationValue acquisitionCost =
-      (candidate - price) * (b + continuationValue - candidate - price) /
-        (b - a) := by
-  dsimp only
-  rw [sellerProfit_uniformInterval a b hab _ continuationValue acquisitionCost
-      (uniformOptimalPrice_mem_Icc a b continuationValue hab),
-    sellerProfit_uniformInterval a b hab price continuationValue acquisitionCost hprice]
+          (postedPriceProblem a b p) continuationValue acquisitionCost -
+        (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b q) continuationValue acquisitionCost =
+      (p - q) * (b + continuationValue - p - q) / (b - a) := by
+  rw [(uniformInterval a b hab).sellerProfit_postedPriceProblem_sub,
+    uniformInterval_probAtLeast a b hab p hp, uniformInterval_probAtLeast a b hab q hq]
   ring
+
+/-- At a feasible price `q`, the loss relative to the optimal price `p*` is
+`(d ^ 2 + 2 * |m - p*| * d) / (b - a)`, where `d = |p* - q|` and `m = (b + r) / 2` is
+the unconstrained stationary price. The linear term vanishes when `m` is feasible. -/
+theorem sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul (a b : ℝ) (hab : a < b)
+    (continuationValue acquisitionCost : ℝ) {q : ℝ} (hq : q ∈ Icc a b) :
+    let m := (b + continuationValue) / 2
+    let p := uniformOptimalPrice a b continuationValue
+    let d := |p - q|
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b p) continuationValue acquisitionCost -
+        (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b q) continuationValue acquisitionCost =
+      (d ^ 2 + 2 * |m - p| * d) / (b - a) := by
+  let m := (b + continuationValue) / 2
+  let p := uniformOptimalPrice a b continuationValue
+  dsimp only
+  rw [sellerProfit_uniformInterval_sub a b hab continuationValue acquisitionCost
+    (uniformOptimalPrice_mem_Icc a b continuationValue hab) hq]
+  change (p - q) * (b + continuationValue - p - q) / (b - a) =
+    (|p - q| ^ 2 + 2 * |m - p| * |p - q|) / (b - a)
+  rw [sq_abs, show (p - q) * (b + continuationValue - p - q) =
+    (p - q) ^ 2 + 2 * (m - p) * (p - q) by dsimp [m]; ring]
+  rcases le_or_gt m a with hl | hl
+  · have hp : p = a := uniformOptimalPrice_eq_left a b continuationValue hl
+    rw [hp, abs_of_nonpos (sub_nonpos.mpr hl), abs_of_nonpos (sub_nonpos.mpr hq.1)]
+    ring
+  rcases le_or_gt b m with hr | hr
+  · have hp : p = b := uniformOptimalPrice_eq_right a b continuationValue hab hr
+    rw [hp, abs_of_nonneg (sub_nonneg.mpr hr), abs_of_nonneg (sub_nonneg.mpr hq.2)]
+  · have hp : p = m := uniformOptimalPrice_eq_peak a b continuationValue ⟨hl.le, hr.le⟩
+    simp [hp]
 
 /-- Among prices in the value interval, the projected quadratic peak
 maximizes the existing seller-profit objective. -/
@@ -201,28 +215,15 @@ theorem uniformOptimalPrice_eq_of_isMaxOn_sellerProfit_uniformInterval
   have hoptimal := isMaxOn_sellerProfit_uniformInterval a b hab
     continuationValue acquisitionCost
   have hcandidate := uniformOptimalPrice_mem_Icc a b continuationValue hab
-  have hprofit :
-      (uniformInterval a b hab).sellerProfit
-          (postedPriceProblem a b price) continuationValue acquisitionCost =
-        (uniformInterval a b hab).sellerProfit
-          (postedPriceProblem a b (uniformOptimalPrice a b continuationValue))
-          continuationValue acquisitionCost :=
-    le_antisymm (hoptimal hprice) (hmax hcandidate)
-  have hgap :=
-    sellerProfit_uniformInterval_gap a b hab price continuationValue acquisitionCost hprice
-  have hzero :
-      (uniformOptimalPrice a b continuationValue - price) *
-        (b + continuationValue - uniformOptimalPrice a b continuationValue - price) /
-          (b - a) = 0 := by
-    dsimp only at hgap
-    linarith
-  have hden : b - a ≠ 0 := ne_of_gt (sub_pos.mpr hab)
-  have hnumerator :
-      (uniformOptimalPrice a b continuationValue - price) *
-        (b + continuationValue - uniformOptimalPrice a b continuationValue - price) = 0 := by
-    simpa [hden] using hzero
-  exact uniform_price_eq_of_margin_gap_eq_zero a b continuationValue price hab hprice
-    hnumerator
+  have hzero := sub_eq_zero.mpr (le_antisymm (hmax hcandidate) (hoptimal hprice))
+  have hgap := sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab
+    continuationValue acquisitionCost hprice
+  dsimp only at hgap
+  rw [hgap, div_eq_zero_iff, or_iff_left (sub_pos.mpr hab).ne'] at hzero
+  set p := uniformOptimalPrice a b continuationValue
+  have hterm : 0 ≤ 2 * |(b + continuationValue) / 2 - p| * |p - price| := by positivity
+  have hsq : |p - price| ^ 2 = 0 := le_antisymm (by linarith) (sq_nonneg _)
+  exact (sub_eq_zero.mp (abs_eq_zero.mp (sq_eq_zero_iff.mp hsq))).symm
 
 /-- At an interior uniform optimal price, virtual value for the constant
 density representative equals the seller's continuation value. -/

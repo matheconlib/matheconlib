@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
@@ -29,6 +29,8 @@ The quadratic certificate needs the stationary point to lie in `[0, 1]`. With co
 `-2` the stationary point is `(1 + -2) / 2 = -1/2`, below `[0, 1]`, so `uniformOptimalPrice`
 clips the optimal price to `0`. Profit on feasible prices is `-2 + (p + 2) * (1 - p)`. Posting
 `1/6` loses exactly `7/36`, which exceeds the would-be quadratic bound `(0 - 1/6) ^ 2 = 1/36`.
+The grid `{1/6, 1/2, 5/6}` covers `[0, 1]` within `1/6` and its best quote is `1/6`. The certificate
+with the linear term gives `(1/6) ^ 2 + 2 * |(-1/2) - 0| * (1/6) = 7/36`, attained by this grid.
 
 ## Main statements
 
@@ -45,6 +47,8 @@ clips the optimal price to `0`. Profit on feasible prices is `-2 + (p + 2) * (1 
 * `clippedProfit_optimal_sub_clippedProfit_oneSixth`: posting `1/6` then loses exactly `7/36`.
 * `sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth`: that loss exceeds the
   quadratic bound `1/36`.
+* `clippedProfit_optimal_sub_profit_grid_mem`: the grid certificate with the linear term bounds
+  the clipped loss by `7/36`.
 -/
 
 @[expose] public section
@@ -187,5 +191,36 @@ theorem sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth :
       clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) := by
   rw [clippedProfit_optimal_sub_clippedProfit_oneSixth, uniformOptimalPrice_clipped]
   norm_num
+
+private def clippedGrid : Set ℝ := {1/6, 1/2, 5/6}
+
+private theorem clippedGrid_subset : clippedGrid ⊆ Icc (0 : ℝ) 1 := by
+  rintro p (rfl | rfl | rfl) <;> constructor <;> norm_num
+
+private theorem isCover_clippedGrid : Metric.IsCover (1/6 : ℝ≥0) (Icc (0 : ℝ) 1) clippedGrid := by
+  refine Metric.isCover_iff_subset_iUnion_closedBall.mpr fun p hp ↦ ?_
+  simp only [mem_iUnion, Metric.mem_closedBall, Real.dist_eq, exists_prop]
+  rw [show ((1/6 : ℝ≥0) : ℝ) = 1/6 by norm_num]
+  obtain ⟨h0, h1⟩ := hp
+  by_cases hlow : p ≤ 1/3
+  · exact ⟨1/6, by simp [clippedGrid], by rw [abs_le]; constructor <;> linarith⟩
+  by_cases hmid : p ≤ 2/3
+  · exact ⟨1/2, by simp [clippedGrid], by rw [abs_le]; constructor <;> linarith⟩
+  · exact ⟨5/6, by simp [clippedGrid], by rw [abs_le]; constructor <;> linarith⟩
+
+private theorem isMaxOn_clippedProfit_grid : IsMaxOn clippedProfit clippedGrid (1/6) := by
+  intro p hp
+  change clippedProfit p ≤ clippedProfit (1/6)
+  rw [clippedProfit_eq (clippedGrid_subset hp), clippedProfit_eq ⟨by norm_num, by norm_num⟩]
+  rcases hp with rfl | rfl | rfl <;> norm_num
+
+/-- With the optimum clipped to `0`, the best of `1/6`, `1/2`, and `5/6` loses at most `7/36`
+by the grid certificate with the linear term. The exact loss is `7/36`. -/
+theorem clippedProfit_optimal_sub_profit_grid_mem :
+    clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) ∈ Icc (0 : ℝ) (7/36) := by
+  have h := sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover 0 1 (zero_lt_one' ℝ)
+    (-2) 0 isCover_clippedGrid clippedGrid_subset (by simp [clippedGrid]) isMaxOn_clippedProfit_grid
+  norm_num [uniformOptimalPrice_clipped] at h ⊢
+  exact h
 
 end MathEconLibExamples.ValueDistribution.UniformPricingGrid
