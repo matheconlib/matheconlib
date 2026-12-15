@@ -1,0 +1,13 @@
+# Agent notes
+
+## Declaration signatures
+
+The [API reference](https://mathecon.dev/docs/) documents public declarations. The [signature index](https://mathecon.dev/docs/signatures/README.md) links a Markdown file for each top-level module; a module group too large for one file links a nested `README.md` index instead. From the checkout, download the index and every file it reaches into a scratch directory, then search with `rg`:
+
+```sh
+scratch=$(mktemp -d)
+bash scripts/download-signatures.sh "$scratch"
+rg 'declaration_name|signature_pattern' "$scratch"
+```
+
+The index's `Source revision:` line identifies the source commit. From the checkout, run `bash scripts/docs-inputs-changed.sh <revision> "$(git rev-parse HEAD)"`: exit 1 means the signatures match the checkout's library sources and documentation inputs; exit 0 means they differ, so read the Lean sources for anything changed; exit 2 means the comparison failed. The Lean sources in the checkout are authoritative.

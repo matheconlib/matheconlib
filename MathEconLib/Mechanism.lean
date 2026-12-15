@@ -19,6 +19,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.Groves
 
 /-!
 # Mechanisms, incentives, and induced games
@@ -61,6 +62,9 @@ equilibrium under the stated analytic hypotheses.
 ## Main statements
 
 * `DirectMechanism.isDSIC_iff_isDominant`: Truthful dominance characterizes incentive compatibility.
+* `DirectMechanism.Quasilinear.isDSIC_groves`: An efficient Groves rule with private values and an
+  own-report-invariant offset is dominant-strategy incentive compatible.
+* `DirectMechanism.Quasilinear.isDSIC_clarkePivot`: Attained opponents' welfare gives the offset.
 * `DirectMechanism.IsDSIC.isNash`: Incentive compatibility gives a truthful Nash equilibrium.
 * `DirectMechanism.Quasilinear.IsBIC.isBNE`: Full-space pointwise BIC gives a truthful Bayesian
   equilibrium.

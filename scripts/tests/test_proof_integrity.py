@@ -134,7 +134,8 @@ def interpolated := s!"sorry {1} admit"
             for relative in ["MathEconLib.lean", "MathEconLib/Unimported.lean",
                              "MathEconLibTest/Unimported.lean", "MathEconLibExamples/Unused.lean",
                              "ApiStability.lean", ".lake/packages/Dependency.lean",
-                             "scripts/tests/fixtures/Incomplete.lean.txt"]:
+                             "scripts/tests/fixtures/Incomplete.lean.txt",
+                             "scripts/tests/fixtures/docs-e2e/Fixture/Holes.lean"]:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("")
@@ -163,6 +164,43 @@ def interpolated := s!"sorry {1} admit"
             self.assertEqual(driver.tracked_audit_inputs(root), initial)
             data.write_text("new data")
             self.assertNotEqual(driver.tracked_audit_inputs(root), initial)
+
+    def test_cache_inputs_track_symlink_destination_and_contents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("first.txt", "second.txt"):
+                (root / name).write_text("same contents")
+            fixture = root / "fixture"
+            fixture.mkdir()
+            link = fixture / "data.txt"
+            link.symlink_to("../first.txt")
+            subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            initial = dict(driver.tracked_audit_inputs(root))["fixture/data.txt"]
+            link.unlink()
+            link.symlink_to("../second.txt")
+            retargeted = dict(driver.tracked_audit_inputs(root))["fixture/data.txt"]
+            self.assertNotEqual(retargeted, initial)
+            (root / "second.txt").write_text("new contents")
+            self.assertNotEqual(dict(driver.tracked_audit_inputs(root))["fixture/data.txt"], retargeted)
+
+    def test_cache_inputs_reject_symlinks_to_untracked_or_missing_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            root = parent / "repo"
+            root.mkdir()
+            (parent / "outside.txt").write_text("outside")
+            (root / "untracked.txt").write_text("untracked")
+            link = root / "link.txt"
+            subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+            link.symlink_to("untracked.txt")
+            subprocess.run(["git", "add", "link.txt"], cwd=root, check=True)
+            for target in ("untracked.txt", "../outside.txt", "missing.txt", "link.txt"):
+                with self.subTest(target=target):
+                    link.unlink()
+                    link.symlink_to(target)
+                    with self.assertRaisesRegex(ValueError, "cannot fingerprint tracked input link.txt"):
+                        driver.tracked_audit_inputs(root)
 
 
 class DriverIntegrationTest(unittest.TestCase):
