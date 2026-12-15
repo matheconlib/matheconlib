@@ -11,9 +11,9 @@ public import MathEconLibExamples
 # Matching-pennies audit checks
 
 These checks import the canonical example through the examples umbrella. They verify its payoff
-interpretation, indifference against a uniform opponent, and uniqueness after conversion to
-probability measures. A profile with only one uniform player gives both players zero expected
-payoff but is not an equilibrium. No game or equilibrium predicate is defined again here.
+interpretation, indifference against a uniform opponent, exclusion of point-mass equilibria,
+and uniqueness after conversion to probability measures. A profile with only one uniform player
+gives both players zero expected payoff but is not an equilibrium.
 -/
 
 @[expose] public noncomputable section
@@ -58,6 +58,14 @@ example :
   · intro h
     have hdev := (StrategicGame.isFiniteMixedNash_iff _ _).1 h p1 (FinDist.pure tails)
     norm_num [expectedPayoff_p1_closed, headsBias, p0, p1, heads, tails] at hdev
+
+/-- No pure profile of matching pennies becomes a finite mixed Nash equilibrium. -/
+example :
+    ¬ ∃ a : Fin 2 → Fin 2,
+      matchingPennies.IsFiniteMixedNash (fun i ↦ FinDist.pure (a i)) := by
+  rintro ⟨a, ha⟩
+  exact matchingPennies_no_pure_nash
+    ⟨a, (matchingPennies.isFiniteMixedNash_pure_iff_isNash a).mp ha⟩
 
 /-- Uniqueness holds for arbitrary independent probability measures, via the existing bridge. -/
 example (σ : StrategicGame.MixedStrategy (fun _ : Fin 2 ↦ Fin 2))
