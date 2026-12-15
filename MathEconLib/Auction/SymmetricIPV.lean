@@ -33,6 +33,15 @@ bidder values. The second-highest type is the order statistic with zero-based in
 * `Auction.q_strat_eq_cdf_pow`: the winning probability against opponents using a common weakly
   increasing strategy is `F(v₀)^(n-1)`, where `v₀` is the bid threshold.
 
+## References
+
+Vijay Krishna (2010), *Auction Theory*, 2nd ed., Academic Press, §2.2, p. 13, gives
+`G = F^(N−1)` for the highest of a bidder's opponents' values. This is the calculation
+formalized by `Auction.q_eq_pow`. The explicit threshold formulation for a weakly increasing
+strategy in `Auction.q_strat_eq_cdf_pow` is an extension in this development, using the
+library's strict-highest-bid allocation rule.
+See the [auction reference map](../../docs/AuctionReferences.md).
+
 ## Tags
 
 auctions, independent private values, winning probability, order statistics
@@ -105,7 +114,8 @@ variable (A : Auction Ω n)
 
 /-- Under strict-highest-bid allocation and independent, identically distributed, atomless types,
 bidder `i` wins with probability `F(s)^(n-1)` when bidding `s` against truthful opponents, where
-`F` is the common type CDF. -/
+`F` is the common type CDF. This is the highest-opponent-value formula in Krishna (2010),
+§2.2, p. 13. -/
 lemma q_eq_pow [HasIndependentTypes A] [HasIdenticalTypes A] [HasAtomlessTypes A]
     (hwinner : UsesStrictHighestBidAllocation A.rules (fun o i => o i))
     (i : Fin n) (s : ℝ) :
@@ -136,7 +146,7 @@ lemma q_eq_pow [HasIndependentTypes A] [HasIdenticalTypes A] [HasAtomlessTypes A
         _ = (Measure.map (A.θ 0) ℙ) (Iio s) :=
           (Measure.map_apply (A.θ_measurable 0) measurableSet_Iio).symm
         _ = (Measure.map (A.θ 0) ℙ) (Iic s) := by
-          have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms
+          have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms 0
           exact measure_congr Iio_ae_eq_Iic
         _ = ℙ (A.θ 0 ⁻¹' Iic s) :=
           Measure.map_apply (A.θ_measurable 0) measurableSet_Iic
@@ -186,7 +196,7 @@ private lemma measure_sigma_lt_eq
   have h_ident_hi : ℙ (A.θ j ⁻¹' Iic v₀) = ℙ (A.θ 0 ⁻¹' Iic v₀) :=
     (HasIdenticalTypes.θ_identical j 0).measure_mem_eq measurableSet_Iic
   have h_atomless : ℙ (A.θ 0 ⁻¹' Iio v₀) = ℙ (A.θ 0 ⁻¹' Iic v₀) := by
-    have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms
+    have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms 0
     rw [← Measure.map_apply (A.θ_measurable 0) measurableSet_Iio,
         ← Measure.map_apply (A.θ_measurable 0) measurableSet_Iic]
     exact measure_congr Iio_ae_eq_Iic
@@ -202,7 +212,8 @@ private lemma measure_sigma_lt_eq
 /-- Under strict-highest-bid allocation and independent, identically distributed, bounded, atomless
 types, bidder `i` wins with bid `b` against opponents using a measurable, weakly increasing
 strategy `σ` with probability `F(v₀)^(n-1)`, where `F` is the common type CDF and `v₀` is the bid
-threshold. -/
+threshold. This threshold generalization is proved here; it is not a numbered result from
+the cited textbook passage. -/
 lemma q_strat_eq_cdf_pow
     (hwinner : UsesStrictHighestBidAllocation A.rules (fun o i => o i)) {σ : ℝ → ℝ}
     (hσ_mono : MonotoneOn σ (Icc A.lowestType A.highestType))
