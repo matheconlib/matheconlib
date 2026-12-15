@@ -464,6 +464,54 @@ class Live(unittest.TestCase):
         w = go(resp)[2]
         self.assertEqual(len(w.reviewers), 2)  # retried on the new base and then stable
 
+    def test_request_removed_while_routing_is_seen_before_the_write(self):
+        first = go(world())[2].reviewers[0]
+        tl = [requested_event(first, "2026-12-14T01:00:00Z", actor="maintainer"),
+              requested_event(first, "2026-12-14T01:00:05Z", actor="maintainer", event="review_request_removed")]
+        resp = world()  # the pending list is unchanged; only the request history shows the removal
+        resp[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"] = {"__sequence__": [[], tl]}
+        w = go(resp)[2]
+        self.assertNotIn(first, w.reviewers)
+        self.assertEqual(len(w.reviewers), 2)
+
+    def test_abandoned_pass_leaves_no_finished_marker_and_a_rerun_still_routes(self):
+        resp = world()
+        a, b, c = pull(), pull(requested=[R[5]]), pull(requested=[R[5], R[8]])
+        resp[f"repos/{REPO}/pulls/{N}"] = {"__sequence__": [a, a, b, b, b, b, c]}
+        code, summary, w, _ = go(resp)
+        self.assertEqual(w.reviewers, [])
+        body = w.comments[0][2]
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        self.assertFalse(body.startswith(ra.MARKER))
+        self.assertIn("kept changing", body)
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        again = go(world(comments=[left]))[2]
+        self.assertEqual(len(again.reviewers), 2)
+        self.assertEqual([(m, p) for m, p, _ in again.comments], [("PATCH", f"repos/{REPO}/issues/comments/91")])
+        self.assertTrue(again.comments[0][2].startswith(ra.MARKER))
+
+    def test_pass_starved_of_request_history_does_not_block_a_rerun(self):
+        resp = world(others={3: []})
+        resp[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        body = go(resp)[2].comments[0][2]
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        self.assertEqual(len(go(world(comments=[left]))[2].reviewers), 2)
+
+    def test_request_reviewed_and_then_removed_still_counts_as_a_recent_request(self):
+        members = ROSTER.area(MECH).members
+        x = members[0]
+        others = {n: [requested_event(m, f"2026-12-0{n}T00:00:00Z")] for n, m in zip((1, 2, 3, 4), members[1:])}
+        others[5] = [
+            requested_event(x, "2026-12-10T00:00:00Z"),
+            {"event": "reviewed", "user": user(x), "submitted_at": "2026-12-11T00:00:00Z", "state": "commented"},
+            {"event": "reviewed", "user": user("helper[bot]", bot=True), "submitted_at": "2026-12-11T01:00:00Z"},
+            requested_event(x, "2026-12-12T00:00:00Z", actor="maintainer", event="review_request_removed"),
+        ]
+        self.assertEqual(go(world(others=others))[2].reviewers[0], members[1])  # the oldest request, not x
+        others[5] = [others[5][0], others[5][3]]  # removed before any review: the request does not count
+        self.assertEqual(go(world(others=others))[2].reviewers[0], x)
+
     def test_existing_router_comment_is_updated_in_place(self):
         mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": ra.MARKER + "\nold"}
         forged = {"id": 90, "user": user("outsider"), "body": ra.MARKER + "\nforged"}

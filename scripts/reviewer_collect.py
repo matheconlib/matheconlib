@@ -381,15 +381,25 @@ def build_issue_snapshot(api: Any, repo: str, number: int) -> dict[str, Any]:
 
 
 def public_ledger(snaps: list[dict[str, Any]]) -> dict[str, Any]:
-    """Request ledger rebuilt from the public request events of the given snapshots."""
+    """Request ledger rebuilt from the public request and review events of the given snapshots.
+
+    Reviews are kept because a request that was reviewed and only then removed
+    still counts as a request when ordering by "least recently requested".
+    """
     events = []
     for s in snaps:
+        item = {"repo": s["repo"], "kind": s["kind"], "number": s["number"], "origin": "public-timeline"}
         for e in s.get("request_events") or []:
             name = "requested" if e["event"] == "review_requested" else (
                 "removed_self" if e.get("actor") == e["reviewer"] else "removed_other")
-            events.append({"repo": s["repo"], "kind": s["kind"], "number": s["number"], "login": e["reviewer"],
-                           "event": name, "at": e.get("at"), "origin": "public-timeline"})
-    return {"events": sorted(events, key=lambda e: (str(e["at"]), e["number"], e["login"])), "public_only": True}
+            events.append(dict(item, login=e["reviewer"], event=name, at=e.get("at")))
+        automation = set(s.get("automation") or [])
+        for r in s.get("reviews") or []:
+            if r.get("login") and r["login"] not in automation and r.get("submitted_at"):
+                events.append(dict(item, login=r["login"], event="reviewed", at=r["submitted_at"]))
+    order = {"requested": 0, "reviewed": 1}
+    events.sort(key=lambda e: (str(e["at"]), e["number"], e["login"], order.get(e["event"], 2)))
+    return {"events": events, "public_only": True}
 
 
 def main(argv: list[str] | None = None) -> int:

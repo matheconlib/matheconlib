@@ -159,5 +159,20 @@ class IssueSnapshot(unittest.TestCase):
         self.assertEqual(rc.build_issue_snapshot(client, REPO, 9)["data_gaps"][0]["kind"], "item")
 
 
+class Ledger(unittest.TestCase):
+    def test_public_ledger_keeps_reviews_so_a_reviewed_request_still_counts(self):
+        snap = {"repo": REPO, "kind": "pr", "number": 3, "automation": ["helper[bot]"], "request_events": [
+                    {"event": "review_requested", "reviewer": "bob", "actor": "m", "at": "2026-12-10T00:00:00Z"},
+                    {"event": "review_request_removed", "reviewer": "bob", "actor": "m", "at": "2026-12-12T00:00:00Z"}],
+                "reviews": [{"login": "bob", "submitted_at": "2026-12-11T00:00:00Z"},
+                            {"login": "helper[bot]", "submitted_at": "2026-12-11T00:00:00Z"}]}
+        ledger = rc.public_ledger([snap])
+        self.assertEqual([(e["login"], e["event"]) for e in ledger["events"]],
+                         [("bob", "requested"), ("bob", "reviewed"), ("bob", "removed_other")])
+        self.assertEqual(rp.last_requested_at(ledger, "bob"), "2026-12-10T00:00:00Z")
+        self.assertIsNone(rp.last_requested_at(rc.public_ledger([dict(snap, reviews=[])]), "bob"))
+        self.assertTrue(ledger["public_only"])
+
+
 if __name__ == "__main__":
     unittest.main()

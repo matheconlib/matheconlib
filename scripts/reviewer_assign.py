@@ -47,7 +47,9 @@ CONFIG_PATH = ".github/reviewer-router.json"
 CODEOWNERS_PATH = ".github/CODEOWNERS"
 CONFIG_SCHEMA = "reviewer-router-config/v1"
 MODES = ("off", "dry-run", "live")
-MARKER = "<!-- reviewer-router:v1 -->"
+MARKER = "<!-- reviewer-router:v1 -->"  # a finished live pass; counts as an earlier routing
+MARKER_INCOMPLETE = "<!-- reviewer-router:v1 incomplete -->"  # inputs were missing or the pass was abandoned
+_MARKER_PREFIX = "<!-- reviewer-router:v1 "
 BOT = "github-actions[bot]"
 LEDGER_TIMELINE_PAGES = rc.MAX_PAGES["timeline"]
 
@@ -216,6 +218,17 @@ def local_layer_graph(root: str) -> dict[str, Any] | None:
 # Inputs the policy needs to name a person
 
 
+def review_events(timeline: list[Any]) -> list[dict[str, Any]]:
+    """Reviews by people, as the ledger needs them: who and when."""
+    out = []
+    for e in timeline:
+        if isinstance(e, dict) and e.get("event") == "reviewed" and not rr.is_bot(e.get("user")):
+            login = rc._login(e.get("user"))
+            if login and e.get("submitted_at"):
+                out.append({"login": login, "submitted_at": e["submitted_at"]})
+    return out
+
+
 def request_events(timeline: list[Any]) -> list[dict[str, Any]]:
     out = []
     for e in timeline:
@@ -240,12 +253,14 @@ def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tupl
         for p in recent
         if isinstance(p, dict) and isinstance(p.get("number"), int) and p["number"] != snap["number"]
     ][:window]
-    items = [{"repo": repo, "kind": "pr", "number": snap["number"], "request_events": snap.get("request_events") or []}]
+    items = [{"repo": repo, "kind": "pr", "number": snap["number"], "request_events": snap.get("request_events") or [],
+              "reviews": snap.get("reviews") or [], "automation": snap.get("automation") or []}]
     for n in numbers:
         timeline, gap = rr.get_paged(api, f"repos/{repo}/issues/{n}/timeline", LEDGER_TIMELINE_PAGES)
         if gap:  # unreadable or cut off at the page cap: later requests could be missing
             return None, f"the request history of pull request {n} could not be read in full"
-        items.append({"repo": repo, "kind": "pr", "number": n, "request_events": request_events(timeline)})
+        items.append({"repo": repo, "kind": "pr", "number": n, "request_events": request_events(timeline),
+                      "reviews": review_events(timeline)})
     ledger = rc.public_ledger(items)
     ledger.update(window=len(numbers))
     return ledger, None
@@ -312,13 +327,13 @@ def plain(reason: Any) -> str:
 
 def public_report(
     decision: dict[str, Any], roster: rp.Roster, *, mode: str, planned: list[str], requested: list[str],
-    failed: list[str], notes: list[str], show_names: bool = False,
+    failed: list[str], notes: list[str], show_names: bool = False, complete: bool = True,
 ) -> tuple[str, bool]:
     """Return (Markdown body, whether a maintainer needs to look)."""
     live = mode == "live"
     attention = [bool(failed or notes)]
     rerun = bool(decision.get("would_add_after_reopen"))
-    lines = [MARKER, "**Reviewer routing**" + ("" if live else " (dry run: nothing was requested)"), ""]
+    lines = [MARKER if complete else MARKER_INCOMPLETE, "**Reviewer routing**" + ("" if live else " (dry run: nothing was requested)"), ""]
 
     def who(login: str) -> str:
         return code(roster.show(login))
@@ -398,7 +413,7 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
     """(the router's existing comment, whether the listing was complete)."""
     items, gap = rr.get_paged(api, f"repos/{repo}/issues/{number}/comments", 5)
     for c in items:
-        if isinstance(c, dict) and rc._login(c.get("user")) == BOT and str(c.get("body") or "").startswith(MARKER):
+        if isinstance(c, dict) and rc._login(c.get("user")) == BOT and str(c.get("body") or "").startswith(_MARKER_PREFIX):
             if isinstance(c.get("id"), int):
                 return (c["id"], str(c.get("body") or "")), gap is None
     return None, gap is None
@@ -406,14 +421,6 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 
 # --------------------------------------------------------------------------
 # One run
-
-
-def _ident(pr: Any) -> tuple[Any, ...]:
-    pr = pr if isinstance(pr, dict) else {}
-    pending = sorted(x for x in (rc._login(u) for u in pr.get("requested_reviewers") or []) if x)
-    base = pr.get("base") or {}
-    return ((pr.get("head") or {}).get("sha"), rr.clean(base.get("ref"), 100), base.get("sha"), pr.get("state"),
-            bool(pr.get("draft")), tuple(pending))
 
 
 def run(
@@ -465,6 +472,7 @@ def run(
     additions: list[str] = []
     existing: tuple[int, str] | None = None
     comments_complete = False
+    aborted = False
     for attempt in (1, 2):
         notes = []
         snap = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers)
@@ -479,21 +487,22 @@ def run(
         decision = rp.route(
             snap, roster, availability=availability_from_roster(roster, away, now), ledger=ledger, mode=mode, now=now,
             tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None,
-            item_record=item_record(snap, reopen, routed_before=bool(existing) or not comments_complete),
+            item_record=item_record(
+                snap, reopen,
+                routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete),
             accept=cfg["accept"],
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
         additions = list(decision.get("additions") or []) if decision.get("status") == rp.ROUTED else []
         if not moved and additions and mode == "live":
-            try:
-                moved = _ident(read.get(f"repos/{repo}/pulls/{number}")) != (
-                    snap.get("head_sha"), snap.get("base_ref"), snap.get("base_sha"), "open", False,
-                    tuple(sorted(snap.get("pending") or [])))
-            except ApiError:
-                moved = True
+            # Read the pull request again just before writing. Any difference from the
+            # snapshot the decision used (head, base, state, pending requests, request and
+            # removal events, reviews, files) discards the decision.
+            moved = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers) != snap
         if not moved:
             break
         if attempt == 2:
+            aborted = True
             additions = []
             notes.append("the pull request kept changing while it was being routed, so nobody was requested; run the router again")
 
@@ -513,13 +522,16 @@ def run(
         if failed:
             notes.append("some requests failed; the person may not have access to this repository")
 
+    # A pass counts as finished only if it was not abandoned and no missing input
+    # stopped it from naming people. Only a finished pass blocks additions on a rerun.
+    complete = decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
     body, _attention = public_report(
         decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
-        show_names=show_names)
+        show_names=show_names, complete=complete)
     comment_state = "not posted"
     if mode == "live" and decision.get("status") == rp.ROUTED:
-        # Always leave the comment after a live pass: it is the record that this pull
-        # request was routed, including when nobody was requested.
+        # Always leave the comment after a live pass. With the finished marker it is the
+        # record that this pull request was routed, including when nobody was requested.
         try:
             if existing and existing[1].strip() != body.strip():
                 write.update_comment(existing[0], body)
@@ -537,7 +549,7 @@ def run(
             json.dump(decision, fh, indent=2, sort_keys=True)
     key = decision.get("key") or {}
     summary = (
-        head + body.replace(MARKER + "\n", "") + "\n"
+        head + body.split("\n", 1)[1] + "\n"
         f"Mode `{mode}`. Policy `{key.get('policy_version')}`. Accepted assumptions: "
         f"{', '.join(decision.get('accepted_assumptions') or []) or 'none'}. "
         f"Requests sent: {len(requested)}. Comment: {comment_state}.\n"
