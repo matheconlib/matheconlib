@@ -46,6 +46,12 @@ variable {L : ℕ}
 /-- The full, untruncated endowment budget on the consumption orthant. -/
 def budgetSet (e p : Bundle L) : Set (Orthant L) := {x | dot p x.val ≤ dot p e}
 
+/-- The orthant budget restricts the ambient income budget to nonnegative bundles. -/
+theorem budgetSet_eq_preimage_nonnegativeBudget (e p : Bundle L) :
+    budgetSet e p = (Subtype.val : Orthant L → Bundle L) ⁻¹' nonnegativeBudget p (dot p e) := by
+  ext x
+  exact ⟨fun hx ↦ ⟨x.property, hx⟩, fun hx ↦ hx.2⟩
+
 /-- Every greatest feasible bundle under the supplied complete preference. -/
 def demand (P : CompletePreference (Orthant L)) (e p : Bundle L) : Set (Orthant L) :=
   Choice.maximizers P.toPreference (budgetSet e p)
@@ -111,6 +117,20 @@ def fullBudget (e p : Bundle L) : Set (Bundle L) :=
 /-- Budget feasibility inside the temporary consumption box. -/
 def cappedBudget (e M p : Bundle L) : Set (Bundle L) :=
   {x | x ∈ consumptionBox M ∧ dot p x ≤ dot p e}
+
+/-- Ambient endowment demand uses the shared budget at endowment wealth. -/
+theorem fullBudget_eq_nonnegativeBudget (e p : Bundle L) :
+    fullBudget e p = nonnegativeBudget p (dot p e) := rfl
+
+/-- A capped endowment budget intersects the ambient budget with the consumption box. -/
+theorem cappedBudget_eq_inter_nonnegativeBudget (e M p : Bundle L) :
+    cappedBudget e M p = consumptionBox M ∩ nonnegativeBudget p (dot p e) := by
+  ext x
+  constructor
+  · rintro ⟨hbox, hcost⟩
+    exact ⟨hbox, hbox.1, hcost⟩
+  · rintro ⟨hbox, _, hcost⟩
+    exact ⟨hbox, hcost⟩
 
 /-- Normalized nonnegative prices, including boundary faces. For positive commodity
 dimension, `Internal.priceSimplex_nonempty` supplies a unit-price vertex. -/
