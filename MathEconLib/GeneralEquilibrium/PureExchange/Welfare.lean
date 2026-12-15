@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import MathEconLib.Choice.BudgetExpenditure
 public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.Welfare.Pareto
 
@@ -41,8 +42,7 @@ def allocationPreferences (P : I → CompletePreference (Orthant L)) :
 
 /-- Every relatively open neighborhood contains a strictly preferred bundle. -/
 def IsLocallyNonsatiated (P : CompletePreference (Orthant L)) : Prop :=
-  ∀ x (U : Set (Orthant L)), IsOpen U → x ∈ U →
-    ∃ y ∈ U, P.toPreference.lt x y
+  P.toPreference.IsLocallyNonsatiated
 
 /-- A strictly beneficial uniform positive increment gives local nonsatiation.
 The continuous perturbation remains inside the orthant even at its boundary. -/
@@ -107,24 +107,22 @@ private theorem sum_expenditure_le {e : I → Bundle L} {p : Bundle L}
 variable {e : I → Bundle L} {P : I → CompletePreference (Orthant L)}
   {p : Bundle L} {x : I → Orthant L}
 
+private theorem mem_budget_maximizers (h : IsWalrasianEquilibrium e P p x) (i : I) :
+    x i ∈ Choice.maximizers (P i).toPreference {z | dot p z.val ≤ dot p (e i)} :=
+  ⟨h.budget_feasible i, h.optimal i⟩
+
 private theorem strict_expenditure (h : IsWalrasianEquilibrium e P p x)
     (i : I) (y : Orthant L) (hy : (P i).toPreference.lt (x i) y) :
-    dot p (e i) < dot p y.val := by
-  apply lt_of_not_ge
-  intro hcost
-  exact hy.2 (h.optimal i y hcost)
+    dot p (e i) < dot p y.val :=
+  Choice.income_lt_expenditure_of_lt (c := fun z : Orthant L ↦ dot p z.val)
+    (mem_budget_maximizers h i) hy
 
 private theorem weak_expenditure (h : IsWalrasianEquilibrium e P p x)
     (hP : ∀ i, IsLocallyNonsatiated (P i)) (i : I) (y : Orthant L)
     (hy : (P i).le (x i) y) :
-    dot p (e i) ≤ dot p y.val := by
-  by_contra! hcost
-  let U : Set (Orthant L) := {z | dot p z.val < dot p (e i)}
-  have hopen : IsOpen U :=
-    isOpen_lt ((continuous_dot p).comp continuous_subtype_val) continuous_const
-  obtain ⟨z, hz, hyz⟩ := hP i y U hopen hcost
-  have hxz := (P i).toPreference.lt_of_le_of_lt hy hyz
-  exact (not_lt_of_ge (le_of_lt hz)) (strict_expenditure h i z hxz)
+    dot p (e i) ≤ dot p y.val :=
+  Choice.income_le_expenditure_of_le (c := fun z : Orthant L ↦ dot p z.val)
+    ((continuous_dot p).comp continuous_subtype_val) (hP i) (mem_budget_maximizers h i) hy
 
 /-- Full-budget optimality and clearing imply weak efficiency for nonempty households. -/
 theorem IsWalrasianEquilibrium.isWeaklyParetoEfficient [Nonempty I]
