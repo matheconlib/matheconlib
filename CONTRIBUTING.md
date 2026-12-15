@@ -175,6 +175,19 @@ for that file. CI checks the notice with `scripts/check-headers.sh`.
 set_option linter.style.header false
 ```
 
+For a file that contains both U.S. Government work covered by 17 U.S.C. § 105
+and Apache-licensed material, use the standard header for the Apache-licensed
+material. Preserve existing copyright notices and author credit. In the module
+docstring, identify the Government contribution by author and link to the
+relevant changes or declarations at a pinned commit. If switching from the
+Government-only header, remove `set_option linter.style.header false`.
+
+Suggested module docstring wording:
+
+> The U.S. Government contribution by [name], identified in [commit-pinned link],
+> is not protected by U.S. copyright under 17 U.S.C. § 105. The file’s copyright
+> and Apache 2.0 notices apply to the Apache-licensed material.
+
 ## Public API
 
 The statements, names, hypotheses, and binder names of existing public declarations
