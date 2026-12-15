@@ -203,6 +203,8 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.ScoringRule
 public import MathEconLib.ScoringRule.Affine
 public import MathEconLib.ScoringRule.Basic
+public import MathEconLib.ScoringRule.Brier
+public import MathEconLib.ScoringRule.Finite
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
 public import MathEconLib.SingleParameter.Choice

@@ -7,9 +7,12 @@ module
 
 public import MathEconLib.ScoringRule.Basic
 public import MathEconLib.ScoringRule.Affine
+public import MathEconLib.ScoringRule.Brier
+public import MathEconLib.ScoringRule.Finite
 
 /-!
 # Real-valued scoring rules
 
-Integrable expected reward, propriety, strict propriety, and regret.
+Integrable expected reward, propriety, strict propriety, and regret. On finite discrete outcome
+spaces, weighted sums characterize propriety, and the Brier reward is strictly proper.
 -/

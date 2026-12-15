@@ -118,6 +118,7 @@ import MathEconLibTest.RevealedPreference.Geometry
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.ScoringRule.AffineNonlinear
+import MathEconLibTest.ScoringRule.Brier
 import MathEconLibTest.ScoringRule.Contract
 import MathEconLibTest.ScoringRule.Finite
 import MathEconLibTest.ScoringRule.Regression
