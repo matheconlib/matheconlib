@@ -174,6 +174,22 @@ theorem dot_add_smul (p x y : Bundle L) (a b : ℝ) :
     dot p (a • x + b • y) = a * dot p x + b * dot p y := by
   simp only [dot, dotProduct_add, dotProduct_smul, smul_eq_mul]
 
+/-- The nonnegative income budget is closed for every price vector. -/
+theorem isClosed_nonnegativeBudget (p : Bundle L) (m : ℝ) :
+    IsClosed (nonnegativeBudget p m) :=
+  isClosed_Ici.inter (isClosed_le (continuous_dot p) continuous_const)
+
+/-- The nonnegative income budget is convex for every price vector. -/
+theorem convex_nonnegativeBudget (p : Bundle L) (m : ℝ) :
+    Convex ℝ (nonnegativeBudget p m) := by
+  intro x hx y hy a b ha hb hab
+  refine ⟨fun k ↦ add_nonneg (mul_nonneg ha (hx.1 k)) (mul_nonneg hb (hy.1 k)), ?_⟩
+  rw [dot_add_smul]
+  calc
+    a * dot p x + b * dot p y ≤ a * m + b * m :=
+      add_le_add (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 hb)
+    _ = m := by rw [← add_mul, hab, one_mul]
+
 private theorem positive_price_sum (D : Dataset L T) (s : T) (hL : 0 < L) :
     0 < ∑ k : Fin L, D.price s k := by
   apply Finset.sum_pos'
