@@ -86,6 +86,22 @@ example [Finite O] [Nonempty O] {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndep
       d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (M.outcome θ)) :=
   exists_fullSurplusExtraction E h
 
+example (w : (i : I) → Profile Θ → ℝ) (θ : Profile Θ) (o : Option I) :
+    (QuasilinearEnvironment.optionalSale w).totalValue θ o = o.elim 0 (w · θ) :=
+  QuasilinearEnvironment.totalValue_optionalSale w θ o
+
+example (w : (i : I) → Profile Θ → ℝ) {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) :
+    ∃ M : DirectMechanism I Θ (Option I),
+      DirectMechanism.IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M
+        Set.univ ∧
+      (∀ θ, 0 ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      (∀ θ j, w j θ ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      IsBIC (QuasilinearEnvironment.optionalSale w) M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
+        (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) :=
+  exists_fullSurplusExtraction_optionalSale w h
+
 end Signatures
 
 end MathEconLibTest.Mechanism.FullSurplusExtraction

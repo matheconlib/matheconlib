@@ -38,6 +38,8 @@ are those of `BayesianPrior.finDistBeliefs`, and convex independence is imposed 
   charged its value of the selected outcome at the reported profile.
 * `QuasilinearEnvironment.singleObject w`: one indivisible object, with the winner's value `w`
   possibly depending on every agent's type.
+* `QuasilinearEnvironment.optionalSale w`: the same object, with outcome `Option I` so that the
+  seller may keep it (`none`, worth zero).
 
 ## Main statements
 
@@ -51,7 +53,9 @@ are those of `BayesianPrior.finDistBeliefs`, and convex independence is imposed 
 * `DirectMechanism.Quasilinear.exists_fullSurplusExtraction`: efficient, BIC, zero interim
   utility and full surplus extraction, for finitely many outcomes.
 * `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_singleObject`: the single-object
-  auction.
+  auction in which the object must be sold.
+* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_optionalSale`: the single-object
+  auction in which the seller may keep the object, efficient on the feasible set `Option I`.
 
 ## References
 
@@ -67,7 +71,7 @@ Ruy Jose Guerra Barretto de Queiroz (Palomar entry PALOMAR-2026-10-02-000003 v1,
 https://github.com/Arthur742Ramos/cremer-mclean-lean at commit `e0578ad`, BSD-3-Clause). The
 source assumed a full-support prior summing to one, nonnegative values and a nonempty set of
 agents. Normalization is automatic for `FinDist`, nonnegative values and full support are not
-used, and nonempty agents is needed only to choose a winner in the single-object corollary. The
+used, and nonempty agents is needed only to choose a winner in the forced-sale corollary. The
 source's threshold `K ≥ V / δ + 1` with a uniform margin `δ` is replaced by the pairwise condition
 `V ≤ K * margin` in `isBIC_withLotteries`.
 
@@ -101,6 +105,18 @@ def singleObject [DecidableEq I] (w : (i : I) → Profile Θ → ℝ) : Quasilin
 theorem totalValue_singleObject [Fintype I] [DecidableEq I] (w : (i : I) → Profile Θ → ℝ)
     (θ : Profile Θ) (o : I) : (singleObject w).totalValue θ o = w o θ := by
   simp [singleObject, totalValue]
+
+/-- One indivisible object that the seller may keep. The outcome `some i` gives the object to
+`i`, who values it at `w i θ`; the outcome `none` is no sale, worth zero to everyone. -/
+def optionalSale [DecidableEq I] (w : (i : I) → Profile Θ → ℝ) :
+    QuasilinearEnvironment I Θ (Option I) where
+  value i θ o := if o = some i then w i θ else 0
+
+/-- Total value of a sale to `j` is `j`'s value, and of no sale is zero. -/
+theorem totalValue_optionalSale [Fintype I] [DecidableEq I] (w : (i : I) → Profile Θ → ℝ)
+    (θ : Profile Θ) (o : Option I) :
+    (optionalSale w).totalValue θ o = o.elim 0 (w · θ) := by
+  cases o <;> simp [optionalSale, totalValue]
 
 end QuasilinearEnvironment
 
@@ -358,6 +374,31 @@ theorem exists_fullSurplusExtraction_singleObject [Nonempty I] (w : (i : I) → 
       QuasilinearEnvironment.totalValue_singleObject] at hle
   · rw [hrev]
     simp only [QuasilinearEnvironment.totalValue_singleObject]
+
+/-- Crémer–McLean for one indivisible object that the seller may keep, with interdependent and
+possibly negative values. Under convex independence, the object goes to a highest-value agent
+when that value is nonnegative and is otherwise kept, with transfers that make the mechanism
+Bayesian incentive compatible, leave every type zero interim utility, and collect the expected
+efficient surplus as revenue. -/
+theorem exists_fullSurplusExtraction_optionalSale (w : (i : I) → Profile Θ → ℝ)
+    {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) :
+    ∃ M : DirectMechanism I Θ (Option I),
+      IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M Set.univ ∧
+      (∀ θ, 0 ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      (∀ θ j, w j θ ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      IsBIC (QuasilinearEnvironment.optionalSale w) M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
+        (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) := by
+  obtain ⟨M, hmax, hbic, hzero, hrev⟩ :=
+    exists_fullSurplusExtraction (QuasilinearEnvironment.optionalSale w) h
+  have hle : ∀ θ o, (QuasilinearEnvironment.optionalSale w).totalValue θ o ≤
+      (QuasilinearEnvironment.optionalSale w).totalValue θ (M.outcome θ) :=
+    fun θ o ↦ hmax.totalValue_le θ (Set.mem_univ o)
+  simp only [QuasilinearEnvironment.totalValue_optionalSale] at hle
+  refine ⟨M, hmax, fun θ ↦ hle θ none, fun θ j ↦ hle θ (some j), hbic, hzero, ?_⟩
+  rw [hrev]
+  simp only [QuasilinearEnvironment.totalValue_optionalSale]
 
 end Extraction
 
