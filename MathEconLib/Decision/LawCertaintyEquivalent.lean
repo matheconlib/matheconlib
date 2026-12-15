@@ -7,9 +7,8 @@ module
 
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Probability.FinDist.OutcomeLaw
-public import MathEconLib.ValueDistribution.Basic
+public import MathEconLib.ValueDistribution.Integrability
 public import Mathlib.Analysis.Convex.Integral
-public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Certainty equivalents and risk premia of probability laws
@@ -83,19 +82,7 @@ namespace MathEconLib
 
 namespace ValueDistribution.IsSupportedOnInterval
 
-variable {μ : ProbabilityMeasure ℝ} {a b : ℝ} {u : ℝ → ℝ}
-
-/-- A function continuous on `[a, b]` is integrable against a law carried by `[a, b]`. Its values
-outside the interval are unrestricted. -/
-theorem integrable_of_continuousOn (hμ : IsSupportedOnInterval μ a b)
-    (hu : ContinuousOn u (Icc a b)) : Integrable u (μ : Measure ℝ) := by
-  have hint : IntegrableOn u (Icc a b) (μ : Measure ℝ) := hu.integrableOn_compact isCompact_Icc
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hμ] at hint
-
-/-- A law carried by `[a, b]` has a mean. -/
-theorem integrable_id (hμ : IsSupportedOnInterval μ a b) :
-    Integrable (fun w : ℝ ↦ w) (μ : Measure ℝ) :=
-  hμ.integrable_of_continuousOn continuousOn_id
+variable {μ : ProbabilityMeasure ℝ} {a b : ℝ}
 
 /-- The mean of a law carried by `[a, b]` lies in `[a, b]`. -/
 theorem integral_id_mem_Icc (hμ : IsSupportedOnInterval μ a b) :
