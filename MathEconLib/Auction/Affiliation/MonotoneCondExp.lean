@@ -6,6 +6,7 @@ Authors: Bo Cowgill, Ruiz Chen
 module
 
 public import MathEconLib.Auction.Affiliation.FiniteCondExp
+public import MathEconLib.ForMathlib.Order.StrongSetOrder
 
 /-! # Monotone conditional expectations (finite case)
 
@@ -61,6 +62,43 @@ noncomputable def signalBlockSlice {n : ℕ} (S : Finset (Fin n → ℝ))
     x ∈ signalBlockSlice S I s ↔ x ∈ S ∧ ∀ j : ↥I, x j = s j := by
   simp [signalBlockSlice, funext_iff]
 
+/-- On a sublattice, exact fibers of ordered signal blocks are strongly ordered. -/
+theorem signalBlockSlice_strongSetLE {n : ℕ} {S : Finset (Fin n → ℝ)}
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) {I : Finset (Fin n)}
+    {s t : ↥I → ℝ} (hst : s ≤ t) :
+    StrongSetLE (signalBlockSlice S I s : Set (Fin n → ℝ))
+      (signalBlockSlice S I t : Set (Fin n → ℝ)) := by
+  let π : LatticeHom (Fin n → ℝ) (↥I → ℝ) :=
+    { toFun := fun x ↦ I.restrict x
+      map_sup' := fun _ _ ↦ rfl
+      map_inf' := fun _ _ ↦ rfl }
+  have hSlice (u : ↥I → ℝ) :
+      (signalBlockSlice S I u : Set (Fin n → ℝ)) = (S : Set (Fin n → ℝ)) ∩ π ⁻¹' {u} := by
+    ext x
+    simp only [Finset.mem_coe, mem_signalBlockSlice, Set.mem_inter_iff, Set.mem_preimage,
+      Set.mem_singleton_iff]
+    change (x ∈ S ∧ ∀ j : ↥I, x j = u j) ↔ x ∈ S ∧ I.restrict x = u
+    exact and_congr_right fun _ ↦ funext_iff.symm
+  rw [hSlice s, hSlice t]
+  exact hsub.strongSetLE_self.inter ((strongSetLE_singleton_iff.mpr hst).preimage_latticeHom π)
+
+/-- Ordered exact blocks with positive total mass have ordered conditional payoffs.
+The weights may vanish at individual profiles, and the payoff need only be monotone on `S`. -/
+theorem condExpOn_signalBlockSlice_le_of_affiliated {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
+    (hf : Affiliated f) (h0 : ∀ x ∈ S, 0 ≤ f x)
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) (hg : MonotoneOn g (S : Set (Fin n → ℝ)))
+    {I : Finset (Fin n)} {s t : ↥I → ℝ} (hst : s ≤ t)
+    (hs : 0 < ∑ x ∈ signalBlockSlice S I s, f x) (ht : 0 < ∑ x ∈ signalBlockSlice S I t, f x) :
+    condExpOn f g (signalBlockSlice S I s) ≤ condExpOn f g (signalBlockSlice S I t) := by
+  have hsubset : (signalBlockSlice S I s : Set (Fin n → ℝ)) ∪
+      (signalBlockSlice S I t : Set (Fin n → ℝ)) ⊆ S := by
+    rintro x (hx | hx) <;> exact (mem_signalBlockSlice.mp hx).1
+  refine condExpOn_le_condExpOn_of_strongSetLE (signalBlockSlice_strongSetLE hsub hst)
+    (fun x hx ↦ h0 x (hsubset hx)) (hg.mono hsubset) ?_ hs ht
+  intro a _ b _
+  simpa only [mul_comm (f (a ⊔ b))] using hf a b
+
 /-- Under affiliated weights that are strictly positive on the finite sublattice `S`,
 the conditional average of a monotone payoff is nondecreasing in the observed block.
 The order on blocks is coordinatewise. Strict positivity on `S` ensures that every
@@ -76,15 +114,10 @@ theorem monotoneOn_condExpOn_signalBlockSlice_of_affiliated {n : ℕ}
     MonotoneOn (fun s ↦ condExpOn f g (signalBlockSlice S I s))
       {s | (signalBlockSlice S I s).Nonempty} := by
   intro s hs t ht hst
-  refine condExpOn_le_condExpOn_of_affiliated hf hpos hsub hg
-    (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1)
-    (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1) hs ht ?_ ?_
-  all_goals intro a ha b hb
-  all_goals rw [mem_signalBlockSlice] at ha hb ⊢
-  · exact ⟨hsub.supClosed ha.1 hb.1, fun j ↦ by
-      rw [Pi.sup_apply, ha.2 j, hb.2 j, sup_eq_right.2 (hst j)]⟩
-  · exact ⟨hsub.infClosed ha.1 hb.1, fun j ↦ by
-      rw [Pi.inf_apply, ha.2 j, hb.2 j, inf_eq_left.2 (hst j)]⟩
+  refine condExpOn_signalBlockSlice_le_of_affiliated hf
+    (fun x hx ↦ (hpos x hx).le) hsub (hg.monotoneOn _) hst ?_ ?_
+  · exact sum_pos_on_of_pos hpos (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1) hs
+  · exact sum_pos_on_of_pos hpos (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1) ht
 
 /-- Observing one coordinate gives the usual scalar signal slice. -/
 @[simp] theorem signalBlockSlice_singleton {n : ℕ}
