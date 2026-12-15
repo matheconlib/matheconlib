@@ -219,6 +219,7 @@ public import MathEconLib.ValueDistribution.Basic
 public import MathEconLib.ValueDistribution.Demand
 public import MathEconLib.ValueDistribution.Density
 public import MathEconLib.ValueDistribution.ExpectedPayment
+public import MathEconLib.ValueDistribution.Integrability
 public import MathEconLib.ValueDistribution.PostedPrice
 public import MathEconLib.ValueDistribution.PostedPriceFirstOrder
 public import MathEconLib.ValueDistribution.PostedPriceOptimality

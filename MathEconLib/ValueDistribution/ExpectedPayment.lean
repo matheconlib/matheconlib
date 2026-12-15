@@ -10,6 +10,7 @@ public import MathEconLib.ValueDistribution.Density
 public import MathEconLib.ValueDistribution.SingleParameter
 public import MathEconLib.ValueDistribution.TailIntegral
 public import MathEconLib.ValueDistribution.VirtualValue
+import MathEconLib.ValueDistribution.Integrability
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Order.Interval.Set.ProjIcc
 
@@ -116,20 +117,12 @@ private theorem integrable_value_mul_clampedAllocation
     Integrable
       (fun value => value * clampedAllocation P horder value)
       (D : Measure ℝ) := by
-  apply Integrable.of_bound
-    (measurable_id.mul (measurable_clampedAllocation P horder)).aestronglyMeasurable
-    (max |P.lowestType| |P.highestType|)
-  filter_upwards [hsupport] with value hvalue
-  have hq := clampedAllocation_range P horder value
-  calc
-    ‖value * clampedAllocation P horder value‖ =
-        |value| * clampedAllocation P horder value := by
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hq.1]
-    _ ≤ |value| * 1 :=
-      mul_le_mul_of_nonneg_left hq.2 (abs_nonneg value)
-    _ = |value| := mul_one _
-    _ ≤ max |P.lowestType| |P.highestType| :=
-      abs_le_max_abs_abs hvalue.1 hvalue.2
+  exact hsupport.integrable_id.mul_bdd
+    (measurable_clampedAllocation P horder).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun value ↦ by
+      have hq := clampedAllocation_range P horder value
+      rw [Real.norm_eq_abs, abs_of_nonneg hq.1]
+      exact hq.2)
 
 /-- The cumulative clamped allocation is integrable under bounded support. -/
 private theorem integrable_intervalIntegral_clampedAllocation
@@ -150,25 +143,7 @@ private theorem integrable_intervalIntegral_clampedAllocation
     intervalIntegral.continuous_primitive
       (fun _ _ => (monotone_clampedAllocation P horder).intervalIntegrable)
       P.lowestType
-  apply Integrable.of_bound hcontinuous.measurable.aestronglyMeasurable
-    (P.highestType - P.lowestType)
-  filter_upwards [hsupport] with value hvalue
-  have hnorm :
-      ‖∫ cutoff in P.lowestType..value,
-          clampedAllocation P horder cutoff‖ ≤
-        1 * |value - P.lowestType| :=
-    intervalIntegral.norm_integral_le_of_norm_le_const fun cutoff _ => by
-      rw [Real.norm_eq_abs,
-        abs_of_nonneg (clampedAllocation_range P horder cutoff).1]
-      exact (clampedAllocation_range P horder cutoff).2
-  calc
-    ‖∫ cutoff in P.lowestType..value,
-        clampedAllocation P horder cutoff‖ ≤
-        1 * |value - P.lowestType| := hnorm
-    _ = value - P.lowestType := by
-      rw [one_mul, abs_of_nonneg (sub_nonneg.mpr hvalue.1)]
-    _ ≤ P.highestType - P.lowestType :=
-      sub_le_sub_right hvalue.2 P.lowestType
+  exact hsupport.integrable_of_continuousOn hcontinuous.continuousOn
 
 /-- On a supported interval endpoint, integrating the clamped allocation is
 the same as integrating the original induced allocation. -/
