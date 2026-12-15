@@ -49,7 +49,11 @@ numbered items, suggest where to start, and record dependencies. Aim for one PR
 per near-term item.
 
 Where practical, use early items to develop the shared definitions,
-infrastructure, and results that later applications can build on. Follow the
+infrastructure, and results that later applications can build on. Use each
+item's dependencies to decide when it can start. Independent items can proceed
+in any order or in parallel.
+
+Follow the
 [design principles](DESIGN.md#design-principles) and, for economic models, the
 [modeling guidelines](DESIGN.md#design-principles-for-economic-models).
 Indicate which items you plan to implement yourself and which are open to
