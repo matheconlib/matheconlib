@@ -92,6 +92,7 @@ public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Comap
+public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.FiniteBeliefs
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Game
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Interim
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.InterimConverse
@@ -173,6 +174,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.FullSurplusExtraction
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
@@ -186,6 +188,7 @@ public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
+public import MathEconLib.Probability.FinDist.ConvexIndependence
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Measure

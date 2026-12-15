@@ -98,6 +98,7 @@ import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
 import MathEconLibTest.Mechanism.FirstAndSecondPay
+import MathEconLibTest.Mechanism.FullSurplusExtraction
 import MathEconLibTest.Mechanism.Games
 import MathEconLibTest.Mechanism.Groves
 import MathEconLibTest.Mechanism.GrovesPublicImport

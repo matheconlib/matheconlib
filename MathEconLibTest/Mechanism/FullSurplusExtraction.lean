@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+-/
+module
+
+public import MathEconLib.Mechanism
+public import MathEconLib.Mechanism.FullSurplusExtraction
+
+/-!
+# Crémer–McLean full surplus extraction checks
+
+Signature pins for the finite-prior conditional beliefs, convex independence, separating
+lotteries, the lottery mechanism and the full surplus extraction theorems. None of the public
+statements assumes a full-support prior, nonnegative values or nonempty agents, except that the
+single-object corollary needs an agent to receive the object.
+-/
+
+@[expose] public section
+
+open MeasureTheory MathEconLib.Probability MathEconLib.GameTheory.BayesianPrior
+open MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism.Quasilinear
+
+namespace MathEconLibTest.Mechanism.FullSurplusExtraction
+
+section Signatures
+
+variable {I : Type*} [Fintype I] [DecidableEq I] {Θ : I → Type*}
+  [∀ i, Fintype (Θ i)] [∀ i, DecidableEq (Θ i)]
+
+example (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) (θo : OpponentProfile Θ i) :
+    d.marginalD i s * condBelief d i s θo = d (insert i s θo) :=
+  marginalD_mul_condBelief d i s θo
+
+example (d : FinDist (∀ j, Θ j)) (i : I) (f : (∀ j, Θ j) → ℝ) :
+    d.expect f =
+      ∑ s, d.marginalD i s * (condBelief d i s).expect (fun θo ↦ f (insert i s θo)) :=
+  expect_eq_sum_marginalD_mul_expect d i f
+
+example (d : FinDist (∀ j, Θ j)) :
+    IsConvexlyIndependent d ↔ ∀ i, ConvexIndependent ℝ (fun s : Θ i ↦ (condBelief d i s).pmf) :=
+  isConvexlyIndependent_iff_convexIndependent d
+
+example {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) (i : I) (s : Θ i) :
+    ∃ ℓ : OpponentProfile Θ i → ℝ, (condBelief d i s).expect ℓ = 0 ∧
+      ∀ t ≠ s, 0 < (condBelief d i t).expect ℓ :=
+  exists_separating_lottery h i s
+
+example (p : ∀ j, FinDist (Θ j)) {i : I} {s t : Θ i} (hst : t ≠ s) :
+    ¬ IsConvexlyIndependent (FinDist.productD p) :=
+  not_isConvexlyIndependent_productD p hst
+
+variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)]
+
+example (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) (hs : 0 < d.marginalD i s)
+    (θo : OpponentProfile Θ i) :
+    (finDistBeliefs d).opponents i s {θo} = ENNReal.ofReal (d.condProbD i s (insert i s θo)) :=
+  finDistBeliefs_opponents_apply_of_pos d i s hs θo
+
+variable {O : Type*} (E : QuasilinearEnvironment I Θ O)
+
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K V : ℝ}
+    {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
+    (hgain : ∀ i (s r : Θ i) (θo : OpponentProfile Θ i),
+      E.utility M i (insert i s θo) (insert i r θo) ≤
+        E.utility M i (insert i s θo) (insert i s θo) + V)
+    (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0)
+    (hK : ∀ i (r s : Θ i), s ≠ r → V ≤ K * (condBelief d i s).expect (ℓ i r)) :
+    IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) :=
+  isBIC_withLotteries hgain hzero hK
+
+example {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) (f : Profile Θ → O) :
+    ∃ M : DirectMechanism I Θ O, M.outcome = f ∧
+      IsBIC E M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (f θ)) :=
+  exists_fullSurplusExtraction_of_outcome E h f
+
+example [Finite O] [Nonempty O] {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) :
+    ∃ M : DirectMechanism I Θ O,
+      DirectMechanism.IsTotalValueMaximizingOn E M Set.univ ∧
+      IsBIC E M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (M.outcome θ)) :=
+  exists_fullSurplusExtraction E h
+
+end Signatures
+
+end MathEconLibTest.Mechanism.FullSurplusExtraction
