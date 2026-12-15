@@ -46,7 +46,8 @@ built on the existing layers — can go straight to a PR.
 Use a roadmap issue to plan a set of related contributions. Briefly describe the
 results you plan to cover and the literature they draw on. Break the work into
 numbered items, suggest where to start, and record dependencies. Aim for one PR
-per near-term item.
+per near-term item. Contributors can implement roadmap items in a different
+order from the numbered list.
 
 Where practical, use early items to develop the shared definitions,
 infrastructure, and results that later applications can build on. Use each
