@@ -20,15 +20,23 @@ cites one or two relevant paths or declarations, with a brief rationale.
 For design issues, this evidence can refer to proposed paths or declarations.
 The classifier also identifies material secondary subject areas for
 outside-area reviewer selection.
-Selection rules then choose reviewers from the maintainer-approved roster on
-the PR's base branch, or on `main` for a design issue.
 
-Keep a routing record visible to maintainers. Key each PR record to the PR
-number and exact head SHA, and each design issue record to the issue ID and
-revision assessed. Refresh the evidence when the PR head, title, or description
-changes or the design issue is revised. Record the subject and its evidence,
-material secondary subjects, reviewer selections, and carryover or triage
-decisions. Keep raw diffs out of the record.
+Use the PR's actual base branch for the diff, including for stacked PRs.
+Select reviewers from the [reviewer roster](ReviewerExpertise.md) on `main`
+unless a maintainer explicitly approves another revision.
+
+Keep a routing record visible to maintainers. For a PR, record the PR number,
+base branch and SHA, head SHA, roster commit, and the version of the title
+and description used for classification. For a design issue, record the
+issue ID and the revision assessed.
+
+Record the proposed subject, the paths or declarations and rationale that
+support it, any material secondary subjects, reviewer selections, and
+carryover or triage decisions. Keep raw diffs out of the record.
+
+Reassess the classification and update its citations and rationale when a
+design issue is revised or a PR's head, target branch, title, or description
+changes.
 
 ## Reviewer requests
 
