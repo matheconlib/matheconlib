@@ -4,9 +4,9 @@ Status: implementation contract following [Bo's decision on #464](https://github
 
 ## Shared interface
 
-Reuse `MathEconLib.Probability.FinDist` (the existing real standard simplex), with `P : α → FinDist α` for a finite state type. No new carrier, transition matrix, or probability-distance API. The single-step operation is `finMixture μ P`; use the existing `finMixture_pmf` for coordinates. For heterogeneous kernels the same row shape works for persuasion. Keep a named step alias only if reviewers want it.
+Reuse `MathEconLib.Probability.FinDist` (the existing real standard simplex), with `P : α → FinDist α` for a finite state type. No new carrier, transition matrix, or probability-distance API. The single-step operation is `finMixture μ P`; use the existing `finMixture_pmf` for coordinates. For heterogeneous kernels the same row shape works for persuasion. In [#582](https://github.com/matheconlib/matheconlib/pull/582), `FinDist.Markov.step P μ` is definitionally `finMixture μ P`.
 
-Proposed declarations (names and signatures are provisional, not Lean-checked here). State stationarity directly as `finMixture μ P = μ`; do not introduce a named predicate or step alias unless reviewers request one:
+State stationarity directly as `finMixture μ P = μ`. The table records the intended declarations and their contracts.
 
 | Declaration | Contract |
 |---|---|
@@ -15,7 +15,8 @@ Proposed declarations (names and signatures are provisional, not Lean-checked he
 | Stationary existence | For every kernel on a nonempty finite state space, a stationary law exists |
 | Stationary uniqueness | Strict positivity of every entry implies any two stationary laws coincide |
 | Geometric convergence | Under the same positivity, for each stationary μ and initial d, there exist C > 0 and 0 ≤ ρ < 1 with every coordinate error bounded by C ρ^k |
-| Stationarity/invariance equivalence | `finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure`; expose after the #497 bridge lands |
+| `FinDist.stationary_iff_invariant` | `finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure` on finite spaces with measurable singletons. Depends on #497. |
+| `FinDist.Markov.toMeasure_iterStep` | `(iterStep P n μ).toMeasure = (FinDist.toKernel P ^ n) ∘ₘ μ.toMeasure` on finite spaces with measurable singletons. Depends on #497 and #582. [#654](https://github.com/matheconlib/matheconlib/issues/654) |
 
 Reuse the shared `FinDist.expect_finMixture` from #472 rather than exporting a duplicate expectation identity. For a deterministic row kernel, the step is the law pushed forward by that deterministic map. Iteration preserves stationary laws by induction. Do not require a nonempty type for purely conditional identities if a law is already supplied.
 
@@ -46,7 +47,9 @@ For the primary client, reuse the test-local employment regression in #497 (empl
 
 ## Placement and verification
 
-- Proposed core: `MathEconLib/Probability/FinDist/Markov.lean`, with convergence in a sibling module only if it helps review/import boundaries.
+- The finite iteration core lives in `MathEconLib/Probability/FinDist/Markov.lean`.
+- Put the stationarity equivalence in `FinDist.Kernel`. Use the explicit employment law and the absorbing-state criterion to exercise the public theorem.
+- Put the finite-horizon bridge in `FinDist.Markov.Kernel`, with imports pointing to `FinDist.Markov` and `FinDist.Kernel`. Pin the general theorem and its specializations at horizons zero and one. Review the bridge against both parent changes and refresh onto `main` after they land.
 - Example: `MathEconLibExamples/Probability/EmploymentFlows.lean`; test: `MathEconLibTest/Probability/MarkovPublicImport.lean` with public signature pins. Core must not import examples or tests.
 - Before marking any implementation ready: agree API and attribution on #464; verify pinned dependencies and duplicate search; regenerate imports with `bash scripts/update-imports.sh`; run `lake build`, `bash scripts/update-imports.sh --check`, and `python3 scripts/check-proof-integrity.py`. Record exact commit and CI status, including axiom audit and warning delta. No placeholders or additional axioms. Compare informal statement and formal result independently.
 - This documentation-only checkpoint does not change public declarations, imports, or Lean source. No compilation or proof-integrity result is claimed for this checkpoint.
