@@ -8,9 +8,19 @@ which covers the toolchain, the editor loop, and how to read the library's
 core files. Small, well-scoped additions to `ForMathlib/` can be suitable first
 contributions; the folder also contains substantial results.
 
+## Choosing a first task
+
 For a small first task, look for an issue labelled
 [good first issue](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+state%3Aopen+label%3A%22good+first+issue%22).
 These issues describe scoped tasks with a starting file and expected result.
+
+If none of those is a good fit, browse
+[all open issues](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+is%3Aopen)
+or ask for help choosing a task in
+[GitHub Discussions](https://github.com/matheconlib/matheconlib/discussions).
+If you use an LLM, ask it to suggest tasks that fit your Lean experience and to
+link to the issues. Verify that an issue is still open and check whether someone
+is already working on it.
 
 ## Design first for core layers
 
@@ -329,6 +339,8 @@ where to put shared feedback and which PR owns a blocker.
 ## Review
 
 - PRs touching the core layers get a maintainer review before merge.
+- We recommend getting approval from at least two reviewers before merging.
+  Maintainers may make exceptions to this recommendation.
 - Before merging, confirm that the applicable GitHub Actions checks pass on the
   latest PR revision and that review requests have been addressed. Report the
   build, import checks, and any relevant axiom/API-pin checks in the PR description.
