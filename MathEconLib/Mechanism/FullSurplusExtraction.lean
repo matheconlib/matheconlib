@@ -377,9 +377,10 @@ theorem exists_fullSurplusExtraction_singleObject [Nonempty I] (w : (i : I) → 
 
 /-- Crémer–McLean for one indivisible object that the seller may keep, with interdependent and
 possibly negative values. Under convex independence, the object goes to a highest-value agent
-when that value is nonnegative and is otherwise kept, with transfers that make the mechanism
-Bayesian incentive compatible, leave every type zero interim utility, and collect the expected
-efficient surplus as revenue. -/
+when the highest value is positive and is kept when it is negative; when it is zero, either
+outcome is efficient and the theorem allows both. The transfers make the mechanism Bayesian
+incentive compatible, leave every type zero interim utility, and collect the expected efficient
+surplus as revenue. -/
 theorem exists_fullSurplusExtraction_optionalSale (w : (i : I) → Profile Θ → ℝ)
     {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) :
     ∃ M : DirectMechanism I Θ (Option I),
