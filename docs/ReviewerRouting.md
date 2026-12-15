@@ -85,6 +85,11 @@ it posts a `Reviewers` comment naming and @mentioning the selected reviewers
 by role. Architecture requests follow the same
 [readiness rules](#when-routing-runs) and use the same delivery channels.
 
+Record **Approve** and **Request changes** as completed verdicts for the
+current review round. When a reviewer submits partial feedback using
+**Comment**, keep the role marked as awaiting that reviewer in the routing
+record, even if GitHub clears the review request.
+
 Exclude the author and send each reviewer one request per round, recording all
 roles they cover. Before filling an open role, account for any existing manual
 or `CODEOWNERS` requests that cover it.
