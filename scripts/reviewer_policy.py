@@ -1,0 +1,1160 @@
+#!/usr/bin/env python3
+"""Reviewer routing policy core (pilot; offline; pure).
+
+Given a frozen item snapshot, a roster, and optional availability, ledger,
+design-link, and classifier inputs, this module decides which review slots an
+item has and who is eligible for each. It performs no I/O apart from the CLI
+reading local files, uses no clock and no randomness, and has no network
+code. Identical inputs give identical decisions.
+
+It follows the routing proposal in matheconlib/matheconlib#569 at
+``def6cace`` (policy ``v0``). People are chosen only by the rules here. A
+classifier, if one is supplied, can contribute subject areas and cited
+evidence; nothing it returns can name, add, or remove a person.
+
+Selection strength only ever narrows when data is missing:
+``SELECT`` > ``POOL_ONLY`` > ``TRIAGE`` > ``BLOCKED``. A roster that is not
+the maintainer-approved one never produces a named selection from real
+logins.
+
+This module does not count approvals, gate merges, or evaluate the
+two-approval recommendation in CONTRIBUTING.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import datetime
+import hashlib
+import hmac
+import json
+import posixpath
+import re
+import sys
+import unicodedata
+from typing import Any, Iterable
+
+POLICY_VERSION = "v0-def6cace"
+
+SELECT = "SELECT"
+POOL_ONLY = "POOL_ONLY"
+TRIAGE = "TRIAGE"
+HELD = "HELD"
+BLOCKED = "BLOCKED"
+NOT_ROUTED = "NOT_ROUTED"
+ROUTED = "ROUTED"
+
+CORE_AREA_TITLE = "Core Docs and Contributor Process"
+ROSTER_DOC_PATH = "docs/ReviewerExpertise.md"
+LIB = "MathEconLib/"
+TEST = "MathEconLibTest/"
+EXAMPLES = "MathEconLibExamples/"
+ROOT_FILES = frozenset({"MathEconLib.lean", "MathEconLibTest.lean", "MathEconLibExamples.lean", "ApiStability.lean"})
+DESIGN_FIRST_PREFIXES = ("MathEconLib/Mechanism/", "MathEconLib/BidderProblem/", "MathEconLib/GameTheory/")
+DESIGN_FIRST_FILES = frozenset({"MathEconLib/Auction/Basic.lean"})
+
+KNOWN_AUTOMATION = frozenset(
+    {
+        "github-actions", "dependabot", "dependabot-preview", "renovate", "renovate-bot", "copilot",
+        "github-copilot", "copilot-swe-agent", "copilot-pull-request-reviewer", "codecov",
+        "codecov-commenter", "mergify", "coderabbitai", "pre-commit-ci", "allcontributors",
+        "sourcery-ai", "deepsource-autofix", "mathlib-bors", "bors", "chatgpt-codex-connector",
+    }
+)
+AUTOMATION_SUBSTRINGS = ("claude",)  # configurable denylist; matches the read-only pilot
+
+
+class RosterError(Exception):
+    """The roster is missing, malformed, or not usable: nothing is routed."""
+
+
+class InputError(Exception):
+    """An input file does not satisfy its contract."""
+
+
+# --------------------------------------------------------------------------
+# Small helpers
+
+
+def low(login: Any) -> str:
+    return str(login).lower()
+
+
+def is_automation_login(login: str) -> bool:
+    name = low(login)
+    bare = name[: -len("[bot]")] if name.endswith("[bot]") else name
+    return name.endswith("[bot]") or bare in KNOWN_AUTOMATION or any(s in name for s in AUTOMATION_SUBSTRINGS)
+
+
+def clean(text: Any, limit: int = 120) -> str:
+    """Printable, single-line, no backticks, no mentions, no URLs, bounded."""
+    s = "".join(ch if ch.isprintable() else "?" for ch in str(text))
+    s = re.sub(r"https?://\S+", "[link removed]", s)
+    s = s.replace("`", "'").replace("@", "(at)")
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+def canonical_text_sha256(title: Any, body: Any) -> str:
+    """Revision digest for a PR description or a design issue (title + body)."""
+
+    def norm(x: Any) -> str:
+        return unicodedata.normalize("NFC", str(x or "").replace("\r\n", "\n").replace("\r", "\n"))
+
+    blob = json.dumps({"body": norm(body), "title": norm(title)}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+# --------------------------------------------------------------------------
+# Roster
+
+
+_LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+_STATUS_MARK = re.compile(r"<!--\s*roster-status:\s*([a-z-]+)\s*-->")
+
+
+def slug(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+
+@dataclasses.dataclass(frozen=True)
+class Area:
+    id: str
+    title: str
+    members: tuple[str, ...]  # lower-cased logins, roster order
+    primary_prefixes: tuple[str, ...]
+    primary_files: tuple[str, ...]
+    mirror_prefixes: tuple[str, ...]
+    mirror_files: tuple[str, ...]
+
+    def matches_primary(self, path: str) -> bool:
+        return path in self.primary_files or any(path.startswith(p) for p in self.primary_prefixes)
+
+    def matches(self, path: str) -> bool:
+        return (
+            self.matches_primary(path)
+            or path in self.mirror_files
+            or any(path.startswith(p) for p in self.mirror_prefixes)
+        )
+
+
+@dataclasses.dataclass(frozen=True)
+class Roster:
+    status: str  # approved | draft-fixture | synthetic
+    source: dict[str, Any]
+    areas: tuple[Area, ...]
+    core_area_id: str | None
+    core_paths: tuple[str, ...]
+    architecture: tuple[str, ...]
+    display: dict[str, str]  # lower -> login as written
+
+    def area(self, area_id: str) -> Area:
+        for a in self.areas:
+            if a.id == area_id:
+                return a
+        raise KeyError(area_id)
+
+    @property
+    def area_ids(self) -> tuple[str, ...]:
+        return tuple(a.id for a in self.areas)
+
+    @property
+    def members(self) -> tuple[str, ...]:
+        seen: dict[str, None] = {}
+        for a in self.areas:
+            for m in a.members:
+                seen.setdefault(m, None)
+        return tuple(sorted(seen))
+
+    def areas_of(self, login: str) -> frozenset[str]:
+        return frozenset(a.id for a in self.areas if low(login) in a.members)
+
+    def show(self, login: str) -> str:
+        return self.display.get(low(login), str(login))
+
+
+def _area_paths(links: Iterable[str]) -> tuple[list[str], list[str], list[str], list[str]]:
+    pp: list[str] = []
+    pf: list[str] = []
+    mp: list[str] = []
+    mf: list[str] = []
+    for path in links:
+        if not path.endswith("/"):
+            continue
+        if path.startswith(LIB):
+            x = path[len(LIB):]
+            pp.append(path)
+            pf.append(LIB + x.rstrip("/") + ".lean")
+            mp += [TEST + x, EXAMPLES + x]
+            mf += [TEST + x.rstrip("/") + ".lean", EXAMPLES + x.rstrip("/") + ".lean"]
+        elif path.startswith(EXAMPLES):
+            x = path[len(EXAMPLES):]
+            mp += [path, TEST + x]
+        else:
+            pp.append(path)
+    return pp, pf, mp, mf
+
+
+def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None, doc_path: str = ROSTER_DOC_PATH) -> Roster:
+    """Strictly parse ``docs/ReviewerExpertise.md``.
+
+    One login per bullet under a ``###`` heading inside ``## Subject areas``,
+    without ``@``. Any bullet that does not parse, a duplicate login within an
+    area, or (on an approved roster) an automation account rejects the file.
+    An area with no members is valid and kept.
+    """
+    if status not in ("approved", "draft-fixture", "synthetic"):
+        raise RosterError(f"unknown roster status {status!r}")
+    section: str | None = None
+    current: dict[str, Any] | None = None
+    raw_areas: list[dict[str, Any]] = []
+    arch: list[str] = []
+    display: dict[str, str] = {}
+    doc_dir = posixpath.dirname(doc_path)
+
+    def resolve(link: str) -> str | None:
+        if re.match(r"^[a-z][a-z0-9+.-]*:", link):
+            return None  # absolute URL: not a repository path
+        target = link.split("#", 1)[0]
+        if not target:
+            return doc_path  # same-document anchor
+        out = posixpath.normpath(posixpath.join(doc_dir, target))
+        if out.startswith("../") or out == "..":
+            return None
+        return out + "/" if target.endswith("/") else out
+
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.startswith("## "):
+            section, current = line[3:].strip(), None
+            continue
+        if line.startswith("### "):
+            if section == "Subject areas":
+                current = {"title": line[4:].strip(), "members": [], "links": []}
+                raw_areas.append(current)
+            else:
+                current = None
+            continue
+        s = line.strip()
+        if s.startswith(("- ", "* ")):
+            token = s[2:].strip()
+            if section == "Subject areas":
+                if current is None:
+                    raise RosterError(f"line {lineno}: bullet before any area heading")
+                target = current["members"]
+            elif section == "Architecture":
+                target = arch
+            else:
+                continue
+            if not _LOGIN.fullmatch(token):
+                raise RosterError(f"line {lineno}: not a bare GitHub login: {clean(token, 60)!r}")
+            if low(token) in target:
+                raise RosterError(f"line {lineno}: duplicate login {token}")
+            if is_automation_login(token):
+                raise RosterError(f"line {lineno}: automation account on the roster: {token}")
+            target.append(low(token))
+            display.setdefault(low(token), token)
+        elif current is not None and section == "Subject areas":
+            for link in _LINK.findall(line):
+                path = resolve(link)
+                if path:
+                    current["links"].append(path)
+    if not raw_areas:
+        raise RosterError('no areas found under "## Subject areas"')
+    areas: list[Area] = []
+    core_id: str | None = None
+    core_paths: list[str] = []
+    seen_ids: set[str] = set()
+    for raw in raw_areas:
+        aid = slug(raw["title"])
+        if not aid or aid in seen_ids:
+            raise RosterError(f"duplicate or empty area heading: {clean(raw['title'], 60)!r}")
+        seen_ids.add(aid)
+        if raw["title"] == CORE_AREA_TITLE:
+            core_id = aid
+            core_paths = sorted({p for p in raw["links"] if not p.endswith("/")})
+            pp, pf, mp, mf = [], [], [], []
+        else:
+            pp, pf, mp, mf = _area_paths(raw["links"])
+        areas.append(Area(aid, raw["title"], tuple(raw["members"]), tuple(pp), tuple(pf), tuple(mp), tuple(mf)))
+    return Roster(status, dict(source or {}), tuple(areas), core_id, tuple(core_paths), tuple(arch), display)
+
+
+def roster_status_from_text(text: str) -> str:
+    """A local file is a draft fixture unless it declares itself synthetic."""
+    m = _STATUS_MARK.search(text[:2000])
+    return "synthetic" if m and m.group(1) == "synthetic" else "draft-fixture"
+
+
+# --------------------------------------------------------------------------
+# Snapshot normalisation
+
+
+def normalize_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
+    """Validate the minimum contract and lower-case every login."""
+    if not isinstance(snap, dict) or snap.get("kind") not in ("pr", "design_issue"):
+        raise InputError('snapshot needs kind "pr" or "design_issue"')
+    for field in ("repo", "number", "state"):
+        if field not in snap:
+            raise InputError(f"snapshot is missing {field}")
+    out = dict(snap)
+    out["author"] = low(snap.get("author") or "")
+    out["implementers"] = sorted({low(x) for x in snap.get("implementers") or []})
+    out["co_committers"] = sorted({low(x) for x in snap.get("co_committers") or []})
+    out["automation"] = sorted({low(x) for x in snap.get("automation") or []})
+    out["pending"] = sorted({low(x) for x in snap.get("pending") or []})
+    out["files"] = [dict(f) for f in snap.get("files") or []]
+    out["reviews"] = [dict(r, login=low(r.get("login") or "")) for r in snap.get("reviews") or []]
+    out["request_events"] = sorted(
+        (
+            dict(e, reviewer=low(e.get("reviewer") or ""), actor=low(e.get("actor") or ""))
+            for e in snap.get("request_events") or []
+        ),
+        key=lambda e: (str(e.get("at") or ""), e.get("event") or ""),
+    )
+    out["data_gaps"] = [dict(g) for g in snap.get("data_gaps") or []]
+    out["arch_evidence"] = [dict(a) for a in snap.get("arch_evidence") or []]
+    out["declarations"] = {k: list(v) for k, v in (snap.get("declarations") or {}).items()}
+    return out
+
+
+def gap_kinds(snap: dict[str, Any]) -> set[str]:
+    return {str(g.get("kind")) for g in snap["data_gaps"]}
+
+
+# --------------------------------------------------------------------------
+# Subjects
+
+
+def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[str, Any] | None:
+    """Keep only what the contract allows and what the snapshot can confirm.
+
+    Area ids must be in the roster catalogue. For a PR each cited path must be
+    a changed path and each cited declaration must be one the collector found
+    on a changed line of that file. For a design issue a path must appear in
+    the issue text and is marked proposed. Everything else is dropped,
+    including any field that is not in the schema.
+    """
+    if not isinstance(c, dict):
+        return None
+    ids = set(roster.area_ids)
+    changed = {f.get("path") for f in snap["files"]}
+    text_paths = set(snap.get("text_paths") or [])
+    decls = snap["declarations"]
+    dropped: list[str] = []
+    evidence: dict[str, list[dict[str, Any]]] = {}
+    for e in c.get("evidence") or []:
+        if not isinstance(e, dict) or e.get("area_id") not in ids or not isinstance(e.get("path"), str):
+            dropped.append("evidence: unknown area or malformed")
+            continue
+        path, decl = e["path"], e.get("declaration")
+        proposed = False
+        if snap["kind"] == "pr":
+            if path not in changed:
+                dropped.append("evidence: path not among changed paths")
+                continue
+        elif path in text_paths:
+            proposed = True
+        else:
+            dropped.append("evidence: path not found in the issue text")
+            continue
+        if decl is not None:
+            ok = isinstance(decl, str) and re.fullmatch(r"[^\s`@]{1,80}", decl) and (
+                proposed or decl in decls.get(path, [])
+            )
+            if not ok:
+                dropped.append("evidence: declaration not confirmed on a changed line")
+                decl = None
+        item = {"area_id": e["area_id"], "path": path, "declaration": decl, "proposed": proposed}
+        if len(evidence.setdefault(e["area_id"], [])) < 2:
+            evidence[e["area_id"]].append(item)
+    primary = c.get("primary")
+    if primary in ("unclear", "none-listed"):
+        primary_out: str | None = None
+        reason = f"classifier-{primary}"
+    elif primary in ids and evidence.get(primary):
+        primary_out, reason = primary, None
+    else:
+        primary_out, reason = None, "classifier-primary-without-valid-evidence"
+    secondary = []
+    for s in c.get("secondary") or []:
+        if isinstance(s, dict) and s.get("area_id") in ids and evidence.get(s["area_id"]) and s["area_id"] != primary_out:
+            secondary.append({"area_id": s["area_id"], "changes_review_because": clean(s.get("changes_review_because", ""), 200)})
+        else:
+            dropped.append("secondary: unknown area or no valid evidence")
+    flags = []
+    allowed = {"second-representation", "open-placement", "shared-abstraction"}
+    for a in c.get("architecture_flags") or []:
+        if not isinstance(a, dict) or a.get("trigger") not in allowed or not isinstance(a.get("path"), str):
+            dropped.append("architecture flag: not allowed or malformed")
+            continue
+        if snap["kind"] == "pr" and a["path"] not in changed:
+            dropped.append("architecture flag: path not among changed paths")
+            continue
+        if snap["kind"] != "pr" and a["path"] not in text_paths:
+            dropped.append("architecture flag: path not found in the issue text")
+            continue
+        decl = a.get("declaration")
+        if not (isinstance(decl, str) and (snap["kind"] != "pr" or decl in decls.get(a["path"], []))):
+            decl = None
+        flags.append({"trigger": a["trigger"], "path": a["path"], "declaration": decl, "source": "classifier"})
+    return {
+        "primary": primary_out,
+        "primary_reason": reason,
+        "secondary": secondary,
+        "evidence": [x for items in evidence.values() for x in items],
+        "architecture_flags": flags,
+        "rationale": clean(c.get("rationale", ""), 200),
+        "dropped": sorted(set(dropped)),
+        "digest": str(c.get("input_sha256") or "unknown")[:64],
+    }
+
+
+def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str, Any] | None = None) -> dict[str, Any]:
+    files = [f for f in snap["files"] if not f.get("generated")]
+    paths = [str(f.get("path")) for f in files]
+    core_set = set(roster.core_paths)
+    subject_areas = [a for a in roster.areas if a.id != roster.core_area_id]
+    path_areas = sorted({a.id for a in subject_areas for p in paths if a.matches(p)})
+    lib_areas = sorted({a.id for a in subject_areas for p in paths if a.matches_primary(p)})
+    core_hit = sorted(p for p in paths if p in core_set)
+    unmapped = sorted(
+        p
+        for p in paths
+        if p.startswith((LIB, TEST, EXAMPLES)) and p not in ROOT_FILES and not any(a.matches(p) for a in subject_areas)
+    )
+    flags: list[str] = []
+    evidence: list[dict[str, Any]] = []
+    primary: str | None = None
+    reason: str | None = None
+    c = validate_classifier(classifier, snap, roster) if classifier is not None else None
+    noncore = [p for p in paths if p not in core_set]
+    files_incomplete = "files" in gap_kinds(snap)
+
+    if files_incomplete:
+        reason = "changed-file-listing-incomplete"
+    elif snap["kind"] == "pr" and paths and not noncore and roster.core_area_id:
+        primary = roster.core_area_id
+    elif c is None:
+        cands = lib_areas or path_areas
+        if len(cands) == 1:
+            primary = cands[0]
+        elif len(cands) > 1:
+            reason = "multiple-areas-no-classifier"
+        elif unmapped:
+            reason = "subject-unmapped"
+        elif core_hit and roster.core_area_id:
+            primary = roster.core_area_id  # core docs plus only unmapped non-library paths
+        else:
+            reason = "no-mapped-area" if paths else "no-paths-no-classifier"
+    elif c["primary"] is None:
+        reason = c["primary_reason"]
+    else:
+        allowed = set(path_areas) | ({roster.core_area_id} if core_hit and roster.core_area_id else set())
+        if path_areas and c["primary"] not in allowed:
+            reason = "classifier-disagrees-with-paths"
+        elif not path_areas and unmapped:
+            reason = "subject-unmapped"
+        else:
+            primary = c["primary"]
+            evidence = c["evidence"]
+            if snap["kind"] != "pr":
+                flags.append("subject-advisory-until-maintainer-confirms")
+    if unmapped:
+        flags.append("unmapped-paths")
+    if not evidence:
+        for a in subject_areas:
+            hit = sorted(p for p in paths if a.matches(p))
+            if hit and (primary is None or a.id == primary or a.id in lib_areas):
+                evidence.append({"area_id": a.id, "path": hit[0], "declaration": None, "proposed": False})
+        for p in core_hit[:2]:
+            evidence.append({"area_id": roster.core_area_id, "path": p, "declaration": None, "proposed": False})
+    material: set[str] = set(lib_areas)
+    if primary:
+        material.add(primary)
+    if c:
+        material |= {s["area_id"] for s in c["secondary"]}
+    if core_hit and roster.core_area_id:
+        material.add(roster.core_area_id)
+    return {
+        "primary": primary,
+        "unclear_reason": reason,
+        "material": sorted(material),
+        "material_known": primary is not None,
+        "path_areas": path_areas,
+        "lib_areas": lib_areas,
+        "core_hit": core_hit,
+        "core_lines_changed": sum(
+            int(f.get("additions") or 0) + int(f.get("deletions") or 0) for f in files if f.get("path") in core_set
+        ),
+        "unmapped": unmapped,
+        "evidence": evidence[:8],
+        "rationale": c["rationale"] if c else "",
+        "classifier": None if c is None else {"digest": c["digest"], "dropped": c["dropped"]},
+        "classifier_arch_flags": c["architecture_flags"] if c else [],
+        "flags": flags,
+    }
+
+
+# --------------------------------------------------------------------------
+# Existing people on the item
+
+
+def tombstoned(snap: dict[str, Any], ledger: dict[str, Any] | None) -> dict[str, str]:
+    """Logins whose request on this item was deliberately removed or declined."""
+    last: dict[str, dict[str, Any]] = {}
+    for e in snap["request_events"]:
+        if e.get("event") in ("review_requested", "review_request_removed") and e["reviewer"]:
+            last[e["reviewer"]] = e
+    out: dict[str, str] = {}
+    for login, e in last.items():
+        if e["event"] != "review_request_removed":
+            continue
+        reviewed_after = any(
+            r["login"] == login and str(r.get("submitted_at") or "") > str(e.get("at") or "") for r in snap["reviews"]
+        )
+        if not reviewed_after:
+            out[login] = "removed-by-self" if e.get("actor") == login else "removed-by-other"
+    for ev in _item_events(ledger, snap):
+        login = low(ev.get("login") or "")
+        if ev.get("event") in ("declined", "removed_self", "removed_other"):
+            out[login] = "ledger-" + ev["event"]
+        elif ev.get("event") in ("reopened", "requested"):
+            out.pop(login, None)
+    return out
+
+
+def _item_events(ledger: dict[str, Any] | None, snap: dict[str, Any]) -> list[dict[str, Any]]:
+    if not ledger:
+        return []
+    key = (snap["repo"], snap["kind"], snap["number"])
+    return [e for e in ledger.get("events") or [] if (e.get("repo"), e.get("kind"), e.get("number")) == key]
+
+
+def holder_state(snap: dict[str, Any], login: str) -> str:
+    """current | stale | partial | pending | unknown for an engaged reviewer."""
+    head = snap.get("head_sha")
+    decisive = [r for r in snap["reviews"] if r["login"] == login and r.get("state") in ("APPROVED", "CHANGES_REQUESTED")]
+    if decisive:
+        latest = max(decisive, key=lambda r: (str(r.get("submitted_at") or ""), str(r.get("id") or "")))
+        if not head or not latest.get("commit_id"):
+            return "unknown"
+        return "current" if latest["commit_id"] == head else "stale"
+    if any(r["login"] == login and r.get("state") == "DISMISSED" for r in snap["reviews"]):
+        return "unknown"
+    if any(r["login"] == login for r in snap["reviews"]):
+        return "partial"
+    return "pending"
+
+
+def engaged_people(snap: dict[str, Any], ledger: dict[str, Any] | None) -> dict[str, str]:
+    """Humans already asked or already reviewing, with first engagement time."""
+    first: dict[str, str] = {}
+
+    def see(login: str, at: Any) -> None:
+        if not login:
+            return
+        at = str(at or snap.get("created_at") or "")
+        if login not in first or at < first[login]:
+            first[login] = at
+
+    requested_at = {}
+    for e in snap["request_events"]:
+        if e.get("event") == "review_requested":
+            requested_at.setdefault(e["reviewer"], e.get("at"))
+    for login in snap["pending"]:
+        see(login, requested_at.get(login))
+    for r in snap["reviews"]:
+        see(r["login"], r.get("submitted_at"))
+        if r["login"] in requested_at:
+            see(r["login"], requested_at[r["login"]])
+    for ev in _item_events(ledger, snap):
+        if ev.get("event") in ("requested", "role_assigned", "reviewed"):
+            see(low(ev.get("login") or ""), ev.get("at"))
+    return first
+
+
+# --------------------------------------------------------------------------
+# Fair order and reproducible ties
+
+
+def last_requested_at(ledger: dict[str, Any] | None, login: str) -> str | None:
+    """Latest request to this person that was not removed before any review."""
+    if not ledger:
+        return None
+    per_item: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = {}
+    for e in ledger.get("events") or []:
+        if low(e.get("login") or "") == login:
+            per_item.setdefault((e.get("repo"), e.get("kind"), e.get("number")), []).append(e)
+    best: str | None = None
+    for events in per_item.values():
+        events = sorted(events, key=lambda e: str(e.get("at") or ""))
+        for i, e in enumerate(events):
+            if e.get("event") != "requested":
+                continue
+            nxt = events[i + 1] if i + 1 < len(events) else None
+            if nxt is not None and nxt.get("event") in ("removed_self", "removed_other", "declined"):
+                continue
+            at = str(e.get("at") or "")
+            if best is None or at > best:
+                best = at
+    return best
+
+
+def tiebreak_digest(salt: str, repo: str, kind: str, number: Any, slot: str, login: str) -> str:
+    """Keyed draw. The head SHA is deliberately not an input."""
+    msg = "\n".join(["mel-router-tiebreak/v1", str(repo), f"{kind}#{number}", slot, low(login)])
+    return hmac.new(salt.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def pick_least_recently_requested(pool: list[str], slot: str, snap: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
+    ledger = ctx.get("ledger")
+    clocks = {m: last_requested_at(ledger, m) for m in pool}
+    oldest = min(pool, key=lambda m: (clocks[m] is not None, clocks[m] or "", m))
+    tied = sorted(m for m in pool if clocks[m] == clocks[oldest])
+    base = {"state": SELECT, "pool": sorted(pool), "pool_size": len(pool)}
+    if len(tied) == 1:
+        return dict(base, login=tied[0], basis="least-recently-requested", clock=clocks[tied[0]])
+    salt = ctx.get("tiebreak_salt")
+    if not salt:
+        return dict(base, state=POOL_ONLY, basis="tie-unresolved", tied=tied, reason="tie-break-salt-missing")
+    draws = {m: tiebreak_digest(salt, snap["repo"], snap["kind"], snap["number"], slot, m) for m in tied}
+    winner = min(tied, key=lambda m: draws[m])
+    return dict(
+        base,
+        login=winner,
+        basis="tie-break",
+        clock=clocks[winner],
+        tie={"tied": tied, "salt_id": ctx.get("tiebreak_salt_id"), "draws": {m: draws[m][:12] for m in tied}},
+    )
+
+
+def _cap(sel: dict[str, Any], strength: str, reasons: list[str]) -> dict[str, Any]:
+    """Downgrade a named selection to a pool when inputs do not support a name."""
+    if sel.get("state") != SELECT or strength == SELECT:
+        return sel
+    out = {k: v for k, v in sel.items() if k not in ("login", "tie", "clock")}
+    out.update(state=POOL_ONLY, withheld=sorted(reasons))
+    if "pool" not in out:
+        out["pool"], out["pool_size"] = [sel["login"]], 1
+    return out
+
+
+# --------------------------------------------------------------------------
+# Availability
+
+
+def availability_view(availability: dict[str, Any] | None, now: str | None) -> tuple[Any, list[str]]:
+    """Return (lookup, strength-capping reasons)."""
+    if not availability:
+        return (lambda m: None), ["availability-missing"]
+    if availability.get("assumed_all") is True:
+        return (lambda m: True), ["availability-assumed-not-real"]
+    as_of, hours = availability.get("as_of"), availability.get("valid_for_hours")
+    reasons: list[str] = []
+    if not isinstance(as_of, str) or not isinstance(hours, (int, float)) or not isinstance(now, str):
+        reasons.append("availability-undated")
+    elif _hours_between(as_of, now) > float(hours) or _hours_between(as_of, now) < 0:
+        reasons.append("availability-stale")
+    table = {low(k): v for k, v in (availability.get("reviewers") or {}).items()}
+
+    def lookup(m: str) -> bool | None:
+        entry = table.get(m)
+        return entry.get("available") if isinstance(entry, dict) and isinstance(entry.get("available"), bool) else None
+
+    return lookup, reasons
+
+
+def _hours_between(a: str, b: str) -> float:
+    def parse(ts: str) -> datetime.datetime:
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", ts):
+            raise InputError(f"timestamp must be UTC ISO-8601 with Z: {clean(ts, 40)!r}")
+        return datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ")
+
+    return (parse(b) - parse(a)).total_seconds() / 3600.0
+
+
+# --------------------------------------------------------------------------
+# Architecture triage (flag only; never selects anyone)
+
+
+def architecture(snap: dict[str, Any], subjects: dict[str, Any]) -> dict[str, Any]:
+    triggers: list[dict[str, Any]] = []
+    notes: list[dict[str, Any]] = []
+    for a in snap["arch_evidence"]:
+        item = {
+            "trigger": str(a.get("trigger")),
+            "path": clean(a.get("path", ""), 160),
+            "declaration": clean(a["declaration"], 80) if a.get("declaration") else None,
+            "detail": clean(a["detail"], 80) if a.get("detail") else None,
+            "source": "deterministic",
+        }
+        (notes if a.get("note_only") else triggers).append(item)
+    triggers += subjects["classifier_arch_flags"]
+    uniq = {(t["trigger"], t["path"], t["declaration"], t.get("detail")): t for t in triggers}
+    ordered = [uniq[k] for k in sorted(uniq, key=lambda k: (k[0], k[1], k[2] or "", k[3] or ""))]
+    return {
+        "state": TRIAGE if ordered else "NONE",
+        "triggers": ordered[:12],
+        "trigger_count": len(ordered),
+        "notes": notes[:6],
+        "decided_by": "maintainer" if ordered else None,
+    }
+
+
+# --------------------------------------------------------------------------
+# Routing
+
+
+def build_key(snap: dict[str, Any], roster: Roster, ctx: dict[str, Any], classifier_digest: str | None) -> dict[str, Any]:
+    key: dict[str, Any] = {"repo": snap["repo"], "kind": snap["kind"], "number": snap["number"]}
+    if snap["kind"] == "pr":
+        key.update(head_sha=snap.get("head_sha"), base_ref=snap.get("base_ref"), base_sha=snap.get("base_sha"))
+    else:
+        key.update(comment_id=snap.get("comment_id"))
+    availability = ctx.get("availability") or {}
+    ledger = ctx.get("ledger") or {}
+    key.update(
+        text_sha256=snap.get("text_sha256"),
+        roster_status=roster.status,
+        roster_commit_sha=roster.source.get("commit_sha"),
+        roster_blob_sha=roster.source.get("blob_sha"),
+        policy_version=POLICY_VERSION,
+        classifier=classifier_digest or "none",
+        availability_as_of=availability.get("as_of"),
+        ledger_seq=len(ledger.get("events") or []) if ctx.get("ledger") is not None else None,
+        links_revision=(ctx.get("links") or {}).get("revision"),
+    )
+    return key
+
+
+def _banner(roster: Roster) -> str | None:
+    return {"draft-fixture": "FIXTURE: NOT APPROVED", "synthetic": "SYNTHETIC ROSTER"}.get(roster.status)
+
+
+def route(
+    snapshot: dict[str, Any],
+    roster: Roster,
+    *,
+    availability: dict[str, Any] | None = None,
+    ledger: dict[str, Any] | None = None,
+    links: dict[str, Any] | None = None,
+    maintainers: Iterable[str] | None = None,
+    classifier: dict[str, Any] | None = None,
+    mode: str = "dry-run",
+    now: str | None = None,
+    tiebreak_salt: str | None = None,
+    tiebreak_salt_id: str | None = None,
+    item_record: dict[str, Any] | None = None,
+    assume_design_marked: bool = False,
+    replay: bool = False,
+) -> dict[str, Any]:
+    snap = normalize_snapshot(snapshot)
+    ctx: dict[str, Any] = {
+        "availability": availability, "ledger": ledger, "links": links,
+        "tiebreak_salt": tiebreak_salt, "tiebreak_salt_id": tiebreak_salt_id,
+    }
+    maintainer_set = {low(m) for m in maintainers or []}
+    out: dict[str, Any] = {
+        "schema": "routing-decision/v1",
+        "banner": _banner(roster),
+        "key": build_key(snap, roster, ctx, (classifier or {}).get("input_sha256")),
+        "data_gaps": snap["data_gaps"],
+        "not_evaluated": "approvals, merge readiness, the two-approval recommendation",
+    }
+
+    def stop(status: str, reason: str) -> dict[str, Any]:
+        out.update(status=status, reason=reason)
+        return out
+
+    gaps = gap_kinds(snap)
+    if "item" in gaps:
+        return stop(BLOCKED, "item-unreadable")
+    if "head-moved" in gaps:
+        return stop(BLOCKED, "head-moved")
+    if roster.status != "approved" and mode != "fixture":
+        return stop(BLOCKED, "roster-not-approved")
+    if snap["state"] != "open" and not replay:
+        return stop(NOT_ROUTED, "closed-or-merged")
+    if snap["kind"] == "pr" and snap.get("draft") and not replay:
+        return stop(NOT_ROUTED, "draft")
+    flags: list[str] = []
+    if snap["kind"] == "design_issue":
+        marked_by = low(snap.get("design_marked_by") or "")
+        if not (marked_by and marked_by in maintainer_set):
+            if not assume_design_marked:
+                return stop(NOT_ROUTED, "not-a-maintainer-marked-design-issue")
+            flags.append("design-marking-not-maintainer-verified")
+
+    lookup, reasons = availability_view(availability, now)
+    if roster.status == "draft-fixture":
+        reasons.append("draft-roster-never-names-people")
+    if ledger is None:
+        reasons.append("ledger-missing")
+    elif ledger.get("public_only"):
+        reasons.append("ledger-public-only")
+    for kind, why in (("timeline", "removals-unknown"), ("reviews", "reviewers-unknown"), ("pending", "pending-unknown")):
+        if kind in gaps:
+            reasons.append(why)
+    strength = SELECT if not reasons else POOL_ONLY
+
+    subjects = resolve_subjects(snap, roster, classifier)
+    flags += subjects.pop("flags")
+    members = set(roster.members)
+    automation = set(snap["automation"])
+
+    def auto(m: str) -> bool:
+        return m in automation or is_automation_login(m)
+
+    excluded_always = ({snap["author"]} | set(snap["implementers"])) - {""}
+    first_engaged = {m: at for m, at in engaged_people(snap, ledger).items() if not auto(m) and m not in excluded_always}
+    tomb = tombstoned(snap, ledger)
+    engaged = set(first_engaged) - set(tomb)
+    record = item_record or {}
+    holders: dict[str, str] = {k: low(v) for k, v in (record.get("holders") or {}).items()}
+    offroster: list[str] = []
+    extra_engaged: list[str] = []
+    independence: dict[str, str] = {}
+    primary = subjects["primary"]
+    material = set(subjects["material"])
+    is_core_primary = primary is not None and primary == roster.core_area_id
+
+    for login in sorted(engaged, key=lambda m: (first_engaged[m], m)):
+        if login not in members:
+            offroster.append(login)
+        elif login in holders.values():
+            continue
+        elif "subject" not in holders and primary and not is_core_primary and login in roster.area(primary).members:
+            holders["subject"] = login
+        elif is_core_primary and login in roster.area(primary).members:
+            continue  # accounted for in the fan-out
+        elif "second_reader" not in holders:
+            holders["second_reader"] = login
+            if primary is None:
+                independence[login] = "unknown"
+            else:
+                independence[login] = "in-area" if roster.areas_of(login) & material else "outside"
+        else:
+            extra_engaged.append(login)
+
+    def eligible(m: str) -> bool:
+        return (
+            m in members and not auto(m) and m not in excluded_always and m not in engaged
+            and m not in tomb and lookup(m) is True
+        )
+
+    def held(login: str, **extra: Any) -> dict[str, Any]:
+        return dict({"state": HELD, "login": login, "holder_state": holder_state(snap, login)}, **extra)
+
+    # Subject specialist, with carryover.
+    carry: dict[str, Any] = {"applied": False, "reason": "no-maintainer-confirmed-link"}
+    if snap["kind"] != "pr":
+        carry = {"applied": False, "reason": "not-a-pr"}
+    link = None
+    for rec in (links or {}).get("records") or []:
+        if rec.get("pr") == snap["number"] and snap["kind"] == "pr" and low(rec.get("confirmed_by") or "") in maintainer_set:
+            link = rec
+    candidates = [c for c in snap.get("link_candidates") or []][:5]
+    if link is None and candidates:
+        carry["candidates"] = candidates
+
+    carry_login: str | None = None
+    if link is not None and primary is not None:
+        r = low(link.get("confirmed_subject_reviewer") or "")
+        design = link.get("design") or {}
+        checks = (
+            (link.get("confirmed_area_id") != primary, "topic-no-longer-fits"),
+            (r not in roster.area(primary).members, "not-on-roster-for-area"),
+            (r in excluded_always, "is-author-or-implementer"),
+            (auto(r), "automation"),
+            (r in tomb, "request-removed-on-this-item"),
+            (r not in engaged and lookup(r) is not True, "unavailable-or-unknown"),
+        )
+        why = next((msg for cond, msg in checks if cond), None)
+        carry = {"applied": why is None, "reason": why, "design_issue": design.get("issue")}
+        if why is None:
+            carry_login = r
+            current = snap.get("linked_design_sha256")
+            if design.get("title_body_sha256") and current and design["title_body_sha256"] != current:
+                flags.append("design-revised-since-confirmation")
+    elif link is not None:
+        carry = {"applied": False, "reason": "subject-unclear", "design_issue": (link.get("design") or {}).get("issue")}
+
+    if carry_login and carry_login in engaged and not is_core_primary:
+        prior = holders.get("subject")
+        holders["subject"] = carry_login  # the confirmed reviewer is already on the item
+        if holders.get("second_reader") == carry_login:
+            del holders["second_reader"]
+            if prior and prior != carry_login:
+                holders["second_reader"] = prior
+                independence[prior] = "in-area"
+    if "subject" in holders:
+        subject = held(holders["subject"])
+        if carry_login and holders["subject"] != carry_login:
+            carry = dict(carry, applied=False, reason="subject-slot-already-held")
+    elif primary is None:
+        subject = {"state": TRIAGE, "reason": "subject-unclear: " + str(subjects["unclear_reason"])}
+    elif is_core_primary:
+        subject = {"state": "FILLED_BY_FANOUT"}
+    elif not roster.area(primary).members:
+        subject = {"state": TRIAGE, "reason": "area-has-no-reviewers"}
+    elif carry_login:
+        subject = _cap(
+            {"state": SELECT, "login": carry_login, "basis": "carryover", "pool": [carry_login], "pool_size": 1},
+            strength, reasons,
+        )
+    else:
+        pool = [m for m in roster.area(primary).members if eligible(m)]
+        if not pool:
+            subject = {"state": TRIAGE, "reason": "area-exhausted"}
+        else:
+            subject = _cap(pick_least_recently_requested(pool, "subject", snap, ctx), strength, reasons)
+            if len(pool) == 1:
+                flags.append("sole-subject-candidate")
+
+    # Core-process docs fan-out.
+    fanout: list[dict[str, Any]] = []
+    if snap["kind"] == "pr" and subjects["core_hit"] and roster.core_area_id:
+        for m in roster.area(roster.core_area_id).members:
+            if m in excluded_always or auto(m):
+                continue
+            if m in tomb:
+                fanout.append({"login": m, "state": "SKIP", "reason": "request-removed"})
+            elif m in engaged:
+                fanout.append(held(m))
+            else:
+                avail = lookup(m)
+                fanout.append(
+                    {"login": m, "state": SELECT if strength == SELECT else POOL_ONLY,
+                     "availability": "available" if avail is True else "unavailable" if avail is False else "unknown"}
+                )
+
+    # Independent second reader.
+    chosen = {subject["login"]} if subject.get("state") == SELECT else set()
+    chosen |= {f["login"] for f in fanout if f["state"] in (SELECT, POOL_ONLY)}
+    base = [m for m in roster.members if eligible(m) and m not in chosen]
+    outside = [m for m in base if not (roster.areas_of(m) & material)]
+    shadow = {
+        "outside_all_material": len(outside) if primary else None,
+        "outside_lib_areas_lower_bound": len([m for m in base if not (roster.areas_of(m) & set(subjects["lib_areas"]))]),
+        "outside_primary_only": len([m for m in base if primary not in roster.areas_of(m)]) if primary else None,
+        "full_roster": len(base),
+    }
+    if "second_reader" in holders:
+        login = holders["second_reader"]
+        second = held(login, independence=independence.get(login, "unknown"))
+        if independence.get(login) == "in-area":
+            flags.append("second-reader-in-material-area")
+    elif primary is None:
+        second = {"state": TRIAGE, "reason": "material-areas-unknown"}
+    else:
+        if len(outside) >= 2:
+            pool, tier = outside, "outside-all-material"
+        else:
+            pool, tier = base, "full-roster-fallback"
+            flags.append("second-reader-not-independent-by-construction")
+        if not pool:
+            second = {"state": TRIAGE, "reason": "no-eligible-second-reader"}
+        else:
+            second = _cap(pick_least_recently_requested(pool, "second_reader", snap, ctx), strength, reasons)
+        second["tier"] = tier
+    second["pool_sizes"] = shadow
+    if primary and not is_core_primary and not roster.area(primary).members and second.get("state") in (SELECT, POOL_ONLY):
+        second["note"] = "not a subject review: the primary area has no listed reviewers"
+
+    arch = architecture(snap, subjects)
+
+    # One entry per person, with every role they would cover.
+    roles: dict[str, list[str]] = {}
+    for role, slot in (("subject", subject), ("second_reader", second)):
+        if slot.get("state") in (SELECT, HELD) and slot.get("login"):
+            roles.setdefault(slot["login"], []).append(role)
+    for f in fanout:
+        if f["state"] in (SELECT, HELD, POOL_ONLY):
+            roles.setdefault(f["login"], []).append("core_docs")
+            if is_core_primary and "subject" not in roles[f["login"]]:
+                roles[f["login"]].append("subject (carryover)" if f["login"] == carry_login else "subject")
+    named_new = sorted(
+        {s["login"] for s in (subject, second) if s.get("state") == SELECT}
+        | {f["login"] for f in fanout if f["state"] == SELECT}
+    )
+    pool_slots = sum(1 for s in (subject, second) if s.get("state") == POOL_ONLY)
+    fanout_new = sum(1 for f in fanout if f["state"] in (SELECT, POOL_ONLY))
+    for login in named_new:
+        if login in excluded_always or auto(login) or login not in members or login in engaged or login in tomb:
+            raise AssertionError(f"policy invariant violated for {login}")
+    ever = {low(x) for x in record.get("ever_proposed") or []}
+    reopened = set(record.get("reopened_roles") or [])
+    additions = named_new
+    would_add_after_reopen: list[str] = []
+    if record.get("routed_once") and not reopened:
+        would_add_after_reopen = [m for m in named_new if m not in ever]
+        additions = []
+
+    needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")
+    if engaged & set(snap["co_committers"]):
+        flags.append("reviewer-also-committed")
+    if offroster:
+        flags.append("offroster-engaged")
+        if any(snap.get("request_origins", {}).get(m) == "codeowners" for m in offroster):
+            flags.append("codeowners-roster-mismatch")
+    out.update(
+        status=ROUTED,
+        strength=strength,
+        strength_capped_by=sorted(set(reasons)),
+        subjects=subjects,
+        slots={"subject": subject, "core_docs": fanout, "second_reader": second, "architecture": arch},
+        carryover=carry,
+        roles={m: roles[m] for m in sorted(roles)},
+        offroster_engaged=sorted(offroster),
+        extra_engaged=sorted(extra_engaged),
+        tombstoned={m: tomb[m] for m in sorted(tomb)},
+        needs_refresh=needs_refresh,
+        additions=additions,
+        would_add_after_reopen=would_add_after_reopen,
+        new_requests_count=len(named_new) + pool_slots + (fanout_new if strength != SELECT else 0),
+        flags=sorted(set(flags)),
+    )
+    return out
+
+
+# --------------------------------------------------------------------------
+# Rendering (maintainer-only; no raw diff; no mentions)
+
+
+def render(decision: dict[str, Any], roster: Roster) -> str:
+    def who(login: str) -> str:
+        return "`" + clean(roster.show(login), 60) + "`"
+
+    def people(logins: Iterable[str]) -> str:
+        items = [who(m) for m in logins]
+        return ", ".join(items) if items else "none"
+
+    key = decision["key"]
+    out: list[str] = []
+    if decision.get("banner"):
+        out.append(decision["banner"])
+    label = "PR" if key["kind"] == "pr" else "design issue"
+    out.append(f"Item         {clean(key['repo'], 80)} {label} {key['number']}")
+    if key["kind"] == "pr":
+        out.append(f"Key          head {key.get('head_sha')}  base {clean(key.get('base_ref'), 60)} {key.get('base_sha')}")
+    out.append(
+        f"             text {key.get('text_sha256')}  roster {key.get('roster_status')} "
+        f"{key.get('roster_commit_sha') or '-'}  policy {key['policy_version']}  classifier {key['classifier']}"
+    )
+    gaps = decision.get("data_gaps") or []
+    out.append("Data gaps    " + ("; ".join(clean(f"{g.get('kind')}: {g.get('detail')}", 160) for g in gaps) or "none"))
+    if decision["status"] != ROUTED:
+        out.append(f"Status       {decision['status']}: {decision['reason']}")
+        out.append(f"Not evaluated: {decision['not_evaluated']}.")
+        return "\n".join(out) + "\n"
+    sub = decision["subjects"]
+    primary = sub["primary"] or f"UNCLEAR ({sub['unclear_reason']})"
+    out.append(f"Subject      primary: {primary}   material: {', '.join(sub['material']) or 'unknown'}")
+    for e in sub["evidence"]:
+        decl = f" :: {clean(e['declaration'], 80)}" if e.get("declaration") else ""
+        tag = " (proposed, unverified)" if e.get("proposed") else ""
+        out.append(f"Evidence     {e['area_id']}: {clean(e['path'], 160)}{decl}{tag}")
+    if sub["unmapped"]:
+        out.append(f"Unmapped     {len(sub['unmapped'])} path(s), e.g. {clean(sub['unmapped'][0], 160)}")
+    if sub.get("rationale"):
+        out.append(f"Rationale    {sub['rationale']}")
+    if decision["strength_capped_by"]:
+        out.append("Strength     " + decision["strength"] + " (" + ", ".join(decision["strength_capped_by"]) + ")")
+
+    def slot_line(name: str, s: dict[str, Any]) -> str:
+        st = s.get("state")
+        if st == HELD:
+            extra = f"; independence {s['independence']}" if s.get("independence") else ""
+            return f"{name:<14} HELD {who(s['login'])} ({s['holder_state']}{extra})"
+        if st == SELECT:
+            return f"{name:<14} SELECT {who(s['login'])}  basis {s.get('basis')}  pool {s.get('pool_size')}" + (
+                f"  tier {s['tier']}" if s.get("tier") else ""
+            )
+        if st == POOL_ONLY:
+            return f"{name:<14} POOL_ONLY  pool {s.get('pool_size')}: {people(s.get('pool') or [])}" + (
+                f"  tier {s['tier']}" if s.get("tier") else ""
+            )
+        if st == TRIAGE:
+            return f"{name:<14} TRIAGE  {s.get('reason')}"
+        return f"{name:<14} {st}"
+
+    slots = decision["slots"]
+    out.append("Slots        " + slot_line("subject", slots["subject"]))
+    if slots["core_docs"]:
+        desc = ", ".join(f"{who(f['login'])} {f['state']}" for f in slots["core_docs"])
+        out.append(f"             core_docs      {len(slots['core_docs'])} listed ({sub['core_lines_changed']} lines changed): {desc}")
+    else:
+        out.append("             core_docs      not triggered")
+    out.append("             " + slot_line("second_reader", slots["second_reader"]))
+    if slots["second_reader"].get("note"):
+        out.append("                            " + slots["second_reader"]["note"])
+    arch = slots["architecture"]
+    if arch["state"] == TRIAGE:
+        for t in arch["triggers"][:4]:
+            decl = f" :: {t['declaration']}" if t.get("declaration") else ""
+            decl += f" ({t['detail']})" if t.get("detail") else ""
+            out.append(f"             architecture   TRIAGE  {t['trigger']} at {t['path']}{decl}")
+        if arch["trigger_count"] > 4:
+            out.append(f"                            ... {arch['trigger_count'] - 4} more trigger(s)")
+    else:
+        out.append("             architecture   no trigger")
+    c = decision["carryover"]
+    out.append("Carryover    " + ("applied" if c["applied"] else f"not applied: {c['reason']}"))
+    out.append("Off-roster   " + people(decision["offroster_engaged"]))
+    out.append("Tombstones   " + (", ".join(f"{who(m)} ({why})" for m, why in decision["tombstoned"].items()) or "none"))
+    out.append("Stale        " + people(decision["needs_refresh"]) + " (needs_refresh; not re-requested)")
+    out.append(f"Additions    {decision['new_requests_count']} would be requested")
+    out.append("Flags        " + (", ".join(decision["flags"]) or "none"))
+    out.append(f"Not evaluated: {decision['not_evaluated']}.")
+    return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------
+# CLI (local files only)
+
+
+def _load(path: str | None) -> Any:
+    if not path:
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--snapshot", required=True)
+    p.add_argument("--roster", required=True, help="local Markdown roster (fixture use only)")
+    p.add_argument("--fixture", action="store_true", help="required: a local roster is never an approved one")
+    p.add_argument("--availability")
+    p.add_argument("--ledger")
+    p.add_argument("--links")
+    p.add_argument("--maintainers")
+    p.add_argument("--classifier-output")
+    p.add_argument("--now")
+    p.add_argument("--salt")
+    p.add_argument("--replay", action="store_true", help="evaluate closed, merged, or draft items")
+    p.add_argument("--format", choices=("text", "json"), default="text")
+    args = p.parse_args(argv)
+    if not args.fixture:
+        print("Refused: a local roster file is not the approved roster; pass --fixture.", file=sys.stderr)
+        return 4
+    try:
+        with open(args.roster, encoding="utf-8") as fh:
+            text = fh.read()
+        roster = parse_roster_md(text, roster_status_from_text(text), {"path": args.roster})
+        decision = route(
+            _load(args.snapshot), roster, availability=_load(args.availability), ledger=_load(args.ledger),
+            links=_load(args.links), maintainers=(_load(args.maintainers) or {}).get("logins"),
+            classifier=_load(args.classifier_output), mode="fixture", now=args.now, tiebreak_salt=args.salt,
+            tiebreak_salt_id="cli" if args.salt else None, replay=args.replay,
+        )
+    except (RosterError, InputError, OSError, json.JSONDecodeError) as err:
+        print(f"Refused: {clean(str(err), 300)}", file=sys.stderr)
+        return 4
+    sys.stdout.write(json.dumps(decision, indent=2, sort_keys=True) + "\n" if args.format == "json" else render(decision, roster))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

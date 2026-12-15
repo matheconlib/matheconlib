@@ -152,3 +152,40 @@ roster was given.
 4. A decision kept separate from this tool on the #570 approval policy. The
    router must not count toward or gate merges unless maintainers decide
    otherwise.
+
+## Next stage: routing policy core (offline pilot)
+
+Three further scripts implement the routing rules proposed in
+[#569](https://github.com/matheconlib/matheconlib/pull/569) at `def6cace`, so
+they can be tested and replayed before anything is enabled. They sit beside
+`scripts/reviewer_router.py`, which is unchanged.
+
+| Script | What it does |
+| --- | --- |
+| `scripts/reviewer_policy.py` | The rules as pure functions: strict roster parsing, subject resolution from paths, existing reviewers and removed requests, subject reviewer, core-process fan-out, second reader, architecture flags, least-recently-requested order with recorded tie-breaks. No network code. |
+| `scripts/reviewer_collect.py` | Builds the item snapshot the policy reads, with GET-only allowlisted `gh api` calls. A snapshot holds paths, counts, logins, SHAs, review states, request events, and declaration names. It holds no patch text and no title or body text. |
+| `scripts/reviewer_replay.py` | Runs both over recent items and prints aggregate counts. Per-item reports go to a local directory. |
+
+Status: **pilot, read-only, not deployed.** No workflow, token, or schedule.
+Nothing here requests a reviewer, posts a comment, or counts approvals.
+
+- **No approved roster exists yet.** `main` has no
+  `docs/ReviewerExpertise.md`. A roster passed as a local file is a fixture:
+  the CLI needs `--fixture`, every report carries a banner, and a fixture with
+  real logins yields pools only, never a named person.
+- **Missing data narrows the output.** Without availability, a request
+  ledger, or a readable timeline, a slot shows its eligible pool instead of a
+  name. An empty or unlisted subject area goes to a maintainer.
+- **Path-only.** No classifier or language model is used. A PR that touches
+  several areas is reported as unclear.
+- **Architecture is a flag.** A maintainer decides whether to ask anyone.
+
+```sh
+python3 scripts/reviewer_collect.py pr 451 > snapshot.json
+python3 scripts/reviewer_policy.py --snapshot snapshot.json --roster ROSTER.md --fixture
+python3 scripts/tests/test_reviewer_policy.py     # offline
+python3 scripts/tests/test_reviewer_collect.py    # offline
+```
+
+`scripts/tests/fixtures/reviewer-routing/roster.synthetic.md` copies the area
+structure of the #569 draft with placeholder logins. It is not a roster.

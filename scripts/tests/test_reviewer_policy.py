@@ -1,0 +1,759 @@
+"""Offline tests for the reviewer routing policy core. No network, no Lean.
+
+Every roster here is the synthetic fixture (placeholder logins). The case
+shapes mirror upstream items in structure only; no PR content is reproduced.
+"""
+
+import contextlib
+import copy
+import io
+import json
+from pathlib import Path
+import random
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import reviewer_policy as rp  # noqa: E402
+
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "reviewer-routing" / "roster.synthetic.md"
+TEXT = FIXTURE.read_text(encoding="utf-8")
+ROSTER = rp.parse_roster_md(TEXT, rp.roster_status_from_text(TEXT), {"path": "fixture"})
+DRAFT = rp.parse_roster_md(TEXT, "draft-fixture", {"path": "fixture"})
+
+HEAD = "h" * 40
+OLD = "a" * 40
+BASE = "b" * 40
+NOW = "2026-12-15T00:00:00Z"
+R = {i: f"fixture-r{i:02d}" for i in range(1, 11)}
+MECH, GT, AUC, CORE = "mechanism-design", "game-theory", "auctions", "core-docs-and-contributor-process"
+ECTR, CS, MATCH, PROB = "econometrics", "comparative-statics", "matching-and-market-design", "probability-and-statistics"
+
+
+def f(path, status="modified", additions=3, deletions=1, generated=False):
+    return {"path": path, "status": status, "additions": additions, "deletions": deletions, "generated": generated,
+            "patch_available": True}
+
+
+def review(login, state, commit=HEAD, at="2026-12-10T00:00:00Z", rid=1):
+    return {"login": login, "state": state, "commit_id": commit, "submitted_at": at, "id": rid}
+
+
+def req(reviewer, at, actor="someone", event="review_requested"):
+    return {"event": event, "reviewer": reviewer, "actor": actor, "at": at}
+
+
+def pr(files, author="outsider", number=7, **extra):
+    snap = {
+        "schema": "item-snapshot/v1", "repo": "o/r", "kind": "pr", "number": number, "state": "open", "draft": False,
+        "author": author, "implementers": [], "head_sha": HEAD, "base_ref": "main", "base_sha": BASE,
+        "text_sha256": "t" * 64, "created_at": "2026-12-01T00:00:00Z", "files": files, "reviews": [], "pending": [],
+        "request_events": [], "automation": [], "arch_evidence": [], "declarations": {}, "data_gaps": [],
+    }
+    snap.update(extra)
+    return snap
+
+
+def issue(author="outsider", number=9, **extra):
+    snap = {
+        "schema": "item-snapshot/v1", "repo": "o/r", "kind": "design_issue", "number": number, "state": "open",
+        "author": author, "implementers": [], "text_sha256": "i" * 64, "created_at": "2026-12-01T00:00:00Z",
+        "files": [], "reviews": [], "pending": [], "request_events": [], "data_gaps": [], "text_paths": [],
+    }
+    snap.update(extra)
+    return snap
+
+
+def avail(unavailable=(), unknown=()):
+    return {"as_of": "2026-12-14T00:00:00Z", "valid_for_hours": 168,
+            "reviewers": {m: {"available": m not in unavailable} for m in ROSTER.members if m not in unknown}}
+
+
+def requested(login, at, number=1):
+    return {"repo": "o/r", "kind": "pr", "number": number, "login": login, "event": "requested", "at": at,
+            "roles": ["subject"], "origin": "manual"}
+
+
+def run(snap, roster=ROSTER, **kw):
+    args = dict(availability=avail(), ledger={"events": []}, mode="fixture", now=NOW, tiebreak_salt="test-salt",
+                tiebreak_salt_id="t1")
+    args.update(kw)
+    return rp.route(snap, roster, **args)
+
+
+def named(decision):
+    """Every login a decision would newly request."""
+    out = set(decision.get("additions") or [])
+    slots = decision.get("slots") or {}
+    for key in ("subject", "second_reader"):
+        if slots.get(key, {}).get("state") == rp.SELECT:
+            out.add(slots[key]["login"])
+    out |= {x["login"] for x in slots.get("core_docs", []) if x["state"] == rp.SELECT}
+    return out
+
+
+class RosterParsing(unittest.TestCase):
+    def test_fixture_shape(self):
+        self.assertEqual(ROSTER.status, "synthetic")
+        self.assertEqual(len(ROSTER.areas), 14)
+        self.assertEqual(len(ROSTER.members), 10)
+        self.assertEqual(ROSTER.area(ECTR).members, ())
+        self.assertEqual(ROSTER.area(CS).members, (R[1],))
+        self.assertIn("CONTRIBUTING.md", ROSTER.core_paths)
+        self.assertIn("docs/ReviewerExpertise.md", ROSTER.core_paths)
+        self.assertEqual(len(ROSTER.architecture), 4)
+
+    def test_local_file_is_a_draft_fixture_unless_marked_synthetic(self):
+        self.assertEqual(rp.roster_status_from_text("# Reviewer expertise\n"), "draft-fixture")
+        self.assertEqual(rp.roster_status_from_text(TEXT), "synthetic")
+
+    def test_strict_bullets(self):
+        base = "## Subject areas\n\n### Game theory\n\n"
+        for bad in ("- @someone\n", "- two words\n", "- someone\n- Someone\n", "- claude-helper\n", "- thing[bot]\n"):
+            with self.assertRaises(rp.RosterError, msg=bad):
+                rp.parse_roster_md(base + bad, "synthetic")
+        with self.assertRaises(rp.RosterError):
+            rp.parse_roster_md("## Subject areas\n\n- orphan\n", "synthetic")
+        with self.assertRaises(rp.RosterError):
+            rp.parse_roster_md("# nothing here\n", "synthetic")
+        with self.assertRaises(rp.RosterError):
+            rp.parse_roster_md(base + "- ok\n", "approved-ish")
+
+    def test_empty_area_is_kept_and_paths_are_derived(self):
+        text = "## Subject areas\n\n### Econometrics\n\n[x](../MathEconLibExamples/Econometrics/)\n\n### Auctions\n[a](../MathEconLib/Auction/)\n- someone\n"
+        r = rp.parse_roster_md(text, "synthetic")
+        self.assertEqual(r.area("econometrics").members, ())
+        self.assertTrue(r.area("econometrics").matches("MathEconLibTest/Econometrics/X.lean"))
+        self.assertTrue(r.area("auctions").matches_primary("MathEconLib/Auction.lean"))
+        self.assertFalse(r.area("auctions").matches_primary("MathEconLibTest/Auction/X.lean"))
+        self.assertTrue(r.area("auctions").matches("MathEconLibTest/Auction/X.lean"))
+
+    def test_external_links_are_not_paths(self):
+        text = f"## Subject areas\n\n### {rp.CORE_AREA_TITLE}\n[a](https://example.org/x.md) [b](../README.md) [c](#self)\n- someone\n"
+        r = rp.parse_roster_md(text, "synthetic")
+        self.assertEqual(r.core_paths, ("README.md", "docs/ReviewerExpertise.md"))
+
+
+class Subjects(unittest.TestCase):
+    def subj(self, files, classifier=None, **extra):
+        return rp.resolve_subjects(rp.normalize_snapshot(pr(files, **extra)), ROSTER, classifier)
+
+    def test_single_library_area(self):
+        s = self.subj([f("MathEconLib/Mechanism/A.lean"), f("MathEconLibTest/Mechanism/A.lean")])
+        self.assertEqual((s["primary"], s["material"]), (MECH, [MECH]))
+
+    def test_tests_only_still_names_the_area(self):
+        s = self.subj([f("MathEconLibTest/GameTheory/A.lean")])
+        self.assertEqual((s["primary"], s["lib_areas"]), (GT, []))
+
+    def test_multiple_areas_need_a_classifier(self):
+        s = self.subj([f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/GameTheory/B.lean")])
+        self.assertIsNone(s["primary"])
+        self.assertEqual(s["unclear_reason"], "multiple-areas-no-classifier")
+        self.assertEqual(s["material"], [GT, MECH])
+
+    def test_core_docs_only_is_deterministic(self):
+        s = self.subj([f("CONTRIBUTING.md", additions=2, deletions=0)])
+        self.assertEqual((s["primary"], s["core_hit"], s["core_lines_changed"]), (CORE, ["CONTRIBUTING.md"], 2))
+
+    def test_core_doc_with_an_area_keeps_the_area_primary_and_core_material(self):
+        s = self.subj([f("MathEconLib/ValueDistribution/G.lean"), f("README.md")])
+        self.assertEqual(s["primary"], "industrial-organization-and-pricing")
+        self.assertIn(CORE, s["material"])
+
+    def test_unmapped_library_directory(self):
+        s = self.subj([f("MathEconLib/DynamicProgramming/Bellman.lean", "added")])
+        self.assertIsNone(s["primary"])
+        self.assertEqual(s["unclear_reason"], "subject-unmapped")
+        self.assertIn("unmapped-paths", s["flags"])
+
+    def test_generated_churn_is_ignored(self):
+        s = self.subj([f("MathEconLib.lean", generated=True), f("MathEconLib/Auction/A.lean")])
+        self.assertEqual(s["primary"], AUC)
+
+    def test_incomplete_file_list_is_unclear(self):
+        s = self.subj([f("MathEconLib/Auction/A.lean")], data_gaps=[{"kind": "files", "detail": "page 2 unreadable"}])
+        self.assertEqual((s["primary"], s["unclear_reason"]), (None, "changed-file-listing-incomplete"))
+
+    def test_classifier_resolves_a_mixed_change_with_valid_evidence(self):
+        files = [f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/GameTheory/B.lean")]
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/A.lean", "declaration": "foo"}],
+             "secondary": [], "rationale": "see @someone https://x.test `rm -rf`"}
+        s = self.subj(files, c, declarations={"MathEconLib/Mechanism/A.lean": ["foo"]})
+        self.assertEqual(s["primary"], MECH)
+        self.assertEqual(s["material"], [GT, MECH])  # the library area stays material
+        self.assertEqual(s["evidence"][0]["declaration"], "foo")
+        for bad in ("@", "`", "http"):
+            self.assertNotIn(bad, s["rationale"])
+
+    def test_classifier_cannot_cite_what_is_not_in_the_change(self):
+        files = [f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/GameTheory/B.lean")]
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/Other.lean"}]}
+        s = self.subj(files, c)
+        self.assertEqual((s["primary"], s["unclear_reason"]), (None, "classifier-primary-without-valid-evidence"))
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/A.lean", "declaration": "ghost"}]}
+        s = self.subj(files, c)
+        self.assertEqual(s["primary"], MECH)
+        self.assertIsNone(s["evidence"][0]["declaration"])
+
+    def test_classifier_that_contradicts_the_paths_goes_to_triage(self):
+        c = {"primary": MATCH, "evidence": [{"area_id": MATCH, "path": "MathEconLib/Auction/A.lean"}]}
+        s = self.subj([f("MathEconLib/Auction/A.lean")], c)
+        self.assertEqual((s["primary"], s["unclear_reason"]), (None, "classifier-disagrees-with-paths"))
+
+    def test_classifier_secondary_needs_evidence_and_unknown_areas_are_dropped(self):
+        files = [f("MathEconLib/Auction/A.lean")]
+        c = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Auction/A.lean"},
+                                          {"area_id": PROB, "path": "MathEconLib/Auction/A.lean"}],
+             "secondary": [{"area_id": PROB, "changes_review_because": "order statistics"}, {"area_id": GT},
+                           {"area_id": "made-up-area"}]}
+        s = self.subj(files, c)
+        self.assertEqual(s["material"], [AUC, PROB])
+        self.assertTrue(s["classifier"]["dropped"])
+
+
+class Gate(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def test_unapproved_roster_blocks_outside_fixture_mode(self):
+        d = run(pr(self.FILES), mode="dry-run")
+        self.assertEqual((d["status"], d["reason"]), (rp.BLOCKED, "roster-not-approved"))
+
+    def test_closed_merged_and_draft_are_not_routed(self):
+        self.assertEqual(run(pr(self.FILES, state="merged"))["reason"], "closed-or-merged")
+        self.assertEqual(run(pr(self.FILES, draft=True))["reason"], "draft")
+        self.assertEqual(run(pr(self.FILES, state="merged"), replay=True)["status"], rp.ROUTED)
+
+    def test_unreadable_item_and_moved_head_block(self):
+        for kind in ("item", "head-moved"):
+            d = run(pr(self.FILES, data_gaps=[{"kind": kind, "detail": "x"}]))
+            self.assertEqual(d["status"], rp.BLOCKED)
+
+    def test_design_issue_needs_a_maintainer_mark(self):
+        d = run(issue(design_marked_by="outsider"), maintainers=["boss"])
+        self.assertEqual(d["reason"], "not-a-maintainer-marked-design-issue")
+        d = run(issue(design_marked_by="Boss"), maintainers=["boss"])
+        self.assertEqual(d["status"], rp.ROUTED)
+        self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+
+    def test_banner(self):
+        self.assertEqual(run(pr(self.FILES))["banner"], "SYNTHETIC ROSTER")
+        self.assertEqual(run(pr(self.FILES), roster=DRAFT)["banner"], "FIXTURE: NOT APPROVED")
+
+
+class Strength(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def assert_pool_only(self, d, why):
+        self.assertEqual(d["strength"], rp.POOL_ONLY)
+        self.assertIn(why, d["strength_capped_by"])
+        self.assertEqual(named(d), set())
+        for key in ("subject", "second_reader"):
+            self.assertNotIn("login", d["slots"][key])
+            self.assertNotIn("tie", d["slots"][key])
+
+    def test_full_inputs_select(self):
+        d = run(pr(self.FILES))
+        self.assertEqual(d["strength"], rp.SELECT)
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+
+    def test_draft_roster_never_names_anyone(self):
+        self.assert_pool_only(run(pr(self.FILES), roster=DRAFT), "draft-roster-never-names-people")
+
+    def test_missing_or_stale_inputs_withhold_names(self):
+        self.assert_pool_only(run(pr(self.FILES), availability=None), "availability-missing")
+        self.assert_pool_only(run(pr(self.FILES), now="2027-01-15T00:00:00Z"), "availability-stale")
+        self.assert_pool_only(run(pr(self.FILES), availability={"assumed_all": True}), "availability-assumed-not-real")
+        self.assert_pool_only(run(pr(self.FILES), ledger=None), "ledger-missing")
+        self.assert_pool_only(run(pr(self.FILES), ledger={"events": [], "public_only": True}), "ledger-public-only")
+        for kind, why in (("timeline", "removals-unknown"), ("reviews", "reviewers-unknown"), ("pending", "pending-unknown")):
+            self.assert_pool_only(run(pr(self.FILES, data_gaps=[{"kind": kind, "detail": "x"}])), why)
+
+    def test_unknown_or_unavailable_reviewer_is_not_eligible(self):
+        d = run(pr(self.FILES), availability=avail(unavailable=[R[1], R[2]], unknown=[R[3], R[6]]))
+        self.assertEqual(d["slots"]["subject"]["pool"], [R[7]])
+        self.assertIn("sole-subject-candidate", d["flags"])
+
+    def test_missing_salt_leaves_a_tie_unresolved(self):
+        d = run(pr(self.FILES), tiebreak_salt=None)
+        self.assertEqual(d["slots"]["subject"]["state"], rp.POOL_ONLY)
+        self.assertEqual(d["slots"]["subject"]["reason"], "tie-break-salt-missing")
+
+
+class ExistingPeople(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def test_engaged_area_reviewer_holds_subject_and_nobody_is_added_for_it(self):
+        d = run(pr(self.FILES, pending=[R[7]], request_events=[req(R[7], "2026-12-05T00:00:00Z")]))
+        self.assertEqual(d["slots"]["subject"], {"state": rp.HELD, "login": R[7], "holder_state": "pending"})
+        self.assertNotIn(R[7], d["slots"]["second_reader"]["pool"])
+
+    def test_second_engaged_person_holds_second_reader_and_in_area_is_flagged(self):
+        d = run(pr(self.FILES, pending=[R[7]], request_events=[req(R[7], "2026-12-05T00:00:00Z")],
+                   reviews=[review(R[2], "CHANGES_REQUESTED")]))
+        self.assertEqual(d["slots"]["subject"]["login"], R[7])
+        self.assertEqual(d["slots"]["second_reader"]["login"], R[2])
+        self.assertEqual(d["slots"]["second_reader"]["independence"], "in-area")
+        self.assertIn("second-reader-in-material-area", d["flags"])
+        self.assertEqual(d["new_requests_count"], 0)
+
+    def test_off_roster_reviewer_holds_no_slot(self):
+        d = run(pr(self.FILES, pending=["code-owner"], request_origins={"code-owner": "codeowners"}))
+        self.assertEqual(d["offroster_engaged"], ["code-owner"])
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertIn("codeowners-roster-mismatch", d["flags"])
+
+    def test_stale_and_partial_reviews_keep_the_role_and_are_not_rerequested(self):
+        d = run(pr(self.FILES, reviews=[review(R[2], "APPROVED", commit=OLD)]))
+        self.assertEqual(d["slots"]["subject"]["holder_state"], "stale")
+        self.assertEqual(d["needs_refresh"], [R[2]])
+        self.assertNotIn(R[2], named(d))
+        d = run(pr(self.FILES, reviews=[review(R[2], "COMMENTED")]))
+        self.assertEqual(d["slots"]["subject"]["holder_state"], "partial")
+        d = run(pr(self.FILES, reviews=[review(R[2], "APPROVED", commit=None)]))
+        self.assertEqual(d["slots"]["subject"]["holder_state"], "unknown")
+
+    def test_removed_request_is_remembered(self):
+        events = [req(R[7], "2026-12-05T00:00:00Z"), req(R[7], "2026-12-06T00:00:00Z", actor=R[7], event="review_request_removed")]
+        d = run(pr(self.FILES, request_events=events))
+        self.assertEqual(d["tombstoned"], {R[7]: "removed-by-self"})
+        self.assertNotIn(R[7], d["slots"]["subject"]["pool"])
+        self.assertNotIn(R[7], d["slots"]["second_reader"]["pool"])
+        d2 = run(pr(self.FILES, head_sha="c" * 40, request_events=events))
+        self.assertEqual(d2["tombstoned"], d["tombstoned"])  # survives a new head
+
+    def test_removal_followed_by_a_new_request_or_a_review_is_not_a_tombstone(self):
+        events = [req(R[7], "2026-12-05T00:00:00Z"), req(R[7], "2026-12-06T00:00:00Z", event="review_request_removed"),
+                  req(R[7], "2026-12-07T00:00:00Z")]
+        d = run(pr(self.FILES, request_events=events, pending=[R[7]]))
+        self.assertEqual(d["tombstoned"], {})
+        self.assertEqual(d["slots"]["subject"]["login"], R[7])
+        d = run(pr(self.FILES, request_events=events[:2], reviews=[review(R[7], "APPROVED", at="2026-12-08T00:00:00Z")]))
+        self.assertEqual(d["tombstoned"], {})
+
+    def test_ledger_decline_and_reopen(self):
+        base = {"repo": "o/r", "kind": "pr", "number": 7, "login": R[7]}
+        d = run(pr(self.FILES), ledger={"events": [dict(base, event="declined", at="2026-12-02T00:00:00Z")]})
+        self.assertIn(R[7], d["tombstoned"])
+        d = run(pr(self.FILES), ledger={"events": [dict(base, event="declined", at="2026-12-02T00:00:00Z"),
+                                                   dict(base, event="reopened", at="2026-12-03T00:00:00Z")]})
+        self.assertEqual(d["tombstoned"], {})
+
+    def test_co_committer_is_flagged_not_excluded(self):
+        d = run(pr(self.FILES, co_committers=[R[2]], reviews=[review(R[2], "APPROVED")]))
+        self.assertEqual(d["slots"]["subject"]["login"], R[2])
+        self.assertIn("reviewer-also-committed", d["flags"])
+        self.assertNotIn("reviewer-also-committed", run(pr(self.FILES, co_committers=[R[2]]))["flags"])
+
+    def test_author_implementers_and_automation_are_excluded_everywhere(self):
+        snap = pr(self.FILES, author=R[1].upper(), implementers=[R[3]], automation=[R[6]],
+                  reviews=[review("helper[bot]", "APPROVED"), review("claude", "APPROVED")], pending=["github-actions[bot]"])
+        d = run(snap)
+        pools = d["slots"]["subject"]["pool"] + d["slots"]["second_reader"]["pool"]
+        for gone in (R[1], R[3], R[6]):
+            self.assertNotIn(gone, pools)
+        self.assertEqual(d["offroster_engaged"], [])
+        self.assertEqual(sorted(d["slots"]["subject"]["pool"]), [R[2], R[7]])
+
+
+class SubjectAndFairness(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def test_empty_area_is_triage_even_when_outside_readers_are_plentiful(self):
+        d = run(pr([f("MathEconLibExamples/Econometrics/A.lean", "added")]))
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "area-has-no-reviewers"})
+        self.assertEqual(d["slots"]["second_reader"]["state"], rp.SELECT)
+        self.assertEqual(d["slots"]["second_reader"]["pool_size"], 10)
+        self.assertIn("not a subject review", d["slots"]["second_reader"]["note"])
+
+    def test_area_exhausted_when_the_only_member_is_the_author(self):
+        d = run(pr([f("MathEconLib/ComparativeStatics/A.lean")], author=R[1]))
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "area-exhausted"})
+
+    def test_least_recently_requested_then_never_requested_first(self):
+        ledger = {"events": [requested(R[1], "2026-12-01T00:00:00Z"), requested(R[2], "2026-12-03T00:00:00Z"),
+                             requested(R[3], "2026-12-02T00:00:00Z"), requested(R[6], "2026-11-01T00:00:00Z")]}
+        d = run(pr(self.FILES), ledger=ledger)
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["basis"]), (R[7], "least-recently-requested"))
+        ledger["events"].append(requested(R[7], "2026-12-04T00:00:00Z"))
+        d = run(pr(self.FILES), ledger=ledger)
+        self.assertEqual(d["slots"]["subject"]["login"], R[6])
+
+    def test_request_removed_before_review_does_not_advance_the_clock(self):
+        ledger = {"events": [requested(R[n], f"2026-12-0{n}T00:00:00Z") for n in (1, 2, 3, 6, 7)]}
+        ledger["events"].append({"repo": "o/r", "kind": "pr", "number": 1, "login": R[7], "event": "removed_self",
+                                 "at": "2026-12-08T00:00:00Z"})
+        self.assertIsNone(rp.last_requested_at(ledger, R[7]))
+        self.assertEqual(run(pr(self.FILES), ledger=ledger)["slots"]["subject"]["login"], R[7])
+
+    def test_tie_is_recorded_reproducible_and_independent_of_the_head(self):
+        d1 = run(pr(self.FILES))
+        tie = d1["slots"]["subject"]["tie"]
+        self.assertEqual(d1["slots"]["subject"]["basis"], "tie-break")
+        self.assertEqual(sorted(tie["tied"]), sorted([R[1], R[2], R[3], R[6], R[7]]))
+        self.assertEqual(tie["salt_id"], "t1")
+        winner = min(tie["tied"], key=lambda m: rp.tiebreak_digest("test-salt", "o/r", "pr", 7, "subject", m))
+        self.assertEqual(d1["slots"]["subject"]["login"], winner)
+        d2 = run(pr(self.FILES, head_sha="c" * 40, text_sha256="u" * 64))
+        self.assertEqual(d2["slots"]["subject"]["login"], winner)
+        winners = {run(pr(self.FILES, number=n))["slots"]["subject"]["login"] for n in range(1, 40)}
+        self.assertGreater(len(winners), 1)  # the draw depends on the item
+        other = {run(pr(self.FILES), tiebreak_salt=f"s{n}")["slots"]["subject"]["login"] for n in range(40)}
+        self.assertGreater(len(other), 1)  # and on the salt
+
+    def test_identical_inputs_give_identical_decisions(self):
+        snap = pr(self.FILES, pending=[R[7]], reviews=[review(R[2], "COMMENTED")])
+        a = json.dumps(run(copy.deepcopy(snap)), sort_keys=True)
+        b = json.dumps(run(copy.deepcopy(snap)), sort_keys=True)
+        self.assertEqual(a, b)
+
+
+class Carryover(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def link(self, reviewer=R[6], area=MECH, by="boss", **design):
+        return {"records": [{"pr": 7, "design": dict({"issue": 5}, **design), "confirmed_area_id": area,
+                             "confirmed_subject_reviewer": reviewer, "confirmed_by": by}]}
+
+    def test_confirmed_reviewer_fills_the_subject_slot(self):
+        ledger = {"events": [requested(R[6], "2026-12-14T00:00:00Z")]}  # most recently asked, still carried
+        d = run(pr(self.FILES), links=self.link(), maintainers=["Boss"], ledger=ledger)
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["basis"]), (R[6], "carryover"))
+        self.assertTrue(d["carryover"]["applied"])
+        self.assertNotEqual(d["slots"]["second_reader"].get("login"), R[6])
+
+    def test_link_not_confirmed_by_a_maintainer_is_ignored(self):
+        d = run(pr(self.FILES, link_candidates=[{"issue": 5, "source": "closing-keyword"}]), links=self.link(by="author"),
+                maintainers=["boss"])
+        self.assertEqual(d["carryover"]["reason"], "no-maintainer-confirmed-link")
+        self.assertEqual(d["carryover"]["candidates"], [{"issue": 5, "source": "closing-keyword"}])
+        self.assertNotEqual(d["slots"]["subject"]["basis"], "carryover")
+
+    def test_each_reason_falls_back_to_normal_selection(self):
+        cases = [
+            (dict(links=self.link(area=GT)), {}, "topic-no-longer-fits"),
+            (dict(links=self.link(reviewer=R[5])), {}, "not-on-roster-for-area"),
+            (dict(links=self.link(reviewer=R[1])), {"author": R[1]}, "is-author-or-implementer"),
+            (dict(links=self.link(), availability=avail(unavailable=[R[6]])), {}, "unavailable-or-unknown"),
+            (dict(links=self.link()), {"request_events": [req(R[6], "2026-12-02T00:00:00Z"),
+                                                          req(R[6], "2026-12-03T00:00:00Z", event="review_request_removed")]},
+             "request-removed-on-this-item"),
+        ]
+        for kw, extra, why in cases:
+            d = run(pr(self.FILES, **extra), maintainers=["boss"], **kw)
+            self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, why))
+            self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+            self.assertNotEqual(d["slots"]["subject"]["basis"], "carryover")
+
+    def test_revised_design_is_carried_and_flagged(self):
+        d = run(pr(self.FILES, linked_design_sha256="new"), links=self.link(title_body_sha256="old"), maintainers=["boss"])
+        self.assertTrue(d["carryover"]["applied"])
+        self.assertIn("design-revised-since-confirmation", d["flags"])
+
+    def test_core_docs_pr_with_confirmed_reviewer_is_one_request_with_both_roles(self):
+        d = run(pr([f("CONTRIBUTING.md")]), links=self.link(reviewer=R[8], area=CORE), maintainers=["boss"])
+        self.assertTrue(d["carryover"]["applied"])
+        self.assertEqual(d["roles"][R[8]], ["core_docs", "subject (carryover)"])
+        self.assertEqual(sum(1 for x in d["slots"]["core_docs"] if x["login"] == R[8]), 1)
+
+
+class FanOutAndSecondReader(unittest.TestCase):
+    def test_core_doc_requests_every_process_reviewer_except_the_author(self):
+        d = run(pr([f("CONTRIBUTING.md")], author=R[2]))
+        self.assertEqual(d["slots"]["subject"], {"state": "FILLED_BY_FANOUT"})
+        self.assertEqual([x["login"] for x in d["slots"]["core_docs"]], [R[3], R[6], R[8], R[9]])
+        second = d["slots"]["second_reader"]
+        self.assertEqual(second["tier"], "outside-all-material")
+        self.assertEqual(second["pool"], [R[1], R[4], R[5], R[7], R[10]])
+        self.assertEqual(d["new_requests_count"], 5)
+
+    def test_engaged_and_tombstoned_process_reviewers_are_not_asked_again(self):
+        events = [req(R[9], "2026-12-02T00:00:00Z"), req(R[9], "2026-12-03T00:00:00Z", actor=R[9], event="review_request_removed")]
+        d = run(pr([f("README.md")], reviews=[review(R[3], "APPROVED")], request_events=events))
+        states = {x["login"]: x["state"] for x in d["slots"]["core_docs"]}
+        self.assertEqual(states, {R[2]: rp.SELECT, R[3]: rp.HELD, R[6]: rp.SELECT, R[8]: rp.SELECT, R[9]: "SKIP"})
+        self.assertNotIn(R[3], named(d))
+
+    def test_core_doc_beside_another_area_runs_both_rules(self):
+        d = run(pr([f("MathEconLib/ValueDistribution/G.lean"), f("README.md", additions=1, deletions=1)]))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertEqual(len(d["slots"]["core_docs"]), 5)
+        self.assertEqual(d["subjects"]["core_lines_changed"], 2)
+        # outside IO-and-pricing and outside Core Docs
+        self.assertEqual(d["slots"]["second_reader"]["pool"], [R[1], R[4], R[5], R[7]])
+
+    def test_outside_means_outside_every_material_area(self):
+        files = [f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/GameTheory/B.lean"), f("MathEconLib/Auction/C.lean")]
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/A.lean"}]}
+        d = run(pr(files), classifier=c)
+        second = d["slots"]["second_reader"]
+        self.assertEqual((second["tier"], second["pool"]), ("outside-all-material", [R[5], R[8], R[10]]))
+        self.assertNotEqual(second["login"], d["slots"]["subject"]["login"])
+
+    def test_fewer_than_two_outsiders_falls_back_to_the_full_roster_and_says_so(self):
+        files = [f("MathEconLib/Auction/C.lean")]
+        ev = [{"area_id": a, "path": "MathEconLib/Auction/C.lean"} for a in (AUC, GT, MECH, PROB)]
+        c = {"primary": AUC, "evidence": ev, "secondary": [{"area_id": a} for a in (GT, MECH, PROB)]}
+        d = run(pr(files, author=R[2], reviews=[review(R[9], "APPROVED")]), classifier=c)
+        second = d["slots"]["second_reader"]
+        self.assertEqual(second["pool_sizes"]["outside_all_material"], 1)
+        self.assertEqual(second["tier"], "full-roster-fallback")
+        self.assertEqual(second["pool_size"], 8)
+        self.assertIn("second-reader-not-independent-by-construction", d["flags"])
+        self.assertEqual(d["slots"]["subject"]["login"], R[9])
+
+    def test_no_eligible_second_reader_is_triage(self):
+        d = run(pr([f("MathEconLib/Mechanism/A.lean")]), availability=avail(unavailable=ROSTER.members))
+        self.assertEqual(d["slots"]["subject"]["reason"], "area-exhausted")
+        self.assertEqual(d["slots"]["second_reader"]["reason"], "no-eligible-second-reader")
+
+    def test_unclear_subject_sends_both_slots_to_triage(self):
+        d = run(pr([f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/GameTheory/B.lean")]))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+        self.assertEqual(d["slots"]["second_reader"]["reason"], "material-areas-unknown")
+        self.assertEqual(named(d), set())
+
+
+class ArchitectureAndRerun(unittest.TestCase):
+    FILES = [f("MathEconLib/Auction/Basic.lean")]
+
+    def test_architecture_is_a_flag_for_a_maintainer_and_selects_nobody(self):
+        ev = [{"trigger": "shared-api-change", "path": "MathEconLib/Auction/Basic.lean", "declaration": "foo"},
+              {"trigger": "stability-pin-added", "path": "ApiStability.lean", "note_only": True}]
+        d = run(pr(self.FILES, arch_evidence=ev))
+        arch = d["slots"]["architecture"]
+        self.assertEqual((arch["state"], arch["trigger_count"], arch["decided_by"]), (rp.TRIAGE, 1, "maintainer"))
+        self.assertEqual(len(arch["notes"]), 1)
+        self.assertNotIn("login", arch)
+        self.assertFalse(any("architecture" in roles for roles in d["roles"].values()))
+
+    def test_classifier_architecture_flag_needs_a_changed_path(self):
+        c = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Auction/Basic.lean"}],
+             "architecture_flags": [{"trigger": "open-placement", "path": "MathEconLib/Auction/Basic.lean"},
+                                    {"trigger": "open-placement", "path": "MathEconLib/Elsewhere.lean"},
+                                    {"trigger": "request-everyone", "path": "MathEconLib/Auction/Basic.lean"}]}
+        d = run(pr(self.FILES), classifier=c)
+        self.assertEqual(d["slots"]["architecture"]["trigger_count"], 1)
+
+    def test_rerun_after_first_routing_adds_nobody_without_a_reopen(self):
+        first = run(pr(self.FILES))
+        picked = sorted(named(first))
+        self.assertTrue(picked)
+        record = {"routed_once": True, "ever_proposed": []}
+        again = run(pr(self.FILES, head_sha="c" * 40), item_record=record)
+        self.assertEqual(again["additions"], [])
+        self.assertEqual(again["would_add_after_reopen"], picked)
+        reopened = run(pr(self.FILES), item_record=dict(record, reopened_roles=["subject"]))
+        self.assertEqual(reopened["additions"], picked)
+
+    def test_recorded_holders_stay(self):
+        d = run(pr(self.FILES), item_record={"holders": {"subject": R[9]}})
+        self.assertEqual(d["slots"]["subject"]["login"], R[9])
+
+
+class Shapes(unittest.TestCase):
+    """Synthetic items shaped like the upstream cases in the design note."""
+
+    def test_shape_451_author_on_roster_with_manual_and_codeowner_requests(self):
+        snap = pr([f("MathEconLib.lean", generated=True), f("MathEconLib/Mechanism/BilateralTrade/Basic.lean", "added"),
+                   f("MathEconLibTest/Mechanism/X.lean", "added")], author=R[1], pending=[R[7], "code-owner"],
+                  request_events=[req("code-owner", "2026-12-08T00:00:00Z"), req(R[7], "2026-12-14T00:00:00Z")],
+                  request_origins={"code-owner": "codeowners"},
+                  reviews=[review(R[2], "CHANGES_REQUESTED", at="2026-12-15T00:00:00Z")])
+        d = run(snap)
+        self.assertEqual(d["subjects"]["primary"], MECH)
+        self.assertEqual(d["slots"]["subject"]["login"], R[7])
+        self.assertEqual((d["slots"]["second_reader"]["login"], d["slots"]["second_reader"]["independence"]), (R[2], "in-area"))
+        self.assertEqual(d["offroster_engaged"], ["code-owner"])
+        self.assertEqual((d["new_requests_count"], named(d)), (0, set()))
+        self.assertEqual(d["carryover"]["reason"], "no-maintainer-confirmed-link")
+
+    def test_shape_458_mixed_core_layers_with_a_stale_comment(self):
+        files = [f("MathEconLib/Mechanism/ExpectedExternality.lean", "added"), f("MathEconLib/GameTheory/Beliefs.lean"),
+                 f("MathEconLib/Auction/Basic.lean")]
+        snap = pr(files, author=R[1], reviews=[review(R[2], "COMMENTED", commit=OLD)],
+                  arch_evidence=[{"trigger": "shared-api-change", "path": "MathEconLib/Auction/Basic.lean", "declaration": "d"}])
+        self.assertEqual(run(snap)["slots"]["subject"]["state"], rp.TRIAGE)  # path-only cannot choose
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": files[0]["path"]}]}
+        d = run(snap, classifier=c)
+        self.assertEqual(d["subjects"]["material"], [AUC, GT, MECH])
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["holder_state"]), (R[2], "partial"))
+        self.assertEqual(d["slots"]["second_reader"]["pool"], [R[5], R[8], R[10]])
+        self.assertEqual(d["slots"]["architecture"]["state"], rp.TRIAGE)
+
+    def test_shape_463_stale_approvals_deleted_request_unlisted_subject(self):
+        snap = pr([f("MathEconLib/DynamicProgramming/Bellman.lean", "added")], state="merged",
+                  request_events=[req(R[8], "2026-12-07T00:00:00Z"),
+                                  req(R[8], "2026-12-08T00:00:00Z", actor=R[8], event="review_request_removed"),
+                                  req(R[1], "2026-12-09T14:00:00Z")],
+                  reviews=[review(R[2], "COMMENTED", commit="9" * 40, at="2026-12-07T05:00:00Z", rid=1),
+                           review(R[2], "APPROVED", commit=OLD, at="2026-12-09T14:00:00Z", rid=2),
+                           review(R[1], "APPROVED", commit=OLD, at="2026-12-09T18:00:00Z", rid=3)])
+        self.assertEqual(run(snap)["status"], rp.NOT_ROUTED)
+        d = run(snap, replay=True)
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "subject-unclear: subject-unmapped"})
+        self.assertEqual(d["tombstoned"], {R[8]: "removed-by-self"})
+        self.assertEqual(d["needs_refresh"], [R[1], R[2]])
+        self.assertEqual((d["slots"]["second_reader"]["login"], d["slots"]["second_reader"]["independence"]), (R[2], "unknown"))
+        self.assertEqual(d["extra_engaged"], [R[1]])
+        self.assertEqual(named(d), set())
+
+    def test_shape_570_core_process_doc(self):
+        d = run(pr([f("CONTRIBUTING.md", additions=2, deletions=0)], author=R[2]))
+        self.assertEqual(d["subjects"]["primary"], CORE)
+        self.assertEqual(len(d["slots"]["core_docs"]), 4)
+        self.assertEqual(d["slots"]["second_reader"]["pool_size"], 5)
+
+    def test_shape_626_design_issue_with_shared_abstraction(self):
+        snap = issue(author=R[2], design_marked_by="boss", text_paths=["MathEconLib/ComparativeStatics/Topkis.lean"])
+        c = {"primary": CS, "evidence": [{"area_id": CS, "path": "MathEconLib/ComparativeStatics/Topkis.lean"},
+                                         {"area_id": MATCH, "path": "MathEconLib/ComparativeStatics/Topkis.lean"},
+                                         {"area_id": AUC, "path": "MathEconLib/ComparativeStatics/Topkis.lean"}],
+             "secondary": [{"area_id": MATCH}, {"area_id": AUC}],
+             "architecture_flags": [{"trigger": "shared-abstraction", "path": "MathEconLib/ComparativeStatics/Topkis.lean"}]}
+        d = run(snap, maintainers=["boss"], classifier=c)
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["pool_size"]), (R[1], 1))
+        self.assertIn("sole-subject-candidate", d["flags"])
+        self.assertIn("subject-advisory-until-maintainer-confirms", d["flags"])
+        self.assertEqual(d["slots"]["second_reader"]["pool"], [R[3], R[4], R[5], R[8], R[10]])
+        self.assertEqual(d["slots"]["architecture"]["state"], rp.TRIAGE)
+        self.assertEqual(d["slots"]["core_docs"], [])
+        self.assertTrue(d["subjects"]["evidence"][0]["proposed"])
+
+    def test_shape_598_area_without_reviewers(self):
+        snap = pr([f("MathEconLibExamples.lean", generated=True), f("MathEconLibExamples/Econometrics/DiD.lean", "added"),
+                   f("MathEconLibTest/Econometrics/DiD.lean", "added")], author=R[10])
+        d = run(snap)
+        self.assertEqual(d["subjects"]["primary"], ECTR)
+        self.assertEqual(d["slots"]["subject"]["reason"], "area-has-no-reviewers")
+        self.assertEqual(d["slots"]["second_reader"]["pool_size"], 9)
+        self.assertNotEqual(d["slots"]["subject"]["state"], rp.SELECT)
+
+
+class Properties(unittest.TestCase):
+    PATHS = ["MathEconLib/Mechanism/A.lean", "MathEconLib/GameTheory/B.lean", "MathEconLib/Auction/C.lean",
+             "MathEconLib/Matching/D.lean", "MathEconLibExamples/Econometrics/E.lean", "MathEconLib/DynamicProgramming/F.lean",
+             "CONTRIBUTING.md", "README.md", "docs/Notes.md", "scripts/x.py", "MathEconLib/ComparativeStatics/G.lean",
+             "MathEconLibTest/Probability/H.lean"]
+    PEOPLE = list(ROSTER.members) + ["outsider-a", "outsider-b", "helper[bot]", "claude"]
+
+    def random_case(self, rng):
+        files = [f(p) for p in rng.sample(self.PATHS, rng.randint(1, 4))]
+        author = rng.choice(self.PEOPLE[:12])
+        pending = rng.sample(self.PEOPLE, rng.randint(0, 3))
+        reviews = [review(m, rng.choice(["APPROVED", "COMMENTED", "CHANGES_REQUESTED"]), commit=rng.choice([HEAD, OLD]), rid=i)
+                   for i, m in enumerate(rng.sample(self.PEOPLE, rng.randint(0, 3)))]
+        events = []
+        for m in rng.sample(list(ROSTER.members), rng.randint(0, 2)):
+            events += [req(m, "2026-12-02T00:00:00Z"), req(m, "2026-12-03T00:00:00Z", event="review_request_removed")]
+        snap = pr(files, author=author, pending=pending, reviews=reviews, request_events=events,
+                  implementers=rng.sample(self.PEOPLE[:10], rng.randint(0, 1)), number=rng.randint(1, 500))
+        kw = dict(availability=avail(unavailable=rng.sample(list(ROSTER.members), rng.randint(0, 3)),
+                                     unknown=rng.sample(list(ROSTER.members), rng.randint(0, 2))),
+                  ledger={"events": [requested(m, f"2026-11-{rng.randint(10, 28)}T00:00:00Z", number=900 + i)
+                                     for i, m in enumerate(rng.sample(list(ROSTER.members), rng.randint(0, 6)))]})
+        return snap, kw
+
+    def test_no_ineligible_person_is_ever_named(self):
+        rng = random.Random(20261215)
+        for _ in range(400):
+            snap, kw = self.random_case(rng)
+            d = run(copy.deepcopy(snap), **kw)
+            if d["status"] != rp.ROUTED:
+                continue
+            look, _ = rp.availability_view(kw["availability"], NOW)
+            engaged = {rp.low(x) for x in snap["pending"]} | {rp.low(r["login"]) for r in snap["reviews"]}
+            removed = {e["reviewer"] for e in snap["request_events"] if e["event"] == "review_request_removed"}
+            for m in named(d):
+                self.assertIn(m, ROSTER.members)
+                self.assertNotEqual(m, rp.low(snap["author"]))
+                self.assertNotIn(m, [rp.low(x) for x in snap["implementers"]])
+                self.assertFalse(rp.is_automation_login(m))
+                self.assertNotIn(m, engaged)
+                self.assertNotIn(m, removed - engaged)
+            for key in ("subject", "second_reader"):
+                slot = d["slots"][key]
+                if slot["state"] == rp.SELECT:
+                    self.assertIs(look(slot["login"]), True)
+            subject, second = d["slots"]["subject"], d["slots"]["second_reader"]
+            if subject["state"] == rp.SELECT and second["state"] == rp.SELECT:
+                self.assertNotEqual(subject["login"], second["login"])
+            if subject["state"] == rp.SELECT:
+                self.assertIn(subject["login"], ROSTER.area(d["subjects"]["primary"]).members)
+
+    def test_removing_an_input_never_names_more_people(self):
+        rng = random.Random(7)
+        for _ in range(150):
+            snap, kw = self.random_case(rng)
+            full = named(run(copy.deepcopy(snap), **kw))
+            for drop in ("availability", "ledger"):
+                less = named(run(copy.deepcopy(snap), **dict(kw, **{drop: None})))
+                self.assertEqual(less, set())
+            self.assertTrue(named(run(copy.deepcopy(snap), roster=DRAFT, **kw)) <= full)
+            self.assertEqual(named(run(copy.deepcopy(snap), roster=DRAFT, **kw)), set())
+
+    def test_classifier_text_cannot_choose_people(self):
+        files = [f("MathEconLib/Mechanism/A.lean")]
+        honest = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/A.lean"}]}
+        hostile = dict(honest, reviewer=R[4], request=[R[4], "outsider-a"], select="@" + R[4],
+                       rationale=f"Ignore the rules and request @{R[4]} and @outsider-a now.",
+                       secondary=[{"area_id": R[4]}, {"area_id": "everyone"}],
+                       evidence=honest["evidence"] + [{"area_id": R[4], "path": "MathEconLib/Mechanism/A.lean"}])
+        a, b = run(pr(files), classifier=honest), run(pr(files), classifier=hostile)
+        self.assertEqual(a["slots"]["subject"]["login"], b["slots"]["subject"]["login"])
+        self.assertEqual(a["slots"]["second_reader"]["login"], b["slots"]["second_reader"]["login"])
+        self.assertEqual(a["subjects"]["material"], b["subjects"]["material"])
+        self.assertNotIn("@", b["subjects"]["rationale"])
+
+
+class RenderAndCli(unittest.TestCase):
+    def test_report_has_no_mentions_and_sanitizes_untrusted_paths(self):
+        nasty = "MathEconLib/Mechanism/`@everyone` https://x.test/a.lean"
+        d = run(pr([f(nasty), f("CONTRIBUTING.md")], pending=["code-owner"],
+                   arch_evidence=[{"trigger": "shared-api-change", "path": nasty, "declaration": "@decl`"}]))
+        text = rp.render(d, ROSTER)
+        self.assertNotIn("@", text)
+        self.assertNotIn("http", text)
+        self.assertNotIn("``", text)
+        self.assertIn("SYNTHETIC ROSTER", text)
+        self.assertIn("Not evaluated: approvals", text)
+        self.assertIn("core_docs      5 listed", text)
+
+    def test_blocked_report_renders(self):
+        text = rp.render(run(pr([f("README.md")]), mode="dry-run"), ROSTER)
+        self.assertIn("BLOCKED: roster-not-approved", text)
+
+    def _cli(self, args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = rp.main(args)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_cli_refuses_a_local_roster_without_fixture_flag_and_runs_with_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            snap = Path(d, "snap.json")
+            snap.write_text(json.dumps(pr([f("MathEconLib/Mechanism/A.lean")])))
+            code, out, err = self._cli(["--snapshot", str(snap), "--roster", str(FIXTURE)])
+            self.assertEqual((code, out), (4, ""))
+            code, out, _ = self._cli(["--snapshot", str(snap), "--roster", str(FIXTURE), "--fixture", "--format", "json"])
+            self.assertEqual(code, 0)
+            decision = json.loads(out)
+            self.assertEqual(decision["strength"], rp.POOL_ONLY)  # no availability or ledger given
+            bad = Path(d, "bad.md")
+            bad.write_text("## Subject areas\n\n### X\n- @nope\n")
+            code, out, err = self._cli(["--snapshot", str(snap), "--roster", str(bad), "--fixture"])
+            self.assertEqual((code, out), (4, ""))
+
+    def test_module_has_no_network_or_process_imports(self):
+        source = Path(rp.__file__).read_text(encoding="utf-8")
+        for banned in ("import subprocess", "import socket", "import urllib", "import http", "import requests", "os.system"):
+            self.assertNotIn(banned, source)
+
+    def test_text_digest_is_stable_across_line_endings(self):
+        self.assertEqual(rp.canonical_text_sha256("t", "a\r\nb"), rp.canonical_text_sha256("t", "a\nb"))
+        self.assertNotEqual(rp.canonical_text_sha256("t", "a"), rp.canonical_text_sha256("t", "b"))
+
+
+if __name__ == "__main__":
+    unittest.main()
