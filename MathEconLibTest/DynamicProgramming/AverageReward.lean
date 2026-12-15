@@ -32,7 +32,8 @@ private def reward (i a : Bool) : ℝ := (if i then 1 else 0) + (if a then 1 els
 private theorem mixing (i j a b : Bool) (_ : a ∈ menu i) (_ : b ∈ menu j) :
     rowTV (rows i a) (rows j b) ≤ 1 / 2 := by
   cases a <;> cases b <;>
-    norm_num [rowTV, rows, Fintype.sum_bool, FinDist.pure_pmf, FinDist.mixture_pmf]
+    norm_num [rowTV, rows, Fintype.sum_bool, FinDist.pure_pmf, FinDist.mixture_pmf,
+      -FinDist.pmf_eq_coe]
 
 example (s : Bool) :
     (∃ w g, w s = 0 ∧ IsSolution menu rows reward w g) ∧
@@ -52,7 +53,7 @@ example (s : Bool) :
   · intro b _ hb
     cases b
     · cases s <;> norm_num [rowTV, rows, Fintype.sum_bool, FinDist.pure_pmf,
-        FinDist.mixture_pmf, reward]
+        FinDist.mixture_pmf, reward, -FinDist.pmf_eq_coe]
     · exact (hb rfl).elim
 
 example (w v : Bool → ℝ) (g t : ℝ) (hw : IsSolution menu rows reward w g) :
