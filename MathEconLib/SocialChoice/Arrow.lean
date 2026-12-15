@@ -256,7 +256,8 @@ theorem isDictatorial_of_isPareto_of_isIIA [Finite N] {a b c : X} (hab : a ≠ b
   obtain ⟨i, hi⟩ := hInd (Finset.univ.card - 1) Finset.univ (by omega) hUniv
   refine ⟨i, fun ⟨P, hP⟩ x y hxy => ?_⟩
   have hyx : y ≠ x := by
-    rintro rfl
+    intro hyx
+    subst y
     exact (P i).toPreference.lt_irrefl x hxy
   exact hi y x hyx P hP (by simpa using hxy)
 
@@ -348,14 +349,14 @@ theorem isDictatorial_of_isPareto_of_isIIA_univ [Finite N] {a b c : X}
     · subst j
       exact Or.inl hixz
     · right
-      rw [rz, rx, if_neg hji]
+      rw [rz, rx, ite_eq_right hji]
       split_ifs <;> decide) hixz
   have hzy' : z ≺[G Q] y := transfer (fun j => by
     left
     by_cases hji : j = i
     · subst j
       exact hizy
-    · rw [rz, ry, if_neg hji]
+    · rw [rz, ry, ite_eq_right hji]
       split_ifs <;> decide) hizy
   exact (social_lt_iff_of_pairwise_agreement hIIA P Q hpq).2 ((G Q).lt_trans hxz hzy')
 
