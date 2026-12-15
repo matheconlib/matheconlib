@@ -523,6 +523,31 @@ class Live(unittest.TestCase):
         self.assertEqual(w.sent, [])
         self.assertIn("Not routed", summary)
 
+    def test_pass_with_an_unreadable_file_list_does_not_block_a_rerun(self):
+        resp = world()
+        resp[f"repos/{REPO}/pulls/{N}/files?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        w = go(resp)[2]
+        self.assertEqual(w.reviewers, [])
+        body = w.comments[0][2]
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        self.assertIn("changed-file list could not be read in full", body)
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        self.assertEqual(len(go(world(comments=[left]))[2].reviewers), 2)
+
+    def test_gaps_that_do_not_affect_selection_still_finish_the_pass(self):
+        resp = world()
+        resp[f"repos/{REPO}/pulls/{N}/commits?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        w = go(resp)[2]
+        self.assertEqual(len(w.reviewers), 2)
+        self.assertTrue(w.comments[0][2].startswith(ra.MARKER))
+
+    def test_pass_that_requests_nobody_is_also_revalidated_before_its_comment(self):
+        resp = world(files=[lean("MathEconLib/Taxation/A.lean")])  # unmapped: nothing to request
+        resp[f"repos/{REPO}/pulls/{N}"] = {"__sequence__": [pull(), pull(), pull(draft=True)]}
+        code, summary, w, _ = go(resp)
+        self.assertEqual(w.sent, [])  # no finished marker is left on a pull request that went back to draft
+        self.assertIn("Not routed", summary)
+
     def test_request_reviewed_and_then_removed_still_counts_as_a_recent_request(self):
         members = ROSTER.area(MECH).members
         x = members[0]

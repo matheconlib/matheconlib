@@ -52,6 +52,9 @@ MARKER_INCOMPLETE = "<!-- reviewer-router:v1 incomplete -->"  # inputs were miss
 _MARKER_PREFIX = "<!-- reviewer-router:v1 "
 BOT = "github-actions[bot]"
 LEDGER_TIMELINE_PAGES = rc.MAX_PAGES["timeline"]
+# Read gaps that do not stop a pass from counting as finished: they affect only the
+# declaration scan and the co-committer flag, never who is named.
+NON_BLOCKING_GAPS = frozenset({"patch", "commits"})
 
 _SEG = r"[A-Za-z0-9_.-]+"
 _REPO = re.compile(rf"{_SEG}/{_SEG}")
@@ -494,10 +497,11 @@ def run(
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
         additions = list(decision.get("additions") or []) if decision.get("status") == rp.ROUTED else []
-        if not moved and additions and mode == "live":
-            # Read the pull request again just before writing. Any difference from the
-            # snapshot the decision used (head, base, state, pending requests, request and
-            # removal events, reviews, files) discards the decision.
+        if not moved and decision.get("status") == rp.ROUTED and mode == "live":
+            # Read the pull request again just before writing anything, the comment
+            # included. Any difference from the snapshot the decision used (head, base,
+            # state, pending requests, request and removal events, reviews, files)
+            # discards the decision.
             moved = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers) != snap
         if not moved:
             break
@@ -524,7 +528,10 @@ def run(
 
     # A pass counts as finished only if it was not abandoned and no missing input
     # stopped it from naming people. Only a finished pass blocks additions on a rerun.
-    complete = decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
+    unread = {g.get("kind") for g in decision.get("data_gaps") or []} - NON_BLOCKING_GAPS
+    complete = (
+        decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT and not unread
+    )
     # An incomplete rerun must not erase the record of an earlier finished pass.
     complete = complete or bool(existing and existing[1].startswith(MARKER))
     body, _attention = public_report(

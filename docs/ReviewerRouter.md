@@ -214,8 +214,9 @@ same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
 4. The request history of the most recent pull requests gives the
    "least recently requested" order.
 5. The rules name people, or hand a slot to a maintainer with the reason.
-   Just before writing, the script reads the pull request again. If anything
-   differs from what the decision used (head, base, pending requests, request
+   Just before writing anything, the comment included, the script reads the
+   pull request again, even when it has nobody to request. If anything differs
+   from what the decision used (head, base, state, pending requests, request
    and removal events, reviews, files), it discards the decision and tries
    once more; a second difference means nobody is requested.
 6. In `live` mode the script sends one review request per named person and
@@ -266,7 +267,8 @@ optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
 The script treats review requests made by `github-actions[bot]`, and its own
 comment on the pull request, as its earlier routing. A pass that was abandoned
 because the pull request kept changing, or that could not name people because
-an input was unreadable, marks its comment as incomplete and does not count, so
+an input was unreadable (the changed-file list included), marks its comment as
+incomplete and does not count, so
 running the workflow again routes normally. On a rerun after a finished pass,
 people already asked or reviewing keep their role, removed requests are not
 made again, and nobody new is added. To fill a slot that is still empty, run
