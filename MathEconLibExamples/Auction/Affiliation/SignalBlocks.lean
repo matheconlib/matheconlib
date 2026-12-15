@@ -102,4 +102,29 @@ example :
       (condExpOn weight g A, condExpOn weight g B) = (8 / 3, 5 / 3) := by
   norm_num [condExpOn_binaryFiber, payoff]
 
+/-- Conditioning on the boxes from `(0, 0)` to `(1, 0)` and from `(1, 0)` to `(1, 1)`.
+They overlap at `(1, 0)` and leave the rival's signal unobserved. -/
+theorem condExp_overlapping_boxes_le :
+    let lo := observed.restrict ![0, 0, 0]
+    let mid := observed.restrict ![1, 0, 0]
+    let hi := observed.restrict ![1, 1, 0]
+    condExpOn weight payoff (signalBlockBoxSlice cube observed lo mid) ≤
+      condExpOn weight payoff (signalBlockBoxSlice cube observed mid hi) := by
+  dsimp only
+  have hlo : (![0, 0, 0] : Fin 3 → ℝ) ≤ ![1, 0, 0] := by
+    intro i
+    fin_cases i <;> norm_num
+  have hhi : (![1, 0, 0] : Fin 3 → ℝ) ≤ ![1, 1, 0] := by
+    intro i
+    fin_cases i <;> norm_num
+  have hmid : (![1, 0, 0] : Fin 3 → ℝ) ∈ cube := by
+    rw [mem_cube]
+    intro i
+    fin_cases i <;> norm_num
+  apply condExpOn_signalBlockBoxSlice_le_of_affiliated affiliated_weight
+    (fun _ _ ↦ Real.rpow_pos_of_pos (by norm_num : 0 < (2 : ℝ)) _)
+    cube_sublattice monotone_payoff (fun j ↦ hlo j) (fun j ↦ hhi j)
+  · exact ⟨_, mem_signalBlockBoxSlice.2 ⟨hmid, fun j ↦ hlo j, fun _ ↦ le_rfl⟩⟩
+  · exact ⟨_, mem_signalBlockBoxSlice.2 ⟨hmid, fun _ ↦ le_rfl, fun j ↦ hhi j⟩⟩
+
 end MathEconLib.Auction.Affiliation.SignalBlockExamples
