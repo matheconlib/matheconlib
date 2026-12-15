@@ -43,6 +43,20 @@ example :
       {ω | ∀ i, posterior (![rows, columns] i) uniform E ω = ![1, 1 / 2] i} 0 :=
   posteriorProfile_not_commonBelief
 
+/-- The four-state reports attain Neeman's bound at `p = 1/2`. -/
+example :
+    IsCommonBeliefAt ![rows, columns] uniform (1 / 2)
+        {ω | ∀ i, posterior (![rows, columns] i) uniform E ω = ![1, 1 / 2] i} 0 ∧
+      |(posterior rows uniform E 0).toReal - (posterior columns uniform E 0).toReal| =
+        1 - (1 / 2 : ℝ≥0∞).toReal :=
+  posteriorProfile_attains_neeman_bound
+
+/-- Neeman's theorem gives the matching upper bound on the two reports. -/
+example : |(1 : ℝ≥0∞).toReal - (1 / 2 : ℝ≥0∞).toReal| ≤ 1 - (1 / 2 : ℝ≥0∞).toReal :=
+  abs_toReal_sub_le_one_sub_of_isCommonBeliefAt (fun i ↦ measurable (![rows, columns] i))
+    (fun i ↦ uniform_pos (![rows, columns] i)) .of_discrete 0 (ENNReal.half_pos one_ne_zero)
+    posteriorProfile_attains_neeman_bound.1 0 1
+
 /-- Distinct priors that satisfy the hypotheses of the modular agreement theorem. -/
 example : uniform ≠ balanced ∧
     (∀ ω, posterior rows uniform G ω = 1 / 2) ∧ (∀ ω, posterior columns balanced G ω = 1 / 2) ∧
@@ -102,8 +116,10 @@ example :
 
 end CommonBeliefNotKnowledge
 
+#print axioms abs_toReal_sub_le_one_sub_of_isCommonBeliefAt
 #print axioms MathEconLib.Epistemic.FourStateExample.posteriorProfile_not_commonKnowledge
 #print axioms MathEconLib.Epistemic.FourStateExample.posteriorProfile_not_commonBelief
+#print axioms MathEconLib.Epistemic.FourStateExample.posteriorProfile_attains_neeman_bound
 #print axioms MathEconLib.Epistemic.FourStateExample.agreement_of_distinct_priors
 #print axioms MathEconLib.Epistemic.FourStateExample.posterior_sup_uniform_ne_skewed
 #print axioms MathEconLib.Epistemic.SeparatePriorsExample.posteriorProfile_commonBelief
