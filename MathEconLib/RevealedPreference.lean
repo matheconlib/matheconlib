@@ -10,6 +10,7 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.HomotheticExpenditureDuality
 public import MathEconLib.RevealedPreference.HomotheticIntegrability
 public import MathEconLib.RevealedPreference.WGARP
 

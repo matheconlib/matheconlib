@@ -33,6 +33,7 @@ public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
 public import MathEconLib.Choice.Compact
 public import MathEconLib.Choice.Conditions
+public import MathEconLib.Choice.ExpenditureDuality
 public import MathEconLib.Choice.FiniteOption
 public import MathEconLib.Choice.Induced
 public import MathEconLib.Choice.Map
@@ -195,6 +196,7 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.HomotheticExpenditureDuality
 public import MathEconLib.RevealedPreference.HomotheticIntegrability
 public import MathEconLib.RevealedPreference.UnitExpenditure
 public import MathEconLib.RevealedPreference.WGARP
