@@ -77,6 +77,7 @@ import MathEconLibTest.Macroeconomics.Dynamics
 import MathEconLibTest.Macroeconomics.Family
 import MathEconLibTest.Macroeconomics.Fertility
 import MathEconLibTest.Macroeconomics.Returns
+import MathEconLibTest.Macroeconomics.Trajectory
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
 import MathEconLibTest.Matching.Completion
