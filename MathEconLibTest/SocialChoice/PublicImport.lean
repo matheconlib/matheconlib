@@ -48,6 +48,10 @@ example [Fintype N] (P : Profile N fun _ => X) (x y : X) (i : N) :
 example [Fintype N] (P : Profile N fun _ => X) (x y : X) :
     majority P x y ↔ (supporters P x y).card ≤ (supporters P y x).card := majority_apply P x y
 
+example {D : Set (Profile N fun _ => X)} {F : SocialWelfareFunction D} {i : N}
+    (hD : D ⊆ linearProfiles N X) : IsDictator F i ↔ ∀ P : {P // P ∈ D}, F P = P.1 i :=
+  isDictator_iff_forall_eq hD
+
 example [Finite N] {a b c : X} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     {F : SocialWelfareFunction (linearProfiles N X)} (hPar : IsPareto F) (hIIA : IsIIA F) :
     IsDictatorial F :=

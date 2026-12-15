@@ -250,14 +250,11 @@ theorem isDictatorial_of_isPareto_of_isIIA [Finite N] {a b c : X} (hab : a ≠ b
   have hcard : Finset.univ.card ≠ 0 := fun h0 => hEmpty (by
     rw [Finset.card_eq_zero] at h0; rw [← h0]; exact hUniv)
   obtain ⟨i, hi⟩ := hInd (Finset.univ.card - 1) Finset.univ (by omega) hUniv
-  refine ⟨i, fun ⟨P, hP⟩ => CompletePreference.ext fun x y => ?_⟩
-  by_cases hxy : x = y
-  · subst hxy
-    exact ⟨fun _ => (P i).le_refl x, fun _ => (F ⟨P, hP⟩).le_refl x⟩
-  · rcases lt_or_gt_of_mem_linearProfiles hP hxy i with h | h
-    · exact ⟨fun h' => ((hi x y hxy P hP (by simpa using h)).2 h').elim,
-        fun h' => (h.2 h').elim⟩
-    · exact ⟨fun _ => h.1, fun _ => (hi y x (Ne.symm hxy) P hP (by simpa using h)).1⟩
+  refine ⟨i, fun ⟨P, hP⟩ x y hxy => ?_⟩
+  have hyx : y ≠ x := by
+    rintro rfl
+    exact (P i).toPreference.lt_irrefl x hxy
+  exact hi y x hyx P hP (by simpa using hxy)
 
 /-- Osborne and Rubinstein's **Proposition 20.1**: on linear profiles, Pareto and IIA hold iff the
 rule is dictatorial. -/
@@ -266,7 +263,7 @@ theorem isPareto_and_isIIA_iff_isDictatorial [Finite N] {a b c : X} (hab : a ≠
     IsPareto F ∧ IsIIA F ↔
       IsDictatorial F :=
   ⟨fun h => isDictatorial_of_isPareto_of_isIIA hab hac hbc h.1 h.2,
-    fun ⟨_, hi⟩ => ⟨hi.isPareto, hi.isIIA⟩⟩
+    fun ⟨_, hi⟩ => ⟨hi.isPareto, hi.isIIA subset_rfl⟩⟩
 
 /-- **Arrow's impossibility theorem** for a finite type of at least three alternatives. -/
 theorem isDictatorial_of_isPareto_of_isIIA_of_two_lt_card [Finite N] [Fintype X]
@@ -314,6 +311,6 @@ example : ¬ ∃ F : SocialWelfareFunction (linearProfiles (Fin 3) (Fin 3)),
     rw [hs, Finset.card_erase_of_mem (Finset.mem_univ _)]; rfl
   have hmaj : ¬ majority P 1 0 := by
     rw [not_majority_iff]; rw [Fintype.card_fin] at hsum; omega
-  exact hmaj ((hF ⟨P, hP⟩ 1 0).1 (by rw [hi ⟨P, hP⟩]; exact h₀.1))
+  exact hmaj ((hF ⟨P, hP⟩ 1 0).1 (hi ⟨P, hP⟩ 1 0 h₀).1)
 
 end Examples

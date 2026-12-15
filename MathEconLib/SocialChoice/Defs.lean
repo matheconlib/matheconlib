@@ -90,9 +90,9 @@ def IsNeutral (F : SocialWelfareFunction D) : Prop :=
 def IsPositivelyResponsive (F : SocialWelfareFunction D) : Prop :=
   ∀ (P Q : {P // P ∈ D}) (x y : X), RisesAgainst P.1 Q.1 x y → y ≼[F P] x → y ≺[F Q] x
 
-/-- Agent `i` is a dictator for `F`: society's preference is always `i`'s preference. -/
+/-- Agent `i` is a dictator for `F` if society preserves every strict preference of `i`. -/
 def IsDictator (F : SocialWelfareFunction D) (i : N) : Prop :=
-  ∀ P : {P // P ∈ D}, F P = P.1 i
+  ∀ (P : {P // P ∈ D}) (x y : X), x ≺[P.1 i] y → x ≺[F P] y
 
 /-- `F` is dictatorial: some agent is a dictator. -/
 def IsDictatorial (F : SocialWelfareFunction D) : Prop :=
