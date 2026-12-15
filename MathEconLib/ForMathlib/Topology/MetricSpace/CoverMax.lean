@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
@@ -28,6 +28,8 @@ nonemptiness are used only to produce a maximizer over `G`.
 
 * `Metric.IsCover.le_add_mul_of_isMaxOn`: if `g` maximizes `f` over the cover, every value on `S`
   is at most `f g + L * δ`.
+* `Metric.IsCover.le_add_of_isMaxOn_of_local_bound`: a bound on the loss at feasible points
+  within `δ` of a given point also bounds the loss at a cover maximizer.
 * `Metric.IsCover.sub_le_mul_of_isMaxOn`: the loss relative to a maximizer over `S` is at most
   `L * δ`.
 * `Metric.IsCover.exists_isMaxOn_le_add_mul`: a finite nonempty cover has a maximizer `g` with
@@ -42,17 +44,24 @@ namespace Metric
 
 variable {X : Type*} [PseudoMetricSpace X] {δ L : ℝ≥0} {S G : Set X} {f : X → ℝ}
 
+/-- If every feasible `q` within `δ` of `p` satisfies `f p ≤ f q + ε`, then `f p ≤ f g + ε`
+for a maximizer `g` over a `δ`-cover `G ⊆ S`. -/
+theorem IsCover.le_add_of_isMaxOn_of_local_bound (hG : IsCover δ S G) (hGS : G ⊆ S)
+    {g : X} (hg : IsMaxOn f G g) {p : X} (hp : p ∈ S) {ε : ℝ}
+    (hlocal : ∀ q ∈ S, dist p q ≤ δ → f p ≤ f q + ε) : f p ≤ f g + ε := by
+  obtain ⟨q, hq, hpq⟩ : ∃ q ∈ G, dist p q ≤ δ := by
+    simpa using hG.subset_iUnion_closedBall hp
+  exact (hlocal q (hGS hq) hpq).trans (add_le_add (hg hq) le_rfl)
+
 /-- If `g` maximizes an `L`-Lipschitz function `f` over a `δ`-cover `G ⊆ S` of `S`, then every
 value of `f` on `S` is at most `f g + L * δ`. The grid maximizer itself need not be compared with
 a maximizer over `S`, which may not exist. -/
 theorem IsCover.le_add_mul_of_isMaxOn (hG : IsCover δ S G) (hGS : G ⊆ S)
     (hf : LipschitzOnWith L f S) {g : X} (hg : IsMaxOn f G g) {p : X} (hp : p ∈ S) :
     f p ≤ f g + L * δ := by
-  obtain ⟨q, hq, hpq⟩ : ∃ q ∈ G, dist p q ≤ δ := by
-    simpa using hG.subset_iUnion_closedBall hp
-  calc
-    f p ≤ f q + L * dist p q := hf.le_add_mul hp (hGS hq)
-    _ ≤ f g + L * δ := add_le_add (hg hq) (mul_le_mul_of_nonneg_left hpq L.coe_nonneg)
+  refine hG.le_add_of_isMaxOn_of_local_bound hGS hg hp fun q hq hpq ↦ ?_
+  exact (hf.le_add_mul hp hq).trans (add_le_add le_rfl
+    (mul_le_mul_of_nonneg_left hpq L.coe_nonneg))
 
 /-- Relative to a maximizer `p` of `f` over `S`, a feasible maximizer over a `δ`-cover loses
 between `0` and `L * δ`. -/

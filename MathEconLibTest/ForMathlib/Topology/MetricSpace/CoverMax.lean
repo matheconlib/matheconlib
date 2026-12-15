@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
@@ -19,6 +19,12 @@ open scoped NNReal
 namespace CoverMaxCompatibility
 
 variable {X : Type*} [PseudoMetricSpace X] {δ L : ℝ≥0} {S G : Set X} {f : X → ℝ}
+
+/-- The local comparison needs a bound only for feasible points within the cover radius. -/
+example (hG : Metric.IsCover δ S G) (hGS : G ⊆ S) {g : X} (hg : IsMaxOn f G g)
+    {p : X} (hp : p ∈ S) {ε : ℝ} (hlocal : ∀ q ∈ S, dist p q ≤ δ → f p ≤ f q + ε) :
+    f p ≤ f g + ε :=
+  hG.le_add_of_isMaxOn_of_local_bound hGS hg hp hlocal
 
 /-- The bound needs no membership `g ∈ G` and no finiteness. -/
 example (hG : Metric.IsCover δ S G) (hGS : G ⊆ S) (hf : LipschitzOnWith L f S) {g : X}
