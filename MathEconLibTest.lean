@@ -14,6 +14,7 @@ import MathEconLibTest.Choice.BasicImport
 import MathEconLibTest.Choice.CompactPublicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
+import MathEconLibTest.Choice.ExpenditureDualityImport
 import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
