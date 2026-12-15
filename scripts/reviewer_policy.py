@@ -64,6 +64,11 @@ KNOWN_AUTOMATION = frozenset(
 )
 AUTOMATION_SUBSTRINGS = ("claude",)  # configurable denylist; matches the read-only pilot
 
+# Input shortfalls a reviewed configuration on the default branch may accept, so
+# that a named selection is still allowed. Every other shortfall always narrows
+# the decision to a pool. Accepted ones are recorded on the decision.
+ACCEPTABLE_ASSUMPTIONS = frozenset({"availability-roster-default", "ledger-public-only"})
+
 
 class RosterError(Exception):
     """The roster is missing, malformed, or not usable: nothing is routed."""
@@ -652,6 +657,8 @@ def availability_view(availability: dict[str, Any] | None, now: str | None) -> t
         return (lambda m: True), ["availability-assumed-not-real"]
     as_of, hours = availability.get("as_of"), availability.get("valid_for_hours")
     reasons: list[str] = []
+    if availability.get("source") == "roster-default":
+        reasons.append("availability-roster-default")  # listed means available unless marked away
     if not isinstance(as_of, str) or not isinstance(hours, (int, float)) or not isinstance(now, str):
         reasons.append("availability-undated")
     elif _hours_between(as_of, now) > float(hours) or _hours_between(as_of, now) < 0:
@@ -748,8 +755,12 @@ def route(
     item_record: dict[str, Any] | None = None,
     assume_design_marked: bool = False,
     replay: bool = False,
+    accept: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     snap = normalize_snapshot(snapshot)
+    accepted = {str(a) for a in accept or []}
+    if accepted - ACCEPTABLE_ASSUMPTIONS:
+        raise InputError("cannot accept: " + ", ".join(sorted(accepted - ACCEPTABLE_ASSUMPTIONS)))
     ctx: dict[str, Any] = {
         "availability": availability, "ledger": ledger, "links": links,
         "tiebreak_salt": tiebreak_salt, "tiebreak_salt_id": tiebreak_salt_id,
@@ -796,6 +807,8 @@ def route(
     for kind, why in (("timeline", "removals-unknown"), ("reviews", "reviewers-unknown"), ("pending", "pending-unknown")):
         if kind in gaps:
             reasons.append(why)
+    accepted_assumptions = sorted(set(reasons) & accepted)
+    reasons = [r for r in reasons if r not in accepted]
     strength = SELECT if not reasons else POOL_ONLY
 
     subjects = resolve_subjects(snap, roster, classifier)
@@ -922,6 +935,8 @@ def route(
                 fanout.append({"login": m, "state": "SKIP", "reason": "request-removed"})
             elif m in engaged:
                 fanout.append(held(m))
+            elif lookup(m) is False:
+                fanout.append({"login": m, "state": "SKIP", "reason": "unavailable"})
             else:
                 avail = lookup(m)
                 fanout.append(
@@ -1002,6 +1017,7 @@ def route(
         status=ROUTED,
         strength=strength,
         strength_capped_by=sorted(set(reasons)),
+        accepted_assumptions=accepted_assumptions,
         subjects=subjects,
         slots={"subject": subject, "core_docs": fanout, "second_reader": second, "architecture": arch},
         carryover=carry,

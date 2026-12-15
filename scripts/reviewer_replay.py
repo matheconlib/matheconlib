@@ -63,15 +63,7 @@ def layer_graph(repo_dir: str, ref: str) -> dict[str, Any]:
     return {"layers": sorted(layers), "edges": sorted(edges), "ref": ref}
 
 
-def public_ledger(snaps: list[dict[str, Any]]) -> dict[str, Any]:
-    events = []
-    for s in snaps:
-        for e in s.get("request_events") or []:
-            name = "requested" if e["event"] == "review_requested" else (
-                "removed_self" if e.get("actor") == e["reviewer"] else "removed_other")
-            events.append({"repo": s["repo"], "kind": s["kind"], "number": s["number"], "login": e["reviewer"],
-                           "event": name, "at": e.get("at"), "origin": "public-timeline"})
-    return {"events": sorted(events, key=lambda e: (str(e["at"]), e["number"], e["login"])), "public_only": True}
+public_ledger = rc.public_ledger
 
 
 def cold(snap: dict[str, Any]) -> dict[str, Any]:

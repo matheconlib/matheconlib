@@ -380,6 +380,18 @@ def build_issue_snapshot(api: Any, repo: str, number: int) -> dict[str, Any]:
     return snap
 
 
+def public_ledger(snaps: list[dict[str, Any]]) -> dict[str, Any]:
+    """Request ledger rebuilt from the public request events of the given snapshots."""
+    events = []
+    for s in snaps:
+        for e in s.get("request_events") or []:
+            name = "requested" if e["event"] == "review_requested" else (
+                "removed_self" if e.get("actor") == e["reviewer"] else "removed_other")
+            events.append({"repo": s["repo"], "kind": s["kind"], "number": s["number"], "login": e["reviewer"],
+                           "event": name, "at": e.get("at"), "origin": "public-timeline"})
+    return {"events": sorted(events, key=lambda e: (str(e["at"]), e["number"], e["login"])), "public_only": True}
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("kind", choices=("pr", "issue"))

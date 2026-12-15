@@ -166,8 +166,9 @@ they can be tested and replayed before anything is enabled. They sit beside
 | `scripts/reviewer_collect.py` | Builds the item snapshot the policy reads, with GET-only allowlisted `gh api` calls. A snapshot holds paths, counts, logins, SHAs, review states, request events, and declaration names. It holds no patch text and no title or body text. |
 | `scripts/reviewer_replay.py` | Runs both over recent items and prints aggregate counts. Per-item reports go to a local directory. |
 
-Status: **pilot, read-only, not deployed.** No workflow, token, or schedule.
-Nothing here requests a reviewer, posts a comment, or counts approvals.
+These three scripts are read-only: none of them requests a reviewer or posts a
+comment. The write path is the separate entry point described under
+[Live routing](#live-routing). Nothing here counts approvals.
 
 - **No approved roster exists yet.** `main` has no
   `docs/ReviewerExpertise.md`. A roster passed as a local file is a fixture:
@@ -189,3 +190,93 @@ python3 scripts/tests/test_reviewer_collect.py    # offline
 
 `scripts/tests/fixtures/reviewer-routing/roster.synthetic.md` copies the area
 structure of the #569 draft with placeholder logins. It is not a roster.
+
+## Live routing
+
+`.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py` when
+a pull request is opened, reopened, or marked ready for review. Drafts are
+skipped. The script decides with `reviewer_policy.route` and then, in `live`
+mode, requests the named reviewers and leaves one comment.
+
+**It does nothing until a roster is on the default branch.** With no
+`docs/ReviewerExpertise.md` on `main` the run prints one line and exits. The
+same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
+
+### What happens on a pull request
+
+1. The workflow uses `pull_request_target`, so the workflow file and the
+   scripts come from the default branch. It never checks out, builds, or runs
+   the pull request's code.
+2. The script reads the configuration, the roster, and `CODEOWNERS` from the
+   default branch at one recorded commit, through the API.
+3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
+   was requested or removed.
+4. The request history of the most recent pull requests gives the
+   "least recently requested" order.
+5. The rules name people, or hand a slot to a maintainer with the reason.
+6. In `live` mode the script sends one review request per named person and
+   posts or updates one comment listing who was asked in which role and what
+   needs a maintainer. The comment names people in code formatting, without
+   `@`. It lists no pools and no availability, and it contains no text from
+   the pull request.
+
+Pull requests whose base is not the default branch are not routed. Design
+issues are not handled yet.
+
+### Configuration
+
+`.github/reviewer-router.json`, read from the default branch:
+
+| Key | Meaning |
+| --- | --- |
+| `mode` | `live` requests reviewers. `dry-run` only writes the job summary. `off` does nothing. |
+| `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
+| `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
+| `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. |
+| `tiebreak_salt`, `tiebreak_salt_id` | Key for the recorded tie-break draw. |
+
+The two assumptions that can be accepted:
+
+- `availability-roster-default`: everyone on the roster is available unless
+  marked away. Maintainers mark people away in the optional repository secret
+  `REVIEWER_ROUTER_AWAY` (logins separated by commas). The list is never
+  printed.
+- `ledger-public-only`: request history comes from public pull request
+  timelines only. Requests made elsewhere are not seen.
+
+No other missing input can be accepted. An unreadable timeline or request
+history always sends the slot to a maintainer.
+
+The committed tie-break salt is public, so anyone can reproduce a draw. Set the
+optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
+
+### Reruns
+
+The script treats review requests made by `github-actions[bot]` as its own
+earlier routing. On a rerun, people already asked or reviewing keep their
+role, removed requests are not made again, and nobody new is added. To fill a
+slot that is still empty, run the workflow by hand with `reopen`. A manual run
+defaults to a dry run.
+
+New commits do not trigger a run.
+
+### Differences from the #569 text
+
+- **No classifier.** Subjects come from changed paths. A pull request that
+  touches several areas, or a directory no area lists, goes to a maintainer.
+- **Core docs fan-out skips people marked away.** #569 asks for every listed
+  reviewer except the author.
+- **`CODEOWNERS` still requests its owners.** Those people count as already on
+  the pull request and keep a role if they are on the roster.
+
+### Checking it
+
+```sh
+python3 scripts/tests/test_reviewer_assign.py     # offline
+# What the workflow would do for one pull request, without writing:
+python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --repo-dir . --mode-cap dry-run
+```
+
+`pull_request_target` workflows run from the default branch, so this workflow
+cannot run from the pull request that adds it. Its first real run is after
+merge.

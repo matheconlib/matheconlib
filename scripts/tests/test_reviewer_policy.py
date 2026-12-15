@@ -281,6 +281,42 @@ class Strength(unittest.TestCase):
         self.assertEqual(d["slots"]["subject"]["reason"], "tie-break-salt-missing")
 
 
+class AcceptedAssumptions(unittest.TestCase):
+    FILES = [f("MathEconLib/Mechanism/A.lean")]
+
+    def test_public_only_ledger_names_people_only_when_accepted(self):
+        ledger = {"events": [], "public_only": True}
+        capped = run(pr(self.FILES), ledger=ledger)
+        self.assertEqual((capped["strength"], named(capped)), (rp.POOL_ONLY, set()))
+        d = run(pr(self.FILES), ledger=ledger, accept=["ledger-public-only"])
+        self.assertEqual(d["strength"], rp.SELECT)
+        self.assertEqual(d["accepted_assumptions"], ["ledger-public-only"])
+        self.assertEqual(len(named(d)), 2)
+
+    def test_roster_default_availability_is_a_named_assumption(self):
+        a = dict(avail(), source="roster-default")
+        self.assertIn("availability-roster-default", run(pr(self.FILES), availability=a)["strength_capped_by"])
+        d = run(pr(self.FILES), availability=a, accept=["availability-roster-default", "ledger-public-only"])
+        self.assertEqual((d["strength"], d["accepted_assumptions"]), (rp.SELECT, ["availability-roster-default"]))
+
+    def test_other_shortfalls_can_never_be_accepted(self):
+        for bad in ("draft-roster-never-names-people", "ledger-missing", "availability-missing", "removals-unknown", "x"):
+            with self.assertRaises(rp.InputError):
+                run(pr(self.FILES), accept=[bad])
+        d = run(pr(self.FILES), DRAFT, ledger={"events": [], "public_only": True}, accept=sorted(rp.ACCEPTABLE_ASSUMPTIONS))
+        self.assertEqual((d["strength"], named(d)), (rp.POOL_ONLY, set()))
+        d = run(pr(self.FILES), ledger=None, accept=sorted(rp.ACCEPTABLE_ASSUMPTIONS))
+        self.assertEqual((d["strength"], named(d)), (rp.POOL_ONLY, set()))
+
+    def test_fan_out_skips_a_reviewer_marked_unavailable(self):
+        core = ROSTER.area(CORE).members
+        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=[core[0]]))
+        states = {x["login"]: x for x in d["slots"]["core_docs"]}
+        self.assertEqual((states[core[0]]["state"], states[core[0]]["reason"]), ("SKIP", "unavailable"))
+        self.assertNotIn(core[0], named(d))
+        self.assertTrue(set(core[1:]) <= named(d))
+
+
 class ExistingPeople(unittest.TestCase):
     FILES = [f("MathEconLib/Mechanism/A.lean")]
 
