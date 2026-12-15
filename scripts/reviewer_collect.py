@@ -172,6 +172,10 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
         )
         if status == "renamed" and path.startswith(rp.LIB):
             arch.append({"trigger": "module-rename", "path": path})
+        if status == "removed" and path.startswith(rp.LIB) and path.endswith(".lean"):
+            # Decided from the listing alone: a deleted file's patch may be absent, and the
+            # per-declaration check below looks only at modified files.
+            arch.append({"trigger": "module-removed", "path": path})
         if path == "ApiStability.lean":
             if int(f.get("deletions") or 0) > 0:
                 arch.append({"trigger": "stability-pin-change", "path": path})

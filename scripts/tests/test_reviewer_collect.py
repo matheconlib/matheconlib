@@ -78,6 +78,17 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual(snap["arch_evidence"], [{"trigger": "shared-api-change", "path": "MathEconLib/Mechanism/A.lean",
                                                   "declaration": "old_name"}])
 
+    def test_deleted_library_module_is_an_architecture_trigger_even_without_a_patch(self):
+        files = [
+            {"filename": "MathEconLib/Mechanism/Gone.lean", "status": "removed", "additions": 0, "deletions": 900},
+            {"filename": "MathEconLib/Auction/Small.lean", "status": "removed", "additions": 0, "deletions": 2,
+             "patch": "@@ -1,2 +0,0 @@\n-theorem gone_too : True := trivial\n-end\n"},
+            {"filename": "docs/Old.md", "status": "removed", "additions": 0, "deletions": 5, "patch": "@@ -1 +0,0 @@\n-x\n"},
+        ]
+        snap = rc.build_pr_snapshot(api(files=files, pr=dict(pull(), changed_files=3)), REPO, 7)
+        self.assertEqual(snap["arch_evidence"], [{"trigger": "module-removed", "path": "MathEconLib/Mechanism/Gone.lean"},
+                                                  {"trigger": "module-removed", "path": "MathEconLib/Auction/Small.lean"}])
+
     def test_pins_layers_and_imports(self):
         files = [
             {"filename": "ApiStability.lean", "status": "modified", "additions": 3, "deletions": 0, "patch": "+x"},
