@@ -452,6 +452,132 @@ theorem hypergraph_blockers_realization
       have hn : a ∉ X := fun hx => Finset.disjoint_left.mp hXV hx ha
       simpa only [Finset.mem_sdiff, ha, true_and, not_not] using not_congr (hR a hn)
 
+/-- The rank bound `E.card ≤ X.card + 1` in `hypergraph_blockers_realization`
+is sharp for a fixed baseline: no family of observed menus, of any sizes,
+realizes a single edge with `X.card + 2` vertices as the exact blocker
+condition. The empty blocker set forces some menu to violate the capacity
+bound, while each singleton blocker set forces that menu to contain the
+whole edge and to meet the bound after deleting any one of its vertices. -/
+theorem hypergraph_rank_bound_sharp
+    (X V E : Finset α)
+    (hBefore : ∀ x ∈ X, ∀ a ∈ V, x < a) (hE : E ⊆ V)
+    (hcard : E.card = X.card + 2) :
+    ¬ ∃ Menus : Set (Finset α),
+      ∀ Z ⊆ V,
+        (∃ C : Finset α → Finset α,
+          IsChoice C ∧ Substitutes C ∧ AggregateDemand C ∧ Irrelevance C ∧
+          C X = X ∧ (∀ Y ∈ Menus, C Y = Y) ∧
+          ∀ a ∈ V, a ∈ C (insert a X) ↔ a ∈ Z) ↔
+        ∃ a ∈ E, a ∈ Z := by
+  classical
+  rintro ⟨Menus, hMenus⟩
+  have hXV : Disjoint X V :=
+    Finset.disjoint_left.mpr fun a hx hv => lt_irrefl a (hBefore a hx a hv)
+  -- Each singleton blocker set is feasible, so every menu meets capacity
+  -- against `X ∪ (V \ {a})`.
+  have hcap_single : ∀ a ∈ E, ∀ Y ∈ Menus,
+      (Y ∩ (X ∪ (V \ {a}))).card ≤ X.card := by
+    intro a ha Y hY
+    obtain ⟨C, hC, hSUB, hLAD, _, hX, hMenu, hTest⟩ :=
+      (hMenus {a} (Finset.singleton_subset_iff.mpr (hE ha))).mpr
+        ⟨a, ha, Finset.mem_singleton_self a⟩
+    refine observed_capacity C hC hSUB hLAD hX (hMenu Y hY) ?_
+    intro b hb hmem
+    exact (Finset.mem_sdiff.mp hb).2 ((hTest b (Finset.mem_sdiff.mp hb).1).mp hmem)
+  -- The empty blocker set is infeasible, so some menu violates capacity
+  -- against `X ∪ V`; otherwise the priority quota would rationalize it.
+  obtain ⟨Y, hY, hYcard⟩ : ∃ Y ∈ Menus, X.card < (Y ∩ (X ∪ V)).card := by
+    by_contra hcon
+    push_neg at hcon
+    obtain ⟨C, hC, hSUB, hLAD, hIRC, hX, hMenu, hR⟩ :=
+      (rationalizable_refusals_iff X V Menus hBefore).mpr hcon
+    obtain ⟨a, -, ha⟩ := (hMenus ∅ (Finset.empty_subset V)).mp
+      ⟨C, hC, hSUB, hLAD, hIRC, hX, hMenu, fun a haV => by
+        have hn : a ∉ X := fun hx => Finset.disjoint_left.mp hXV hx haV
+        constructor
+        · intro hmem
+          exact absurd hmem ((hR a hn).mpr haV)
+        · intro h
+          exact absurd h (Finset.notMem_empty a)⟩
+    exact Finset.notMem_empty a ha
+  -- That menu contains the whole edge: deleting a vertex outside the menu
+  -- would leave the capacity violation unchanged.
+  have hEY : E ⊆ Y := by
+    intro a ha
+    by_contra haY
+    have hcap := hcap_single a ha Y hY
+    have heq : Y ∩ (X ∪ (V \ {a})) = Y ∩ (X ∪ V) := by
+      ext b
+      simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff,
+        Finset.mem_singleton]
+      constructor
+      · rintro ⟨hb, hx | ⟨hv, -⟩⟩
+        · exact ⟨hb, Or.inl hx⟩
+        · exact ⟨hb, Or.inr hv⟩
+      · rintro ⟨hb, hx | hv⟩
+        · exact ⟨hb, Or.inl hx⟩
+        · exact ⟨hb, Or.inr ⟨hv, fun h => haY (h ▸ hb)⟩⟩
+    rw [heq] at hcap
+    omega
+  -- But deleting one edge vertex from the menu drops its counted part by
+  -- exactly one, so capacity there bounds the whole counted part by
+  -- `X.card + 1`, contradicting `E.card = X.card + 2`.
+  obtain ⟨a, ha⟩ : E.Nonempty := Finset.card_pos.mp (by omega)
+  have hmem : a ∈ Y ∩ (X ∪ V) :=
+    Finset.mem_inter.mpr ⟨hEY ha, Finset.mem_union_right X (hE ha)⟩
+  have herase : Y ∩ (X ∪ (V \ {a})) = (Y ∩ (X ∪ V)).erase a := by
+    ext b
+    simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff,
+      Finset.mem_singleton, Finset.mem_erase]
+    constructor
+    · rintro ⟨hb, hx | ⟨hv, hne⟩⟩
+      · refine ⟨fun h => ?_, hb, Or.inl hx⟩
+        exact Finset.disjoint_left.mp hXV (h ▸ hx) (hE ha)
+      · exact ⟨hne, hb, Or.inr hv⟩
+    · rintro ⟨hne, hb, hx | hv⟩
+      · exact ⟨hb, Or.inl hx⟩
+      · exact ⟨hb, Or.inr ⟨hv, hne⟩⟩
+  have hcap := hcap_single a ha Y hY
+  rw [herase, Finset.card_erase_of_mem hmem] at hcap
+  have hsub : E ⊆ Y ∩ (X ∪ V) :=
+    fun b hb => Finset.mem_inter.mpr ⟨hEY hb, Finset.mem_union_right X (hE hb)⟩
+  have hle := Finset.card_le_card hsub
+  omega
+
+/-- The nonemptiness hypothesis on edges is also necessary: no family of
+observed menus realizes the empty edge, since the blocker set `V` itself is
+always rationalizable by the priority quota (capacity against `X` alone)
+but never hits the empty edge. -/
+theorem empty_edge_not_realizable
+    (X V : Finset α) (hBefore : ∀ x ∈ X, ∀ a ∈ V, x < a) :
+    ¬ ∃ Menus : Set (Finset α),
+      ∀ Z ⊆ V,
+        (∃ C : Finset α → Finset α,
+          IsChoice C ∧ Substitutes C ∧ AggregateDemand C ∧ Irrelevance C ∧
+          C X = X ∧ (∀ Y ∈ Menus, C Y = Y) ∧
+          ∀ a ∈ V, a ∈ C (insert a X) ↔ a ∈ Z) ↔
+        ∃ a ∈ (∅ : Finset α), a ∈ Z := by
+  classical
+  rintro ⟨Menus, hMenus⟩
+  have hXV : Disjoint X V :=
+    Finset.disjoint_left.mpr fun a hx hv => lt_irrefl a (hBefore a hx a hv)
+  obtain ⟨C, hC, hSUB, hLAD, hIRC, hX, hMenu, hR⟩ :=
+    (rationalizable_refusals_iff X ∅ Menus (by simp)).mpr (fun Y _ => by
+      refine (Finset.card_le_card ?_).trans (le_refl X.card)
+      intro b hb
+      exact (Finset.mem_union.mp (Finset.mem_inter.mp hb).2).elim id
+        (fun h => absurd h (Finset.notMem_empty b)))
+  obtain ⟨a, ha, -⟩ := (hMenus V (Finset.Subset.refl V)).mp
+    ⟨C, hC, hSUB, hLAD, hIRC, hX, hMenu, fun a haV => by
+      have hn : a ∉ X := fun hx => Finset.disjoint_left.mp hXV hx haV
+      constructor
+      · intro _
+        exact haV
+      · intro _
+        by_contra hmem
+        exact Finset.notMem_empty a ((hR a hn).mp hmem)⟩
+  exact Finset.notMem_empty a ha
+
 end Hypergraph
 
 end MathEconLib.Matching.ObservedContractRejections

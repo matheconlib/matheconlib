@@ -7,7 +7,7 @@ click, not taken here.
 
 | Front | Label | Evidence | Residual / next flip |
 |---|---|---|---|
-| Stable size bound `\|Y\|+\|A∩Y\|≤2\|A\|` | candidate-novel generalization, medium prior-art risk | Merged fork PR #37/#38, main `1c684df`; tight + both hypotheses dropped ⇒ unbounded ratio (Lean test module); checker + brute force in PR body | Referee vs matroid-kernel folk bound (below); equality characterization in contracts form; Palomar package prepared, not submitted |
+| Stable size bound `\|Y\|+\|A∩Y\|≤2\|A\|` | candidate-novel generalization, medium-high prior-art risk (2026-12-15 audit) | Merged fork PR #37/#38, main `1c684df`; tight + both hypotheses dropped ⇒ unbounded ratio (Lean test module); checker + brute force in PR body | Referee vs matroid-kernel folk bound (below); equality characterization in contracts form; Palomar package prepared, not submitted |
 | Cardinal Topkis bridge | classical formalization (Topkis 1978 → Milgrom–Shannon 1994) | `ComparativeStatics/Topkis.lean`: supermodular ⇒ quasisupermodular, increasing differences ⇒ single crossing, composed with existing `strongSetLE_ofValue`; strictness counterexamples in test module. Supersedes duplicate open fork PR #33/#34 (same content, older bases) | Upstream PR is Sven's click (Bo Cowgill steer) |
 | Berge maximum theorem | classical formalization, donor-match | `ForMathlib/Berge.lean` assembled from Mathlib `Upper/LowerHemicontinuous` + tube lemma `IsCompact.mem_prod_nhdsSet_of_forall`; value continuity split into USC (UHC only) / LSC (LHC only) halves; argmax UHC, nonempty compact values; falsifier + positive control in test module | Mathlib has hemicontinuity API but no maximum theorem at pinned rev — upstreamable to Mathlib/MathEconLib, Sven's click |
 | Kakutani / Brouwer donors | classical, definition-match verified | `kakutaniGlicksbergFan` uses Mathlib's `UpperHemicontinuous` — same definition Berge produces for argmax, so Berge∘Kakutani composes with no translation. Schauder donor also present. `ForMathlib/Brouwer.lean`: singleton-valued Kakutani = Brouwer (locally convex form) | None; choose donor by single- vs correspondence-valued |
@@ -34,7 +34,7 @@ click, not taken here.
   ratio. Hatfield–Milgrom / Hatfield–Kojima / Hatfield–Kominers give
   existence, lattice, rural-hospitals invariance — no size-vs-IR comparison.
 - **Verdict**: keep "candidate-novel generalization, priority not refereed,
-  medium risk". A referee could reasonably call it a folk generalization;
+  medium-high risk". A referee could reasonably call it a folk generalization;
   the sharpness families and choice-function generality are the defensible
   contribution. Do not upgrade claim language without a referee.
 - **Palomar package**: `docs/stable-size-bound/Statement.lean.txt`

@@ -29,6 +29,8 @@ import MathEconLib.Matching.Contracts.ObservedContractRejections
 #print axioms MathEconLib.Matching.ObservedContractRejections.menuChoice_aggregateDemand
 #print axioms MathEconLib.Matching.ObservedContractRejections.observed_capacity_of_choiceFunction
 #print axioms MathEconLib.Matching.ObservedContractRejections.hypergraph_blockers_realization
+#print axioms MathEconLib.Matching.ObservedContractRejections.hypergraph_rank_bound_sharp
+#print axioms MathEconLib.Matching.ObservedContractRejections.empty_edge_not_realizable
 LEAN
 python3 - "$result" <<'PY'
 import pathlib
@@ -60,6 +62,8 @@ MathEconLib.Matching.ObservedContractRejections.menuChoice_substitutes
 MathEconLib.Matching.ObservedContractRejections.menuChoice_aggregateDemand
 MathEconLib.Matching.ObservedContractRejections.observed_capacity_of_choiceFunction
 MathEconLib.Matching.ObservedContractRejections.hypergraph_blockers_realization
+MathEconLib.Matching.ObservedContractRejections.hypergraph_rank_bound_sharp
+MathEconLib.Matching.ObservedContractRejections.empty_edge_not_realizable
 """.split())
 rows = re.findall(
     r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",

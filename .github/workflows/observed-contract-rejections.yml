@@ -4,6 +4,10 @@ on:
     paths:
       - 'MathEconLib/Matching/Contracts/ObservedContractRejections.lean'
       - 'research/observed-contract-rejections/**'
+      - 'scripts/tests/check_observed_contract_rejections.py'
+      - 'docs/EconPriorityAudit.md'
+      - 'docs/blocking-vertex-cover/**'
+      - 'docs/stable-size-bound/**'
       - '.github/workflows/observed-contract-rejections.yml'
   push:
     branches: ['research/observed-contract-rejections']
@@ -34,3 +38,7 @@ jobs:
           lake build MathEconLib.Matching.Contracts.ObservedContractRejections
       - name: Audit transitive axioms
         run: lake env bash research/observed-contract-rejections/check.sh
+      - name: Finite checker (positive, falsifier, boundary)
+        run: |
+          python3 scripts/tests/check_observed_contract_rejections.py
+          python3 -O scripts/tests/check_observed_contract_rejections.py

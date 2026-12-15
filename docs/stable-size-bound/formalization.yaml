@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# Palomar package metadata, PREPARED 2026-12-13, NOT SUBMITTED.
+# Palomar package metadata, PREPARED 2026-12-13, updated 2026-12-15, NOT SUBMITTED.
 # Submission and any upstream MathEconLib PR require Sven Hardy Benson's
 # explicit approval. Statement file: Statement.lean.txt in this directory
 # (Mathlib-only restatement; renamed Statement.lean at submission time).
@@ -21,7 +21,11 @@ project:
     independent set of two matroids is at least half a maximum one
     (matroid kernels, Fleiner 2001; Korte–Vygen Prop. 13.26). No statement
     in contracts / substitutable-choice form was found in the 2026-12-13
-    prior-art audit recorded in docs/StableSizeBound.md.
+    and 2026-12-15 prior-art audits (docs/EconPriorityAudit.md). The
+    many-to-many half-bound for responsive capacity preferences was
+    folk-known (Chen-Ghosh, IJCAI 2011); the claim is the
+    substitutable-choice generality, overlap refinement, and
+    hypothesis sharpness, at medium-high prior-art risk.
   authors: ["Sven Hardy Benson"]
   license: "Apache-2.0"
   responsible_maintainers: ["Sven Hardy Benson"]
@@ -36,7 +40,13 @@ sources:
     id: "arXiv:2505.24637"
     type: "paper"
     relationship: "generalizes"
-    note: "One-to-one markets: stable matching at least ceil(n/2) pairs vs largest individually rational matching, with equality characterization. No contracts/many-to-many statement."
+    note: "One-to-one markets: stable matching at least ceil(n/2) pairs vs largest individually rational matching, with equality characterization. No contracts/many-to-many statement; overlap refinement implicit in maximal-matching counting but not stated there (correction, 2026-12-15 audit)."
+  - title: "A market clearing solution for social lending"
+    authors: ["Ning Chen", "Arpita Ghosh"]
+    type: "paper"
+    location: "Proceedings of IJCAI 2011, 152-157"
+    relationship: "generalizes"
+    note: "Many-to-many, multiunit capacities, ties: size of any stable assignment at least half the maximum size assignment, stated as easy. Responsive capacity preferences only; no overlap refinement, no individually-rational comparison, no sharpness families."
   - title: "Matching with contracts"
     authors: ["John William Hatfield", "Paul Milgrom"]
     type: "paper"
@@ -66,7 +76,7 @@ status:
     no upstream PR opened.
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: []
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
 
 automation:
   methods:
@@ -83,7 +93,7 @@ fidelity:
     stability of A includes its individual rationality.
 
 review:
-  status: "Author-side Lean proof + finite checker + brute-force controls; prior-art audit 2026-12-13, medium risk; not independently refereed"
+  status: "Author-side Lean proof + finite checker + brute-force controls; prior-art audits 2026-12-13 and 2026-12-15, medium-high risk; not independently refereed"
   notes: "Proof is short and the matroid ancestor is classical, so an expert referee could locate a folk version. Equality-case characterization in contracts form is open (Gutin–Neary–Yeo characterize one-to-one)."
 
 alignment:

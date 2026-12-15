@@ -39,10 +39,14 @@ at least half as many pairs as the largest individually rational matching.
 The contracts statement here, including the intersection refinement, the
 tightness example, and the two assumption-dropping families in the test file,
 was not found in the matching-with-contracts or matroid-kernel literature in
-an audit on 2026-12-13; the closest classical relative is the folk bound that
+audits on 2026-12-13 and 2026-12-15 (`docs/EconPriorityAudit.md`); the
+many-to-many half-bound for responsive capacity preferences is folk-known
+(Chen–Ghosh, IJCAI 2011), and the closest classical relative is the folk
+bound that
 a maximal common independent set of two matroids has at least half the size
 of a maximum one (Korte–Vygen, Proposition 13.26). Label:
-candidate-novel generalization, priority not independently refereed.
+candidate-novel generalization, medium-high prior-art risk, priority not
+independently refereed.
 -/
 
 @[expose] public section

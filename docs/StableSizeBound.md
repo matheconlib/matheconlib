@@ -2,6 +2,9 @@
 
 **Author:** Sven Hardy Benson, 2026-12-13.
 **Label:** candidate-novel generalization; priority not independently refereed.
+**Audit update 2026-12-15:** risk raised to medium-high; Chen–Ghosh
+(IJCAI 2011) many-to-many capacity half-bound added as ancestor; see
+`docs/EconPriorityAudit.md` for the full audit and corrections.
 **Status:** proved in Lean (`MathEconLib/Matching/Contracts/StableSizeBound.lean`),
 tightness and hypothesis-sharpness in
 `MathEconLibTest/Matching/StableSizeBound.lean`. Palomar package prepared
@@ -62,10 +65,17 @@ union and intersection gives the bound.
   classical relative. It is stated for maximal common independent sets, not
   for stable outcomes under substitutable, size-monotone choice, and without
   the intersection refinement or the hypothesis-sharpness families.
+- Chen & Ghosh, *A market clearing solution for social lending*,
+  IJCAI 2011, 152–157: many-to-many, multiunit capacities, ties — "the
+  size of any stable assignment is at least half the size of the maximum
+  size assignment" (stated as easy). Responsive capacity preferences
+  only, no overlap refinement, no IR comparison, no sharpness; but the
+  many-to-many half phenomenon was folk-known there. Added 2026-12-15;
+  missing from the original audit.
 - Searches run: stable-outcome size + individually rational + contracts;
   substitutable + law of aggregate demand + cardinality; matroid kernel
   half-size; maximal common independent set half. No statement of this
-  theorem in contracts form was found. Medium prior-art risk remains: the
+  theorem in contracts form was found. Medium-high prior-art risk remains: the
   proof is short and the matroid ancestor is classical, so an expert referee
   could locate a folk version. Claim language must stay "candidate-novel
   generalization" until refereed.
