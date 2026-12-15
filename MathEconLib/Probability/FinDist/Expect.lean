@@ -177,18 +177,12 @@ row is nonexpansive in the finite-state sup norm. -/
 lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
     (h : ∀ a, |f a - g a| ≤ C) :
     |d.expect f - d.expect g| ≤ C := by
-  have hlo : -C + d.expect g ≤ d.expect f := by
-    rw [← d.expect_const_add (-C) g]
-    apply d.expect_mono
-    intro a
-    exact le_sub_iff_add_le.mp (abs_le.mp (h a)).1
-  have hhi : d.expect f ≤ C + d.expect g := by
-    rw [← d.expect_const_add C g]
-    apply d.expect_mono
-    intro a
-    exact sub_le_iff_le_add.mp (abs_le.mp (h a)).2
-  apply abs_le.mpr
-  exact ⟨le_sub_iff_add_le.mpr hlo, sub_le_iff_le_add.mpr hhi⟩
+  rw [← expect_sub, abs_le]
+  constructor
+  · simpa only [expect_const] using
+      (d.expect_mono (fun _ ↦ -C) (fun a ↦ f a - g a) fun a ↦ (abs_le.mp (h a)).1)
+  · simpa only [expect_const] using
+      (d.expect_mono (fun a ↦ f a - g a) (fun _ ↦ C) fun a ↦ (abs_le.mp (h a)).2)
 
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/
