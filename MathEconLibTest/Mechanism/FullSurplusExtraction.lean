@@ -12,10 +12,11 @@ public import MathEconLib.Mechanism.FullSurplusExtraction
 /-!
 # Crémer–McLean full surplus extraction checks
 
-Signature pins for the finite-prior conditional beliefs, convex independence, separating
-lotteries, the lottery mechanism and the full surplus extraction theorems. None of the public
-statements assumes a full-support prior, nonnegative values or nonempty agents, except that the
-single-object corollary needs an agent to receive the object.
+Signature pins for centered separation, the finite-prior conditional beliefs, convex
+independence, separating lotteries, the lottery mechanism and the full surplus extraction
+theorems. The public statements assume positive type marginals but not a full-support prior,
+nonnegative values or nonempty agents, except that the mandatory-sale corollary needs an agent to
+receive the object.
 -/
 
 @[expose] public section
@@ -34,23 +35,30 @@ example (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) (θo : OpponentProfile Θ
     d.marginalD i s * condBelief d i s θo = d (insert i s θo) :=
   marginalD_mul_condBelief d i s θo
 
-example (d : FinDist (∀ j, Θ j)) (i : I) (f : (∀ j, Θ j) → ℝ) :
-    d.expect f =
-      ∑ s, d.marginalD i s * (condBelief d i s).expect (fun θo ↦ f (insert i s θo)) :=
-  expect_eq_sum_marginalD_mul_expect d i f
+example {T J : Type*} [Fintype T] [Fintype J] (β : T → FinDist J) (p : FinDist J) :
+    ¬ FiniteMixture.IsMixture (fun t ↦ (β t).pmf) p.pmf ↔
+      ∃ ℓ : J → ℝ, p.expect ℓ = 0 ∧ ∀ t, 0 < (β t).expect ℓ :=
+  FiniteMixture.not_isMixture_iff_exists_centered β p
 
 example (d : FinDist (∀ j, Θ j)) :
-    IsConvexlyIndependent d ↔ ∀ i, ConvexIndependent ℝ (fun s : Θ i ↦ (condBelief d i s).pmf) :=
+    IsConvexlyIndependent d ↔
+      ∀ i, ConvexIndependent ℝ (fun s : Θ i ↦ fun θo ↦ d.condProbD i s (insert i s θo)) :=
   isConvexlyIndependent_iff_convexIndependent d
 
-example {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) (i : I) (s : Θ i) :
+example {d : FinDist (∀ j, Θ j)} (hpos : ∀ i s, 0 < d.marginalD i s)
+    (h : IsConvexlyIndependent d) (i : I) (s : Θ i) :
     ∃ ℓ : OpponentProfile Θ i → ℝ, (condBelief d i s).expect ℓ = 0 ∧
       ∀ t ≠ s, 0 < (condBelief d i t).expect ℓ :=
-  exists_separating_lottery h i s
+  exists_separating_lottery hpos h i s
 
-example (p : ∀ j, FinDist (Θ j)) {i : I} {s t : Θ i} (hst : t ≠ s) :
+example (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
+    (FinDist.productD p).marginalD i s = p i s :=
+  marginalD_productD p i s
+
+example (p : ∀ j, FinDist (Θ j)) {i : I} {s t : Θ i} (hst : t ≠ s) (hs : 0 < p i s)
+    (ht : 0 < p i t) :
     ¬ IsConvexlyIndependent (FinDist.productD p) :=
-  not_isConvexlyIndependent_productD p hst
+  not_isConvexlyIndependent_productD p hst hs ht
 
 variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)]
 
@@ -71,26 +79,30 @@ example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K V : ℝ}
     IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) :=
   isBIC_withLotteries hgain hzero hK
 
-example {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) (f : Profile Θ → O) :
+example {d : FinDist (∀ j, Θ j)} (hpos : ∀ i s, 0 < d.marginalD i s)
+    (h : IsConvexlyIndependent d) (f : Profile Θ → O) :
     ∃ M : DirectMechanism I Θ O, M.outcome = f ∧
       IsBIC E M d.toMeasure (finDistBeliefs d) ∧
       (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
       d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (f θ)) :=
-  exists_fullSurplusExtraction_of_outcome E h f
+  exists_fullSurplusExtraction_of_outcome E hpos h f
 
-example [Finite O] [Nonempty O] {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) :
-    ∃ M : DirectMechanism I Θ O,
-      DirectMechanism.IsTotalValueMaximizingOn E M Set.univ ∧
+example {d : FinDist (∀ j, Θ j)} (hpos : ∀ i s, 0 < d.marginalD i s)
+    (h : IsConvexlyIndependent d) {F : Set O} {f : Profile Θ → O}
+    (hf : ∀ θ, f θ ∈ MathEconLib.Choice.ChoiceFunction.ofValue (E.totalValue θ) F) :
+    ∃ M : DirectMechanism I Θ O, M.outcome = f ∧
+      DirectMechanism.IsTotalValueMaximizingOn E M F ∧
       IsBIC E M d.toMeasure (finDistBeliefs d) ∧
       (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
-      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (M.outcome θ)) :=
-  exists_fullSurplusExtraction E h
+      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (f θ)) :=
+  exists_fullSurplusExtraction E hpos h hf
 
 example (w : (i : I) → Profile Θ → ℝ) (θ : Profile Θ) (o : Option I) :
     (QuasilinearEnvironment.optionalSale w).totalValue θ o = o.elim 0 (w · θ) :=
   QuasilinearEnvironment.totalValue_optionalSale w θ o
 
-example (w : (i : I) → Profile Θ → ℝ) {d : FinDist (∀ j, Θ j)} (h : IsConvexlyIndependent d) :
+example (w : (i : I) → Profile Θ → ℝ) {d : FinDist (∀ j, Θ j)}
+    (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d) :
     ∃ M : DirectMechanism I Θ (Option I),
       DirectMechanism.IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M
         Set.univ ∧
@@ -100,7 +112,19 @@ example (w : (i : I) → Profile Θ → ℝ) {d : FinDist (∀ j, Θ j)} (h : Is
       (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
         (finDistBeliefs d) i s s = 0) ∧
       d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) :=
-  exists_fullSurplusExtraction_optionalSale w h
+  exists_fullSurplusExtraction_optionalSale w hpos h
+
+example [Nonempty I] (w : (i : I) → Profile Θ → ℝ) {d : FinDist (∀ j, Θ j)}
+    (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d) :
+    ∃ M : DirectMechanism I Θ (Option I),
+      DirectMechanism.IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M
+        (Set.range some) ∧
+      (∀ θ j, w j θ ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      IsBIC (QuasilinearEnvironment.optionalSale w) M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
+        (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) :=
+  exists_fullSurplusExtraction_mandatorySale w hpos h
 
 end Signatures
 

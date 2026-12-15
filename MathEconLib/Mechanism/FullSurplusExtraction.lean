@@ -13,11 +13,12 @@ public import MathEconLib.Mechanism.Core.BayesianIC
 /-!
 # Crémer–McLean full surplus extraction
 
-With finitely many agents, finite type spaces and a finite prior whose conditional beliefs are
-convexly independent, every outcome rule can be paired with transfers that make it Bayesian
-incentive compatible, leave every type zero interim utility, and collect the whole expected
-value of the selected outcome as revenue. Choosing an efficient outcome rule gives Crémer and
-McLean's theorem: the seller extracts the full expected surplus.
+With finitely many agents, finite type spaces and a finite prior whose type marginals are positive
+and whose rows are convexly independent, every outcome rule can be paired with transfers that
+make it Bayesian incentive compatible, leave every type zero interim utility, and collect the
+whole expected value of the selected outcome as revenue. Choosing an outcome rule that maximizes
+total value on a feasible set gives Crémer and McLean's theorem: the seller extracts the full
+expected surplus.
 
 The transfers have two parts. The base part charges each agent its value of the selected outcome
 at the reported profile, so truthful utility is zero at every profile. The lottery part charges
@@ -27,8 +28,12 @@ type. Once `K` dominates the largest pointwise gain from misreporting, truth-tel
 The incentive step does not use efficiency or the form of the base transfers: lotteries make any
 mechanism BIC whose misreporting gains are bounded (`isBIC_withLotteries`).
 
-Values may be interdependent, and the prior need not have full support. Beliefs at null types
-are those of `BayesianPrior.finDistBeliefs`, and convex independence is imposed on them.
+Values may be interdependent, and the prior need not have full support: every type of every
+agent has positive marginal probability, but a profile may have probability zero. Convex
+independence is stated on the prior's own rows (`IsConvexlyIndependent`), so no choice of beliefs
+at null types enters the hypothesis. The lottery comes from the centered-separation iff
+`FiniteMixture.not_isMixture_iff_exists_centered`, and expected revenue is computed with
+`ConditionalBeliefs.integral_insert`.
 
 ## Main definitions
 
@@ -36,10 +41,9 @@ are those of `BayesianPrior.finDistBeliefs`, and convex independence is imposed 
   lottery at the reported type.
 * `DirectMechanism.Quasilinear.chargeReportedValue E f`: outcome rule `f`, with each agent
   charged its value of the selected outcome at the reported profile.
-* `QuasilinearEnvironment.singleObject w`: one indivisible object, with the winner's value `w`
-  possibly depending on every agent's type.
-* `QuasilinearEnvironment.optionalSale w`: the same object, with outcome `Option I` so that the
-  seller may keep it (`none`, worth zero).
+* `QuasilinearEnvironment.optionalSale w`: one indivisible object, with the winner's value `w`
+  possibly depending on every agent's type, and outcome `Option I` so that the seller may keep it
+  (`none`, worth zero). Mandatory sale is the feasible set `Set.range some`.
 
 ## Main statements
 
@@ -50,12 +54,13 @@ are those of `BayesianPrior.finDistBeliefs`, and convex independence is imposed 
   utility and expected revenue unchanged.
 * `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_of_outcome`: full extraction of the
   expected value of any outcome rule.
-* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction`: efficient, BIC, zero interim
-  utility and full surplus extraction, for finitely many outcomes.
-* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_singleObject`: the single-object
-  auction in which the object must be sold.
+* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction`: for a supplied total-value
+  maximizer on a feasible set `F`, total-value maximizing on `F`, BIC, zero interim utility and
+  full surplus extraction.
 * `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_optionalSale`: the single-object
-  auction in which the seller may keep the object, efficient on the feasible set `Option I`.
+  auction in which the seller may keep the object, efficient on all of `Option I`.
+* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction_mandatorySale`: the single-object
+  auction in which the object must be sold, efficient on `Set.range some`.
 
 ## References
 
@@ -68,10 +73,12 @@ Theorem 2; the dominant-strategy version is not formalized.
 
 Ported from the standalone formalization by Arthur Freitas Ramos, David Barros Hulak and
 Ruy Jose Guerra Barretto de Queiroz (Palomar entry PALOMAR-2026-10-02-000003 v1, source
-https://github.com/Arthur742Ramos/cremer-mclean-lean at commit `e0578ad`, BSD-3-Clause). The
-source assumed a full-support prior summing to one, nonnegative values and a nonempty set of
-agents. Normalization is automatic for `FinDist`, nonnegative values and full support are not
-used, and nonempty agents is needed only to choose a winner in the forced-sale corollary. The
+https://github.com/Arthur742Ramos/cremer-mclean-lean at commit `e0578ad`). Code adapted from it is
+covered by the BSD-3-Clause notice in `licenses/cremer-mclean-lean.txt`. The source assumed a
+full-support prior summing to one, nonnegative values and a nonempty set of agents.
+Normalization is automatic for `FinDist`, nonnegative values are not used, full support is
+weakened to positive type marginals, and nonempty agents is needed only to choose a winner in the
+mandatory-sale corollary. The
 source's threshold `K ≥ V / δ + 1` with a uniform margin `δ` is replaced by the pairwise condition
 `V ≤ K * margin` in `isBIC_withLotteries`.
 
@@ -92,22 +99,15 @@ open scoped BigOperators
 
 namespace MathEconLib.Mechanism
 
+open Choice
+
 variable {I : Type*} {Θ : I → Type*} {O : Type*}
 
 namespace QuasilinearEnvironment
 
-/-- One indivisible object. The outcome is the agent who receives it; the winner values it at
-`w i θ`, which may depend on every agent's type, and everyone else values it at zero. -/
-def singleObject [DecidableEq I] (w : (i : I) → Profile Θ → ℝ) : QuasilinearEnvironment I Θ I where
-  value i θ o := if o = i then w i θ else 0
-
-/-- Total value of giving the object to `o` is the winner's value. -/
-theorem totalValue_singleObject [Fintype I] [DecidableEq I] (w : (i : I) → Profile Θ → ℝ)
-    (θ : Profile Θ) (o : I) : (singleObject w).totalValue θ o = w o θ := by
-  simp [singleObject, totalValue]
-
-/-- One indivisible object that the seller may keep. The outcome `some i` gives the object to
-`i`, who values it at `w i θ`; the outcome `none` is no sale, worth zero to everyone. -/
+/-- One indivisible object. The outcome `some i` gives the object to `i`, who values it at `w i θ`,
+which may depend on every agent's type; the outcome `none` is no sale, worth zero to everyone.
+A mandatory sale is the feasible set `Set.range some`. -/
 def optionalSale [DecidableEq I] (w : (i : I) → Profile Θ → ℝ) :
     QuasilinearEnvironment I Θ (Option I) where
   value i θ o := if o = some i then w i θ else 0
@@ -206,14 +206,16 @@ theorem isBIC_withLotteries {K V : ℝ} {ℓ : ∀ i, Θ i → OpponentProfile �
     rw [FinDist.expect_const_add] at hle
     linarith [hK i r s (Ne.symm hrs)]
 
-omit [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)] in
-/-- Lotteries with zero conditional mean at every type leave expected revenue unchanged. -/
+/-- Lotteries with zero conditional mean at every type leave expected revenue unchanged. Each
+lottery integrates to zero against the prior by disintegration through the finite-prior beliefs
+(`ConditionalBeliefs.integral_insert`). -/
 theorem expect_revenue_withLotteries {K : ℝ} {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
     (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0) :
     d.expect (withLotteries M K ℓ).revenue = d.expect M.revenue := by
   have hlot (i : I) : d.expect (fun θ ↦ ℓ i (θ i) (drop i θ)) = 0 := by
-    rw [expect_eq_sum_marginalD_mul_expect d i]
-    simp only [insert_self, drop_insert, hzero, mul_zero, Finset.sum_const_zero]
+    rw [FinDist.expect_eq_integral, ← (finDistBeliefs d).integral_insert i
+      (measurable_of_countable _) (FinDist.integrable_toMeasure d _)]
+    simp only [insert_self, drop_insert, integral_finDistBeliefs, hzero, integral_zero]
   have hrev : (withLotteries M K ℓ).revenue =
       M.revenue + ∑ i, fun θ ↦ K * ℓ i (θ i) (drop i θ) := by
     funext θ
@@ -281,12 +283,13 @@ variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)
 beliefs, give every type zero interim utility, and collect the expected total value of `f` as
 expected revenue. Values may be interdependent. -/
 theorem exists_fullSurplusExtraction_of_outcome (E : QuasilinearEnvironment I Θ O)
-    {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) (f : Profile Θ → O) :
+    {d : FinDist (Profile Θ)} (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d)
+    (f : Profile Θ → O) :
     ∃ M : DirectMechanism I Θ O, M.outcome = f ∧
       IsBIC E M d.toMeasure (finDistBeliefs d) ∧
       (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
       d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (f θ)) := by
-  choose ℓ hzero hpos using exists_separating_lottery h
+  choose ℓ hzero hmargin using exists_separating_lottery hpos h
   set M₀ := chargeReportedValue E f
   set V := 2 * valueBound E f
   -- The scale dominates the misreporting gain against every positive lottery margin.
@@ -298,10 +301,10 @@ theorem exists_fullSurplusExtraction_of_outcome (E : QuasilinearEnvironment I Θ
   have hterm (i : I) (r s : Θ i) :
       0 ≤ (if s ≠ r then V / (condBelief d i s).expect (ℓ i r) else (0 : ℝ)) := by
     split_ifs with hsr
-    · exact div_nonneg hV (hpos i r s hsr).le
+    · exact div_nonneg hV (hmargin i r s hsr).le
     · exact le_rfl
   have hK (i : I) (r s : Θ i) (hsr : s ≠ r) : V ≤ K * (condBelief d i s).expect (ℓ i r) := by
-    have hm := hpos i r s hsr
+    have hm := hmargin i r s hsr
     have hle : V / (condBelief d i s).expect (ℓ i r) ≤ K := by
       calc V / (condBelief d i s).expect (ℓ i r)
           = (if s ≠ r then V / (condBelief d i s).expect (ℓ i r) else 0) := by simp [hsr]
@@ -337,52 +340,30 @@ theorem exists_fullSurplusExtraction_of_outcome (E : QuasilinearEnvironment I Θ
   · rw [expect_revenue_withLotteries hzero]
     exact congrArg d.expect (funext (revenue_chargeReportedValue E f))
 
-/-- Crémer–McLean full surplus extraction with finitely many outcomes. Under convex independence
-there is a mechanism that maximizes total value at every profile, is Bayesian incentive compatible
-under the finite-prior beliefs, gives every type zero interim utility, and has expected revenue
-equal to expected total value. -/
-theorem exists_fullSurplusExtraction [Finite O] [Nonempty O] (E : QuasilinearEnvironment I Θ O)
-    {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) :
-    ∃ M : DirectMechanism I Θ O,
-      IsTotalValueMaximizingOn E M Set.univ ∧
+/-- Crémer–McLean full surplus extraction. Under positive marginals and convex independence, a
+supplied total-value maximizer `f` over the feasible set `F` can be implemented by a mechanism that
+maximizes total value on `F`, is Bayesian incentive compatible under the finite-prior beliefs,
+gives every type zero interim utility, and has expected revenue equal to expected total value. -/
+theorem exists_fullSurplusExtraction (E : QuasilinearEnvironment I Θ O)
+    {d : FinDist (Profile Θ)} (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d)
+    {F : Set O} {f : Profile Θ → O}
+    (hf : ∀ θ, f θ ∈ ChoiceFunction.ofValue (E.totalValue θ) F) :
+    ∃ M : DirectMechanism I Θ O, M.outcome = f ∧
+      IsTotalValueMaximizingOn E M F ∧
       IsBIC E M d.toMeasure (finDistBeliefs d) ∧
       (∀ i s, interimUtility E M d.toMeasure (finDistBeliefs d) i s s = 0) ∧
-      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (M.outcome θ)) := by
-  choose f hf using fun θ : Profile Θ ↦ Finite.exists_max (E.totalValue θ)
-  obtain ⟨M, rfl, hbic, hzero, hrev⟩ := exists_fullSurplusExtraction_of_outcome E h f
-  refine ⟨M, ?_, hbic, hzero, hrev⟩
-  rw [isTotalValueMaximizingOn_iff]
-  exact fun θ ↦ ⟨Set.mem_univ _, fun o _ ↦ hf θ o⟩
-
-/-- Crémer–McLean for one indivisible object with interdependent values. Under convex
-independence, the object can be given to a highest-value agent with transfers that make the
-mechanism Bayesian incentive compatible, leave every type zero interim utility, and collect the
-expected highest value as revenue. -/
-theorem exists_fullSurplusExtraction_singleObject [Nonempty I] (w : (i : I) → Profile Θ → ℝ)
-    {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) :
-    ∃ M : DirectMechanism I Θ I,
-      (∀ θ j, w j θ ≤ w (M.outcome θ) θ) ∧
-      IsBIC (QuasilinearEnvironment.singleObject w) M d.toMeasure (finDistBeliefs d) ∧
-      (∀ i s, interimUtility (QuasilinearEnvironment.singleObject w) M d.toMeasure
-        (finDistBeliefs d) i s s = 0) ∧
-      d.expect M.revenue = d.expect (fun θ ↦ w (M.outcome θ) θ) := by
-  obtain ⟨M, hmax, hbic, hzero, hrev⟩ :=
-    exists_fullSurplusExtraction (QuasilinearEnvironment.singleObject w) h
-  refine ⟨M, fun θ j ↦ ?_, hbic, hzero, ?_⟩
-  · have hle := hmax.totalValue_le θ (Set.mem_univ j)
-    rwa [QuasilinearEnvironment.totalValue_singleObject,
-      QuasilinearEnvironment.totalValue_singleObject] at hle
-  · rw [hrev]
-    simp only [QuasilinearEnvironment.totalValue_singleObject]
+      d.expect M.revenue = d.expect (fun θ ↦ E.totalValue θ (f θ)) := by
+  obtain ⟨M, rfl, hbic, hzero, hrev⟩ := exists_fullSurplusExtraction_of_outcome E hpos h f
+  exact ⟨M, rfl, hf, hbic, hzero, hrev⟩
 
 /-- Crémer–McLean for one indivisible object that the seller may keep, with interdependent and
-possibly negative values. Under convex independence, the object goes to a highest-value agent
-when the highest value is positive and is kept when it is negative; when it is zero, either
-outcome is efficient and the theorem allows both. The transfers make the mechanism Bayesian
-incentive compatible, leave every type zero interim utility, and collect the expected efficient
-surplus as revenue. -/
+possibly negative values. Under positive marginals and convex independence, the object goes to a
+highest-value agent when the highest value is positive and is kept when it is negative; when it is
+zero, either outcome is efficient and the theorem allows both. The transfers make the mechanism
+Bayesian incentive compatible, leave every type zero interim utility, and collect the expected
+efficient surplus as revenue. -/
 theorem exists_fullSurplusExtraction_optionalSale (w : (i : I) → Profile Θ → ℝ)
-    {d : FinDist (Profile Θ)} (h : IsConvexlyIndependent d) :
+    {d : FinDist (Profile Θ)} (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d) :
     ∃ M : DirectMechanism I Θ (Option I),
       IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M Set.univ ∧
       (∀ θ, 0 ≤ (M.outcome θ).elim 0 (w · θ)) ∧
@@ -391,15 +372,42 @@ theorem exists_fullSurplusExtraction_optionalSale (w : (i : I) → Profile Θ �
       (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
         (finDistBeliefs d) i s s = 0) ∧
       d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) := by
-  obtain ⟨M, hmax, hbic, hzero, hrev⟩ :=
-    exists_fullSurplusExtraction (QuasilinearEnvironment.optionalSale w) h
-  have hle : ∀ θ o, (QuasilinearEnvironment.optionalSale w).totalValue θ o ≤
-      (QuasilinearEnvironment.optionalSale w).totalValue θ (M.outcome θ) :=
-    fun θ o ↦ hmax.totalValue_le θ (Set.mem_univ o)
-  simp only [QuasilinearEnvironment.totalValue_optionalSale] at hle
-  refine ⟨M, hmax, fun θ ↦ hle θ none, fun θ j ↦ hle θ (some j), hbic, hzero, ?_⟩
-  rw [hrev]
-  simp only [QuasilinearEnvironment.totalValue_optionalSale]
+  choose f hf using fun θ : Profile Θ ↦
+    Finite.exists_max ((QuasilinearEnvironment.optionalSale w).totalValue θ)
+  obtain ⟨M, rfl, hmax, hbic, hzero, hrev⟩ :=
+    exists_fullSurplusExtraction (QuasilinearEnvironment.optionalSale w) hpos h (F := Set.univ)
+      fun θ ↦ (ChoiceFunction.mem_ofValue _).mpr
+        ⟨Set.mem_univ _, isMaxOn_iff.mpr fun o _ ↦ hf θ o⟩
+  simp only [QuasilinearEnvironment.totalValue_optionalSale] at hf hrev
+  exact ⟨M, hmax, fun θ ↦ hf θ none, fun θ j ↦ hf θ (some j), hbic, hzero, hrev⟩
+
+/-- Crémer–McLean for one indivisible object that must be sold, with interdependent values: the
+feasible set `Set.range some` of `QuasilinearEnvironment.optionalSale`. Under positive marginals
+and convex independence, the object goes to a highest-value agent, with transfers that make the
+mechanism Bayesian incentive compatible, leave every type zero interim utility, and collect the
+expected highest value as revenue. -/
+theorem exists_fullSurplusExtraction_mandatorySale [Nonempty I] (w : (i : I) → Profile Θ → ℝ)
+    {d : FinDist (Profile Θ)} (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d) :
+    ∃ M : DirectMechanism I Θ (Option I),
+      IsTotalValueMaximizingOn (QuasilinearEnvironment.optionalSale w) M (Set.range some) ∧
+      (∀ θ j, w j θ ≤ (M.outcome θ).elim 0 (w · θ)) ∧
+      IsBIC (QuasilinearEnvironment.optionalSale w) M d.toMeasure (finDistBeliefs d) ∧
+      (∀ i s, interimUtility (QuasilinearEnvironment.optionalSale w) M d.toMeasure
+        (finDistBeliefs d) i s s = 0) ∧
+      d.expect M.revenue = d.expect (fun θ ↦ (M.outcome θ).elim 0 (w · θ)) := by
+  choose g hg using fun θ : Profile Θ ↦ Finite.exists_max (w · θ)
+  obtain ⟨M, hM, hmax, hbic, hzero, hrev⟩ :=
+    exists_fullSurplusExtraction (QuasilinearEnvironment.optionalSale w) hpos h
+      (F := Set.range some) (f := fun θ ↦ some (g θ)) fun θ ↦ (ChoiceFunction.mem_ofValue _).mpr
+        ⟨⟨g θ, rfl⟩, isMaxOn_iff.mpr <| by
+          rintro _ ⟨j, rfl⟩
+          simp only [QuasilinearEnvironment.totalValue_optionalSale, Option.elim_some]
+          exact hg θ j⟩
+  refine ⟨M, hmax, fun θ j ↦ ?_, hbic, hzero, ?_⟩
+  · rw [hM]
+    exact hg θ j
+  · rw [hrev, hM]
+    simp only [QuasilinearEnvironment.totalValue_optionalSale]
 
 end Extraction
 

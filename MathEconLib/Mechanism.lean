@@ -74,8 +74,9 @@ equilibrium under the stated analytic hypotheses.
   under private values, DSIC transfers exist exactly when every agent's slice is cyclically
   monotone.
 * `DirectMechanism.Quasilinear.exists_fullSurplusExtraction`: Crémer–McLean: with a finite
-  convexly independent prior, an efficient rule has BIC transfers that leave every type zero
-  interim utility and extract the full expected surplus.
+  prior with positive marginals and convexly independent rows, an efficient rule on a feasible
+  set has BIC transfers that leave every type zero interim utility and extract the full expected
+  surplus.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
