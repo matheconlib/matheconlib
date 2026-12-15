@@ -81,6 +81,12 @@ docstring is treated as a pre-merge blocker.
 
 ## How to write the review
 
+When you finish a requested review, open **Files changed**, choose
+**Review changes**, and submit your verdict on the current PR head. Choose
+**Approve** if you found no blockers, **Request changes** if a blocker remains,
+or **Comment** for partial feedback. To include inline notes in the verdict,
+choose **Start a review** on the first note and submit them together.
+
 Verdict in the first sentence. Praise specifically, naming the verified
 thing: it is evidence you read the work. Number the blocking asks, label
 everything else ("Non-blocking:", "take or leave"); blockers and nits never
