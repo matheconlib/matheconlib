@@ -76,6 +76,14 @@ theorem dot_sub {L : ℕ} (p x y : Bundle L) : dot p (x - y) = dot p x - dot p y
 /-- Coordinatewise nonnegativity of a commodity bundle. -/
 abbrev Nonnegative {L : ℕ} (x : Bundle L) : Prop := 0 ≤ x
 
+/-- Nonnegative bundles whose expenditure at prices `p` is at most income `m`. -/
+def nonnegativeBudget {L : ℕ} (p : Bundle L) (m : ℝ) : Set (Bundle L) :=
+  {x | Nonnegative x ∧ dot p x ≤ m}
+
+@[simp]
+theorem mem_nonnegativeBudget {L : ℕ} (p : Bundle L) (m : ℝ) (x : Bundle L) :
+    x ∈ nonnegativeBudget p m ↔ Nonnegative x ∧ dot p x ≤ m := Iff.rfl
+
 /--
 The strict commodity dominance order: `x` weakly dominates `z` in every
 coordinate and the two bundles are unequal.  In finite dimension this is

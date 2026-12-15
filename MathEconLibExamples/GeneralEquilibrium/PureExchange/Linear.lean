@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange
 
+import MathEconLib.RevealedPreference.UnitExpenditure
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -112,40 +113,127 @@ theorem halfPrice_normalized_positive :
   · intro k
     fin_cases k <;> norm_num [halfPrice]
 
+private def positivePrices : Set (Bundle 2) := {p | ∀ i, 0 < p i}
+
+private noncomputable def linearUnitExpenditure (p : Bundle 2) : ℝ := min (p 0) (p 1)
+
+private theorem halfPrice_mem_positivePrices : halfPrice ∈ positivePrices :=
+  halfPrice_normalized_positive.2.2
+
+private theorem positivePrices_nonnegative (p : Bundle 2) (hp : p ∈ positivePrices) :
+    Nonnegative p := fun i ↦ (hp i).le
+
+private theorem linearUnitExpenditure_pos (p : Bundle 2) (hp : p ∈ positivePrices) :
+    0 < linearUnitExpenditure p := lt_min (hp 0) (hp 1)
+
+private theorem linearUnitExpenditure_halfPrice : linearUnitExpenditure halfPrice = 1 / 2 := by
+  norm_num [linearUnitExpenditure, halfPrice]
+
+private theorem dot_halfPrice (y : Bundle 2) : dot halfPrice y = (y 0 + y 1) / 2 := by
+  simp [dot, dotProduct, Fin.sum_univ_two, halfPrice]
+  ring
+
+private theorem sum_mul_linearUnitExpenditure_le_dot (p y : Bundle 2) (hy : Nonnegative y) :
+    (y 0 + y 1) * linearUnitExpenditure p ≤ dot p y := by
+  rw [add_mul]
+  simpa only [linearUnitExpenditure, dot, dotProduct, Fin.sum_univ_two, mul_comm (p 0),
+    mul_comm (p 1)] using
+    add_le_add (mul_le_mul_of_nonneg_left (min_le_left (p 0) (p 1)) (hy 0))
+      (mul_le_mul_of_nonneg_left (min_le_right (p 0) (p 1)) (hy 1))
+
+private theorem linearUnitExpenditureUtility_eq {y : Bundle 2} (hy : Nonnegative y) :
+    unitExpenditureUtility positivePrices linearUnitExpenditure y = y 0 + y 1 := by
+  apply le_antisymm
+  · calc
+      _ ≤ dot halfPrice y / linearUnitExpenditure halfPrice :=
+        unitExpenditureUtility_le_of_nonneg_prices positivePrices_nonnegative
+          linearUnitExpenditure_pos halfPrice_mem_positivePrices hy
+      _ = y 0 + y 1 := by
+        rw [dot_halfPrice, linearUnitExpenditure_halfPrice]
+        ring
+  · exact (le_unitExpenditureUtility_iff positivePrices_nonnegative linearUnitExpenditure_pos
+      ⟨halfPrice, halfPrice_mem_positivePrices⟩ hy).mpr
+        (fun p _ ↦ sum_mul_linearUnitExpenditure_le_dot p y hy)
+
+private theorem mem_unitExpenditureSupports_halfPrice_iff {y : Bundle 2} :
+    y ∈ unitExpenditureSupports positivePrices linearUnitExpenditure halfPrice ↔
+      Nonnegative y ∧ y 0 + y 1 = 1 := by
+  constructor
+  · rintro ⟨hy, _, hcost⟩
+    rw [dot_halfPrice, linearUnitExpenditure_halfPrice] at hcost
+    exact ⟨hy, by linarith⟩
+  · rintro ⟨hy, hsum⟩
+    refine ⟨hy, fun p _ ↦ ?_, ?_⟩
+    · simpa only [hsum, one_mul] using sum_mul_linearUnitExpenditure_le_dot p y hy
+    · rw [dot_halfPrice, linearUnitExpenditure_halfPrice, hsum]
+
+/-- At equal half-unit prices and unit income, demand is the entire nonnegative line segment
+of bundles whose two quantities sum to two. -/
+theorem mem_demand_halfPrice_iff (x : Orthant 2) :
+    x ∈ demand sumPreference (1 : Bundle 2) halfPrice ↔ x.val 0 + x.val 1 = 2 := by
+  have hpref : sumPreference.toPreference =
+      (Preference.ofUtility (unitExpenditureUtility positivePrices linearUnitExpenditure)).comap
+        Subtype.val := by
+    apply Preference.ext
+    intro y z
+    change dot (1 : Bundle 2) y.val ≤ dot 1 z.val ↔
+      unitExpenditureUtility positivePrices linearUnitExpenditure y.val ≤
+        unitExpenditureUtility positivePrices linearUnitExpenditure z.val
+    rw [linearUnitExpenditureUtility_eq y.property, linearUnitExpenditureUtility_eq z.property]
+    simp [dot, dotProduct, Fin.sum_univ_two]
+  have hwealth : dot halfPrice (1 : Bundle 2) = 1 := by
+    rw [dot_halfPrice]
+    norm_num
+  have hbudget : Subtype.val '' budgetSet (1 : Bundle 2) halfPrice =
+      nonnegativeBudget halfPrice 1 := by
+    ext y
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      change dot halfPrice z.val ≤ dot halfPrice (1 : Bundle 2) at hz
+      exact ⟨z.property, by simpa only [hwealth] using hz⟩
+    · intro hy
+      refine ⟨⟨y, hy.1⟩, ?_, rfl⟩
+      change dot halfPrice y ≤ dot halfPrice (1 : Bundle 2)
+      simpa only [hwealth] using hy.2
+  have hs : (unitExpenditureSupports positivePrices linearUnitExpenditure halfPrice).Nonempty := by
+    refine ⟨![1, 0], mem_unitExpenditureSupports_halfPrice_iff.mpr ⟨?_, by norm_num⟩⟩
+    intro i
+    fin_cases i <;> norm_num
+  have hmax := maximizers_unitExpenditureUtility_eq_image_supports positivePrices_nonnegative
+    linearUnitExpenditure_pos halfPrice_mem_positivePrices hs (by norm_num : (0 : ℝ) < 1)
+  have hscale : (1 : ℝ) / linearUnitExpenditure halfPrice = 2 := by
+    norm_num [linearUnitExpenditure_halfPrice]
+  unfold demand
+  rw [hpref, Choice.mem_maximizers_comap_iff, hbudget, hmax, hscale]
+  constructor
+  · rintro ⟨_, y, hy, hxy⟩
+    have hsum := (mem_unitExpenditureSupports_halfPrice_iff.mp hy).2
+    rw [← hxy]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    linarith
+  · intro hx
+    refine ⟨?_, ⟨(1 / 2 : ℝ) • x.val, ?_, ?_⟩⟩
+    · change dot halfPrice x.val ≤ dot halfPrice (1 : Bundle 2)
+      rw [hwealth, dot_halfPrice, hx]
+      norm_num
+    · apply mem_unitExpenditureSupports_halfPrice_iff.mpr
+      refine ⟨fun i ↦ mul_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) (x.property i), ?_⟩
+      simp only [Pi.smul_apply, smul_eq_mul]
+      linarith
+    · change (2 : ℝ) • ((1 / 2 : ℝ) • x.val) = x.val
+      rw [smul_smul]
+      norm_num
+
 /-- Two distinct, indifferent choices belong to the canonical full-budget demand. -/
 theorem distinct_tied_demand :
     leftChoice ≠ rightChoice ∧
       leftChoice ∈ demand sumPreference (1 : Bundle 2) halfPrice ∧
       rightChoice ∈ demand sumPreference (1 : Bundle 2) halfPrice ∧
       sumPreference.le leftChoice rightChoice ∧ sumPreference.le rightChoice leftChoice := by
-  have hleft : dot (1 : Bundle 2) leftChoice.val = 2 := by
-    norm_num [leftChoice, dot, dotProduct, Fin.sum_univ_succ]
-  have hright : dot (1 : Bundle 2) rightChoice.val = 2 := by
-    norm_num [rightChoice, dot, dotProduct, Fin.sum_univ_succ]
-  have hwealth : dot halfPrice (1 : Bundle 2) = 1 := by
-    norm_num [halfPrice, dot, dotProduct, Fin.sum_univ_succ]
-  have hmax (y : Orthant 2) (hy : y ∈ budgetSet (1 : Bundle 2) halfPrice) :
-      sumPreference.le y leftChoice ∧ sumPreference.le y rightChoice := by
-    have hscale : dot (1 : Bundle 2) y.val = 2 * dot halfPrice y.val := by
-      simp [halfPrice, dot, dotProduct, Fin.sum_univ_succ]
-      ring
-    have hscore : dot (1 : Bundle 2) y.val ≤ 2 := by
-      have hbudget : dot halfPrice y.val ≤ 1 := by
-        change dot halfPrice y.val ≤ dot halfPrice (1 : Bundle 2) at hy
-        simpa only [hwealth] using hy
-      linarith
-    exact ⟨(sumPreference_le _ _).mpr (by simpa only [hleft] using hscore),
-      (sumPreference_le _ _).mpr (by simpa only [hright] using hscore)⟩
   have hl : leftChoice ∈ demand sumPreference (1 : Bundle 2) halfPrice := by
-    apply (mem_demand _ _ _ _).mpr
-    refine ⟨?_, fun y hy => (hmax y hy).1⟩
-    change dot halfPrice leftChoice.val ≤ dot halfPrice (1 : Bundle 2)
-    norm_num [leftChoice, halfPrice, dot, dotProduct, Fin.sum_univ_succ]
+    exact (mem_demand_halfPrice_iff leftChoice).mpr (by norm_num [leftChoice])
   have hr : rightChoice ∈ demand sumPreference (1 : Bundle 2) halfPrice := by
-    apply (mem_demand _ _ _ _).mpr
-    refine ⟨?_, fun y hy => (hmax y hy).2⟩
-    change dot halfPrice rightChoice.val ≤ dot halfPrice (1 : Bundle 2)
-    norm_num [rightChoice, halfPrice, dot, dotProduct, Fin.sum_univ_succ]
+    exact (mem_demand_halfPrice_iff rightChoice).mpr (by norm_num [rightChoice])
   refine ⟨?_, hl, hr, Choice.indifferent_of_mem_maximizers sumPreference.toPreference hl hr⟩
   intro h
   have hc := congrArg (fun x : Orthant 2 => x.val 0) h

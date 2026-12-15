@@ -47,6 +47,10 @@ def budgetSet (D : Dataset L T) (t : T) : Set (Bundle L) :=
 @[simp] theorem mem_budgetSet (D : Dataset L T) (t : T) (y : Bundle L) :
     y ∈ budgetSet D t ↔ Affordable D t y := Iff.rfl
 
+/-- An observed budget has income equal to the cost of the observed choice. -/
+theorem budgetSet_eq_nonnegativeBudget (D : Dataset L T) (t : T) :
+    budgetSet D t = nonnegativeBudget (D.price t) (expenditure D t (D.choice t)) := rfl
+
 /-- All utility maximizers, packaged in the library's existing choice carrier. -/
 def utilityChoice (u : Utility L) : Choice.ChoiceFunction (Bundle L) where
   toFun := Choice.maximizers (Preferences.Preference.ofUtility u)
