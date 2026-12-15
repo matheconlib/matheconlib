@@ -15,6 +15,14 @@ open MathEconLib.DynamicProgramming.StochasticBellman NNReal
 
 variable {S A : Type*} [Fintype S] (M : Model S A) (β : ℝ≥0)
 
+example [DecidableEq S] (D : MathEconLib.DynamicProgramming.FiniteDecisionProblem S A)
+    (v : S → ℝ) : bellman (ofDeterministic D) β v = D.bellman β v :=
+  bellman_ofDeterministic β D v
+
+example [DecidableEq S] (D : MathEconLib.DynamicProgramming.FiniteDecisionProblem S A)
+    (hβ : β < 1) : valueFunction (ofDeterministic D) β hβ = D.valueFunction β hβ :=
+  valueFunction_ofDeterministic β D hβ
+
 example (o : S) {k l : ℝ}
     (hk : 0 ≤ k) (hk1 : k < 1) (mix : RowBound M k) (hl : l < 1)
     (v : S → ℝ) (s : S) (a b : A) (m : ℝ)

@@ -173,4 +173,33 @@ theorem one_period_loss :
   cases a <;> norm_num at ht
   norm_num [keep]
 
+/-- A perennial asset with a unit payoff and no alternative action. -/
+def perennial : Model Unit Unit where
+  menu := fun _ => Finset.univ
+  available := fun _ => ⟨(), Finset.mem_univ _⟩
+  reward := fun _ _ => 1
+  row := fun _ _ => FinDist.pure ()
+
+/-- At unit discount the uniform certificate returns gain one.
+A zero-gain fixed point would be impossible for this self-loop. -/
+theorem perennial_gain :
+    ∃ w : Unit → ℝ, ∀ s, bellman perennial 1 w s = w s + 1 := by
+  have hm : RowBound perennial 0 := by
+    intro i j hij
+    exact (hij (Subsingleton.elim i j)).elim
+  have he (t : ℝ) (s b : Unit) (_ : b ∈ perennial.menu s) :
+      MarginTest perennial 0 0 t s () b 0 := by
+    intro i j
+    rw [Subsingleton.elim i j, Subsingleton.elim b ()]
+    simp only [gap, sub_self, mul_zero, le_refl]
+  have hr (i j : Unit) : bellman perennial 0 0 i - bellman perennial 0 0 j ≤ 0 := by
+    rw [Subsingleton.elim i j, sub_self]
+  obtain ⟨w, g, _, hs, hp, _⟩ := uniform_policy perennial 1 () (k := 0) (l := 0)
+    le_rfl zero_lt_one hm zero_lt_one hr 0 (fun _ => ()) (fun _ => Finset.mem_univ _)
+    (he 0) (he 1) (by norm_num) le_rfl
+  have hg := hp ()
+  simp only [policyStep, score, perennial, FinDist.expect_pure, NNReal.coe_one, one_mul] at hg
+  have h : g = 1 := by linarith
+  exact ⟨w, by simpa only [h] using hs⟩
+
 end MathEconLib.DynamicProgramming.StochasticBellman.Harvest

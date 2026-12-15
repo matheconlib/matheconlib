@@ -15,9 +15,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Certifying a stationary policy across discount factors
 
-Fix a continuation table v. Write bellman for the undiscounted Bellman operator.
+Both endpoint tests use the same trial table v for the discounted continuation.
+Write T₁ for the undiscounted Bellman operator.
 For each ordered action comparison, the test uses the advantage at v and
-the span of v − t bellman v. Under a cross-state row distance bound k < 1,
+the span of v − t T₁v. Under a cross-state row distance bound k < 1,
 the test reduces to affine inequalities in t over ordered state pairs.
 Checking them at both ends suffices. Comparing optimal actions only at
 the endpoints would not justify the interpolation.
@@ -27,7 +28,9 @@ the endpoints would not justify the interpolation.
 * `uniform_policy` bounds loss against the optimal finite-horizon recursion
   with zero terminal payoff. It does not assert finite-horizon optimality.
 
-The point-mass case agrees with the deterministic Bellman operator in #463.
+Point masses recover the deterministic operator and discounted value in #463.
+The interval results still require the cross-state row bound. Distinct point
+masses have distance one, so this hypothesis can fail for deterministic models.
 The stochastic contraction proof follows the same sup-norm argument.
 
 ## References
@@ -54,7 +57,7 @@ variable {S A : Type*} [Fintype S]
 /-- Half the L1 distance between two finite transition laws. -/
 def tv (p q : FinDist S) : ℝ := (∑ x, |p.pmf x - q.pmf x|) / 2
 
-theorem tv_span (p q : FinDist S) (f : S → ℝ) {d : ℝ}
+private theorem tv_span (p q : FinDist S) (f : S → ℝ) {d : ℝ}
     (h : ∀ x y, f x - f y ≤ d) : p.expect f - q.expect f ≤ tv p q * d := by
   obtain ⟨z, _⟩ := p.exists_pmf_pos
   obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ f ⟨z, Finset.mem_univ _⟩
@@ -154,6 +157,13 @@ theorem bellman_ofDeterministic [DecidableEq S] (D : FiniteDecisionProblem S A) 
   rw [eq] at he h₂
   exact le_antisymm (he.le.trans h₁) (hf.le.trans h₂)
 
+/-- The deterministic discounted value is recovered without any mixing assumption. -/
+theorem valueFunction_ofDeterministic [DecidableEq S] (D : FiniteDecisionProblem S A)
+    (hβ : β < 1) :
+    valueFunction (ofDeterministic D) β hβ = D.valueFunction β hβ := by
+  apply D.eq_valueFunction β hβ
+  rw [← bellman_ofDeterministic β D, fixed]
+
 /-- Advantage of the first action over the second at a given continuation. -/
 def gap (v : S → ℝ) (s : S) (a b : A) := score M β v s a - score M β v s b
 
@@ -172,7 +182,7 @@ def RowBound (k : ℝ) : Prop :=
     tv (M.row i a) (M.row j b) ≤ k
 
 /-- Subtract the value at the reference state after one undiscounted update. -/
-def anchor (o : S) (v : S → ℝ) (i : S) := bellman M 1 v i - bellman M 1 v o
+private def anchor (o : S) (v : S → ℝ) (i : S) := bellman M 1 v i - bellman M 1 v o
 
 theorem span_step {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
     (v w : S → ℝ) {d : ℝ} (hd : 0 ≤ d)
@@ -191,7 +201,7 @@ theorem span_step {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
   simp only [score, NNReal.coe_one, one_mul] at hi hj ha' hb'
   linarith only [ht, hi, hj, ha', hb']
 
-theorem anchor_power (o : S) {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
+private theorem anchor_power (o : S) {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
     (v w : S → ℝ) (n : ℕ) (i j : S) :
     ((anchor M o)^[n] v i - (anchor M o)^[n] w i) -
     ((anchor M o)^[n] v j - (anchor M o)^[n] w j) ≤ k ^ n * (2 * ‖v - w‖) := by
@@ -303,7 +313,7 @@ def MarginTest (v : S → ℝ) (k t : ℝ) (s : S) (a b : A) (m : ℝ) : Prop :=
   ∀ i j, tv (M.row s a) (M.row s b) * (defect M v t i - defect M v t j) ≤
     (1 - t * k) * (gap M 1 v s a b - m)
 
-theorem interpolate (v : S → ℝ) {k l t : ℝ} (hl : l < 1) (hlt : l ≤ t) (ht : t ≤ 1)
+private theorem interpolate (v : S → ℝ) {k l t : ℝ} (hl : l < 1) (hlt : l ≤ t) (ht : t ≤ 1)
     (s : S) (a b : A) (m : ℝ) (lo : MarginTest M v k l s a b m) (hi : MarginTest M v k 1 s a b m) :
     MarginTest M v k t s a b m := by
   intro i j
@@ -313,8 +323,9 @@ theorem interpolate (v : S → ℝ) {k l t : ℝ} (hl : l < 1) (hlt : l ≤ t) (
   unfold defect at h h' ⊢
   linarith only [h, h']
 
-/-- Two endpoint checks certify a margin simultaneously for every discounted
-fixed point in the interval and for a solution at discount one. -/
+/-- Use the same trial table for discounted continuation at both endpoints.
+Below one the margin holds at the discounted fixed point. At one it holds
+at an additive Bellman solution. -/
 theorem interval_certificate (o : S) {k l : ℝ}
     (hk : 0 ≤ k) (hk1 : k < 1) (mix : RowBound M k) (hl : l < 1)
     (v : S → ℝ) (s : S) (a b : A) (m : ℝ)
@@ -400,9 +411,10 @@ theorem bias_span {k R : ℝ} (mix : RowBound M k) (hc : (β : ℝ) * k < 1)
   simp only [score, NNReal.coe_zero, zero_mul, add_zero] at hi hj hia hjb
   linarith only [hr i j, hi, hj, hia, hjb, mul_le_mul_of_nonneg_left ht β.coe_nonneg]
 
-/-- Two endpoint tests, one feasible stationary policy, every horizon.
-The benchmark is the optimal n-step value starting with zero terminal reward.
-At β = 1 regret remains bounded independently of n. -/
+/-- One trial table v and one feasible stationary policy across all discounts.
+Both n-step recursions start with zero terminal payoff. The optimal recursion
+exceeds policy evaluation by at most βⁿ R / (1 − βk). The additive gain is
+zero below one and can be nonzero at one. -/
 theorem uniform_policy (o : S) {k l R : ℝ}
     (hk : 0 ≤ k) (hk1 : k < 1) (mix : RowBound M k) (hl : l < 1)
     (hr : ∀ i j, bellman M 0 0 i - bellman M 0 0 j ≤ R)
