@@ -77,14 +77,21 @@ rules. The PR's second reader can differ from the design issue's.
 
 ### Core process documents
 
-For any PR that changes a document or template covered by
-[Core Docs and Contributor Process](ReviewerExpertise.md#core-docs-and-contributor-process),
-request a review from every reviewer listed in that area except the PR author.
-If core process docs are the primary subject, these requests fill the
-subject-area slot, including any eligible reviewer carried over from a linked
-design issue. If another area is primary, apply its usual subject-review rule
-as well. Include Core Docs and Contributor Process among the material areas
-when determining who is outside the material areas for the second read.
+Request the full [Core Docs and Contributor Process](ReviewerExpertise.md#core-docs-and-contributor-process)
+group only when a change to a covered document or template alters repository
+policy, key guidance (such as how to cite the library or contribute original
+research), how contributors or maintainers work, or what a template asks
+contributors to provide. Request every eligible, available member of the group
+except the PR author.
+
+Subject reviewers cover incidental edits, such as a README sentence summarizing
+a result in the PR.
+
+For changes that qualify for full-group review, the group's requests fill the
+subject-area slot if core process is the primary subject, including any eligible
+reviewer carried over from a linked design issue. If another area is primary,
+apply its usual subject-review rule as well. Count Core Docs and Contributor
+Process as a material area for second-reader selection.
 
 ## How requests are sent
 
