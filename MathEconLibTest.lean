@@ -76,6 +76,9 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Macroeconomics.Dynamics
 import MathEconLibTest.Macroeconomics.Family
 import MathEconLibTest.Macroeconomics.Fertility
+import MathEconLibTest.Macroeconomics.GalorBook
+import MathEconLibTest.Macroeconomics.GalorInnovation
+import MathEconLibTest.Macroeconomics.GalorMoav
 import MathEconLibTest.Macroeconomics.Returns
 import MathEconLibTest.Macroeconomics.Trajectory
 import MathEconLibTest.Manual.BeckerResearch

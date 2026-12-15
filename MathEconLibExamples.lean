@@ -34,8 +34,15 @@ public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.GalorWeil.Composition
 public import MathEconLibExamples.Macroeconomics.GalorWeil.FamilySeparation
 public import MathEconLibExamples.Macroeconomics.GalorWeil.FertilityPolicy
+public import MathEconLibExamples.Macroeconomics.GalorWeil.InnovationCrossing
 public import MathEconLibExamples.Macroeconomics.GalorWeil.ReturnResult
 public import MathEconLibExamples.Macroeconomics.GalorWeil.ReturnStationary
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedBookRepair
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedBoundary
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedInadaShape
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedMoavLimit
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedMoavWage
+public import MathEconLibExamples.Macroeconomics.GalorWeil.UnifiedRecurrence
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
@@ -64,6 +71,11 @@ Concrete economic models illustrate the library's definitions and results.
 
 ## Main statements
 
+* In the unified growth examples, parental time costs determine fertility given schooling.
+  Relative fertility determines which household type gains population share.
+* In a two-stock innovation model, positive human research and nondecreasing productivity
+  imply that machine capability exceeds every fixed task requirement in finite time.
+  See the [guide to the Galor examples](docs/GalorGrowth.md) for the assumptions and proofs.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
