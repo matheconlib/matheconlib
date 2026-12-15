@@ -288,7 +288,7 @@ theorem sqrtAdjustmentFactor_anti (s δ Γ x y kOpt : ℝ)
   have hden : 0 < Real.sqrt x + Real.sqrt kOpt :=
     add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) (Real.sqrt_pos.2 hOpt)
   have hle : Real.sqrt x + Real.sqrt kOpt ≤ Real.sqrt y + Real.sqrt kOpt :=
-    add_le_add_right (Real.sqrt_le_sqrt hxy) _
+    add_le_add (Real.sqrt_le_sqrt hxy) le_rfl
   unfold sqrtAdjustmentFactor
   exact div_le_div_of_nonneg_right
     (add_le_add_left (div_le_div_of_nonneg_left hs hden hle) _) hΓ.le
