@@ -44,9 +44,12 @@ private theorem other_ne (i : Fin 2) : other i ≠ i := by
 private theorem eq_other {i w : Fin 2} (hw : w ≠ i) : w = other i := by
   fin_cases i <;> fin_cases w <;> simp_all [other]
 
+/-- Bidder `i` values winning at its own type `t` and losing at zero. -/
+def value (i : Fin 2) (t : ℝ≥0) (w : Fin 2) : ℝ := if w = i then (t : ℝ) else 0
+
 /-- Values are private and only the recipient values the allocation. -/
 def environment : QuasilinearEnvironment (Fin 2) (fun _ ↦ ℝ≥0) (Fin 2) :=
-  .ofPrivate fun i t w ↦ if w = i then (t : ℝ) else 0
+  .ofPrivate value
 
 /-- Award the item to bidder zero in case of equality. -/
 noncomputable def winner (r : Fin 2 → ℝ≥0) : Fin 2 := if r 1 ≤ r 0 then 0 else 1
@@ -57,7 +60,7 @@ noncomputable def auction : DirectMechanism (Fin 2) (fun _ ↦ ℝ≥0) (Fin 2) 
 
 theorem totalValue_eq (r : Fin 2 → ℝ≥0) (w : Fin 2) :
     environment.totalValue r w = (r w : ℝ) := by
-  simp [QuasilinearEnvironment.totalValue, environment]
+  simp [QuasilinearEnvironment.totalValue, environment, value]
 
 theorem welfareExcl_eq (i : Fin 2) (r : Fin 2 → ℝ≥0) (w : Fin 2) :
     environment.welfareExcl i r w = if w = i then 0 else (r w : ℝ) := by
