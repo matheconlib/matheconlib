@@ -34,6 +34,7 @@ public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.GalorWeil.Composition
 public import MathEconLibExamples.Macroeconomics.GalorWeil.FamilySeparation
 public import MathEconLibExamples.Macroeconomics.GalorWeil.FertilityPolicy
+public import MathEconLibExamples.Macroeconomics.GalorWeil.ReturnStationary
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
