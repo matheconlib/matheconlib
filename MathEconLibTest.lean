@@ -38,6 +38,7 @@ import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
+import MathEconLibTest.Decision.Information
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.Econometrics.BoundedExclusion
