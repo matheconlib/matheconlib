@@ -1,15 +1,13 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos and Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bradford Cowgill
 -/
 module
 
 public import MathEconLib.Mechanism.CyclicMonotonicity.Efficiency
 public import MathEconLibExamples.Mechanism.SecondPricePivot
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Rochet transfers for the two-bidder second-price auction
@@ -17,23 +15,21 @@ import Mathlib.Tactic.NormNum
 The second-price auction in `MathEconLibExamples.Mechanism.SecondPricePivot` awards the good to
 the higher bid, with bidder zero taking ties. That award rule maximizes total value, so by
 `sliceCyclicallyMonotone_of_isTotalValueMaximizingOn` it is slice-cyclically monotone, and
-Rochet's transfers implement it. This step uses only the maximization property, not the pivot
-auction's incentive compatibility.
+Rochet's transfers implement it.
 
-With both anchors at the zero bid, Rochet's transfers charge the winner at bids `(2, 1)` exactly
-the losing bid `1`, and the loser nothing, as in Vickrey's auction:
-
-* The path of reports `0 → 1 → 2` for bidder zero has misreport losses `1` and `0`, so the
-  Rochet payment is at most `1`.
-* The pivot auction is DSIC and charges nothing to a bidder who bids zero, so by maximality of
-  Rochet payments among such mechanisms (`payment_le_payment_rochet`) the Rochet payment is at
-  least the pivot payment `1`.
-* For bidder one, the direct arrows to and from the anchor already pin the payment at `0`.
+With both anchors at zero, the Rochet and pivot payments agree at every bid profile. At a fixed
+rival bid, every winning report gives the same Rochet payment, which is bounded above by each
+winning bid. Bidder zero can win by matching the rival bid. Bidder one can win at bids arbitrarily
+close above it. A loser gets the same outcome as at the zero anchor and therefore pays zero.
+For the lower bound, Rochet maximality applies to the DSIC pivot auction because its payments
+also vanish at zero bids.
 
 ## Main statements
 
 * `sliceCyclicallyMonotone_winner`: the second-price award rule is slice-cyclically monotone.
 * `isDSIC_rochetAuction`: Rochet transfers implement it.
+* `payment_rochetAuction_eq_pivot`: the anchored Rochet and pivot payments agree at every bid
+  profile.
 * `payment_rochetAuction_two_one`: at bids `(2, 1)` the winner pays `1` and the loser `0`.
 
 ## References
@@ -53,7 +49,7 @@ open MathEconLib.Examples.Mechanism.SecondPricePivot
 open scoped NNReal
 
 /-- Bidder `i` with value `t` values only receiving the good, at `t`. -/
-def value (i : Fin 2) (t : ℝ≥0) (w : Fin 2) : ℝ := if w = i then (t : ℝ) else 0
+abbrev value (i : Fin 2) (t : ℝ≥0) (w : Fin 2) : ℝ := SecondPricePivot.value i t w
 
 /-- The second-price award rule is slice-cyclically monotone, because it maximizes total value. -/
 theorem sliceCyclicallyMonotone_winner : SliceCyclicallyMonotone value winner :=
@@ -76,6 +72,63 @@ theorem payment_update_zero (i : Fin 2) (r : Fin 2 → ℝ≥0) :
       simp [winner, this]
   · simp [winner]
 
+private theorem payment_rochetAuction_le_bid (i : Fin 2) (r : Fin 2 → ℝ≥0) :
+    rochetAuction.payment i r ≤ (r i : ℝ) := by
+  have hvalue (w : Fin 2) : 0 ≤ value i (r i) w ∧ value i (r i) w ≤ (r i : ℝ) := by
+    by_cases h : w = i <;> simp [value, SecondPricePivot.value, h]
+  refine (payment_rochet_bounds sliceCyclicallyMonotone_winner 0 r i).2.trans ?_
+  unfold misreportLoss
+  exact (sub_le_self _ (hvalue _).1).trans (hvalue _).2
+
+private theorem payment_rochetAuction_update_eq_of_winner_eq
+    (i : Fin 2) (r : Fin 2 → ℝ≥0) (b : ℝ≥0)
+    (h : winner (Function.update r i b) = winner r) :
+    rochetAuction.payment i (Function.update r i b) = rochetAuction.payment i r := by
+  have h' : rochetAuction.outcome (Function.update r i b) =
+      rochetAuction.outcome (Function.update r i (r i)) := by
+    simpa only [rochetAuction, outcome_rochet, Function.update_eq_self] using h
+  simpa only [Function.update_eq_self] using
+    isDSIC_rochetAuction.payment_eq_of_outcome_eq i r h'
+
+/-- With zero bid anchors, Rochet payments agree with the pivot auction's payments for every
+bidder at every bid profile. -/
+theorem payment_rochetAuction_eq_pivot (i : Fin 2) (r : Fin 2 → ℝ≥0) :
+    rochetAuction.payment i r = auction.payment i r := by
+  refine le_antisymm ?_ (payment_le_payment_rochet (M := auction)
+    SecondPricePivot.isDSIC 0 payment_update_zero i r)
+  rw [SecondPricePivot.payment]
+  split_ifs with hw
+  · have hle (b : ℝ≥0) (h : winner (Function.update r i b) = winner r) :
+        rochetAuction.payment i r ≤ (b : ℝ) := by
+      rw [← payment_rochetAuction_update_eq_of_winner_eq i r b h]
+      simpa only [Function.update_self] using
+        payment_rochetAuction_le_bid i (Function.update r i b)
+    fin_cases i
+    · have hw' : winner (Function.update r 0 (r 1)) = winner r := by
+        rw [hw]
+        simp [winner]
+      simpa [other] using hle (r 1) hw'
+    · change rochetAuction.payment 1 r ≤ (r 0 : ℝ)
+      apply le_of_not_gt
+      intro hpay
+      obtain ⟨b, hc, hb⟩ := exists_between hpay
+      let bid : ℝ≥0 := ⟨b, (r 0).property.trans hc.le⟩
+      have hbid : r 0 < bid := hc
+      have hw' : winner (Function.update r 1 bid) = winner r := by
+        rw [hw]
+        simp [winner, not_le_of_gt hbid]
+      exact (not_le_of_gt hb) (hle bid hw')
+  · have hlose : winner (Function.update r i 0) = winner r := by
+      fin_cases i
+      · have hr : ¬ r 1 ≤ r 0 := fun h ↦ hw (by simp [winner, h])
+        have hr0 : ¬ r 1 ≤ 0 := fun h ↦ hr (h.trans zero_le)
+        simp [winner, hr, hr0]
+      · have hr : r 1 ≤ r 0 := le_of_not_gt fun h ↦ hw (by simp [winner, not_le_of_gt h])
+        simp [winner, hr]
+    have hzero : rochetAuction.payment i (Function.update r i 0) = 0 :=
+      payment_rochet_update_anchor sliceCyclicallyMonotone_winner 0 r i
+    exact ((payment_rochetAuction_update_eq_of_winner_eq i r 0 hlose).symm.trans hzero).le
+
 /-- The bids `(2, 1)`. -/
 def twoOne : Fin 2 → ℝ≥0 := fun i ↦ if i = 0 then 2 else 1
 
@@ -83,28 +136,7 @@ def twoOne : Fin 2 → ℝ≥0 := fun i ↦ if i = 0 then 2 else 1
 matching the second-price auction. -/
 theorem payment_rochetAuction_two_one :
     rochetAuction.payment 0 twoOne = 1 ∧ rochetAuction.payment 1 twoOne = 0 := by
-  constructor
-  · apply le_antisymm
-    · -- The path of reports `0 → 1 → 2`.
-      rw [rochetAuction, payment_rochet]
-      refine ((sliceCyclicallyMonotone_winner 0 twoOne).pathPotential_le
-        (Quiver.Complete.path (twoOne 0) [] 0) (Quiver.Complete.path 0 [1] (twoOne 0))).trans ?_
-      norm_num [misreportLoss, value, winner, twoOne, Function.update]
-    · -- Maximality of Rochet payments among DSIC payments vanishing at zero bids.
-      have hpivot : auction.payment 0 twoOne = 1 := (two_one).2.1
-      have hle := payment_le_payment_rochet (M := auction) isDSIC 0
-        (fun i r ↦ payment_update_zero i r) 0 twoOne
-      rw [hpivot] at hle
-      exact hle
-  · have hb := payment_rochet_bounds sliceCyclicallyMonotone_winner 0 twoOne 1
-    rw [← rochetAuction] at hb
-    have h₁ : misreportLoss (value 1) (fun t ↦ winner (Function.update twoOne 1 t))
-        (twoOne 1) ((0 : Fin 2 → ℝ≥0) 1) = 0 := by
-      norm_num [misreportLoss, value, winner, twoOne, Function.update]
-    have h₂ : misreportLoss (value 1) (fun t ↦ winner (Function.update twoOne 1 t))
-        ((0 : Fin 2 → ℝ≥0) 1) (twoOne 1) = 0 := by
-      norm_num [misreportLoss, value, winner, twoOne, Function.update]
-    rw [h₁, h₂, neg_zero] at hb
-    exact le_antisymm hb.2 hb.1
+  simp only [payment_rochetAuction_eq_pivot]
+  exact ⟨SecondPricePivot.two_one.2.1, SecondPricePivot.two_one.2.2.1⟩
 
 end MathEconLib.Examples.Mechanism.SecondPriceRochet
