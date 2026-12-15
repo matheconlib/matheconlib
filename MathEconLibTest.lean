@@ -119,6 +119,7 @@ import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistLorenz
 import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
+import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
