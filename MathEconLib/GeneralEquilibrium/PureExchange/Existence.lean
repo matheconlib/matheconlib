@@ -228,8 +228,9 @@ private lemma locallyNonsatiated_of_strong_mono (hL : 0 < L)
     ⟨fun _ ↦ le_add_of_nonneg_right (hδ n).le, ⟨0, hL⟩, lt_add_of_pos_right _ (hδ n)⟩
   exact ⟨zs n, hn, hR.strong_mono hlt⟩
 
--- The price simplex hypothesis is part of the public signature.
+-- Retain the price simplex hypothesis for callers of this public signature.
 set_option linter.unusedVariables false in
+@[nolint unusedArguments]
 lemma preference_budget_eq_of_full_max (hL : 0 < L)
     (R : CompletePreference (Orthant L)) (hR : PreferenceRegularity R)
     {e p : Bundle L} {x : Orthant L}
