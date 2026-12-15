@@ -31,7 +31,8 @@ def upperBox : Set Grid := Set.Icc (1, 1) (2, 2)
 noncomputable local instance : DecidablePred (· ∈ lowerBox) := Classical.decPred _
 noncomputable local instance : DecidablePred (· ∈ upperBox) := Classical.decPred _
 
-private theorem uniform_mass_pos (E : Set Grid) [DecidablePred (· ∈ E)] (hE : E.Nonempty) :
+/-- Every nonempty event on the grid has positive probability under the uniform law. -/
+theorem uniform_probEvent_pos (E : Set Grid) [DecidablePred (· ∈ E)] (hE : E.Nonempty) :
     0 < (FinDist.uniform : FinDist Grid).probEvent E := by
   obtain ⟨x, hx⟩ := hE
   rw [FinDist.probEvent_eq_sum_filter]
@@ -41,12 +42,12 @@ private theorem uniform_mass_pos (E : Set Grid) [DecidablePred (· ∈ E)] (hE :
 /-- The uniform posterior conditional on both signals being at most one. -/
 noncomputable def lowerPosterior : FinDist Grid :=
   FinDist.uniform.conditionalOn lowerBox
-    (uniform_mass_pos lowerBox ⟨(1, 1), (show (0, 0) ≤ ((1, 1) : Grid) by decide), le_rfl⟩)
+    (uniform_probEvent_pos lowerBox ⟨(1, 1), (show (0, 0) ≤ ((1, 1) : Grid) by decide), le_rfl⟩)
 
 /-- The uniform posterior conditional on both signals being at least one. -/
 noncomputable def upperPosterior : FinDist Grid :=
   FinDist.uniform.conditionalOn upperBox
-    (uniform_mass_pos upperBox ⟨(1, 1), le_rfl, (show (1, 1) ≤ ((2, 2) : Grid) by decide)⟩)
+    (uniform_probEvent_pos upperBox ⟨(1, 1), le_rfl, (show (1, 1) ≤ ((2, 2) : Grid) by decide)⟩)
 
 /-- The posterior on the higher box has greater expectation for every increasing payoff. -/
 theorem stochasticLE_uniform_box_posteriors :

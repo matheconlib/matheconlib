@@ -28,9 +28,3 @@ example : ∀ {α : Type u} [DistribLattice α] {f g : α → ℝ} {A B : Finset
     (0 < ∑ x ∈ A, f x) → (0 < ∑ x ∈ B, f x) →
     condExpOn f g A ≤ condExpOn f g B :=
   @condExpOn_le_condExpOn_of_strongSetLE
-
-open MathEconLib.Auction.Affiliation MathEconLib.Probability in
-example {α : Type*} [Fintype α] (d : FinDist α)
-    (E : Set α) [DecidablePred (· ∈ E)] (hE : 0 < d.probEvent E) (g : α → ℝ) :
-    (d.conditionalOn E hE).expect g = condExpOn (⇑d) g (Finset.univ.filter (· ∈ E)) :=
-  expect_conditionalOn_eq_condExpOn d E hE g

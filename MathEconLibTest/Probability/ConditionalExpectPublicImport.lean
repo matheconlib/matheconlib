@@ -47,6 +47,12 @@ example [Nonempty α] (e : Set α) [DecidablePred (· ∈ e)] :
       ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ) / Fintype.card α :=
   FinDist.probEvent_uniform e
 
+open MathEconLib.Auction.Affiliation in
+example (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] (he : 0 < d.probEvent e)
+    (g : α → ℝ) :
+    (d.conditionalOn e he).expect g = condExpOn (⇑d) g (Finset.univ.filter (· ∈ e)) :=
+  expect_conditionalOn_eq_condExpOn d e he g
+
 /-! ### Client uses -/
 
 /-- The module instances resolve at a vector-valued outcome through the public import. -/
