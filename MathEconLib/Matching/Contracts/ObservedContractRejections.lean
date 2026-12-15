@@ -488,7 +488,7 @@ theorem hypergraph_rank_bound_sharp
   -- against `X ∪ V`; otherwise the priority quota would rationalize it.
   obtain ⟨Y, hY, hYcard⟩ : ∃ Y ∈ Menus, X.card < (Y ∩ (X ∪ V)).card := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     obtain ⟨C, hC, hSUB, hLAD, hIRC, hX, hMenu, hR⟩ :=
       (rationalizable_refusals_iff X V Menus hBefore).mpr hcon
     obtain ⟨a, -, ha⟩ := (hMenus ∅ (Finset.empty_subset V)).mp
