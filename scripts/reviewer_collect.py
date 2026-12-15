@@ -245,10 +245,14 @@ def build_pr_snapshot(
         return (
             (p.get("head") or {}).get("sha"), (p.get("base") or {}).get("sha"), (p.get("base") or {}).get("ref"),
             rp.canonical_text_sha256(p.get("title"), p.get("body")),
+            # Readiness and pending requests too: a pull request that became a draft, closed,
+            # merged, or gained or lost a request during the read must not be routed as it was.
+            p.get("state"), bool(p.get("draft")), bool(p.get("merged_at")),
+            tuple(sorted(x for x in (_login(u) for u in p.get("requested_reviewers") or []) if x)),
         )
 
     if again is not None and ident(again) != ident(pr):
-        gaps.append(_gap("head-moved", "head, base, or description changed during the read"))
+        gaps.append(_gap("head-moved", "head, base, description, state, or pending requests changed during the read"))
     files = [x for x in files if isinstance(x, dict)]
     if files_gap:
         gaps.append(_gap("files", files_gap))

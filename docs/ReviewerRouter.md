@@ -267,10 +267,10 @@ The script treats review requests made by `github-actions[bot]`, and its own
 comment on the pull request, as its earlier routing. A pass that was abandoned
 because the pull request kept changing, or that could not name people because
 an input was unreadable, marks its comment as incomplete and does not count, so
-running the workflow again routes normally. On a rerun after a finished pass, people already asked or reviewing keep their
-role, removed requests are not made again, and nobody new is added. To fill a
-slot that is still empty, run the workflow by hand with `reopen`. A manual run
-defaults to a dry run.
+running the workflow again routes normally. On a rerun after a finished pass,
+people already asked or reviewing keep their role, removed requests are not
+made again, and nobody new is added. To fill a slot that is still empty, run
+the workflow by hand with `reopen`. A manual run defaults to a dry run.
 
 New commits do not trigger a run.
 

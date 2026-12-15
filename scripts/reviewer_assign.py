@@ -525,6 +525,8 @@ def run(
     # A pass counts as finished only if it was not abandoned and no missing input
     # stopped it from naming people. Only a finished pass blocks additions on a rerun.
     complete = decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
+    # An incomplete rerun must not erase the record of an earlier finished pass.
+    complete = complete or bool(existing and existing[1].startswith(MARKER))
     body, _attention = public_report(
         decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
         show_names=show_names, complete=complete)

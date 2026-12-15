@@ -159,6 +159,26 @@ class IssueSnapshot(unittest.TestCase):
         self.assertEqual(rc.build_issue_snapshot(client, REPO, 9)["data_gaps"][0]["kind"], "item")
 
 
+class ReadinessRace(unittest.TestCase):
+    def moved(self, **change):
+        snap = rc.build_pr_snapshot(api(again=dict(pull(), **change)), REPO, 7)
+        return any(g["kind"] == "head-moved" for g in snap["data_gaps"])
+
+    def test_change_of_readiness_or_requests_between_the_two_reads_is_a_gap(self):
+        self.assertFalse(self.moved())
+        self.assertTrue(self.moved(draft=True))
+        self.assertTrue(self.moved(state="closed"))
+        self.assertTrue(self.moved(state="closed", merged_at="2026-12-02T00:00:00Z"))
+        self.assertTrue(self.moved(requested_reviewers=[user("bob")]))
+
+    def test_such_a_snapshot_is_never_routed(self):
+        snap = rc.build_pr_snapshot(api(again=dict(pull(), draft=True)), REPO, 7)
+        text = (Path(__file__).resolve().parent / "fixtures" / "reviewer-routing" / "roster.synthetic.md").read_text()
+        roster = rp.parse_roster_md(text, "synthetic", {})
+        d = rp.route(snap, roster, mode="fixture")
+        self.assertEqual((d["status"], d["reason"]), (rp.BLOCKED, "head-moved"))
+
+
 class Ledger(unittest.TestCase):
     def test_public_ledger_keeps_reviews_so_a_reviewed_request_still_counts(self):
         snap = {"repo": REPO, "kind": "pr", "number": 3, "automation": ["helper[bot]"], "request_events": [

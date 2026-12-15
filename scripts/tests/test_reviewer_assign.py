@@ -498,6 +498,31 @@ class Live(unittest.TestCase):
         left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
         self.assertEqual(len(go(world(comments=[left]))[2].reviewers), 2)
 
+    def test_incomplete_rerun_keeps_the_finished_marker_of_an_earlier_pass(self):
+        unclear = [lean("MathEconLib/Mechanism/A.lean"), lean("MathEconLib/Matching/B.lean")]
+        first = go(world(files=unclear))[2].comments[0][2]
+        self.assertTrue(first.startswith(ra.MARKER))
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": first}
+        starved = world(comments=[mine], others={3: []})  # the PR is routable now, but history is unreadable
+        starved[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        w = go(starved)[2]
+        self.assertEqual(w.reviewers, [])
+        self.assertEqual([m for m, _, _ in w.comments], ["PATCH"])
+        kept = w.comments[0][2]
+        self.assertTrue(kept.startswith(ra.MARKER))
+        self.assertIn("request history", kept)
+        recovered = world(comments=[dict(mine, body=kept)])
+        self.assertEqual(go(recovered)[2].reviewers, [])  # still needs reopen
+        self.assertEqual(len(go(recovered, reopen=True)[2].reviewers), 2)
+
+    def test_draft_conversion_during_the_final_read_stops_the_write(self):
+        resp = world()
+        ready, draft = pull(), pull(draft=True)
+        resp[f"repos/{REPO}/pulls/{N}"] = {"__sequence__": [ready, ready, ready, draft]}
+        code, summary, w, _ = go(resp)
+        self.assertEqual(w.sent, [])
+        self.assertIn("Not routed", summary)
+
     def test_request_reviewed_and_then_removed_still_counts_as_a_recent_request(self):
         members = ROSTER.area(MECH).members
         x = members[0]
