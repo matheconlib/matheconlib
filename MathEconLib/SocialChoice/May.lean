@@ -324,18 +324,20 @@ private theorem lt_of_binary_supporters_card_lt (hX : ∀ z, z = x ∨ z = y)
   have hrx : supporters R x y = S := by
     ext i
     by_cases hi : i ∈ supporters P x y \ S
-    · simp [R, hi, mem_supporters, (Finset.mem_sdiff.mp hi).2]
+    · simp only [mem_supporters, R, ite_eq_left hi]
+      simp [(Finset.mem_sdiff.mp hi).2]
     · have hm : i ∈ supporters P x y ↔ i ∈ S := by
-        refine ⟨fun hp => ?_, hS⟩
+        refine ⟨fun hp => ?_, fun hs => hS hs⟩
         by_contra hn
         exact hi (Finset.mem_sdiff.mpr ⟨hp, hn⟩)
-      simpa only [mem_supporters, R, if_neg hi] using hm
+      simpa only [mem_supporters, R, ite_eq_right hi] using hm
   have hry : supporters R y x = supporters P y x := by
     ext i
     by_cases hi : i ∈ supporters P x y \ S
     · have ht := mem_supporters.mp (Finset.mem_sdiff.mp hi).1
-      simp [R, hi, mem_supporters, (P i).lt_asymm ht]
-    · simp only [mem_supporters, R, if_neg hi]
+      simp only [mem_supporters, R, ite_eq_left hi]
+      simp [(P i).lt_asymm ht]
+    · simp only [mem_supporters, R, ite_eq_right hi]
   have hbalanced : (supporters R x y).card = (supporters R y x).card := by
     rw [hrx, hry, hScard]
   have hStrict : S ⊂ supporters P x y :=
