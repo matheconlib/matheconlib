@@ -76,13 +76,13 @@ theorem BoundedSlope.max {L : ℝ} {f g : ℝ → ℝ} (hf : BoundedSlope L f)
   intro x y
   apply max_le_iff.mpr
   constructor
-  · exact (hf x y).trans (add_le_add_right (le_max_left _ _) _)
-  · exact (hg x y).trans (add_le_add_right (le_max_right _ _) _)
+  · exact (hf x y).trans (add_le_add (le_max_left _ _) le_rfl)
+  · exact (hg x y).trans (add_le_add (le_max_right _ _) le_rfl)
 
 theorem BoundedSlope.min {L : ℝ} {f g : ℝ → ℝ} (hf : BoundedSlope L f)
     (hg : BoundedSlope L g) : BoundedSlope L (fun x => min (f x) (g x)) := by
   intro x y
-  change min (f x) (g x) ≤ min (f y) (g y) + L * posGap x y
+  change Min.min (f x) (g x) ≤ Min.min (f y) (g y) + L * posGap x y
   rcases le_total (f y) (g y) with h | h
   · rw [min_eq_left h]
     exact (min_le_left _ _).trans (hf x y)

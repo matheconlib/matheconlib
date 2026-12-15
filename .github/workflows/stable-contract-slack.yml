@@ -1,0 +1,40 @@
+name: Stable contract slack theorem
+on:
+  pull_request:
+    paths:
+      - 'research/stable-contract-slack/**'
+      - 'MathEconLib/Matching/Contracts/StableContract*.lean'
+      - '.github/workflows/stable-contract-slack.yml'
+  push:
+    branches: ['research/stable-contract-slack']
+    paths:
+      - 'research/stable-contract-slack/**'
+      - 'MathEconLib/Matching/Contracts/StableContract*.lean'
+      - '.github/workflows/stable-contract-slack.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - name: Check pinned head and install Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          echo "Source HEAD: $HEAD_SHA"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch dependencies and build public adapters
+        run: |
+          lake exe cache get
+          lake build MathEconLib.Matching.Contracts.StableContractCharges MathEconLib.Matching.Contracts.StableContractMarket
+      - name: Replay the exact theorems
+        run: lake env bash research/stable-contract-slack/check.sh

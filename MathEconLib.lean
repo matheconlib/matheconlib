@@ -142,6 +142,7 @@ public import MathEconLib.Matching.Continuum.Basic
 public import MathEconLib.Matching.Continuum.Stability
 public import MathEconLib.Matching.Continuum.ToClassical
 public import MathEconLib.Matching.Contracts.Basic
+public import MathEconLib.Matching.Contracts.BlockingVertexCover
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Basic
@@ -149,6 +150,7 @@ public import MathEconLib.Matching.Contracts.CumulativeOffer.Policies
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.JointPreservation
+public import MathEconLib.Matching.Contracts.LaminarRefusals
 public import MathEconLib.Matching.Contracts.ManyToOne
 public import MathEconLib.Matching.Contracts.RosterAssignments
 public import MathEconLib.Matching.Contracts.RosterCompletion
@@ -156,6 +158,10 @@ public import MathEconLib.Matching.Contracts.RosterStability
 public import MathEconLib.Matching.Contracts.RosterStableSets
 public import MathEconLib.Matching.Contracts.RosterSupermodular
 public import MathEconLib.Matching.Contracts.RuralHospitals
+public import MathEconLib.Matching.Contracts.StableContractCharges
+public import MathEconLib.Matching.Contracts.StableContractMarket
+public import MathEconLib.Matching.Contracts.StableContractSlack
+public import MathEconLib.Matching.Contracts.StableEquality
 public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.StableSizeBound

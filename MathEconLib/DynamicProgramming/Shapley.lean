@@ -88,7 +88,7 @@ structure FiniteShapleyGame (S : Type v) (X Y : Type u) where
 /-- The stage action family `![X, Y]` is pointwise finite when both action sets are.
 Defined by `Fin.cases` so that at `0` and `1` it reduces to the given instances on `X`
 and `Y`: mixed actions `FinDist X` and `FinDist (![X, Y] 0)` are then the same type. -/
-instance (priority := high) {X Y : Type u} [Fintype X] [Fintype Y] :
+instance (priority := high) instFintypeShapleyActions {X Y : Type u} [Fintype X] [Fintype Y] :
     ∀ i, Fintype (![X, Y] i) :=
   fun i ↦ Fin.cases (motive := fun i ↦ Fintype (![X, Y] i))
     (inferInstanceAs (Fintype X))
