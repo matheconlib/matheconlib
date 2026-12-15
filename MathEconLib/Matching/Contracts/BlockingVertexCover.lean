@@ -46,7 +46,8 @@ Lehmann, *Revealed Preferences for Matching with Contracts*,
 arXiv:1908.08823 (2019, rev. 2020), studies stable agreements in a
 revealed-preference framework; it does not ask what individually rational
 pair observations alone force about blocking contracts. No statement of
-this vertex-cover equivalence was found in an audit on 2026-12-13.
+this vertex-cover equivalence was found in audits on 2026-12-13 and
+2026-12-15 (`docs/EconPriorityAudit.md`).
 Label: candidate-novel, priority not independently refereed.
 -/
 

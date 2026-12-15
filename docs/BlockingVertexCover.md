@@ -2,6 +2,9 @@
 
 **Author:** Sven Hardy Benson, 2026-12-13.
 **Label:** candidate-novel; priority not independently refereed.
+**Audit update 2026-12-15:** deep audit in `docs/EconPriorityAudit.md`
+(adds Biró–Manlove–Mittal and Aizerman–Malishevski distinctions);
+label unchanged, NP-hardness remains written-only.
 **Status:** equivalence proved in Lean
 (`MathEconLib/Matching/Contracts/BlockingVertexCover.lean`), triangle example
 in `MathEconLibTest/Matching/BlockingVertexCover.lean`, checker
@@ -86,6 +89,8 @@ Palomar accepts new economics results without an open-problem source; the
 statement file may import only Mathlib, so definitions are restated there,
 while the proof may depend on MathEconLib.
 
+- Metadata: `docs/blocking-vertex-cover/formalization.yaml` (added
+  2026-12-15; previously missing), mirroring the stable-bound package.
 - Statement (Mathlib-only restatement):
   `docs/blocking-vertex-cover/Statement.lean.txt` — choice function,
   substitutability, aggregate demand, observed pairs, vertex cover,

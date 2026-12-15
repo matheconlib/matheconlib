@@ -152,6 +152,7 @@ public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.JointPreservation
 public import MathEconLib.Matching.Contracts.LaminarRefusals
 public import MathEconLib.Matching.Contracts.ManyToOne
+public import MathEconLib.Matching.Contracts.ObservedContractRejections
 public import MathEconLib.Matching.Contracts.RosterAssignments
 public import MathEconLib.Matching.Contracts.RosterCompletion
 public import MathEconLib.Matching.Contracts.RosterStability

@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Palomar package metadata, PREPARED 2026-12-15, NOT SUBMITTED.
+# Submission and any upstream MathEconLib PR require Sven Hardy Benson's
+# explicit approval. Statement file: Statement.lean.txt in this directory
+# (Mathlib-only restatement; renamed Statement.lean at submission time).
+version: "v0.4"
+
+project:
+  name: "Fewest blocking contracts is a minimum vertex cover"
+  description: >-
+    One firm, one incumbent contract, workers who always accept. The
+    analyst observes individually rational pair outcomes: for each
+    observed pair the firm accepts both contracts together. If the firm's
+    choice function is substitutable and satisfies the law of aggregate
+    demand and is consistent with the observed pairs, its set of blocking
+    contracts (contracts chosen against the incumbent alone) is a vertex
+    cover of the observed pairs; conversely every vertex cover is
+    realized exactly as the blocking set of such a choice function.
+    Hence achievable blocking-set cardinalities are exactly vertex-cover
+    cardinalities: the fewest possible blocking contracts is a minimum
+    vertex cover. Label: candidate-novel; priority not independently
+    refereed (deep audit 2026-12-15, docs/EconPriorityAudit.md). The
+    NP-hardness consequence (deciding whether at most k blockers are
+    achievable) is a written corollary via the identity reduction from
+    vertex cover; no complexity theory is formalized in Lean.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+
+classification:
+  arxiv: ["econ.TH", "cs.GT", "math.CO"]
+  msc2020: ["91B68", "05C70", "91A40"]
+
+sources:
+  - title: "Revealed Preferences for Matching with Contracts"
+    authors: ["Daniel Lehmann"]
+    id: "arXiv:1908.08823"
+    type: "paper"
+    relationship: "background"
+    note: "Many-to-many matching with contracts, stable agreements, lattice, algorithm. Does not ask what individually rational pair observations force about blocking contracts; no vertex-cover equivalence."
+  - title: "On the revealed preference analysis of stable aggregate matchings"
+    authors: ["Thomas Demuynck", "Umutcan Salman"]
+    type: "paper"
+    location: "Theoretical Economics 17 (2022), 1651-1682"
+    relationship: "background"
+    note: "Closest NP-hardness-in-revealed-preference-matching relative: minimum matches/types to remove to restore rationalizability of an observed aggregate matching. Different object from forced blockers against a fixed incumbent."
+  - title: "Size versus stability in the marriage problem"
+    authors: ["Péter Biró", "David F. Manlove", "Shubham Mittal"]
+    type: "paper"
+    location: "Lecture Notes in Computer Science 5426 (2009), 15-28"
+    relationship: "background"
+    note: "Given full preferences, maximum matching with fewest blocking pairs is NP-hard. Different quantifiers: preferences given and matching chosen, versus observations given and choice function quantified over."
+  - title: "On Capacity-Filling and Substitutable Choice Rules"
+    authors: ["Battal Doğan", "Serhat Doğan", "Kemal Yıldız"]
+    type: "paper"
+    location: "Mathematics of Operations Research 46 (2021), 856-868"
+    relationship: "background"
+    note: "Aizerman-Malishevski maximizer-collecting representation of capacity-filling substitutable choice; ancestor of the incumbent-priority quota construction. Does not state the blocker/vertex-cover equivalence."
+
+status:
+  scope: >-
+    Equivalence, achievable-cardinality equality, and triangle example
+    (three observed pairs force two blockers) proved in Lean in
+    Svyable/matheconlib fork (PR #50 merged). Zero sorry in the proof
+    module; standard axioms only (propext, Classical.choice, Quot.sound)
+    to be re-printed at the exact submission commit. NP-hardness
+    consequence written in docs/BlockingVertexCover.md, not formalized.
+    NOT submitted to Palomar; no upstream PR opened.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude"]
+      tool_setup: "AI-assisted proof, prior-art audit, finite checker with hypothesis-dropping falsifiers under maintainer direction."
+  notes: "AI assistance materially contributed; no independent human referee review claimed. Claim language stays candidate-novel until refereed."
+
+fidelity:
+  divergences: >-
+    Definitions restated verbatim in the Mathlib-only statement file:
+    choice function on Option V (none = incumbent), substitutability,
+    law of aggregate demand on finite menus, observed pairs as
+    two-element sets, consistency as accepting both contracts of each
+    observed pair together. Finite vertex type with a linear order
+    (used only for the least-outside-contract clause of the realizing
+    construction).
+
+review:
+  status: "Author-side Lean proof + finite checker; prior-art audits 2026-12-13 and 2026-12-15, medium risk; not independently refereed"
+  notes: "Proof is elementary; the priority-quota construction has classical ancestry (Aizerman-Malishevski). No statement of the equivalence was found in either audit; that is absence of evidence at search depth, not a priority proof."
+
+alignment:
+  namespace: "BlockingVertexCover"
+  statements:
+    - source: "A set of contracts is the blocking set of a consistent substitutable aggregate-demand choice function iff it is a vertex cover of the observed pairs"
+      lean: "BlockingVertexCover.exists_consistent_blockingSet_eq_iff"
+      module: "Statement"
+      status: "proved"
+    - source: "Achievable blocking-set cardinalities are exactly vertex-cover cardinalities"
+      lean: "BlockingVertexCover.achievable_blocking_cardinalities"
+      module: "Statement"
+      status: "proved"

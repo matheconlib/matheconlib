@@ -1,0 +1,44 @@
+name: Observed contract rejections
+on:
+  pull_request:
+    paths:
+      - 'MathEconLib/Matching/Contracts/ObservedContractRejections.lean'
+      - 'research/observed-contract-rejections/**'
+      - 'scripts/tests/check_observed_contract_rejections.py'
+      - 'docs/EconPriorityAudit.md'
+      - 'docs/blocking-vertex-cover/**'
+      - 'docs/stable-size-bound/**'
+      - '.github/workflows/observed-contract-rejections.yml'
+  push:
+    branches: ['research/observed-contract-rejections']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - name: Install Lean and check exact source
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          echo "Source HEAD: $HEAD_SHA"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Mathlib and named module
+        run: |
+          lake exe cache get
+          lake build MathEconLib.Matching.Contracts.ObservedContractRejections
+      - name: Audit transitive axioms
+        run: lake env bash research/observed-contract-rejections/check.sh
+      - name: Finite checker (positive, falsifier, boundary)
+        run: |
+          python3 scripts/tests/check_observed_contract_rejections.py
+          python3 -O scripts/tests/check_observed_contract_rejections.py
