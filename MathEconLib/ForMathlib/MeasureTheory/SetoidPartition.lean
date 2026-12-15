@@ -65,15 +65,9 @@ needed: the partition into singletons refines every partition. -/
 lemma Measurable.mono (hP : P.Measurable) (hc : (P : Set (Set α)).Countable) (h : P ≤ Q) :
     Q.Measurable := by
   intro s hs
-  rw [← inter_univ s, ← P.isPartition.sUnion_eq_univ, sUnion_eq_iUnion, inter_iUnion]
-  have := hc.to_subtype
-  refine MeasurableSet.iUnion fun t ↦ ?_
-  obtain ⟨s', hs', hts'⟩ := le_iff_forall_exists_subset.1 h _ t.2
-  obtain rfl | hdisj := Q.isPartition.pairwiseDisjoint.eq_or_disjoint hs hs'
-  · rw [inter_eq_right.2 hts']
-    exact hP _ t.2
-  · rw [((show Disjoint s s' from hdisj).mono_right hts').inter_eq]
-    exact .empty
+  obtain ⟨ω, hω⟩ := nonempty_of_mem_partition Q.isPartition hs
+  rw [← Q.partOf_eq_of_mem hs hω, Partitions.partOf_eq_biUnion_of_le h]
+  exact .biUnion (hc.mono fun _ ht ↦ ht.1) fun t ht ↦ hP _ ht.1
 
 /-- The supremum of two measurable partitions is measurable if one of them is countable. -/
 lemma Measurable.sup (hP : P.Measurable) (hQ : Q.Measurable)

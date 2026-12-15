@@ -34,9 +34,9 @@ theorem toReal_posterior_eq_probEvent_conditionalOn {α : Type*} [Fintype α] [M
     [DiscreteMeasurableSpace α] (d : FinDist α) (P : Partitions α) (E : Set α) (ω : α)
     (hpos : 0 < d.probEvent (P.partOf ω)) :
     (posterior P d.toMeasure E ω).toReal = (d.conditionalOn (P.partOf ω) hpos).probEvent E := by
-  rw [posterior, ENNReal.toReal_div, FinDist.probEvent_conditionalOn, Set.inter_comm,
-    ← measureReal_def, ← measureReal_def, FinDist.toMeasure_real_apply d .of_discrete,
-    FinDist.toMeasure_real_apply d .of_discrete]
+  rw [posterior_eq_cond MeasurableSet.of_discrete,
+    ← FinDist.toMeasure_conditionalOn d MeasurableSet.of_discrete hpos,
+    ← measureReal_def, FinDist.toMeasure_real_apply _ MeasurableSet.of_discrete]
 
 #print axioms toReal_posterior_eq_probEvent_conditionalOn
 

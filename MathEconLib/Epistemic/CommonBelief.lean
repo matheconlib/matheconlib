@@ -213,12 +213,8 @@ lemma belief_mono (P : Partitions Ω) (μ : Measure Ω) (p : ℝ≥0∞) (hXY : 
 
 /-- The belief event is the union of the parts on which the posterior is at least `p`. -/
 lemma belief_eq_biUnion (μ : Measure Ω) (p : ℝ≥0∞) (X : Set Ω) :
-    belief P μ p X = ⋃ s ∈ {s : Set Ω | s ∈ P ∧ p ≤ μ (X ∩ s) / μ s}, s := by
-  ext ω
-  simp only [mem_belief, mem_iUnion, mem_ofPred_eq, exists_prop]
-  refine ⟨fun hω ↦ ⟨P.partOf ω, ⟨P.partOf_mem ω, hω⟩, P.mem_partOf_self ω⟩, ?_⟩
-  rintro ⟨s, ⟨hs, hps⟩, hωs⟩
-  rwa [posterior_eq_of_mem hs hωs]
+    belief P μ p X = ⋃ s ∈ {s : Set Ω | s ∈ P ∧ p ≤ μ (X ∩ s) / μ s}, s :=
+  posterior_preimage_eq_biUnion P μ X (Ici p)
 
 /-- For a countable measurable partition, every belief event is measurable. The event `X` need
 not be measurable. -/
