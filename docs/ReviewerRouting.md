@@ -29,12 +29,16 @@ posts nothing to the public PR or design issue.
   from the [reviewer directory](ReviewerExpertise.md) whose expertise best fits
   the contribution's primary subject. Among equally suitable reviewers, prefer
   the person least recently requested. Break any remaining tie at random.
-- **Outside-area reviewer — always.** Choose one available reviewer from the
-  roster whose listed subject expertise falls entirely outside the
-  contribution's material subject areas, including secondary areas. Among
-  eligible reviewers, choose the person least recently requested. Break
-  any remaining tie at random. Their job is to give the contribution a fresh
-  read, especially its assumptions, main claim, and exposition.
+- **Second reader.** Start with available roster members. Exclude the author
+  and anyone already reviewing the item or already asked to review it. Use
+  the pool whose listed expertise falls entirely outside the contribution's
+  material subject areas, including secondary areas, when at least two eligible
+  reviewers meet that condition. Otherwise, use the full available roster
+  subject to the same exclusions. Choose the least recently requested
+  reviewer in the resulting pool, breaking ties at random. If nobody is
+  eligible, send the slot to a maintainer for triage. The second reader gives
+  the contribution a fresh read, especially its assumptions, main claim,
+  and exposition.
 - **Architecture review — at maintainer discretion.** Flag the change for
   manual triage if it introduces a cross-cutting or potentially shared
   abstraction, changes a shared API, adds a second representation or a new
@@ -48,7 +52,7 @@ When a PR implements a maintainer-confirmed linked design issue, carry over
 its confirmed subject-area reviewer into the PR's subject slot if the PR still
 fits the design topic and the reviewer remains eligible and available. If
 carryover does not apply, record why and use the normal subject selection
-rules. The PR's outside-area reviewer can differ from the design issue's.
+rules. The PR's second reader can differ from the design issue's.
 
 ### Core process documents
 
@@ -59,7 +63,7 @@ If core process docs are the primary subject, these requests fill the
 subject-area slot, including any eligible reviewer carried over from a linked
 design issue. If another area is primary, apply its usual subject-review rule
 as well. Include Core Docs and Contributor Process among the material areas
-when choosing the outside-area reviewer.
+when determining who is outside the material areas for the second read.
 
 ## How requests are sent
 
