@@ -54,10 +54,9 @@ decisions. Keep raw diffs out of the record.
   where available. Treat stability-pin changes as evidence to inspect, since a
   new pin may simply add test coverage.
 
-  Automatically request review when a clear trigger matches an eligible,
-  available reviewer’s maintainer-approved scope in the
-  [Architecture list](ReviewerExpertise.md#architecture). Use the usual rotation
-  among equally suitable reviewers. Send ambiguous triggers or triggers with
+  Automatically request review from an eligible, available reviewer on the
+  [Architecture list](ReviewerExpertise.md#architecture) whose approved scope
+  covers a clear trigger. Use the usual rotation among equally suitable reviewers. Send ambiguous triggers or triggers with
   no eligible reviewer to a maintainer with the evidence. Use the existing
   design-first process to decide where the abstraction belongs and which way
   imports should run.
