@@ -15,6 +15,7 @@ import Mathlib.Tactic.NormNum
 set_option linter.privateModule false
 
 open MathEconLib.Examples.Macroeconomics.Solow
+open scoped Topology
 
 example (f : ℝ → ℝ) (s δ Γ k : ℝ)
     (hs : 0 ≤ s) (hδ : δ ≤ 1) (hΓ : 0 < Γ) (hk : 0 ≤ k) (hf : 0 ≤ f k) :
@@ -126,3 +127,57 @@ example :
     kStar (1 / 2) (1 / 2) < kStar (3 / 4) (1 / 2) ∧
       cStar (3 / 4) (1 / 2) < cStar (1 / 2) (1 / 2) :=
   higherSaving_comparison
+
+-- Nonunit growth: Γ = 3/2, δ = 1/2, saving 1/2, steady capital 1/4.
+-- Starting above steady capital, the uniform contraction factor is 2/3.
+example :
+    ∀ t : ℕ, (1 / 4 : ℝ) ≤ sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1 t ∧
+      sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1 t ≤ 1 ∧
+      |sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1 t - 1 / 4| ≤
+        (2 / 3 : ℝ) ^ t * (3 / 4) := by
+  have hk : kStar (1 / 2) (3 / 2 - 1 + 1 / 2) = 1 / 4 := by norm_num [kStar]
+  have hr : Real.sqrt (1 / 4) = 1 / 2 := by
+    rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have h := sqrtCapitalPath_geometric_bound (1 / 2) (1 / 2) (3 / 2) 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  dsimp only at h
+  rw [hk, min_eq_right (by norm_num), max_eq_left (by norm_num)] at h
+  have hq : sqrtAdjustmentFactor (1 / 2) (1 / 2) (3 / 2) (1 / 4) (1 / 4) =
+      2 / 3 := by norm_num [sqrtAdjustmentFactor, hr]
+  rw [hq, show |(1 : ℝ) - 1 / 4| = 3 / 4 by norm_num] at h
+  exact h.2.2
+
+-- Convergence holds also for capital initially below the positive steady stock.
+example : Filter.Tendsto (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) (1 / 16))
+    Filter.atTop (𝓝 (1 / 4 : ℝ)) := by
+  have h := sqrtCapitalPath_tendsto (1 / 2) (1 / 2) (3 / 2) (1 / 16)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hk : kStar (1 / 2) (3 / 2 - 1 + 1 / 2) = 1 / 4 := by norm_num [kStar]
+  simpa only [hk] using h
+
+-- The limiting adjustment rate is independent of the saving share.
+example : Filter.Tendsto (fun t : ℕ => sqrtAdjustmentFactor (1 / 2) (1 / 2) (3 / 2)
+    (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) (1 / 16) t) (1 / 4))
+    Filter.atTop (𝓝 (2 / 3 : ℝ)) := by
+  have h := sqrtCapitalPath_factor_tendsto (1 / 2) (1 / 2) (3 / 2) (1 / 16)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hk : kStar (1 / 2) (3 / 2 - 1 + 1 / 2) = 1 / 4 := by norm_num [kStar]
+  rw [hk] at h
+  norm_num at h ⊢
+  exact h
+
+-- The actual ratio of errors (not merely its continuous extension) converges.
+example : Filter.Tendsto (fun t : ℕ =>
+    (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1 (t + 1) - 1 / 4) /
+      (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1 t - 1 / 4))
+    Filter.atTop (𝓝 (2 / 3 : ℝ)) := by
+  have hk : kStar (1 / 2) (3 / 2 - 1 + 1 / 2) = 1 / 4 := by norm_num [kStar]
+  have hne : (1 : ℝ) ≠ kStar (1 / 2) (3 / 2 - 1 + 1 / 2) := by
+    rw [hk]
+    norm_num
+  have h := sqrtCapitalPath_error_ratio_tendsto (1 / 2) (1 / 2) (3 / 2) 1
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hne
+  dsimp only at h
+  rw [hk] at h
+  norm_num at h ⊢
+  exact h
