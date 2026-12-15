@@ -6,6 +6,7 @@ Authors: Ritik Jain
 module
 
 import MathEconLib.SocialChoice
+import Mathlib.Tactic.FinCases
 
 /-!
 # Public Social Choice Interfaces
@@ -82,5 +83,44 @@ example [Fintype N] {a b : X} (hab : a ≠ b) (hX : ∀ z, z = a ∨ z = b)
     IsAnonymous F ∧ IsNeutral F ∧ IsPositivelyResponsive F ↔
       ∀ (P : {P // P ∈ linearProfiles N X}) (x y : X), x ≼[F P] y ↔ majority P.1 x y :=
   isAnonymous_and_isNeutral_and_isPositivelyResponsive_iff_le_iff_majority hab hX
+
+example [Fintype N] {a b : X} (hab : a ≠ b) (hX : ∀ z, z = a ∨ z = b)
+    {F : SocialWelfareFunction (Set.univ : Set (Profile N fun _ => X))} :
+    IsAnonymous F ∧ IsNeutral F ∧ IsPositivelyResponsive F ↔
+      ∀ (P : {P // P ∈ (Set.univ : Set (Profile N fun _ => X))}) (x y : X),
+        x ≼[F P] y ↔ majority P.1 x y :=
+  isAnonymous_and_isNeutral_and_isPositivelyResponsive_iff_le_iff_majority_univ hab hX
+
+/-- Unanimous individual indifference yields a social tie. -/
+example {F : SocialWelfareFunction (Set.univ : Set (Profile (Fin 3) fun _ => Bool))}
+    (hA : IsAnonymous F) (hN : IsNeutral F) (hR : IsPositivelyResponsive F) :
+    false ~[F ⟨Profile.ofUtility (fun _ _ => (0 : ℕ)), Set.mem_univ _⟩] true := by
+  let P : Profile (Fin 3) fun _ => Bool := Profile.ofUtility fun _ _ => (0 : ℕ)
+  have hMay := le_iff_majority_of_isAnonymous_of_isNeutral_of_isPositivelyResponsive_univ
+    (a := true) (b := false) (by decide) (fun z => by cases z <;> simp) hA hN hR
+    ⟨P, Set.mem_univ _⟩
+  exact ⟨(hMay false true).2 (by simp [majority_apply, supporters, P]),
+    (hMay true false).2 (by simp [majority_apply, supporters, P])⟩
+
+/-- One vote for either alternative and an indifferent third voter yield a social tie. -/
+example {F : SocialWelfareFunction (Set.univ : Set (Profile (Fin 3) fun _ => Bool))}
+    (hA : IsAnonymous F) (hN : IsNeutral F) (hR : IsPositivelyResponsive F) :
+    let P : Profile (Fin 3) fun _ => Bool := Profile.ofUtility fun i b =>
+      if i = 0 then b.toNat else if i = 1 then (!b).toNat else 0
+    false ~[F ⟨P, Set.mem_univ _⟩] true := by
+  dsimp only
+  let P : Profile (Fin 3) fun _ => Bool := Profile.ofUtility fun i b =>
+    if i = 0 then b.toNat else if i = 1 then (!b).toNat else 0
+  have ht : supporters P true false = {0} := by
+    ext i
+    fin_cases i <;> simp [P]
+  have hf : supporters P false true = {1} := by
+    ext i
+    fin_cases i <;> simp [P]
+  have hMay := le_iff_majority_of_isAnonymous_of_isNeutral_of_isPositivelyResponsive_univ
+    (a := true) (b := false) (by decide) (fun z => by cases z <;> simp) hA hN hR
+    ⟨P, Set.mem_univ _⟩
+  exact ⟨(hMay false true).2 (by simp [majority_apply, ht, hf]),
+    (hMay true false).2 (by simp [majority_apply, ht, hf])⟩
 
 end MathEconLib.SocialChoice.Tests
