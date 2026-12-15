@@ -1,30 +1,34 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bradford Cowgill
 -/
 module
 
-import MathEconLib.Probability.FinDist.Measure
 import MathEconLib.ScoringRule
 
-/-! # Finite expected scores via the public probability bridge -/
+/-! # Finite expected scores and propriety through the public API -/
 
-open MeasureTheory MathEconLib MathEconLib.Probability
+open MeasureTheory MathEconLib
 open scoped BigOperators
 
 namespace MathEconLibTest.ScoringRuleFinite
 
-example {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
-    {D : Set (ProbabilityMeasure Ω)} (S : ScoringRule D) (P Q : D) :
-    S.expectedScore P Q =
-      ∑ y, FinDist.pmf (ProbabilityMeasure.equivStdSimplex P.val) y • S Q y := by
-  let d : FinDist Ω := ProbabilityMeasure.equivStdSimplex P.val
-  change S.expectedScore P Q = ∑ y, d.pmf y • S Q y
-  have h : d.toMeasure = (P.val : Measure Ω) := by
-    simpa only [d, Equiv.symm_apply_apply] using
-      (FinDist.toMeasure_eq_equivStdSimplex_symm d)
-  rw [← FinDist.expect_eq_sum, FinDist.expect_eq_integral, h]
-  rfl
+variable {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
+variable {D : Set (ProbabilityMeasure Ω)} (S : ScoringRule D)
+
+example (P Q : D) :
+    S.expectedScore P Q = ∑ y, (ProbabilityMeasure.equivStdSimplex P.val) y * S Q y :=
+  S.expectedScore_eq_sum P Q
+
+example : S.IsProper ↔ ∀ P Q : D,
+    (∑ y, (ProbabilityMeasure.equivStdSimplex P.val) y * S Q y) ≤
+      ∑ y, (ProbabilityMeasure.equivStdSimplex P.val) y * S P y :=
+  S.isProper_iff_sum
+
+example : S.IsStrictlyProper ↔ ∀ P Q : D, Q ≠ P →
+    (∑ y, (ProbabilityMeasure.equivStdSimplex P.val) y * S Q y) <
+      ∑ y, (ProbabilityMeasure.equivStdSimplex P.val) y * S P y :=
+  S.isStrictlyProper_iff_sum
 
 end MathEconLibTest.ScoringRuleFinite
