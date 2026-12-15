@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
@@ -56,6 +56,31 @@ example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS :
         Icc 0 (uniformProfitLipschitzConst a b r * δ : ℝ) :=
   exists_isMaxOn_sellerProfit_uniformInterval_of_isCover a b hab r c hG hGS hfin
 
+example {p q : ℝ} (hp : p ∈ Icc a b) (hq : q ∈ Icc a b) :
+    (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b q) r c =
+      (p - q) * (b + r - p - q) / (b - a) :=
+  sellerProfit_uniformInterval_sub a b hab r c hp hq
+
+example {q : ℝ} (hq : q ∈ Icc a b) :
+    let m := (b + r) / 2
+    let p := uniformOptimalPrice a b r
+    (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b q) r c =
+      (|p - q| ^ 2 + 2 * |m - p| * |p - q|) / (b - a) :=
+  sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab r c hq
+
+example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS : G ⊆ Icc a b)
+    {g : ℝ} (hgG : g ∈ G)
+    (hg : IsMaxOn (fun p ↦
+      (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c) G g) :
+    let m := (b + r) / 2
+    let p := uniformOptimalPrice a b r
+    (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b g) r c ∈
+      Icc 0 (((δ : ℝ) ^ 2 + 2 * |m - p| * δ) / (b - a)) :=
+  sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover a b hab r c hG hGS hgG hg
+
 /-- With a feasible stationary point, the loss at a feasible price is quadratic. -/
 example (hpeak : (b + r) / 2 ∈ Icc a b) {q : ℝ} (hq : q ∈ Icc a b) :
     (uniformInterval a b hab).sellerProfit
@@ -77,6 +102,19 @@ example {q : ℝ} (hq : q ∈ Icc a b) :
     rw [uniformOptimalPrice_eq_peak a b _ hpeak]
     ring
   simpa only [hopt] using sellerProfit_uniformOptimalPrice_sub_eq_sq a b hab (2 * a - b) c hpeak hq
+
+/-- The stationary point is the upper endpoint when `r = b`. -/
+example {q : ℝ} (hq : q ∈ Icc a b) :
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b (uniformOptimalPrice a b b)) b c -
+        (uniformInterval a b hab).sellerProfit (postedPriceProblem a b q) b c =
+      (b - q) ^ 2 / (b - a) := by
+  have heq : (b + b) / 2 = b := by ring
+  have hpeak : (b + b) / 2 ∈ Icc a b := by
+    rw [heq]
+    exact right_mem_Icc.mpr hab.le
+  have hopt := (uniformOptimalPrice_eq_peak a b b hpeak).trans heq
+  simpa only [hopt] using sellerProfit_uniformOptimalPrice_sub_eq_sq a b hab b c hpeak hq
 
 /-- With a feasible stationary point, a grid maximizer loses at most `δ ^ 2 / (b - a)`. -/
 example (hpeak : (b + r) / 2 ∈ Icc a b) {δ : ℝ≥0} {G : Set ℝ}
@@ -119,5 +157,7 @@ example : clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) = 7
 example : (uniformOptimalPrice 0 1 (-2) - 1/6) ^ 2 / (1 - 0) <
     clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) :=
   sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth
+example : clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) ∈ Icc (0 : ℝ) (7/36) :=
+  clippedProfit_optimal_sub_profit_grid_mem
 
 end UniformPricingGridExample

@@ -1,14 +1,13 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ValueDistribution.UniformPricing
 
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -34,10 +33,10 @@ When the unconstrained stationary point `(b + r) / 2` is itself feasible, the op
 stationary point and the loss at a feasible price `q` is exactly `(p* - q) ^ 2 / (b - a)`. The loss
 of a grid maximizer is then at most `δ ^ 2 / (b - a)`, which is second order in `δ`. This includes
 the boundary cases `(b + r) / 2 = a` and `(b + r) / 2 = b`, where the optimum is an endpoint at
-which the profit's slope from within `[a, b]` vanishes. When `(b + r) / 2` lies outside `[a, b]`,
-the optimum is a clipped endpoint with nonzero slope from within `[a, b]`, the loss is first order
-in `p* - q`, and only the Lipschitz certificate above applies; this file makes no quadratic claim
-in that case.
+which the profit's slope from within `[a, b]` vanishes. When the stationary price `m = (b + r) / 2`
+lies outside `[a, b]`, the optimum is a clipped endpoint with nonzero slope from within `[a, b]`.
+The grid certificate for arbitrary `r` bounds the loss by
+`(δ ^ 2 + 2 * |m - p*| * δ) / (b - a)`, where `p* = uniformOptimalPrice a b r`.
 
 ## Main definitions
 
@@ -53,6 +52,8 @@ in that case.
   lies in `[0, L * δ]`.
 * `exists_isMaxOn_sellerProfit_uniformInterval_of_isCover`: a finite nonempty grid has a maximizer
   with this certificate.
+* `sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover`: the bound with a linear term
+  proportional to the distance from the stationary price to the feasible interval.
 * `sellerProfit_uniformOptimalPrice_sub_eq_sq`: if `(b + r) / 2 ∈ [a, b]`, the loss at a feasible
   price `q` is `(p* - q) ^ 2 / (b - a)`.
 * `sellerProfit_uniformOptimalPrice_sub_mem_sq_of_isCover`: if `(b + r) / 2 ∈ [a, b]`, the loss of
@@ -98,15 +99,8 @@ theorem lipschitzOnWith_sellerProfit_uniformInterval (a b : ℝ) (hab : a < b)
     rw [max_comm, ← abs_neg (b - continuationValue)]
     exact abs_le_max_abs_abs (by linarith [hp.2, hq.2]) (by linarith [hp.1, hq.1])
   rw [Real.dist_eq, Real.dist_eq,
-    sellerProfit_uniformInterval a b hab p continuationValue acquisitionCost hp,
-    sellerProfit_uniformInterval a b hab q continuationValue acquisitionCost hq]
-  have hgap :
-      continuationValue - acquisitionCost + (p - continuationValue) * ((b - p) / (b - a)) -
-          (continuationValue - acquisitionCost + (q - continuationValue) * ((b - q) / (b - a))) =
-        (p - q) * (b + continuationValue - p - q) / (b - a) := by
-    field_simp
-    ring
-  rw [hgap, abs_div, abs_mul, abs_of_pos hden, div_mul_eq_mul_div, mul_comm _ |p - q|]
+    sellerProfit_uniformInterval_sub a b hab continuationValue acquisitionCost hp hq,
+    abs_div, abs_mul, abs_of_pos hden, div_mul_eq_mul_div, mul_comm _ |p - q|]
   exact div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_left hmid (abs_nonneg _)) hden.le
 
@@ -172,6 +166,45 @@ theorem exists_isMaxOn_sellerProfit_uniformInterval_of_isCover (a b : ℝ) (hab 
   exact ⟨grid, hgridG, hgrid, sellerProfit_uniformOptimalPrice_sub_mem_of_isCover a b hab
     continuationValue acquisitionCost hG hGS hgridG hgrid⟩
 
+/-- On a feasible `δ`-cover, a grid maximizer loses at most
+`(δ ^ 2 + 2 * |m - p*| * δ) / (b - a)` relative to the optimal price `p*`, where `m = (b + r) / 2`
+is the unconstrained stationary price. The loss is nonnegative. -/
+theorem sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover (a b : ℝ) (hab : a < b)
+    (continuationValue acquisitionCost : ℝ) {δ : ℝ≥0} {G : Set ℝ}
+    (hG : Metric.IsCover δ (Icc a b) G) (hGS : G ⊆ Icc a b) {grid : ℝ} (hgridG : grid ∈ G)
+    (hgrid : IsMaxOn
+      (fun price ↦
+        (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b price) continuationValue acquisitionCost) G grid) :
+    let m := (b + continuationValue) / 2
+    let p := uniformOptimalPrice a b continuationValue
+    (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b p) continuationValue acquisitionCost -
+        (uniformInterval a b hab).sellerProfit
+          (postedPriceProblem a b grid) continuationValue acquisitionCost ∈
+      Icc 0 (((δ : ℝ) ^ 2 + 2 * |m - p| * δ) / (b - a)) := by
+  let profit : ℝ → ℝ := fun price ↦
+    (uniformInterval a b hab).sellerProfit
+      (postedPriceProblem a b price) continuationValue acquisitionCost
+  let m := (b + continuationValue) / 2
+  let p := uniformOptimalPrice a b continuationValue
+  change profit p - profit grid ∈ Icc 0 (((δ : ℝ) ^ 2 + 2 * |m - p| * δ) / (b - a))
+  have hp : p ∈ Icc a b := uniformOptimalPrice_mem_Icc a b continuationValue hab
+  obtain ⟨q, hqG, hq⟩ : ∃ q ∈ G, dist p q ≤ δ := by
+    simpa using hG.subset_iUnion_closedBall hp
+  rw [Real.dist_eq] at hq
+  refine ⟨sub_nonneg.mpr (isMaxOn_sellerProfit_uniformInterval a b hab
+    continuationValue acquisitionCost (hGS hgridG)), ?_⟩
+  have hcoef : 0 ≤ 2 * |m - p| := by positivity
+  calc
+    _ ≤ profit p - profit q := sub_le_sub_left (hgrid hqG) _
+    _ = (|p - q| ^ 2 + 2 * |m - p| * |p - q|) / (b - a) :=
+      sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab continuationValue acquisitionCost
+        (hGS hqG)
+    _ ≤ _ := div_le_div_of_nonneg_right
+      (add_le_add (pow_le_pow_left₀ (abs_nonneg _) hq 2)
+        (mul_le_mul_of_nonneg_left hq hcoef)) (sub_pos.mpr hab).le
+
 /-- If the unconstrained stationary point `(b + r) / 2` is feasible, the profit lost by posting a
 feasible price `q` instead of the optimal price `p*` is exactly `(p* - q) ^ 2 / (b - a)`. The
 hypothesis allows `(b + r) / 2` to be an endpoint of `[a, b]`; it excludes a clipped optimum, at
@@ -185,13 +218,10 @@ theorem sellerProfit_uniformOptimalPrice_sub_eq_sq (a b : ℝ) (hab : a < b)
         (uniformInterval a b hab).sellerProfit
           (postedPriceProblem a b price) continuationValue acquisitionCost =
       (uniformOptimalPrice a b continuationValue - price) ^ 2 / (b - a) := by
-  have hden : b - a ≠ 0 := (sub_pos.mpr hab).ne'
-  rw [sellerProfit_uniformInterval a b hab _ continuationValue acquisitionCost
-      (uniformOptimalPrice_mem_Icc a b continuationValue hab),
-    sellerProfit_uniformInterval a b hab price continuationValue acquisitionCost hprice,
-    uniformOptimalPrice_eq_peak a b continuationValue hpeak]
-  field_simp
-  ring
+  have hopt := uniformOptimalPrice_eq_peak a b continuationValue hpeak
+  simpa only [← hopt, sub_self, abs_zero, mul_zero, zero_mul, add_zero, sq_abs] using
+    sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab continuationValue acquisitionCost
+      hprice
 
 /-- If the unconstrained stationary point `(b + r) / 2` is feasible and `grid` maximizes the
 seller's profit over a grid `G ⊆ [a, b]` that covers `[a, b]` within `δ`, the profit lost by
@@ -210,27 +240,10 @@ theorem sellerProfit_uniformOptimalPrice_sub_mem_sq_of_isCover (a b : ℝ) (hab 
         (uniformInterval a b hab).sellerProfit
           (postedPriceProblem a b grid) continuationValue acquisitionCost ∈
       Icc 0 ((δ : ℝ) ^ 2 / (b - a)) := by
-  have hopt := uniformOptimalPrice_mem_Icc a b continuationValue hab
-  obtain ⟨q, hqG, hq⟩ : ∃ q ∈ G, dist (uniformOptimalPrice a b continuationValue) q ≤ δ := by
-    simpa using hG.subset_iUnion_closedBall hopt
-  rw [Real.dist_eq] at hq
-  refine ⟨sub_nonneg.mpr
-    (isMaxOn_sellerProfit_uniformInterval a b hab continuationValue acquisitionCost
-      (hGS hgridG)), ?_⟩
-  calc
-    _ ≤ (uniformInterval a b hab).sellerProfit
-          (postedPriceProblem a b (uniformOptimalPrice a b continuationValue))
-          continuationValue acquisitionCost -
-        (uniformInterval a b hab).sellerProfit
-          (postedPriceProblem a b q) continuationValue acquisitionCost :=
-      sub_le_sub_left (hgrid hqG) _
-    _ = (uniformOptimalPrice a b continuationValue - q) ^ 2 / (b - a) :=
-      sellerProfit_uniformOptimalPrice_sub_eq_sq a b hab continuationValue acquisitionCost hpeak
-        (hGS hqG)
-    _ ≤ (δ : ℝ) ^ 2 / (b - a) := by
-      rw [← sq_abs]
-      exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hq 2)
-        (sub_pos.mpr hab).le
+  have hopt := uniformOptimalPrice_eq_peak a b continuationValue hpeak
+  simpa only [← hopt, sub_self, abs_zero, mul_zero, zero_mul, add_zero] using
+    sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover a b hab continuationValue
+      acquisitionCost hG hGS hgridG hgrid
 
 end ValueDistribution
 
