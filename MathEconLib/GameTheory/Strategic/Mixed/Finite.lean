@@ -27,7 +27,9 @@ expectations agree with integration against independent probability measures.
 ## Main statements
 
 * `StrategicGame.finiteExpectedPayoff_eq_sum` gives the finite independent expected-payoff formula.
+* `StrategicGame.finiteExpectedPayoff_pure` evaluates the payoff at a pure profile.
 * `StrategicGame.finiteExpectedPayoff_update_eq_expect` averages pure unilateral deviations.
+* `StrategicGame.isFiniteMixedNash_pure_iff_isNash` identifies equilibria at pure profiles.
 * `StrategicGame.isFiniteMixedNash_iff_isMixedNash` identifies finite and measure equilibria.
 * `StrategicGame.isFiniteMixedNash_iff_ofOutcome_mixed_isNash` identifies finite equilibria with
   equilibria for expected utilities over induced outcome distributions.
@@ -76,6 +78,13 @@ lemma finiteExpectedPayoff_eq_sum [AddCommMonoid V] [Module ℝ V]
   classical
   rfl
 
+/-- The expected payoff under a profile of point masses is the original payoff at that profile. -/
+lemma finiteExpectedPayoff_pure [AddCommMonoid V] [Module ℝ V]
+    [∀ i, DecidableEq (A i)] (G : StrategicGame I A V) (i : I) (a : ∀ j, A j) :
+    G.finiteExpectedPayoff i (fun j ↦ FinDist.pure (a j)) = G.payoff i a := by
+  unfold finiteExpectedPayoff
+  rw [FinDist.productD_pure, FinDist.expect_pure]
+
 /-- Holding the other players' laws fixed, the expected payoff after player `i` changes their
 law is the average of the payoffs from the corresponding pure deviations. The payoff recipient
 `k` can be any player. -/
@@ -102,6 +111,28 @@ def IsFiniteMixedNash [AddCommMonoid V] [Module ℝ V] [LE V] (G : StrategicGame
     (G : StrategicGame I A V) (σ : FiniteMixedStrategy A) :
     G.IsFiniteMixedNash σ ↔ ∀ i τ, G.finiteExpectedPayoff i (Function.update σ i τ) ≤
       G.finiteExpectedPayoff i σ := isNash_iff _ _
+
+/-- A pure profile is Nash exactly when its profile of point masses is finite mixed Nash. -/
+lemma isFiniteMixedNash_pure_iff_isNash [∀ i, DecidableEq (A i)]
+    (G : StrategicGame I A ℝ) (a : ∀ j, A j) :
+    G.IsFiniteMixedNash (fun i ↦ FinDist.pure (a i)) ↔ G.IsNash a := by
+  have hpure (i : I) (b : A i) :
+      Function.update (fun j ↦ FinDist.pure (a j)) i (FinDist.pure b) =
+        (fun j ↦ FinDist.pure (Function.update a i b j)) := by
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp
+    · simp [Function.update_of_ne hj]
+  rw [isFiniteMixedNash_iff, isNash_iff]
+  constructor
+  · intro h i b
+    simpa only [hpure, finiteExpectedPayoff_pure] using h i (FinDist.pure b)
+  · intro h i τ
+    rw [finiteExpectedPayoff_update_eq_expect, finiteExpectedPayoff_pure]
+    simp_rw [hpure, finiteExpectedPayoff_pure]
+    rw [← τ.expect_const (G.payoff i a)]
+    exact τ.expect_mono _ _ (h i)
 
 end Payoff
 
