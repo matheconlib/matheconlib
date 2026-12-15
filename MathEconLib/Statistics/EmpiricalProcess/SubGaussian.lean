@@ -35,7 +35,7 @@ private lemma subgaussian_mono {Y : Ω → ℝ} {μ : Measure Ω} {c d : ℝ≥0
 /-- The same sub-Gaussian proxy controls each normalized iid scalar projection. -/
 theorem subgaussian_normalized_projection
     [MeasurableSpace E] [BorelSpace E]
-    (X : ℕ → Ω → E) (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (X : ℕ → Ω → E) (μ : Measure Ω)
     (hindep : iIndepFun X μ) (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)
     (L : E →L[ℝ] ℝ) (c : ℝ≥0) (hsub : HasSubgaussianMGF (L ∘ X 0) c μ) (n : ℕ) :
     HasSubgaussianMGF (L ∘ normalized X n) c μ := by
@@ -105,7 +105,7 @@ theorem tendsto_tsum_subgaussian_tails (b : ι → ℝ) (hb : ∀ i, 0 < b i)
 
 /-- Compact test balls and exponentially summable proxies give tight normalized laws. -/
 theorem tight_normalized_of_subgaussian_tests
-    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
     [Countable ι]
     (X : ℕ → Ω → E) (μ : Measure Ω) [IsProbabilityMeasure μ]
     (hindep : iIndepFun X μ) (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)
