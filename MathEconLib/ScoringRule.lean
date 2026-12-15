@@ -9,6 +9,7 @@ public import MathEconLib.ScoringRule.Basic
 public import MathEconLib.ScoringRule.Affine
 public import MathEconLib.ScoringRule.Brier
 public import MathEconLib.ScoringRule.Finite
+public import MathEconLib.ScoringRule.Market
 
 /-!
 # Real-valued scoring rules

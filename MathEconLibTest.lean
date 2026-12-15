@@ -121,6 +121,7 @@ import MathEconLibTest.ScoringRule.AffineNonlinear
 import MathEconLibTest.ScoringRule.Brier
 import MathEconLibTest.ScoringRule.Contract
 import MathEconLibTest.ScoringRule.Finite
+import MathEconLibTest.ScoringRule.Market
 import MathEconLibTest.ScoringRule.Regression
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
