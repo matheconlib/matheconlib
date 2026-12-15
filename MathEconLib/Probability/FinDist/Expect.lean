@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Sven Benson
 -/
 module
 
@@ -12,7 +12,8 @@ public import MathEconLib.Probability.FinDist.Basic
 
 Expectation under a finite distribution is the probability-weighted sum of a function taking values
 in a real module. It is linear, and taking a binary mixture of distributions takes the same convex
-combination of expectations. Expectation is monotone when the order respects addition and
+combination of expectations. A finite mixture similarly averages the component expectations.
+Expectation is monotone when the order respects addition and
 nonnegative scalar multiplication.
 
 Distributions supported on maximizers achieve maximal expectation. Conversely, if a distribution's
@@ -27,6 +28,8 @@ expectation.
 
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
+* `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -108,6 +111,16 @@ lemma expect_mixture (t : unitInterval) (d₁ d₂ : FinDist α) (f : α → V) 
       (t : ℝ) • d₁.expect f + (1 - (t : ℝ)) • d₂.expect f := by
   simp only [expect, mixture_pmf, add_smul, mul_smul, Finset.sum_add_distrib, Finset.smul_sum]
 
+/-- The expectation under a finite mixture is the expectation of the component
+expectations under the mixing distribution. Both the index type and the outcome type
+are finite; a finite family of measures on a general measurable space is a different API. -/
+lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
+    (beliefs : β → FinDist α) (f : α → V) :
+    (FinDist.finMixture weights beliefs).expect f =
+      weights.expect (fun b ↦ (beliefs b).expect f) := by
+  simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
+  exact Finset.sum_comm
+
 section Ordered
 
 variable [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
@@ -145,6 +158,25 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
 end Ordered
 
 end Module
+
+/-- A pointwise error bound for two real-valued payoff functions also bounds the
+error in their expectations under the same finite law. In particular, a transition
+row is nonexpansive in the finite-state sup norm. -/
+lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
+    (h : ∀ a, |f a - g a| ≤ C) :
+    |d.expect f - d.expect g| ≤ C := by
+  have hlo : -C + d.expect g ≤ d.expect f := by
+    rw [← d.expect_const_add (-C) g]
+    apply d.expect_mono
+    intro a
+    exact le_sub_iff_add_le.mp (abs_le.mp (h a)).1
+  have hhi : d.expect f ≤ C + d.expect g := by
+    rw [← d.expect_const_add C g]
+    apply d.expect_mono
+    intro a
+    exact sub_le_iff_le_add.mp (abs_le.mp (h a)).2
+  apply abs_le.mpr
+  exact ⟨le_sub_iff_add_le.mpr hlo, sub_le_iff_le_add.mpr hhi⟩
 
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/

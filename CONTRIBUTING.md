@@ -161,6 +161,7 @@ the same short name routinely co-occur, distinguish the carrier names too.
 Every PR must satisfy:
 
 - `lake build` is green.
+- `lake lint` passes.
 - The proof integrity check passes: no `sorry`, `admit`, or `native_decide` in
   project code, and compiled declarations use only `propext`, `Classical.choice`,
   and `Quot.sound` as axioms.
@@ -174,6 +175,7 @@ lake exe cache get                 # first checkout, or after a dependency/toolc
 git add path/to/NewFile.lean        # if adding a Lean file
 bash scripts/update-imports.sh      # regenerate both root import files, then verify them
 lake build                         # includes API pins and MathEconLibTest/Manual/HandsOn.lean
+lake lint                          # environment linters against scripts/nolints.json
 python3 scripts/check-proof-integrity.py
 ```
 
@@ -203,6 +205,48 @@ economic definition or theorem statement is correct.
 To test the checker, run `python3 scripts/tests/test_proof_integrity.py`. Its
 deliberately invalid fixtures use `.lean.txt` filenames and are compiled only
 inside temporary test projects.
+
+### Windows
+
+The commands above assume a Unix shell. On Windows without `bash`, the following worked in
+PowerShell.
+
+- **Imports.** `scripts/update-imports.sh` wraps `mk_all`. Run it directly for both libraries,
+  then verify:
+
+  ```powershell
+  lake exe mk_all --lib MathEconLib --git
+  lake exe mk_all --lib MathEconLibTest --git
+  lake exe mk_all --lib MathEconLib --git --check
+  lake exe mk_all --lib MathEconLibTest --git --check
+  ```
+
+  Without `--check`, `mk_all` exits with status 1 when it updates a file; that is not an error.
+  The `--check` runs should exit with status 0.
+- **Proof integrity.** The checker reads files with Python's default encoding, which fails with a
+  `charmap` decode error on Windows. Enable UTF-8 mode first:
+
+  ```powershell
+  $env:PYTHONUTF8 = '1'
+  python scripts/check-proof-integrity.py
+  ```
+
+  The checker also builds every `.lean` file in the repository, so remove scratch `.lean` files
+  from the repository root before running it.
+- **Line endings.** The repository uses LF line endings. Git for Windows converts them to CRLF by
+  default, and then `mk_all --check` can report the root import files as out of date. Clone with
+  `git clone -c core.autocrlf=false …`, or run `git config core.autocrlf false` in an existing
+  clone before editing. Editors can still save files with CRLF; `git ls-files --eol` shows the
+  ending of each file, and a diff that marks every line as changed usually means a file was
+  converted.
+
+### Environment linters
+
+`lake lint` runs Batteries' environment linters on `MathEconLib` and fails CI on
+any finding outside `scripts/nolints.json`. The `scripts/nolints.json` baseline
+only shrinks: do not add new entries to it (you may remove resolved entries with
+`lake lint -- --update`). For a deliberate new exception, annotate the declaration
+in source with `@[nolint ...]` and a one-line comment giving the reason.
 
 ### Build warnings
 

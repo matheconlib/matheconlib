@@ -62,7 +62,7 @@ instance : Auction.HasBoundedTypes model.toNetCostAuction where
   θ_in := value_mem
 
 instance : Auction.HasAtomlessTypes model.toNetCostAuction where
-  θ_noAtoms := noAtoms_value 0
+  θ_noAtoms := noAtoms_value
 
 instance : Auction.HasDensity model.toNetCostAuction where
   θ_hasPDF := hasPDF_value
