@@ -5,7 +5,7 @@ Authors: Sven Benson, Bo Cowgill
 -/
 module
 
-public import MathEconLib.Probability.FinDist.Basic
+public import MathEconLib.Decision.Information
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -20,7 +20,7 @@ fee is 3, compared with 4 without inspection. At any accuracy between 2/5 and 3/
 inclusive, blind replacement is as good as the best inspection policy before its fee.
 Below 2/5, reversing the report is optimal and gives a strictly positive gross value.
 
-This is a one-period decision example, not a model of stochastic Bellman dynamics.
+The example also compares the paid and blind choices through finite decision value.
 -/
 
 @[expose] public section
@@ -28,26 +28,23 @@ This is a one-period decision example, not a model of stochastic Bellman dynamic
 namespace MathEconLib.Examples.DynamicProgramming.PaidInspection
 
 open MathEconLib.Probability
-open scoped BigOperators
 
 /-- `true` denotes a faulty machine. -/
-noncomputable def prior : FinDist Bool :=
-  ⟨fun _ => (1 : ℝ) / 2, fun _ => by norm_num, by norm_num [Fintype.sum_bool]⟩
+noncomputable def prior : FinDist Bool := FinDist.uniform
 
 /-- The report equals the true condition with probability `p` in either condition. -/
 noncomputable def report (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) (faulty : Bool) : FinDist Bool :=
-  ⟨fun alarm => if alarm = faulty then p else 1 - p,
-    (fun alarm => by
-      change 0 ≤ if alarm = faulty then p else 1 - p
-      split <;> linarith),
-    by
-      rw [Fintype.sum_bool]
-      cases faulty <;> simp⟩
+  FinDist.mixture ⟨p, h₀, h₁⟩ (FinDist.pure faulty) (FinDist.pure (!faulty))
 
-private theorem prior_pmf (faulty : Bool) : prior faulty = 1 / 2 := rfl
+private theorem prior_pmf (faulty : Bool) : prior faulty = 1 / 2 := by
+  norm_num [prior, FinDist.uniform_apply]
 
 private theorem report_pmf (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) (faulty alarm : Bool) :
-    (report p h₀ h₁ faulty) alarm = if alarm = faulty then p else 1 - p := rfl
+    (report p h₀ h₁ faulty) alarm = if alarm = faulty then p else 1 - p := by
+  change (report p h₀ h₁ faulty).pmf alarm = _
+  rw [report, FinDist.mixture_pmf]
+  simp only [FinDist.pure_pmf]
+  cases faulty <;> cases alarm <;> simp
 
 /-- `true` as an action denotes replacement. -/
 def loss (faulty replace : Bool) : ℝ :=
@@ -55,16 +52,16 @@ def loss (faulty replace : Bool) : ℝ :=
 
 /-- Expected cost of acting without seeing a report. -/
 noncomputable def blindCost (replace : Bool) : ℝ :=
-  ∑ faulty : Bool, prior.pmf faulty * loss faulty replace
+  prior.expect fun faulty ↦ loss faulty replace
 
 /-- Expected cost of a report-contingent policy, before paying the inspection fee. -/
 noncomputable def inspectionCost (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1)
     (policy : Bool → Bool) : ℝ :=
-  ∑ faulty : Bool, prior.pmf faulty *
-    ∑ alarm : Bool, (report p h₀ h₁ faulty).pmf alarm * loss faulty (policy alarm)
+  prior.expect fun faulty ↦
+    (report p h₀ h₁ faulty).expect fun alarm ↦ loss faulty (policy alarm)
 
 private theorem blindCosts : blindCost true = 4 ∧ blindCost false = 5 := by
-  norm_num [blindCost, prior_pmf, loss, Fintype.sum_bool]
+  norm_num [blindCost, FinDist.expect_eq_sum, smul_eq_mul, prior_pmf, loss, Fintype.sum_bool]
 
 /-- Replacement minimizes cost without an inspection. -/
 theorem blind_replace_optimal (a : Bool) : blindCost true ≤ blindCost a := by
@@ -75,7 +72,8 @@ private theorem inspectionCost_eq_reportCosts (p : ℝ) (h₀ : 0 ≤ p) (h₁ :
     inspectionCost p h₀ h₁ policy =
       (if policy false then 2 else 5 * (1 - p)) + (if policy true then 2 else 5 * p) := by
   cases hf : policy false <;> cases ht : policy true <;>
-    norm_num [inspectionCost, prior_pmf, report_pmf, loss, Fintype.sum_bool, hf, ht] <;>
+    norm_num [inspectionCost, FinDist.expect_eq_sum, smul_eq_mul, prior_pmf, report_pmf, loss,
+      Fintype.sum_bool, hf, ht] <;>
     linarith
 
 private theorem costEighty (policy : Bool → Bool) :
@@ -84,7 +82,7 @@ private theorem costEighty (policy : Bool → Bool) :
   cases hf : policy false <;> cases ht : policy true <;>
     norm_num [inspectionCost_eq_reportCosts, hf, ht]
 
-/-- The alarm rule costs 3 before the fee and beats every other contingent rule. -/
+/-- The alarm rule minimizes expected cost at 3 before the inspection fee. -/
 theorem alarm_policy_optimal (policy : Bool → Bool) :
     inspectionCost (4 / 5) (by norm_num) (by norm_num) id = 3 ∧
       3 ≤ inspectionCost (4 / 5) (by norm_num) (by norm_num) policy := by
@@ -113,23 +111,71 @@ theorem inspection_ties_at_one :
   rw [(alarm_policy_optimal id).1, blindCosts.1]
   norm_num
 
-private theorem costHalf (policy : Bool → Bool) :
-    inspectionCost (1 / 2) (by norm_num) (by norm_num) policy =
-      (blindCost (policy false) + blindCost (policy true)) / 2 := by
-  cases hf : policy false <;> cases ht : policy true <;>
-    norm_num [inspectionCost_eq_reportCosts, blindCosts.1, blindCosts.2, hf, ht]
+private abbrev negativeLoss (replace faulty : Bool) : ℝ := -loss faulty replace
+
+private theorem rulePayoff_eq_neg_inspectionCost (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1)
+    (policy : Bool → Bool) :
+    Decision.rulePayoff prior (report p h₀ h₁) negativeLoss policy =
+      -inspectionCost p h₀ h₁ policy := by
+  simp only [Decision.rulePayoff, negativeLoss, inspectionCost, FinDist.expect_eq_sum, smul_eq_mul,
+    mul_neg, Finset.sum_neg_distrib]
+
+private theorem rulePayoff_noInfo_eq_neg_blindCost (policy : Unit → Bool) :
+    Decision.rulePayoff prior (fun _ ↦ FinDist.pure ()) negativeLoss policy =
+      -blindCost (policy ()) := by
+  simp only [Decision.rulePayoff, FinDist.expect_pure]
+  simp only [negativeLoss, blindCost, FinDist.expect_eq_sum, smul_eq_mul, mul_neg,
+    Finset.sum_neg_distrib]
+
+private theorem decisionValue_noInfo_eq_neg_blindCost :
+    Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) negativeLoss = -blindCost true := by
+  obtain ⟨policy, hpolicy⟩ :=
+    Decision.exists_rulePayoff_eq_decisionValue prior (fun _ ↦ FinDist.pure ()) negativeLoss
+  have hreplace := Decision.rulePayoff_le_decisionValue prior (fun _ ↦ FinDist.pure ())
+    negativeLoss (fun _ ↦ true)
+  rw [rulePayoff_noInfo_eq_neg_blindCost] at hpolicy hreplace
+  linarith [blind_replace_optimal (policy ())]
+
+private theorem report_half (faulty : Bool) :
+    report (1 / 2) (by norm_num) (by norm_num) faulty = FinDist.uniform := by
+  apply FinDist.ext
+  intro alarm
+  change report (1 / 2) (by norm_num) (by norm_num) faulty alarm = FinDist.uniform alarm
+  cases faulty <;> cases alarm <;> norm_num [report_pmf, FinDist.uniform_apply]
+
+/-- A fair report is equivalent in decision value to a constant report. -/
+theorem decisionValue_half_eq_noInfo :
+    Decision.decisionValue prior (report (1 / 2) (by norm_num) (by norm_num))
+        (fun a θ ↦ -loss θ a) =
+      Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) (fun a θ ↦ -loss θ a) := by
+  change Decision.decisionValue prior (report (1 / 2) _ _) negativeLoss =
+    Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) negativeLoss
+  apply le_antisymm
+  · have hgarble :
+        (fun _ : Bool ↦ FinDist.finMixture (FinDist.pure ()) (fun _ ↦ FinDist.uniform)) =
+          report (1 / 2) (by norm_num) (by norm_num) := by
+      funext faulty
+      rw [FinDist.finMixture_pure_left]
+      exact (report_half faulty).symm
+    rw [← hgarble]
+    exact Decision.decisionValue_garble_le prior (fun _ ↦ FinDist.pure ()) negativeLoss
+      (fun _ ↦ FinDist.uniform)
+  · exact Decision.decisionValue_noInfo_le prior (report (1 / 2) (by norm_num) (by norm_num))
+      negativeLoss
 
 /-- An uninformative report never improves the optimized cost before its fee. -/
 theorem uninformative_no_gain (policy : Bool → Bool) :
     blindCost true ≤ inspectionCost (1 / 2) (by norm_num) (by norm_num) policy := by
-  rw [costHalf]
-  linarith [blind_replace_optimal (policy false), blind_replace_optimal (policy true)]
+  have h := Decision.rulePayoff_le_decisionValue prior
+    (report (1 / 2) (by norm_num) (by norm_num)) negativeLoss policy
+  rw [rulePayoff_eq_neg_inspectionCost, decisionValue_half_eq_noInfo,
+    decisionValue_noInfo_eq_neg_blindCost] at h
+  linarith
 
 /-- Ignoring an uninformative report attains the blind optimum. -/
 theorem uninformative_attains :
     inspectionCost (1 / 2) (by norm_num) (by norm_num) (fun _ => true) = blindCost true := by
-  rw [costHalf, blindCosts.1]
-  norm_num
+  simp only [inspectionCost, blindCost, FinDist.expect_const]
 
 /-- The minimum before-fee cost is attained among the deterministic report rules. -/
 theorem isLeast_inspectionCost (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) :
@@ -196,5 +242,28 @@ theorem reverse_policy_optimal (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) (hp :
     _ = min 4 (min (7 - 5 * p) (2 + 5 * p)) := by rw [hinner, houter]
     _ ≤ inspectionCost p h₀ h₁ policy :=
       (isLeast_inspectionCost p h₀ h₁).2 (Set.mem_range_self policy)
+
+private theorem decisionValue_eq_neg_min_inspectionCost (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) :
+    Decision.decisionValue prior (report p h₀ h₁) negativeLoss =
+      -(min 4 (min (7 - 5 * p) (2 + 5 * p))) := by
+  obtain ⟨costRule, hcost⟩ := (isLeast_inspectionCost p h₀ h₁).1
+  obtain ⟨valueRule, hvalue⟩ :=
+    Decision.exists_rulePayoff_eq_decisionValue prior (report p h₀ h₁) negativeLoss
+  have hbound := (isLeast_inspectionCost p h₀ h₁).2 (Set.mem_range_self valueRule)
+  have hcost_le := Decision.rulePayoff_le_decisionValue prior (report p h₀ h₁)
+    negativeLoss costRule
+  rw [rulePayoff_eq_neg_inspectionCost, hcost] at hcost_le
+  rw [rulePayoff_eq_neg_inspectionCost] at hvalue
+  linarith
+
+/-- The decision-value gain at accuracy 4/5 equals the reservation fee. -/
+theorem decisionValue_gain_eighty :
+    Decision.decisionValue prior (report (4 / 5) (by norm_num) (by norm_num))
+        (fun a θ ↦ -loss θ a) -
+      Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) (fun a θ ↦ -loss θ a) = 1 := by
+  change Decision.decisionValue prior (report (4 / 5) _ _) negativeLoss -
+    Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) negativeLoss = 1
+  rw [decisionValue_eq_neg_min_inspectionCost, decisionValue_noInfo_eq_neg_blindCost, blindCosts.1]
+  norm_num [min_def]
 
 end MathEconLib.Examples.DynamicProgramming.PaidInspection
