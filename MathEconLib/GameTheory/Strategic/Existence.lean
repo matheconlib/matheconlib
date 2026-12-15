@@ -460,26 +460,6 @@ lemma bestResponseCorr_uhc {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι �
     (fun x => bestResponseCorr_subset e G P x)
     (bestResponseCorr_isClosed_graph G P e)
 
-/-! ## Fixed point to Nash equilibrium -/
-
-/-- A fixed point of the best response correspondence yields a Nash equilibrium. -/
-lemma fixed_point_is_nash {ι : Type*} {A : ι → Type*} {O : Type*} {E : ι → Type*}
-    [Finite ι] [DecidableEq ι]
-    [∀ i, TopologicalSpace (A i)] [∀ i, CompactSpace (A i)] [∀ i, Nonempty (A i)]
-    [∀ i, TopologicalSpace (E i)] [TopologicalSpace O]
-    [LE V]
-    (G : OutcomeGame ι A O) (P : PayoffStructure ι O V)
-    {k : (i : ι) → Set (E i)} (e : ∀ i, A i ≃ₜ k i)
-    (x : ↑(Set.univ.pi k))
-    (hfp : x.val ∈ bestResponseCorr e G P x) :
-    (StrategicGame.ofOutcome G P).IsNash (decode e x) := by
-  obtain ⟨hy, hfp⟩ := hfp
-  rw [StrategicGame.isNash_iff]
-  intro i s
-  have hdeviation_payoff_le := hfp i s
-  rwa [show (e i).symm ⟨x.val i, hy i⟩ = decode e x i from by simp [decode],
-    Function.update_eq_self] at hdeviation_payoff_le
-
 end Helpers
 
 /-- A continuous game with finitely many players and nonempty compact convex action sets admits a
@@ -511,7 +491,7 @@ public theorem OutcomeGame.exists_isNash_of_quasiconcaveOn
     (bestResponseCorr_compact G P e)
     (bestResponseCorr_convex G P e hs h_quasiconcave)
     (bestResponseCorr_nonempty G P e)
-  exact ⟨decode e x_star, fixed_point_is_nash G P e x_star hx_star⟩
+  exact ⟨decode e x_star, (val_mem_bestResponseCorr_iff_isNash e G P x_star).mp hx_star⟩
 
 section Helpers
 
