@@ -59,4 +59,7 @@ jobs:
           args=(--repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --repo-dir "$GITHUB_WORKSPACE")
           if [ "$DRY_RUN" = "true" ]; then args+=(--mode-cap dry-run); fi
           if [ "$REOPEN" = "true" ]; then args+=(--reopen); fi
+          # The summary and this log are public. The script withholds proposed
+          # names in a dry run; never add its options that print names or write the
+          # decision file here.
           python3 -I scripts/reviewer_assign.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

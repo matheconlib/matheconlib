@@ -49,7 +49,7 @@ CONFIG_SCHEMA = "reviewer-router-config/v1"
 MODES = ("off", "dry-run", "live")
 MARKER = "<!-- reviewer-router:v1 -->"
 BOT = "github-actions[bot]"
-LEDGER_TIMELINE_PAGES = 2
+LEDGER_TIMELINE_PAGES = rc.MAX_PAGES["timeline"]
 
 _SEG = r"[A-Za-z0-9_.-]+"
 _REPO = re.compile(rf"{_SEG}/{_SEG}")
@@ -241,15 +241,13 @@ def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tupl
         if isinstance(p, dict) and isinstance(p.get("number"), int) and p["number"] != snap["number"]
     ][:window]
     items = [{"repo": repo, "kind": "pr", "number": snap["number"], "request_events": snap.get("request_events") or []}]
-    partial = 0
     for n in numbers:
         timeline, gap = rr.get_paged(api, f"repos/{repo}/issues/{n}/timeline", LEDGER_TIMELINE_PAGES)
-        if gap and "page cap" not in gap:
-            return None, f"the request history of pull request {n} was unreadable"
-        partial += bool(gap)
+        if gap:  # unreadable or cut off at the page cap: later requests could be missing
+            return None, f"the request history of pull request {n} could not be read in full"
         items.append({"repo": repo, "kind": "pr", "number": n, "request_events": request_events(timeline)})
     ledger = rc.public_ledger(items)
-    ledger.update(window=len(numbers), partial_items=partial)
+    ledger.update(window=len(numbers))
     return ledger, None
 
 
@@ -263,12 +261,16 @@ def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dic
     }
 
 
-def item_record(snap: dict[str, Any], reopen: bool) -> dict[str, Any]:
-    """Earlier routing of this pull request, read from its own request history."""
+def item_record(snap: dict[str, Any], reopen: bool, routed_before: bool = False) -> dict[str, Any]:
+    """Earlier routing of this pull request.
+
+    Two traces count: review requests made by the router's account, and the
+    router's own comment, which a live pass leaves even when it requests nobody.
+    """
     asked = sorted(
         {e["reviewer"] for e in snap.get("request_events") or [] if e.get("event") == "review_requested" and e.get("actor") == BOT}
     )
-    return {"routed_once": bool(asked), "ever_proposed": asked, "reopened_roles": ["all"] if reopen else []}
+    return {"routed_once": bool(asked) or routed_before, "ever_proposed": asked, "reopened_roles": ["all"] if reopen else []}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -286,6 +288,8 @@ _PLAIN = {
     "material-areas-unknown": "the subject is not decided yet",
     "subject-unclear: multiple-areas-no-classifier": "the changed paths fall in several areas",
     "subject-unclear: subject-unmapped": "the changed library paths are not in any listed area",
+    "subject-unclear: partly-unmapped": "some changed library paths are not in any listed area",
+    "no-eligible-core-reviewer": "no core docs reviewer is eligible",
     "subject-unclear: no-mapped-area": "the changed paths are not in any listed area",
     "subject-unclear: no-paths-no-classifier": "no changed paths",
     "subject-unclear: changed-file-listing-incomplete": "the changed-file list could not be read in full",
@@ -308,7 +312,7 @@ def plain(reason: Any) -> str:
 
 def public_report(
     decision: dict[str, Any], roster: rp.Roster, *, mode: str, planned: list[str], requested: list[str],
-    failed: list[str], notes: list[str],
+    failed: list[str], notes: list[str], show_names: bool = False,
 ) -> tuple[str, bool]:
     """Return (Markdown body, whether a maintainer needs to look)."""
     live = mode == "live"
@@ -325,7 +329,8 @@ def public_report(
         if login in failed:
             return f"could not request {who(login)}"
         if not live and login in planned:
-            return f"would request {who(login)}"
+            # A dry run's output is public on a public repository; #569 keeps proposals to maintainers.
+            return f"would request {who(login)}" if show_names else "would request a reviewer (name withheld)"
         return "no request sent" + (" (already routed once; run the router with reopen to fill this)" if rerun else "")
 
     if decision.get("status") != rp.ROUTED:
@@ -406,12 +411,15 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 def _ident(pr: Any) -> tuple[Any, ...]:
     pr = pr if isinstance(pr, dict) else {}
     pending = sorted(x for x in (rc._login(u) for u in pr.get("requested_reviewers") or []) if x)
-    return ((pr.get("head") or {}).get("sha"), pr.get("state"), bool(pr.get("draft")), tuple(pending))
+    base = pr.get("base") or {}
+    return ((pr.get("head") or {}).get("sha"), rr.clean(base.get("ref"), 100), base.get("sha"), pr.get("state"),
+            bool(pr.get("draft")), tuple(pending))
 
 
 def run(
     repo: str, number: int, *, read: Any, write: Any, env: dict[str, str], repo_dir: str | None = None,
     mode_cap: str | None = None, reopen: bool = False, now: str | None = None, decision_out: str | None = None,
+    show_names: bool = False,
 ) -> tuple[int, str]:
     """Return (exit code, Markdown summary)."""
     now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -455,6 +463,8 @@ def run(
     notes: list[str] = []
     decision: dict[str, Any] = {}
     additions: list[str] = []
+    existing: tuple[int, str] | None = None
+    comments_complete = False
     for attempt in (1, 2):
         notes = []
         snap = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers)
@@ -463,9 +473,13 @@ def run(
         ledger, ledger_gap = build_ledger(read, repo, snap, cfg["ledger_window"])
         if ledger_gap:
             notes.append(f"nobody was named because {ledger_gap}")
+        existing, comments_complete = find_comment(read, repo, number)
+        if not comments_complete and not existing:
+            notes.append("the comments could not be read in full, so this is treated as a rerun and nobody new is added")
         decision = rp.route(
             snap, roster, availability=availability_from_roster(roster, away, now), ledger=ledger, mode=mode, now=now,
-            tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None, item_record=item_record(snap, reopen),
+            tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None,
+            item_record=item_record(snap, reopen, routed_before=bool(existing) or not comments_complete),
             accept=cfg["accept"],
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
@@ -473,7 +487,8 @@ def run(
         if not moved and additions and mode == "live":
             try:
                 moved = _ident(read.get(f"repos/{repo}/pulls/{number}")) != (
-                    snap.get("head_sha"), "open", False, tuple(sorted(snap.get("pending") or [])))
+                    snap.get("head_sha"), snap.get("base_ref"), snap.get("base_sha"), "open", False,
+                    tuple(sorted(snap.get("pending") or [])))
             except ApiError:
                 moved = True
         if not moved:
@@ -498,18 +513,20 @@ def run(
         if failed:
             notes.append("some requests failed; the person may not have access to this repository")
 
-    body, attention = public_report(
-        decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes)
+    body, _attention = public_report(
+        decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
+        show_names=show_names)
     comment_state = "not posted"
     if mode == "live" and decision.get("status") == rp.ROUTED:
+        # Always leave the comment after a live pass: it is the record that this pull
+        # request was routed, including when nobody was requested.
         try:
-            existing, complete = find_comment(read, repo, number)
             if existing and existing[1].strip() != body.strip():
                 write.update_comment(existing[0], body)
                 comment_state = "updated"
             elif existing:
                 comment_state = "unchanged"
-            elif complete and (requested or attention):
+            elif comments_complete:
                 write.create_comment(body)
                 comment_state = "posted"
         except ApiError:
@@ -536,12 +553,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode-cap", choices=MODES, help="never run in a stronger mode than this")
     p.add_argument("--reopen", action="store_true", help="let a rerun fill slots that are still empty")
     p.add_argument("--decision-out", help="write the full decision JSON here (contains pools; keep it private)")
+    p.add_argument("--show-names", action="store_true",
+                   help="print proposed names in a dry run (local use; the workflow never passes this)")
     args = p.parse_args(argv)
     if args.pr < 1 or not _REPO.fullmatch(args.repo):
         p.error("invalid --pr or --repo")
     status, summary = run(
         args.repo, args.pr, read=GhRead(), write=GhWrite(args.repo, args.pr), env=dict(os.environ),
         repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=args.reopen, decision_out=args.decision_out,
+        show_names=args.show_names,
     )
     sys.stdout.write(summary)
     return status

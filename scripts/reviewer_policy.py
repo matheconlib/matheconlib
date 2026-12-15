@@ -418,6 +418,12 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
 def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str, Any] | None = None) -> dict[str, Any]:
     files = [f for f in snap["files"] if not f.get("generated")]
     paths = [str(f.get("path")) for f in files]
+    # A renamed file counts under its old path as well as its new one, so moving a
+    # core document or a module does not hide the area it came from.
+    for f in files:
+        old = f.get("previous_path")
+        if f.get("status") == "renamed" and isinstance(old, str) and old and old not in paths:
+            paths.append(old)
     core_set = set(roster.core_paths)
     subject_areas = [a for a in roster.areas if a.id != roster.core_area_id]
     path_areas = sorted({a.id for a in subject_areas for p in paths if a.matches(p)})
@@ -442,12 +448,13 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
         primary = roster.core_area_id
     elif c is None:
         cands = lib_areas or path_areas
-        if len(cands) == 1:
-            primary = cands[0]
-        elif len(cands) > 1:
+        if len(cands) > 1:
             reason = "multiple-areas-no-classifier"
         elif unmapped:
-            reason = "subject-unmapped"
+            # Paths cannot say whether the listed area or the unlisted one is the subject.
+            reason = "partly-unmapped" if cands else "subject-unmapped"
+        elif len(cands) == 1:
+            primary = cands[0]
         elif core_hit and roster.core_area_id:
             primary = roster.core_area_id  # core docs plus only unmapped non-library paths
         else:
@@ -490,7 +497,9 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
         "lib_areas": lib_areas,
         "core_hit": core_hit,
         "core_lines_changed": sum(
-            int(f.get("additions") or 0) + int(f.get("deletions") or 0) for f in files if f.get("path") in core_set
+            int(f.get("additions") or 0) + int(f.get("deletions") or 0)
+            for f in files
+            if f.get("path") in core_set or (f.get("status") == "renamed" and f.get("previous_path") in core_set)
         ),
         "unmapped": unmapped,
         "evidence": evidence[:8],
@@ -511,19 +520,21 @@ def tombstoned(snap: dict[str, Any], ledger: dict[str, Any] | None) -> dict[str,
     for e in snap["request_events"]:
         if e.get("event") in ("review_requested", "review_request_removed") and e["reviewer"]:
             last[e["reviewer"]] = e
+
+    def reviewed_after(login: str, at: Any) -> bool:
+        return any(r["login"] == login and str(r.get("submitted_at") or "") > str(at or "") for r in snap["reviews"])
+
     out: dict[str, str] = {}
     for login, e in last.items():
         if e["event"] != "review_request_removed":
             continue
-        reviewed_after = any(
-            r["login"] == login and str(r.get("submitted_at") or "") > str(e.get("at") or "") for r in snap["reviews"]
-        )
-        if not reviewed_after:
+        if not reviewed_after(login, e.get("at")):
             out[login] = "removed-by-self" if e.get("actor") == login else "removed-by-other"
     for ev in _item_events(ledger, snap):
         login = low(ev.get("login") or "")
         if ev.get("event") in ("declined", "removed_self", "removed_other"):
-            out[login] = "ledger-" + ev["event"]
+            if not reviewed_after(login, ev.get("at")):
+                out[login] = "ledger-" + ev["event"]
         elif ev.get("event") in ("reopened", "requested"):
             out.pop(login, None)
     return out
@@ -938,11 +949,14 @@ def route(
             elif lookup(m) is False:
                 fanout.append({"login": m, "state": "SKIP", "reason": "unavailable"})
             else:
-                avail = lookup(m)
+                known = lookup(m) is True
                 fanout.append(
-                    {"login": m, "state": SELECT if strength == SELECT else POOL_ONLY,
-                     "availability": "available" if avail is True else "unavailable" if avail is False else "unknown"}
+                    {"login": m, "state": SELECT if strength == SELECT and known else POOL_ONLY,
+                     "availability": "available" if known else "unknown"}
                 )
+    # Core docs as the primary subject is covered only if the fan-out reaches someone.
+    if subject.get("state") == "FILLED_BY_FANOUT" and not any(x["state"] in (HELD, SELECT, POOL_ONLY) for x in fanout):
+        subject = {"state": TRIAGE, "reason": "no-eligible-core-reviewer"}
 
     # Independent second reader.
     chosen = {subject["login"]} if subject.get("state") == SELECT else set()
@@ -994,7 +1008,7 @@ def route(
         | {f["login"] for f in fanout if f["state"] == SELECT}
     )
     pool_slots = sum(1 for s in (subject, second) if s.get("state") == POOL_ONLY)
-    fanout_new = sum(1 for f in fanout if f["state"] in (SELECT, POOL_ONLY))
+    fanout_pool = sum(1 for f in fanout if f["state"] == POOL_ONLY)
     for login in named_new:
         if login in excluded_always or auto(login) or login not in members or login in engaged or login in tomb:
             raise AssertionError(f"policy invariant violated for {login}")
@@ -1028,7 +1042,7 @@ def route(
         needs_refresh=needs_refresh,
         additions=additions,
         would_add_after_reopen=would_add_after_reopen,
-        new_requests_count=len(named_new) + pool_slots + (fanout_new if strength != SELECT else 0),
+        new_requests_count=len(named_new) + pool_slots + fanout_pool,
         flags=sorted(set(flags)),
     )
     return out

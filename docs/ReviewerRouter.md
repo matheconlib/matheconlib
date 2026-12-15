@@ -218,7 +218,8 @@ same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
    posts or updates one comment listing who was asked in which role and what
    needs a maintainer. The comment names people in code formatting, without
    `@`. It lists no pools and no availability, and it contains no text from
-   the pull request.
+   the pull request. A live pass always leaves this comment, also when it
+   requests nobody: the comment is the record that the pull request was routed.
 
 Pull requests whose base is not the default branch are not routed. Design
 issues are not handled yet.
@@ -229,7 +230,7 @@ issues are not handled yet.
 
 | Key | Meaning |
 | --- | --- |
-| `mode` | `live` requests reviewers. `dry-run` only writes the job summary. `off` does nothing. |
+| `mode` | `live` requests reviewers. `dry-run` only writes the job summary, with proposed names withheld. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
 | `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
 | `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. |
@@ -244,16 +245,22 @@ The two assumptions that can be accepted:
 - `ledger-public-only`: request history comes from public pull request
   timelines only. Requests made elsewhere are not seen.
 
-No other missing input can be accepted. An unreadable timeline or request
-history always sends the slot to a maintainer.
+No other missing input can be accepted. A timeline or request history that
+is unreadable, or cut off at the page cap, always sends the slot to a
+maintainer.
+
+A dry run's job summary is public on a public repository, so it says "would
+request a reviewer" without the name. People already on the pull request are
+shown, since that is public already. To see the proposed names, run the script
+locally with `--show-names`.
 
 The committed tie-break salt is public, so anyone can reproduce a draw. Set the
 optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
 
 ### Reruns
 
-The script treats review requests made by `github-actions[bot]` as its own
-earlier routing. On a rerun, people already asked or reviewing keep their
+The script treats review requests made by `github-actions[bot]`, and its own
+comment on the pull request, as its earlier routing. On a rerun, people already asked or reviewing keep their
 role, removed requests are not made again, and nobody new is added. To fill a
 slot that is still empty, run the workflow by hand with `reopen`. A manual run
 defaults to a dry run.
@@ -263,7 +270,8 @@ New commits do not trigger a run.
 ### Differences from the #569 text
 
 - **No classifier.** Subjects come from changed paths. A pull request that
-  touches several areas, or a directory no area lists, goes to a maintainer.
+  touches several areas, or any library path no area lists, goes to a
+  maintainer. A renamed file counts under both its old and its new path.
 - **Core docs fan-out skips people marked away.** #569 asks for every listed
   reviewer except the author.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
@@ -275,6 +283,8 @@ New commits do not trigger a run.
 python3 scripts/tests/test_reviewer_assign.py     # offline
 # What the workflow would do for one pull request, without writing:
 python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --repo-dir . --mode-cap dry-run
+# The same, printing the proposed names (keep the output private):
+python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --repo-dir . --mode-cap dry-run --show-names
 ```
 
 `pull_request_target` workflows run from the default branch, so this workflow

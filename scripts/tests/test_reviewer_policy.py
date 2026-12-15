@@ -317,6 +317,71 @@ class AcceptedAssumptions(unittest.TestCase):
         self.assertTrue(set(core[1:]) <= named(d))
 
 
+class ReviewFindings(unittest.TestCase):
+    """Cases raised in review of the live routing change."""
+
+    def test_renamed_core_document_still_triggers_the_fan_out(self):
+        moved = dict(f("docs/Contributing-guide.md", status="renamed"), previous_path="CONTRIBUTING.md")
+        d = run(pr([moved]))
+        self.assertEqual(d["subjects"]["primary"], CORE)
+        self.assertEqual(d["subjects"]["core_hit"], ["CONTRIBUTING.md"])
+        self.assertEqual(d["subjects"]["core_lines_changed"], 4)
+        self.assertTrue(set(ROSTER.area(CORE).members) <= named(d))
+
+    def test_module_moved_between_areas_counts_under_both(self):
+        moved = dict(f("MathEconLib/Matching/A.lean", status="renamed"), previous_path="MathEconLib/Mechanism/A.lean")
+        d = run(pr([moved]))
+        self.assertIsNone(d["subjects"]["primary"])
+        self.assertEqual(d["subjects"]["lib_areas"], sorted([MECH, MATCH]))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+        same = dict(f("MathEconLib/Mechanism/B.lean", status="renamed"), previous_path="MathEconLib/Mechanism/A.lean")
+        self.assertEqual(run(pr([same]))["subjects"]["primary"], MECH)
+
+    def test_one_mapped_file_does_not_hide_an_unmapped_library_path(self):
+        d = run(pr([f("MathEconLib/Auction/A.lean"), f("MathEconLib/Taxation/T.lean")]))
+        self.assertIsNone(d["subjects"]["primary"])
+        self.assertEqual(d["subjects"]["unclear_reason"], "partly-unmapped")
+        self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+        self.assertEqual(d["slots"]["second_reader"]["state"], rp.TRIAGE)
+        self.assertEqual(named(d), set())
+        alone = run(pr([f("MathEconLib/Auction/A.lean"), f("MathEconLib/Auction.lean"), f("README.md")]))
+        self.assertEqual(alone["subjects"]["primary"], AUC)
+
+    def test_review_after_a_removal_keeps_the_reviewer_even_with_the_item_in_the_ledger(self):
+        holder = ROSTER.area(MECH).members[0]
+        events = [req(holder, "2026-12-02T00:00:00Z"),
+                  req(holder, "2026-12-03T00:00:00Z", actor=holder, event="review_request_removed")]
+        snap = pr([f("MathEconLib/Mechanism/A.lean")], request_events=events,
+                  reviews=[review(holder, "COMMENTED", at="2026-12-04T00:00:00Z")])
+        ledger = {"events": [
+            {"repo": "o/r", "kind": "pr", "number": 7, "login": holder, "event": "requested", "at": "2026-12-02T00:00:00Z"},
+            {"repo": "o/r", "kind": "pr", "number": 7, "login": holder, "event": "removed_self", "at": "2026-12-03T00:00:00Z"},
+        ]}
+        d = run(snap, ledger=ledger)
+        self.assertEqual(d["tombstoned"], {})
+        self.assertEqual((d["slots"]["subject"]["state"], d["slots"]["subject"]["login"]), (rp.HELD, holder))
+        without_review = run(pr([f("MathEconLib/Mechanism/A.lean")], request_events=events), ledger=ledger)
+        self.assertIn(holder, without_review["tombstoned"])
+
+    def test_core_subject_is_not_reported_covered_when_the_fan_out_reaches_nobody(self):
+        core = ROSTER.area(CORE).members
+        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core))
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "no-eligible-core-reviewer"})
+        self.assertFalse(set(core) & named(d))
+        one = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core[1:]))
+        self.assertEqual(one["slots"]["subject"]["state"], "FILLED_BY_FANOUT")
+
+    def test_fan_out_does_not_name_a_reviewer_of_unknown_availability(self):
+        core = ROSTER.area(CORE).members
+        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unknown=[core[0]]))
+        self.assertEqual(d["strength"], rp.SELECT)
+        states = {x["login"]: x["state"] for x in d["slots"]["core_docs"]}
+        self.assertEqual(states[core[0]], rp.POOL_ONLY)
+        self.assertNotIn(core[0], d["additions"])
+        self.assertTrue(set(core[1:]) <= set(d["additions"]))
+        self.assertEqual(d["new_requests_count"], len(d["additions"]) + 1)
+
+
 class ExistingPeople(unittest.TestCase):
     FILES = [f("MathEconLib/Mechanism/A.lean")]
 
