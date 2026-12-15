@@ -6,6 +6,7 @@ Authors: Jingyuan Li
 module
 
 public import MathEconLib.Probability.FinDist.StochasticDominance
+public import MathEconLib.ValueDistribution.StochasticDominance
 
 /-!
 # First-order stochastic dominance for finite lotteries: worked examples
@@ -19,6 +20,9 @@ Checked applications of `FinDist.stochasticLE_toMeasure_iff_expect_le` on the ou
 * the lottery with mass `1/4` at `0` and `3/4` at `2` has a higher mean than the sure outcome `1`,
   but the increasing utility `u i = min i 1` favors the sure outcome, so a higher mean does not
   imply dominance. The two lotteries are not comparable in either direction.
+
+The real payoff law bridge also compares demand at every posted price between a sure outcome on
+`Unit` and the lottery `high` on `Fin 3`.
 -/
 
 @[expose] public section
@@ -146,5 +150,18 @@ theorem not_risky_stochasticLE_pure_one :
   intro h
   have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_outcome
   linarith [expect_pure_one_lt_expect_risky]
+
+/-! ### Posted-price demand for lotteries with different label types -/
+
+/-- Demand at every posted price under the sure payoff `1` is at most demand under the equal
+mixture of payoffs `1` and `2`. The sure outcome uses labels in `Unit`, the mixture in `Fin 3`. -/
+theorem pure_one_probAtLeast_le_high (price : ℝ) :
+    ValueDistribution.probAtLeast ((FinDist.pure ()).outcomeLaw (fun _ ↦ 1)) price ≤
+      ValueDistribution.probAtLeast (high.outcomeLaw outcome) price := by
+  refine ValueDistribution.probAtLeast_le_of_stochasticLE ?_ price
+  apply (FinDist.stochasticLE_outcomeLaw_iff_expect_le _ _ _ _).mpr
+  intro u hu
+  norm_num [high, half, FinDist.expect_mixture, FinDist.expect_pure, outcome, smul_eq_mul]
+  linarith [hu (show (1 : ℝ) ≤ 2 by norm_num)]
 
 end MathEconLib.Probability.StochasticDominanceExamples

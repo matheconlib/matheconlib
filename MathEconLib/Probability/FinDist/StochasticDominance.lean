@@ -6,7 +6,7 @@ Authors: Jingyuan Li
 module
 
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
-public import MathEconLib.Probability.FinDist.Measure
+public import MathEconLib.Probability.FinDist.OutcomeLaw
 
 /-!
 # First-order stochastic dominance for finite lotteries
@@ -14,7 +14,8 @@ public import MathEconLib.Probability.FinDist.Measure
 A finite lottery `p : FinDist α` on a preordered outcome type is stochastically below `q` when the
 induced measures satisfy `StochasticLE p.toMeasure q.toMeasure`. This file characterizes that
 relation through event probabilities and finite expectations, with no integrability or
-boundedness hypotheses.
+boundedness hypotheses. Finite lotteries with real payoff maps can also be compared through their
+payoff laws.
 
 ## Main statements
 
@@ -22,6 +23,8 @@ boundedness hypotheses.
   under `q`.
 * `FinDist.stochasticLE_toMeasure_iff_expect_le`: every monotone utility has a weakly larger
   expectation under `q`.
+* `FinDist.stochasticLE_outcomeLaw_iff_expect_le`: real payoff laws are stochastically ordered when
+  every monotone utility has a weakly larger expectation under the second lottery.
 * `FinDist.stochasticLE_toMeasure_iff_probEvent_Iic_le`: on a finite linear order, the CDF of `q`
   lies below the CDF of `p`, `q.probEvent (Iic a) ≤ p.probEvent (Iic a)`.
 * `FinDist.stochasticLE_toMeasure_pure_iff`: sure outcomes are ordered as the outcomes.
@@ -46,6 +49,21 @@ stochastic dominance, finite lottery, expected utility
 open MeasureTheory Set
 
 namespace MathEconLib.Probability.FinDist
+
+/-- The real payoff law of `p` under `x` is stochastically below that of `q` under `y` if and only
+if every monotone utility has a weakly larger expectation under `q`. The labels may differ. -/
+theorem stochasticLE_outcomeLaw_iff_expect_le {α β : Type*} [Fintype α] [Fintype β]
+    (p : FinDist α) (q : FinDist β) (x : α → ℝ) (y : β → ℝ) :
+    StochasticLE (p.outcomeLaw x : Measure ℝ) (q.outcomeLaw y : Measure ℝ) ↔
+      ∀ u : ℝ → ℝ, Monotone u → p.expect (u ∘ x) ≤ q.expect (u ∘ y) := by
+  constructor
+  · intro h u hu
+    rw [← integral_outcomeLaw p x u, ← integral_outcomeLaw q y u]
+    exact h.integral_le hu.measurable hu (integrable_outcomeLaw p x u) (integrable_outcomeLaw q y u)
+  · intro h
+    refine stochasticLE_iff_forall_integral_le_of_real.mpr fun u hu _ ↦ ?_
+    rw [integral_outcomeLaw p x u, integral_outcomeLaw q y u]
+    exact h u hu
 
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
 

@@ -15,14 +15,14 @@ This client imports only the public `MathEconLib` umbrella. The pins fix the sta
 characterizations of `StochasticLE p.toMeasure q.toMeasure`, the direction of the finite CDF
 results for measures and for finite lotteries, and the sure-outcome and mixture lemmas. Under
 `StochasticLE p.toMeasure q.toMeasure`, upper sets and expectations are larger under `q`, and the
-CDF is larger under `p`.
+CDF is larger under `p`. The real payoff law pin covers independently typed finite labels.
 
 Numerical applications live in `MathEconLibExamples/Probability/StochasticDominance.lean`.
 -/
 
 open MeasureTheory Set MathEconLib MathEconLib.Probability
 
-universe u
+universe u v
 
 namespace MathEconLibTest.FinDistStochasticDominance
 
@@ -56,6 +56,12 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [Preorder α]
     StochasticLE p.toMeasure q.toMeasure ↔
       ∀ u : α → ℝ, Monotone u → p.expect u ≤ q.expect u :=
   @FinDist.stochasticLE_toMeasure_iff_expect_le
+
+example : ∀ {α : Type u} {β : Type v} [Fintype α] [Fintype β]
+    (p : FinDist α) (q : FinDist β) (x : α → ℝ) (y : β → ℝ),
+    StochasticLE (p.outcomeLaw x : Measure ℝ) (q.outcomeLaw y : Measure ℝ) ↔
+      ∀ u : ℝ → ℝ, Monotone u → p.expect (u ∘ x) ≤ q.expect (u ∘ y) :=
+  @FinDist.stochasticLE_outcomeLaw_iff_expect_le
 
 /-- The CDF direction: the CDF of the larger lottery `q` lies below the CDF of `p`. -/
 example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] [LinearOrder α]
