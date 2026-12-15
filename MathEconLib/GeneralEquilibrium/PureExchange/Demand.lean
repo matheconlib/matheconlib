@@ -39,7 +39,8 @@ theorem isCompact_consumptionBox (M : Bundle L) : IsCompact (consumptionBox M) :
 
 /-- A capped budget is a closed subset of the temporary box. -/
 theorem isClosed_cappedBudget (e M p : Bundle L) : IsClosed (cappedBudget e M p) :=
-  isClosed_Icc.inter (isClosed_le (continuous_dot p) continuous_const)
+  (cappedBudget_eq_inter_nonnegativeBudget e M p).symm ▸
+    isClosed_Icc.inter (isClosed_nonnegativeBudget p (dot p e))
 
 /-- Capped budgets are compact, without any price sign restriction. -/
 theorem isCompact_cappedBudget (e M p : Bundle L) : IsCompact (cappedBudget e M p) :=
@@ -48,13 +49,8 @@ theorem isCompact_cappedBudget (e M p : Bundle L) : IsCompact (cappedBudget e M 
 
 /-- Capped budgets are convex, without any price sign restriction. -/
 theorem convex_cappedBudget (e M p : Bundle L) : Convex ℝ (cappedBudget e M p) := by
-  intro x hx y hy a b ha hb hab
-  refine ⟨(convex_Icc (0 : Bundle L) M) hx.1 hy.1 ha hb hab, ?_⟩
-  rw [dot_add_smul]
-  calc
-    a * dot p x + b * dot p y ≤ a * dot p e + b * dot p e :=
-      add_le_add (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 hb)
-    _ = dot p e := by rw [← add_mul, hab, one_mul]
+  rw [cappedBudget_eq_inter_nonnegativeBudget]
+  exact (convex_Icc (0 : Bundle L) M).inter (convex_nonnegativeBudget p (dot p e))
 
 /-- Nonnegative wealth makes zero affordable inside a nonnegative cap. -/
 theorem zero_mem_cappedBudget {e M p : Bundle L}

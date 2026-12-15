@@ -54,14 +54,8 @@ variable {L : ℕ}
 
 namespace Internal
 
-lemma convex_fullBudget (e p : Bundle L) : Convex ℝ (fullBudget e p) := by
-  intro x hx y hy a b ha hb hab
-  refine ⟨fun k => add_nonneg (mul_nonneg ha (hx.1 k)) (mul_nonneg hb (hy.1 k)), ?_⟩
-  rw [dot_add_smul]
-  calc
-    a * dot p x + b * dot p y ≤ a * dot p e + b * dot p e :=
-      add_le_add (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 hb)
-    _ = dot p e := by rw [← add_mul, hab, one_mul]
+lemma convex_fullBudget (e p : Bundle L) : Convex ℝ (fullBudget e p) :=
+  convex_nonnegativeBudget p (dot p e)
 
 lemma dot_sum {I : Type*} [Fintype I] (p : Bundle L) (x : I → Bundle L) :
     dot p (∑ i, x i) = ∑ i, dot p (x i) := by
