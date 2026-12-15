@@ -7,7 +7,8 @@ maintainer-curated roster.
 
 Route a PR when it opens ready for review or when a draft PR is marked ready.
 Later pushes, edits to the title or description, comments, and CI updates
-belong to the existing review round.
+belong to the existing review round. When a PR reopens, carry forward the
+selections in its existing routing record and refresh the evidence as needed.
 
 Route a design issue when it receives the `ready for review` label. Draft and
 backlog items get no automated reviewer requests or assignments.
@@ -19,16 +20,23 @@ plus the changed paths and diff for PRs. It suggests the primary subject and
 cites one or two relevant paths or declarations, with a brief rationale.
 For design issues, this evidence can refer to proposed paths or declarations.
 The classifier also identifies material secondary subject areas for
-outside-area reviewer selection.
-Selection rules then choose reviewers from the maintainer-approved roster on
-the PR's base branch, or on `main` for a design issue.
+outside-area reviewer selection. For each secondary area, explain which
+assumption, declaration, or part of the proposed interface calls for that
+area's expertise.
 
-Keep a routing record visible to maintainers. Key each PR record to the PR
-number and exact head SHA, and each design issue record to the issue ID and
-revision assessed. Refresh the evidence when the PR head, title, or description
-changes or the design issue is revised. Record the subject and its evidence,
-material secondary subjects, reviewer selections, and carryover or triage
-decisions. Keep raw diffs out of the record.
+Use the PR diff against its actual target branch, including for stacked PRs.
+For both PRs and design issues, select reviewers from a pinned,
+maintainer-approved roster revision from `main`. A maintainer can explicitly
+approve a different revision.
+
+Keep a routing record visible to maintainers. For a PR, record its number,
+base branch and SHA, head SHA, title and description revision, and roster
+commit. For a design issue, record its ID, assessed revision, and roster
+commit. Refresh the evidence when the PR is retargeted, its base or head
+changes, its title or description is edited, or the design issue is revised.
+Record the subject and its evidence, material secondary subjects and their
+rationales, reviewer selections, and carryover or triage decisions. Keep raw
+diffs out of the record.
 
 ## Reviewer requests
 
@@ -39,13 +47,14 @@ decisions. Keep raw diffs out of the record.
 - **Second reader.** Start with available roster members. Exclude the author
   and anyone already reviewing the item or already asked to review it. Use
   the pool whose listed expertise falls entirely outside the contribution's
-  material subject areas, including secondary areas, when at least two eligible
-  reviewers meet that condition. Otherwise, use the full available roster
-  subject to the same exclusions. Choose the least recently requested
-  reviewer in the resulting pool, breaking ties at random. If nobody is
-  eligible, send the slot to a maintainer for triage. The second reader gives
-  the contribution a fresh read, especially its assumptions, main claim,
-  and exposition.
+  material subject areas, including secondary areas, when at least two
+  eligible reviewers meet that condition. In the pilot baseline, use the
+  broader available roster subject to the same exclusions when fewer than
+  two outsiders are eligible. Choose the least recently requested reviewer
+  in the resulting pool, breaking ties at random. If nobody is eligible,
+  send the slot to a maintainer for triage. The second reader gives the
+  contribution a fresh read, especially its assumptions, main claim, and
+  exposition.
 - **Architecture review — when a trigger matches.** Check for new imports
   across layers, changes to shared public signatures, a second representation
   of an existing concept, and cross-cutting abstractions or placement decisions.
@@ -56,27 +65,32 @@ decisions. Keep raw diffs out of the record.
 
   Automatically request review from an eligible, available reviewer on the
   [Architecture list](ReviewerExpertise.md#architecture) whose approved scope
-  covers a clear trigger. Use the usual rotation among equally suitable reviewers. Send ambiguous triggers or triggers with
-  no eligible reviewer to a maintainer with the evidence. Use the existing
-  design-first process to decide where the abstraction belongs and which way
-  imports should run.
+  covers a clear trigger. Use the usual rotation among equally suitable
+  reviewers. Send ambiguous triggers or triggers with no eligible reviewer
+  to a maintainer with the evidence. Use the existing design-first process to
+  decide where the abstraction belongs and which way imports should run.
 
-When a PR implements a maintainer-confirmed linked design issue, carry over
-its confirmed subject-area reviewer into the PR's subject slot if the PR still
-fits the design topic and the reviewer remains eligible and available. If
-carryover does not apply, record why and use the normal subject selection
+For carryover, record the linked design issue, the confirmed subject-area
+reviewer, and the maintainer's confirmation of both, such as a link to their
+comment on the PR. Carry that reviewer into the PR's subject slot if the PR
+still fits the design topic and the reviewer remains eligible and available.
+If carryover does not apply, record why and use the normal subject selection
 rules. The PR's second reader can differ from the design issue's.
 
 ### Core process documents
 
-For any PR that changes a document or template covered by
-[Core Docs and Contributor Process](ReviewerExpertise.md#core-docs-and-contributor-process),
-request a review from every reviewer listed in that area except the PR author.
+For substantive changes to policy, contributor process, or a covered template,
+request a review from every eligible, available reviewer in
+[Core Docs and Contributor Process](ReviewerExpertise.md#core-docs-and-contributor-process).
 If core process docs are the primary subject, these requests fill the
 subject-area slot, including any eligible reviewer carried over from a linked
 design issue. If another area is primary, apply its usual subject-review rule
-as well. Include Core Docs and Contributor Process among the material areas
-when determining who is outside the material areas for the second read.
+as well. In either case, count Core Docs and Contributor Process as a material
+area for the second read.
+
+Route incidental edits, such as a README summary of a result proved in the
+PR, with the contribution they describe. Send unclear cases to a maintainer
+with the evidence.
 
 ## How requests are sent
 
@@ -124,7 +138,42 @@ private notes. Use the existing [design-first guidance](../CONTRIBUTING.md#desig
 [design principles](../DESIGN.md), and [reviewing guide](REVIEWING.md) to assess
 scope.
 
+## Pilot and activation
+
+Start in read-only mode (`dry-run` in the PR workflow). Use a small batch of
+new arrivals to check whether maintainers agree with the classifications and
+handoffs. Keep named trial results and individual availability with
+maintainers. Public Actions summaries omit proposed reviewer names.
+
+Replay recent PRs and design issues in arrival order, linking confirmed
+designs to their implementations. Include bursts of related PRs, cross-area
+work, cases with fewer than two eligible outside readers, and specialists
+being unavailable. Use the same arrivals and review durations within each
+comparison. When review durations are estimated, vary them for small edits
+and foundational changes. Compare:
+
+- the broader-roster fallback with an opt-in outside-reader pool that hands
+  the slot to a maintainer when fewer than two eligible reviewers are under
+  the workload cap
+- least recently requested with fewest outstanding reviews, and selection
+  with and without a cap, repeating random tie-breaks
+- full process-group review on any covered file change with review limited
+  to substantive changes
+
+Report aggregate median and peak outstanding workload per reviewer, workload
+on the busiest two reviewers, coverage of both reads, and maintainer handoffs.
+Count a reviewer covering multiple roles on the same item once. Check that
+repeated events add nobody, partial feedback leaves the review open, and
+finishing a design review clears only the router's review-only assignment.
+
+The first implementation evaluates changed paths on PRs targeting `main`.
+Use replay to test cases beyond that scope. Before live requests or reviewer
+assignments, maintainers choose the routing rules and approve the first
+rollout scope. Enable live routing with a separate configuration change.
+
 ## Merge discretion
 
-Maintainers decide when to merge. They may request additional reviews or
-proceed with fewer under the repository's existing merge rules.
+Follow the [existing review rules](../CONTRIBUTING.md#review). The default
+recommendation is two approvals, and PRs touching core layers require
+maintainer review. An allowlisted maintainer decides whether to enqueue an
+approved PR once required checks pass and review requests have been addressed.
