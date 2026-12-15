@@ -1,9 +1,18 @@
 # Reviewer routing
 
-This proposal describes how a router would match MathEconLib design issues
-and PRs to reviewers using a maintainer-curated roster.
+These rules match MathEconLib design issues and PRs with reviewers from a
+maintainer-curated roster.
 
-## Classification and dry run
+## When routing runs
+
+Route a PR when it opens ready for review or when a draft PR is marked ready.
+Later pushes, edits to the title or description, comments, and CI updates
+belong to the existing review round.
+
+Route a design issue when it receives the `ready for review` label. Draft and
+backlog items get no automated reviewer requests or assignments.
+
+## Classification and routing records
 
 The LLM classifier uses the title and description for both design issues and PRs,
 plus the changed paths and diff for PRs. It suggests the primary subject and
@@ -14,14 +23,12 @@ outside-area reviewer selection.
 Selection rules then choose reviewers from the maintainer-approved roster on
 the PR's base branch, or on `main` for a design issue.
 
-The dry run produces a report visible only to maintainers. Key each PR report
-to the PR number and exact tested head SHA, and each design issue report to
-the issue ID and the revision of the issue assessed. Refresh the evidence when
-the PR head or issue revision changes. Include the suggested subject and its
-evidence, any material secondary subjects, proposed reviewer selections, and
-any carryover or triage decisions.
-Keep raw diffs out of the report. The dry run sends no review requests and
-posts nothing to the public PR or design issue.
+Keep a routing record visible to maintainers. Key each PR record to the PR
+number and exact head SHA, and each design issue record to the issue ID and
+revision assessed. Refresh the evidence when the PR head, title, or description
+changes or the design issue is revised. Record the subject and its evidence,
+material secondary subjects, reviewer selections, and carryover or triage
+decisions. Keep raw diffs out of the record.
 
 ## Reviewer requests
 
@@ -67,8 +74,8 @@ when determining who is outside the material areas for the second read.
 
 ## How requests are sent
 
-When routing is enabled, the router sends GitHub review requests directly
-on PRs. On design issues, it posts a `Reviewers` comment naming and @mentioning
+The router sends GitHub review requests directly on PRs. On design issues,
+it posts a `Reviewers` comment naming and @mentioning
 the selected reviewers by role. Architecture requests follow the
 maintainer's decision.
 
