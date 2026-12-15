@@ -45,7 +45,7 @@ private theorem exists_coordinate_limits_of_cdf (d : ℕ → FinDist α)
         if hb : ∃ x : ℝ, Tendsto (fun n ↦ (d n).pmf b) atTop (𝓝 x) then hb.choose else 0
       have hm (b : α) (hb : b < a) :
           Tendsto (fun n ↦ (d n).pmf b) atTop (𝓝 (m b)) := by
-        simpa only [m, dif_pos (ih b hb)] using (ih b hb).choose_spec
+        simpa only [m, dite_eq_left (ih b hb)] using (ih b hb).choose_spec
       have hsum := tendsto_finsetSum (Finset.univ.filter (· < a)) fun b hb ↦
         hm b (Finset.mem_filter.mp hb).2
       refine ⟨c - ∑ b ∈ Finset.univ.filter (· < a), m b, ?_⟩
@@ -106,8 +106,9 @@ theorem exists_least_stationary_finMixture (a₀ : α) (h₀ : ∀ a, a₀ ≤ a
       | zero => rfl
       | succ n ih => rw [Function.iterate_succ_apply', ih, show step ν = ν from hν]
     have hbound (n : ℕ) : StochasticLE (orbit n).toMeasure ν.toMeasure := by
-      simpa only [orbit, hfixed n] using
-        stochasticLE_toMeasure_iterate_finMixture (pure_least_stochasticLE a₀ h₀ ν) P hP n
+      have h := stochasticLE_toMeasure_iterate_finMixture (pure_least_stochasticLE a₀ h₀ ν) P hP n
+      change StochasticLE (orbit n).toMeasure ((step^[n]) ν).toMeasure at h
+      simpa only [hfixed n] using h
     apply stochasticLE_toMeasure_iff_probEvent_Iic_le.2
     intro a
     have hlim : Tendsto (fun n ↦ (orbit n).probEvent (Iic a)) atTop (𝓝 (μ.probEvent (Iic a))) :=
