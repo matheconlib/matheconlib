@@ -5,6 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
+public import MathEconLib.Choice.BudgetExpenditure
 public import MathEconLib.RevealedPreference.Afriat
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 
@@ -25,12 +26,33 @@ set_option autoImplicit false
 
 namespace MathEconLib.RevealedPreference
 
+open Preferences
+
 variable {L : ℕ} {T : Type*}
 
 /-- Local nonsatiation relative to the nonnegative consumption orthant. -/
 def LocallyNonsatiatedOnNonnegative (u : Utility L) : Prop :=
   ∀ x, Nonnegative x → ∀ ε : ℝ, 0 < ε →
     ∃ y, Nonnegative y ∧ dist y x < ε ∧ u x < u y
+
+/-- Metric local nonsatiation on the consumption orthant is local nonsatiation of the
+utility-induced preference in the relative topology. -/
+theorem locallyNonsatiatedOnNonnegative_iff_isLocallyNonsatiated (u : Utility L) :
+    LocallyNonsatiatedOnNonnegative u ↔
+      (Preference.ofUtility
+        (fun x : {z : Bundle L // Nonnegative z} ↦ u x)).IsLocallyNonsatiated := by
+  constructor
+  · intro h x U hU hx
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU x hx
+    obtain ⟨y, hy, hdist, himprove⟩ := h x x.property ε hε
+    refine ⟨⟨y, hy⟩, hball (Metric.mem_ball.mpr hdist), ?_⟩
+    exact (Preference.ofUtility_lt_iff _ _ _).mpr himprove
+  · intro h x hx ε hε
+    let x' : {z : Bundle L // Nonnegative z} := ⟨x, hx⟩
+    obtain ⟨y, hy, himprove⟩ :=
+      h x' (Metric.ball x' ε) Metric.isOpen_ball (Metric.mem_ball_self hε)
+    exact ⟨y, y.property, Metric.mem_ball.mp hy,
+      (Preference.ofUtility_lt_iff _ _ _).mp himprove⟩
 
 /-- A strictly increasing utility admits arbitrarily nearby improvements in
 nonnegative consumption when at least one commodity exists. -/
@@ -72,17 +94,25 @@ theorem exists_strictlyPreferred_affordable_of_lt
   have hupper := (abs_lt.mp habs).2
   linarith
 
+private theorem mem_maximizers_of_nonnegative_utilityMaximization
+    {u : Utility L} {p : Bundle L} {m : ℝ} {x : {z : Bundle L // Nonnegative z}}
+    (hbudget : dot p x ≤ m)
+    (hmax : ∀ y, Nonnegative y → dot p y ≤ m → u y ≤ u x) :
+    x ∈ Choice.maximizers (Preference.ofUtility
+      (fun z : {b : Bundle L // Nonnegative b} ↦ u z)) {z | dot p z ≤ m} :=
+  (Choice.mem_maximizers _).mpr ⟨hbudget, fun y hy ↦ hmax y y.property hy⟩
+
 /-- A locally nonsatiated utility maximizer exhausts its budget. -/
 theorem budget_exhaustion_of_locallyNonsatiated
     {u : Utility L} (hlns : LocallyNonsatiatedOnNonnegative u)
     (p x : Bundle L) (m : ℝ) (hx : Nonnegative x) (hbudget : dot p x ≤ m)
     (hmax : ∀ y, Nonnegative y → dot p y ≤ m → u y ≤ u x) :
-    dot p x = m := by
-  apply le_antisymm hbudget
-  by_contra h
-  obtain ⟨y, hy, hcost, himprove⟩ :=
-    exists_strictlyPreferred_affordable_of_lt hlns p x m hx (lt_of_not_ge h)
-  exact (not_lt_of_ge (hmax y hy hcost)) himprove
+    dot p x = m :=
+  Choice.expenditure_eq_income_of_mem_maximizers
+    (c := fun y : {z : Bundle L // Nonnegative z} ↦ dot p y)
+    ((continuous_dot p).comp continuous_subtype_val)
+    ((locallyNonsatiatedOnNonnegative_iff_isLocallyNonsatiated u).mp hlns)
+    (mem_maximizers_of_nonnegative_utilityMaximization (p := p) (x := ⟨x, hx⟩) hbudget hmax)
 
 /-- Raw locally nonsatiated utility maximization implies graph GARP. Prices may
 have arbitrary signs; only the observed choices must be nonnegative. -/
@@ -91,13 +121,18 @@ theorem graphGARP_of_locallyNonsatiated_utilityMaximization
     (hlns : LocallyNonsatiatedOnNonnegative u)
     (hmax : ∀ t y, Nonnegative y → dot (p t) y ≤ dot (p t) (q t) → u y ≤ u (q t)) :
     GraphGARP p q := by
-  intro s t hst hcheap
+  intro s t hst
   have hchain : u (q t) ≤ u (q s) :=
     revealedPreferred_mono p q (fun r => u (q r))
       (fun {a b} hab => hmax a (q b) (hq b) hab) hst
-  obtain ⟨y, hy, hcost, himprove⟩ := exists_strictlyPreferred_affordable_of_lt
-    hlns (p t) (q s) (dot (p t) (q t)) (hq s) hcheap
-  exact (not_lt_of_ge hchain) (himprove.trans_le (hmax t y hy hcost))
+  exact not_lt_of_ge (Choice.income_le_expenditure_of_le
+    (c := fun y : {z : Bundle L // Nonnegative z} ↦ dot (p t) y)
+    (x := ⟨q t, hq t⟩) (y := ⟨q s, hq s⟩)
+    ((continuous_dot (p t)).comp continuous_subtype_val)
+    ((locallyNonsatiatedOnNonnegative_iff_isLocallyNonsatiated u).mp hlns)
+    (mem_maximizers_of_nonnegative_utilityMaximization
+      (p := p t) (x := ⟨q t, hq t⟩) le_rfl (hmax t))
+    hchain)
 
 /-- Ordinary locally nonsatiated utility rationalization implies GARP. -/
 theorem garp_of_locallyNonsatiated_utilityRationalization
