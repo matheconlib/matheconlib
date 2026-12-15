@@ -20,6 +20,14 @@ independent. The object's value to a bidder depends on both types. Crémer and M
 then gives an efficient, Bayesian incentive compatible mechanism that leaves every type zero
 interim utility and collects the expected highest value as revenue.
 
+The second half of the file makes everything explicit. Each conditional belief is two thirds on a
+matching opponent; the lottery `lottery i r` (minus one on a match with the report, two otherwise)
+has mean zero at the reported type and mean one at the other type; no misreport gains more than
+three halves under the base mechanism that charges reported values; and with multiplier
+`K = 3 / 2` the mechanism is Bayesian incentive compatible, leaves zero interim utility and
+extracts the expected highest value. Threshold control: every `K < 1 / 3` breaks Bayesian
+incentive compatibility, because a high bidder then gains by reporting low.
+
 A product prior on the same types is not convexly independent: every type has the same
 conditional belief, so the theorem says nothing there.
 
@@ -120,5 +128,136 @@ prior is not convexly independent. -/
 theorem not_isConvexlyIndependent_uniform :
     ¬ IsConvexlyIndependent (FinDist.productD fun _ : Bool ↦ (FinDist.uniform : FinDist Bool)) :=
   not_isConvexlyIndependent_productD _ (i := true) (s := true) (t := false) (by decide)
+
+/-! ### Explicit lotteries and multiplier -/
+
+/-- The one opponent of bidder `i`. -/
+def other (i : Bool) : {j : Bool // j ≠ i} := ⟨!i, by cases i <;> decide⟩
+
+/-- Each bidder has exactly one opponent. -/
+instance (i : Bool) : Unique {j : Bool // j ≠ i} where
+  default := other i
+  uniq j := Subtype.ext (by obtain ⟨j, hj⟩ := j; cases i <;> cases j <;> simp_all [other])
+
+/-- An opponent profile is the constant profile at the one opponent's type. -/
+lemma opp_eq_const {i : Bool} (θo : OpponentProfile Θ i) : θo = fun _ ↦ θo (other i) := by
+  funext j
+  rw [Subsingleton.elim j (other i)]
+
+/-- A sum over opponent profiles is a sum over the opponent's two types. -/
+lemma sum_opponent {i : Bool} (g : OpponentProfile Θ i → ℝ) :
+    ∑ θo, g θo = g (fun _ ↦ true) + g (fun _ ↦ false) := by
+  rw [Fintype.sum_equiv (Equiv.funUnique {j : Bool // j ≠ i} Bool) g (fun b ↦ g (fun _ ↦ b))
+    fun θo ↦ congrArg g (opp_eq_const θo), Fintype.sum_bool]
+
+/-- The prior mass of a profile with own type `s` and opponent type `b`. -/
+lemma prior_insert_const (i s b : Bool) :
+    prior (insert i s (fun _ ↦ b)) = if s = b then 1 / 3 else 1 / 6 := by
+  change priorMass _ = _
+  simp only [priorMass, insert_const_apply]
+  cases i <;> cases s <;> cases b <;> norm_num
+
+/-- Each own type has marginal probability one half. -/
+lemma marginalD_prior (i s : Bool) : prior.marginalD i s = 1 / 2 := by
+  rw [marginalD_eq_sum_insert, sum_opponent, prior_insert_const, prior_insert_const]
+  cases s <;> norm_num
+
+/-- A bidder believes with probability two thirds that the opponent shares its type. -/
+lemma condBelief_prior_const (i s b : Bool) :
+    condBelief prior i s (fun _ ↦ b) = if s = b then 2 / 3 else 1 / 3 := by
+  rw [condBelief_apply_eq_div prior i s (by rw [marginalD_prior]; norm_num) (fun _ ↦ b),
+    prior_insert_const,
+    marginalD_prior]
+  split_ifs <;> norm_num
+
+/-- Conditional expectations in the example are two-term sums. -/
+lemma expect_condBelief_prior (i t : Bool) (g : OpponentProfile Θ i → ℝ) :
+    (condBelief prior i t).expect g =
+      (if t = true then 2 / 3 else 1 / 3) * g (fun _ ↦ true) +
+        (if t = false then 2 / 3 else 1 / 3) * g (fun _ ↦ false) := by
+  rw [FinDist.expect_eq_sum, sum_opponent]
+  simp only [smul_eq_mul, FinDist.pmf_eq_coe, condBelief_prior_const]
+
+/-- Bidder `i`'s lottery for report `r`: minus one if the opponent's type matches the report and
+two otherwise. `withLotteries` charges `K` times it, so a bidder receives `K` on a match and pays
+`2 * K` otherwise. -/
+def lottery (i r : Bool) (θo : OpponentProfile Θ i) : ℝ := if θo (other i) = r then -1 else 2
+
+/-- The lottery has mean zero at the reported type and mean one at the other type, so the margin
+`δ` is one. -/
+theorem expect_lottery (i t r : Bool) :
+    (condBelief prior i t).expect (lottery i r) = if t = r then 0 else 1 := by
+  rw [expect_condBelief_prior]
+  simp only [lottery]
+  cases t <;> cases r <;> norm_num
+
+/-- The efficient winner: bidder `false` wins only when its type is high and the other's is low. -/
+def winner (θ : Profile Θ) : Bool := if θ false = true ∧ θ true = false then false else true
+
+/-- The winner has the highest value at every profile. -/
+theorem value_le_value_winner (θ : Profile Θ) (j : Bool) : value j θ ≤ value (winner θ) θ := by
+  have e1 : θ (!false) = θ true := rfl
+  have e2 : θ (!true) = θ false := rfl
+  unfold winner value
+  cases h1 : θ true <;> cases h2 : θ false <;> cases j <;> simp [e1, e2, h1, h2] <;> norm_num
+
+/-- The single-object environment of the example. -/
+abbrev env : QuasilinearEnvironment Bool Θ Bool := QuasilinearEnvironment.singleObject value
+
+/-- The base mechanism gives the object to the winner and charges each bidder its reported value. -/
+abbrev baseMechanism : DirectMechanism Bool Θ Bool := chargeReportedValue env winner
+
+/-- No misreport gains more than three halves at any profile under the base mechanism. -/
+theorem utility_baseMechanism_le (i s r : Bool) (θo : OpponentProfile Θ i) :
+    env.utility baseMechanism i (insert i s θo) (insert i r θo) ≤
+      env.utility baseMechanism i (insert i s θo) (insert i s θo) + 3 / 2 := by
+  rw [utility_chargeReportedValue_self, zero_add, opp_eq_const θo]
+  generalize θo (other i) = b
+  simp only [QuasilinearEnvironment.utility, chargeReportedValue,
+    QuasilinearEnvironment.singleObject, winner, value, insert_const_apply]
+  cases i <;> cases s <;> cases r <;> cases b <;> norm_num
+
+/-- The explicit mechanism: the base mechanism with the lotteries scaled by `K`. -/
+abbrev lotteryMechanism (K : ℝ) : DirectMechanism Bool Θ Bool :=
+  withLotteries baseMechanism K lottery
+
+/-- Every lottery has mean zero at its own type. -/
+theorem expect_lottery_self (i s : Bool) : (condBelief prior i s).expect (lottery i s) = 0 := by
+  simp [expect_lottery]
+
+/-- With `K = 3 / 2`, the bound `V / δ` for gain bound `V = 3 / 2` and margin `δ = 1`, the explicit
+mechanism is Bayesian incentive compatible. -/
+theorem isBIC_lotteryMechanism :
+    IsBIC env (lotteryMechanism (3 / 2)) prior.toMeasure (finDistBeliefs prior) :=
+  isBIC_withLotteries utility_baseMechanism_le expect_lottery_self fun i r s hsr ↦ by
+    simp [expect_lottery, hsr]
+
+/-- Every type of the explicit mechanism has zero interim utility. -/
+theorem interimUtility_lotteryMechanism_self (K : ℝ) (i s : Bool) :
+    interimUtility env (lotteryMechanism K) prior.toMeasure (finDistBeliefs prior) i s s = 0 := by
+  rw [interimUtility_withLotteries_self expect_lottery_self, interimUtility_finDistBeliefs]
+  simp only [utility_chargeReportedValue_self, FinDist.expect_const]
+
+/-- The explicit mechanism's expected revenue is the expected highest value. -/
+theorem expect_revenue_lotteryMechanism (K : ℝ) :
+    prior.expect (lotteryMechanism K).revenue = prior.expect (fun θ ↦ value (winner θ) θ) := by
+  rw [expect_revenue_withLotteries expect_lottery_self]
+  exact congrArg prior.expect (funext fun θ ↦ (revenue_chargeReportedValue env winner θ).trans
+    (QuasilinearEnvironment.totalValue_singleObject value θ (winner θ)))
+
+/-- Threshold control: with any multiplier below one third, a high bidder `true` gains by reporting
+low. Under the true belief the opponent is low with probability one third, and then the bidder
+still wins and saves one; the lottery costs it `K`. So the explicit mechanism is not Bayesian
+incentive compatible, and the multiplier cannot be dropped. -/
+theorem not_isBIC_lotteryMechanism_of_lt {K : ℝ} (hK : K < 1 / 3) :
+    ¬ IsBIC env (lotteryMechanism K) prior.toMeasure (finDistBeliefs prior) := by
+  intro h
+  have hbic := h.bic true true (Set.mem_univ _) false (Set.mem_univ _)
+  rw [interimUtility_lotteryMechanism_self, interimUtility_withLotteries,
+    interimUtility_finDistBeliefs, expect_lottery, expect_condBelief_prior] at hbic
+  simp only [QuasilinearEnvironment.utility, chargeReportedValue,
+    QuasilinearEnvironment.singleObject, winner, value, insert_const_apply] at hbic
+  norm_num at hbic
+  linarith
 
 end MathEconLib.Examples.Mechanism.FullSurplusExtraction
