@@ -201,6 +201,22 @@ private theorem decisive_singleton_or_decisive_erase [DecidableEq N]
         rcases hjG with hjG | hjG <;> rank_tac)
       exact ⟨fun h => ((P j).lt_asymm hPj h).elim, fun h => ((Q j).lt_asymm hQj h).elim⟩
 
+private theorem exists_third_alternative {a b c : X} (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) : ∀ u v : X, ∃ w, w ≠ u ∧ w ≠ v := by
+  classical
+  intro u v
+  by_cases h₁ : a ≠ u ∧ a ≠ v
+  · exact ⟨a, h₁⟩
+  by_cases h₂ : b ≠ u ∧ b ≠ v
+  · exact ⟨b, h₂⟩
+  have ha : a = u ∨ a = v := by tauto
+  have hb : b = u ∨ b = v := by tauto
+  rcases ha with ha | ha <;> rcases hb with hb | hb
+  · exact absurd (ha.trans hb.symm) hab
+  · exact ⟨c, fun h => hac (ha.trans h.symm), fun h => hbc (hb.trans h.symm)⟩
+  · exact ⟨c, fun h => hbc (hb.trans h.symm), fun h => hac (ha.trans h.symm)⟩
+  · exact absurd (ha.trans hb.symm) hab
+
 /-- **Arrow's impossibility theorem**: a Pareto, IIA social welfare function on linear profiles,
 with finitely many agents and three alternatives, is dictatorial. -/
 theorem isDictatorial_of_isPareto_of_isIIA [Finite N] {a b c : X} (hab : a ≠ b)
@@ -209,19 +225,7 @@ theorem isDictatorial_of_isPareto_of_isIIA [Finite N] {a b c : X} (hab : a ≠ b
     IsDictatorial F := by
   classical
   have _ := Fintype.ofFinite N
-  have hX : ∀ u v : X, ∃ w, w ≠ u ∧ w ≠ v := by
-    intro u v
-    by_cases h₁ : a ≠ u ∧ a ≠ v
-    · exact ⟨a, h₁⟩
-    by_cases h₂ : b ≠ u ∧ b ≠ v
-    · exact ⟨b, h₂⟩
-    have ha : a = u ∨ a = v := by tauto
-    have hb : b = u ∨ b = v := by tauto
-    rcases ha with ha | ha <;> rcases hb with hb | hb
-    · exact absurd (ha.trans hb.symm) hab
-    · exact ⟨c, fun h => hac (ha.trans h.symm), fun h => hbc (hb.trans h.symm)⟩
-    · exact ⟨c, fun h => hbc (hb.trans h.symm), fun h => hac (ha.trans h.symm)⟩
-    · exact absurd (ha.trans hb.symm) hab
+  have hX := exists_third_alternative hab hac hbc
   -- Some single agent is decisive for every pair: the set of all agents is, the empty set is
   -- not, and contraction removes one agent at a time. That agent is a dictator.
   let AllDecisive : Finset N → Prop := fun G => ∀ u v : X, u ≠ v → Decisive F (G : Set N) u v
@@ -273,6 +277,88 @@ theorem isDictatorial_of_isPareto_of_isIIA_of_two_lt_card [Finite N] [Fintype X]
     IsDictatorial F := by
   obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.1 hX
   exact isDictatorial_of_isPareto_of_isIIA hab hac hbc hPar hIIA
+
+private theorem social_lt_iff_of_pairwise_agreement
+    {D : Set (Profile N fun _ => X)} {G : SocialWelfareFunction D}
+    (hIIA : IsIIA G) (P Q : {P // P ∈ D}) {x y : X}
+    (h : ∀ j, (x ≼[P.1 j] y ↔ x ≼[Q.1 j] y) ∧ (y ≼[P.1 j] x ↔ y ≼[Q.1 j] x)) :
+    x ≺[G P] y ↔ x ≺[G Q] y :=
+  and_congr (hIIA P Q y x h) (not_congr (hIIA P Q x y fun j => ⟨(h j).2, (h j).1⟩))
+
+/-- **Arrow's impossibility theorem** on all complete preference profiles. With finitely many
+agents and at least three alternatives, every Pareto and IIA rule preserves all strict
+comparisons of some agent. Individual and social indifference are allowed. -/
+theorem isDictatorial_of_isPareto_of_isIIA_univ [Finite N] {a b c : X}
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    {G : SocialWelfareFunction (Set.univ : Set (Profile N fun _ => X))}
+    (hPar : IsPareto G) (hIIA : IsIIA G) : IsDictatorial G := by
+  classical
+  let G₀ : SocialWelfareFunction (linearProfiles N X) := fun P => G ⟨P.1, Set.mem_univ _⟩
+  have hPar₀ : IsPareto G₀ := fun P x y h => hPar ⟨P.1, Set.mem_univ _⟩ x y h
+  have hIIA₀ : IsIIA G₀ := fun P Q x y h =>
+    hIIA ⟨P.1, Set.mem_univ _⟩ ⟨Q.1, Set.mem_univ _⟩ x y h
+  obtain ⟨i, hi⟩ := isDictatorial_of_isPareto_of_isIIA hab hac hbc hPar₀ hIIA₀
+  refine ⟨i, fun P x y hxy => ?_⟩
+  have hne : x ≠ y := by
+    rintro rfl
+    exact (P.1 i).toPreference.lt_irrefl x hxy
+  obtain ⟨z, hzx, hzy⟩ := exists_third_alternative hab hac hbc x y
+  -- Keep each agent's comparison of x and y. Place z between them for i and below both for
+  -- every other agent, so neither of the two pairs involving z has any individual ties.
+  let r : N → X → ℕ := fun j t =>
+    if t = z then (if j = i then 2 else 0)
+    else if t = x then (if x ≼[P.1 j] y then 1 else 3)
+    else if t = y then (if y ≼[P.1 j] x then 1 else 3)
+    else 0
+  have rx (j : N) : r j x = if x ≼[P.1 j] y then 1 else 3 := by
+    simp [r, hzx.symm]
+  have ry (j : N) : r j y = if y ≼[P.1 j] x then 1 else 3 := by
+    simp [r, hzy.symm, hne.symm]
+  have rz (j : N) : r j z = if j = i then 2 else 0 := by simp [r]
+  let Q : {P : Profile N fun _ => X // P ∈ (Set.univ : Set (Profile N fun _ => X))} :=
+    ⟨Profile.ofUtility r, Set.mem_univ _⟩
+  have hpq (j : N) :
+      (x ≼[P.1 j] y ↔ x ≼[Q.1 j] y) ∧ (y ≼[P.1 j] x ↔ y ≼[Q.1 j] x) := by
+    change (x ≼[P.1 j] y ↔ r j x ≤ r j y) ∧ (y ≼[P.1 j] x ↔ r j y ≤ r j x)
+    rw [rx, ry]
+    rcases (P.1 j).total x y with h | h
+    · by_cases hk : y ≼[P.1 j] x <;> simp [h, hk]
+    · by_cases hk : x ≼[P.1 j] y <;> simp [h, hk]
+  obtain ⟨S, hS, hpres⟩ := exists_mem_linearProfiles_lt_of_lt r
+  let T : {P : Profile N fun _ => X // P ∈ (Set.univ : Set (Profile N fun _ => X))} :=
+    ⟨S, Set.mem_univ _⟩
+  -- One linear refinement preserves every strict rank comparison in Q.
+  have transfer {s t : X} (hall : ∀ j, r j s < r j t ∨ r j t < r j s) (hit : r i s < r i t) :
+      s ≺[G Q] t := by
+    have hass (j : N) :
+        (s ≼[Q.1 j] t ↔ s ≼[T.1 j] t) ∧ (t ≼[Q.1 j] s ↔ t ≼[T.1 j] s) := by
+      rcases hall j with hst | hts
+      · have hQ : s ≺[Q.1 j] t := (Preference.ofUtility_lt_iff (r j) s t).2 hst
+        have hT : s ≺[T.1 j] t := hpres j t s hst
+        exact ⟨⟨fun _ => hT.1, fun _ => hQ.1⟩,
+          ⟨fun h => (hQ.2 h).elim, fun h => (hT.2 h).elim⟩⟩
+      · have hQ : t ≺[Q.1 j] s := (Preference.ofUtility_lt_iff (r j) t s).2 hts
+        have hT : t ≺[T.1 j] s := hpres j s t hts
+        exact ⟨⟨fun h => (hQ.2 h).elim, fun h => (hT.2 h).elim⟩,
+          ⟨fun _ => hT.1, fun _ => hQ.1⟩⟩
+    exact (social_lt_iff_of_pairwise_agreement hIIA Q T hass).2 (hi ⟨S, hS⟩ s t (hpres i t s hit))
+  have hixz : r i x < r i z := by simp [rx, rz, hxy.1]
+  have hizy : r i z < r i y := by simp [ry, rz, hxy.2]
+  have hxz : x ≺[G Q] z := transfer (fun j => by
+    by_cases hji : j = i
+    · subst j
+      exact Or.inl hixz
+    · right
+      rw [rz, rx, ite_eq_right hji]
+      split_ifs <;> decide) hixz
+  have hzy' : z ≺[G Q] y := transfer (fun j => by
+    left
+    by_cases hji : j = i
+    · subst j
+      exact hizy
+    · rw [rz, ry, ite_eq_right hji]
+      split_ifs <;> decide) hizy
+  exact (social_lt_iff_of_pairwise_agreement hIIA P Q hpq).2 ((G Q).lt_trans hxz hzy')
 
 end MathEconLib.SocialChoice
 

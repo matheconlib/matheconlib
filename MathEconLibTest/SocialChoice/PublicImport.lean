@@ -6,6 +6,7 @@ Authors: Ritik Jain
 module
 
 import MathEconLib.SocialChoice
+import MathEconLib.Preferences.Representation.Finite
 
 /-!
 # Public Social Choice Interfaces
@@ -86,5 +87,48 @@ example [Fintype N] {a b : X} (hab : a ≠ b) (hX : ∀ z, z = a ∨ z = b)
     IsAnonymous F ∧ IsNeutral F ∧ IsPositivelyResponsive F ↔
       ∀ (P : {P // P ∈ linearProfiles N X}) (x y : X), x ≼[F P] y ↔ majority P.1 x y :=
   isAnonymous_and_isNeutral_and_isPositivelyResponsive_iff_le_iff_majority hab hX
+
+example [Finite N] {a b c : X} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    {F : SocialWelfareFunction (Set.univ : Set (Profile N fun _ => X))}
+    (hPar : IsPareto F) (hIIA : IsIIA F) : IsDictatorial F :=
+  isDictatorial_of_isPareto_of_isIIA_univ hab hac hbc hPar hIIA
+
+private noncomputable def ordinalRank (R : CompletePreference (Fin 3)) : Fin 3 → ℕ :=
+  Classical.choose R.exists_isRepresentedBy_nat
+
+private theorem ordinalRank_le (R : CompletePreference (Fin 3)) (x y : Fin 3) :
+    ordinalRank R x ≤ ordinalRank R y ↔ x ≼[R] y :=
+  (Classical.choose_spec R.exists_isRepresentedBy_nat x y).symm
+
+private theorem ordinalRank_lt (R : CompletePreference (Fin 3)) (x y : Fin 3) :
+    ordinalRank R x < ordinalRank R y ↔ x ≺[R] y := by
+  rw [lt_iff_le_not_ge, ordinalRank_le, ordinalRank_le]
+  rfl
+
+private noncomputable def serialRule :
+    SocialWelfareFunction (Set.univ : Set (Profile (Fin 2) fun _ => Fin 3)) :=
+  fun P => CompletePreference.ofUtility fun x =>
+    toLex (ordinalRank (P.1 0) x, ordinalRank (P.1 1) x)
+
+/-- Agent 0 is a dictator, and agent 1 resolves one of agent 0's ties. -/
+example : IsDictator serialRule 0 ∧
+    ∃ (P : {P : Profile (Fin 2) fun _ => Fin 3 //
+      P ∈ (Set.univ : Set (Profile (Fin 2) fun _ => Fin 3))}),
+      (0 : Fin 3) ~[P.1 0] 1 ∧ (0 : Fin 3) ≺[serialRule P] 1 := by
+  constructor
+  · intro P x y hxy
+    apply (Preference.ofUtility_lt_iff
+      (fun z => toLex (ordinalRank (P.1 0) z, ordinalRank (P.1 1) z)) x y).2
+    exact Prod.Lex.toLex_lt_toLex.2 (Or.inl ((ordinalRank_lt _ x y).2 hxy))
+  · let P : Profile (Fin 2) fun _ => Fin 3 :=
+      Profile.ofUtility fun i x => if i = 0 then (0 : ℕ) else x.val
+    have htie : (0 : Fin 3) ~[P 0] 1 := by simp [P]
+    have hlt : (0 : Fin 3) ≺[P 1] 1 := by simp [P]
+    refine ⟨⟨P, Set.mem_univ _⟩, htie, ?_⟩
+    apply (Preference.ofUtility_lt_iff
+      (fun z => toLex (ordinalRank (P 0) z, ordinalRank (P 1) z)) 0 1).2
+    exact Prod.Lex.toLex_lt_toLex.2 (Or.inr ⟨
+      le_antisymm ((ordinalRank_le _ _ _).2 htie.1) ((ordinalRank_le _ _ _).2 htie.2),
+      (ordinalRank_lt _ _ _).2 hlt⟩)
 
 end MathEconLib.SocialChoice.Tests
