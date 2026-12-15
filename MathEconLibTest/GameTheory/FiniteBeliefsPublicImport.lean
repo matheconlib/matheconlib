@@ -70,6 +70,10 @@ lemma marginalD_prior (i s : Bool) : prior.marginalD i s = 1 / 2 := by
   rw [marginalD_eq_sum_insert, sum_opponent, prior_insert_const, prior_insert_const]
   cases s <;> norm_num
 
+/-- The conditional belief is the prior conditioned on the own-type fiber, read on opponents. -/
+example (i s : Bool) :
+    condBelief prior i s = opponentLaw (prior.conditionalOnOrSelf {θ | θ i = s}) i := rfl
+
 /-- The fiber of each own type has mass strictly between zero and one. -/
 example (i s : Bool) : 0 < prior.marginalD i s ∧ prior.marginalD i s < 1 := by
   rw [marginalD_prior]

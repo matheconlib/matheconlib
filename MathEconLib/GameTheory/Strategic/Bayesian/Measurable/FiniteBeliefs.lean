@@ -7,6 +7,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 module
 
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
+public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.ConvexIndependence
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.Simplex
@@ -15,11 +16,12 @@ public import MathEconLib.Probability.FinDist.Simplex
 # Conditional beliefs of a finite prior
 
 A finite prior `d : FinDist (∀ i, Θ i)` on finite type spaces determines each player's conditional
-beliefs about opponents' types. At a type of positive marginal probability, `condBelief d i s` is
-the prior conditioned on `i`'s type being `s`, read on opponents' profiles. At a null type it is
-the unconditional opponent law. The choice at null types does not affect the disintegration
-identity, so `finDistBeliefs d` is a `ConditionalBeliefs` version for the measure of `d`, with an
-explicit formula at every type.
+beliefs about opponents' types. `condBelief d i s` conditions the prior on `i`'s type being `s`
+with `FinDist.conditionalOnOrSelf` and then reads the result on opponents' profiles, as the law of
+`drop i`. At a type of positive marginal probability this is the prior's conditional row. At a null
+type `conditionalOnOrSelf` returns the prior itself, so the belief is the unconditional opponent
+law. The choice at null types does not affect the disintegration identity, so `finDistBeliefs d`
+is a `ConditionalBeliefs` version for the measure of `d`, with an explicit formula at every type.
 
 Convex independence of a finite prior asks that no type's conditional row of the prior be a mixture
 of that player's conditional rows at other types. It is the hypothesis of Crémer and McLean's full
@@ -30,15 +32,19 @@ type, so convex independence fails as soon as a player has two types of positive
 
 ## Main definitions
 
+* `BayesianPrior.opponentLaw`: the law of opponents' profiles under a finite prior.
 * `BayesianPrior.condBelief`: a player's conditional opponent distribution at an own type.
 * `BayesianPrior.finDistBeliefs`: the conditional-belief version of a finite prior.
 * `BayesianPrior.IsConvexlyIndependent`: Crémer–McLean convex independence of a finite prior.
 
 ## Main statements
 
+* `BayesianPrior.condBelief_apply_of_pos`, `BayesianPrior.condBelief_apply_eq_div`: the belief
+  formula at positive-marginal types.
+* `BayesianPrior.condBelief_of_not_pos`: at null types the belief is the opponent law.
 * `BayesianPrior.marginalD_mul_condBelief`: the marginal times the conditional belief is the
   prior, at every type including null types.
-* `BayesianPrior.finDistBeliefs_opponents_apply_of_pos`: the belief formula at positive-marginal
+* `BayesianPrior.finDistBeliefs_opponents_apply_of_pos`: the kernel formula at positive-marginal
   types.
 * `BayesianPrior.integral_finDistBeliefs`: belief integrals are finite expectations.
 * `BayesianPrior.condBelief_pmf_of_pos`: at positive-marginal types the conditional belief is the
@@ -59,18 +65,23 @@ condition (CI) for Theorem 2.
 
 ## Implementation notes
 
-The conditional beliefs and convex independence are ported from the standalone formalization by
-Arthur Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz (Palomar entry
-PALOMAR-2026-10-02-000003 v1, source https://github.com/Arthur742Ramos/cremer-mclean-lean at
-commit `e0578ad`). There the conditional distribution was a real vector that does not sum to one
-at null types, so full support was assumed throughout. Here it is a `FinDist` at every type, and
-the results that use convex independence assume only positive marginals. The source is
-Copyright (c) 2026 Arthur Freitas Ramos and is distributed under the BSD 3-Clause License, whose
-notice is reproduced in `licenses/cremer-mclean-lean.txt`.
+`FinDist` has no general pushforward, so `opponentLaw` writes the law of `drop i` directly: an
+opponent profile gets the mass of the profiles that insert some own type into it.
+
+The finite-prior beliefs and convex independence are adapted from the standalone Crémer–McLean
+formalization by Arthur Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz
+(Palomar entry PALOMAR-2026-10-02-000003 v1, source
+https://github.com/Arthur742Ramos/cremer-mclean-lean at commit `e0578ad`). There the conditional
+distribution was a real vector that does not sum to one at null types, so full support was assumed
+throughout. Here it is a `FinDist` at every type, and the results that use convex independence
+assume only positive marginals. The source is Copyright (c) 2026 Arthur Freitas Ramos and is
+distributed under the BSD 3-Clause License, whose notice is reproduced in
+`licenses/cremer-mclean-lean.txt`.
 
 ## Tags
 
-bayesian games, conditional beliefs, finite priors, convex independence, correlated types
+bayesian games, conditional beliefs, finite priors, disintegration, convex independence,
+correlated types
 -/
 
 @[expose] public noncomputable section
@@ -111,38 +122,37 @@ lemma marginalD_eq_sum_insert (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) :
   rw [Finset.sum_eq_single s (fun a _ has ↦ by simp [has]) (by simp)]
   simp
 
-/-- On a positive-mass coordinate fiber, the conditional masses of the inserted profiles sum to
-one. -/
-lemma sum_condProbD_insert_of_pos (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
-    (hs : 0 < d.marginalD i s) :
-    ∑ θo : OpponentProfile Θ i, d.condProbD i s (insert i s θo) = 1 := by
-  rw [← d.condProbD_sum_one_of_pos i s hs, sum_eq_sum_insert i]
-  rw [Finset.sum_eq_single s (fun a _ has ↦ Finset.sum_eq_zero fun _ _ ↦
-    d.condProbD_of_ne i s (by simpa using has)) (by simp)]
-
-/-- The opponent law of a finite prior: the mass of an opponent profile summed over own types. -/
+/-- The law of opponents' profiles under a finite prior, the pushforward of `d` along `drop i`:
+an opponent profile gets the mass of the profiles that insert some own type into it. -/
 def opponentLaw (d : FinDist (∀ j, Θ j)) (i : I) : FinDist (OpponentProfile Θ i) :=
   ⟨fun θo ↦ ∑ s, d (insert i s θo),
     fun _ ↦ Finset.sum_nonneg fun _ _ ↦ d.nonneg _, by
       rw [Finset.sum_comm, ← sum_eq_sum_insert i (fun θ ↦ d θ)]
       exact d.sum_one⟩
 
-/-- Player `i`'s conditional distribution of opponents' profiles at own type `s`. At a type of
-positive marginal probability it is the prior conditioned on that type; at a null type it is the
+omit [∀ i, DecidableEq (Θ i)] in
+/-- The opponent law gives an opponent profile the prior mass summed over own types. -/
+lemma opponentLaw_apply (d : FinDist (∀ j, Θ j)) (i : I) (θo : OpponentProfile Θ i) :
+    opponentLaw d i θo = ∑ s, d (insert i s θo) := rfl
+
+/-- Player `i`'s conditional distribution of opponents' profiles at own type `s`: the prior
+conditioned on `i`'s type being `s` by `FinDist.conditionalOnOrSelf`, read on opponents' profiles
+by `opponentLaw`. At a null type the conditioning returns the prior, so the belief is the
 unconditional opponent law. The choice at null types does not affect disintegration
 (`marginalD_mul_condBelief`). -/
 def condBelief (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) : FinDist (OpponentProfile Θ i) :=
-  if hs : 0 < d.marginalD i s then
-    ⟨fun θo ↦ d.condProbD i s (insert i s θo), fun _ ↦ d.condProbD_nonneg i s _,
-      sum_condProbD_insert_of_pos d i s hs⟩
-  else opponentLaw d i
+  opponentLaw (d.conditionalOnOrSelf {θ | θ i = s}) i
 
 /-- At a positive-marginal type the conditional belief is the conditional prior mass. -/
 lemma condBelief_apply_of_pos (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
     (hs : 0 < d.marginalD i s) (θo : OpponentProfile Θ i) :
     condBelief d i s θo = d.condProbD i s (insert i s θo) := by
-  simp only [condBelief, hs, ↓reduceDIte]
-  rfl
+  have hpos : 0 < d.probEvent {θ | θ i = s} := (d.probEvent_coordFiber i s).symm ▸ hs
+  rw [condBelief, opponentLaw_apply, ← d.conditionalOn_eq_conditionalOnOrSelf _ hpos]
+  simp_rw [d.conditionalOn_apply _ hpos]
+  change ∑ r, d.condProbD i s (insert i r θo) = _
+  exact Finset.sum_eq_single s (fun r _ hrs ↦ d.condProbD_of_ne i s (by simpa using hrs))
+    (by simp)
 
 /-- At a positive-marginal type the conditional belief is the prior mass over the marginal. -/
 lemma condBelief_apply_eq_div (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
@@ -159,7 +169,10 @@ lemma condBelief_pmf_of_pos (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
 /-- At a null type the conditional belief is the unconditional opponent law. -/
 lemma condBelief_of_not_pos (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
     (hs : ¬ 0 < d.marginalD i s) : condBelief d i s = opponentLaw d i := by
-  simp [condBelief, hs]
+  have hzero : d.probEvent {θ | θ i = s} = 0 := by
+    rw [d.probEvent_coordFiber i s]
+    exact le_antisymm (not_lt.mp hs) (d.marginalD_nonneg i s)
+  rw [condBelief, d.conditionalOnOrSelf_eq_self_of_zero _ hzero]
 
 /-- The marginal mass of an own type times the conditional belief is the prior mass of the
 inserted profile. This holds at null types too, where both sides vanish. -/
