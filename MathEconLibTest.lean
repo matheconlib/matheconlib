@@ -11,6 +11,7 @@ import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport
+import MathEconLibTest.Choice.BudgetExpenditureImport
 import MathEconLibTest.Choice.CompactPublicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
