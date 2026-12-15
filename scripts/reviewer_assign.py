@@ -101,7 +101,11 @@ class GhWrite:
 
     def _send(self, method: str, path: str, payload: dict[str, Any]) -> Any:
         argv = ["gh", "api", "--method", method, path, "--input", "-"]
-        proc = self._runner(argv, input=json.dumps(payload), capture_output=True, text=True, timeout=120, check=False)
+        try:
+            proc = self._runner(argv, input=json.dumps(payload), capture_output=True, text=True, timeout=120, check=False)
+        except (subprocess.TimeoutExpired, OSError) as err:
+            # Reported like any other failed write, so the rest of the pass still runs.
+            raise ApiError(f"{method} {path} failed: {type(err).__name__}") from None
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "").strip().splitlines()
             raise ApiError(f"{method} {path} failed: {detail[0][:200] if detail else 'no output'}")

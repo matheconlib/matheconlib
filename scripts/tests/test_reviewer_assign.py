@@ -9,6 +9,7 @@ import base64
 import copy
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import types
@@ -108,13 +109,15 @@ def world(pr=None, files=None, timeline=(), reviews=(), config=CONFIG, roster=RO
 class Writes:
     """A real GhWrite over a runner that records instead of calling gh."""
 
-    def __init__(self, fail=()):
-        self.sent, self.fail = [], {x.lower() for x in fail}
+    def __init__(self, fail=(), hang=()):
+        self.sent, self.fail, self.hang = [], {x.lower() for x in fail}, {x.lower() for x in hang}
         self.client = ra.GhWrite(REPO, N, runner=self._run)
 
     def _run(self, argv, input=None, **_kw):
         payload = json.loads(input)
         self.sent.append((argv[3], argv[4], payload))
+        if any(x.lower() in self.hang for x in payload.get("reviewers", [])):
+            raise subprocess.TimeoutExpired(argv, 120)
         bad = any(x.lower() in self.fail for x in payload.get("reviewers", []))
         return types.SimpleNamespace(returncode=1 if bad else 0, stdout="", stderr="gh: Unprocessable (HTTP 422)" if bad else "")
 
@@ -427,6 +430,27 @@ class Live(unittest.TestCase):
         self.assertIn(f"could not request `{first[0]}`", body)
         self.assertIn(f"requested `{first[1]}`", body)
         self.assertIn("Requests sent: 1", summary)
+
+    def test_timed_out_request_is_reported_and_the_rest_still_go(self):
+        first = go(world())[2].reviewers
+        code, summary, w, _ = go(world(), writes=Writes(hang=[first[0]]))
+        self.assertEqual(code, 0)
+        self.assertEqual(w.reviewers, first)
+        body = w.comments[0][2]
+        self.assertIn(f"could not request `{first[0]}`", body)
+        self.assertIn(f"requested `{first[1]}`", body)
+        self.assertIn("Requests sent: 1", summary)
+
+    def test_read_that_times_out_or_cannot_start_is_an_ordinary_failed_read(self):
+        def hang(argv, **_kw):
+            raise subprocess.TimeoutExpired(argv, 120)
+
+        def missing(argv, **_kw):
+            raise FileNotFoundError("gh")
+
+        for runner in (hang, missing):
+            with self.assertRaises(ra.ApiError):
+                ra.GhRead(runner=runner).get(f"repos/{REPO}/pulls/{N}")
 
     def test_pull_request_that_keeps_changing_gets_no_requests(self):
         resp = world()
