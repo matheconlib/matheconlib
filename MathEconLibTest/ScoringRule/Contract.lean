@@ -57,4 +57,44 @@ example (h : S.IsStrictlyProper) (hED : E ⊆ D) : (S.restrict hED).IsStrictlyPr
 example (T : ScoringRule D) (a : ℝ) (Q : D) (y : Ω) :
     (a • S + T) Q y = a * S Q y + T Q y := rfl
 
+
+/-! ## Positive affine invariance -/
+
+example (a : ℝ) (b : Ω → ℝ) (Q : D) (y : Ω) :
+    S.affine a b Q y = a * S Q y + b y := S.affine_apply a b Q y
+
+example (a : ℝ) (b : Ω → ℝ) (hS : S.HasIntegrableScores)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) :
+    (S.affine a b).HasIntegrableScores := S.hasIntegrableScores_affine a b hS hb
+
+example (a : ℝ) (b : Ω → ℝ) (hS : S.HasIntegrableScores)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) (P Q : D) :
+    (S.affine a b).expectedScore P Q =
+      a * S.expectedScore P Q + ∫ y, b y ∂(P.val : Measure Ω) :=
+  S.expectedScore_affine a b hS hb P Q
+
+example (a : ℝ) (b : Ω → ℝ) (hS : S.HasIntegrableScores)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) (P : D) :
+    (S.affine a b).truthfulScore P =
+      a * S.truthfulScore P + ∫ y, b y ∂(P.val : Measure Ω) :=
+  S.truthfulScore_affine a b hS hb P
+
+example (a : ℝ) (b : Ω → ℝ) (hS : S.HasIntegrableScores)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) (P Q : D) :
+    (S.affine a b).regret P Q = a * S.regret P Q :=
+  S.regret_affine a b hS hb P Q
+
+example (hS : S.IsProper) (a : ℝ) (b : Ω → ℝ) (ha : 0 < a)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) : (S.affine a b).IsProper :=
+  hS.affine a b ha hb
+
+example (hS : S.IsStrictlyProper) (a : ℝ) (b : Ω → ℝ) (ha : 0 < a)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) : (S.affine a b).IsStrictlyProper :=
+  hS.affine a b ha hb
+
+example (b : Ω → ℝ) (hS : S.HasIntegrableScores)
+    (hb : ∀ P : D, Integrable b (P.val : Measure Ω)) (P Q : D) :
+    (S.affine 0 b).regret P Q = 0 := by
+  rw [S.regret_affine 0 b hS hb P Q, zero_mul]
+
 end MathEconLibTest.ScoringRuleContract

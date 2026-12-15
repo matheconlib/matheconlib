@@ -94,16 +94,37 @@ private theorem event_scores (P Q : domain) :
       measureReal_def, uniform_compl]
     simp
 
-example : eventScore.IsStrictlyProper := by
+private theorem event_strictlyProper : eventScore.IsStrictlyProper := by
   refine eventScore.isStrictlyProper_iff.mpr ⟨event_integrable, ?_⟩
   intro P Q h
   classical
   rw [ScoringRule.truthfulScore, event_scores, event_scores]
   simp [h]
 
-example : eventScore.regret pointReport uniformReport = 1 := by
+private theorem event_regret : eventScore.regret pointReport uniformReport = 1 := by
   classical
   simp [ScoringRule.regret, ScoringRule.truthfulScore, event_scores, reports_ne]
+
+
+/-- A nonconstant report-independent offset on the existing two-law domain. -/
+private def eventOffset : ℝ → ℝ := ({0} : Set ℝ).indicator 1
+
+private theorem eventOffset_integrable (P : domain) :
+    Integrable eventOffset (P.val : Measure ℝ) :=
+  (integrable_const (1 : ℝ)).indicator (measurableSet_singleton 0)
+
+example : (eventScore.affine 2 eventOffset).IsStrictlyProper :=
+  event_strictlyProper.affine 2 eventOffset (by norm_num) eventOffset_integrable
+
+example : (eventScore.affine 2 eventOffset).regret pointReport uniformReport = 2 := by
+  rw [eventScore.regret_affine 2 eventOffset event_integrable eventOffset_integrable,
+    event_regret, mul_one]
+
+example : ¬ (eventScore.affine 0 eventOffset).IsStrictlyProper := by
+  intro h
+  have hz : (eventScore.affine 0 eventOffset).regret pointReport uniformReport = 0 := by
+    rw [eventScore.regret_affine 0 eventOffset event_integrable eventOffset_integrable, zero_mul]
+  exact reports_ne ((h.regret_eq_zero_iff pointReport uniformReport).mp hz)
 
 private def reciprocalScore : ScoringRule domain := fun Q y ↦ by
   classical
