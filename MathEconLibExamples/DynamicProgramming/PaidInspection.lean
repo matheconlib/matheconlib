@@ -123,8 +123,9 @@ private theorem rulePayoff_eq_neg_inspectionCost (p : ℝ) (h₀ : 0 ≤ p) (h�
 private theorem rulePayoff_noInfo_eq_neg_blindCost (policy : Unit → Bool) :
     Decision.rulePayoff prior (fun _ ↦ FinDist.pure ()) negativeLoss policy =
       -blindCost (policy ()) := by
-  simp only [Decision.rulePayoff, negativeLoss, blindCost, FinDist.expect_pure,
-    FinDist.expect_eq_sum, smul_eq_mul, mul_neg, Finset.sum_neg_distrib]
+  simp only [Decision.rulePayoff, FinDist.expect_pure]
+  simp only [negativeLoss, blindCost, FinDist.expect_eq_sum, smul_eq_mul, mul_neg,
+    Finset.sum_neg_distrib]
 
 private theorem decisionValue_noInfo_eq_neg_blindCost :
     Decision.decisionValue prior (fun _ ↦ FinDist.pure ()) negativeLoss = -blindCost true := by
