@@ -82,13 +82,26 @@ when determining who is outside the material areas for the second read.
 
 The router sends GitHub review requests directly on PRs. On design issues,
 it posts a `Reviewers` comment naming and @mentioning the selected reviewers
-by role.
+by role. Architecture requests follow the same
+[readiness rules](#when-routing-runs) and use the same delivery channels.
 
-Exclude the author and send each reviewer one request, recording all roles
-they cover. Keep a record of decisions and requests so reruns avoid repeating
-design-issue mentions or PR requests that are pending, completed, or
-deliberately removed. If the subject is unclear or a reviewer slot cannot be
-filled, send it to a maintainer for manual triage with the reason.
+Exclude the author and send each reviewer one request per round, recording all
+roles they cover. Before filling an open role, account for any existing manual
+or `CODEOWNERS` requests that cover it.
+
+On a rerun, refresh the evidence if the item changed. Preserve the recorded
+reviewer selections for each role and honor deliberate removals. A rerun on an
+unchanged item or after a cosmetic edit adds no reviewers.
+
+After a substantive revision to an item that is ready for review, a maintainer
+can reopen a review role. In the routing record, note the role, the current PR
+head or design issue revision, and what needs another look. Rerun routing for
+that role only. Keep the recorded reviewer if still eligible and available,
+and reuse any outstanding request. Use the usual selection rules for that
+role if a replacement is needed.
+
+If the subject is unclear or a reviewer slot cannot be filled, send it to a
+maintainer for manual triage with the reason.
 
 Keep individual availability and reviewer feedback in the maintainers'
 private notes. Use the existing [design-first guidance](../CONTRIBUTING.md#design-first-for-core-layers),
