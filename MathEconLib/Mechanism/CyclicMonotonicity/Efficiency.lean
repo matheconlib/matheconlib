@@ -17,10 +17,12 @@ at the selected outcome, with a minus sign, is a payment schedule that makes tru
 optimal on that slice. Rochet's one-agent theorem then gives cyclic monotonicity. These are Groves
 payments, but the argument uses only the maximization inequality, not Groves' theorem.
 
-Rochet's theorem then implements every such rule with anchored Rochet transfers. It also bounds
-every DSIC payment for the rule. `MathEconLibExamples.Mechanism.SecondPriceRochet` uses both to
-recover the second-price payment: implementability comes from efficiency alone, and the Clarke
-pivot payments enter only as a lower bound.
+Rochet's theorem then implements every such rule with anchored Rochet transfers. For the same
+outcome rule, the Rochet payment bounds each DSIC payment minus its payment at the anchor on that
+slice. It is pointwise greatest among DSIC payments that vanish at the anchor.
+`MathEconLibExamples.Mechanism.SecondPriceRochet` uses both facts to recover the second-price
+payment: implementability comes from efficiency alone, and the Clarke pivot payments enter only as
+a lower bound.
 
 ## Main statements
 
