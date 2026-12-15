@@ -341,7 +341,8 @@ private theorem lt_of_binary_supporters_card_lt (hX : ∀ z, z = x ∨ z = y)
   have hbalanced : (supporters R x y).card = (supporters R y x).card := by
     rw [hrx, hry, hScard]
   have hStrict : S ⊂ supporters P x y :=
-    Finset.ssubset_iff_subset_ne.mpr ⟨hS, fun h => hlt.ne (hScard.symm.trans (congrArg Finset.card h))⟩
+    Finset.ssubset_iff_subset_ne.mpr
+      ⟨hS, fun h => hlt.ne (hScard.symm.trans (congrArg Finset.card h))⟩
   have hrise : RisesAgainst R P x y := by
     refine ⟨fun i hi => mem_supporters.mp (hS ?_), fun i hi => mem_supporters.mp ?_, ?_⟩
     · rw [← hrx]
