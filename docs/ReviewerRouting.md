@@ -147,18 +147,18 @@ maintainers. Public Actions summaries omit proposed reviewer names.
 
 Replay recent PRs and design issues in arrival order, linking confirmed
 designs to their implementations. Include bursts of related PRs, cross-area
-work, cases with fewer than two eligible outside readers, and specialists
-being unavailable. Use the same arrivals and review durations within each
-comparison. When review durations are estimated, vary them for small edits
-and foundational changes. Compare:
+work, cases with zero or one eligible outside reader, and specialists being
+unavailable. Use the same arrivals and review durations within each
+comparison. When estimating review durations, use separate assumptions for
+small edits and foundational changes.
 
-- the broader-roster fallback with an opt-in outside-reader pool that hands
-  the slot to a maintainer when fewer than two eligible reviewers are under
-  the workload cap
-- least recently requested with fewest outstanding reviews, and selection
-  with and without a cap, repeating random tie-breaks
-- full process-group review on any covered file change with review limited
-  to substantive changes
+- Compare the broader-roster fallback with an opt-in outside-reader pool
+  that hands the slot to a maintainer when fewer than two eligible reviewers
+  are under the workload cap.
+- Compare least recently requested with fewest outstanding reviews, and
+  selection with and without a cap. Repeat random tie-breaks.
+- Compare full process-group review on any covered file change with review
+  limited to substantive changes.
 
 Report aggregate median and peak outstanding workload per reviewer, workload
 on the busiest two reviewers, coverage of both reads, and maintainer handoffs.
