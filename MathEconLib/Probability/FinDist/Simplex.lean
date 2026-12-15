@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Sven Hardy Benson
+Authors: Daniel Lyng, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -23,6 +23,7 @@ coordinate has zero probability.
 ## Main statements
 
 * `FinDist.productD_pure`: Independent point masses recover the profile point mass.
+* `FinDist.productD_update_eq_finMixture`: Mix over a single coordinate.
 * `FinDist.marginalD_sum_one`: Coordinate marginals sum to one.
 * `FinDist.condProbD_sum_one_of_pos`: Positive-marginal conditionals sum to one.
 * `FinDist.marginalD_mul_condProbD`: Conditional masses recover joint masses.
@@ -61,6 +62,30 @@ lemma productD_pure (x : ∀ i, β i) :
     (productD (fun i ↦ FinDist.pure (x i))).pmf x =
         ∏ i, (FinDist.pure (x i)).pmf (x i) := rfl
     _ = 1 := Finset.prod_eq_one (fun i _ ↦ pure_pmf_self (x i))
+
+omit [∀ i, DecidableEq (β i)] in
+/-- Replacing one coordinate law by a mixture of point masses mixes the corresponding
+independent profile laws with the same weights. -/
+lemma productD_update_eq_finMixture (d : ∀ i, FinDist (β i)) (i : ι) [DecidableEq (β i)]
+    (τ : FinDist (β i)) :
+    productD (Function.update d i τ) =
+      finMixture τ (fun b ↦ productD (Function.update d i (FinDist.pure b))) := by
+  apply FinDist.ext
+  intro x
+  have hprod (p : FinDist (β i)) : (productD (Function.update d i p)).pmf x =
+      p.pmf (x i) * ∏ j ∈ Finset.univ.erase i, (d j).pmf (x j) := by
+    change (∏ j, (Function.update d i p j).pmf (x j)) = _
+    rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ (Function.update d i p j).pmf (x j))
+      (Finset.mem_univ i), Function.update_self]
+    congr 1
+    exact Finset.prod_congr rfl fun j hj ↦ by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+  simp only [finMixture_pmf, hprod]
+  rw [Finset.sum_eq_single (x i)]
+  · rw [pure_pmf_self, one_mul]
+  · intro b _ hb
+    rw [pure_pmf_of_ne hb, zero_mul, mul_zero]
+  · simp
 
 /-- Marginal mass of a coordinate value under a distribution on dependent finite profiles. -/
 noncomputable def marginalD (d : FinDist (∀ i, β i)) (i : ι) (b : β i) : ℝ :=
