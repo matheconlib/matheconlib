@@ -252,7 +252,8 @@ theorem isDictatorial_of_isPareto_of_isIIA [Finite N] {a b c : X} (hab : a ≠ b
   obtain ⟨i, hi⟩ := hInd (Finset.univ.card - 1) Finset.univ (by omega) hUniv
   refine ⟨i, fun ⟨P, hP⟩ x y hxy => ?_⟩
   have hyx : y ≠ x := by
-    rintro rfl
+    intro hyx
+    subst y
     exact (P i).toPreference.lt_irrefl x hxy
   exact hi y x hyx P hP (by simpa using hxy)
 
