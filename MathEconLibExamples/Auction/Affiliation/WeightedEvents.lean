@@ -110,19 +110,13 @@ private theorem mem_upperFiber (x : Grid) : x ∈ upperFiber ↔ firstCoordinate
   exact h x
 
 private theorem fibers_ordered : StrongSetLE (lowerFiber : Set Grid) (upperFiber : Set Grid) := by
-  intro a ha b hb
-  change a ∈ lowerFiber at ha
-  change b ∈ upperFiber at hb
-  change a ⊓ b ∈ lowerFiber ∧ a ⊔ b ∈ upperFiber
-  have ha' := (mem_lowerFiber a).mp ha
-  have hb' := (mem_upperFiber b).mp hb
-  constructor
-  · apply (mem_lowerFiber _).mpr
-    rw [map_inf, ha', hb']
-    decide
-  · apply (mem_upperFiber _).mpr
-    rw [map_sup, ha', hb']
-    decide
+  have hlower : (lowerFiber : Set Grid) = firstCoordinate ⁻¹' {(0 : Fin 3)} :=
+    Set.ext mem_lowerFiber
+  have hupper : (upperFiber : Set Grid) = firstCoordinate ⁻¹' {(2 : Fin 3)} :=
+    Set.ext mem_upperFiber
+  rw [hlower, hupper]
+  exact (strongSetLE_singleton_iff.mpr (by decide : (0 : Fin 3) ≤ 2)).preimage_latticeHom
+    firstCoordinate
 
 /-- The same theorem compares the positive-mass fibers of a lattice-homomorphic observation. -/
 theorem fibers_condExp_le :
@@ -131,6 +125,18 @@ theorem fibers_condExp_le :
   · exact fun x _ ↦ weight_nonneg x
   · exact payoff_monotone.monotoneOn _
   · exact fun a _ b _ ↦ weight_product a b
+  · norm_num [lowerFiber, weight, Finset.sum_insert]
+  · norm_num [upperFiber, weight, Finset.sum_insert]
+
+/-- The same report fibers have ordered payoffs when each contains a zero-weight point.
+Swapping the coordinates of `weight` makes each fiber's weights `1, 0, 1`. -/
+theorem fibers_condExp_le_with_zero_weights :
+    condExpOn (fun x ↦ weight x.swap) payoff lowerFiber ≤
+      condExpOn (fun x ↦ weight x.swap) payoff upperFiber := by
+  apply condExpOn_le_condExpOn_of_strongSetLE fibers_ordered
+  · exact fun x _ ↦ weight_nonneg x.swap
+  · exact payoff_monotone.monotoneOn _
+  · exact fun a _ b _ ↦ weight_product a.swap b.swap
   · norm_num [lowerFiber, weight, Finset.sum_insert]
   · norm_num [upperFiber, weight, Finset.sum_insert]
 

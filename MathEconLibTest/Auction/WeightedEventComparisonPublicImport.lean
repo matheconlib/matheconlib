@@ -28,3 +28,11 @@ example : ∀ {α : Type u} [DistribLattice α] {f g : α → ℝ} {A B : Finset
     (0 < ∑ x ∈ A, f x) → (0 < ∑ x ∈ B, f x) →
     condExpOn f g A ≤ condExpOn f g B :=
   @condExpOn_le_condExpOn_of_strongSetLE
+
+example {n : ℕ} {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)} {I : Finset (Fin n)}
+    {s t : ↥I → ℝ} (hf : Affiliated f) (h0 : ∀ x ∈ S, 0 ≤ f x)
+    (hS : IsSublattice (S : Set (Fin n → ℝ))) (hg : MonotoneOn g (S : Set (Fin n → ℝ)))
+    (hst : s ≤ t) (hs : 0 < ∑ x ∈ signalBlockSlice S I s, f x)
+    (ht : 0 < ∑ x ∈ signalBlockSlice S I t, f x) :
+    condExpOn f g (signalBlockSlice S I s) ≤ condExpOn f g (signalBlockSlice S I t) :=
+  condExpOn_signalBlockSlice_le_of_affiliated hf h0 hS hg hst hs ht

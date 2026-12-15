@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 -/
 module
 
+public import Mathlib.Order.Hom.Lattice
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Order.SupClosed
@@ -86,6 +87,15 @@ theorem inter (hAB : StrongSetLE A B) (hCD : StrongSetLE C D) :
     StrongSetLE (A ∩ C) (B ∩ D) := fun _ ha _ hb ↦
   ⟨⟨hAB.inf_mem ha.1 hb.1, hCD.inf_mem ha.2 hb.2⟩,
     ⟨hAB.sup_mem ha.1 hb.1, hCD.sup_mem ha.2 hb.2⟩⟩
+
+/-- Preimages under a lattice homomorphism preserve the strong set order. -/
+theorem preimage_latticeHom {Y : Type*} [Lattice Y] {U V : Set Y}
+    (h : StrongSetLE U V) (π : LatticeHom X Y) :
+    StrongSetLE (π ⁻¹' U) (π ⁻¹' V) := by
+  intro a ha b hb
+  change π (a ⊓ b) ∈ U ∧ π (a ⊔ b) ∈ V
+  rw [map_inf, map_sup]
+  exact h ha hb
 
 end StrongSetLE
 
