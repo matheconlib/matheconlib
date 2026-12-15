@@ -15,7 +15,8 @@ supermodular in the action and has increasing differences in the action and the 
 Milgrom and Shannon (1994) replace them by the ordinal conditions `Quasisupermodular` and
 `SingleCrossing` of `MathEconLib.ComparativeStatics.MilgromShannon`. This file shows that the
 cardinal conditions imply the ordinal ones, and composes the implications with the sufficiency
-half of Milgrom and Shannon (1994, Theorem 4) in `MilgromShannon`.
+half of Milgrom and Shannon (1994, Theorem 4) in `MilgromShannon`. Their Theorem 5 states
+the real-valued cardinal result and credits Topkis.
 
 Values lie in an ordered cancellative additive commutative monoid, such as `ℝ` or `ℤ`.
 Supermodularity of `u : X → V` on a lattice `X` is the inequality
@@ -40,20 +41,17 @@ introduces no new definitions.
 
 ## Implementation notes
 
-As in `MilgromShannon`, maximizers are the greatest feasible alternatives, ties are retained, and
-existence is not assumed: the conclusions hold trivially when a set of maximizers is empty. Only
-the sufficiency half of Milgrom and Shannon (1994, Theorem 4) is used, so completeness plays no
-role beyond the totality that values in `V` may or may not have.
+The value order may be partial. Maximizers weakly beat every feasible alternative. Ties are
+retained and the strong set comparison holds vacuously if either maximizer set is empty.
+Both ordinal conditions are preserved by order embeddings, including strictly increasing
+transformations of real-valued objectives. Strict monotonicity alone can introduce comparisons
+between previously incomparable values.
 
-The implications are one-way. Quasisupermodularity and single crossing are ordinal: they survive
-strictly increasing transformations of the objective, which supermodularity and increasing
-differences need not. The test file `MathEconLibTest/ComparativeStatics/Topkis.lean` gives a
-family with the single crossing property but without increasing differences.
-
-`singleCrossing_ofUtility_of_increasingDifferences` proves both clauses of `SingleCrossing`,
-including its `strict` clause. It does not prove the paper's separate *strict* single crossing
-property, which is not formalized in `MilgromShannon`; strict single crossing would need strictly
-increasing differences.
+The library's `SingleCrossing.strict` propagates a strict preference to a strict preference.
+The paper's separate strict single crossing condition takes a weak preference to a strict
+preference when both the action and parameter comparisons are strict. Strictly increasing
+differences on strictly ordered pairs suffice. The Boolean test has gains of 2 and then 1,
+so it satisfies that stronger crossing condition even though increasing differences fail.
 
 ## References
 
