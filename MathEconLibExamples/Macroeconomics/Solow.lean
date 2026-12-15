@@ -228,7 +228,7 @@ theorem isFixedPt_kStar_of_growth (s δ Γ : ℝ) (hs : 0 ≤ s)
   apply (isFixedPt_step_iff _ _ _ _ _ hΓ).2
   rw [sqrt_kStar _ _ hs hm]
   unfold kStar
-  field_simp [ne_of_gt hm] <;> ring
+  field_simp [ne_of_gt hm]
 
 /-- The exact one-period level-error multiplier for square-root production.
 It is defined even at the fixed point, unlike the quotient of two errors. -/
@@ -291,7 +291,7 @@ theorem sqrtAdjustmentFactor_anti (s δ Γ x y kOpt : ℝ)
     add_le_add (Real.sqrt_le_sqrt hxy) le_rfl
   unfold sqrtAdjustmentFactor
   exact div_le_div_of_nonneg_right
-    (add_le_add_left (div_le_div_of_nonneg_left hs hden hle) _) hΓ.le
+    (add_le_add le_rfl (div_le_div_of_nonneg_left hs hden hle)) hΓ.le
 
 /-- The square-root update stays between current capital and the selected
 positive steady state; the error factor is strictly between zero and one. -/
@@ -426,7 +426,7 @@ theorem sqrtAdjustmentFactor_at_kStar (s δ Γ : ℝ) (hs : 0 < s)
       div_mul_cancel₀ _ (ne_of_gt hm)
     linarith only [hmul]
   rw [hhalf]
-  field_simp [ne_of_gt hΓ] <;> ring
+  field_simp [ne_of_gt hΓ]; ring
 
 /-- The error multiplier converges to the exact local adjustment rate along
 every strictly positive trajectory, including a stationary trajectory. -/
