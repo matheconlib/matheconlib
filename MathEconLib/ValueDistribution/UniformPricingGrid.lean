@@ -190,20 +190,19 @@ theorem sellerProfit_uniformOptimalPrice_sub_mem_sq_add_mul_of_isCover (a b : �
   let p := uniformOptimalPrice a b continuationValue
   change profit p - profit grid ∈ Icc 0 (((δ : ℝ) ^ 2 + 2 * |m - p| * δ) / (b - a))
   have hp : p ∈ Icc a b := uniformOptimalPrice_mem_Icc a b continuationValue hab
-  obtain ⟨q, hqG, hq⟩ : ∃ q ∈ G, dist p q ≤ δ := by
-    simpa using hG.subset_iUnion_closedBall hp
-  rw [Real.dist_eq] at hq
   refine ⟨sub_nonneg.mpr (isMaxOn_sellerProfit_uniformInterval a b hab
-    continuationValue acquisitionCost (hGS hgridG)), ?_⟩
+    continuationValue acquisitionCost (hGS hgridG)), sub_le_iff_le_add'.mpr ?_⟩
+  refine hG.le_add_of_isMaxOn_of_local_bound hGS hgrid hp fun q hq hdist ↦ ?_
+  rw [Real.dist_eq] at hdist
+  apply sub_le_iff_le_add'.mp
   have hcoef : 0 ≤ 2 * |m - p| := by positivity
   calc
-    _ ≤ profit p - profit q := sub_le_sub_left (hgrid hqG) _
     _ = (|p - q| ^ 2 + 2 * |m - p| * |p - q|) / (b - a) :=
       sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab continuationValue acquisitionCost
-        (hGS hqG)
+        hq
     _ ≤ _ := div_le_div_of_nonneg_right
-      (add_le_add (pow_le_pow_left₀ (abs_nonneg _) hq 2)
-        (mul_le_mul_of_nonneg_left hq hcoef)) (sub_pos.mpr hab).le
+      (add_le_add (pow_le_pow_left₀ (abs_nonneg _) hdist 2)
+        (mul_le_mul_of_nonneg_left hdist hcoef)) (sub_pos.mpr hab).le
 
 /-- If the unconstrained stationary point `(b + r) / 2` is feasible, the profit lost by posting a
 feasible price `q` instead of the optimal price `p*` is exactly `(p* - q) ^ 2 / (b - a)`. The
