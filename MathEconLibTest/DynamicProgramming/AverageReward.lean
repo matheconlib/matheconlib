@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-import MathEconLib
+public import MathEconLib
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -17,17 +17,19 @@ At the zero starting bias the residual span is one, the row distance is one half
 and the observed bonus meets the action threshold exactly.
 -/
 
+@[expose] public section
+
 namespace MathEconLibTest.DynamicProgramming.AverageReward
 
 open MathEconLib.Probability MathEconLib.DynamicProgramming.AverageReward
 
-private def menu (_ : Bool) : Finset Bool := Finset.univ
+def menu (_ : Bool) : Finset Bool := Finset.univ
 
-private noncomputable def rows (_ a : Bool) : FinDist Bool :=
+noncomputable def rows (_ a : Bool) : FinDist Bool :=
   if a then FinDist.pure false else
     FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩ (FinDist.pure false) (FinDist.pure true)
 
-private def reward (i a : Bool) : ℝ := (if i then 1 else 0) + (if a then 1 else 0)
+def reward (i a : Bool) : ℝ := (if i then 1 else 0) + (if a then 1 else 0)
 
 private theorem mixing (i j a b : Bool) (_ : a ∈ menu i) (_ : b ∈ menu j) :
     rowTV (rows i a) (rows j b) ≤ 1 / 2 := by
@@ -35,7 +37,7 @@ private theorem mixing (i j a b : Bool) (_ : a ∈ menu i) (_ : b ∈ menu j) :
     norm_num [rowTV, rows, Fintype.sum_bool, FinDist.pure_pmf, FinDist.mixture_pmf,
       -FinDist.pmf_eq_coe]
 
-example (s : Bool) :
+theorem bonus_certified (s : Bool) :
     (∃ w g, w s = 0 ∧ IsSolution menu rows reward w g) ∧
       ∀ w g, IsSolution menu rows reward w g →
         w s + g = reward s true + (rows s true).expect w := by

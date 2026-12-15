@@ -90,11 +90,12 @@ private theorem row_bound (o : S) (p q : FinDist S) (v w : S → ℝ) {d : ℝ}
 
 /-- After n steps the sup norm factor is at most twice κ^n. Choose n large
 enough that this is below one, then use the fixed point of the iterate. -/
-private theorem fixed_of_span (o : S) (B : (S → ℝ) → S → ℝ) {κ : ℝ}
+private theorem fixed_of_span {X : Type*} [Finite X] (o : X) (B : (X → ℝ) → X → ℝ) {κ : ℝ}
     (hk : 0 ≤ κ) (hk' : κ < 1) (ho : ∀ v, B v o = 0)
-    (hc : ∀ v w : S → ℝ, ∀ d : ℝ, (∀ i j, (v i - w i) - (v j - w j) ≤ d) →
+    (hc : ∀ v w : X → ℝ, ∀ d : ℝ, (∀ i j, (v i - w i) - (v j - w j) ≤ d) →
       ∀ i j, (B v i - B w i) - (B v j - B w j) ≤ κ * d) :
     ∃ w, B w = w := by
+  let := Fintype.ofFinite X
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < 1 / 2 by norm_num) hk'
   have hn0 : n ≠ 0 := by
     intro h
@@ -105,11 +106,11 @@ private theorem fixed_of_span (o : S) (B : (S → ℝ) → S → ℝ) {κ : ℝ}
     refine ⟨show κ ^ n * 2 < (1 : ℝ) by linarith, LipschitzWith.of_dist_le_mul ?_⟩
     intro v w
     rw [dist_eq_norm, dist_eq_norm]
-    have hi (m : ℕ) (i j : S) :
+    have hi (m : ℕ) (i j : X) :
         (B^[m] v i - B^[m] w i) - (B^[m] v j - B^[m] w j) ≤ κ ^ m * (2 * ‖v - w‖) := by
       induction m generalizing i j with
       | zero =>
-        have h (x : S) : |v x - w x| ≤ ‖v - w‖ := by
+        have h (x : X) : |v x - w x| ≤ ‖v - w‖ := by
           rw [← Real.norm_eq_abs]
           exact norm_le_pi_norm (v - w) x
         simp only [iterate_zero_apply, pow_zero, one_mul]
@@ -117,7 +118,7 @@ private theorem fixed_of_span (o : S) (B : (S → ℝ) → S → ℝ) {κ : ℝ}
       | succ m ih =>
         rw [iterate_succ_apply', iterate_succ_apply', pow_succ', mul_assoc]
         exact hc _ _ _ ih i j
-    have hz (x : S → ℝ) : B^[n] x o = 0 := by
+    have hz (x : X → ℝ) : B^[n] x o = 0 := by
       obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hn0
       rw [hm, iterate_succ_apply', ho]
     rw [pi_norm_le_iff_of_nonneg (mul_nonneg K.coe_nonneg (norm_nonneg _))]
