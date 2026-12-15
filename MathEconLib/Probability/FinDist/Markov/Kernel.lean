@@ -35,5 +35,6 @@ theorem toMeasure_iterStep (P : α → FinDist α) (n : ℕ) (μ : FinDist α) :
   | succ n ih =>
     rw [iterStep_succ, step_eq_finMixture, FinDist.toMeasure_finMixture, ih, Measure.comp_assoc,
       pow_succ']
+    rfl
 
 end MathEconLib.Probability.FinDist.Markov
