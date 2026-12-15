@@ -89,6 +89,18 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual(snap["arch_evidence"], [{"trigger": "module-removed", "path": "MathEconLib/Mechanism/Gone.lean"},
                                                   {"trigger": "module-removed", "path": "MathEconLib/Auction/Small.lean"}])
 
+    def test_module_renamed_out_of_the_library_is_an_architecture_trigger(self):
+        files = [
+            {"filename": "MathEconLibTest/Moved.lean", "previous_filename": "MathEconLib/Auction/Moved.lean", "status": "renamed",
+             "additions": 0, "deletions": 0},
+            {"filename": "MathEconLib/Auction/New.lean", "previous_filename": "MathEconLib/Auction/Old.lean", "status": "renamed",
+             "additions": 0, "deletions": 0},
+            {"filename": "docs/B.md", "previous_filename": "docs/A.md", "status": "renamed", "additions": 0, "deletions": 0},
+        ]
+        snap = rc.build_pr_snapshot(api(files=files, pr=dict(pull(), changed_files=3)), REPO, 7)
+        self.assertEqual(snap["arch_evidence"], [{"trigger": "module-removed", "path": "MathEconLib/Auction/Moved.lean"},
+                                                  {"trigger": "module-rename", "path": "MathEconLib/Auction/New.lean"}])
+
     def test_pins_layers_and_imports(self):
         files = [
             {"filename": "ApiStability.lean", "status": "modified", "additions": 3, "deletions": 0, "patch": "+x"},

@@ -170,8 +170,13 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
                 "patch_available": isinstance(patch, str),
             }
         )
+        previous = f.get("previous_filename")
+        previous = previous if isinstance(previous, str) else ""
         if status == "renamed" and path.startswith(rp.LIB):
             arch.append({"trigger": "module-rename", "path": path})
+        elif status == "renamed" and previous.startswith(rp.LIB) and previous.endswith(".lean"):
+            # Moved out of the library: for its users the module is gone.
+            arch.append({"trigger": "module-removed", "path": previous})
         if status == "removed" and path.startswith(rp.LIB) and path.endswith(".lean"):
             # Decided from the listing alone: a deleted file's patch may be absent, and the
             # per-declaration check below looks only at modified files.
