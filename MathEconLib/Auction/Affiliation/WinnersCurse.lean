@@ -6,6 +6,7 @@ Authors: Bo Cowgill
 module
 
 public import MathEconLib.Auction.Affiliation.MonotoneCondExp
+public import MathEconLib.ForMathlib.Order.StrongSetOrder
 
 /-! # Winner's curse (finite case)
 
@@ -53,6 +54,12 @@ equals `t`. -/
 noncomputable def ownSignalSlice {n : ℕ} (S : Finset (Fin n → ℝ)) (i : Fin n) (t : ℝ) :
     Finset (Fin n → ℝ) :=
   S.filter fun x => x i = t
+
+/-- The own-signal slice is the exact block fiber for one observed coordinate. -/
+theorem ownSignalSlice_eq_signalBlockSlice {n : ℕ}
+    (S : Finset (Fin n → ℝ)) (i : Fin n) (t : ℝ) :
+    ownSignalSlice S i t = signalBlockSlice S {i} (fun _ ↦ t) :=
+  (signalBlockSlice_singleton S i t).symm
 
 /-- The finite slice of signal profiles in `S` where bidder `i` has signal `t`
 and wins: every bidder's signal is at most `t`.  In particular, another bidder
@@ -173,6 +180,30 @@ theorem sum_mul_sum_le_winningSlice_of_affiliated {n : ℕ}
 
 /-! ### The normalized finite winner's-curse inequality -/
 
+/-- The winning event lies below the own-signal event in the strong set order. -/
+theorem winningSlice_strongSetLE_ownSignalSlice {n : ℕ} {S : Finset (Fin n → ℝ)}
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) (i : Fin n) (t : ℝ) :
+    StrongSetLE (winningSlice S i t : Set (Fin n → ℝ)) (ownSignalSlice S i t : Set (Fin n → ℝ)) :=
+  fun _ ha _ hb ↦ ⟨inf_mem_winningSlice hsub ha hb, sup_mem_ownSignalSlice hsub ha hb⟩
+
+/-- Learning that bidder `i` wins weakly lowers the conditional expectation of any
+monotone real-valued payoff, given their own signal and a nonempty winning slice. -/
+theorem condExpWinningSlice_le_condExpSlice_of_affiliated_signed {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
+    (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
+    (hsub : IsSublattice (↑S : Set (Fin n → ℝ))) (hg : Monotone g)
+    (i : Fin n) (t : ℝ) (hwin : (winningSlice S i t).Nonempty) :
+    condExpWinningSlice f g S i t ≤ condExpSlice f g S i t := by
+  change condExpOn f g (winningSlice S i t) ≤ condExpOn f g (ownSignalSlice S i t)
+  apply condExpOn_le_condExpOn_of_strongSetLE (winningSlice_strongSetLE_ownSignalSlice hsub i t)
+  · intro x hx
+    exact (hpos x (hx.elim (fun h ↦ winningSlice_subset h) (fun h ↦ ownSignalSlice_subset h))).le
+  · exact hg.monotoneOn _
+  · intro a _ b _
+    simpa only [mul_comm (f (a ⊔ b))] using hf a b
+  · exact sum_pos_on_of_pos hpos winningSlice_subset hwin
+  · exact sum_pos_on_of_pos hpos ownSignalSlice_subset (hwin.mono winningSlice_subset_ownSignalSlice)
+
 /-- **Winner's curse, finite case.** Let `f` be affiliated
 weights that are positive on the finite sublattice `S`, and let `g`
 be a nondecreasing nonnegative value function.  Conditional on bidder `i`
@@ -186,11 +217,7 @@ meaningful.  Since `f` is positive on `S`, this makes the winning-slice mass
 positive.  The same winning profile also belongs to the full own-signal
 slice, so that slice has positive mass as well.
 
-The winning slice is lattice-lower than the own-signal slice:
-`sup_mem_ownSignalSlice` sends their pointwise supremum to the own-signal
-slice, while `inf_mem_winningSlice` sends their pointwise infimum back to the
-winning slice.  The result is therefore a direct specialization of
-`condExpOn_le_condExpOn_of_affiliated_of_nonneg`. -/
+See `condExpWinningSlice_le_condExpSlice_of_affiliated_signed` for arbitrary monotone payoffs. -/
 theorem condExpWinningSlice_le_condExpSlice_of_affiliated {n : ℕ}
     {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)}
     (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
@@ -198,34 +225,8 @@ theorem condExpWinningSlice_le_condExpSlice_of_affiliated {n : ℕ}
     (hg : Monotone g) (hg0 : ∀ x ∈ S, 0 ≤ g x)
     (i : Fin n) (t : ℝ) (hwin : (winningSlice S i t).Nonempty) :
     condExpWinningSlice f g S i t ≤ condExpSlice f g S i t := by
-  -- A winning profile is also an own-signal profile, so nonemptiness of the
-  -- winning slice implies nonemptiness of the larger own-signal slice.
-  have hwin_subset_own : winningSlice S i t ⊆ ownSignalSlice S i t :=
-    winningSlice_subset_ownSignalSlice
-  have hown_nonempty : (ownSignalSlice S i t).Nonempty :=
-    hwin.mono hwin_subset_own
-  -- Both slices lie in `S`, and their pairwise supremum and infimum return
-  -- to the upper and lower slices, respectively.
-  have hwin_subset : winningSlice S i t ⊆ S :=
-    winningSlice_subset
-  have hown_subset : ownSignalSlice S i t ⊆ S :=
-    ownSignalSlice_subset
-  have hsupAB : ∀ a ∈ winningSlice S i t, ∀ b ∈ ownSignalSlice S i t,
-      a ⊔ b ∈ ownSignalSlice S i t := by
-    intro a ha b hb
-    exact sup_mem_ownSignalSlice hsub ha hb
-  have hinfAB : ∀ a ∈ winningSlice S i t, ∀ b ∈ ownSignalSlice S i t,
-      a ⊓ b ∈ winningSlice S i t := by
-    intro a ha b hb
-    exact inf_mem_winningSlice hsub ha hb
-  -- Positivity of `f` and nonemptiness of the two slices give them positive
-  -- total mass inside the generic theorem.
-  change
-    condExpOn f g (winningSlice S i t) ≤
-      condExpOn f g (ownSignalSlice S i t)
-  exact condExpOn_le_condExpOn_of_affiliated_of_nonneg
-    hf hpos hsub hg hg0
-    hwin_subset hown_subset hwin hown_nonempty hsupAB hinfAB
+  have _ := hg0
+  exact condExpWinningSlice_le_condExpSlice_of_affiliated_signed hf hpos hsub hg i t hwin
 
 /-! ### Signal/value environment form -/
 
