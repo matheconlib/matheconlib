@@ -80,19 +80,30 @@ when determining who is outside the material areas for the second read.
 
 ## How requests are sent
 
-The router sends GitHub review requests directly on PRs. On design issues,
-it posts a `Reviewers` comment naming and @mentioning the selected reviewers
-by role. Architecture requests follow the same
-[readiness rules](#when-routing-runs) and use the same delivery channels.
+The router sends GitHub review requests directly on PRs.
+
+On design issues, keep one editable `Reviewers` comment with a checklist
+showing each reviewer’s roles and whether their review is outstanding.
+@mention each reviewer when requesting their review and add them as an issue
+assignee where GitHub allows it. Update the checklist when a review finishes.
+Remove the assignment only if the router added it solely for review and the
+reviewer has no remaining review roles. Preserve implementation assignments.
+
+Architecture requests follow the same [readiness rules](#when-routing-runs)
+and use the same delivery channels.
 
 Record **Approve** and **Request changes** as completed verdicts for the
 current review round. When a reviewer submits partial feedback using
 **Comment**, keep the role marked as awaiting that reviewer in the routing
 record, even if GitHub clears the review request.
 
-Exclude the author and send each reviewer one request per round, recording all
-roles they cover. Before filling an open role, account for any existing manual
-or `CODEOWNERS` requests that cover it.
+Exclude the author. For design issues, also exclude anyone responsible for
+implementing the design from independent review, even if someone else opened
+the issue.
+
+Send each reviewer one request per round, recording all roles they cover.
+Before filling an open role, account for any existing manual or `CODEOWNERS`
+requests that cover it.
 
 On a rerun, refresh the evidence if the item changed. Preserve the recorded
 reviewer selections for each role and honor deliberate removals. A rerun on an
