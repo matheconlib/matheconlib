@@ -15,7 +15,8 @@ A regression check for `BayesianPrior.finDistBeliefs`, reached only through the 
 `MathEconLib`. Two bidders have binary types; agreeing profiles have mass one third and
 disagreeing profiles one sixth. Each own type then has marginal one half, strictly between zero
 and one, and the singleton formula `finDistBeliefs_opponents_apply_of_pos` gives the conditional
-belief two thirds on a matching opponent.
+belief two thirds on a matching opponent. Under a point-mass prior, a type of zero marginal
+probability gets the unconditional opponent law, which `condBelief` chooses at null types.
 -/
 
 @[expose] public noncomputable section
@@ -73,6 +74,26 @@ lemma marginalD_prior (i s : Bool) : prior.marginalD i s = 1 / 2 := by
 example (i s : Bool) : 0 < prior.marginalD i s ∧ prior.marginalD i s < 1 := by
   rw [marginalD_prior]
   norm_num
+
+/-- Under the point mass at both types high, a low type has zero marginal probability. -/
+example (i : Bool) : (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)).marginalD i false = 0 := by
+  simp
+
+/-- At that null type the conditional belief is the unconditional opponent law, which puts mass
+one on the opponent being high. -/
+example (i : Bool) :
+    condBelief (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i false =
+        opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i ∧
+      opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i (fun _ ↦ true) = 1 := by
+  refine ⟨condBelief_of_not_pos (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i false (by simp), ?_⟩
+  change ∑ a, FinDist.pure (fun _ ↦ true : ∀ j, Θ j) (insert i a (fun _ ↦ true)) = 1
+  rw [Fintype.sum_bool]
+  have ht : insert (Θ := Θ) i true (fun _ ↦ true) = fun _ ↦ true := by
+    funext j
+    simp [insert_const_apply]
+  have hf : (fun _ ↦ true) ≠ insert (Θ := Θ) i false (fun _ ↦ true) := fun h ↦ by
+    simpa [insert_const_apply] using congrFun h i
+  simp [ht, hf]
 
 variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)]
 

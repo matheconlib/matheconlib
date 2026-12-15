@@ -278,10 +278,10 @@ theorem abs_value_le_valueBound (E : QuasilinearEnvironment I Θ O) (f : Profile
 
 variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)]
 
-/-- Full extraction for an arbitrary outcome rule. Under convex independence, the outcome rule
-`f` can be paired with transfers that make it Bayesian incentive compatible under the finite-prior
-beliefs, give every type zero interim utility, and collect the expected total value of `f` as
-expected revenue. Values may be interdependent. -/
+/-- Full extraction for an arbitrary outcome rule. Under positive marginals and convex independence,
+the outcome rule `f` can be paired with transfers that make it Bayesian incentive compatible under
+the finite-prior beliefs, give every type zero interim utility, and collect the expected total value
+of `f` as expected revenue. Values may be interdependent. -/
 theorem exists_fullSurplusExtraction_of_outcome (E : QuasilinearEnvironment I Θ O)
     {d : FinDist (Profile Θ)} (hpos : ∀ i s, 0 < d.marginalD i s) (h : IsConvexlyIndependent d)
     (f : Profile Θ → O) :

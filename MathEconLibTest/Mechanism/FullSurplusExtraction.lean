@@ -7,7 +7,6 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 module
 
 public import MathEconLib.Mechanism
-public import MathEconLib.Mechanism.FullSurplusExtraction
 
 /-!
 # Crémer–McLean full surplus extraction checks

@@ -19,8 +19,10 @@ A finite target law `p` is not a mixture of competing laws `β t` exactly when s
 stake vector `σ` with a sure gain against the competing laws turns into the centered charge
 `ℓ u = σ ⬝ᵥ p - σ u`, whose expectation under `β t` is the gain `σ ⬝ᵥ p - σ ⬝ᵥ β t`. Conversely,
 a mixture of the competing laws would give the charge a strictly positive expectation under `p`.
-The competing family may be empty, in which case `ℓ = 0` is a witness. Negating the charge gives a
-strictly proper score on the finite family with common truthful expected reward zero.
+The competing family may be empty, in which case `ℓ = 0` is a witness. Negating the charge, the
+target earns expected reward zero and every competing law strictly less. Taking such a charge for
+every member of a convexly independent family gives a strictly proper score on the family with
+common truthful expected reward zero; one charge alone covers only its target.
 
 Taking the target to be `β s` and the competing laws to be the `β t` with `t ≠ s` gives the
 separating lottery of Crémer and McLean's full surplus extraction theorem
