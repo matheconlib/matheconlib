@@ -45,6 +45,7 @@ import MathEconLibTest.DynamicProgramming.BellmanOperator
 import MathEconLibTest.DynamicProgramming.Shapley
 import MathEconLibTest.DynamicProgramming.ShapleyMatchingPennies
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.ForMathlib.Berge
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
@@ -79,6 +80,7 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
+import MathEconLibTest.Matching.BlockingVertexCover
 import MathEconLibTest.Matching.Completion
 import MathEconLibTest.Matching.Continuum
 import MathEconLibTest.Matching.Continuum.Antipodal
@@ -135,4 +137,3 @@ import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.WelfareScoring
-import MathEconLibTest.ForMathlib.Berge

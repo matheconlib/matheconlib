@@ -21,6 +21,7 @@ public import MathEconLib.Matching.Classical.Roommates
 public import MathEconLib.Matching.Classical.Roommates.Basic
 public import MathEconLib.Matching.Classical.Roommates.NonExistence
 public import MathEconLib.Matching.Contracts.Basic
+public import MathEconLib.Matching.Contracts.BlockingVertexCover
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
@@ -28,6 +29,10 @@ public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.ManyToOne
 public import MathEconLib.Matching.Contracts.ObservedContractRejections
 public import MathEconLib.Matching.Contracts.RuralHospitals
+public import MathEconLib.Matching.Contracts.StableContractCharges
+public import MathEconLib.Matching.Contracts.StableContractMarket
+public import MathEconLib.Matching.Contracts.StableContractSlack
+public import MathEconLib.Matching.Contracts.StableEquality
 public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.StableSizeBound
