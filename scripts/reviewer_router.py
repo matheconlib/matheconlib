@@ -326,12 +326,14 @@ def changed_lines(patch: str) -> list[tuple[str, str, str]]:
     """Return (sign, text, hunk context) for each added or removed line."""
     out: list[tuple[str, str, str]] = []
     ctx = ""
-    for raw in patch.splitlines():
+    # Split on "\n" only: `splitlines` also breaks on separators such as U+2028 that
+    # can sit inside a source line, which yields empty or misattributed entries.
+    for raw in patch.split("\n"):
         m = _HUNK.match(raw)
         if m:
             ctx = m.group("ctx")
             continue
-        if raw[:1] in "+-":
+        if raw[:1] in ("+", "-"):
             out.append((raw[0], raw[1:], ctx))
     return out
 

@@ -101,6 +101,17 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual(snap["arch_evidence"], [{"trigger": "module-removed", "path": "MathEconLib/Auction/Moved.lean"},
                                                   {"trigger": "module-rename", "path": "MathEconLib/Auction/New.lean"}])
 
+    def test_line_separators_inside_a_patch_neither_crash_nor_invent_changed_lines(self):
+        patch = ("@@ -1,3 +1,4 @@\n /- note\u2028\n more\u2028-theorem not_removed : True := trivial\x0c\n"
+                 "+theorem added : True := trivial\n\n-\n")
+        self.assertEqual([(sign, text.strip()) for sign, text, _ in rc.rr.changed_lines(patch)],
+                         [("+", "theorem added : True := trivial"), ("-", "")])
+        files = [{"filename": "MathEconLib/Mechanism/A.lean", "status": "modified", "additions": 1, "deletions": 1, "patch": patch}]
+        snap = rc.build_pr_snapshot(api(files=files, pr=dict(pull(), changed_files=1)), REPO, 7)
+        self.assertEqual(snap["data_gaps"], [])
+        self.assertEqual(snap["arch_evidence"], [])
+        self.assertEqual(snap["declarations"], {"MathEconLib/Mechanism/A.lean": ["added"]})
+
     def test_pins_layers_and_imports(self):
         files = [
             {"filename": "ApiStability.lean", "status": "modified", "additions": 3, "deletions": 0, "patch": "+x"},

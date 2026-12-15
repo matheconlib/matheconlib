@@ -158,7 +158,8 @@ roster was given.
 Three further scripts implement the routing rules proposed in
 [#569](https://github.com/matheconlib/matheconlib/pull/569) at `def6cace`, so
 they can be tested and replayed before anything is enabled. They sit beside
-`scripts/reviewer_router.py`, which is unchanged.
+`scripts/reviewer_router.py`, which is unchanged apart from a fix to how it
+splits a patch into lines.
 
 | Script | What it does |
 | --- | --- |
