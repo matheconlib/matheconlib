@@ -6,7 +6,6 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.ScoringRule.Basic
-public import MathEconLib.ScoringRule.Affine
 
 /-!
 # Real-valued scoring rules
