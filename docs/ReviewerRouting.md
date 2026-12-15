@@ -46,14 +46,21 @@ decisions. Keep raw diffs out of the record.
   eligible, send the slot to a maintainer for triage. The second reader gives
   the contribution a fresh read, especially its assumptions, main claim,
   and exposition.
-- **Architecture review — at maintainer discretion.** Flag the change for
-  manual triage if it introduces a cross-cutting or potentially shared
-  abstraction, changes a shared API, adds a second representation or a new
-  dependency across layers, or leaves a genuine decision about where a
-  definition or abstraction belongs. Record the specific trigger. A maintainer
-  decides whether to request architecture review and whom to choose from the
-  [Architecture list](ReviewerExpertise.md#architecture). Paths may support
-  subject classification. Architecture ownership requires maintainer judgment.
+- **Architecture review — when a trigger matches.** Check for new imports
+  across layers, changes to shared public signatures, a second representation
+  of an existing concept, and cross-cutting abstractions or placement decisions.
+  For design issues, use the proposed interface and its intended clients.
+  Record the affected path, import, or declaration and link an example caller
+  where available. Treat stability-pin changes as evidence to inspect, since a
+  new pin may simply add test coverage.
+
+  Automatically request review when a clear trigger matches an eligible,
+  available reviewer’s maintainer-approved scope in the
+  [Architecture list](ReviewerExpertise.md#architecture). Use the usual rotation
+  among equally suitable reviewers. Send ambiguous triggers or triggers with
+  no eligible reviewer to a maintainer with the evidence. Use the existing
+  design-first process to decide where the abstraction belongs and which way
+  imports should run.
 
 When a PR implements a maintainer-confirmed linked design issue, carry over
 its confirmed subject-area reviewer into the PR's subject slot if the PR still
@@ -75,9 +82,8 @@ when determining who is outside the material areas for the second read.
 ## How requests are sent
 
 The router sends GitHub review requests directly on PRs. On design issues,
-it posts a `Reviewers` comment naming and @mentioning
-the selected reviewers by role. Architecture requests follow the
-maintainer's decision.
+it posts a `Reviewers` comment naming and @mentioning the selected reviewers
+by role.
 
 Exclude the author and send each reviewer one request, recording all roles
 they cover. Keep a record of decisions and requests so reruns avoid repeating
