@@ -12,19 +12,25 @@ public import MathEconLib.ValueDistribution.ExpectedPayment
 # The Myerson–Satterthwaite theorem
 
 No bilateral-trade mechanism is Bayesian incentive compatible, interim individually rational, ex
-post efficient and ex-ante budget balanced when the traders' supports overlap (Myerson and
-Satterthwaite 1983).
+post efficient and ex-ante budget balanced when the interiors of the declared value interval
+`[vₗ, vₕ]` and cost interval `[cₗ, cₕ]` intersect and the lower seller endpoint `cₗ` and the upper
+buyer endpoint `vₕ` are tight: `P(c ≤ t) > 0` for every `t > cₗ` and `P(v ≥ t) > 0` for every
+`t < vₕ` (Myerson and Satterthwaite 1983, §3, Corollary 1).
+
+Efficiency here trades at ties (`c ≤ v`). The paper leaves ties open. With atomless laws a tie has
+probability zero at every fixed report, so this choice leaves every interim comparison unchanged.
 
 The proof goes through an exact budget identity. Write `Fₛ` for the CDF of the seller's cost and
 `Pᵦ(t) = P(v ≥ t)` for the buyer's closed upper tail. Under incentive compatibility and efficiency,
-the buyer's expected payment minus the seller's expected receipt equals
+the difference of expected interim transfers, the buyer's expected payment minus the seller's
+expected receipt, equals
 
 `-(∫ t in max vₗ cₗ..min vₕ cₕ, Fₛ t * Pᵦ t) - U_b(vₗ) - U_s(cₕ)`,
 
-where `U_b(vₗ)` and `U_s(cₕ)` are the interim utilities of the lowest buyer value and the highest
-seller cost. Both rents are nonnegative under individual rationality, and the overlap integral is
-positive when the supports overlap and the declared endpoints `cₗ` and `vₕ` are tight, so the
-mechanism runs a deficit.
+where the integral is an oriented interval integral, and `U_b(vₗ)` and `U_s(cₕ)` are the interim
+utilities of the lowest buyer value and the highest seller cost. Both rents are nonnegative under
+individual rationality, and the integral is positive when the interiors intersect and the
+endpoints `cₗ` and `vₕ` are tight, so the mechanism runs a deficit.
 
 The identity needs no density and no atomlessness. Efficiency makes the buyer's interim trade
 probability `Fₛ` and the seller's `Pᵦ`, and the density-free expected-payment identity
@@ -252,7 +258,7 @@ theorem integral_buyerPay (hbic : M.IsBayesIC E) (heff : M.IsEfficient E) :
         M.buyerUtility E E.valueLow -
         ∫ t in E.valueLow..E.valueHigh,
           cdf (E.sellerLaw : Measure ℝ) t * E.buyerLaw.probAtLeast t := by
-  have := hbic.1
+  have := hbic.2.1
   have horder := le_of_isSupportedOnInterval E.buyer_supported
   have h := ValueDistribution.expectedPayment_eq_integral_value_mul_q_sub_integral_tail
     E.buyerLaw (M.buyerProblem E) horder E.buyer_supported
@@ -309,7 +315,7 @@ theorem integral_sellerRecv (hbic : M.IsBayesIC E) (heff : M.IsEfficient E) :
         M.sellerUtility E E.costHigh +
         ∫ t in E.costLow..E.costHigh,
           cdf (E.sellerLaw : Measure ℝ) t * E.buyerLaw.probAtLeast t := by
-  have := hbic.2
+  have := hbic.2.2
   have hcorder := le_of_isSupportedOnInterval E.seller_supported
   have h := ValueDistribution.expectedPayment_eq_integral_value_mul_q_sub_integral_tail
     (reflectedSellerLaw E) (M.sellerProblem E) (neg_le_neg hcorder)
@@ -347,9 +353,15 @@ theorem integral_sellerRecv (hbic : M.IsBayesIC E) (heff : M.IsEfficient E) :
 
 /-! ## The budget identity and the impossibility theorem -/
 
-/-- **Budget identity.** Under Bayesian incentive compatibility and efficiency, the buyer's
-expected payment minus the seller's expected receipt is minus the overlap integral of the cost CDF
-times the value tail, minus the rents of the lowest buyer value and the highest seller cost. -/
+/-- **Budget identity.** Under Bayesian incentive compatibility and efficiency, the difference of
+expected interim transfers, the buyer's expected payment minus the seller's expected receipt, is
+minus the oriented interval integral of the cost CDF times the value tail from
+`max valueLow costLow` to `min valueHigh costHigh`, minus the rents of the lowest buyer value and
+the highest seller cost.
+
+The integral is oriented, so the identity also applies to disjoint intervals. When every buyer
+value exceeds every seller cost (`costHigh < valueLow`), the integrand is `1` between the bounds
+and the integral term contributes the positive gap `valueLow - costHigh` before rents. -/
 theorem budgetSurplus_eq (hbic : M.IsBayesIC E) (heff : M.IsEfficient E) :
     (∫ v, M.buyerPay E v ∂(E.buyerLaw : Measure ℝ)) -
         ∫ c, M.sellerRecv E c ∂(E.sellerLaw : Measure ℝ) =
@@ -367,11 +379,12 @@ theorem budgetSurplus_eq (hbic : M.IsBayesIC E) (heff : M.IsEfficient E) :
   rw [integral_buyerPay hbic heff, integral_sellerRecv hbic heff]
   linarith
 
-/-- **The Myerson–Satterthwaite theorem.** Suppose the declared value and cost intervals are
-nondegenerate and overlap, every cost above `costLow` has positive probability of being undercut,
-and every value below `valueHigh` has positive probability of being exceeded. Then no mechanism is
-Bayesian incentive compatible, interim individually rational, efficient and ex-ante budget
-balanced. -/
+/-- **The Myerson–Satterthwaite theorem** (Myerson and Satterthwaite 1983, §3, Corollary 1).
+Suppose the interiors of the declared value and cost intervals intersect (`hv`, `hc`, `hlo`,
+`hhi`), and the lower seller endpoint and the upper buyer endpoint are tight: `P(c ≤ t) > 0` for
+every `t > costLow` and `P(v ≥ t) > 0` for every `t < valueHigh`. Then no mechanism is Bayesian
+incentive compatible, interim individually rational, efficient and ex-ante budget balanced.
+Efficiency trades at ties. -/
 theorem myerson_satterthwaite (hv : E.valueLow < E.valueHigh) (hc : E.costLow < E.costHigh)
     (hlo : E.costLow < E.valueHigh) (hhi : E.valueLow < E.costHigh)
     (hcost : ∀ t, E.costLow < t → 0 < cdf (E.sellerLaw : Measure ℝ) t)
@@ -380,7 +393,7 @@ theorem myerson_satterthwaite (hv : E.valueLow < E.valueHigh) (hc : E.costLow < 
   rintro ⟨hbic, hir, heff, hbb⟩
   have hsurplus := budgetSurplus_eq hbic heff
   have hbal := M.integral_sellerRecv_le_integral_buyerPay E hbb
-  obtain ⟨hirb, hirs⟩ := (M.isInterimIR_iff E).mp hir
+  obtain ⟨-, hirb, hirs⟩ := (M.isInterimIR_iff E).mp hir
   have hrb := hirb E.valueLow ⟨le_rfl, hv.le⟩
   have hrs := hirs E.costHigh ⟨hc.le, le_rfl⟩
   have hpos : 0 < ∫ t in max E.valueLow E.costLow..min E.valueHigh E.costHigh,

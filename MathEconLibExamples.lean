@@ -85,6 +85,7 @@ Concrete economic models illustrate the library's definitions and results.
 * With values and costs uniform on `[0, 1]`, no bilateral-trade mechanism is Bayesian incentive
   compatible, interim individually rational, efficient and ex-ante budget balanced. An efficient
   Bayesian incentive compatible mechanism with zero worst-type rents loses `1/6` in expectation.
+  The posted price `1/2` satisfies the other three properties but is not efficient.
 
 ## Tags
 

@@ -26,6 +26,15 @@ allocation that rises with the type, and her utility `receipt - c * trade` becom
 individual rationality are then the existing single-parameter predicates of the two reduced
 problems, imposed at every type in the declared intervals.
 
+Interim quantities are Bochner integrals, which are zero for a non-integrable integrand. Without
+a guard, a transfer that diverges at a report would read as a zero interim transfer, and the
+mechanism could pass both interim predicates. This can happen even at a report of probability
+zero, which leaves every ex-ante expectation unchanged. So `IsInterimIntegrable` requires, at every
+report in a trader's declared interval, that the trade slice and that trader's own transfer slice
+be integrable against the other trader's law. Bayesian incentive compatibility and interim
+individual rationality both include this guard. Under it the reduced-form payoffs are the expected
+ex-post payoffs (`buyerProblem_payoff_eq_integral`, `sellerProblem_payoff_eq_integral`).
+
 Ex-ante budget balance requires both transfer schedules to be integrable under the product law and
 the buyer's expected payment to cover the seller's expected receipt. Without the integrability
 guards a non-integrable schedule would have Bochner integral zero, and the comparison would be
@@ -36,12 +45,17 @@ vacuous.
 * `BilateralTrade.Environment`: The two independent type laws and their declared intervals.
 * `BilateralTrade.BilateralMechanism`: Trade probabilities and transfer schedules.
 * `BilateralMechanism.buyerProblem`, `BilateralMechanism.sellerProblem`: The interim problems.
+* `BilateralMechanism.IsInterimIntegrable`: Integrable trade and own-transfer slices at every
+  declared report.
 * `BilateralMechanism.IsBayesIC`, `BilateralMechanism.IsInterimIR`,
   `BilateralMechanism.IsEfficient`, `BilateralMechanism.IsExAnteBudgetBalanced`: The four
   properties of the Myerson–Satterthwaite theorem.
 
 ## Main statements
 
+* `BilateralMechanism.buyerProblem_payoff_eq_integral`,
+  `BilateralMechanism.sellerProblem_payoff_eq_integral`: Under the guard, the reduced-form payoffs
+  are expected ex-post payoffs.
 * `BilateralMechanism.isBayesIC_iff`, `BilateralMechanism.isInterimIR_iff`: The reflected seller
   problem expresses the seller's own interim comparisons.
 * `BilateralMechanism.integral_sellerRecv_le_integral_buyerPay`: Ex-ante budget balance compares the
@@ -205,17 +219,59 @@ lemma neg_mem_sellerProblem_typeInterval {c : ℝ} :
   change -c ∈ Icc (-E.costHigh) (-E.costLow) ↔ _
   rw [mem_Icc, mem_Icc, neg_le_neg_iff, neg_le_neg_iff, and_comm]
 
+/-! ## Interim integrability and the payoff bridge -/
+
+/-- **Interim integrability.** At every report in a trader's declared interval, the trade slice and
+that trader's own transfer slice are integrable against the other trader's law. Without this guard
+a divergent transfer at some report would have interim integral zero. -/
+structure IsInterimIntegrable : Prop where
+  /-- At every buyer report, the trade and payment slices are integrable against the cost law. -/
+  buyer : ∀ v ∈ Icc E.valueLow E.valueHigh,
+    Integrable (fun c ↦ M.trade v c) (E.sellerLaw : Measure ℝ) ∧
+      Integrable (fun c ↦ M.buyerPayment v c) (E.sellerLaw : Measure ℝ)
+  /-- At every seller report, the trade and receipt slices are integrable against the value
+  law. -/
+  seller : ∀ c ∈ Icc E.costLow E.costHigh,
+    Integrable (fun v ↦ M.trade v c) (E.buyerLaw : Measure ℝ) ∧
+      Integrable (fun v ↦ M.sellerReceipt v c) (E.buyerLaw : Measure ℝ)
+
+variable {E M} in
+/-- **Guarded buyer payoff bridge.** Under interim integrability, the buyer's reduced-form payoff at
+value `v` from a declared report `v'` is her expected ex-post payoff. -/
+theorem buyerProblem_payoff_eq_integral (h : M.IsInterimIntegrable E) {v' : ℝ}
+    (hv' : v' ∈ Icc E.valueLow E.valueHigh) (v : ℝ) :
+    (M.buyerProblem E).payoff v v' =
+      ∫ c, (v * M.trade v' c - M.buyerPayment v' c) ∂(E.sellerLaw : Measure ℝ) := by
+  rw [buyerProblem_payoff, buyerTrade, buyerPay,
+    integral_sub ((h.buyer v' hv').1.const_mul v) (h.buyer v' hv').2, integral_const_mul]
+
+variable {E M} in
+/-- **Guarded seller payoff bridge.** Under interim integrability, the reflected seller's payoff at
+type `-c` from a declared report `-c'` is her expected ex-post payoff at cost `c` from reporting
+`c'`. -/
+theorem sellerProblem_payoff_eq_integral (h : M.IsInterimIntegrable E) {c' : ℝ}
+    (hc' : c' ∈ Icc E.costLow E.costHigh) (c : ℝ) :
+    (M.sellerProblem E).payoff (-c) (-c') =
+      ∫ v, (M.sellerReceipt v c' - c * M.trade v c') ∂(E.buyerLaw : Measure ℝ) := by
+  rw [sellerProblem_payoff, sellerRecv, sellerTrade,
+    integral_sub (h.seller c' hc').2 ((h.seller c' hc').1.const_mul c), integral_const_mul]
+
 /-! ## The four properties -/
 
-/-- **Bayesian incentive compatibility**: truthful reporting is interim optimal for every buyer
-value and every seller cost in the declared intervals. -/
+/-- **Bayesian incentive compatibility**: the interim quantities are guarded by
+`IsInterimIntegrable`, and truthful reporting is interim optimal for every buyer value and every
+seller cost in the declared intervals. -/
 def IsBayesIC : Prop :=
-  SingleParameterProblem.HasTypeDeviationIC (M.buyerProblem E) ∧
+  M.IsInterimIntegrable E ∧
+    SingleParameterProblem.HasTypeDeviationIC (M.buyerProblem E) ∧
     SingleParameterProblem.HasTypeDeviationIC (M.sellerProblem E)
 
-/-- **Interim individual rationality** with zero outside options. -/
+/-- **Interim individual rationality** with zero outside options: the interim quantities are
+guarded by `IsInterimIntegrable`, and every buyer value and seller cost in the declared intervals
+has nonnegative interim utility. -/
 def IsInterimIR : Prop :=
-  (M.buyerProblem E).IsIndividuallyRational ∧ (M.sellerProblem E).IsIndividuallyRational
+  M.IsInterimIntegrable E ∧
+    (M.buyerProblem E).IsIndividuallyRational ∧ (M.sellerProblem E).IsIndividuallyRational
 
 /-- **Ex-post efficiency** on the declared intervals: trade exactly when the cost does not
 exceed the value. -/
@@ -236,20 +292,21 @@ def IsExAnteBudgetBalanced : Prop :=
 /-- Bayesian incentive compatibility in the traders' own terms. -/
 theorem isBayesIC_iff :
     M.IsBayesIC E ↔
+      M.IsInterimIntegrable E ∧
       (∀ v ∈ Icc E.valueLow E.valueHigh, ∀ v' ∈ Icc E.valueLow E.valueHigh,
         v * M.buyerTrade E v' - M.buyerPay E v' ≤ v * M.buyerTrade E v - M.buyerPay E v) ∧
       (∀ c ∈ Icc E.costLow E.costHigh, ∀ c' ∈ Icc E.costLow E.costHigh,
         M.sellerRecv E c' - c * M.sellerTrade E c' ≤ M.sellerRecv E c - c * M.sellerTrade E c) := by
   constructor
-  · rintro ⟨hb, hs⟩
-    refine ⟨fun v hv v' hv' ↦ hb.typeDeviationIC v hv v' hv', fun c hc c' hc' ↦ ?_⟩
+  · rintro ⟨hI, hb, hs⟩
+    refine ⟨hI, fun v hv v' hv' ↦ hb.typeDeviationIC v hv v' hv', fun c hc c' hc' ↦ ?_⟩
     have := hs.typeDeviationIC (-c) ((M.neg_mem_sellerProblem_typeInterval E).mpr hc)
       (-c') ((M.neg_mem_sellerProblem_typeInterval E).mpr hc')
     rwa [show (M.sellerProblem E).strategy (-c) = -c from rfl,
       show (M.sellerProblem E).strategy (-c') = -c' from rfl, sellerProblem_payoff,
       sellerProblem_payoff] at this
-  · rintro ⟨hb, hs⟩
-    refine ⟨⟨fun v hv v' hv' ↦ hb v hv v' hv'⟩, ⟨fun r hr r' hr' ↦ ?_⟩⟩
+  · rintro ⟨hI, hb, hs⟩
+    refine ⟨hI, ⟨fun v hv v' hv' ↦ hb v hv v' hv'⟩, ⟨fun r hr r' hr' ↦ ?_⟩⟩
     rw [← neg_neg r, ← neg_neg r'] at *
     have h := hs (-r) ((M.neg_mem_sellerProblem_typeInterval E).mp hr) (-r')
       ((M.neg_mem_sellerProblem_typeInterval E).mp hr')
@@ -259,16 +316,17 @@ theorem isBayesIC_iff :
 /-- Interim individual rationality in the traders' own terms. -/
 theorem isInterimIR_iff :
     M.IsInterimIR E ↔
+      M.IsInterimIntegrable E ∧
       (∀ v ∈ Icc E.valueLow E.valueHigh, 0 ≤ M.buyerUtility E v) ∧
       (∀ c ∈ Icc E.costLow E.costHigh, 0 ≤ M.sellerUtility E c) := by
   constructor
-  · rintro ⟨hb, hs⟩
-    refine ⟨fun v hv ↦ hb v hv, fun c hc ↦ ?_⟩
+  · rintro ⟨hI, hb, hs⟩
+    refine ⟨hI, fun v hv ↦ hb v hv, fun c hc ↦ ?_⟩
     have := hs (-c) ((M.neg_mem_sellerProblem_typeInterval E).mpr hc)
     rwa [SingleParameterProblem.U, show (M.sellerProblem E).strategy (-c) = -c from rfl,
       sellerProblem_payoff] at this
-  · rintro ⟨hb, hs⟩
-    refine ⟨fun v hv ↦ hb v hv, fun r hr ↦ ?_⟩
+  · rintro ⟨hI, hb, hs⟩
+    refine ⟨hI, fun v hv ↦ hb v hv, fun r hr ↦ ?_⟩
     rw [← neg_neg r] at hr ⊢
     have := hs (-r) ((M.neg_mem_sellerProblem_typeInterval E).mp hr)
     rwa [SingleParameterProblem.U, show (M.sellerProblem E).strategy (- -r) = - -r from rfl,

@@ -38,6 +38,46 @@ example (hv : E.valueLow < E.valueHigh) (hc : E.costLow < E.costHigh)
     ¬ (M.IsBayesIC E ∧ M.IsInterimIR E ∧ M.IsEfficient E ∧ M.IsExAnteBudgetBalanced E) :=
   BilateralMechanism.myerson_satterthwaite hv hc hlo hhi hcost hvalue
 
+/-- The guard covers the buyer's trade and payment slices at every declared report. -/
+example (h : M.IsInterimIntegrable E) {v : ℝ} (hv : v ∈ Icc E.valueLow E.valueHigh) :
+    Integrable (fun c ↦ M.trade v c) (E.sellerLaw : Measure ℝ) ∧
+      Integrable (fun c ↦ M.buyerPayment v c) (E.sellerLaw : Measure ℝ) :=
+  h.buyer v hv
+
+/-- The guard covers the seller's trade and receipt slices at every declared report. -/
+example (h : M.IsInterimIntegrable E) {c : ℝ} (hc : c ∈ Icc E.costLow E.costHigh) :
+    Integrable (fun v ↦ M.trade v c) (E.buyerLaw : Measure ℝ) ∧
+      Integrable (fun v ↦ M.sellerReceipt v c) (E.buyerLaw : Measure ℝ) :=
+  h.seller c hc
+
+/-- Guarded buyer payoff bridge. -/
+example (h : M.IsInterimIntegrable E) {v' : ℝ} (hv' : v' ∈ Icc E.valueLow E.valueHigh) (v : ℝ) :
+    (M.buyerProblem E).payoff v v' =
+      ∫ c, (v * M.trade v' c - M.buyerPayment v' c) ∂(E.sellerLaw : Measure ℝ) :=
+  BilateralMechanism.buyerProblem_payoff_eq_integral h hv' v
+
+/-- Guarded seller payoff bridge. -/
+example (h : M.IsInterimIntegrable E) {c' : ℝ} (hc' : c' ∈ Icc E.costLow E.costHigh) (c : ℝ) :
+    (M.sellerProblem E).payoff (-c) (-c') =
+      ∫ v, (M.sellerReceipt v c' - c * M.trade v c') ∂(E.buyerLaw : Measure ℝ) :=
+  BilateralMechanism.sellerProblem_payoff_eq_integral h hc' c
+
+/-- Bayesian incentive compatibility carries the guard. -/
+example : M.IsBayesIC E ↔
+    M.IsInterimIntegrable E ∧
+      (∀ v ∈ Icc E.valueLow E.valueHigh, ∀ v' ∈ Icc E.valueLow E.valueHigh,
+        v * M.buyerTrade E v' - M.buyerPay E v' ≤ v * M.buyerTrade E v - M.buyerPay E v) ∧
+      (∀ c ∈ Icc E.costLow E.costHigh, ∀ c' ∈ Icc E.costLow E.costHigh,
+        M.sellerRecv E c' - c * M.sellerTrade E c' ≤ M.sellerRecv E c - c * M.sellerTrade E c) :=
+  M.isBayesIC_iff E
+
+/-- Interim individual rationality carries the guard. -/
+example : M.IsInterimIR E ↔
+    M.IsInterimIntegrable E ∧
+      (∀ v ∈ Icc E.valueLow E.valueHigh, 0 ≤ M.buyerUtility E v) ∧
+      (∀ c ∈ Icc E.costLow E.costHigh, 0 ≤ M.sellerUtility E c) :=
+  M.isInterimIR_iff E
+
 /-- Under efficiency, the buyer's interim trade probability is the cost CDF. -/
 example (heff : M.IsEfficient E) {v : ℝ} (hv : v ∈ Icc E.valueLow E.valueHigh) :
     M.buyerTrade E v = cdf (E.sellerLaw : Measure ℝ) v :=
