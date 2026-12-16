@@ -62,25 +62,46 @@ noncomputable def signalBlockSlice {n : ℕ} (S : Finset (Fin n → ℝ))
     x ∈ signalBlockSlice S I s ↔ x ∈ S ∧ ∀ j : ↥I, x j = s j := by
   simp [signalBlockSlice, funext_iff]
 
+private theorem signalBlockPreimages_strongSetLE {n : ℕ} {S : Finset (Fin n → ℝ)}
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) {I : Finset (Fin n)}
+    {A B : Set (↥I → ℝ)} (hAB : StrongSetLE A B) :
+    StrongSetLE ((S : Set (Fin n → ℝ)) ∩ (fun x ↦ I.restrict x) ⁻¹' A)
+      ((S : Set (Fin n → ℝ)) ∩ (fun x ↦ I.restrict x) ⁻¹' B) := by
+  let π : LatticeHom (Fin n → ℝ) (↥I → ℝ) :=
+    { toFun := fun x ↦ I.restrict x
+      map_sup' := fun _ _ ↦ rfl
+      map_inf' := fun _ _ ↦ rfl }
+  exact hsub.strongSetLE_self.inter (hAB.preimage_latticeHom π)
+
 /-- On a sublattice, exact fibers of ordered signal blocks are strongly ordered. -/
 theorem signalBlockSlice_strongSetLE {n : ℕ} {S : Finset (Fin n → ℝ)}
     (hsub : IsSublattice (S : Set (Fin n → ℝ))) {I : Finset (Fin n)}
     {s t : ↥I → ℝ} (hst : s ≤ t) :
     StrongSetLE (signalBlockSlice S I s : Set (Fin n → ℝ))
       (signalBlockSlice S I t : Set (Fin n → ℝ)) := by
-  let π : LatticeHom (Fin n → ℝ) (↥I → ℝ) :=
-    { toFun := fun x ↦ I.restrict x
-      map_sup' := fun _ _ ↦ rfl
-      map_inf' := fun _ _ ↦ rfl }
   have hSlice (u : ↥I → ℝ) :
-      (signalBlockSlice S I u : Set (Fin n → ℝ)) = (S : Set (Fin n → ℝ)) ∩ π ⁻¹' {u} := by
+      (signalBlockSlice S I u : Set (Fin n → ℝ)) =
+        (S : Set (Fin n → ℝ)) ∩ (fun x ↦ I.restrict x) ⁻¹' {u} := by
     ext x
     simp only [Finset.mem_coe, mem_signalBlockSlice, Set.mem_inter_iff, Set.mem_preimage,
       Set.mem_singleton_iff]
-    change (x ∈ S ∧ ∀ j : ↥I, x j = u j) ↔ x ∈ S ∧ I.restrict x = u
     exact and_congr_right fun _ ↦ funext_iff.symm
   rw [hSlice s, hSlice t]
-  exact hsub.strongSetLE_self.inter ((strongSetLE_singleton_iff.mpr hst).preimage_latticeHom π)
+  exact signalBlockPreimages_strongSetLE hsub (strongSetLE_singleton_iff.mpr hst)
+
+private theorem condExpOn_le_of_affiliated_of_subsets {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S A B : Finset (Fin n → ℝ)}
+    (hf : Affiliated f) (h0 : ∀ x ∈ S, 0 ≤ f x) (hg : MonotoneOn g (S : Set (Fin n → ℝ)))
+    (hAS : A ⊆ S) (hBS : B ⊆ S)
+    (hAB : StrongSetLE (A : Set (Fin n → ℝ)) (B : Set (Fin n → ℝ)))
+    (hA : 0 < ∑ x ∈ A, f x) (hB : 0 < ∑ x ∈ B, f x) :
+    condExpOn f g A ≤ condExpOn f g B := by
+  have hsubset : (A : Set (Fin n → ℝ)) ∪ (B : Set (Fin n → ℝ)) ⊆ S :=
+    fun _ hx ↦ hx.elim (fun ha ↦ hAS ha) (fun hb ↦ hBS hb)
+  refine condExpOn_le_condExpOn_of_strongSetLE hAB
+    (fun x hx ↦ h0 x (hsubset hx)) (hg.mono hsubset) ?_ hA hB
+  intro a _ b _
+  simpa only [mul_comm (f (a ⊔ b))] using hf a b
 
 /-- Ordered exact blocks with positive total mass have ordered conditional payoffs.
 The weights may vanish at individual profiles, and the payoff need only be monotone on `S`. -/
@@ -91,13 +112,9 @@ theorem condExpOn_signalBlockSlice_le_of_affiliated {n : ℕ}
     {I : Finset (Fin n)} {s t : ↥I → ℝ} (hst : s ≤ t)
     (hs : 0 < ∑ x ∈ signalBlockSlice S I s, f x) (ht : 0 < ∑ x ∈ signalBlockSlice S I t, f x) :
     condExpOn f g (signalBlockSlice S I s) ≤ condExpOn f g (signalBlockSlice S I t) := by
-  have hsubset : (signalBlockSlice S I s : Set (Fin n → ℝ)) ∪
-      (signalBlockSlice S I t : Set (Fin n → ℝ)) ⊆ S := by
-    rintro x (hx | hx) <;> exact (mem_signalBlockSlice.mp hx).1
-  refine condExpOn_le_condExpOn_of_strongSetLE (signalBlockSlice_strongSetLE hsub hst)
-    (fun x hx ↦ h0 x (hsubset hx)) (hg.mono hsubset) ?_ hs ht
-  intro a _ b _
-  simpa only [mul_comm (f (a ⊔ b))] using hf a b
+  exact condExpOn_le_of_affiliated_of_subsets hf h0 hg
+    (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1) (fun _ hx ↦ (mem_signalBlockSlice.mp hx).1)
+    (signalBlockSlice_strongSetLE hsub hst) hs ht
 
 /-- Under affiliated weights that are strictly positive on the finite sublattice `S`,
 the conditional average of a monotone payoff is nondecreasing in the observed block.
@@ -151,6 +168,36 @@ noncomputable def signalBlockBoxSlice {n : ℕ} (S : Finset (Fin n → ℝ))
   exact and_congr_right fun _ ↦
     ⟨fun h j ↦ le_antisymm (h.2 j) (h.1 j), fun h ↦ ⟨fun j ↦ (h j).ge, fun j ↦ (h j).le⟩⟩
 
+/-- On a sublattice, closed signal boxes are strongly ordered when both endpoint blocks rise. -/
+theorem signalBlockBoxSlice_strongSetLE {n : ℕ} {S : Finset (Fin n → ℝ)}
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) {I : Finset (Fin n)}
+    {lo hi lo' hi' : ↥I → ℝ} (hlo : lo ≤ lo') (hhi : hi ≤ hi') :
+    StrongSetLE (signalBlockBoxSlice S I lo hi : Set (Fin n → ℝ))
+      (signalBlockBoxSlice S I lo' hi' : Set (Fin n → ℝ)) := by
+  have hSlice (l u : ↥I → ℝ) :
+      (signalBlockBoxSlice S I l u : Set (Fin n → ℝ)) =
+        (S : Set (Fin n → ℝ)) ∩ (fun x ↦ I.restrict x) ⁻¹' Set.Icc l u := by
+    classical
+    ext x
+    simp [signalBlockBoxSlice]
+  rw [hSlice lo hi, hSlice lo' hi']
+  exact signalBlockPreimages_strongSetLE hsub (strongSetLE_Icc hlo hhi)
+
+/-- Ordered closed signal boxes of positive total mass have ordered conditional payoffs.
+Individual weights may be zero, and the payoff need only be monotone on `S`. -/
+theorem condExpOn_signalBlockBoxSlice_le_of_affiliated_of_pos_mass {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)} {I : Finset (Fin n)}
+    (hf : Affiliated f) (h0 : ∀ x ∈ S, 0 ≤ f x)
+    (hsub : IsSublattice (S : Set (Fin n → ℝ))) (hg : MonotoneOn g (S : Set (Fin n → ℝ)))
+    {lo hi lo' hi' : ↥I → ℝ} (hlo : lo ≤ lo') (hhi : hi ≤ hi')
+    (hA : 0 < ∑ x ∈ signalBlockBoxSlice S I lo hi, f x)
+    (hB : 0 < ∑ x ∈ signalBlockBoxSlice S I lo' hi', f x) :
+    condExpOn f g (signalBlockBoxSlice S I lo hi) ≤
+      condExpOn f g (signalBlockBoxSlice S I lo' hi') := by
+  exact condExpOn_le_of_affiliated_of_subsets hf h0 hg
+    (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1) (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1)
+    (signalBlockBoxSlice_strongSetLE hsub hlo hhi) hA hB
+
 /-- With affiliated weights positive on `S`, the conditional average of a monotone payoff increases
 when both endpoints of the observed signal box rise coordinatewise. Both boxes must contain a
 profile in `S`, ensuring positive mass. The boxes may overlap. This is the finite box-conditioning
@@ -164,16 +211,10 @@ theorem condExpOn_signalBlockBoxSlice_le_of_affiliated {n : ℕ}
     (hB : (signalBlockBoxSlice S I lo' hi').Nonempty) :
     condExpOn f g (signalBlockBoxSlice S I lo hi) ≤
       condExpOn f g (signalBlockBoxSlice S I lo' hi') := by
-  refine condExpOn_le_condExpOn_of_affiliated hf hpos hsub hg
-    (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1)
-    (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1) hA hB ?_ ?_
-  all_goals
-    intro x hx y hy
-    rw [mem_signalBlockBoxSlice] at hx hy ⊢
-  · exact ⟨hsub.supClosed hx.1 hy.1, fun j ↦ (hy.2.1 j).trans le_sup_right,
-      fun j ↦ sup_le ((hx.2.2 j).trans (hhi j)) (hy.2.2 j)⟩
-  · exact ⟨hsub.infClosed hx.1 hy.1, fun j ↦ le_inf (hx.2.1 j) ((hlo j).trans (hy.2.1 j)),
-      fun j ↦ inf_le_left.trans (hx.2.2 j)⟩
+  refine condExpOn_signalBlockBoxSlice_le_of_affiliated_of_pos_mass hf
+    (fun x hx ↦ (hpos x hx).le) hsub (hg.monotoneOn _) hlo hhi ?_ ?_
+  · exact sum_pos_on_of_pos hpos (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1) hA
+  · exact sum_pos_on_of_pos hpos (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1) hB
 
 /-- The discrete conditional expectation `E[g(X) | Xᵢ = t]` of `g` under the
 (possibly unnormalized) weights `f` on `S`: the `f`-weighted average of `g`
