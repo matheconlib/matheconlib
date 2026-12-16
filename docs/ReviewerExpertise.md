@@ -23,6 +23,7 @@ Preference relations, utility representation, risk attitudes, and
 decision-making under uncertainty. [Preferences](../MathEconLib/Preferences/) · [Decision](../MathEconLib/Decision/)
 
 - danlyng
+- lsy617004926
 
 ### Choice and revealed preference
 
