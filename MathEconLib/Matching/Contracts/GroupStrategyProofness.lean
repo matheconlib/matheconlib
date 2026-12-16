@@ -140,7 +140,12 @@ noncomputable def assignment (P : SellerPreferenceProfile Φ.seller) (s : S) :
     Option {x : X // Φ.seller x = s} :=
   Market.sellerAssignment Φ.seller (Φ.outcome P) s
 
-/-- The mechanism returns a many-to-one feasible outcome at every admissible profile. -/
+/-- The mechanism returns a many-to-one feasible outcome at every admissible profile.
+
+The incentive predicates below do not include feasibility. When stating incentive results for a
+matching mechanism, establish `FeasibleOn D` separately. Without it, `assignment` picks one of a
+seller's contracts, so a constant outcome that gives a seller two contracts satisfies all three
+predicates. Feasibility makes the picked contract her unique assignment. -/
 def FeasibleOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
   ∀ P ∈ D, (Φ.market P).ManyToOneFeasible (Φ.outcome P)
 
