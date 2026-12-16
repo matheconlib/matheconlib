@@ -128,6 +128,7 @@ end Shifts
 /-- A monotone update that adds `c` to a shifted input moves a solution of
 `T w = w + g` by `n * g` after `n` steps. Monotonicity then sandwiches the
 iterates from zero. -/
+omit [Fintype S] in
 private theorem iterate_bounds (T : (S → ℝ) → S → ℝ)
     (hmono : ∀ v w : S → ℝ, (∀ i, v i ≤ w i) → ∀ s, T v s ≤ T w s)
     (hshift : ∀ (c : ℝ) (v : S → ℝ) (s : S), T (fun i => c + v i) s = c + T v s)
@@ -249,8 +250,7 @@ theorem gain_unique [Nonempty S] {w v : S → ℝ} {g t : ℝ}
     obtain ⟨i', -, hi'⟩ := Finset.exists_min_image Finset.univ w ⟨s, Finset.mem_univ _⟩
     obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ v ⟨s, Finset.mem_univ _⟩
     obtain ⟨j', -, hj'⟩ := Finset.exists_min_image Finset.univ v ⟨s, Finset.mem_univ _⟩
-    by_contra hlt
-    push_neg at hlt
+    refine le_of_not_gt fun hlt => ?_
     have hpos : 0 < g - t := sub_pos.mpr hlt
     obtain ⟨n, hn⟩ := exists_nat_gt ((v s - v j' - (w s - w i)) / (g - t))
     have h₁ := (iterate_bellman_bounds M w g hw (fun x => hi' x (Finset.mem_univ _))
@@ -281,8 +281,7 @@ theorem eq_const_add_of_solutions [Nonempty S] {k : ℝ} (hk : 0 ≤ k) (hk1 : k
     dsimp only [e] at hs ⊢
     linarith only [hs]
   have hz : e (i, j) ≤ 0 := by
-    by_contra hpos
-    push_neg at hpos
+    refine le_of_not_gt fun hpos => ?_
     have hlt := mul_lt_mul_of_pos_right hk1 hpos
     linarith only [hlt, hs']
   refine ⟨v o - w o, fun x => ?_⟩
@@ -295,7 +294,7 @@ theorem eq_const_add_of_solutions [Nonempty S] {k : ℝ} (hk : 0 ≤ k) (hk1 : k
 theorem existsUnique_normalized_bias (o : S) {k : ℝ} (hk : 0 ≤ k) (hk1 : k < 1)
     (mix : RowBound M k) :
     ∃! z : (S → ℝ) × ℝ, z.1 o = 0 ∧ ∀ i, bellman M 1 z.1 i = z.1 i + z.2 := by
-  haveI : Nonempty S := ⟨o⟩
+  have : Nonempty S := ⟨o⟩
   obtain ⟨w, g, hw⟩ := bias_exists M o hk hk1 mix
   have hw' : ∀ i, bellman M 1 (fun x => -w o + w x) i = (-w o + w i) + g := by
     intro i
