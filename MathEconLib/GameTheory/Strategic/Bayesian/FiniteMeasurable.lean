@@ -6,6 +6,7 @@ Authors: Daniel Lyng
 module
 
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
+public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Interim
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.PureBNE
 public import MathEconLib.Probability.FinDist.Measure
 
@@ -25,6 +26,9 @@ describe the same incentives, including at zero-probability types.
 
 * `BayesianGame.exAntePayoffFin_eq_exAntePayoff`: Agreement between finite expectation and integral.
 * `BayesianGame.isBNEFin_iff_isBNE`: Equivalence of finite and measurable Bayesian equilibria.
+* `BayesianGame.interimPayoffActionFin_eq_interimPayoffAction`,
+  `BayesianGame.interimPayoffFin_eq_interimPayoff`: At a positive-marginal type, finite interim
+  payoffs equal measurable interim payoffs under any selected conditional beliefs.
 
 ## Tags
 
@@ -183,6 +187,51 @@ theorem isBNEFin_iff_isBNE [NormedAddCommGroup V] [NormedSpace ℝ V]
     intro j hji
     apply Subtype.ext
     simp [toMeasurableStrategy, Function.update_of_ne hji]
+
+open BayesianPrior
+
+/-! ### Finite and measurable interim payoffs
+
+At an own type with positive marginal probability, every selected version of conditional beliefs is
+the prior conditioned on that type and projected to opponents' types. The finite interim payoff is
+therefore the measurable interim payoff under any `ConditionalBeliefs`. At null types the finite
+payoff keeps its zero totalization, while the measurable payoff depends on the selected beliefs. -/
+
+/-- **Finite and measurable deviating interim payoffs.** At a type with positive marginal
+probability, the finite interim payoff from action `a` equals the measurable interim payoff under
+any selected conditional beliefs. -/
+theorem interimPayoffActionFin_eq_interimPayoffAction [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] (B : ConditionalBeliefs d.toMeasure) (i : I) (t : Θ i) (a : A i)
+    (s : G.PureStrategy) (hpos : 0 < d.marginalD i t) :
+    G.interimPayoffActionFin d i t a s =
+      G.interimPayoffAction d.toMeasure B i t a (G.toMeasurableStrategy s) := by
+  have hfiber : MeasurableSet {θ : ∀ j, Θ j | θ i = t} :=
+    measurable_pi_apply i (measurableSet_singleton t)
+  have hprob : 0 < d.probEvent {θ | θ i = t} := by rwa [FinDist.probEvent_coordFiber]
+  have hmass : d.toMeasure {θ | θ i = t} ≠ 0 := by
+    rw [d.toMeasure_apply hfiber]
+    exact (ENNReal.ofReal_pos.mpr hprob).ne'
+  -- Write both sides as integrals under the conditioned prior, then compare on the type fiber.
+  rw [G.interimPayoffActionFin_eq_expect_conditionalOn d i t a s hpos, FinDist.expect_eq_integral,
+    FinDist.toMeasure_conditionalOn d hfiber hprob, interimPayoffAction,
+    B.opponents_eq_map_cond i hmass,
+    integral_map (measurable_drop i).aemeasurable .of_discrete]
+  refine integral_congr_ae ?_
+  filter_upwards [ProbabilityTheory.ae_cond_mem hfiber] with θ (hθ : θ i = t)
+  subst hθ
+  simp only [interimPayoffActionIntegrand, insert_drop]
+  rfl
+
+/-- **Finite and measurable prescribed interim payoffs.** At a type with positive marginal
+probability, the finite interim payoff under `s` equals the measurable interim payoff under any
+selected conditional beliefs. -/
+theorem interimPayoffFin_eq_interimPayoff [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] (B : ConditionalBeliefs d.toMeasure) (i : I) (t : Θ i)
+    (s : G.PureStrategy) (hpos : 0 < d.marginalD i t) :
+    G.interimPayoffFin d i t s = G.interimPayoff d.toMeasure B i t (G.toMeasurableStrategy s) := by
+  rw [G.interimPayoffFin_eq_interimPayoffActionFin,
+    G.interimPayoffActionFin_eq_interimPayoffAction d B i t (s i t) s hpos]
+  rfl
 
 end Measurable
 
