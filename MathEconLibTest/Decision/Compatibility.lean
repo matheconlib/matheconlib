@@ -228,6 +228,11 @@ example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ
 
 example {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
     (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
+    MeasureTheory.Integrable (fun w : ℝ ↦ w) (μ : MeasureTheory.Measure ℝ) :=
+  hμ.integrable_id
+
+example {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ}
+    (hμ : MathEconLib.ValueDistribution.IsSupportedOnInterval μ a b) :
     ∫ w, w ∂(μ : MeasureTheory.Measure ℝ) ∈ Set.Icc a b :=
   hμ.integral_id_mem_Icc
 

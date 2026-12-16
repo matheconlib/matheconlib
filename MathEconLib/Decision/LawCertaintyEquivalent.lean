@@ -59,15 +59,17 @@ The converse needs the mean to exist (`IsLawCertaintyEquivalent.isLawRiskPremium
 directions are stated separately.
 
 The finite results of `MathEconLib/Decision/CertaintyEquivalent.lean` are not special cases of the
-results here: they hold on every convex domain and assume `LotteryRiskAverse` in place of
-continuity and concavity on a compact interval. The two files are connected through the agreement
-statements only, which need no regularity of `u` (`FinDist.integrable_outcomeLaw`). The agreement
-covers lotteries with repeated outcomes, and outcomes of zero probability outside `I`
+results here. The finite existence results require continuity on a convex domain and admissible
+outcomes. The finite sign results require convexity, admissibility, `LotteryRiskAverse`, and strict
+monotonicity. The two files are connected through the agreement statements only, which apply to
+arbitrary utilities and domains (`FinDist.integrable_outcomeLaw`). The agreement covers
+lotteries with repeated outcomes, and outcomes of zero probability outside `I`
 (`isSupportedOnInterval_outcomeLaw_iff`).
 
 ## References
 
 * Kerry E. Back, *Asset Pricing and Portfolio Choice Theory*, 2nd ed. (2017), §1.2.
+  <https://doi.org/10.1093/acprof:oso/9780190241148.003.0001>
 
 ## Tags
 
