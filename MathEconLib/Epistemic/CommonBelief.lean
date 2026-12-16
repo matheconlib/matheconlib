@@ -44,15 +44,21 @@ at every state (`belief_zero`), so every announcement is common `0`-belief, incl
 are made at no state. Thresholds and posteriors are values in `ℝ≥0∞`; the bound is stated for
 their real parts.
 
-Theorem 8.1 of Chen et al. assumes a finite nonempty family of agents, `0 < p ≤ 1`, reports in
-`[0, 1]` and a measurable witness to common `p`-belief. `abs_toReal_sub_le_of_measurableSet` is
-that statement; it does not need finiteness, nonemptiness or the upper bounds. As in the paper's
-Appendix B, `IsCommonBeliefAt` allows any agent index type and an arbitrary witness set, and
-`abs_toReal_sub_le_of_isCommonBeliefAt` is the bound in that generality.
+The bound is Theorem A in Section 4 of Monderer and Samet, stated there for a finite set of
+agents and a probability prior, with thresholds and reports in `[0, 1]` and a witness that is an
+event of the σ-algebra. Theorem 8.1 of Chen et al. assumes a finite nonempty family of agents,
+`0 < p ≤ 1`, reports in `[0, 1]` and a measurable witness to common `p`-belief.
+`abs_toReal_sub_le_of_measurableSet` is that statement without the finiteness and nonemptiness
+assumptions and without the two upper bounds. The upper bounds follow from the remaining
+hypotheses: a witness gives `p ≤ 1` when there is at least one agent, and at a positive
+threshold each announced report is the agent's posterior at the state, hence at most one. As in
+Appendix B of Chen et al., `IsCommonBeliefAt` allows any agent index type and an arbitrary
+witness set, and `abs_toReal_sub_le_of_isCommonBeliefAt` is the bound in that generality.
 
-The two formulations agree for countably many agents with countable measurable partitions:
-every witness `F` can be replaced by the measurable witness `⋂ i, belief (P i) (μ i) p F`
-(`isCommonBeliefAtWithPriors_iff_exists_measurableSet`). They do not agree in general, which is
+The two witness hypotheses, an arbitrary witness and a measurable one, are equivalent for
+countably many agents with countable measurable partitions: every witness `F` can be replaced by
+the measurable witness `⋂ i, belief (P i) (μ i) p F`
+(`isCommonBeliefAtWithPriors_iff_exists_measurableSet`). In general they differ, which is
 why the proof of the unrestricted bound builds a measurable witness for each pair of agents
 rather than one for the whole family. Let a fair coin select the all-zero or the all-one profile
 in `{0, 1}^I` with the product σ-algebra, let agent `i` observe coordinate `i`, and let `E` be
@@ -80,12 +86,12 @@ coordinates, so for uncountable `S` no witness is measurable, also after complet
 * `MathEconLib.Epistemic.abs_toReal_sub_le_of_isCommonBeliefAt`: under a common prior,
   posteriors that are common `p`-belief differ by at most `2 * (1 - p)`.
 * `MathEconLib.Epistemic.abs_toReal_sub_le_of_measurableSet`: the same bound from a measurable
-  witness (Chen et al., Theorem 8.1).
+  witness (Monderer and Samet, Theorem A; Chen et al., Theorem 8.1).
 
 ## References
 
 Dov Monderer and Dov Samet (1989), *Approximating Common Knowledge with Common Beliefs*,
-*Games and Economic Behavior* **1**(2), 170–190.
+*Games and Economic Behavior* **1**(2), 170–190, Section 4, Theorem A.
 [DOI: 10.1016/0899-8256(89)90017-1](https://doi.org/10.1016/0899-8256(89)90017-1).
 
 Ruize Chen, Ben Eltschig, Scott Duke Kominers, Ken Ono, and Jujian Zhang (2026),
@@ -381,19 +387,26 @@ theorem abs_toReal_sub_le_of_isCommonBeliefAt {μ : Measure Ω} [IsFiniteMeasure
   rw [abs_sub_comm] at hj
   linarith [abs_sub_le (r i).toReal (μ (E ∩ A) / μ A).toReal (r j).toReal]
 
-/-- **Approximate agreement from a measurable witness** (Chen et al., Theorem 8.1). Let agents
-have measurable information partitions `P i` with parts of positive probability under a common
-prior `μ`, let `E` be a measurable event and `0 < p`. Let `A` be a measurable event containing
-`ω` that is an evident `p`-belief for every agent and on which every agent `p`-believes that each
-agent `i`'s posterior of `E` is `r i`. Then any two of these posteriors differ by at most
-`2 * (1 - p)`.
+/-- **Approximate agreement from a measurable witness** (Monderer and Samet, Section 4,
+Theorem A; Chen et al., Theorem 8.1). Let agents have measurable information partitions `P i`
+with parts of positive probability under a common prior `μ`, let `E` be a measurable event and
+`0 < p`. Let `A` be a measurable event containing `ω` that is an evident `p`-belief for every
+agent and on which every agent `p`-believes that each agent `i`'s posterior of `E` is `r i`.
+Then any two of these posteriors differ by at most `2 * (1 - p)`.
 
-Theorem 8.1 also assumes that the family of agents is finite and nonempty, that `p ≤ 1` and that
-the reports `r i` are at most one. The bound does not use these assumptions, so they are not
-hypotheses here. For countably many agents this statement is equivalent to
-`abs_toReal_sub_le_of_isCommonBeliefAt`, by
+This is the paper-facing form of `abs_toReal_sub_le_of_isCommonBeliefAt`, which takes an
+arbitrary witness. The two witness hypotheses are equivalent for countably many agents, by
 `isCommonBeliefAtWithPriors_iff_exists_measurableSet`: partitions into parts of positive
-probability are countable. -/
+probability are countable.
+
+The sources also assume a probability prior, a finite set of agents (in Theorem 8.1, finite and
+nonempty), `p ≤ 1` and reports `r i` at most one. The bound uses only that the prior is finite,
+and neither finiteness nor nonemptiness of the set of agents. The two upper bounds follow from
+the hypotheses here: the witness gives `p ≤ 1` when there is at least one agent, and since
+`0 < p` each announced report `r i` is agent `i`'s posterior of `E` at `ω`, hence at most one.
+
+Monderer and Samet also allow `p = 0`, where the bound is trivial for reports in `[0, 1]`. Here
+`0 < p` is needed because the reports are not assumed bounded. -/
 theorem abs_toReal_sub_le_of_measurableSet {μ : Measure Ω} [IsFiniteMeasure μ]
     {P : ι → Partitions Ω}
     (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s)

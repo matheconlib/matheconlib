@@ -26,8 +26,11 @@ namespace MathEconLibTest.Epistemic.RootExport
 
 variable {Ω ι : Type*} [MeasurableSpace Ω]
 
-/-- Agents with a common prior and the same information agree at every state: a client of
-`posterior`, `Setoid.Partitions.partOf` and `aumann_agreement_iSup_of_commonPrior`. -/
+/-- Agents with a common prior whose posteriors of a measurable event are common knowledge at
+`ω` have equal posteriors. The hypothesis is common knowledge of the profile `p` at `ω`: every
+agent `i` reports `p i` throughout the part of `ω` in `⨆ i, P i`. The agents may have different
+information partitions. A client of `posterior`, `Setoid.Partitions.partOf` and
+`aumann_agreement_iSup_of_commonPrior`. -/
 theorem agreement_client {μ : Measure Ω} [IsFiniteMeasure μ] {P : ι → Partitions Ω}
     (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s) {E : Set Ω}
     (hE : MeasurableSet E) (ω : Ω) {p : ι → ℝ≥0∞}
@@ -35,8 +38,10 @@ theorem agreement_client {μ : Measure Ω} [IsFiniteMeasure μ] {P : ι → Part
     p i = p j :=
   aumann_agreement_iSup_of_commonPrior hP hpos hE ω h i j
 
-/-- A client of the common-belief API: a common `p`-belief under a common prior is one for the
-constant family of priors, and a measurable witness gives the approximate agreement bound. -/
+/-- A client of the common-belief API. The hypothesis is common `p`-belief for the constant
+family of priors `fun _ ↦ μ`, stated with `IsCommonBeliefAtWithPriors`; its witness is an
+arbitrary set. This is common `p`-belief under the common prior `μ`, so
+`abs_toReal_sub_le_of_isCommonBeliefAt` gives the approximate agreement bound. -/
 theorem commonBelief_client {μ : Measure Ω} [IsFiniteMeasure μ] {P : ι → Partitions Ω}
     (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s) {E : Set Ω}
     (hE : MeasurableSet E) (ω : Ω) {p : ℝ≥0∞} (hp : 0 < p) {r : ι → ℝ≥0∞}

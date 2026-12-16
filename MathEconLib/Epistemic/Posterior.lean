@@ -15,10 +15,19 @@ An agent's information is a partition `P : Setoid.Partitions Ω` of the state sp
 state `ω` the agent learns the part `P.partOf ω` and nothing more. A prior `μ` then gives the
 agent's posterior probability of an event `E` at `ω`, namely `μ (E ∩ P.partOf ω) / μ (P.partOf ω)`.
 
-`posterior` is the elementary ratio and imposes no hypotheses. On a part of measure zero it
-takes the totalized value of `ℝ≥0∞` division, which is not a conditional probability; the
-results in this layer assume parts of positive measure. Their proofs use only that the prior is
-a finite measure, so they assume `IsFiniteMeasure` rather than `IsProbabilityMeasure`.
+`posterior` is a total ratio: `ℝ≥0∞` division defines it for every measure, every set `E` and
+every state, with no hypotheses. It reads as the conditional probability of `E` given the
+agent's part when `E` is measurable and the part is measurable with positive finite mass
+(`posterior_eq_cond`, `posterior_univ`). On a part of mass zero or infinity the ratio is zero,
+and for a set `E` that is not measurable the numerator is an outer measure.
+
+The lemmas do not assume that reading; each states the hypotheses it uses. The measurability
+lemmas assume a countable measurable partition and nothing about the measure or the event. The
+aggregation identity `measure_inter_partOf_eq_mul_of_le` is free of division and assumes neither
+positive mass nor a finite measure. The quotient form
+`posterior_eq_of_le_of_measure_partOf_ne_zero` needs positive finite mass only for the coarser
+part, and `posterior_eq_of_le` assumes a finite prior and parts of positive mass, not a
+probability measure.
 
 ## Main definitions
 
@@ -63,8 +72,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P Q : Partitions Ω} {μ : Measure �
 
 /-- The posterior probability of the event `E` at the state `ω` for an agent with information
 partition `P` and prior `μ`: the prior probability of `E` within the part of `P` containing `ω`,
-relative to the probability of that part. On a null part this is the totalized `ℝ≥0∞`
-division and not a conditional probability. -/
+relative to the probability of that part. This is a total ratio in `ℝ≥0∞`: on a part of mass
+zero or infinity it is zero and not a conditional probability. -/
 noncomputable def posterior (P : Partitions Ω) (μ : Measure Ω) (E : Set Ω) (ω : Ω) : ℝ≥0∞ :=
   μ (E ∩ P.partOf ω) / μ (P.partOf ω)
 
