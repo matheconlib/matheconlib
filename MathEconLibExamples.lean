@@ -9,6 +9,8 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetMarket.TwoState
+public import MathEconLibExamples.AssetPricing.Bond
+public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
