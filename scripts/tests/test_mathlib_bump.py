@@ -429,6 +429,7 @@ class BumpTest(unittest.TestCase):
         message = git(self.repo, "log", "-1", "--format=%B")
         self.assertTrue(message.startswith("chore: bump Mathlib to v4.36.1 (unverified)\n"))
         self.assertIn("NOT verified", message)
+        self.assertNotIn("\nRun:", message)  # not on GitHub Actions
         self.assertEqual(s["commit"], git(self.repo, "rev-parse", "HEAD"))
         self.assertEqual(s["warnings_total"], "2")
         self.assertTrue((self.tmp / "logs/warning-counts.json").exists())
@@ -553,6 +554,34 @@ class BumpTest(unittest.TestCase):
         [pr] = self.github()["prs"]
         self.assertFalse(pr["isDraft"])
         self.assertEqual(self.remote_branch(), pushed)
+
+    def test_retry_after_failed_draft_pr_creation_keeps_the_failed_step(self):
+        self.bump(fail="lake-build", GITHUB_REPOSITORY="o/r", GITHUB_RUN_ID="41")
+        pushed = git(self.repo, "rev-parse", "HEAD")
+        self.assertIn("\nRun: https://github.com/o/r/actions/runs/41",
+                      git(self.repo, "log", "-1", "--format=%B"))
+        proc = self.publish(FAKE_GH_FAIL_CREATE="1", GITHUB_RUN_ID="41")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(self.remote_branch(), pushed)
+        self.assertEqual(self.github()["prs"], [])
+        # The next run skips the build. Its draft reports the pushed commit: the
+        # step that failed, what ran, and the run that has the logs.
+        git(self.repo, "switch", "-q", "main")
+        git(self.repo, "branch", "-q", "-D", "chore/bump-mathlib-v4.36.1")
+        proc, s = self.bump(GITHUB_REPOSITORY="o/r", GITHUB_RUN_ID="42")
+        self.assertEqual(s["result"], "branch-exists")
+        proc = self.publish()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.remote_branch(), pushed)
+        [pr] = self.github()["prs"]
+        self.assertTrue(pr["isDraft"])
+        self.assertIn("- Failed step: lake-build\n", pr["body"])
+        self.assertIn("- Passed steps: set-pins elan-toolchain ", pr["body"])
+        self.assertIn(" test-mathlib-bump check-imports\n", pr["body"])
+        self.assertIn("- Not run: lake-lint test-proof-integrity proof-integrity "
+                      "bic-regressions bic-contract\n", pr["body"])
+        self.assertTrue(pr["body"].endswith("): https://github.com/o/r/actions/runs/41"))
+        self.assertNotIn("actions/runs/42", pr["body"])
 
     def test_existing_branch_with_pr_is_reused(self):
         self.bump()

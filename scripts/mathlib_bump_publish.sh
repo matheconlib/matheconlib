@@ -38,6 +38,8 @@ get() {
 }
 result=$(get result)
 failed_step=$(get failed_step)
+passed_steps=$(get passed_steps)
+remaining_steps=$(get remaining_steps)
 target=$(get target)
 branch=$(get branch)
 commit=$(get commit)
@@ -60,10 +62,10 @@ evidence() {
 - Current pin: \`$(get current)\`; Lean toolchain for the target: \`$(get toolchain)\`
 - Stable releases between the pins, not ported separately: $(get skipped_releases)
 - Failed step: ${failed_step:-none}
-- Passed steps: $(get passed_steps)
+- Passed steps: $passed_steps
 EOF
   # After a failure, the steps that did not run; nothing when every step passed.
-  if [ -n "$(get remaining_steps)" ]; then echo "- Not run: $(get remaining_steps)"; fi
+  if [ -n "$remaining_steps" ]; then echo "- Not run: $remaining_steps"; fi
   cat <<EOF
 - Project warnings in the build log: $(get warnings_total)
 - Owner: $owner
@@ -177,6 +179,20 @@ recover() {
   subject=$(git log -1 --format='%s' "origin/$branch")
   if [ "$others" -eq 0 ] && [ "$subject" = "chore: bump Mathlib to $target" ]; then kind=ready; fi
   note "Keeping origin/$branch at $(git rev-parse --short "origin/$branch") ($others commits by others)."
+  # The run that pushed the branch may not be this one. If its bump commit is an
+  # unverified bump, report the failed step, the steps and the run it records.
+  local partial message original
+  partial=$(git log --format=%H --grep="^chore: bump Mathlib to $target (unverified)\$" \
+    "origin/main..origin/$branch" | tail -n 1)
+  if [ -n "$partial" ]; then
+    message=$(git log -1 --format=%B "$partial")
+    failed_step=$(sed -n '/stopped at the failed step$/{n;s/\.$//p;}' <<< "$message")
+    passed_steps=$(sed -n 's/^Passed: \(.*\)\.$/\1/p' <<< "$message")
+    remaining_steps=$(sed -n 's/^Not run: \(.*\)\.$/\1/p' <<< "$message")
+    if [ "$remaining_steps" = none ]; then remaining_steps=""; fi
+    original=$(sed -n 's/^Run: //p' <<< "$message")
+    run_url="${original:-$run_url}"
+  fi
   conflicts=$(git merge-tree --write-tree --name-only --no-messages origin/main "origin/$branch") \
     || status=$?
   if [ "$status" -eq 1 ]; then

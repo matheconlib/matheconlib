@@ -157,10 +157,16 @@ record_commit() {
 }
 
 # Commit a partial bump so that adaptations can continue on a draft PR. The
-# subject says it is unverified; the body says where it stopped.
+# subject says it is unverified; the body says where it stopped and, on GitHub
+# Actions, which run has the logs. scripts/mathlib_bump_publish.sh reads the
+# failed step, "Passed", "Not run" and "Run" back from this message when a later
+# run opens the draft PR.
 commit_partial() {
-  local remaining
+  local remaining run=""
   remaining=$(sed -n 's/^remaining_steps=//p' "$summary")
+  if [ -n "${GITHUB_RUN_ID:-}" ]; then
+    run="Run: ${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/$GITHUB_RUN_ID"
+  fi
   git add lean-toolchain lakefile.toml lake-manifest.json
   if git diff --cached --quiet; then return 0; fi
   git commit -q -F - <<EOF && record_commit
@@ -174,6 +180,8 @@ $(sed -n 's/^failed_step=//p' "$summary").
 Passed: $(sed -n 's/^passed_steps=//p' "$summary").
 
 Not run: ${remaining:-none}.
+
+$run
 EOF
 }
 
