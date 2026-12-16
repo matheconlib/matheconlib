@@ -320,4 +320,11 @@ example {α : Type*} [Fintype α] {d : FinDist α} {x : α → ℝ} {a b : ℝ} 
       ∀ i, 0 < d.pmf i → x i ∈ Set.Icc a b :=
   isSupportedOnInterval_outcomeLaw_iff
 
+example {u : ℝ → ℝ} {I : Set ℝ} {μ ν : MeasureTheory.ProbabilityMeasure ℝ} {c d : ℝ}
+    (hc : IsLawCertaintyEquivalent u I μ c)
+    (h : MathEconLib.StochasticLE (μ : MeasureTheory.Measure ℝ) (ν : MeasureTheory.Measure ℝ))
+    (hu : Monotone u) (hstrict : StrictMonoOn u I) (hd : IsLawCertaintyEquivalent u I ν d) :
+    c ≤ d :=
+  hc.le_of_stochasticLE h hu hstrict hd
+
 end DecisionCompatibility
