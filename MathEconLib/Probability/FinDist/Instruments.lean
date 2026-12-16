@@ -56,24 +56,28 @@ theorem expect_instrument_smul [Fintype I] (e : Ω → V) (z : I → ℝ) :
     simp [Ne.symm hi]
   · simp
 
+/-- Vanishing moments against all instruments force a zero conditional mean at
+every signal value with positive probability. -/
+theorem conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero
+    (e : Ω → V) (h : ∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0)
+    (i : I) (hp : 0 < d.probEvent {ω | s ω = i}) :
+    (d.conditionalOn {ω | s ω = i} hp).expect e = 0 := by
+  rw [d.conditionalOn_eq_conditionalOnOrSelf _ hp]
+  apply (smul_eq_zero.mp _).resolve_left hp.ne'
+  rw [d.probEvent_smul_expect_conditionalOnOrSelf]
+  simpa [ite_smul] using h (fun j ↦ if j = i then 1 else 0)
+
 /-- Vanishing moments for all signal instruments characterize zero conditional means
 on exactly the cells with positive probability. -/
 theorem forall_expect_instrument_smul_eq_zero_iff [Finite I] (e : Ω → V) :
     (∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0) ↔
       ∀ i : I, ∀ hp : 0 < d.probEvent {ω | s ω = i},
         (d.conditionalOn {ω | s ω = i} hp).expect e = 0 := by
-  let _ := Fintype.ofFinite I
   constructor
-  · intro hall i hp
-    have h := hall (fun j ↦ if j = i then 1 else 0)
-    rw [d.expect_instrument_smul s e (fun j ↦ if j = i then 1 else 0),
-      Finset.sum_eq_single i] at h
-    · rw [ite_eq_left rfl, one_smul] at h
-      exact (smul_eq_zero.mp h).resolve_left hp.ne'
-    · intro j _ hj
-      simp [hj]
-    · simp
+  · intro h
+    exact d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero s e h
   · intro h z
+    let _ := Fintype.ofFinite I
     rw [expect_instrument_smul]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rcases (d.probEvent_nonneg {ω | s ω = i}).eq_or_lt with hp | hp
