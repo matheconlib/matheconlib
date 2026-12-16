@@ -17,7 +17,9 @@ bridges, with independent universes for players, types, actions, and payoffs.
 The regression puts two opponent profiles in one positive-mass own-type fiber and pays player
 `true` the opponent's type. The conditional payoff at that type is `1/2`, while the fiber sum
 before normalization and the ex-ante payoff are both `1/4`. The measurable interim payoff is
-`1/2` under every selected version of conditional beliefs.
+`1/2` under every selected version of conditional beliefs. Independently of the bridge,
+`integral_finDistBeliefs` computes the same value `1/2` under `finDistBeliefs` as a finite
+expectation under `condBelief`.
 -/
 
 @[expose] public noncomputable section
@@ -132,6 +134,35 @@ example (B : ConditionalBeliefs prior.toMeasure) :
   rw [← game.interimPayoffActionFin_eq_interimPayoffAction prior B true 0 () strategy
       (by rw [prior_marginalD_zero]; norm_num),
     ← interimPayoffFin_zero, game.interimPayoffFin_eq_interimPayoffActionFin]
+
+/-- **Independent check under `finDistBeliefs`.** Without the payoff bridge, the measurable
+interim payoff under the finite-prior beliefs is a finite expectation under `condBelief`. The two
+opponent profiles in the fiber have belief `1/2` each and payoffs `0` and `1`. -/
+example :
+    game.interimPayoffAction prior.toMeasure (finDistBeliefs prior) true 0 ()
+      (game.toMeasurableStrategy strategy) = 1 / 2 := by
+  have hpos : 0 < prior.marginalD true 0 := by
+    rw [prior_marginalD_zero]
+    norm_num
+  -- Opponent-profile sums at own type `0` are the fiber-restricted profile sum.
+  have hfiber : ∑ θo, prior (insert true 0 θo) *
+      game.interimPayoffActionIntegrand true 0 () (game.toMeasurableStrategy strategy) θo =
+        1 / 4 := by
+    rw [← expect_fiber_zero, FinDist.expect_eq_sum, sum_eq_sum_insert true,
+      Finset.sum_eq_single (0 : Fin 2)]
+    · refine Finset.sum_congr rfl fun θo _ => ?_
+      rw [FinDist.pmf_eq_coe, insert_self, ite_eq_left rfl, smul_eq_mul]
+      rfl
+    · intro t _ ht
+      refine Finset.sum_eq_zero fun θo _ => ?_
+      rw [insert_self, ite_eq_right ht, smul_zero]
+    · simp
+  unfold BayesianGame.interimPayoffAction
+  rw [integral_finDistBeliefs, FinDist.expect_eq_sum]
+  simp_rw [FinDist.pmf_eq_coe, condBelief_apply_eq_div prior true 0 hpos, prior_marginalD_zero,
+    smul_eq_mul, div_mul_eq_mul_div]
+  rw [← Finset.sum_div, hfiber]
+  norm_num
 
 /-- The prescribed measurable interim payoff is `1/2` under any selected beliefs. -/
 example (B : ConditionalBeliefs prior.toMeasure) :
