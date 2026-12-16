@@ -107,6 +107,7 @@ orders. [Probability](../MathEconLib/Probability/) · [Statistics](../MathEconLi
 Identification, estimation, and empirical applications, including the
 bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econometrics/)
 
+- bocowgill
 - vaguiarl
 
 ### Mathematical foundations
