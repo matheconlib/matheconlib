@@ -96,6 +96,7 @@ import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
+import MathEconLibTest.Mechanism.ExpectedExternalityPublicImport
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
 import MathEconLibTest.Mechanism.FirstAndSecondPay
