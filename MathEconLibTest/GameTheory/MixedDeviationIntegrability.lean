@@ -18,6 +18,9 @@ The first player's payoff is zero at `false`, and the second player's action plu
 `true`. The law of the second player's action has a divergent mean. Thus the incumbent is
 an equilibrium among integrable deviations, while the pure replacement `true` has infinite
 extended expectation and violates the all-replacements integrability guard.
+
+This regression follows the mixed-game reproduction in
+[#242](https://github.com/matheconlib/matheconlib/issues/242).
 -/
 
 noncomputable section
