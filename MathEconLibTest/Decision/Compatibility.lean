@@ -243,6 +243,19 @@ example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ
     ∃ π, IsLawRiskPremium u (Set.Icc a b) μ π :=
   exists_isLawRiskPremium hu hμ
 
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ}
+    (hI : Convex ℝ I) (hu : ContinuousOn u I) (hμ : ∀ᵐ w ∂(μ : MeasureTheory.Measure ℝ), w ∈ I)
+    (hint : MeasureTheory.Integrable u (μ : MeasureTheory.Measure ℝ)) :
+    ∃ c, IsLawCertaintyEquivalent u I μ c :=
+  exists_isLawCertaintyEquivalent_of_convex hI hu hμ hint
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ}
+    (hI : Convex ℝ I) (hu : ContinuousOn u I) (hμ : ∀ᵐ w ∂(μ : MeasureTheory.Measure ℝ), w ∈ I)
+    (hint : MeasureTheory.Integrable u (μ : MeasureTheory.Measure ℝ))
+    (hmean : MeasureTheory.Integrable id (μ : MeasureTheory.Measure ℝ)) :
+    ∃ π, IsLawRiskPremium u I μ π :=
+  exists_isLawRiskPremium_of_convex hI hu hμ hint hmean
+
 example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} (hu : Set.InjOn u I)
     {c₁ c₂ : ℝ} (h₁ : IsLawCertaintyEquivalent u I μ c₁)
     (h₂ : IsLawCertaintyEquivalent u I μ c₂) : c₁ = c₂ :=

@@ -25,10 +25,10 @@ The integrability conditions are part of the predicates. Without them the integr
 non-integrable function, which is `0` by convention, would supply a candidate with no economic
 meaning.
 
-The existence and compact-interval sign results use an interval `I = [a, b]` that carries `μ`
-almost surely (`ValueDistribution.IsSupportedOnInterval`). Continuity of `u` on `[a, b]` then gives
-both integrability conditions. The sign result also holds on a closed convex domain, where
-integrability of wealth and utility enter explicitly.
+Existence holds when the law is carried by a convex wealth domain and the utility is continuous
+on the domain and integrable under the law. Risk-premium existence also uses integrability of
+wealth. On a compact interval, the support and continuity assumptions give both integrability
+conditions. The sign result holds on closed convex wealth domains.
 
 ## Main definitions
 
@@ -41,6 +41,9 @@ integrability of wealth and utility enter explicitly.
 
 * `MathEconLib.Decision.exists_isLawCertaintyEquivalent`: a utility continuous on `[a, b]` has a
   certainty equivalent for every law carried by `[a, b]`. No monotonicity is assumed.
+* `MathEconLib.Decision.exists_isLawCertaintyEquivalent_of_convex` and
+  `MathEconLib.Decision.exists_isLawRiskPremium_of_convex`: existence on convex wealth domains
+  with explicit integrability assumptions, including intervals with open endpoints.
 * `MathEconLib.Decision.IsLawCertaintyEquivalent.eq_of_injOn`: a utility injective on `I` has at
   most one certainty equivalent.
 * `MathEconLib.Decision.existsUnique_isLawRiskPremium`: existence and uniqueness of the risk
@@ -62,12 +65,11 @@ A risk premium always gives a certainty equivalent (`IsLawRiskPremium.isLawCerta
 The converse needs the mean to exist (`IsLawCertaintyEquivalent.isLawRiskPremium`), so the two
 directions are stated separately.
 
-The finite results of `MathEconLib/Decision/CertaintyEquivalent.lean` are not special cases of the
-results here: they hold on every convex domain and assume `LotteryRiskAverse` in place of
-continuity and concavity on a compact interval. The two files are connected through the agreement
-statements only, which need no regularity of `u` (`FinDist.integrable_outcomeLaw`). The agreement
-covers lotteries with repeated outcomes, and outcomes of zero probability outside `I`
-(`isSupportedOnInterval_outcomeLaw_iff`).
+The finite results of `MathEconLib/Decision/CertaintyEquivalent.lean` use the
+`LotteryRiskAverse` predicate, while the law results use continuity for existence and concavity
+on a closed convex domain for the premium bound. The finite and law predicates agree for every
+utility by `FinDist.integrable_outcomeLaw`. The agreement covers lotteries with repeated outcomes
+and outcomes of zero probability outside `I` (`isSupportedOnInterval_outcomeLaw_iff`).
 
 ## References
 
@@ -147,25 +149,62 @@ theorem isLawCertaintyEquivalent_iff_isLawRiskPremium_integral_sub {c : ℝ}
 
 /-! ### Existence -/
 
+private theorem integral_mem_of_ordConnected {s : Set ℝ} (hs : OrdConnected s)
+    (hμ : ∀ᵐ w ∂(μ : Measure ℝ), u w ∈ s) (hint : Integrable u (μ : Measure ℝ)) :
+    (∫ w, u w ∂(μ : Measure ℝ)) ∈ s := by
+  let m := ∫ w, u w ∂(μ : Measure ℝ)
+  change m ∈ s
+  by_contra hm
+  -- If the mean is outside the interval, the law lies strictly on one side of it.
+  by_cases hleft : ∃ x ∈ s, x ≤ m
+  · obtain ⟨x, hx, hxm⟩ := hleft
+    have hlt : ∀ᵐ w ∂(μ : Measure ℝ), u w < m :=
+      hμ.mono fun w hw ↦ lt_of_not_ge fun hmw ↦ hm (hs.out hx hw ⟨hxm, hmw⟩)
+    have heq : u =ᵐ[(μ : Measure ℝ)] fun _ ↦ m :=
+      (integral_eq_iff_of_ae_le hint (integrable_const m) (hlt.mono fun _ h ↦ h.le)).mp
+        (by simp [m])
+    obtain ⟨w, hw, he⟩ := (hlt.and heq).exists
+    exact (ne_of_lt hw) he
+  · have hlt : ∀ᵐ w ∂(μ : Measure ℝ), m < u w :=
+      hμ.mono fun w hw ↦ lt_of_not_ge fun hwm ↦ hleft ⟨u w, hw, hwm⟩
+    have heq : (fun _ ↦ m) =ᵐ[(μ : Measure ℝ)] u :=
+      (integral_eq_iff_of_ae_le (integrable_const m) hint (hlt.mono fun _ h ↦ h.le)).mp
+        (by simp [m])
+    obtain ⟨w, hw, he⟩ := (hlt.and heq).exists
+    exact (ne_of_lt hw) he
+
+/-- An integrable utility continuous on a convex wealth domain has a certainty equivalent when the
+law is carried by that domain. The expected utility lies in the interval `u '' I`. -/
+theorem exists_isLawCertaintyEquivalent_of_convex (hI : Convex ℝ I) (hu : ContinuousOn u I)
+    (hμ : ∀ᵐ w ∂(μ : Measure ℝ), w ∈ I) (hint : Integrable u (μ : Measure ℝ)) :
+    ∃ c, IsLawCertaintyEquivalent u I μ c := by
+  have hconn : OrdConnected (u '' I) := (hI.isPreconnected.image u hu).ordConnected
+  obtain ⟨c, hc, hce⟩ := integral_mem_of_ordConnected hconn
+    (hμ.mono fun w hw ↦ mem_image_of_mem u hw) hint
+  exact ⟨c, hc, hint, hce⟩
+
+/-- An integrable utility continuous on a convex wealth domain has a risk premium when the law is
+carried by that domain and wealth is integrable. -/
+theorem exists_isLawRiskPremium_of_convex (hI : Convex ℝ I) (hu : ContinuousOn u I)
+    (hμ : ∀ᵐ w ∂(μ : Measure ℝ), w ∈ I) (hint : Integrable u (μ : Measure ℝ))
+    (hmean : Integrable id (μ : Measure ℝ)) : ∃ π, IsLawRiskPremium u I μ π :=
+  let ⟨_, hc⟩ := exists_isLawCertaintyEquivalent_of_convex hI hu hμ hint
+  ⟨_, hc.isLawRiskPremium hmean⟩
+
 /-- A utility continuous on `[a, b]` has a certainty equivalent for every law carried by `[a, b]`.
 The image `u '' [a, b]` is a compact interval, and it contains the expected utility. -/
 theorem exists_isLawCertaintyEquivalent (hu : ContinuousOn u (Icc a b))
     (hμ : ValueDistribution.IsSupportedOnInterval μ a b) :
-    ∃ c, IsLawCertaintyEquivalent u (Icc a b) μ c := by
-  have hint := hμ.integrable_of_continuousOn hu
-  have hconv : Convex ℝ (u '' Icc a b) :=
-    ((convex_Icc a b).isPreconnected.image u hu).ordConnected.convex
-  have hclosed : IsClosed (u '' Icc a b) := (isCompact_Icc.image_of_continuousOn hu).isClosed
-  obtain ⟨c, hc, hce⟩ : ∫ w, u w ∂(μ : Measure ℝ) ∈ u '' Icc a b :=
-    hconv.integral_mem hclosed (hμ.mono fun w hw ↦ mem_image_of_mem u hw) hint
-  exact ⟨c, hc, hint, hce⟩
+    ∃ c, IsLawCertaintyEquivalent u (Icc a b) μ c :=
+  exists_isLawCertaintyEquivalent_of_convex (convex_Icc a b) hu hμ
+    (hμ.integrable_of_continuousOn hu)
 
 /-- A utility continuous on `[a, b]` has a risk premium for every law carried by `[a, b]`. -/
 theorem exists_isLawRiskPremium (hu : ContinuousOn u (Icc a b))
     (hμ : ValueDistribution.IsSupportedOnInterval μ a b) :
     ∃ π, IsLawRiskPremium u (Icc a b) μ π :=
-  let ⟨_, hc⟩ := exists_isLawCertaintyEquivalent hu hμ
-  ⟨_, hc.isLawRiskPremium hμ.integrable_id⟩
+  exists_isLawRiskPremium_of_convex (convex_Icc a b) hu hμ
+    (hμ.integrable_of_continuousOn hu) hμ.integrable_id
 
 /-! ### Uniqueness -/
 
