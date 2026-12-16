@@ -768,6 +768,12 @@ class CoreDocsGroup(unittest.TestCase):
         self.assertEqual(everything["additions"], sorted(core + [d["slots"]["second_reader"]["login"]]))
         # Reopening the group without the confirmation adds nobody.
         self.assertEqual(run(snap, item_record=dict(record, reopened_roles=["core_docs"]))["additions"], [])
+        # A pull request not routed before gets the same group-only run; the rest waits for an ordinary one.
+        first = group(snap, item_record={"reopened_roles": ["core_docs"]})
+        self.assertEqual(first["additions"], d["additions"])
+        self.assertEqual(first["left_for_next_run"], [first["slots"]["second_reader"]["login"]])
+        self.assertEqual(first["would_add_after_reopen"], [])
+        self.assertEqual(group(snap)["left_for_next_run"], [])
 
 
 class ArchitectureAndRerun(unittest.TestCase):

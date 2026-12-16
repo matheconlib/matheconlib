@@ -350,6 +350,7 @@ def public_report(
     live = mode == "live"
     attention = [bool(failed or notes)]
     rerun = bool(decision.get("would_add_after_reopen"))
+    left = set(decision.get("left_for_next_run") or [])
     lines = [MARKER if complete else MARKER_INCOMPLETE, "**Reviewer routing**" + ("" if live else " (dry run: nothing was requested)"), ""]
 
     def who(login: str) -> str:
@@ -363,6 +364,8 @@ def public_report(
         if not live and login in planned:
             # A dry run's output is public on a public repository; #569 keeps proposals to maintainers.
             return f"would request {who(login)}" if show_names else "would request a reviewer (name withheld)"
+        if login in left:
+            return "no request sent (this run was for the core docs group only; run the router again to fill this)"
         return "no request sent" + (" (already routed once; run the router with reopen to fill this)" if rerun else "")
 
     if decision.get("status") != rp.ROUTED:
@@ -523,7 +526,7 @@ def run(
         if ledger_gap:
             notes.append(f"nobody was named because {ledger_gap}")
         existing, comments_complete = find_comment(read, repo, number)
-        if not comments_complete and not existing:
+        if not comments_complete and not (existing and existing[1].startswith(MARKER)):
             notes.append("the comments could not be read in full, so this is treated as a rerun and nobody new is added")
         decision = rp.route(
             snap, roster, availability=availability_from_roster(roster, away, now), ledger=ledger, mode=mode, now=now,
@@ -576,9 +579,12 @@ def run(
         (s or {}).get("state") == rp.POOL_ONLY
         for s in [slots.get("subject"), slots.get("second_reader"), *(slots.get("core_docs") or [])]
     )
+    # Nor is a pass that could not read the whole comment list (it added nobody only
+    # because it could not rule out an earlier routing), or a core docs group run on a
+    # pull request not routed before, which leaves the other roles to an ordinary run.
     complete = (
         decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
-        and not unread and not unnamed
+        and not unread and not unnamed and comments_complete and not decision.get("left_for_next_run")
     )
     # An incomplete rerun must not erase the record of an earlier finished pass.
     complete = complete or bool(existing and existing[1].startswith(MARKER))

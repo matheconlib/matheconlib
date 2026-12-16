@@ -289,6 +289,25 @@ class Live(unittest.TestCase):
         # The same rerun without the confirmation adds nobody.
         self.assertEqual(go(world(files=[lean("CONTRIBUTING.md")], comments=[left]))[2].reviewers, [])
 
+    def test_core_docs_group_run_requests_only_the_group_on_a_first_pass_too(self):
+        core = set(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md")]
+        first = go(world(files=files), core_docs_group=True)[2]
+        self.assertEqual(set(first.reviewers), core)
+        body = first.comments[0][2]
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        self.assertIn("this run was for the core docs group only; run the router again to fill this", body)
+        # An ordinary run then fills the role the group run left open, and asks nobody twice.
+        asked = [requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in sorted(core)]
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        again = go(world(pr=pull(requested=sorted(core)), files=files, timeline=asked, comments=[left]))[2]
+        self.assertEqual(len(again.reviewers), 1)
+        self.assertFalse(core & set(again.reviewers))
+        self.assertTrue(again.comments[0][2].startswith(ra.MARKER + "\n"))
+        # The same holds after an incomplete pass that requested nobody.
+        blank = {"id": 91, "user": user(ra.BOT, bot=True), "body": ra.MARKER_INCOMPLETE + "\n**Reviewer routing**\n"}
+        self.assertEqual(set(go(world(files=files, comments=[blank]), core_docs_group=True)[2].reviewers), core)
+
     def test_incidental_core_docs_edit_requests_the_subject_reviewer_only(self):
         files = [lean("MathEconLib/Mechanism/A.lean"), lean("README.md")]
         w = go(world(pr=dict(pull(), changed_files=2), files=files))[2]
@@ -435,6 +454,30 @@ class Live(unittest.TestCase):
         code, summary, w, _ = go(resp)
         self.assertEqual(w.sent, [])
         self.assertIn("treated as a rerun", summary)
+
+    def test_partly_read_comment_list_never_turns_an_incomplete_pass_into_a_finished_one(self):
+        def filler(i):
+            return {"id": i, "user": user("someone"), "body": "x"}
+
+        def page_two_fails(body):
+            resp = world(comments=[filler(i) for i in range(1, 100)] + [{"id": 91, "user": user(ra.BOT, bot=True), "body": body}])
+            resp[f"repos/{REPO}/issues/{N}/comments?per_page=100&page=2"] = {"__error__": "gh: Server Error (HTTP 500)"}
+            return go(resp)[2]
+
+        w = page_two_fails(ra.MARKER_INCOMPLETE + "\n**Reviewer routing**\n")
+        self.assertEqual(w.reviewers, [])
+        self.assertEqual([m for m, _, _ in w.comments], ["PATCH"])
+        kept = w.comments[0][2]
+        self.assertTrue(kept.startswith(ra.MARKER_INCOMPLETE))
+        self.assertIn("treated as a rerun", kept)
+        # Once the list is readable again an ordinary run routes.
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": kept}
+        self.assertEqual(len(go(world(comments=[mine]))[2].reviewers), 2)
+        # An earlier finished pass keeps its marker through the same failure.
+        done = go(world())[2].comments[0][2]
+        w = page_two_fails(done)
+        self.assertEqual(w.reviewers, [])
+        self.assertTrue(all(b.startswith(ra.MARKER + "\n") for _, _, b in w.comments))
 
     def test_request_by_a_person_does_not_count_as_an_earlier_routing(self):
         holder = ROSTER.area(MECH).members[1]

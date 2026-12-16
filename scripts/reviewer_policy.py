@@ -1071,19 +1071,23 @@ def route(
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
     reopened = set(record.get("reopened_roles") or [])
-    additions = named_new
     would_add_after_reopen: list[str] = []
+    left_for_next_run: list[str] = []
+    if reopened == {"core_docs"}:
+        # Confirming the core docs group requests that group and nobody else, on a first
+        # pass as much as on a rerun.
+        allowed: set[str] = {x["login"] for x in fanout if x["state"] == SELECT}
+    elif record.get("routed_once") and not reopened:
+        # After a first routing a rerun adds nobody unless something was reopened.
+        allowed = set()
+    else:
+        allowed = set(named_new)
+    additions = [m for m in named_new if m in allowed]
     if record.get("routed_once"):
-        # After a first routing a rerun adds only what was reopened: the core docs group
-        # when that alone was confirmed, everything for any other reopened role.
-        if not reopened:
-            allowed: set[str] = set()
-        elif reopened == {"core_docs"}:
-            allowed = {x["login"] for x in fanout if x["state"] == SELECT}
-        else:
-            allowed = set(named_new)
         would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed]
-        additions = [m for m in named_new if m in allowed]
+    else:
+        # Not routed before: what a group-only run leaves out, an ordinary run requests.
+        left_for_next_run = [m for m in named_new if m not in allowed]
 
     needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")
     if engaged & set(snap["co_committers"]):
@@ -1108,6 +1112,7 @@ def route(
         needs_refresh=needs_refresh,
         additions=additions,
         would_add_after_reopen=would_add_after_reopen,
+        left_for_next_run=left_for_next_run,
         new_requests_count=len(named_new) + pool_slots + fanout_pool,
         flags=sorted(set(flags)),
     )

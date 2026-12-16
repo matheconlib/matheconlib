@@ -256,7 +256,8 @@ group is requested by that pass. If the change alters policy, key guidance,
 how people work, or what a template asks for, a maintainer runs the workflow
 by hand for that pull request with `core_docs_group` ticked and `dry_run`
 unticked; that run requests every eligible member of the group and adds nobody
-else. An incidental edit, such as a README sentence about the result, needs no
+else. If the pull request had not been routed before, that run leaves the
+other roles open and says so, and an ordinary run fills them. An incidental edit, such as a README sentence about the result, needs no
 further step: the subject reviewer covers it.
 
 If the core documents are the only subject of the pull request, the subject
@@ -309,7 +310,8 @@ optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
 The script treats review requests made by `github-actions[bot]`, and its own
 comment on the pull request, as its earlier routing. A pass that was abandoned
 because the pull request kept changing, that could not name people because
-an input was unreadable (the changed-file list included), or that left a role
+an input was unreadable (the changed-file list or the comment list included),
+or that left a role
 as a pool (a tie with no salt to break it, for one) marks its comment as
 incomplete and does not count, so
 running the workflow again routes normally: requests the incomplete pass did
