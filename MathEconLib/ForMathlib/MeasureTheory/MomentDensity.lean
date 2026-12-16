@@ -52,7 +52,7 @@ private lemma integral_of_le_smul {c : ℝ≥0∞} (hc : c ≠ ∞) (hr : R ≤ 
   rw [integral_smul_measure, smul_eq_mul, L1.norm_eq_integral_norm]
 
 private lemma integral_indicatorConstLp_of_ac {s : Set Ω} (hs : MeasurableSet s)
-    [IsFiniteMeasure Q] [IsFiniteMeasure R] (hr : R ≪ Q) :
+    [IsFiniteMeasure Q] (hr : R ≪ Q) :
     (∫ ω, (indicatorConstLp 1 hs (measure_ne_top Q s) (1 : ℝ) : Lp ℝ 1 Q) ω ∂R) =
       (R s).toReal := by
   rw [integral_congr_ae (hr.ae_le (indicatorConstLp_coeFn (p := 1) (hs := hs)
