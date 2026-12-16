@@ -60,6 +60,7 @@ public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Analysis.Convex.KreinSmulian
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -71,11 +72,16 @@ public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.BoundedConvergence
+public import MathEconLib.ForMathlib.MeasureTheory.ClaimPriceBounds
 public import MathEconLib.ForMathlib.MeasureTheory.CommonMartingaleMeasure
 public import MathEconLib.ForMathlib.MeasureTheory.ContinuousExitTimes
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentLocalMartingale
+public import MathEconLib.ForMathlib.MeasureTheory.FatouClosure
+public import MathEconLib.ForMathlib.MeasureTheory.FatouMartingale
 public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
 public import MathEconLib.ForMathlib.MeasureTheory.L1Dual
+public import MathEconLib.ForMathlib.MeasureTheory.LocalMartingaleUniqueness
 public import MathEconLib.ForMathlib.MeasureTheory.MartingaleUniqueness
 public import MathEconLib.ForMathlib.MeasureTheory.MomentDensity
 public import MathEconLib.ForMathlib.MeasureTheory.MomentPerturbation

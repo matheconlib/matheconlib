@@ -44,6 +44,7 @@ import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.KrepsYan
+import MathEconLibTest.ForMathlib.MeasureTheory.LocalMartingaleUniqueness
 import MathEconLibTest.ForMathlib.MeasureTheory.MartingaleUniqueness
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Order.Refinement
