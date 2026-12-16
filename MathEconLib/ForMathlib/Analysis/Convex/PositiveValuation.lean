@@ -121,6 +121,22 @@ theorem exists_dotProduct_comp_iff :
   obtain ⟨q, rfl⟩ := (dotProductEquiv ℝ ι).surjective g
   exact ⟨q, fun x ↦ (hf x).trans (DFunLike.congr_fun hg.symm (D.rangeRestrict x))⟩
 
+/-- Given one signed valuation, the deliverable claims are exactly those on which
+all signed valuations agree. -/
+theorem mem_range_iff_forall_dotProduct_eq
+    (h : ∃ p : ι → ℝ, ∀ x, c x = p ⬝ᵥ D x) (y : ι → ℝ) :
+    y ∈ range D ↔ ∀ p q : ι → ℝ, (∀ x, c x = p ⬝ᵥ D x) →
+      (∀ x, c x = q ⬝ᵥ D x) → p ⬝ᵥ y = q ⬝ᵥ y := by
+  constructor
+  · rintro ⟨x, rfl⟩ p q hp hq
+    exact (hp x).symm.trans (hq x)
+  · intro hagree
+    obtain ⟨p, hp⟩ := h
+    by_contra hy
+    obtain ⟨q, hq, hqy⟩ := (range D).exists_dotProduct_eq_of_notMem hy p (p ⬝ᵥ y + 1)
+    have hqc (x : E) : c x = q ⬝ᵥ D x := (hp x).trans (hq _ ⟨x, rfl⟩).symm
+    exact (lt_add_one _).ne ((hagree p q hp hqc).trans hqy)
+
 /-- **Claim-level completeness.** With at least one strictly positive valuation, exactly
 the deliverable claims have the same value under all strictly positive valuations. -/
 theorem mem_range_iff_forall_pos_dotProduct_eq
@@ -163,10 +179,9 @@ theorem existsUnique_dotProduct_comp_iff (h : ∀ x y, D x = D y → c x = c y) 
   obtain ⟨p, hp⟩ := (c.exists_dotProduct_comp_iff D).mpr h
   constructor
   · intro hu y
-    by_contra hy
-    obtain ⟨q, hq, hqy⟩ := (range D).exists_dotProduct_eq_of_notMem hy p (p ⬝ᵥ y + 1)
-    have he : p = q := hu.unique hp (fun x ↦ (hp x).trans (hq _ ⟨x, rfl⟩).symm)
-    exact (lt_add_one _).ne (he ▸ hqy)
+    apply (c.mem_range_iff_forall_dotProduct_eq D ⟨p, hp⟩ y).mpr
+    intro q q' hq hq'
+    rw [hu.unique hq hq']
   · exact fun hs ↦ ⟨p, hp, fun _ hq ↦ eq_of_dotProduct_comp c D hs hq hp⟩
 
 end LinearMap
