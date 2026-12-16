@@ -152,6 +152,12 @@ subsampling and dependent data for separate arguments.
   The largest scaled moment violation occurs at an endpoint. Lean proves the
   formula and its measurability. The application states the remaining
   distributional assumptions explicitly.
+* [Stochastic interval data](../MathEconLibExamples/Econometrics/CHT/SubsamplingCoverage.lean).
+  For i.i.d. square-integrable ordered endpoint pairs with $L<U$ in $[0,1]$,
+  the true-set maximum is the square root of the CHT statistic. The CHT
+  central limit theorem gives its oracle law. If the target level exceeds
+  the limiting CDF at zero, the first quantile crossing is positive. The CDF
+  is continuous there, yielding pointwise coverage of the whole interval.
 * [Deterministic interval censoring](../MathEconLibExamples/Econometrics/IntervalCensoring.lean).
   Every observation reports the same bounds. The oracle law is a point mass
   at zero for every sample size. The uniform theorem applies across all intervals

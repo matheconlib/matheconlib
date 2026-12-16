@@ -27,6 +27,7 @@ public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.CHT.IntervalCoverage
 public import MathEconLibExamples.Econometrics.CHT.IntervalData
 public import MathEconLibExamples.Econometrics.CHT.IntervalRegression
+public import MathEconLibExamples.Econometrics.CHT.SubsamplingCoverage
 public import MathEconLibExamples.Econometrics.IdentifiedInterval
 public import MathEconLibExamples.Econometrics.IncomeShortfall
 public import MathEconLibExamples.Econometrics.IntervalCensoring
