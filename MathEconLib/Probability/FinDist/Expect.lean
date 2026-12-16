@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Sven Benson
+Authors: Daniel Lyng, Bo Cowgill, Sven Benson
 -/
 module
 
 public import MathEconLib.Probability.FinDist.Basic
+public import Mathlib.Algebra.BigOperators.Expect
 
 /-!
 # Expectations for finite distributions
@@ -30,6 +31,7 @@ expectation.
 * `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
@@ -183,6 +185,12 @@ lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
       (d.expect_mono (fun _ ↦ -C) (fun a ↦ f a - g a) fun a ↦ (abs_le.mp (h a)).1)
   · simpa only [expect_const] using
       (d.expect_mono (fun a ↦ f a - g a) (fun _ ↦ C) fun a ↦ (abs_le.mp (h a)).2)
+
+/-- A real-valued expectation under the uniform law is Mathlib's finite average. -/
+lemma expect_uniform [Nonempty α] (f : α → ℝ) :
+    (FinDist.uniform (α := α)).expect f = 𝔼 a, f a := by
+  rw [expect, Fintype.expect_eq_sum_div_card]
+  simp only [uniform_pmf, smul_eq_mul, div_eq_inv_mul, Finset.mul_sum]
 
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/
