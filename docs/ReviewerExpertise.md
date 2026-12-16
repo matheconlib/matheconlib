@@ -9,7 +9,8 @@ the subject of a change.
 Maintainers curate the roster and invite reviewers based on expertise and
 coverage needs. Before adding someone, confirm which subject areas they are
 willing to review. Under each relevant heading, add one GitHub username per
-bullet, without the `@` prefix. Keep availability and individual review
+bullet, without the `@` prefix. Place any topic limits in an indented paragraph
+under the corresponding username. Keep availability and individual review
 feedback in private maintainer notes.
 
 **Only maintainers edit this file.** Contact a maintainer to suggest a reviewer
@@ -24,6 +25,10 @@ decision-making under uncertainty. [Preferences](../MathEconLib/Preferences/) ·
 
 - danlyng
 - lsy617004926
+
+  Review expected utility and vNM representation, risk aversion, certainty
+  equivalents and risk premia, non-expected-utility models of risk and ambiguity,
+  and Epstein–Zin recursive utility.
 
 ### Choice and revealed preference
 
@@ -101,6 +106,12 @@ Finite distributions, conditional probability, order statistics, and stochastic
 orders. [Probability](../MathEconLib/Probability/) · [Statistics](../MathEconLib/Statistics/)
 
 - jingyuanli-hk
+- lsy617004926
+
+  Review finite probability spaces and distributions, expectations and moments,
+  conditional expectation and variance, covariance and independence identities,
+  Gaussian distributions and conditioning, and option-payoff integrals.
+
 - Ruizsolveall
 
 ### Econometrics
@@ -116,6 +127,12 @@ bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econom
 Asset pricing, portfolio choice, and financial markets.
 
 - lsy617004926
+
+  Review discrete-time asset pricing and portfolio choice, including no-arbitrage
+  and option pricing, equilibrium and production-based pricing, financial
+  information and market microstructure, fixed income, credit risk, and
+  asset-price bubbles.
+
 - raphaelrrcoelho
 
 ### Mathematical foundations

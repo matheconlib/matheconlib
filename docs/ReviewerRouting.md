@@ -40,20 +40,24 @@ changes.
 
 ## Reviewer requests
 
+Apply any topic limits listed in the roster to every automated review role,
+including carryover. A reviewer with a topic limit is eligible only when the
+requested review covers a material topic within their listed scope.
+
 - **Subject-area review — always.** Normally choose one available reviewer
   from the [reviewer directory](ReviewerExpertise.md) whose expertise best fits
   the contribution's primary subject. Among equally suitable reviewers, prefer
   the person least recently requested. Break any remaining tie at random.
-- **Second reader.** Start with available roster members. Exclude the author
-  and anyone already reviewing the item or already asked to review it. Use
-  the pool whose listed expertise falls entirely outside the contribution's
+- **Second reader.** Start with eligible, available roster members. Exclude
+  the author and anyone already reviewing the item or already asked to review it.
+  Use the pool whose listed expertise falls entirely outside the contribution's
   material subject areas, including secondary areas, when at least two eligible
-  reviewers meet that condition. Otherwise, use the full available roster
-  subject to the same exclusions. Choose the least recently requested
-  reviewer in the resulting pool, breaking ties at random. If nobody is
-  eligible, send the slot to a maintainer for triage. The second reader gives
-  the contribution a fresh read, especially its assumptions, main claim,
-  and exposition.
+  reviewers meet that condition. Otherwise, use the full pool of eligible,
+  available roster members subject to the same exclusions. Choose the least
+  recently requested reviewer in the resulting pool, breaking ties at random.
+  If nobody is eligible, send the slot to a maintainer for triage. The second
+  reader gives the contribution a fresh read, especially its assumptions, main
+  claim, and exposition.
 - **Architecture review — when a trigger matches.** Check for new imports
   across layers, changes to shared public signatures, a second representation
   of an existing concept, and cross-cutting abstractions or placement decisions.
