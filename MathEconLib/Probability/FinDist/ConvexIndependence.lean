@@ -67,7 +67,8 @@ open scoped BigOperators
 namespace MathEconLib.Probability
 
 /-- The expectation of `c - σ` under a distribution is `c` minus the expected stake. -/
-lemma FinDist.expect_const_sub {J : Type*} [Fintype J] (b : FinDist J) (c : ℝ) (σ : J → ℝ) :
+lemma FinDist.expect_const_sub_eq_sub_dotProduct {J : Type*} [Fintype J] (b : FinDist J) (c : ℝ)
+    (σ : J → ℝ) :
     b.expect (fun u ↦ c - σ u) = c - σ ⬝ᵥ b.pmf := by
   simp only [FinDist.expect_eq_sum, smul_eq_mul, mul_sub, Finset.sum_sub_distrib,
     ← Finset.sum_mul, b.sum_one, one_mul, dotProduct]
@@ -88,8 +89,8 @@ theorem not_isMixture_iff_exists_centered (β : T → FinDist J) (p : FinDist J)
     rw [isMixture_iff_noSureGain, not_not] at h
     obtain ⟨σ, hσ⟩ := h
     refine ⟨fun u ↦ σ ⬝ᵥ p.pmf - σ u, ?_, fun t ↦ ?_⟩
-    · rw [FinDist.expect_const_sub, sub_self]
-    · rw [FinDist.expect_const_sub]
+    · rw [FinDist.expect_const_sub_eq_sub_dotProduct, sub_self]
+    · rw [FinDist.expect_const_sub_eq_sub_dotProduct]
       exact hσ t
   · rintro ⟨ℓ, hp, hβ⟩ ⟨μ, hμ⟩
     obtain ⟨t, ht⟩ := μ.exists_pmf_pos
