@@ -161,13 +161,15 @@ private theorem integral_mem_of_ordConnected {s : Set ℝ} (hs : OrdConnected s)
     have hlt : ∀ᵐ w ∂(μ : Measure ℝ), u w < m :=
       hμ.mono fun w hw ↦ lt_of_not_ge fun hmw ↦ hm (hs.out hx hw ⟨hxm, hmw⟩)
     have heq : u =ᵐ[(μ : Measure ℝ)] fun _ ↦ m :=
-      (integral_eq_iff_of_ae_le hint (integrable_const m) (hlt.mono fun _ h ↦ h.le)).mp (by simp [m])
+      (integral_eq_iff_of_ae_le hint (integrable_const m) (hlt.mono fun _ h ↦ h.le)).mp
+        (by simp [m])
     obtain ⟨w, hw, he⟩ := (hlt.and heq).exists
     exact (ne_of_lt hw) he
   · have hlt : ∀ᵐ w ∂(μ : Measure ℝ), m < u w :=
       hμ.mono fun w hw ↦ lt_of_not_ge fun hwm ↦ hleft ⟨u w, hw, hwm⟩
     have heq : (fun _ ↦ m) =ᵐ[(μ : Measure ℝ)] u :=
-      (integral_eq_iff_of_ae_le (integrable_const m) hint (hlt.mono fun _ h ↦ h.le)).mp (by simp [m])
+      (integral_eq_iff_of_ae_le (integrable_const m) hint (hlt.mono fun _ h ↦ h.le)).mp
+        (by simp [m])
     obtain ⟨w, hw, he⟩ := (hlt.and heq).exists
     exact (ne_of_lt hw) he
 
