@@ -87,6 +87,11 @@ import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.PublicImport
+import MathEconLibTest.Matching.RandomPreferences
+import MathEconLibTest.Matching.RandomPreferencesUniform
+import MathEconLibTest.Matching.RankPreferences
+import MathEconLibTest.Matching.RankPreferencesDA
+import MathEconLibTest.Matching.Relabel
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
@@ -115,10 +120,16 @@ import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDistConditionalMeasure
+import MathEconLibTest.Probability.FinDistExpectSub
+import MathEconLibTest.Probability.FinDistKernelCompatibility
+import MathEconLibTest.Probability.FinDistLorenz
 import MathEconLibTest.Probability.FinDistMixtureComposition
+import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
+import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry
@@ -128,6 +139,7 @@ import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
+import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Welfare.Pareto
