@@ -8,6 +8,7 @@ module
 public import MathEconLib.Epistemic.Posterior
 
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -30,11 +31,11 @@ agent `i` a prior `μ i`, and `IsCommonBeliefAt` is its specialization to a cons
 restrict attention to a group of agents, index by the subtype of its members: this restricts
 both whose beliefs are required and whose reports form the joint announcement.
 
-The common prior enters only in the numerical bound: under a common prior, posteriors of a
-measurable event that are common `p`-belief at some state differ by at most `2 * (1 - p)`.
-Without it the bound fails. With two states, uninformative partitions and full-support priors
-giving `E` probabilities `1/3` and `2/3`, the unequal reports are common knowledge and common
-`1`-belief (`MathEconLibExamples.Epistemic.SeparatePriors`).
+Under a common prior, Neeman's sharp bound says that posteriors of a measurable event that are
+common `p`-belief at some state differ by at most `1 - p`. The module also gives the
+`2 * (1 - p)` bound from the single-agent estimate. With two states, uninformative partitions
+and full-support priors giving `E` probabilities `1/3` and `2/3`, the unequal reports are common
+knowledge and common `1`-belief (`MathEconLibExamples.Epistemic.SeparatePriors`).
 
 ## Hypotheses and scope
 
@@ -83,6 +84,8 @@ coordinates, so for uncountable `S` no witness is measurable, also after complet
 * `MathEconLib.Epistemic.IsEvidentBelief.abs_toReal_sub_le`: on an evident `p`-belief on which
   an agent's posterior of `E` is constantly `r`, the probability of `E` conditional on that event
   is within `1 - p` of `r`.
+* `MathEconLib.Epistemic.abs_toReal_sub_le_one_sub_of_isCommonBeliefAt`: Neeman's sharp
+  `1 - p` bound under a common prior.
 * `MathEconLib.Epistemic.abs_toReal_sub_le_of_isCommonBeliefAt`: under a common prior,
   posteriors that are common `p`-belief differ by at most `2 * (1 - p)`.
 * `MathEconLib.Epistemic.abs_toReal_sub_le_of_measurableSet`: the same bound from a measurable
@@ -93,6 +96,10 @@ coordinates, so for uncountable `S` no witness is measurable, also after complet
 Dov Monderer and Dov Samet (1989), *Approximating Common Knowledge with Common Beliefs*,
 *Games and Economic Behavior* **1**(2), 170–190, Section 4, Theorem A.
 [DOI: 10.1016/0899-8256(89)90017-1](https://doi.org/10.1016/0899-8256(89)90017-1).
+
+Zvika Neeman (1996), *Approximating Agreeing to Disagree Results with Common p-Beliefs*,
+*Games and Economic Behavior* **12**(1), 162–164.
+[DOI: 10.1006/game.1996.0011](https://doi.org/10.1006/game.1996.0011).
 
 Ruize Chen, Ben Eltschig, Scott Duke Kominers, Ken Ono, and Jujian Zhang (2026),
 *We Can't Agree to Disagree, Formally: Aumann's Theorem and Assumption Accounting in Lean*,
@@ -415,5 +422,110 @@ theorem abs_toReal_sub_le_of_measurableSet {μ : Measure Ω} [IsFiniteMeasure μ
     (hbel : ∀ i, A ⊆ belief (P i) μ p {ω | ∀ i, posterior (P i) μ E ω = r i}) :
     ∀ i j, |(r i).toReal - (r j).toReal| ≤ 2 * (1 - p.toReal) :=
   abs_toReal_sub_le_of_isCommonBeliefAt hP hpos hE ω hp ⟨A, hω, hev, hbel⟩
+
+/-! ### Neeman's sharp bound -/
+
+/-- Bounds for posteriors on a union of information cells give bounds for the mass of an event
+inside that union. -/
+private lemma measure_inter_bounds_of_posterior_bounds {μ : Measure Ω} [IsFiniteMeasure μ]
+    {P : Partitions Ω} (hP : P.Measurable) (hpos : ∀ s ∈ P, 0 < μ s)
+    {A E : Set Ω} (hA : MeasurableSet A) (hE : MeasurableSet E)
+    (hcell : ∀ x ∈ A, P.partOf x ⊆ A) {l u : ℝ≥0∞}
+    (h : ∀ x ∈ A, l ≤ posterior P μ E x ∧ posterior P μ E x ≤ u) :
+    l * μ A ≤ μ (E ∩ A) ∧ μ (E ∩ A) ≤ u * μ A := by
+  have hc := Partitions.countable_of_measure_pos hP hpos
+  have hpart (s : P) :
+      l * μ (A ∩ s) ≤ μ ((E ∩ A) ∩ s) ∧ μ ((E ∩ A) ∩ s) ≤ u * μ (A ∩ s) := by
+    rw [inter_assoc]
+    obtain hs | ⟨x, hxA, hxs⟩ := (A ∩ (s : Set Ω)).eq_empty_or_nonempty
+    · simp [hs]
+    have hsA : (s : Set Ω) ⊆ A := by
+      simpa only [P.partOf_eq_of_mem s.2 hxs] using hcell x hxA
+    have hx := h x hxA
+    rw [posterior_eq_of_mem s.2 hxs] at hx
+    have hs₀ := (hpos s s.2).ne'
+    have hsfin := measure_ne_top μ s
+    rw [inter_eq_right.2 hsA]
+    exact ⟨(ENNReal.le_div_iff_mul_le (.inl hs₀) (.inl hsfin)).1 hx.1,
+      (ENNReal.div_le_iff hs₀ hsfin).1 hx.2⟩
+  rw [Partitions.measure_eq_tsum_inter μ hP hc hA,
+    Partitions.measure_eq_tsum_inter μ hP hc (hE.inter hA), ← ENNReal.tsum_mul_left,
+    ← ENNReal.tsum_mul_left]
+  exact ⟨tsum_le_tsum fun s ↦ (hpart s).1, tsum_le_tsum fun s ↦ (hpart s).2⟩
+
+/-- When `B` occupies at least a fraction `p` of `A`, the probability of `E` conditional on `A`
+lies in an interval of width `1 - p` determined by the probability conditional on `B`. -/
+private lemma report_bounds_of_overlap {μ : Measure Ω} [IsFiniteMeasure μ] {A B E : Set Ω}
+    (hB : MeasurableSet B) (hBA : B ⊆ A) (hμB : 0 < μ B) {p r : ℝ≥0∞}
+    (hpB : p * μ A ≤ μ B) (hr : μ (E ∩ A) = r * μ A) :
+    p.toReal * (μ.real (E ∩ B) / μ.real B) ≤ r.toReal ∧
+      r.toReal ≤ p.toReal * (μ.real (E ∩ B) / μ.real B) + (1 - p.toReal) := by
+  have hb : 0 < μ.real B := ENNReal.toReal_pos hμB.ne' (measure_ne_top μ B)
+  have ha : 0 < μ.real A := hb.trans_le (measureReal_mono hBA)
+  have hpB' : p.toReal * μ.real A ≤ μ.real B := by
+    rw [measureReal_def, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (measure_ne_top μ B) hpB
+  have hrA : μ.real (E ∩ A) = r.toReal * μ.real A := by
+    simp only [measureReal_def, hr, ENNReal.toReal_mul]
+  set q := μ.real (E ∩ B) / μ.real B
+  have hq₀ : 0 ≤ q := div_nonneg measureReal_nonneg hb.le
+  have hq₁ : q ≤ 1 := (div_le_one hb).2 (measureReal_mono inter_subset_right)
+  have hqB : q * μ.real B = μ.real (E ∩ B) := div_mul_cancel₀ _ hb.ne'
+  have hlo : μ.real (E ∩ B) ≤ μ.real (E ∩ A) :=
+    measureReal_mono (inter_subset_inter_right E hBA)
+  have hsplitA := measureReal_inter_add_sdiff (μ := μ) (s := A) hB
+  rw [inter_eq_right.2 hBA] at hsplitA
+  have hsplitE := measureReal_inter_add_sdiff (μ := μ) (s := E ∩ A) hB
+  rw [inter_assoc, inter_eq_right.2 hBA] at hsplitE
+  have hrest : μ.real ((E ∩ A) \ B) ≤ μ.real (A \ B) :=
+    measureReal_mono fun _ hx ↦ ⟨hx.1.2, hx.2⟩
+  constructor <;> apply le_of_mul_le_mul_right _ ha
+  · nlinarith only [hrA, hqB, hlo, mul_le_mul_of_nonneg_right hpB' hq₀]
+  · nlinarith only [hrA, hqB, hsplitA, hsplitE, hrest,
+      mul_le_mul_of_nonneg_right hpB' (sub_nonneg.mpr hq₁)]
+
+/-- **Neeman's sharp approximate agreement theorem.** Under a common finite prior, if a profile
+of posteriors of a measurable event is common `p`-belief at a state, any two reports differ by at
+most `1 - p`. Here `p` is positive and every information partition is measurable with
+positive-mass cells.
+
+For each pair, intersect the two agents' measurable belief events of the original witness. The
+overlap has at least fraction `p` of each belief event's mass, and its conditional probability
+defines an interval of width `1 - p` containing both reports. -/
+theorem abs_toReal_sub_le_one_sub_of_isCommonBeliefAt {μ : Measure Ω} [IsFiniteMeasure μ]
+    {P : ι → Partitions Ω} (hP : ∀ i, (P i).Measurable) (hpos : ∀ i, ∀ s ∈ P i, 0 < μ s)
+    {E : Set Ω} (hE : MeasurableSet E) (ω : Ω) {p : ℝ≥0∞} (hp : 0 < p) {r : ι → ℝ≥0∞}
+    (h : IsCommonBeliefAt P μ p {x | ∀ k, posterior (P k) μ E x = r k} ω) :
+    ∀ i j, |(r i).toReal - (r j).toReal| ≤ 1 - p.toReal := by
+  intro i j
+  obtain ⟨W, hω, hev, hbel⟩ := h
+  let F k := belief (P k) μ p W
+  have hF (k : ι) : MeasurableSet (F k) :=
+    measurableSet_belief (hP k) (Partitions.countable_of_measure_pos (hP k) (hpos k)) μ p W
+  have hcell (k : ι) : ∀ x ∈ F k, (P k).partOf x ⊆ F k :=
+    fun _ hx _ hy ↦ (mem_belief.1 hx).trans_eq (posterior_eq_posterior_of_mem_partOf hy).symm
+  have hreport (k : ι) : ∀ x ∈ F k, posterior (P k) μ E x = r k := by
+    intro x hx
+    have hsub : {y | ∀ l, posterior (P l) μ E y = r l} ⊆
+        {y | posterior (P k) μ E y = r k} := fun _ hy ↦ hy k
+    apply posterior_eq_of_mem_belief hp
+    apply belief_mono _ _ _ hsub
+    rw [← belief_belief]
+    exact belief_mono _ _ _ (hbel k) hx
+  have hmass (k : ι) : μ (E ∩ F k) = r k * μ (F k) := by
+    have hb := measure_inter_bounds_of_posterior_bounds (hP k) (hpos k) (hF k) hE (hcell k)
+      fun x hx ↦ ⟨(hreport k x hx).ge, (hreport k x hx).le⟩
+    exact hb.2.antisymm hb.1
+  have hoverlap (k l : ι) : p * μ (F k) ≤ μ (F l ∩ F k) := by
+    exact (measure_inter_bounds_of_posterior_bounds (hP k) (hpos k) (hF k) (hF l) (hcell k)
+      fun _ hx ↦ ⟨belief_mono _ _ _ (hev l) hx, posterior_le_one⟩).1
+  have hμ : 0 < μ (F i ∩ F j) :=
+    ((hev i).measure_pos hp hω).trans_le (measure_mono fun _ hx ↦ ⟨hev i hx, hev j hx⟩)
+  have hB := (hF i).inter (hF j)
+  have hi := report_bounds_of_overlap hB inter_subset_left hμ
+    (inter_comm (F i) (F j) ▸ hoverlap i j) (hmass i)
+  have hj := report_bounds_of_overlap hB inter_subset_right hμ (hoverlap j i) (hmass j)
+  rw [abs_le]
+  constructor <;> linarith only [hi.1, hi.2, hj.1, hj.2]
 
 end MathEconLib.Epistemic

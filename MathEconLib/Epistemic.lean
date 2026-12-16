@@ -18,7 +18,7 @@ Aumann's agreement theorem: posteriors that are common knowledge are equal under
 and more generally whenever the agents' priors give the event the same posterior on the
 common-knowledge cell. `CommonBelief` defines `p`-belief, evident belief and common `p`-belief,
 none of which refers to a common prior, and proves that under a common prior posteriors that are
-common `p`-belief differ by at most `2 * (1 - p)`.
+common `p`-belief differ by at most `1 - p` by Neeman's theorem.
 
 Worked models are in `MathEconLibExamples.Epistemic`.
 

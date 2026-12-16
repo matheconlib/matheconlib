@@ -26,6 +26,9 @@ and the column agent gives it probability `1/2`. Aumann's theorem shows that thi
 profile `(1, 1/2)` is not common knowledge at `0`, and the approximate agreement theorem shows
 that it is not common `9/10`-belief there.
 
+At `p = 1/2`, the singleton `{0}` witnesses common belief of the same posterior profile. The
+gap is exactly `1 - p`, attaining Neeman's bound.
+
 These statements are about this particular profile. They do not say that the fact of
 disagreement cannot be common knowledge: if one agent observes whether an event of probability
 strictly between zero and one occurred and the other learns nothing, the agents disagree at
@@ -145,6 +148,33 @@ theorem posteriorProfile_not_commonBelief :
   have := abs_toReal_sub_le_of_isCommonBeliefAt (fun i ↦ measurable _)
     (fun i ↦ uniform_pos _) .of_discrete 0 (by norm_num) h 0 1
   norm_num [ENNReal.toReal_div] at this
+
+/-- At `p = 1/2`, the posterior profile `(1, 1/2)` is common `p`-belief and the gap equals
+Neeman's bound. Both agents give the witness `{0}` probability `1/2` at state `0`. -/
+theorem posteriorProfile_attains_neeman_bound :
+    IsCommonBeliefAt ![rows, columns] uniform (1 / 2)
+        {ω | ∀ i, posterior (![rows, columns] i) uniform E ω = ![1, 1 / 2] i} 0 ∧
+      |(posterior rows uniform E 0).toReal - (posterior columns uniform E 0).toReal| =
+        1 - (1 / 2 : ℝ≥0∞).toReal := by
+  have hreport (i : Fin 2) : posterior (![rows, columns] i) uniform E 0 = ![1, 1 / 2] i := by
+    fin_cases i
+    · exact posterior_rows_zero
+    · exact posterior_columns_zero
+  have hhalf (i : Fin 2) : posterior (![rows, columns] i) uniform {0} 0 = 1 / 2 := by
+    fin_cases i
+    · simpa using posterior_weighted (fun i ↦ i.val / 2) ![1, 1, 1, 1] {0} 0 (q := 1 / 2)
+        (by simp [Fin.sum_univ_four]) (by simp [Fin.sum_univ_four]; norm_num)
+    · simpa using posterior_weighted (fun i ↦ i.val % 2) ![1, 1, 1, 1] {0} 0 (q := 1 / 2)
+        (by simp [Fin.sum_univ_four]) (by simp [Fin.sum_univ_four]; norm_num)
+  refine ⟨⟨{0}, rfl, fun i ω hω ↦ ?_, fun i ω hω ↦ ?_⟩, ?_⟩
+  · obtain rfl : ω = 0 := hω
+    exact (hhalf i).ge
+  · obtain rfl : ω = 0 := hω
+    exact (hhalf i).ge.trans (posterior_mono fun ω' hω' ↦ by
+      obtain rfl : ω' = 0 := hω'
+      exact hreport)
+  · rw [posterior_rows_zero, posterior_columns_zero]
+    norm_num [ENNReal.toReal_div]
 
 /-! ### The modular theorem with distinct priors -/
 
