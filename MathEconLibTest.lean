@@ -41,11 +41,15 @@ import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
+import MathEconLibTest.DynamicProgramming.BellmanInformationOrder
 import MathEconLibTest.DynamicProgramming.BellmanOperator
+import MathEconLibTest.DynamicProgramming.MonotoneMeasurableOptimalPolicy
 import MathEconLibTest.DynamicProgramming.Shapley
 import MathEconLibTest.DynamicProgramming.ShapleyMatchingPennies
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.ForMathlib.Berge
+import MathEconLibTest.ForMathlib.KuratowskiRyllNardzewski
+import MathEconLibTest.ForMathlib.KuratowskiRyllNardzewskiAxioms
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance

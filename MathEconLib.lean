@@ -60,7 +60,9 @@ public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
+public import MathEconLib.DynamicProgramming.BellmanInformationOrder
 public import MathEconLib.DynamicProgramming.BellmanOperator
+public import MathEconLib.DynamicProgramming.MonotoneMeasurableOptimalPolicy
 public import MathEconLib.DynamicProgramming.Shapley
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.ApproximateSelection
@@ -73,6 +75,7 @@ public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
 public import MathEconLib.ForMathlib.Kakutani
+public import MathEconLib.ForMathlib.KuratowskiRyllNardzewski
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
