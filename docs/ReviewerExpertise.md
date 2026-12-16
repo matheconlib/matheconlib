@@ -110,6 +110,12 @@ bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econom
 - bocowgill
 - vaguiarl
 
+### Finance
+
+Asset pricing, portfolio choice, and financial markets.
+
+- raphaelrrcoelho
+
 ### Mathematical foundations
 
 Reusable results in analysis, order theory, measure theory, and fixed points.
