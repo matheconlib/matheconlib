@@ -9,15 +9,18 @@ public import MathEconLib.AssetMarket.Pricing
 public import MathEconLibExamples.AssetMarket.TwoState
 
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # State prices and two ways to violate no arbitrage
 
 The bond and the unit claim have a unique positive price vector. With just the bond,
-two positive vectors disagree on the unit claim. A free unit security has a well-defined
-price on every payoff, while two identical securities with different quotes permit a
-gain today with no future exposure.
+two positive vectors disagree on the unit claim. With one risky security and no bond,
+the state-price sums fill an open interval that excludes one. A free unit security has a
+well-defined price on every payoff, while two identical securities with different quotes
+permit a gain today with no future exposure.
 -/
 
 @[expose] public section
@@ -63,6 +66,52 @@ theorem different_unit_values :
   simpa [dotProduct, Fin.sum_univ_two] using hne
 
 end TwoState
+
+namespace WithoutBond
+
+/-- A single security costs three and pays one or two. -/
+noncomputable def market : Market Unit (Fin 2) where
+  price _ := 3
+  payoff := Matrix.of fun i _ ↦ ![1, 2] i
+
+theorem isStatePrice_iff (q : Fin 2 → ℝ) :
+    market.IsStatePrice q ↔ 3 = q 0 + 2 * q 1 := by
+  simp [Market.isStatePrice_iff_forall_asset, market, dotProduct, Fin.sum_univ_two,
+    Matrix.col, mul_comm]
+
+/-- The finite FTAP only asks for positive prices. The vector here has mass two. -/
+theorem noArbitrage : market.NoArbitrage := by
+  apply market.noArbitrage_iff_exists_pos_isStatePrice.mpr
+  refine ⟨1, fun _ ↦ one_pos, (isStatePrice_iff _).mpr ?_⟩
+  norm_num
+
+/-- Positive state prices assign the hypothetical unit bond every value in
+`(3/2, 3)`. In particular none of them is a probability vector. -/
+theorem exists_pos_isStatePrice_sum_iff (b : ℝ) :
+    (∃ q, (∀ i, 0 < q i) ∧ market.IsStatePrice q ∧ ∑ i, q i = b) ↔
+      3 / 2 < b ∧ b < 3 := by
+  simp only [isStatePrice_iff, Fin.sum_univ_two]
+  constructor
+  · rintro ⟨q, hq, h, rfl⟩
+    constructor <;> linarith [hq 0, hq 1]
+  · rintro ⟨hl, hu⟩
+    refine ⟨![2 * b - 3, 3 - b], fun i ↦ ?_, ?_, ?_⟩
+    · fin_cases i <;> simp <;> linarith
+    · simp
+      ring
+    · simp
+      ring
+
+/-- Replicating a bond would fix its cost under every state price. -/
+theorem one_notMem_marketed : (1 : Fin 2 → ℝ) ∉ market.marketed := by
+  rintro ⟨θ, hθ⟩
+  obtain ⟨p, _, hp, ep⟩ := (exists_pos_isStatePrice_sum_iff 2).mpr (by norm_num)
+  obtain ⟨q, _, hq, eq⟩ := (exists_pos_isStatePrice_sum_iff (5 / 2)).mpr (by norm_num)
+  have h := (hp.cost_eq_sum_of_delivery_one hθ).symm.trans (hq.cost_eq_sum_of_delivery_one hθ)
+  rw [ep, eq] at h
+  norm_num at h
+
+end WithoutBond
 
 namespace DatedGains
 

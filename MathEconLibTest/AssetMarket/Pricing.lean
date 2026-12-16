@@ -5,14 +5,13 @@ Authors: Raphael Coelho
 -/
 module
 
-import MathEconLib.AssetMarket.Pricing
-import MathEconLibExamples.AssetMarket.Pricing
+import MathEconLib
 
 /-!
 # Checks for state prices and both finite fundamental theorems
 
 The law of one price and price on the marketed subspace allow arbitrary states.
-The finite-state checks include examples distinguishing two kinds of arbitrage.
+The finite-state checks use the library's public import alone.
 -/
 
 open MathEconLib AssetMarket Matrix
@@ -51,13 +50,11 @@ example [DecidableEq Ω] (q : Ω → ℝ) (h : M.IsStatePrice q) (θ : A → ℝ
     (ω : Ω) (he : M.delivery θ = Pi.single ω 1) : M.cost θ = q ω :=
   h.cost_eq_of_delivery_single he
 
-open MathEconLib.Examples.DatedGains
+example (q : Ω → ℝ) : M.IsStatePrice q ↔ ∀ a, M.price a = q ⬝ᵥ M.payoff.col a :=
+  M.isStatePrice_iff_forall_asset q
 
-example : free.LawOfOnePrice ∧ ¬free.NoArbitrage :=
-  ⟨free_lawOfOnePrice, fun h ↦ h ⟨_, free_arbitrage⟩⟩
-
-example : ¬copies.NoArbitrage ∧ ¬copies.LawOfOnePrice ∧
-    copies.cost ![1, -1] = -1 ∧ copies.delivery ![1, -1] = 0 :=
-  ⟨fun h ↦ h ⟨_, copies_arbitrage⟩, copies_not_lawOfOnePrice, copies_profit, copies_delivery⟩
+example (q : Ω → ℝ) (h : M.IsStatePrice q) (θ : A → ℝ)
+    (he : M.delivery θ = 1) : M.cost θ = ∑ ω, q ω :=
+  h.cost_eq_sum_of_delivery_one he
 
 end MathEconLibTest.AssetMarket.Pricing
