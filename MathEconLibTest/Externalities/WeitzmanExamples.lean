@@ -13,9 +13,9 @@ and Weitzman's ranking, and the two-point shock instance. -/
 
 public section
 
-namespace MathEconLibTest.Competition.WeitzmanExamples
+namespace MathEconLibTest.Externalities.WeitzmanExamples
 
-open MeasureTheory ProbabilityTheory MathEconLibExamples.Competition.Weitzman
+open MeasureTheory ProbabilityTheory MathEconLibExamples.Externalities.Weitzman
 
 theorem isMaxOn_supply_pin (M : Model) (hc : 0 < M.c₂) (p θ : ℝ) :
     IsMaxOn (fun q ↦ p * q - M.cost q θ) Set.univ (M.supply p θ) :=
@@ -70,6 +70,6 @@ theorem balanced_pin :
 #print axioms Model.weitzman
 #print axioms steepCost_expected_welfare_gap
 
-end MathEconLibTest.Competition.WeitzmanExamples
+end MathEconLibTest.Externalities.WeitzmanExamples
 
 end

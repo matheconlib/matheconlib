@@ -9,7 +9,7 @@ import MathEconLibExamples
 
 /-! Regression checks of the worked cap examples, imported through the examples umbrella. -/
 
-open MathEconLib.Competition.SupportingPrice MathEconLibExamples.Competition.Cap
+open MathEconLib.Externalities.SupportingPrice MathEconLibExamples.Externalities.Cap
 
 example : (fun _ ↦ (1 : ℝ)) ∈ twoFirmCapProblem.capWelfareMaximizers LinearMap.id 2 :=
   twoFirmCapProblem_mem_capWelfareMaximizers_binding

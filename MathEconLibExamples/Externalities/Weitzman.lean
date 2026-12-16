@@ -55,7 +55,7 @@ approximation theorem.
 [DOI: 10.2307/2296698](https://doi.org/10.2307/2296698).
 -/
 
-namespace MathEconLibExamples.Competition.Weitzman
+namespace MathEconLibExamples.Externalities.Weitzman
 
 @[expose] public noncomputable section
 
@@ -314,4 +314,4 @@ theorem balanced_expected_welfare_gap :
 
 end
 
-end MathEconLibExamples.Competition.Weitzman
+end MathEconLibExamples.Externalities.Weitzman
