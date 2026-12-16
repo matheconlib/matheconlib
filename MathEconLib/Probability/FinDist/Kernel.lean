@@ -64,7 +64,9 @@ theorem toMeasure_finMixture (μ : FinDist α) (P : α → FinDist β) :
   rw [FinDist.toMeasure, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
   rfl
 
-/-- Mixing successive finite rows agrees with Mathlib kernel composition. -/
+/-- Mixing successive finite rows agrees with Mathlib kernel composition.
+The intermediate type needs measurable singletons because it is the source of the second kernel.
+The final target can carry any measurable space. -/
 theorem toKernel_finMixture [MeasurableSingletonClass β] [Fintype γ] [MeasurableSpace γ]
     (P : α → FinDist β) (Q : β → FinDist γ) :
     toKernel (fun a ↦ FinDist.finMixture (P a) Q) = toKernel Q ∘ₖ toKernel P := by
