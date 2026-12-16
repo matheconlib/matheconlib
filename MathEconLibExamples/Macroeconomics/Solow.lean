@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Dynamics.FixedPoints.Defs
 import Mathlib.Tactic.FieldSimp
@@ -34,6 +35,12 @@ increasing in nonnegative saving, while consumption is maximized uniquely at
 saving share one half. The Golden Rule inequalities hold for all nonnegative
 saving shares, in particular the economically admissible interval `[0, 1]`.
 
+For concave production, a supplied stock with marginal product equal to net
+break-even investment maximizes steady consumption. Strict concavity gives
+strict superiority over all other nonnegative stocks. A positive such stock
+with positive break-even investment and nonnegative consumption is attainable
+by an admissible saving share. No existence of a marginal-product root is assumed.
+
 This example does not claim general existence of a positive steady state,
 convergence, or optimality along transition paths.
 
@@ -47,7 +54,8 @@ The update adapts the model to discrete time.
 Edmund S. Phelps (1961), *The Golden Rule of Accumulation: A Fable for Growthmen*,
 *American Economic Review* **51**(4), 638–643.
 [Stable link](https://www.jstor.org/stable/1812790).
-The Golden Rule here is restricted to the square-root specialization.
+The general Golden Rule criterion is conditional on a supplied marginal-product
+candidate; the square-root specialization computes the optimal saving share.
 -/
 
 @[expose] public section
@@ -92,6 +100,82 @@ theorem consumption_eq_of_isFixedPt (f : ℝ → ℝ) (s δ Γ k : ℝ) (hΓ : 0
   have hb := (isFixedPt_step_iff f s δ Γ k hΓ).mp h
   unfold consumption
   linarith only [hb]
+
+/-- For concave gross production, a stock whose marginal product equals net
+break-even investment maximizes constant consumption over all nonnegative
+capital. Only differentiability at the candidate stock is required. -/
+theorem steadyConsumption_le_of_concaveOn_hasDerivAt
+    (f : ℝ → ℝ) (m kOpt k : ℝ)
+    (hf : ConcaveOn ℝ (Set.Ici 0) f) (hStar : 0 ≤ kOpt) (hk : 0 ≤ k)
+    (hd : HasDerivAt f m kOpt) :
+    f k - m * k ≤ f kOpt - m * kOpt := by
+  rcases lt_trichotomy k kOpt with hlt | heq | hgt
+  · have h := hf.le_slope_of_hasDerivAt hk hStar hlt hd
+    rw [slope_def_field] at h
+    have hb := (le_div_iff₀ (sub_pos.mpr hlt)).mp h
+    linarith only [hb]
+  · rw [heq]
+  · have h := hf.slope_le_of_hasDerivAt hStar hk hgt hd
+    rw [slope_def_field] at h
+    have hb := (div_le_iff₀ (sub_pos.mpr hgt)).mp h
+    linarith only [hb]
+
+/-- Strict concavity makes the marginal-product condition sufficient for a
+strict global consumption advantage over every other nonnegative stock. -/
+theorem steadyConsumption_lt_of_strictConcaveOn_hasDerivAt
+    (f : ℝ → ℝ) (m kOpt k : ℝ)
+    (hf : StrictConcaveOn ℝ (Set.Ici 0) f) (hStar : 0 ≤ kOpt) (hk : 0 ≤ k)
+    (hd : HasDerivAt f m kOpt) (hne : k ≠ kOpt) :
+    f k - m * k < f kOpt - m * kOpt := by
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have h := hf.lt_slope_of_hasDerivAt hk hStar hlt hd
+    rw [slope_def_field] at h
+    have hb := (lt_div_iff₀ (sub_pos.mpr hlt)).mp h
+    linarith only [hb]
+  · have h := hf.slope_lt_of_hasDerivAt hStar hk hgt hd
+    rw [slope_def_field] at h
+    have hb := (div_lt_iff₀ (sub_pos.mpr hgt)).mp h
+    linarith only [hb]
+
+/-- A positive stock with nonnegative constant consumption and positive
+break-even investment is implementable by a saving share in `[0, 1]`.
+The share is required investment divided by output, not a supplied policy. -/
+theorem exists_saving_isFixedPt_of_nonneg_steadyConsumption
+    (f : ℝ → ℝ) (δ Γ k : ℝ) (hΓ : 0 < Γ) (hk : 0 < k)
+    (hm : 0 < Γ - 1 + δ)
+    (hc : 0 ≤ f k - (Γ - 1 + δ) * k) :
+    ∃ s : ℝ, 0 ≤ s ∧ s ≤ 1 ∧ Function.IsFixedPt (step f s δ Γ) k := by
+  have hi := mul_pos hm hk
+  have hy : 0 < f k := by linarith only [hi, hc]
+  refine ⟨(Γ - 1 + δ) * k / f k, div_nonneg hi.le hy.le, ?_, ?_⟩
+  · apply (div_le_iff₀ hy).2
+    linarith only [hc]
+  · apply (isFixedPt_step_iff _ _ _ _ _ hΓ).2
+    exact div_mul_cancel₀ _ (ne_of_gt hy)
+
+/-- The general Golden Rule: a positive marginal-product candidate with
+nonnegative constant consumption can be implemented by admissible saving.
+Under strict concavity it strictly dominates every fixed point at a
+different nonnegative capital stock, including zero. This is an optimality
+certificate conditional on a supplied candidate, not an existence theorem
+for a root of the marginal-product equation. -/
+theorem exists_saving_goldenRule_of_strictConcaveOn_hasDerivAt
+    (f : ℝ → ℝ) (δ Γ k : ℝ) (hΓ : 0 < Γ) (hk : 0 < k)
+    (hm : 0 < Γ - 1 + δ)
+    (hf : StrictConcaveOn ℝ (Set.Ici 0) f)
+    (hd : HasDerivAt f (Γ - 1 + δ) k)
+    (hc : 0 ≤ f k - (Γ - 1 + δ) * k) :
+    ∃ s : ℝ, 0 ≤ s ∧ s ≤ 1 ∧ Function.IsFixedPt (step f s δ Γ) k ∧
+      ∀ (s' k' : ℝ), 0 ≤ k' → Function.IsFixedPt (step f s' δ Γ) k' →
+        k' ≠ k → consumption f s' k' < consumption f s k := by
+  obtain ⟨s, hs, hs1, hfix⟩ :=
+    exists_saving_isFixedPt_of_nonneg_steadyConsumption f δ Γ k hΓ hk hm hc
+  refine ⟨s, hs, hs1, hfix, ?_⟩
+  intro s' k' hk' hfix' hne
+  rw [consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hfix',
+    consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hfix]
+  exact steadyConsumption_lt_of_strictConcaveOn_hasDerivAt
+    f (Γ - 1 + δ) k k' hf hk.le hk' hd hne
 
 /-- The selected square-root steady-state branch at unit gross growth. -/
 noncomputable def kStar (s δ : ℝ) : ℝ := (s / δ) ^ 2
