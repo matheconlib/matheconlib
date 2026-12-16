@@ -3,6 +3,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import MathEconLib.AssetMarket.Basic
 public import MathEconLib.AssetMarket.DiscountFactor
 public import MathEconLib.AssetMarket.DiscountFactorMeasure
+public import MathEconLib.AssetMarket.DiscountFactorSupport
 public import MathEconLib.AssetMarket.Pricing
 public import MathEconLib.Auction
 public import MathEconLib.Auction.Affiliation.Basic
