@@ -114,6 +114,7 @@ bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econom
 
 Asset pricing, portfolio choice, and financial markets.
 
+- lsy617004926
 - raphaelrrcoelho
 
 ### Mathematical foundations
