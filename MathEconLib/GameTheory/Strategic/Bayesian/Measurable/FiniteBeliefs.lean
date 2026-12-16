@@ -192,13 +192,6 @@ section Measurable
 
 variable [∀ i, MeasurableSpace (Θ i)] [∀ i, MeasurableSingletonClass (Θ i)]
 
-/-- A finite distribution gives each point its mass. -/
-lemma _root_.MathEconLib.Probability.FinDist.toMeasure_singleton {α : Type*} [Fintype α]
-    [MeasurableSpace α] [MeasurableSingletonClass α] (d : FinDist α) (a : α) :
-    d.toMeasure {a} = ENNReal.ofReal (d a) := by
-  rw [FinDist.toMeasure, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
-  rfl
-
 /-- The prior mass of the own-type coordinate fiber is the marginal mass. -/
 lemma marginalType_toMeasure_singleton (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) :
     marginalType d.toMeasure i {s} = ENNReal.ofReal (d.marginalD i s) := by
