@@ -6,6 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.DynamicProgramming.Bellman
+import MathEconLib.DynamicProgramming.StochasticBellman
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -14,7 +15,8 @@ import Mathlib.Tactic.NormNum
 A good machine operated today earns two and stays good; replacement earns zero
 and leaves it good. A bad machine operated today earns zero and remains bad;
 replacement costs one and leaves it good. The discount is one half.
-This example verifies the exact Bellman solution, not lifetime-policy optimality.
+We verify the exact Bellman solution at one half and certify the same greedy rule
+throughout the discount interval [2/5, 4/7].
 -/
 
 @[expose] public section
@@ -91,5 +93,56 @@ theorem infeasible_reward_excluded (v : Bool → ℝ) :
         subst b
         exact le_rfl
     _ = 2 := by norm_num [FiniteDecisionProblem.objective, restricted]
+
+section DiscountInterval
+
+open MathEconLib.Probability StochasticBellman NNReal
+
+private noncomputable def intervalModel : Model Bool Bool := ofDeterministic replacement
+
+private noncomputable def trial (s : Bool) : ℝ := if s then 3 / 2 else 0
+
+private theorem intervalRowBound : RowBound intervalModel 1 := by
+  intro i j _ a _ b _
+  cases i <;> cases j <;> cases a <;> cases b <;>
+    norm_num [tv, intervalModel, ofDeterministic, replacement, Fintype.sum_bool, FinDist.pure_pmf]
+
+private theorem trialBellman (s : Bool) :
+    bellman intervalModel 1 trial s = if s then 7 / 2 else 1 / 2 := by
+  rw [show intervalModel = ofDeterministic replacement from rfl, bellman_ofDeterministic]
+  rw [replacement.bellman_eq_of_isMax 1 trial s (a := !s)
+    (by simp [replacement]) (by intro b _; cases s <;> cases b <;>
+      norm_num [FiniteDecisionProblem.objective, replacement, trial])]
+  cases s <;> norm_num [FiniteDecisionProblem.objective, replacement, trial]
+
+private theorem trial_endpoint (t : ℝ) (ht : t = 2 / 5 ∨ t = 4 / 7) (s b : Bool) :
+    MarginTest intervalModel trial 1 t s (!s) b 0 := by
+  intro i j
+  simp only [defect, trialBellman, gap, score]
+  simp only [intervalModel, ofDeterministic, FinDist.expect_pure]
+  rcases ht with rfl | rfl <;> cases s <;> cases b <;> cases i <;> cases j <;>
+    norm_num [tv, replacement, trial, Fintype.sum_bool, FinDist.pure_pmf]
+
+/-- Operating in the good state and replacing in the bad state is greedy at
+every discount in [2/5, 4/7]. The endpoint tests use trial values 3/2 and 0. -/
+theorem policy_on_discount_interval (β : ℝ≥0) (hl : 2 / 5 ≤ β) (hu : β ≤ 4 / 7)
+    (s : Bool) :
+    replacement.objective β (replacement.valueFunction β (hu.trans_lt (by norm_num))) s (!s) =
+      replacement.valueFunction β (hu.trans_lt (by norm_num)) s := by
+  have hPolicy := discounted_interval_policy intervalModel β zero_le_one intervalRowBound
+    (by norm_num : (2 / 5 : ℝ≥0) < 4 / 7) (by norm_num) (by norm_num)
+    trial (fun s => !s) (by intro s; simp [intervalModel, ofDeterministic, replacement])
+    (fun s b _ => trial_endpoint _ (Or.inl (by norm_num)) s b)
+    (fun s b _ => trial_endpoint _ (Or.inr (by norm_num)) s b) hl hu
+  have hValue := valueFunction_ofDeterministic β replacement (hu.trans_lt (by norm_num))
+  have hPoint := congrFun hPolicy s
+  change policyStep intervalModel β (fun s => !s)
+    (valueFunction (ofDeterministic replacement) β _) s =
+      valueFunction (ofDeterministic replacement) β _ s at hPoint
+  rw [hValue] at hPoint
+  simpa only [policyStep, score, intervalModel, ofDeterministic, FinDist.expect_pure,
+    FiniteDecisionProblem.objective] using hPoint
+
+end DiscountInterval
 
 end MathEconLib.DynamicProgramming.EquipmentReplacement

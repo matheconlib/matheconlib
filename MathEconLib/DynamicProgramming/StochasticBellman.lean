@@ -25,12 +25,14 @@ the endpoints would not justify the interpolation.
 
 * `interval_certificate` transfers a margin to every discounted fixed point
   in the interval and to an additive solution at one.
+* `discounted_interval_certificate` and `discounted_interval_policy` handle
+  intervals with upper endpoint u < 1 and row bound u * k < 1.
 * `uniform_policy` bounds loss against the optimal finite-horizon recursion
   with zero terminal payoff. It does not assert finite-horizon optimality.
 
 Point masses recover the deterministic operator and discounted value in #463.
 The interval results still require the cross-state row bound. Distinct point
-masses have distance one, so this hypothesis can fail for deterministic models.
+masses have distance one. The discounted subinterval results allow k = 1.
 The stochastic contraction proof follows the same sup-norm argument.
 
 ## References
@@ -313,13 +315,14 @@ def MarginTest (v : S → ℝ) (k t : ℝ) (s : S) (a b : A) (m : ℝ) : Prop :=
   ∀ i j, tv (M.row s a) (M.row s b) * (defect M v t i - defect M v t j) ≤
     (1 - t * k) * (gap M 1 v s a b - m)
 
-private theorem interpolate (v : S → ℝ) {k l t : ℝ} (hl : l < 1) (hlt : l ≤ t) (ht : t ≤ 1)
-    (s : S) (a b : A) (m : ℝ) (lo : MarginTest M v k l s a b m) (hi : MarginTest M v k 1 s a b m) :
+private theorem interpolate (v : S → ℝ) {k l u t : ℝ} (hlu : l < u) (hlt : l ≤ t)
+    (htu : t ≤ u) (s : S) (a b : A) (m : ℝ)
+    (lo : MarginTest M v k l s a b m) (hi : MarginTest M v k u s a b m) :
     MarginTest M v k t s a b m := by
   intro i j
-  have h := mul_le_mul_of_nonneg_left (lo i j) (sub_nonneg.mpr ht)
+  have h := mul_le_mul_of_nonneg_left (lo i j) (sub_nonneg.mpr htu)
   have h' := mul_le_mul_of_nonneg_left (hi i j) (sub_nonneg.mpr hlt)
-  apply le_of_mul_le_mul_left _ (sub_pos.mpr hl)
+  apply le_of_mul_le_mul_left _ (sub_pos.mpr hlu)
   unfold defect at h h' ⊢
   linarith only [h, h']
 
@@ -343,11 +346,47 @@ theorem interval_certificate (o : S) {k l : ℝ}
     exact ⟨w, g, hw,bridge_gap M 1 hk mix v w g hw
       (by rw [NNReal.coe_one, one_mul]; exact hk1) s a b m hi⟩
 
-/- Finite-horizon consequences. The benchmark reoptimizes at every horizon.
-The competitor π uses one stationary action forever. -/
+/-- Two endpoint tests using one trial table certify the requested margin at the
+discounted fixed point throughout a subinterval below one. -/
+theorem discounted_interval_certificate {k : ℝ} {l u : ℝ≥0}
+    (hk : 0 ≤ k) (mix : RowBound M k) (hlu : l < u) (hu : u < 1)
+    (hku : (u : ℝ) * k < 1) (v : S → ℝ) (s : S) (a b : A) (m : ℝ)
+    (lo : MarginTest M v k l s a b m) (hi : MarginTest M v k u s a b m)
+    (hlβ : l ≤ β) (hβu : β ≤ u) :
+    m ≤ gap M β (valueFunction M β (hβu.trans_lt hu)) s a b := by
+  have hc : (β : ℝ) * k < 1 :=
+    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.mpr hβu) hk).trans_lt hku
+  exact bridge_gap M β hk mix v _ 0 (by intro i; rw [fixed, add_zero]) hc s a b m
+    (interpolate M v (NNReal.coe_lt_coe.mpr hlu) (NNReal.coe_le_coe.mpr hlβ)
+      (NNReal.coe_le_coe.mpr hβu) s a b m lo hi)
+
 /-- One-step evaluation of a fixed stationary rule. -/
 def policyStep (π : S → A) (v : S → ℝ) (s : S) := score M β v s (π s)
 
+/-- Checking a feasible rule against every feasible rival at both endpoints
+shows that its update agrees with the discounted value throughout the interval. -/
+theorem discounted_interval_policy {k : ℝ} {l u : ℝ≥0}
+    (hk : 0 ≤ k) (mix : RowBound M k) (hlu : l < u) (hu : u < 1)
+    (hku : (u : ℝ) * k < 1) (v : S → ℝ) (π : S → A) (ha : ∀ s, π s ∈ M.menu s)
+    (lo : ∀ s b, b ∈ M.menu s → MarginTest M v k l s (π s) b 0)
+    (hi : ∀ s b, b ∈ M.menu s → MarginTest M v k u s (π s) b 0)
+    (hlβ : l ≤ β) (hβu : β ≤ u) :
+    policyStep M β π (valueFunction M β (hβu.trans_lt hu)) =
+      valueFunction M β (hβu.trans_lt hu) := by
+  let w := valueFunction M β (hβu.trans_lt hu)
+  funext s
+  change score M β w s (π s) = w s
+  have hw : bellman M β w s = w s :=
+    congrFun (fixed M β (hβu.trans_lt hu)) s
+  rw [← hw]
+  refine le_antisymm (score_le_bellman M β w s (ha s)) ?_
+  obtain ⟨b, hb, he⟩ := attained M β w s
+  rw [he]
+  exact sub_nonneg.mp (discounted_interval_certificate M β hk mix hlu hu hku v s (π s) b 0
+    (lo s b hb) (hi s b hb) hlβ hβu)
+
+/- Finite-horizon consequences. The benchmark reoptimizes at every horizon.
+The competitor π uses one stationary action forever. -/
 theorem cross_expect (p q : FinDist S) (f g : S → ℝ) {D : ℝ}
     (h : ∀ i j, f i - g j ≤ D) : p.expect f - q.expect g ≤ D := by
   apply sub_le_iff_le_add.mpr
