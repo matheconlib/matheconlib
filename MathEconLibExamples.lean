@@ -24,6 +24,8 @@ public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.IdentifiedInterval
+public import MathEconLibExamples.Econometrics.IntervalCensoring
 public import MathEconLibExamples.Econometrics.SubsampleMean
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
