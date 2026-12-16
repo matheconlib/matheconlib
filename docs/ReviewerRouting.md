@@ -7,7 +7,8 @@ maintainer-curated roster.
 
 Route a PR when it opens ready for review or when a draft PR is marked ready.
 Later pushes, edits to the title or description, comments, and CI updates
-belong to the existing review round.
+belong to the existing review round. When an already-routed PR reopens,
+continue that round with the same reviewer selections.
 
 Route a design issue when it receives the `ready for review` label. Draft and
 backlog items get no automated reviewer requests or assignments.
@@ -99,7 +100,9 @@ Process as a material area for second-reader selection.
 
 ## How requests are sent
 
-The router sends GitHub review requests directly on PRs.
+On PRs, the router uses GitHub's built-in review requests. It keeps one
+editable routing comment listing who was asked to review, which roles they
+cover, and any roles that need maintainer attention.
 
 On design issues, keep one editable `Reviewers` comment with a checklist
 showing each reviewer’s roles and whether their review is outstanding.
