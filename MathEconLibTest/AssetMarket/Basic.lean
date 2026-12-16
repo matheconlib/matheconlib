@@ -5,14 +5,13 @@ Authors: Raphael Coelho
 -/
 module
 
-
-import MathEconLibExamples.AssetMarket.TwoState
+import MathEconLib
 
 /-!
-# Tests for one-period asset markets
+# Public API tests for one-period asset markets
 
-Exercise the portfolio maps with arbitrary state types, compare the bundled and unbundled
-interfaces, and check the two-state spanning and non-spanning results.
+Check the portfolio maps, the marketed subspace and completeness through the library
+umbrella. These signatures allow arbitrary state types.
 -/
 
 open MathEconLib AssetMarket
@@ -43,19 +42,10 @@ example [DecidableEq A] (a : A) : M.cost (Pi.single a 1) = M.price a := by simp
 
 example [DecidableEq A] (a : A) : M.delivery (Pi.single a 1) = M.payoff.col a := by simp
 
-example : M.delivery θ ∈ M.marketed := (M.mem_marketed_iff _).2 ⟨θ, rfl⟩
+example (y : Ω → ℝ) : y ∈ M.marketed ↔ ∃ θ, M.delivery θ = y :=
+  M.mem_marketed_iff y
 
-example (h : M.IsComplete) (y : Ω → ℝ) : ∃ θ, M.delivery θ = y :=
-  M.isComplete_iff_surjective.mp h y
-
-open MathEconLib.Examples.TwoState
-
-example : market.IsComplete := complete
-
-example (x y : ℝ) : market.cost (hedge x y) = x / 4 + y / 2 := cost_hedge x y
-
-example : ![(1 : ℝ), 0] ∉ bondOnly.marketed := unit_claim_notMem
-
-example : ¬bondOnly.IsComplete := incomplete
+example : M.IsComplete ↔ Function.Surjective M.delivery :=
+  M.isComplete_iff_surjective
 
 end MathEconLibTest.AssetMarket
