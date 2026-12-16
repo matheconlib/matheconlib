@@ -339,6 +339,8 @@ where to put shared feedback and which PR owns a blocker.
 ## Review
 
 - PRs touching the core layers get a maintainer review before merge.
+- We recommend getting approval from at least two reviewers before merging.
+  Maintainers may make exceptions to this recommendation.
 - Before merging, confirm that the applicable GitHub Actions checks pass on the
   latest PR revision and that review requests have been addressed. Report the
   build, import checks, and any relevant axiom/API-pin checks in the PR description.
