@@ -101,7 +101,8 @@ private theorem coordinate_fiber_null {Q : ProbabilityMeasure Endpoints}
   · let := nullSingletonClass_gaussianReal (μ := (0 : ℝ)) hv
     exact measure_singleton a
 
-private theorem limitScore_level_null {Q : ProbabilityMeasure Endpoints}
+/-- The Gaussian endpoint score has no atom at a positive level. -/
+theorem limitScore_level_null {Q : ProbabilityMeasure Endpoints}
     (hp : ∀ L : Endpoints →L[ℝ] ℝ, Q.map L = projectedGaussian X μ L)
     {c : ℝ} (hc : 0 < c) : (Q : Measure Endpoints) {z | limitScore z = c} = 0 := by
   have hsubset : {z : Endpoints | limitScore z = c} ⊆
