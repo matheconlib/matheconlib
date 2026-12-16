@@ -283,7 +283,9 @@ def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dic
     }
 
 
-def item_record(snap: dict[str, Any], reopen: bool, routed_before: bool = False) -> dict[str, Any]:
+def item_record(
+    snap: dict[str, Any], reopen: bool, routed_before: bool = False, core_docs_group: bool = False,
+) -> dict[str, Any]:
     """Earlier routing of this pull request.
 
     Two traces count: review requests made by the router's account, and the
@@ -292,7 +294,9 @@ def item_record(snap: dict[str, Any], reopen: bool, routed_before: bool = False)
     asked = sorted(
         {e["reviewer"] for e in snap.get("request_events") or [] if e.get("event") == "review_requested" and e.get("actor") == BOT}
     )
-    return {"routed_once": bool(asked) or routed_before, "ever_proposed": asked, "reopened_roles": ["all"] if reopen else []}
+    # Confirming a policy change reopens the core docs group and nothing else.
+    reopened = ["all"] if reopen else ["core_docs"] if core_docs_group else []
+    return {"routed_once": bool(asked) or routed_before, "ever_proposed": asked, "reopened_roles": reopened}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -312,6 +316,8 @@ _PLAIN = {
     "subject-unclear: subject-unmapped": "the changed library paths are not in any listed area",
     "subject-unclear: partly-unmapped": "some changed library paths are not in any listed area",
     "no-eligible-core-reviewer": "no core docs reviewer is eligible",
+    "core-docs-change-unconfirmed": "a maintainer decides whether this change needs the core docs group",
+    "only-topic-limited-reviewers": "the only eligible reviewers for this area have a topic limit",
     "subject-unclear: no-mapped-area": "the changed paths are not in any listed area",
     "subject-unclear: no-paths-no-classifier": "no changed paths",
     "subject-unclear: changed-file-listing-incomplete": "the changed-file list could not be read in full",
@@ -381,7 +387,15 @@ def public_report(
     area = f" ({_SAFE.sub('?', roster.area(primary).title)})" if primary else ""
     lines.append(slot(f"Subject review{area}", slots["subject"]))
     fan = slots["core_docs"]
-    if fan:
+    if (slots.get("core_docs_group") or {}).get("state") == rp.TRIAGE:
+        attention[0] = True
+        on_it = "".join(f" {who(x['login'])} is already on this PR." for x in fan if x["state"] == rp.HELD)
+        lines.append(
+            "- Core docs: this PR changes a core process document. The core docs group is asked only when a change "
+            "alters policy, key guidance, how people work, or what a template asks for. A maintainer decides; to "
+            "request the group, run the router with `core_docs_group`." + on_it
+        )
+    elif fan:
         parts = []
         for f in fan:
             if f["state"] == rp.HELD:
@@ -405,6 +419,12 @@ def public_report(
             lines.append(f"- Architecture: a maintainer decides whether to ask for a review. Trigger: {code(t['trigger'])} at {code(t['path'])}{extra}")
         if arch.get("trigger_count", 0) > 4:
             lines.append(f"- Architecture: {arch['trigger_count'] - 4} more trigger(s)")
+    if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
+        attention[0] = True
+        lines.append(
+            "- Note: a listed reviewer with a topic limit was not requested. A maintainer can ask them if this "
+            "change is within their topics."
+        )
     for n in notes:
         lines.append(f"- Note: {n}")
     key = decision["key"]
@@ -433,7 +453,7 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 def run(
     repo: str, number: int, *, read: Any, write: Any, env: dict[str, str], repo_dir: str | None = None,
     mode_cap: str | None = None, reopen: bool = False, now: str | None = None, decision_out: str | None = None,
-    show_names: bool = False,
+    show_names: bool = False, core_docs_group: bool = False,
 ) -> tuple[int, str]:
     """Return (exit code, Markdown summary)."""
     now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -496,8 +516,9 @@ def run(
             tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None,
             item_record=item_record(
                 snap, reopen,
-                routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete),
-            accept=cfg["accept"],
+                routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete,
+                core_docs_group=core_docs_group),
+            accept=cfg["accept"], core_docs_group=core_docs_group,
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
         additions = list(decision.get("additions") or []) if decision.get("status") == rp.ROUTED else []
@@ -577,6 +598,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repo-dir", help="trusted default-branch checkout, read for the layer graph only")
     p.add_argument("--mode-cap", choices=MODES, help="never run in a stronger mode than this")
     p.add_argument("--reopen", action="store_true", help="let a rerun fill slots that are still empty")
+    p.add_argument("--core-docs-group", action="store_true",
+                   help="a maintainer confirms the change alters policy or guidance: request the core docs group")
     p.add_argument("--decision-out", help="write the full decision JSON here (contains pools; keep it private)")
     p.add_argument("--show-names", action="store_true",
                    help="print proposed names in a dry run (local use; the workflow never passes this)")
@@ -586,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
     status, summary = run(
         args.repo, args.pr, read=GhRead(), write=GhWrite(args.repo, args.pr), env=dict(os.environ),
         repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=args.reopen, decision_out=args.decision_out,
-        show_names=args.show_names,
+        show_names=args.show_names, core_docs_group=args.core_docs_group,
     )
     sys.stdout.write(summary)
     return status

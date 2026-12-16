@@ -26,6 +26,10 @@ on:
         description: Let a rerun fill reviewer slots that are still empty
         type: boolean
         default: false
+      core_docs_group:
+        description: This PR changes policy, key guidance, how people work, or what a template asks for. Request the core docs group
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -53,12 +57,14 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen }}
+          CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
         run: |
           args=(--repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --repo-dir "$GITHUB_WORKSPACE")
           if [ "$DRY_RUN" = "true" ]; then args+=(--mode-cap dry-run); fi
           if [ "$REOPEN" = "true" ]; then args+=(--reopen); fi
+          if [ "$CORE_DOCS_GROUP" = "true" ]; then args+=(--core-docs-group); fi
           # The summary and this log are public. The script withholds proposed
           # names in a dry run; never add its options that print names or write the
           # decision file here.

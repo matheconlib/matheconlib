@@ -82,6 +82,27 @@ def run(snap, roster=ROSTER, **kw):
     return rp.route(snap, roster, **args)
 
 
+def group(snap, roster=ROSTER, **kw):
+    """Route with a maintainer's confirmation that a core docs change alters policy."""
+    return run(snap, roster, core_docs_group=True, **kw)
+
+
+def limited_roster(*pairs, indent="  "):
+    """The fixture roster with a topic limit under each (area title, login)."""
+    out, title, wanted = [], None, set(pairs)
+    for line in TEXT.splitlines():
+        if line.startswith("## "):
+            title = None
+        if line.startswith("### "):
+            title = line[4:].strip()
+        out.append(line)
+        if line.startswith("- ") and (title, line[2:].strip()) in wanted:
+            wanted.discard((title, line[2:].strip()))
+            out += ["", indent + "Review only some of this area; see [elsewhere](../MathEconLib/Elsewhere/).", ""]
+    assert not wanted, wanted
+    return rp.parse_roster_md("\n".join(out) + "\n", "synthetic", {"path": "fixture"})
+
+
 def named(decision):
     """Every login a decision would newly request."""
     out = set(decision.get("additions") or [])
@@ -310,7 +331,7 @@ class AcceptedAssumptions(unittest.TestCase):
 
     def test_fan_out_skips_a_reviewer_marked_unavailable(self):
         core = ROSTER.area(CORE).members
-        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=[core[0]]))
+        d = group(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=[core[0]]))
         states = {x["login"]: x for x in d["slots"]["core_docs"]}
         self.assertEqual((states[core[0]]["state"], states[core[0]]["reason"]), ("SKIP", "unavailable"))
         self.assertNotIn(core[0], named(d))
@@ -322,7 +343,7 @@ class ReviewFindings(unittest.TestCase):
 
     def test_renamed_core_document_still_triggers_the_fan_out(self):
         moved = dict(f("docs/Contributing-guide.md", status="renamed"), previous_path="CONTRIBUTING.md")
-        d = run(pr([moved]))
+        d = group(pr([moved]))
         self.assertEqual(d["subjects"]["primary"], CORE)
         self.assertEqual(d["subjects"]["core_hit"], ["CONTRIBUTING.md"])
         self.assertEqual(d["subjects"]["core_lines_changed"], 4)
@@ -365,15 +386,15 @@ class ReviewFindings(unittest.TestCase):
 
     def test_core_subject_is_not_reported_covered_when_the_fan_out_reaches_nobody(self):
         core = ROSTER.area(CORE).members
-        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core))
+        d = group(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core))
         self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "no-eligible-core-reviewer"})
         self.assertFalse(set(core) & named(d))
-        one = run(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core[1:]))
+        one = group(pr([f("CONTRIBUTING.md")]), availability=avail(unavailable=core[1:]))
         self.assertEqual(one["slots"]["subject"]["state"], "FILLED_BY_FANOUT")
 
     def test_fan_out_does_not_name_a_reviewer_of_unknown_availability(self):
         core = ROSTER.area(CORE).members
-        d = run(pr([f("CONTRIBUTING.md")]), availability=avail(unknown=[core[0]]))
+        d = group(pr([f("CONTRIBUTING.md")]), availability=avail(unknown=[core[0]]))
         self.assertEqual(d["strength"], rp.SELECT)
         states = {x["login"]: x["state"] for x in d["slots"]["core_docs"]}
         self.assertEqual(states[core[0]], rp.POOL_ONLY)
@@ -553,7 +574,7 @@ class Carryover(unittest.TestCase):
         self.assertIn("design-revised-since-confirmation", d["flags"])
 
     def test_core_docs_pr_with_confirmed_reviewer_is_one_request_with_both_roles(self):
-        d = run(pr([f("CONTRIBUTING.md")]), links=self.link(reviewer=R[8], area=CORE), maintainers=["boss"])
+        d = group(pr([f("CONTRIBUTING.md")]), links=self.link(reviewer=R[8], area=CORE), maintainers=["boss"])
         self.assertTrue(d["carryover"]["applied"])
         self.assertEqual(d["roles"][R[8]], ["core_docs", "subject (carryover)"])
         self.assertEqual(sum(1 for x in d["slots"]["core_docs"] if x["login"] == R[8]), 1)
@@ -561,7 +582,7 @@ class Carryover(unittest.TestCase):
 
 class FanOutAndSecondReader(unittest.TestCase):
     def test_core_doc_requests_every_process_reviewer_except_the_author(self):
-        d = run(pr([f("CONTRIBUTING.md")], author=R[2]))
+        d = group(pr([f("CONTRIBUTING.md")], author=R[2]))
         self.assertEqual(d["slots"]["subject"], {"state": "FILLED_BY_FANOUT"})
         self.assertEqual([x["login"] for x in d["slots"]["core_docs"]], [R[3], R[6], R[8], R[9]])
         second = d["slots"]["second_reader"]
@@ -571,13 +592,13 @@ class FanOutAndSecondReader(unittest.TestCase):
 
     def test_engaged_and_tombstoned_process_reviewers_are_not_asked_again(self):
         events = [req(R[9], "2026-12-02T00:00:00Z"), req(R[9], "2026-12-03T00:00:00Z", actor=R[9], event="review_request_removed")]
-        d = run(pr([f("README.md")], reviews=[review(R[3], "APPROVED")], request_events=events))
+        d = group(pr([f("README.md")], reviews=[review(R[3], "APPROVED")], request_events=events))
         states = {x["login"]: x["state"] for x in d["slots"]["core_docs"]}
         self.assertEqual(states, {R[2]: rp.SELECT, R[3]: rp.HELD, R[6]: rp.SELECT, R[8]: rp.SELECT, R[9]: "SKIP"})
         self.assertNotIn(R[3], named(d))
 
     def test_core_doc_beside_another_area_runs_both_rules(self):
-        d = run(pr([f("MathEconLib/ValueDistribution/G.lean"), f("README.md", additions=1, deletions=1)]))
+        d = group(pr([f("MathEconLib/ValueDistribution/G.lean"), f("README.md", additions=1, deletions=1)]))
         self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
         self.assertEqual(len(d["slots"]["core_docs"]), 5)
         self.assertEqual(d["subjects"]["core_lines_changed"], 2)
@@ -614,6 +635,131 @@ class FanOutAndSecondReader(unittest.TestCase):
         self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
         self.assertEqual(d["slots"]["second_reader"]["reason"], "material-areas-unknown")
         self.assertEqual(named(d), set())
+
+
+class TopicLimits(unittest.TestCase):
+    AUCTION = [f("MathEconLib/Auction/X.lean")]
+    FLAG = "topic-limited-reviewer-not-requested"
+
+    def test_text_under_a_login_marks_a_topic_limit_and_adds_no_paths(self):
+        r = limited_roster(("Auctions", R[9]))
+        self.assertEqual(r.area(AUC).limited, (R[9],))
+        self.assertEqual(r.topic_limited, frozenset({R[9]}))
+        self.assertEqual(r.area(AUC).members, ROSTER.area(AUC).members)
+        self.assertEqual(r.area(AUC).primary_prefixes, ROSTER.area(AUC).primary_prefixes)
+        self.assertEqual(r.area(MATCH).limited, ())  # the same login without a limit elsewhere
+        self.assertEqual(ROSTER.topic_limited, frozenset())
+        # A paragraph that is not indented still belongs to the login above it.
+        self.assertEqual(limited_roster(("Auctions", R[9]), indent="").area(AUC).limited, (R[9],))
+        text = "## Subject areas\n\n### Auctions\nAbout [a](../MathEconLib/Auction/).\n\n- one\n  only some topics\n- two\n"
+        r = rp.parse_roster_md(text, "synthetic")
+        self.assertEqual((r.area(AUC).members, r.area(AUC).limited), (("one", "two"), ("one",)))
+        self.assertEqual(r.area(AUC).primary_prefixes, ("MathEconLib/Auction/",))
+
+    def test_nested_list_under_a_login_is_a_topic_limit_not_more_logins(self):
+        text = "## Subject areas\n\n### Auctions\n\n- one\n  - pricing\n\t* bundles\n- two\n\n### Game theory\n\n  - three\n"
+        r = rp.parse_roster_md(text, "synthetic")
+        self.assertEqual((r.area(AUC).members, r.area(AUC).limited), (("one", "two"), ("one",)))
+        self.assertEqual(r.members, ("one", "three", "two"))  # an indented first bullet is still a login
+
+    def test_limited_reviewer_is_never_the_subject_pick(self):
+        r = limited_roster(("Auctions", R[9]))
+        for n in range(1, 30):
+            d = run(pr(self.AUCTION, number=n), r)
+            self.assertEqual(d["slots"]["subject"]["pool"], [R[2]])
+            self.assertNotIn(R[9], named(d))
+            self.assertIn(self.FLAG, d["flags"])
+        self.assertNotIn(self.FLAG, run(pr(self.AUCTION))["flags"])
+
+    def test_area_with_only_limited_reviewers_goes_to_a_maintainer(self):
+        r = limited_roster(("Auctions", R[2]), ("Auctions", R[9]))
+        d = run(pr(self.AUCTION), r)
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "only-topic-limited-reviewers"})
+        self.assertFalse({R[2], R[9]} & named(d))
+        # With the limited reviewers unavailable there is nobody a maintainer could ask instead.
+        d = run(pr(self.AUCTION), r, availability=avail(unavailable=[R[2], R[9]]))
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "area-exhausted"})
+        self.assertNotIn(self.FLAG, d["flags"])
+
+    def test_limit_in_one_area_keeps_the_reviewer_out_of_every_automated_role(self):
+        r = limited_roster(("Comparative statics", R[1]))
+        d = run(pr(self.AUCTION), r)
+        self.assertIn(R[1], run(pr(self.AUCTION))["slots"]["second_reader"]["pool"])
+        self.assertNotIn(R[1], d["slots"]["second_reader"]["pool"])
+        self.assertNotIn(self.FLAG, d["flags"])  # not listed for this pull request's area
+        d = run(pr([f("MathEconLib/GameTheory/X.lean")]), r)  # listed there without a limit
+        self.assertNotIn(R[1], d["slots"]["subject"]["pool"])
+        self.assertIn(self.FLAG, d["flags"])
+
+    def test_limited_reviewer_already_on_the_item_keeps_the_role(self):
+        r = limited_roster(("Auctions", R[9]))
+        d = run(pr(self.AUCTION, pending=[R[9]]), r)
+        self.assertEqual((d["slots"]["subject"]["state"], d["slots"]["subject"]["login"]), (rp.HELD, R[9]))
+        self.assertNotIn(self.FLAG, d["flags"])
+
+    def test_limited_core_reviewer_is_skipped_by_a_confirmed_group_request(self):
+        r = limited_roster(("Core Docs and Contributor Process", R[6]))
+        d = group(pr([f("CONTRIBUTING.md")]), r)
+        states = {x["login"]: x for x in d["slots"]["core_docs"]}
+        self.assertEqual((states[R[6]]["state"], states[R[6]]["reason"]), ("SKIP", "topic-limited"))
+        self.assertEqual(named(d) & set(r.area(CORE).members), set(r.area(CORE).members) - {R[6]})
+        self.assertIn(self.FLAG, d["flags"])
+
+    def test_limited_reviewer_is_not_carried_over(self):
+        link = {"records": [{"pr": 7, "confirmed_by": "boss", "confirmed_area_id": AUC, "confirmed_subject_reviewer": R[9],
+                             "design": {"issue": 5}}]}
+        r = limited_roster(("Auctions", R[9]))
+        d = run(pr(self.AUCTION), r, links=link, maintainers=["boss"])
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "topic-limited"))
+        self.assertEqual(d["slots"]["subject"]["login"], R[2])
+        self.assertTrue(run(pr(self.AUCTION), links=link, maintainers=["boss"])["carryover"]["applied"])
+
+
+class CoreDocsGroup(unittest.TestCase):
+    WAIT = {"state": rp.TRIAGE, "reason": "core-docs-change-unconfirmed"}
+
+    def test_group_is_not_requested_until_a_maintainer_confirms_a_policy_change(self):
+        d = run(pr([f("CONTRIBUTING.md")]))
+        self.assertEqual(d["slots"]["core_docs"], [])
+        self.assertEqual(d["slots"]["core_docs_group"], self.WAIT)
+        self.assertEqual(d["slots"]["subject"], self.WAIT)
+        self.assertFalse(named(d) & set(ROSTER.area(CORE).members))
+        self.assertEqual(d["new_requests_count"], 1)  # the second reader only
+        self.assertIn("TRIAGE  group not requested", rp.render(d, ROSTER))
+        d = group(pr([f("CONTRIBUTING.md")]))
+        self.assertEqual(d["slots"]["core_docs_group"], {"state": "CONFIRMED"})
+        self.assertTrue(set(ROSTER.area(CORE).members) <= named(d))
+
+    def test_incidental_edit_beside_another_area_gets_the_subject_reviewer_only(self):
+        d = run(pr([f("MathEconLib/ValueDistribution/G.lean"), f("README.md", additions=1, deletions=1)]))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertEqual(d["slots"]["core_docs"], [])
+        self.assertEqual(d["slots"]["core_docs_group"], self.WAIT)
+        self.assertEqual(d["new_requests_count"], 2)
+
+    def test_core_reviewer_already_on_the_item_is_still_listed(self):
+        d = run(pr([f("README.md")], reviews=[review(R[3], "APPROVED")]))
+        self.assertEqual([(x["login"], x["state"]) for x in d["slots"]["core_docs"]], [(R[3], rp.HELD)])
+        self.assertEqual(d["slots"]["subject"], {"state": "FILLED_BY_FANOUT"})
+        self.assertEqual(d["slots"]["core_docs_group"], self.WAIT)
+
+    def test_group_slot_is_not_triggered_without_a_core_document(self):
+        d = group(pr([f("MathEconLib/Auction/X.lean")]))
+        self.assertEqual(d["slots"]["core_docs_group"], {"state": "NOT_TRIGGERED"})
+        self.assertEqual(d["slots"]["core_docs"], [])
+
+    def test_confirming_on_a_rerun_adds_the_group_and_nothing_else(self):
+        record = {"routed_once": True, "ever_proposed": []}
+        snap = pr([f("CONTRIBUTING.md")])
+        core = sorted(ROSTER.area(CORE).members)
+        d = group(snap, item_record=dict(record, reopened_roles=["core_docs"]))
+        self.assertEqual(d["additions"], core)
+        self.assertEqual(d["would_add_after_reopen"], [d["slots"]["second_reader"]["login"]])
+        self.assertEqual(group(snap, item_record=record)["additions"], [])
+        everything = group(snap, item_record=dict(record, reopened_roles=["all"]))
+        self.assertEqual(everything["additions"], sorted(core + [d["slots"]["second_reader"]["login"]]))
+        # Reopening the group without the confirmation adds nobody.
+        self.assertEqual(run(snap, item_record=dict(record, reopened_roles=["core_docs"]))["additions"], [])
 
 
 class ArchitectureAndRerun(unittest.TestCase):
@@ -701,7 +847,7 @@ class Shapes(unittest.TestCase):
         self.assertEqual(named(d), set())
 
     def test_shape_570_core_process_doc(self):
-        d = run(pr([f("CONTRIBUTING.md", additions=2, deletions=0)], author=R[2]))
+        d = group(pr([f("CONTRIBUTING.md", additions=2, deletions=0)], author=R[2]))
         self.assertEqual(d["subjects"]["primary"], CORE)
         self.assertEqual(len(d["slots"]["core_docs"]), 4)
         self.assertEqual(d["slots"]["second_reader"]["pool_size"], 5)
@@ -753,8 +899,21 @@ class Properties(unittest.TestCase):
         kw = dict(availability=avail(unavailable=rng.sample(list(ROSTER.members), rng.randint(0, 3)),
                                      unknown=rng.sample(list(ROSTER.members), rng.randint(0, 2))),
                   ledger={"events": [requested(m, f"2026-11-{rng.randint(10, 28)}T00:00:00Z", number=900 + i)
-                                     for i, m in enumerate(rng.sample(list(ROSTER.members), rng.randint(0, 6)))]})
+                                     for i, m in enumerate(rng.sample(list(ROSTER.members), rng.randint(0, 6)))]},
+                  core_docs_group=rng.random() < 0.5)
         return snap, kw
+
+    def test_no_topic_limited_person_is_ever_named(self):
+        r = limited_roster(("Auctions", R[9]), ("Game theory", R[1]), ("Core Docs and Contributor Process", R[6]))
+        rng = random.Random(20261216)
+        routed = 0
+        for _ in range(300):
+            snap, kw = self.random_case(rng)
+            d = run(copy.deepcopy(snap), r, **kw)
+            if d["status"] == rp.ROUTED:
+                routed += 1
+                self.assertFalse(named(d) & r.topic_limited)
+        self.assertGreater(routed, 100)
 
     def test_no_ineligible_person_is_ever_named(self):
         rng = random.Random(20261215)
@@ -811,7 +970,7 @@ class Properties(unittest.TestCase):
 class RenderAndCli(unittest.TestCase):
     def test_report_has_no_mentions_and_sanitizes_untrusted_paths(self):
         nasty = "MathEconLib/Mechanism/`@everyone` https://x.test/a.lean"
-        d = run(pr([f(nasty), f("CONTRIBUTING.md")], pending=["code-owner"],
+        d = group(pr([f(nasty), f("CONTRIBUTING.md")], pending=["code-owner"],
                    arch_evidence=[{"trigger": "shared-api-change", "path": nasty, "declaration": "@decl`"}]))
         text = rp.render(d, ROSTER)
         self.assertNotIn("@", text)

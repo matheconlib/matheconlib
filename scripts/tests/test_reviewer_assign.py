@@ -264,12 +264,63 @@ class Live(unittest.TestCase):
             w = go(world(pr=pull(author=author), files=[lean("MathEconLib/Mechanism/A.lean"), lean("README.md")]))[2]
             self.assertNotIn(author, w.reviewers)
 
-    def test_core_docs_change_requests_every_listed_core_reviewer(self):
-        w = go(world(files=[lean("CONTRIBUTING.md")]))[2]
+    def test_confirmed_core_docs_change_requests_every_listed_core_reviewer(self):
+        w = go(world(files=[lean("CONTRIBUTING.md")]), core_docs_group=True)[2]
         self.assertTrue(set(ROSTER.area(CORE).members) <= set(w.reviewers))
 
+    def test_core_docs_group_waits_for_a_maintainer(self):
+        core = set(ROSTER.area(CORE).members)
+        code, summary, w, _ = go(world(files=[lean("CONTRIBUTING.md")]))
+        self.assertEqual(code, 0)
+        self.assertFalse(core & set(w.reviewers))
+        self.assertEqual(len(w.reviewers), 1)  # the second reader
+        body = w.comments[0][2]
+        self.assertTrue(body.startswith(ra.MARKER + "\n"))
+        self.assertIn("- Core docs: this PR changes a core process document.", body)
+        self.assertIn("run the router with `core_docs_group`", body)
+        self.assertIn("a maintainer decides whether this change needs the core docs group", body)
+        for m in core:
+            self.assertNotIn(m, body)
+        # A maintainer confirms on a rerun: the group is requested, and nothing else is added.
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        again = go(world(files=[lean("CONTRIBUTING.md")], comments=[left]), core_docs_group=True)[2]
+        self.assertEqual(set(again.reviewers), core)
+        self.assertEqual(again.comments[0][0], "PATCH")
+        # The same rerun without the confirmation adds nobody.
+        self.assertEqual(go(world(files=[lean("CONTRIBUTING.md")], comments=[left]))[2].reviewers, [])
+
+    def test_incidental_core_docs_edit_requests_the_subject_reviewer_only(self):
+        files = [lean("MathEconLib/Mechanism/A.lean"), lean("README.md")]
+        w = go(world(pr=dict(pull(), changed_files=2), files=files))[2]
+        self.assertEqual(len(w.reviewers), 2)  # subject and second reader
+        self.assertIn(w.reviewers[0], ROSTER.area(MECH).members + ROSTER.area(CORE).members)
+        self.assertIn("- Core docs: this PR changes a core process document.", w.comments[0][2])
+
+    def test_reviewer_with_a_topic_limit_is_never_requested(self):
+        keep = ROSTER.area(MECH).members[0]
+        lines, area = [], None
+        for line in ROSTER_TEXT.splitlines():
+            if line.startswith("### "):
+                area = line[4:].strip()
+            lines.append(line)
+            if area == "Mechanism design" and line.startswith("- ") and line[2:].strip() != keep:
+                lines += ["", "  Review only single-item settings.", ""]
+        roster = "\n".join(lines) + "\n"
+        limited = rp.parse_roster_md(roster, "approved", {}).topic_limited
+        self.assertEqual(limited, frozenset(ROSTER.area(MECH).members) - {keep})
+        for n in range(3):
+            w = go(world(roster=roster, pr=dict(pull(), created_at=f"2026-12-1{n}T00:00:00Z")))[2]
+            self.assertIn(keep, w.reviewers)
+            self.assertFalse(limited & set(w.reviewers))
+            body = w.comments[0][2]
+            self.assertIn("a listed reviewer with a topic limit was not requested", body)
+            for m in limited:
+                self.assertNotIn(m, body)
+        self.assertNotIn("topic limit", go(world())[2].comments[0][2])
+
     def test_request_limit_stops_everything(self):
-        code, summary, w, _ = go(world(files=[lean("CONTRIBUTING.md")], config=dict(CONFIG, max_new_requests=2)))
+        code, summary, w, _ = go(world(files=[lean("CONTRIBUTING.md")], config=dict(CONFIG, max_new_requests=2)),
+                                 core_docs_group=True)
         self.assertEqual(w.reviewers, [])
         self.assertIn("above the limit of 2", summary)
         self.assertEqual(len(w.comments), 1)  # the maintainers are told
@@ -306,7 +357,7 @@ class Live(unittest.TestCase):
 
     def test_away_core_reviewer_is_not_requested_by_the_fan_out(self):
         away = ROSTER.area(CORE).members[0]
-        w = go(world(files=[lean("CONTRIBUTING.md")]), env={"REVIEWER_ROUTER_AWAY": away})[2]
+        w = go(world(files=[lean("CONTRIBUTING.md")]), env={"REVIEWER_ROUTER_AWAY": away}, core_docs_group=True)[2]
         self.assertNotIn(away, w.reviewers)
         self.assertEqual(set(ROSTER.area(CORE).members) - {away}, set(w.reviewers) & set(ROSTER.area(CORE).members))
 
@@ -655,6 +706,12 @@ class RepositoryFiles(unittest.TestCase):
             self.assertNotIn(forbidden, text)
         self.assertIn("persist-credentials: false", text)
         self.assertIn("permissions: {}", text)
+
+    def test_core_docs_group_can_only_be_confirmed_by_a_manual_run(self):
+        text = (self.ROOT / ".github/workflows/reviewer_router.yaml").read_text(encoding="utf-8")
+        self.assertIn("CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}", text)
+        self.assertIn('if [ "$CORE_DOCS_GROUP" = "true" ]; then args+=(--core-docs-group); fi', text)
+        self.assertEqual(text.count("--core-docs-group"), 1)
 
 
 if __name__ == "__main__":

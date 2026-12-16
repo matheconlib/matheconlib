@@ -35,7 +35,9 @@ import sys
 import unicodedata
 from typing import Any, Iterable
 
-POLICY_VERSION = "v0-def6cace"
+# The #569 text these rules follow, then a revision number. Revision 1 adds topic
+# limits and the core docs group confirmation from the later #569 text.
+POLICY_VERSION = "v0.1-def6cace"
 
 SELECT = "SELECT"
 POOL_ONLY = "POOL_ONLY"
@@ -132,6 +134,7 @@ class Area:
     primary_files: tuple[str, ...]
     mirror_prefixes: tuple[str, ...]
     mirror_files: tuple[str, ...]
+    limited: tuple[str, ...] = ()  # members listed here with a topic limit
 
     def matches_primary(self, path: str) -> bool:
         return path in self.primary_files or any(path.startswith(p) for p in self.primary_prefixes)
@@ -172,6 +175,16 @@ class Roster:
                 seen.setdefault(m, None)
         return tuple(sorted(seen))
 
+    @property
+    def topic_limited(self) -> frozenset[str]:
+        """Logins with a topic limit under any area.
+
+        Whether a change falls inside a reviewer's listed topics is a judgement
+        these rules do not make, so such a reviewer is never named automatically
+        for any role.
+        """
+        return frozenset(m for a in self.areas for m in a.limited)
+
     def areas_of(self, login: str) -> frozenset[str]:
         return frozenset(a.id for a in self.areas if low(login) in a.members)
 
@@ -208,11 +221,17 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
     without ``@``. Any bullet that does not parse, a duplicate login within an
     area, or (on an approved roster) an automation account rejects the file.
     An area with no members is valid and kept.
+
+    Text that follows a login, up to the next top-level bullet or heading, is
+    that reviewer's topic limit; a nested list counts as such text. Only its
+    presence is recorded: the text is not kept, and links in it do not add
+    paths to the area.
     """
     if status not in ("approved", "draft-fixture", "synthetic"):
         raise RosterError(f"unknown roster status {status!r}")
     section: str | None = None
     current: dict[str, Any] | None = None
+    last_member: str | None = None  # the login whose bullet the following text belongs to
     raw_areas: list[dict[str, Any]] = []
     arch: list[str] = []
     display: dict[str, str] = {}
@@ -231,17 +250,21 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
 
     for lineno, line in enumerate(text.splitlines(), 1):
         if line.startswith("## "):
-            section, current = line[3:].strip(), None
+            section, current, last_member = line[3:].strip(), None, None
             continue
         if line.startswith("### "):
+            last_member = None
             if section == "Subject areas":
-                current = {"title": line[4:].strip(), "members": [], "links": []}
+                current = {"title": line[4:].strip(), "members": [], "links": [], "limited": []}
                 raw_areas.append(current)
             else:
                 current = None
             continue
         s = line.strip()
-        if s.startswith(("- ", "* ")):
+        # A bullet nested under a login (two or more spaces, or a tab) is part of that
+        # reviewer's topic limit, not another login.
+        nested = last_member is not None and (line.startswith("  ") or line.startswith("\t"))
+        if s.startswith(("- ", "* ")) and not nested:
             token = s[2:].strip()
             if section == "Subject areas":
                 if current is None:
@@ -259,6 +282,10 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
                 raise RosterError(f"line {lineno}: automation account on the roster: {token}")
             target.append(low(token))
             display.setdefault(low(token), token)
+            last_member = low(token) if section == "Subject areas" else None
+        elif current is not None and section == "Subject areas" and last_member is not None:
+            if s and last_member not in current["limited"]:
+                current["limited"].append(last_member)
         elif current is not None and section == "Subject areas":
             for link in _LINK.findall(line):
                 path = resolve(link)
@@ -281,7 +308,9 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
             pp, pf, mp, mf = [], [], [], []
         else:
             pp, pf, mp, mf = _area_paths(raw["links"])
-        areas.append(Area(aid, raw["title"], tuple(raw["members"]), tuple(pp), tuple(pf), tuple(mp), tuple(mf)))
+        areas.append(
+            Area(aid, raw["title"], tuple(raw["members"]), tuple(pp), tuple(pf), tuple(mp), tuple(mf), tuple(raw["limited"]))
+        )
     return Roster(status, dict(source or {}), tuple(areas), core_id, tuple(core_paths), tuple(arch), display)
 
 
@@ -767,7 +796,14 @@ def route(
     assume_design_marked: bool = False,
     replay: bool = False,
     accept: Iterable[str] | None = None,
+    core_docs_group: bool = False,
 ) -> dict[str, Any]:
+    """Decide the review slots for one item.
+
+    ``core_docs_group`` is a maintainer's confirmation that a change to a core
+    process document alters policy, key guidance, how people work, or what a
+    template asks for. Without it the core docs group is never requested.
+    """
     snap = normalize_snapshot(snapshot)
     accepted = {str(a) for a in accept or []}
     if accepted - ACCEPTABLE_ASSUMPTIONS:
@@ -861,11 +897,16 @@ def route(
         else:
             extra_engaged.append(login)
 
-    def eligible(m: str) -> bool:
+    limited = roster.topic_limited
+
+    def open_to(m: str) -> bool:
         return (
             m in members and not auto(m) and m not in excluded_always and m not in engaged
             and m not in tomb and lookup(m) is True
         )
+
+    def eligible(m: str) -> bool:
+        return open_to(m) and m not in limited
 
     def held(login: str, **extra: Any) -> dict[str, Any]:
         return dict({"state": HELD, "login": login, "holder_state": holder_state(snap, login)}, **extra)
@@ -892,6 +933,7 @@ def route(
             (r in excluded_always, "is-author-or-implementer"),
             (auto(r), "automation"),
             (r in tomb, "request-removed-on-this-item"),
+            (r not in engaged and r in limited, "topic-limited"),
             (r not in engaged and lookup(r) is not True, "unavailable-or-unknown"),
         )
         why = next((msg for cond, msg in checks if cond), None)
@@ -929,16 +971,23 @@ def route(
         )
     else:
         pool = [m for m in roster.area(primary).members if eligible(m)]
+        passed_over = any(open_to(m) and m in limited for m in roster.area(primary).members)
+        if passed_over:
+            flags.append("topic-limited-reviewer-not-requested")
         if not pool:
-            subject = {"state": TRIAGE, "reason": "area-exhausted"}
+            subject = {"state": TRIAGE, "reason": "only-topic-limited-reviewers" if passed_over else "area-exhausted"}
         else:
             subject = _cap(pick_least_recently_requested(pool, "subject", snap, ctx), strength, reasons)
             if len(pool) == 1:
                 flags.append("sole-subject-candidate")
 
-    # Core-process docs fan-out.
+    # Core-process docs fan-out. The full group is asked only when the change alters
+    # policy or guidance, which a maintainer confirms; until then only people already
+    # on the item are listed.
     fanout: list[dict[str, Any]] = []
+    core_group: dict[str, Any] = {"state": "NOT_TRIGGERED"}
     if snap["kind"] == "pr" and subjects["core_hit"] and roster.core_area_id:
+        core_group = {"state": "CONFIRMED"} if core_docs_group else {"state": TRIAGE, "reason": "core-docs-change-unconfirmed"}
         for m in roster.area(roster.core_area_id).members:
             if m in excluded_always or auto(m):
                 continue
@@ -946,6 +995,12 @@ def route(
                 fanout.append({"login": m, "state": "SKIP", "reason": "request-removed"})
             elif m in engaged:
                 fanout.append(held(m))
+            elif not core_docs_group:
+                continue
+            elif m in limited:
+                fanout.append({"login": m, "state": "SKIP", "reason": "topic-limited"})
+                if lookup(m) is True:
+                    flags.append("topic-limited-reviewer-not-requested")
             elif lookup(m) is False:
                 fanout.append({"login": m, "state": "SKIP", "reason": "unavailable"})
             else:
@@ -956,7 +1011,7 @@ def route(
                 )
     # Core docs as the primary subject is covered only if the fan-out reaches someone.
     if subject.get("state") == "FILLED_BY_FANOUT" and not any(x["state"] in (HELD, SELECT, POOL_ONLY) for x in fanout):
-        subject = {"state": TRIAGE, "reason": "no-eligible-core-reviewer"}
+        subject = {"state": TRIAGE, "reason": "no-eligible-core-reviewer" if core_docs_group else "core-docs-change-unconfirmed"}
 
     # Independent second reader.
     chosen = {subject["login"]} if subject.get("state") == SELECT else set()
@@ -1010,15 +1065,24 @@ def route(
     pool_slots = sum(1 for s in (subject, second) if s.get("state") == POOL_ONLY)
     fanout_pool = sum(1 for f in fanout if f["state"] == POOL_ONLY)
     for login in named_new:
-        if login in excluded_always or auto(login) or login not in members or login in engaged or login in tomb:
+        if (login in excluded_always or auto(login) or login not in members or login in engaged or login in tomb
+                or login in limited):
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
     reopened = set(record.get("reopened_roles") or [])
     additions = named_new
     would_add_after_reopen: list[str] = []
-    if record.get("routed_once") and not reopened:
-        would_add_after_reopen = [m for m in named_new if m not in ever]
-        additions = []
+    if record.get("routed_once"):
+        # After a first routing a rerun adds only what was reopened: the core docs group
+        # when that alone was confirmed, everything for any other reopened role.
+        if not reopened:
+            allowed: set[str] = set()
+        elif reopened == {"core_docs"}:
+            allowed = {x["login"] for x in fanout if x["state"] == SELECT}
+        else:
+            allowed = set(named_new)
+        would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed]
+        additions = [m for m in named_new if m in allowed]
 
     needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")
     if engaged & set(snap["co_committers"]):
@@ -1033,7 +1097,8 @@ def route(
         strength_capped_by=sorted(set(reasons)),
         accepted_assumptions=accepted_assumptions,
         subjects=subjects,
-        slots={"subject": subject, "core_docs": fanout, "second_reader": second, "architecture": arch},
+        slots={"subject": subject, "core_docs": fanout, "core_docs_group": core_group, "second_reader": second,
+               "architecture": arch},
         carryover=carry,
         roles={m: roles[m] for m in sorted(roles)},
         offroster_engaged=sorted(offroster),
@@ -1111,7 +1176,12 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
 
     slots = decision["slots"]
     out.append("Slots        " + slot_line("subject", slots["subject"]))
-    if slots["core_docs"]:
+    group = slots.get("core_docs_group") or {}
+    if group.get("state") == TRIAGE:
+        desc = ", ".join(f"{who(f['login'])} {f['state']}" for f in slots["core_docs"]) or "nobody on the item yet"
+        out.append(f"             core_docs      TRIAGE  group not requested until a maintainer confirms a policy change "
+                   f"({sub['core_lines_changed']} lines changed): {desc}")
+    elif slots["core_docs"]:
         desc = ", ".join(f"{who(f['login'])} {f['state']}" for f in slots["core_docs"])
         out.append(f"             core_docs      {len(slots['core_docs'])} listed ({sub['core_lines_changed']} lines changed): {desc}")
     else:
@@ -1164,6 +1234,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--now")
     p.add_argument("--salt")
     p.add_argument("--replay", action="store_true", help="evaluate closed, merged, or draft items")
+    p.add_argument("--core-docs-group", action="store_true",
+                   help="a maintainer confirms the change alters policy or guidance: request the core docs group")
     p.add_argument("--format", choices=("text", "json"), default="text")
     args = p.parse_args(argv)
     if not args.fixture:
@@ -1177,7 +1249,7 @@ def main(argv: list[str] | None = None) -> int:
             _load(args.snapshot), roster, availability=_load(args.availability), ledger=_load(args.ledger),
             links=_load(args.links), maintainers=(_load(args.maintainers) or {}).get("logins"),
             classifier=_load(args.classifier_output), mode="fixture", now=args.now, tiebreak_salt=args.salt,
-            tiebreak_salt_id="cli" if args.salt else None, replay=args.replay,
+            tiebreak_salt_id="cli" if args.salt else None, replay=args.replay, core_docs_group=args.core_docs_group,
         )
     except (RosterError, InputError, OSError, json.JSONDecodeError) as err:
         print(f"Refused: {clean(str(err), 300)}", file=sys.stderr)

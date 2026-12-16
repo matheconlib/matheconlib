@@ -157,13 +157,16 @@ roster was given.
 
 Three further scripts implement the routing rules proposed in
 [#569](https://github.com/matheconlib/matheconlib/pull/569) at `def6cace`, so
-they can be tested and replayed before anything is enabled. They sit beside
+they can be tested and replayed before anything is enabled. Two rules from the
+later text of #569 (`fca0966`) are also applied, each in its most cautious
+form: reviewers' topic limits, and asking the core docs group only for policy
+changes. They sit beside
 `scripts/reviewer_router.py`, which is unchanged apart from a fix to how it
 splits a patch into lines.
 
 | Script | What it does |
 | --- | --- |
-| `scripts/reviewer_policy.py` | The rules as pure functions: strict roster parsing, subject resolution from paths, existing reviewers and removed requests, subject reviewer, core-process fan-out, second reader, architecture flags, least-recently-requested order with recorded tie-breaks. No network code. |
+| `scripts/reviewer_policy.py` | The rules as pure functions: strict roster parsing, subject resolution from paths, existing reviewers and removed requests, subject reviewer, core docs group, second reader, architecture flags, least-recently-requested order with recorded tie-breaks. No network code. |
 | `scripts/reviewer_collect.py` | Builds the item snapshot the policy reads, with GET-only allowlisted `gh api` calls. A snapshot holds paths, counts, logins, SHAs, review states, request events, and declaration names. It holds no patch text and no title or body text. |
 | `scripts/reviewer_replay.py` | Runs both over recent items and prints aggregate counts. Per-item reports go to a local directory. |
 
@@ -181,6 +184,15 @@ comment. The write path is the separate entry point described under
 - **Path-only.** No classifier or language model is used. A PR that touches
   several areas is reported as unclear.
 - **Architecture is a flag.** A maintainer decides whether to ask anyone.
+- **A reviewer with a topic limit is never named.** The roster can put a
+  paragraph under a username saying which topics that person reviews. Whether
+  a change falls inside those topics is a judgement the rules do not make, so
+  they never name that person for any role, in any area. The item is flagged
+  so a maintainer can ask them. Someone already on the item keeps their role.
+- **The core docs group waits for a maintainer.** A change to a core process
+  document asks the whole group only when it alters policy, key guidance, how
+  people work, or what a template asks for. The rules cannot tell, so they ask
+  nobody from the group until a maintainer confirms (`--core-docs-group`).
 
 ```sh
 python3 scripts/reviewer_collect.py pr 451 > snapshot.json
@@ -230,6 +242,29 @@ same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
 Pull requests whose base is not the default branch are not routed. Design
 issues are not handled yet.
 
+### Core process documents
+
+When a pull request changes a document listed under Core Docs and Contributor
+Process, the comment says so and asks a maintainer to decide. Nobody from the
+group is requested by that pass. If the change alters policy, key guidance,
+how people work, or what a template asks for, a maintainer runs the workflow
+by hand for that pull request with `core_docs_group` ticked and `dry_run`
+unticked; that run requests every eligible member of the group and adds nobody
+else. An incidental edit, such as a README sentence about the result, needs no
+further step: the subject reviewer covers it.
+
+If the core documents are the only subject of the pull request, the subject
+slot also waits for that decision. The second reader is requested as usual.
+
+### Topic limits
+
+A reviewer whose roster entry carries a topic limit is never requested by the
+router, as subject reviewer, second reader, or group member. When such a
+reviewer is listed for the pull request's area, the comment notes that a
+listed reviewer with a topic limit was not requested, without the name, and a
+maintainer can ask them. If they are the only eligible reviewers for the area,
+the subject slot goes to a maintainer.
+
 ### Configuration
 
 `.github/reviewer-router.json`, read from the default branch:
@@ -275,7 +310,8 @@ people already asked or reviewing stay on the pull request, removed requests
 are not made again, and nobody new is added. Role labels are not stored: each
 pass works them out again from the current files and roster, so a label in the
 comment can change when the pull request's area or the roster changes. To fill
-a slot that is still empty, run the workflow by hand with `reopen`. A manual
+a slot that is still empty, run the workflow by hand with `reopen`. To request
+the core docs group, and nothing else, run it with `core_docs_group`. A manual
 run defaults to a dry run.
 
 New commits do not trigger a run.
@@ -285,8 +321,18 @@ New commits do not trigger a run.
 - **No classifier.** Subjects come from changed paths. A pull request that
   touches several areas, or any library path no area lists, goes to a
   maintainer. A renamed file counts under both its old and its new path.
-- **Core docs fan-out skips people marked away.** #569 asks for every listed
-  reviewer except the author.
+- **The core docs group needs a maintainer's confirmation.** #569 asks for the
+  group when a change alters policy or guidance. The router cannot judge that,
+  so it waits for `core_docs_group`.
+- **A reviewer with a topic limit is never requested automatically.** #569
+  allows it when the review covers one of their topics.
+- **Architecture stays a maintainer's decision.** The later text of #569
+  requests an Architecture-list reviewer automatically on a clear trigger.
+- **Only pull requests based on the default branch are routed.** The later
+  text of #569 routes stacked pull requests too.
+- **Roles are not stored per pull request,** and `reopen` applies to every
+  role. The later text of #569 keeps the recorded reviewer for each role and
+  reopens one role at a time.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
   the pull request and keep a role if they are on the roster.
 

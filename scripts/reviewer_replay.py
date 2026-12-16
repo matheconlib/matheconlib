@@ -224,9 +224,12 @@ def main(argv: list[str] | None = None) -> int:
             outside_sizes.append(csl["second_reader"]["pool_sizes"]["outside_all_material"])
         else:
             lower_bounds.append(csl["second_reader"]["pool_sizes"]["outside_lib_areas_lower_bound"])
-        if csl["core_docs"]:
+        if csl["core_docs_group"]["state"] == rp.TRIAGE:
+            # The group is requested only after a maintainer confirms a policy change.
+            # Count the decisions, and what confirming every one of them would request.
             fan_items += 1
-            fan_new += len(csl["core_docs"])
+            confirmed = rp.route(cold(s), roster, ledger={"events": [], "public_only": True}, core_docs_group=True, **common)
+            fan_new += sum(1 for f in confirmed["slots"]["core_docs"] if f["state"] in (rp.SELECT, rp.POOL_ONLY))
             fan_held += sum(1 for f in slots["core_docs"] if f["state"] == rp.HELD)
             lines = cs["core_lines_changed"]
             stats["fanout_lines"]["1-2 lines" if lines <= 2 else "3-20 lines" if lines <= 20 else "more than 20 lines"] += 1
@@ -293,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
                                                 "fewer_than_two": sum(1 for x in outside_sizes if x < 2),
                                                 "histogram": dict(sorted(C(outside_sizes).items()))},
                           "cold_lower_bound_when_unclear": dict(sorted(C(lower_bounds).items()))},
-        "core_docs": {"items": fan_items, "selections_cold": fan_new, "already_engaged_now": fan_held,
+        "core_docs": {"group_decisions_for_a_maintainer": fan_items, "requests_if_every_one_were_confirmed": fan_new,
+                      "already_engaged_now": fan_held,
                       "lines_changed": dict(stats["fanout_lines"])},
         "architecture": {"items_flagged": arch_items, "by_trigger": dict(stats["arch"].most_common())},
         "existing_people": {"items_with_offroster_reviewer": offroster_items, "items_codeowner_not_on_roster": codeowner_items,
