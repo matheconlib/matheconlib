@@ -130,6 +130,8 @@ import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FiniteMixturePublicImport
+import MathEconLibTest.Probability.ScoreRegretTotalVariation
+import MathEconLibTest.Probability.ScoreRegretTotalVariationAxioms
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry
