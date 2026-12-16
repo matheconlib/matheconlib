@@ -39,6 +39,21 @@ example {T J : Type*} [Fintype T] [Fintype J] (β : T → FinDist J) (p : FinDis
       ∃ ℓ : J → ℝ, p.expect ℓ = 0 ∧ ∀ t, 0 < (β t).expect ℓ :=
   FiniteMixture.not_isMixture_iff_exists_centered β p
 
+example {T J : Type*} [Fintype T] [DecidableEq T] (v : T → J → ℝ) (s : T) :
+    ¬ FiniteMixture.IsMixture (fun t : {t // t ≠ s} ↦ v t) (v s) ↔
+      v s ∉ convexHull ℝ (v '' {t | t ≠ s}) :=
+  FiniteMixture.not_isMixture_iff_notMem_convexHull v s
+
+example {T J : Type*} [Fintype T] [DecidableEq T] (v : T → J → ℝ) :
+    (∀ s, ¬ FiniteMixture.IsMixture (fun t : {t // t ≠ s} ↦ v t) (v s)) ↔
+      ConvexIndependent ℝ v :=
+  FiniteMixture.forall_not_isMixture_iff_convexIndependent v
+
+example {T J : Type*} [Fintype T] [DecidableEq T] [Fintype J] (β : T → FinDist J) (s : T)
+    (h : ¬ FiniteMixture.IsMixture (fun t : {t // t ≠ s} ↦ (β t).pmf) (β s).pmf) :
+    ∃ ℓ : J → ℝ, (β s).expect ℓ = 0 ∧ ∀ t ≠ s, 0 < (β t).expect ℓ :=
+  FinDist.exists_separating_lottery β s h
+
 example (d : FinDist (∀ j, Θ j)) :
     IsConvexlyIndependent d ↔
       ∀ i, ConvexIndependent ℝ (fun s : Θ i ↦ fun θo ↦ d.condProbD i s (insert i s θo)) :=
@@ -77,6 +92,27 @@ example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K V : ℝ}
     (hK : ∀ i (r s : Θ i), s ≠ r → V ≤ K * (condBelief d i s).expect (ℓ i r)) :
     IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) :=
   isBIC_withLotteries hgain hzero hK
+
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K : ℝ}
+    {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
+    (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0) (i : I) (s : Θ i) :
+    interimUtility E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) i s s =
+      interimUtility E M d.toMeasure (finDistBeliefs d) i s s :=
+  interimUtility_withLotteries_self hzero i s
+
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K : ℝ}
+    {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
+    (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0) :
+    d.expect (withLotteries M K ℓ).revenue = d.expect M.revenue :=
+  expect_revenue_withLotteries hzero
+
+example (f : Profile Θ → O) (i : I) (θ : Profile Θ) :
+    E.utility (chargeReportedValue E f) i θ θ = 0 :=
+  utility_chargeReportedValue_self E f i θ
+
+example (f : Profile Θ → O) (θ : Profile Θ) :
+    (chargeReportedValue E f).revenue θ = E.totalValue θ (f θ) :=
+  revenue_chargeReportedValue E f θ
 
 example {d : FinDist (∀ j, Θ j)} (hpos : ∀ i s, 0 < d.marginalD i s)
     (h : IsConvexlyIndependent d) (f : Profile Θ → O) :

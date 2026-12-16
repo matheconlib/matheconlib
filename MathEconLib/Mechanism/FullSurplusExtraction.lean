@@ -22,9 +22,12 @@ expected surplus.
 
 The transfers have two parts. The base part charges each agent its value of the selected outcome
 at the reported profile, so truthful utility is zero at every profile. The lottery part charges
-`K` times a lottery `ℓ i r` on opponents' types at the reported type `r`. The lottery has zero
-conditional expectation at the true type and positive conditional expectation at every other
-type. Once `K` dominates the largest pointwise gain from misreporting, truth-telling is optimal.
+`K` times a lottery `ℓ i r` on opponents' types at the reported type `r`. The lottery is centered
+at the reported type: it has zero conditional expectation under the belief of type `r` and positive
+conditional expectation under the belief of every other type. So it costs nothing in expectation
+after a truthful report and costs a positive amount after a misreport. Once `K` times each of these
+positive expectations dominates the largest pointwise gain from misreporting, truth-telling is
+optimal.
 The incentive step does not use efficiency or the form of the base transfers: lotteries make any
 mechanism BIC whose misreporting gains are bounded (`isBIC_withLotteries`).
 

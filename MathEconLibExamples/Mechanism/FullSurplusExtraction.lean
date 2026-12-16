@@ -25,9 +25,11 @@ The public theorem `exists_fullSurplusExtraction_optionalSale` gives an efficien
 incentive compatible mechanism with zero interim utility and expected revenue `7 / 8`.
 
 The explicit mechanism charges each bidder its reported value of the efficient outcome plus `K`
-times the lottery `1[report ≠ opponent type] - 1 / 4`. The lottery has mean zero at the true type
-and mean one half at the other type. With `K = 2` the mechanism is Bayesian incentive compatible;
-with `K = 1`, bidder 0 of type 1 gains `1 / 4` by reporting type 0.
+times the lottery `1[report ≠ opponent type] - 1 / 4`. The lottery at a report has mean zero under
+the belief of the reported type and mean one half under the belief of the other type, so it costs
+nothing in expectation after a truthful report and one half after a misreport. With `K = 2` the
+mechanism is Bayesian incentive compatible; with `K = 1`, bidder 0 of type 1 gains `1 / 4` by
+reporting type 0.
 
 Two checks on the hypotheses: under a product prior a bidder with two positive-mass types has two
 equal conditional rows, so convex independence fails; and the diagonal prior `agreePrior 1` has
@@ -233,7 +235,8 @@ theorem exists_fullSurplusExtraction_example :
 /-- Bo's lottery `1[report ≠ opponent type] - 1 / 4`. -/
 abbrev charge : ∀ i, Θ i → OpponentProfile Θ i → ℝ := lottery (1 - 3 / 4)
 
-/-- The charge has mean zero at the true type and mean one half at the other type. -/
+/-- The charge at report `r` has mean zero under the belief of type `r` and mean one half under
+the belief of the other type. -/
 theorem expect_charge (i t r : Bool) :
     (condBelief prior i t).expect (charge i r) = if t = r then 0 else 1 / 2 := by
   rw [expect_lottery_agreePrior]
