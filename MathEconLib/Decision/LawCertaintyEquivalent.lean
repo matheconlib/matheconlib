@@ -65,12 +65,11 @@ A risk premium always gives a certainty equivalent (`IsLawRiskPremium.isLawCerta
 The converse needs the mean to exist (`IsLawCertaintyEquivalent.isLawRiskPremium`), so the two
 directions are stated separately.
 
-The finite results of `MathEconLib/Decision/CertaintyEquivalent.lean` are not special cases of the
-results here: they hold on every convex domain and assume `LotteryRiskAverse` in place of
-continuity and concavity on a compact interval. The two files are connected through the agreement
-statements only, which need no regularity of `u` (`FinDist.integrable_outcomeLaw`). The agreement
-covers lotteries with repeated outcomes, and outcomes of zero probability outside `I`
-(`isSupportedOnInterval_outcomeLaw_iff`).
+The finite results of `MathEconLib/Decision/CertaintyEquivalent.lean` use the
+`LotteryRiskAverse` predicate, while the law results use continuity for existence and concavity
+on a closed convex domain for the premium bound. The finite and law predicates agree for every
+utility by `FinDist.integrable_outcomeLaw`. The agreement covers lotteries with repeated outcomes
+and outcomes of zero probability outside `I` (`isSupportedOnInterval_outcomeLaw_iff`).
 
 ## References
 
