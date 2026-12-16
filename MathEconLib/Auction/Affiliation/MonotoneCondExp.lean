@@ -28,9 +28,9 @@ supremum and infimum conditions, then applies that comparison directly.
 `WinnersCurse.lean` uses the same finite comparison for the winner's-curse inequality.
 This approach avoids the Holley/FOSD route entirely.
 
-The continuous case (affiliation ⇒ monotone likelihood ratio ⇒ first-order
-stochastic dominance ⇒ monotone conditional expectations) and the linkage principle
-are future work.
+The continuous counterpart for one observed coordinate, as a pointwise comparison of
+slice averages of the given weights, is in `CondExpGeneral.lean`. A law-level continuous
+statement and the linkage principle are future work.
 -/
 
 namespace MathEconLib

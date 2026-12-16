@@ -2,8 +2,11 @@ module  -- shake: keep-all --deprecated_module: ignore
 
 public import MathEconLib.Auction
 public import MathEconLib.Auction.Affiliation.Basic
+public import MathEconLib.Auction.Affiliation.CondExpGeneral
+public import MathEconLib.Auction.Affiliation.CondMLR
 public import MathEconLib.Auction.Affiliation.FiniteCondExp
 public import MathEconLib.Auction.Affiliation.LogSupermodular
+public import MathEconLib.Auction.Affiliation.Marginal
 public import MathEconLib.Auction.Affiliation.MonotoneCondExp
 public import MathEconLib.Auction.Affiliation.WinnersCurse
 public import MathEconLib.Auction.AllPurchase
