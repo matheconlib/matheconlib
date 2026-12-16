@@ -9,6 +9,7 @@ public import MathEconLib.Statistics.EmpiricalProcess.SecondMoment
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Topology.ContinuousMap.Compact
+import MathEconLib.ForMathlib.ProbabilityMeasure.Map
 
 /-!
 # Continuous-path images of normalized sums
@@ -50,9 +51,8 @@ theorem tendstoInDistribution_normalized_operator
 lemma map_operator_projection [MeasurableSpace E] [BorelSpace E]
     [MeasurableSpace F] [BorelSpace F]
     (Q : ProbabilityMeasure E) (A : E →L[ℝ] F) (L : F →L[ℝ] ℝ) :
-    (Q.map A).map L = Q.map (L.comp A) := by
-  apply ProbabilityMeasure.toMeasure_injective
-  exact Measure.map_map L.continuous.measurable A.continuous.measurable
+    (Q.map A).map L = Q.map (L.comp A) :=
+  ProbabilityMeasure.map_map L.continuous.measurable A.continuous.measurable
 
 /-- Prescribed scalar laws are preserved through composition with an operator.
 In particular, Gaussian scalar laws remain Gaussian after every linear contrast. -/
