@@ -69,6 +69,17 @@ example (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
     (FinDist.productD p).marginalD i s = p i s :=
   marginalD_productD p i s
 
+example {d : FinDist (∀ j, Θ j)} {i : I} {s t : Θ i} (hst : t ≠ s) (hs : 0 < d.marginalD i s)
+    (ht : 0 < d.marginalD i t) (h : condBelief d i s = condBelief d i t) :
+    ¬ IsConvexlyIndependent d :=
+  not_isConvexlyIndependent_of_condBelief_eq hst hs ht h
+
+/-- Under a product prior every own type, including a null type, has the opponent law as its
+conditional belief. -/
+example (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
+    condBelief (FinDist.productD p) i s = opponentLaw (FinDist.productD p) i :=
+  condBelief_productD p i s
+
 example (p : ∀ j, FinDist (Θ j)) {i : I} {s t : Θ i} (hst : t ≠ s) (hs : 0 < p i s)
     (ht : 0 < p i t) :
     ¬ IsConvexlyIndependent (FinDist.productD p) :=
@@ -82,6 +93,24 @@ example (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) (hs : 0 < d.marginalD i s
   finDistBeliefs_opponents_apply_of_pos d i s hs θo
 
 variable {O : Type*} (E : QuasilinearEnvironment I Θ O)
+
+example (M : DirectMechanism I Θ O) (K : ℝ) (ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ) (i : I)
+    (θ : Profile Θ) (s : Θ i) (θo : OpponentProfile Θ i) :
+    E.utility (withLotteries M K ℓ) i θ (insert i s θo) =
+      E.utility M i θ (insert i s θo) - K * ℓ i s θo :=
+  utility_withLotteries E M K ℓ i θ s θo
+
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) (i : I) (s r : Θ i) :
+    interimUtility E M d.toMeasure (finDistBeliefs d) i s r =
+      (condBelief d i s).expect (fun θo ↦ E.utility M i (insert i s θo) (insert i r θo)) :=
+  interimUtility_finDistBeliefs (E := E) (M := M) (d := d) i s r
+
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) (K : ℝ)
+    (ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ) (i : I) (s r : Θ i) :
+    interimUtility E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) i s r =
+      interimUtility E M d.toMeasure (finDistBeliefs d) i s r -
+        K * (condBelief d i s).expect (ℓ i r) :=
+  interimUtility_withLotteries (E := E) (M := M) (d := d) K ℓ i s r
 
 example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K V : ℝ}
     {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
