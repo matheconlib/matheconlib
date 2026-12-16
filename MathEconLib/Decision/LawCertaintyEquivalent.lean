@@ -25,9 +25,10 @@ The integrability conditions are part of the predicates. Without them the integr
 non-integrable function, which is `0` by convention, would supply a candidate with no economic
 meaning.
 
-The existence and sign results are stated for a compact interval `I = [a, b]` that carries `μ`
+The existence and compact-interval sign results use an interval `I = [a, b]` that carries `μ`
 almost surely (`ValueDistribution.IsSupportedOnInterval`). Continuity of `u` on `[a, b]` then gives
-both integrability conditions.
+both integrability conditions. The sign result also holds on a closed convex domain, where
+integrability of wealth and utility enter explicitly.
 
 ## Main definitions
 
@@ -48,6 +49,9 @@ both integrability conditions.
   strictly increasing utility on `[a, b]`, a certainty equivalent is at most the mean.
 * `MathEconLib.Decision.IsLawRiskPremium.nonneg`: under the same hypotheses, a risk premium is
   nonnegative.
+* `MathEconLib.Decision.IsLawCertaintyEquivalent.le_integral_of_isClosed` and
+  `MathEconLib.Decision.IsLawRiskPremium.nonneg_of_isClosed`: the sign results on closed convex
+  domains, including unbounded wealth domains.
 * `MathEconLib.Decision.isLawCertaintyEquivalent_outcomeLaw_iff`,
   `MathEconLib.Decision.isLawRiskPremium_outcomeLaw_iff`: for the law of a finite lottery, both
   predicates agree exactly with the finite ones, for every utility.
@@ -196,26 +200,41 @@ theorem existsUnique_isLawRiskPremium (hu : ContinuousOn u (Icc a b))
 
 /-! ### Sign under risk aversion -/
 
+/-- On a closed convex wealth domain that carries the law, a certainty equivalent of a continuous,
+concave and strictly increasing utility is at most the mean. The law must have integrable wealth,
+and the certainty-equivalent predicate supplies integrability of utility. -/
+theorem IsLawCertaintyEquivalent.le_integral_of_isClosed (hu : ContinuousOn u I)
+    (hconc : ConcaveOn ℝ I u) (hmono : StrictMonoOn u I) (hI : IsClosed I)
+    (hμ : ∀ᵐ w ∂(μ : Measure ℝ), w ∈ I) (hint : Integrable id (μ : Measure ℝ)) {c : ℝ}
+    (hc : IsLawCertaintyEquivalent u I μ c) : c ≤ ∫ w, w ∂(μ : Measure ℝ) := by
+  refine (hmono.le_iff_le hc.1 (hconc.1.integral_mem hI hμ hint)).mp ?_
+  rw [hc.2.2]
+  exact hconc.le_map_integral hu hI hμ hint hc.2.1
+
+/-- A risk premium on a closed convex wealth domain that carries the law is nonnegative when the
+utility is continuous, concave and strictly increasing on that domain. -/
+theorem IsLawRiskPremium.nonneg_of_isClosed (hu : ContinuousOn u I) (hconc : ConcaveOn ℝ I u)
+    (hmono : StrictMonoOn u I) (hI : IsClosed I) (hμ : ∀ᵐ w ∂(μ : Measure ℝ), w ∈ I) {π : ℝ}
+    (hπ : IsLawRiskPremium u I μ π) : 0 ≤ π := by
+  have h := hπ.isLawCertaintyEquivalent.le_integral_of_isClosed hu hconc hmono hI hμ hπ.1
+  linarith
+
 /-- For a utility that is continuous, concave and strictly increasing on `[a, b]`, a certainty
 equivalent of a law carried by `[a, b]` is at most the mean. This is Jensen's inequality for the
 integral, read through the strictly increasing utility. -/
 theorem IsLawCertaintyEquivalent.le_integral (hu : ContinuousOn u (Icc a b))
     (hconc : ConcaveOn ℝ (Icc a b) u) (hmono : StrictMonoOn u (Icc a b))
     (hμ : ValueDistribution.IsSupportedOnInterval μ a b) {c : ℝ}
-    (hc : IsLawCertaintyEquivalent u (Icc a b) μ c) : c ≤ ∫ w, w ∂(μ : Measure ℝ) := by
-  refine (hmono.le_iff_le hc.1 hμ.integral_id_mem_Icc).mp ?_
-  rw [hc.2.2]
-  exact hconc.le_map_integral hu isClosed_Icc hμ hμ.integrable_id hc.2.1
+    (hc : IsLawCertaintyEquivalent u (Icc a b) μ c) : c ≤ ∫ w, w ∂(μ : Measure ℝ) :=
+  hc.le_integral_of_isClosed hu hconc hmono isClosed_Icc hμ hμ.integrable_id
 
 /-- For a utility that is continuous, concave and strictly increasing on `[a, b]`, a risk premium
 of a law carried by `[a, b]` is nonnegative. -/
 theorem IsLawRiskPremium.nonneg (hu : ContinuousOn u (Icc a b))
     (hconc : ConcaveOn ℝ (Icc a b) u) (hmono : StrictMonoOn u (Icc a b))
     (hμ : ValueDistribution.IsSupportedOnInterval μ a b) {π : ℝ}
-    (hπ : IsLawRiskPremium u (Icc a b) μ π) : 0 ≤ π := by
-  have h : (∫ w, w ∂(μ : Measure ℝ)) - π ≤ ∫ w, w ∂(μ : Measure ℝ) :=
-    hπ.isLawCertaintyEquivalent.le_integral hu hconc hmono hμ
-  linarith
+    (hπ : IsLawRiskPremium u (Icc a b) μ π) : 0 ≤ π :=
+  hπ.nonneg_of_isClosed hu hconc hmono isClosed_Icc hμ
 
 /-! ### Agreement with finite lotteries -/
 
