@@ -147,6 +147,16 @@ example :
   rw [hq, show |(1 : ℝ) - 1 / 4| = 3 / 4 by norm_num] at h
   exact h.2.2
 
+-- At nonunit growth the path rises from below and falls from above.
+example : Monotone (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) (1 / 16)) ∧
+    Antitone (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) 1) := by
+  have hk : kStar (1 / 2) (3 / 2 - 1 + 1 / 2) = 1 / 4 := by norm_num [kStar]
+  have h (k₀ : ℝ) (hk₀ : 0 < k₀) :=
+    sqrtCapitalPath_monotone_toward_kStar (1 / 2) (1 / 2) (3 / 2) k₀
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) hk₀
+  exact ⟨(h (1 / 16) (by norm_num)).1 (by rw [hk]; norm_num),
+    (h 1 (by norm_num)).2 (by rw [hk]; norm_num)⟩
+
 -- Convergence holds also for capital initially below the positive steady stock.
 example : Filter.Tendsto (sqrtCapitalPath (1 / 2) (1 / 2) (3 / 2) (1 / 16))
     Filter.atTop (𝓝 (1 / 4 : ℝ)) := by

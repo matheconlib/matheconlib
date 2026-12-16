@@ -220,15 +220,25 @@ theorem higherSaving_comparison :
       (fun h => (by norm_num : (3 / 4 : ℝ) ≠ 1 / 2)
         ((cStar_eq_goldenRule_iff _ _ (by norm_num) (by norm_num)).1 h))
 
-/-- The positive square-root fixed point for arbitrary positive effective-labor
-growth and positive net break-even investment. -/
+/-- With positive break-even investment, the nonnegative square-root fixed points
+are zero and the selected stock. -/
+theorem sqrt_isFixedPt_iff_of_growth (s δ Γ k : ℝ) (hs : 0 ≤ s)
+    (hΓ : 0 < Γ) (hm : 0 < Γ - 1 + δ) (hk : 0 ≤ k) :
+    Function.IsFixedPt (step Real.sqrt s δ Γ) k ↔
+      k = 0 ∨ k = kStar s (Γ - 1 + δ) := by
+  calc
+    _ ↔ Function.IsFixedPt (step Real.sqrt s (Γ - 1 + δ) 1) k := by
+      rw [isFixedPt_step_iff _ _ _ _ _ hΓ,
+        isFixedPt_step_iff Real.sqrt s (Γ - 1 + δ) 1 k (by norm_num)]
+      ring_nf
+    _ ↔ _ := sqrt_isFixedPt_iff s (Γ - 1 + δ) k hs hm hk
+
+/-- The selected square-root stock is a fixed point under positive effective-labor
+growth and positive break-even investment. -/
 theorem isFixedPt_kStar_of_growth (s δ Γ : ℝ) (hs : 0 ≤ s)
     (hΓ : 0 < Γ) (hm : 0 < Γ - 1 + δ) :
-    Function.IsFixedPt (step Real.sqrt s δ Γ) (kStar s (Γ - 1 + δ)) := by
-  apply (isFixedPt_step_iff _ _ _ _ _ hΓ).2
-  rw [sqrt_kStar _ _ hs hm]
-  unfold kStar
-  field_simp [ne_of_gt hm]
+    Function.IsFixedPt (step Real.sqrt s δ Γ) (kStar s (Γ - 1 + δ)) :=
+  (sqrt_isFixedPt_iff_of_growth s δ Γ _ hs hΓ hm (sq_nonneg _)).2 (Or.inr rfl)
 
 /-- The exact one-period level-error multiplier for square-root production.
 It is defined even at the fixed point, unlike the quotient of two errors. -/
@@ -380,6 +390,32 @@ theorem sqrtCapitalPath_geometric_bound (s δ Γ k₀ : ℝ) (hs : 0 < s)
       _ ≤ q * |K t - kOpt| := mul_le_mul_of_nonneg_right hq (abs_nonneg _)
       _ ≤ q * (q ^ t * |k₀ - kOpt|) := mul_le_mul_of_nonneg_left herr hq0.le
       _ = q ^ (t + 1) * |k₀ - kOpt| := by rw [pow_succ]; ring
+
+/-- A positive square-root capital path is nondecreasing below its steady stock
+and nonincreasing above it. -/
+theorem sqrtCapitalPath_monotone_toward_kStar (s δ Γ k₀ : ℝ) (hs : 0 < s)
+    (hδ : δ ≤ 1) (hΓ : 0 < Γ) (hm : 0 < Γ - 1 + δ) (hk₀ : 0 < k₀) :
+    let kOpt := kStar s (Γ - 1 + δ)
+    let K := sqrtCapitalPath s δ Γ k₀
+    (k₀ ≤ kOpt → Monotone K) ∧ (kOpt ≤ k₀ → Antitone K) := by
+  dsimp only
+  let kOpt := kStar s (Γ - 1 + δ)
+  let K := sqrtCapitalPath s δ Γ k₀
+  have hOpt : 0 < kOpt := pow_pos (div_pos hs hm) _
+  have hb := (sqrtCapitalPath_geometric_bound s δ Γ k₀ hs hδ hΓ hm hk₀).2.2
+  have hstep (t : ℕ) : min (K t) kOpt ≤ K (t + 1) ∧ K (t + 1) ≤ max (K t) kOpt :=
+    sqrt_step_between s δ Γ (K t) hs hδ hΓ hm ((lt_min hk₀ hOpt).trans_le (hb t).1)
+  constructor
+  · intro hk
+    apply monotone_nat_of_le_succ
+    intro t
+    have ht : K t ≤ kOpt := (hb t).2.1.trans_eq (max_eq_right hk)
+    simpa only [min_eq_left ht] using (hstep t).1
+  · intro hk
+    apply antitone_nat_of_succ_le
+    intro t
+    have ht : kOpt ≤ K t := (min_eq_right hk).symm.le.trans (hb t).1
+    simpa only [max_eq_left ht] using (hstep t).2
 
 /-- Every strictly positive initial square-root capital stock converges to the
 selected positive steady state. The geometric bound supplies a direct proof. -/
