@@ -125,10 +125,10 @@ end Shifts
 
 /-! ### Growth at the gain rate -/
 
+omit [Fintype S] in
 /-- A monotone update that adds `c` to a shifted input moves a solution of
 `T w = w + g` by `n * g` after `n` steps. Monotonicity then sandwiches the
 iterates from zero. -/
-omit [Fintype S] in
 private theorem iterate_bounds (T : (S → ℝ) → S → ℝ)
     (hmono : ∀ v w : S → ℝ, (∀ i, v i ≤ w i) → ∀ s, T v s ≤ T w s)
     (hshift : ∀ (c : ℝ) (v : S → ℝ) (s : S), T (fun i => c + v i) s = c + T v s)
