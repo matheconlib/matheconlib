@@ -56,7 +56,8 @@ private theorem mem_coverageEvent_iff_statistic_le {c : ℝ} (hc : 0 ≤ c)
   let m := ∫ z, X 0 z ∂μ
   let f := criterion (avg X n ω 0) (avg X n ω 1)
   have hf : Continuous f := by
-    dsimp [f, criterion]
+    change Continuous (fun θ : ℝ ↦ criterion (avg X n ω 0) (avg X n ω 1) θ)
+    unfold criterion
     fun_prop
   have hcompact : IsCompact (f '' Icc (m 0) (m 1)) := isCompact_Icc.image hf
   have hnonempty : (f '' Icc (m 0) (m 1)).Nonempty := (nonempty_Icc.mpr hm).image f
@@ -97,7 +98,7 @@ private theorem coordinate_fiber_null {Q : ProbabilityMeasure Endpoints}
   rw [hmap]
   by_cases hv : (projectionVariance X μ L).toNNReal = 0
   · simp [hv, Ne.symm ha]
-  · letI := nullSingletonClass_gaussianReal (μ := (0 : ℝ)) hv
+  · let := nullSingletonClass_gaussianReal (μ := (0 : ℝ)) hv
     exact measure_singleton a
 
 private theorem limitScore_level_null {Q : ProbabilityMeasure Endpoints}
@@ -113,7 +114,7 @@ private theorem limitScore_level_null {Q : ProbabilityMeasure Endpoints}
     · rw [max_eq_left hle] at hz
       exact Or.inl (eq_sqrt_of_positive_part_sq hc hz)
   apply measure_mono_null hsubset
-  refine le_antisymm ((measure_union_le _ _).trans ?_) (zero_le _)
+  refine le_antisymm ((measure_union_le _ _).trans ?_) zero_le
   rw [coordinate_fiber_null X μ hp 0 (Real.sqrt_pos.2 hc).ne',
     coordinate_fiber_null X μ hp 1 (neg_ne_zero.mpr (Real.sqrt_pos.2 hc).ne'), add_zero]
 
