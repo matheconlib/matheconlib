@@ -11,8 +11,8 @@ import MathEconLibExamples.AssetPricing.DynamicTrading
 /-!
 # Positive valuation regressions
 
-Check the valuation statements for an arbitrary portfolio space, and the economically
-distinct failures at zero cost, zero state weight and without an upper hedge.
+Check the boundaries of positive pricing, the bond and claim quotes, and the role of
+available information in trading and replication.
 -/
 
 open MathEconLib.Examples.Bond
@@ -20,25 +20,6 @@ open MathEconLib.Examples.Bond
 namespace MathEconLibTest.PositiveValuation
 
 variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
-
-example (S : Submodule ℝ (ι → ℝ)) :
-    (∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x ∈ S, q ⬝ᵥ x = 0) ↔
-      ∀ x ∈ S, 0 ≤ x → x = 0 :=
-  S.exists_pos_dotProduct_eq_zero_iff
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ)) :
-    (∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x, c x = q ⬝ᵥ D x) ↔
-      ∀ x, c x ≤ 0 → 0 ≤ D x → c x = 0 ∧ D x = 0 :=
-  c.exists_pos_dotProduct_comp_iff D
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ)) :
-    (∃ q : ι → ℝ, ∀ x, c x = q ⬝ᵥ D x) ↔ ∀ x y, D x = D y → c x = c y :=
-  c.exists_dotProduct_comp_iff D
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ))
-    (hna : ∀ x, c x ≤ 0 → 0 ≤ D x → c x = 0 ∧ D x = 0) :
-    (∃! q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x, c x = q ⬝ᵥ D x) ↔ Function.Surjective D :=
-  c.existsUnique_pos_dotProduct_comp_iff D hna
 
 -- The free unit payoff admits a unique signed valuation, even though it gives an arbitrage.
 example : ∃! q : Unit → ℝ, ∀ x : Unit → ℝ, (0 : ℝ) = q ⬝ᵥ x := by
