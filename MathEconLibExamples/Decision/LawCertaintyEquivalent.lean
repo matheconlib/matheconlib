@@ -25,7 +25,8 @@ A continuous law, the uniform distribution on `[0, 1]` under the square-root uti
 Finite lotteries, through their laws:
 
 * the square-root coin of `MathEconLibExamples/Decision/CertaintyEquivalent.lean` keeps its
-  certainty equivalent `9/4` and its risk premium `1/4`;
+  certainty equivalent `9/4` and its risk premium `1/4`. The sign theorem applies on the unbounded
+  domain `[0, ∞)`;
 * a lottery with a repeated outcome: three equally likely labels with outcomes `1`, `4`, `4` have
   certainty equivalent `25/9`;
 * an outcome of zero probability outside the interval does not affect the support condition, so
@@ -124,6 +125,13 @@ theorem coin_isLawCertaintyEquivalent :
 theorem coin_isLawRiskPremium :
     IsLawRiskPremium Real.sqrt (Ici 0) (coin.outcomeLaw ![1, 4]) (1 / 4) :=
   isLawRiskPremium_outcomeLaw_iff.mpr coin_isRiskPremium
+
+/-- The law of the square-root coin has a nonnegative risk premium on the nonnegative wealth
+domain `[0, ∞)`. -/
+theorem coin_lawRiskPremium_nonneg : (0 : ℝ) ≤ 1 / 4 := by
+  refine coin_isLawRiskPremium.nonneg_of_isClosed continuousOn_sqrt
+    Real.strictConcaveOn_sqrt.concaveOn Real.strictMonoOn_sqrt isClosed_Ici ?_
+  exact (coin.ae_outcomeLaw_iff ![1, 4] (Ici 0)).mpr fun i _ ↦ by fin_cases i <;> norm_num
 
 /-- Three equally likely labels, two of which give the same outcome `4`. -/
 noncomputable abbrev triple : FinDist (Fin 3) := FinDist.uniform

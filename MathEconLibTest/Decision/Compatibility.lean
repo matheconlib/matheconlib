@@ -279,6 +279,19 @@ example {u : ℝ → ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {a b : ℝ
     (hπ : IsLawRiskPremium u (Set.Icc a b) μ π) : 0 ≤ π :=
   hπ.nonneg hu hconc hmono hμ
 
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {c : ℝ}
+    (hu : ContinuousOn u I) (hconc : ConcaveOn ℝ I u) (hmono : StrictMonoOn u I)
+    (hI : IsClosed I) (hμ : ∀ᵐ w ∂(μ : MeasureTheory.Measure ℝ), w ∈ I)
+    (hint : MeasureTheory.Integrable id (μ : MeasureTheory.Measure ℝ))
+    (hc : IsLawCertaintyEquivalent u I μ c) : c ≤ ∫ w, w ∂(μ : MeasureTheory.Measure ℝ) :=
+  hc.le_integral_of_isClosed hu hconc hmono hI hμ hint
+
+example {u : ℝ → ℝ} {I : Set ℝ} {μ : MeasureTheory.ProbabilityMeasure ℝ} {π : ℝ}
+    (hu : ContinuousOn u I) (hconc : ConcaveOn ℝ I u) (hmono : StrictMonoOn u I)
+    (hI : IsClosed I) (hμ : ∀ᵐ w ∂(μ : MeasureTheory.Measure ℝ), w ∈ I)
+    (hπ : IsLawRiskPremium u I μ π) : 0 ≤ π :=
+  hπ.nonneg_of_isClosed hu hconc hmono hI hμ
+
 -- The law of a finite lottery: no measurable structure on the labels and no regularity of `u`.
 example {α : Type*} [Fintype α] (d : FinDist α) (x : α → ℝ) :
     (d.outcomeLaw x : MeasureTheory.Measure ℝ) =
