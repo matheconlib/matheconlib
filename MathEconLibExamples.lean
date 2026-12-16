@@ -10,6 +10,7 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetMarket.TwoState
 public import MathEconLibExamples.AssetMarket.Pricing
+public import MathEconLibExamples.AssetMarket.DiscountFactor
 public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Choice.Optimality
