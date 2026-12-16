@@ -114,6 +114,7 @@ import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
+import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistKernelCompatibility
