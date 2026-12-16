@@ -41,6 +41,7 @@ import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.IntervalMoments
 import MathEconLibTest.Econometrics.RomanoShaikh
 import MathEconLibTest.Econometrics.Subsampling
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
