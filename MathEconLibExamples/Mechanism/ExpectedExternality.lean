@@ -219,7 +219,7 @@ theorem not_exists_constant_reallocation_interimIR :
 
 /-- The finite prior that assigns equal weight to the two constant profiles. -/
 def correlatedFinDist : FinDist (Bool → Bool) :=
-  FinDist.finMixture (FinDist.uniform (α := Bool)) (fun t ↦ FinDist.pure fun _ ↦ t)
+  (FinDist.uniform (α := Bool)).map (fun t _ ↦ t)
 
 /-- Both agents have type `false` or both have type `true`, each with probability one half. -/
 def correlatedPrior : Measure (Bool → Bool) := correlatedFinDist.toMeasure
@@ -231,8 +231,8 @@ private lemma correlatedPrior_eq :
     correlatedPrior = (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ false) +
       (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ true) := by
   ext s hs
-  rw [correlatedPrior, correlatedFinDist, FinDist.toMeasure, FinDist.toPMF_finMixture,
-    PMF.toMeasure_bind_apply _ _ _ hs, tsum_fintype, Fintype.sum_bool]
+  rw [correlatedPrior, correlatedFinDist, FinDist.map_eq_finMixture, FinDist.toMeasure,
+    FinDist.toPMF_finMixture, PMF.toMeasure_bind_apply _ _ _ hs, tsum_fintype, Fintype.sum_bool]
   simp only [FinDist.toPMF_pure, PMF.toMeasure_pure, add_apply, smul_apply, smul_eq_mul]
   change ENNReal.ofReal ((Fintype.card Bool : ℝ)⁻¹) * _ +
       ENNReal.ofReal ((Fintype.card Bool : ℝ)⁻¹) * _ = _
@@ -274,9 +274,8 @@ private lemma correlatedBeliefs_opponents (i s : Bool) :
         _ = opponents i t := congrArg (drop i) h.symm
     · rintro ⟨rfl, rfl⟩
       exact (insert_drop i fun _ : Bool ↦ t).symm
-  change ENNReal.ofReal (correlatedFinDist.pmf (insert i s θo) / _) = _
-  simp only [correlatedFinDist, FinDist.finMixture_pmf, Fintype.sum_bool, FinDist.uniform_pmf,
-    Fintype.card_bool, Nat.cast_ofNat, FinDist.pure_pmf, hinsert]
+  rw [correlatedFinDist, FinDist.map_apply, Finset.sum_filter, Fintype.sum_bool]
+  simp only [FinDist.uniform_apply, Fintype.card_bool, Nat.cast_ofNat, hinsert]
   cases s
   · by_cases h : θo = opponents i false <;> norm_num [h, Measure.dirac_apply', eq_comm]
   · by_cases h : θo = opponents i true <;> norm_num [h, Measure.dirac_apply', eq_comm]
