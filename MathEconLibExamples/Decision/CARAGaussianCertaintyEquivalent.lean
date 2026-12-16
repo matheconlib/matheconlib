@@ -44,7 +44,8 @@ private theorem integral_caraUtility_gaussian (γ m : ℝ) (v : ℝ≥0) :
     -Real.exp (-γ * (m - γ * (v : ℝ) / 2))
   have hexponent : m * (-γ) + (v : ℝ) * (-γ) ^ 2 / 2 =
       -γ * (m - γ * (v : ℝ) / 2) := by ring
-  rw [mgf_fun_id_gaussianReal, hexponent]
+  rw [mgf_fun_id_gaussianReal]
+  exact congrArg (fun t : ℝ ↦ -Real.exp t) hexponent
 
 /-- For Gaussian wealth, the certainty equivalent under CARA utility is `m - γv/2`. -/
 theorem gaussian_isLawCertaintyEquivalent {γ : ℝ} (hγ : 0 < γ) (m : ℝ) (v : ℝ≥0) :
