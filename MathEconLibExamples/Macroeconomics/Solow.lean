@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 public import Mathlib.Dynamics.FixedPoints.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -39,7 +41,10 @@ For concave production, a supplied stock with marginal product equal to net
 break-even investment maximizes steady consumption. Strict concavity gives
 strict superiority over all other nonnegative stocks. A positive such stock
 with positive break-even investment and nonnegative consumption is attainable
-by an admissible saving share. No existence of a marginal-product root is assumed.
+by an admissible saving share. No general existence of a marginal-product root
+is assumed. Cobb–Douglas production with positive productivity and elasticity
+strictly between zero and one has an explicit Golden Rule candidate; its
+optimal saving share equals the elasticity.
 
 This example does not claim general existence of a positive steady state,
 convergence, or optimality along transition paths.
@@ -176,6 +181,104 @@ theorem exists_saving_goldenRule_of_strictConcaveOn_hasDerivAt
     consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hfix]
   exact steadyConsumption_lt_of_strictConcaveOn_hasDerivAt
     f (Γ - 1 + δ) k k' hf hk.le hk' hd hne
+
+/-- The Golden Rule capital for Cobb–Douglas gross production
+`f k = A * k ^ α` and positive net break-even cost `m`. -/
+noncomputable def cobbDouglasGoldenCapital (A α m : ℝ) : ℝ :=
+  (α * A / m) ^ (1 / (1 - α))
+
+/-- The explicit Cobb–Douglas candidate is positive and saving the capital
+elasticity exactly finances its break-even investment. -/
+theorem cobbDouglasGoldenCapital_balance (A α m : ℝ)
+    (hA : 0 < A) (hα : 0 < α) (hα1 : α < 1) (hm : 0 < m) :
+    0 < cobbDouglasGoldenCapital A α m ∧
+      α * (A * cobbDouglasGoldenCapital A α m ^ α) =
+        m * cobbDouglasGoldenCapital A α m := by
+  let b : ℝ := α * A / m
+  let k : ℝ := b ^ (1 / (1 - α))
+  change 0 < k ∧ α * (A * k ^ α) = m * k
+  have hb : 0 < b := div_pos (mul_pos hα hA) hm
+  have hk : 0 < k := Real.rpow_pos_of_pos hb _
+  have hpow : k ^ (1 - α) = b := by
+    dsimp only [k]
+    rw [← Real.rpow_mul hb.le]
+    rw [div_mul_cancel₀ _ (ne_of_gt (sub_pos.mpr hα1)), Real.rpow_one]
+  have hprod : k ^ α * b = k := by
+    rw [← hpow, ← Real.rpow_add hk, show α + (1 - α) = 1 by ring, Real.rpow_one]
+  have hbm : b * m = α * A := div_mul_cancel₀ _ (ne_of_gt hm)
+  refine ⟨hk, ?_⟩
+  calc
+    α * (A * k ^ α) = (b * m) * k ^ α := by rw [hbm]; ring
+    _ = m * (k ^ α * b) := by ring
+    _ = m * k := by rw [hprod]
+
+/-- For Cobb–Douglas production, the positive Golden Rule stock is attained
+by saving exactly the capital elasticity. Every competing nonnegative fixed
+point at different capital has strictly lower consumption, and equality
+identifies both the optimal stock and its saving share. The zero-capital
+fixed point is included among the strict competitors. -/
+theorem cobbDouglas_goldenRule (A α δ Γ : ℝ)
+    (hA : 0 < A) (hα : 0 < α) (hα1 : α < 1) (hΓ : 0 < Γ)
+    (hm : 0 < Γ - 1 + δ) :
+    let k := cobbDouglasGoldenCapital A α (Γ - 1 + δ)
+    let f : ℝ → ℝ := fun x => A * x ^ α
+    0 < k ∧ Function.IsFixedPt (step f α δ Γ) k ∧
+      ∀ s' k' : ℝ, 0 ≤ k' → Function.IsFixedPt (step f s' δ Γ) k' →
+        consumption f s' k' ≤ consumption f α k ∧
+        (consumption f s' k' = consumption f α k ↔ k' = k ∧ s' = α) := by
+  dsimp only
+  let k := cobbDouglasGoldenCapital A α (Γ - 1 + δ)
+  let f : ℝ → ℝ := fun x => A * x ^ α
+  obtain ⟨hk, hbal⟩ := cobbDouglasGoldenCapital_balance A α (Γ - 1 + δ) hA hα hα1 hm
+  change 0 < k at hk
+  change α * f k = (Γ - 1 + δ) * k at hbal
+  have hfix : Function.IsFixedPt (step f α δ Γ) k :=
+    (isFixedPt_step_iff _ _ _ _ _ hΓ).2 hbal
+  have hy : 0 < f k := mul_pos hA (Real.rpow_pos_of_pos hk _)
+  have hdval : A * (α * k ^ (α - 1)) = Γ - 1 + δ := by
+    rw [Real.rpow_sub hk, Real.rpow_one]
+    calc
+      A * (α * (k ^ α / k)) = α * f k / k := by unfold f; ring
+      _ = Γ - 1 + δ := (div_eq_iff (ne_of_gt hk)).2 hbal
+  have hd : HasDerivAt f (Γ - 1 + δ) k := by
+    rw [← hdval]
+    exact (Real.hasDerivAt_rpow_const (Or.inl (ne_of_gt hk))).const_mul A
+  have hstrict : StrictConcaveOn ℝ (Set.Ici 0) f := by
+    have hp := Real.strictConcaveOn_rpow hα hα1
+    refine ⟨hp.1, ?_⟩
+    intro x hx y hy' hxy a b ha hb hab
+    have h := hp.2 hx hy' hxy ha hb hab
+    simp only [smul_eq_mul] at h ⊢
+    unfold f
+    calc
+      a * (A * x ^ α) + b * (A * y ^ α) = A * (a * x ^ α + b * y ^ α) := by ring
+      _ < A * (a * x + b * y) ^ α := mul_lt_mul_of_pos_left h hA
+  refine ⟨hk, hfix, ?_⟩
+  intro s' k' hk' hf'
+  have hle : consumption f s' k' ≤ consumption f α k := by
+    rw [consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hf',
+      consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hfix]
+    exact steadyConsumption_le_of_concaveOn_hasDerivAt
+      f (Γ - 1 + δ) k k' hstrict.concaveOn hk.le hk' hd
+  refine ⟨hle, ?_⟩
+  constructor
+  · intro heq
+    have hkk : k' = k := by
+      by_contra hne
+      have hlt := steadyConsumption_lt_of_strictConcaveOn_hasDerivAt
+        f (Γ - 1 + δ) k k' hstrict hk.le hk' hd hne
+      rw [consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hf',
+        consumption_eq_of_isFixedPt _ _ _ _ _ hΓ hfix] at heq
+      exact (ne_of_lt hlt) heq
+    have hb' := (isFixedPt_step_iff _ _ _ _ _ hΓ).1 hf'
+    rw [hkk, ← hbal] at hb'
+    have hs : s' = α := by
+      calc
+        s' = (α * f k) / f k := (eq_div_iff (ne_of_gt hy)).2 hb'
+        _ = α := (div_eq_iff (ne_of_gt hy)).2 rfl
+    exact ⟨hkk, hs⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
 
 /-- The selected square-root steady-state branch at unit gross growth. -/
 noncomputable def kStar (s δ : ℝ) : ℝ := (s / δ) ^ 2
