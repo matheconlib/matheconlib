@@ -127,4 +127,28 @@ theorem condExp_overlapping_boxes_le :
   · exact ⟨_, mem_signalBlockBoxSlice.2 ⟨hmid, fun j ↦ hlo j, fun _ ↦ le_rfl⟩⟩
   · exact ⟨_, mem_signalBlockBoxSlice.2 ⟨hmid, fun _ ↦ le_rfl, fun j ↦ hhi j⟩⟩
 
+/-- If a profile's weight is its rival signal, the all-zero profile has zero weight.
+The all-one profile gives both these conditioning boxes positive total mass. -/
+theorem condExp_boxes_le_with_zero_weights :
+    condExpOn (fun x ↦ x 2) payoff (signalBlockBoxSlice cube observed (fun _ ↦ 0) (fun _ ↦ 1)) ≤
+      condExpOn (fun x ↦ x 2) payoff
+        (signalBlockBoxSlice cube observed (fun _ ↦ 1) (fun _ ↦ 1)) := by
+  have hf : Affiliated (fun x : Fin 3 → ℝ ↦ x 2) := by
+    intro x y
+    simp only [Pi.sup_apply, Pi.inf_apply]
+    rcases le_total (x 2) (y 2) with h | h
+    · rw [sup_eq_right.mpr h, inf_eq_left.mpr h, mul_comm]
+    · rw [sup_eq_left.mpr h, inf_eq_right.mpr h]
+  have h0 (x : Fin 3 → ℝ) (hx : x ∈ cube) : 0 ≤ x 2 := by
+    rcases mem_cube.mp hx 2 with h | h <;> norm_num [h]
+  have hmass (lo : ↥observed → ℝ) (hlo : lo ≤ fun _ ↦ 1) :
+      0 < ∑ x ∈ signalBlockBoxSlice cube observed lo (fun _ ↦ 1), x 2 := by
+    refine Finset.sum_pos' (fun x hx ↦ h0 x (mem_signalBlockBoxSlice.mp hx).1) ?_
+    exact ⟨fun _ ↦ 1,
+      mem_signalBlockBoxSlice.mpr ⟨mem_cube.mpr (fun _ ↦ Or.inr rfl), hlo, fun _ ↦ le_rfl⟩,
+      zero_lt_one⟩
+  exact condExpOn_signalBlockBoxSlice_le_of_affiliated_of_pos_mass hf h0 cube_sublattice
+    (monotone_payoff.monotoneOn _) (fun _ ↦ zero_le_one) le_rfl
+    (hmass _ (fun _ ↦ zero_le_one)) (hmass _ le_rfl)
+
 end MathEconLib.Auction.Affiliation.SignalBlockExamples
