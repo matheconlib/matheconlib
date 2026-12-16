@@ -30,7 +30,9 @@ Finite lotteries, through their laws:
 * a lottery with a repeated outcome: three equally likely labels with outcomes `1`, `4`, `4` have
   certainty equivalent `25/9`;
 * an outcome of zero probability outside the interval does not affect the support condition, so
-  the existence result for laws still applies.
+  the existence result for laws still applies;
+* under linear utility, the fair lottery on `1/4` and `3/4` has certainty equivalent `1/2` in the
+  open wealth domain `(0, 1)`.
 -/
 
 @[expose] public section
@@ -168,5 +170,19 @@ theorem zero_prob_exists_isLawCertaintyEquivalent :
   fin_cases i
   · norm_num
   · simp at hi
+
+/-- Under linear utility on the open interval `(0, 1)`, the fair lottery on `1/4` and `3/4` has
+certainty equivalent `1/2`. -/
+theorem openInterval_coin_isLawCertaintyEquivalent :
+    IsLawCertaintyEquivalent id (Ioo 0 1) (coin.outcomeLaw ![1 / 4, 3 / 4]) (1 / 2) := by
+  have hμ := (coin.ae_outcomeLaw_iff ![1 / 4, 3 / 4] (Ioo 0 1)).mpr
+    (fun i _ ↦ by fin_cases i <;> norm_num)
+  obtain ⟨c, hc⟩ := exists_isLawCertaintyEquivalent_of_convex (convex_Ioo 0 1)
+    continuousOn_id hμ (coin.integrable_outcomeLaw ![1 / 4, 3 / 4] id)
+  have hmean : coin.expect (![1 / 4, 3 / 4] : Fin 2 → ℝ) = 1 / 2 := by
+    norm_num [FinDist.expect_eq_sum, Fin.sum_univ_two, coin]
+  have hc' : c = 1 / 2 := by
+    simpa only [id_eq, coin.integral_id_outcomeLaw, hmean] using hc.2.2
+  exact hc' ▸ hc
 
 end MathEconLib.Decision.LawCertaintyEquivalentExamples
