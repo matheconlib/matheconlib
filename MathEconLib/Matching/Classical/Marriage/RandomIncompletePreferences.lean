@@ -71,36 +71,25 @@ theorem expectedAverageProposerRank_congr {μ ν : PMF (IncompleteRankProfile m 
 /-- Independent optional rankings, with arbitrary and possibly nonuniform individual laws. -/
 noncomputable def independentProfile (ν : ∀ a, PMF (Ranking m n a)) :
     PMF (IncompleteRankProfile m n) :=
-  (Measure.pi (fun a ↦ (ν a).toMeasure)).toPMF.map (equivAgentRanks m n).symm
+  PMF.productOfEquiv (equivAgentRanks m n) ν
 
 /-- The full ranking family has the product of the supplied individual laws. -/
 theorem independentProfile_map_agentRanks (ν : ∀ a, PMF (Ranking m n a)) :
     (independentProfile ν).toMeasure.map (equivAgentRanks m n) =
-      Measure.pi (fun a ↦ (ν a).toMeasure) := by
-  rw [independentProfile, ← PMF.toMeasure_map _ _ Measurable.of_discrete,
-    Measure.toPMF_toMeasure, Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-  simp
+      Measure.pi (fun a ↦ (ν a).toMeasure) :=
+  PMF.productOfEquiv_map (equivAgentRanks m n) ν
 
 /-- Each agent's optional ranking has its supplied marginal law. -/
 theorem independentProfile_map_ranking (ν : ∀ a, PMF (Ranking m n a)) (a : Fin m ⊕ Fin n) :
     (independentProfile ν).toMeasure.map (fun p ↦ equivAgentRanks m n p a) =
-      (ν a).toMeasure := by
-  calc
-    _ = ((independentProfile ν).toMeasure.map (equivAgentRanks m n)).map
-        (Function.eval a) :=
-      (Measure.map_map (measurable_pi_apply a) Measurable.of_discrete).symm
-    _ = _ := by
-      rw [independentProfile_map_agentRanks]
-      exact (measurePreserving_eval _ a).map_eq
+      (ν a).toMeasure :=
+  PMF.productOfEquiv_map_eval (equivAgentRanks m n) ν a
 
 /-- The ranking coordinates, including their acceptable sets, are jointly independent. -/
 theorem iIndepFun_independentProfile (ν : ∀ a, PMF (Ranking m n a)) :
     ProbabilityTheory.iIndepFun (fun a p ↦ equivAgentRanks m n p a)
-      (independentProfile ν).toMeasure := by
-  apply (ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-    (fun _ ↦ Measurable.of_discrete.aemeasurable)).mpr
-  simp only [independentProfile_map_ranking]
-  exact independentProfile_map_agentRanks ν
+      (independentProfile ν).toMeasure :=
+  PMF.iIndepFun_productOfEquiv (equivAgentRanks m n) ν
 
 end IncompleteRankProfile
 
