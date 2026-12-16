@@ -37,4 +37,11 @@ theorem toMeasure_iterStep (P : α → FinDist α) (n : ℕ) (μ : FinDist α) :
       pow_succ']
     rfl
 
+/-- The row at `s` of the `n`th power of the converted kernel is the measure of the finite law
+after `n` steps starting from the point mass at `s`. -/
+theorem toKernel_pow_apply [DecidableEq α] (P : α → FinDist α) (n : ℕ) (s : α) :
+    (FinDist.toKernel P ^ n) s = (iterStep P n (FinDist.pure s)).toMeasure := by
+  rw [toMeasure_iterStep, FinDist.toMeasure, FinDist.toPMF_pure, PMF.toMeasure_pure]
+  exact (Measure.dirac_bind (FinDist.toKernel P ^ n).measurable s).symm
+
 end MathEconLib.Probability.FinDist.Markov

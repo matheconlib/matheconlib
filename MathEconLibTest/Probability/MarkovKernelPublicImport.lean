@@ -21,6 +21,10 @@ example (P : α → FinDist α) (n : ℕ) (μ : FinDist α) :
     (FinDist.Markov.iterStep P n μ).toMeasure = (FinDist.toKernel P ^ n) ∘ₘ μ.toMeasure :=
   FinDist.Markov.toMeasure_iterStep P n μ
 
+example [DecidableEq α] (P : α → FinDist α) (n : ℕ) (s : α) :
+    (FinDist.toKernel P ^ n) s = (FinDist.Markov.iterStep P n (FinDist.pure s)).toMeasure :=
+  FinDist.Markov.toKernel_pow_apply P n s
+
 example (P : α → FinDist α) (μ : FinDist α) :
     (FinDist.Markov.iterStep P 0 μ).toMeasure = μ.toMeasure := by
   have h := FinDist.Markov.toMeasure_iterStep P 0 μ
