@@ -85,6 +85,12 @@ $$
 
 In [IntervalData](../MathEconLibExamples/Econometrics/CHT/IntervalData.lean), `worst_eq` proves the endpoint reduction and `statistic_clt` derives the limit described after (2.9) on p. 11. The assumptions are i.i.d. square-integrable endpoint pairs with almost surely ordered endpoints. $W$ is a single centered Gaussian vector with the covariance of $(L,U)$, including singular cases. An upward error in the lower mean and a downward error in the upper mean shrink the covered set. The opposite signs expand it.
 
+For a first review pass, read `worst_eq` and `statistic_eq` for the finite-sample
+reduction, then follow `statistic_clt` through the joint endpoint CLT
+[`empirical_clt`](../MathEconLib/Statistics/EmpiricalProcess/Centered.lean) and the
+Gaussian projection result
+[`isGaussian_of_projectedGaussian`](../MathEconLib/Statistics/EmpiricalProcess/Gaussian.lean).
+
 ### Example 2. Interval outcomes in regression
 
 For a candidate linear conditional mean $X^\top\beta$ and finitely many nonnegative instruments $Z_j$ formed from $X$, the paired moment inequalities use
