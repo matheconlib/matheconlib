@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 -/
 module
 
+public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.FiniteBeliefs
 public import MathEconLib.Mechanism.ExpectedExternality
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Tactic.NormNum
@@ -35,7 +36,7 @@ namespace MathEconLib.Examples.Mechanism.ExpectedExternality
 
 open MeasureTheory ProbabilityTheory MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
 open MathEconLib.Mechanism.DirectMechanism.Quasilinear
-open MathEconLib.GameTheory.BayesianPrior
+open MathEconLib.GameTheory.BayesianPrior MathEconLib.Probability
 open scoped ENNReal
 
 /-! ### Binary profiles -/
@@ -216,35 +217,68 @@ theorem not_exists_constant_reallocation_interimIR :
 
 /-! ### Correlated types -/
 
+/-- The finite prior that assigns equal weight to the two constant profiles. -/
+def correlatedFinDist : FinDist (Bool → Bool) :=
+  (FinDist.uniform (α := Bool)).map (fun t _ ↦ t)
+
 /-- Both agents have type `false` or both have type `true`, each with probability one half. -/
-def correlatedPrior : Measure (Bool → Bool) :=
-  (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ false) +
-    (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ true)
+def correlatedPrior : Measure (Bool → Bool) := correlatedFinDist.toMeasure
 
-instance : IsProbabilityMeasure correlatedPrior := ⟨by
-  norm_num [correlatedPrior]
-  rw [← two_mul, ENNReal.mul_inv_cancel (by norm_num) (by norm_num)]⟩
+instance : IsProbabilityMeasure correlatedPrior :=
+  inferInstanceAs (IsProbabilityMeasure correlatedFinDist.toMeasure)
 
-/-- Under perfect correlation, a deterministic opponent kernel recovers the constant profile. -/
-lemma dirac_compProd_opponents (i t : Bool) :
-    (Measure.dirac t).compProd (Kernel.deterministic (opponents i) (measurable_of_countable _)) =
-      Measure.dirac (t, opponents i t) := by
-  rw [Measure.compProd_deterministic, Measure.map_dirac' (measurable_of_countable _)]
+private lemma correlatedPrior_eq :
+    correlatedPrior = (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ false) +
+      (1 / 2 : ℝ≥0∞) • Measure.dirac (fun _ ↦ true) := by
+  ext s hs
+  rw [correlatedPrior, correlatedFinDist, FinDist.map_eq_finMixture, FinDist.toMeasure,
+    FinDist.toPMF_finMixture, PMF.toMeasure_bind_apply _ _ _ hs, tsum_fintype, Fintype.sum_bool]
+  simp only [FinDist.toPMF_pure, PMF.toMeasure_pure, add_apply, smul_apply, smul_eq_mul]
+  change ENNReal.ofReal ((Fintype.card Bool : ℝ)⁻¹) * _ +
+      ENNReal.ofReal ((Fintype.card Bool : ℝ)⁻¹) * _ = _
+  have hweight : ENNReal.ofReal ((Fintype.card Bool : ℝ)⁻¹) = (1 / 2 : ℝ≥0∞) := by
+    rw [Fintype.card_bool]
+    change ENNReal.ofReal (2 : ℝ)⁻¹ = _
+    rw [ENNReal.ofReal_inv_of_pos (by norm_num : (0 : ℝ) < 2), ENNReal.ofReal_ofNat, one_div]
+  rw [hweight, add_comm]
 
-/-- Each agent believes the other has its own type. -/
-def correlatedBeliefs : ConditionalBeliefs correlatedPrior where
-  opponents i := Kernel.deterministic (opponents i) (measurable_of_countable _)
-  isMarkov _ := inferInstance
-  disintegrates i := by
-    simp only [marginalType, correlatedPrior,
-      Measure.map_add _ _ (measurable_pi_apply i),
-      Measure.map_add _ _ ((measurable_pi_apply i).prodMk (measurable_drop i)),
+/-- Each agent's conditional beliefs are obtained by conditioning the diagonal finite prior. -/
+def correlatedBeliefs : ConditionalBeliefs correlatedPrior := finDistBeliefs correlatedFinDist
+
+private lemma correlatedFinDist_marginalD (i s : Bool) :
+    correlatedFinDist.marginalD i s = 1 / 2 := by
+  have h := marginalType_toMeasure_singleton correlatedFinDist i s
+  change marginalType correlatedPrior i {s} = _ at h
+  have half : marginalType correlatedPrior i {s} = 1 / 2 := by
+    simp only [marginalType, correlatedPrior_eq, Measure.map_add _ _ (measurable_pi_apply i),
       Measure.map_smul _ (measurable_pi_apply i).aemeasurable,
-      Measure.map_smul _ ((measurable_pi_apply i).prodMk (measurable_drop i)).aemeasurable,
-      Measure.map_dirac' (measurable_pi_apply i),
-      Measure.map_dirac' ((measurable_pi_apply i).prodMk (measurable_drop i)),
-      Measure.compProd_add_left, Measure.compProd_smul_left, dirac_compProd_opponents]
-    rfl
+      Measure.map_dirac' (measurable_pi_apply i), add_apply, smul_apply, smul_eq_mul]
+    cases s <;> simp
+  rw [half] at h
+  simpa [ENNReal.toReal_ofReal (correlatedFinDist.marginalD_nonneg i s)] using
+    (congrArg ENNReal.toReal h).symm
+
+private lemma correlatedBeliefs_opponents (i s : Bool) :
+    correlatedBeliefs.opponents i s = Measure.dirac (opponents i s) := by
+  apply Measure.ext_of_singleton
+  intro θo
+  have hs : 0 < correlatedFinDist.marginalD i s := by rw [correlatedFinDist_marginalD]; norm_num
+  rw [correlatedBeliefs, finDistBeliefs_opponents_apply_of_pos _ _ _ hs,
+    correlatedFinDist.condProbD_eq_of_pos i s (insert_self i s θo) hs, correlatedFinDist_marginalD]
+  have hinsert (t : Bool) : (fun _ : Bool ↦ t) = insert i s θo ↔ t = s ∧ θo = opponents i t := by
+    constructor
+    · intro h
+      refine ⟨(congrFun h i).trans (insert_self i s θo), ?_⟩
+      calc
+        θo = drop i (insert i s θo) := (drop_insert _ _ _).symm
+        _ = opponents i t := congrArg (drop i) h.symm
+    · rintro ⟨rfl, rfl⟩
+      exact (insert_drop i fun _ : Bool ↦ t).symm
+  rw [correlatedFinDist, FinDist.map_apply, Finset.sum_filter, Fintype.sum_bool]
+  simp only [FinDist.uniform_apply, Fintype.card_bool, Nat.cast_ofNat, hinsert]
+  cases s
+  · by_cases h : θo = opponents i false <;> norm_num [h, Measure.dirac_apply', eq_comm]
+  · by_cases h : θo = opponents i true <;> norm_num [h, Measure.dirac_apply', eq_comm]
 
 /-- Outcome `true` is worth `-2` or `0` to agent `false` and `5` or `1` to agent `true`, at types
 `false` and `true`. Outcome `false` is worth `0` to both. -/
@@ -276,7 +310,7 @@ lemma integral_map_drop_correlatedPrior (i : Bool)
     (G : OpponentProfile (fun _ : Bool ↦ Bool) i → ℝ) :
     ∫ θo, G θo ∂(correlatedPrior.map (drop i)) =
       (G (opponents i false) + G (opponents i true)) / 2 := by
-  simp only [correlatedPrior, Measure.map_add _ _ (measurable_drop i),
+  simp only [correlatedPrior_eq, Measure.map_add _ _ (measurable_drop i),
     Measure.map_smul _ (measurable_drop i).aemeasurable, Measure.map_dirac' (measurable_drop i)]
   have hint (t : Bool) :
       Integrable G ((1 / 2 : ℝ≥0∞) • Measure.dirac (drop i fun _ : Bool ↦ t)) :=
@@ -305,7 +339,7 @@ theorem interimUtility_correlated_misreport :
       interimUtility correlatedEnvironment
         (agv correlatedEnvironment correlatedPrior correlatedRule)
         correlatedPrior correlatedBeliefs false false false + 1 / 2 := by
-  simp only [interimUtility_eq_integral, correlatedBeliefs, Kernel.deterministic_apply]
+  simp only [interimUtility_eq_integral, correlatedBeliefs_opponents]
   rw [integral_dirac, integral_dirac]
   simp only [QuasilinearEnvironment.utility_eq_value_add_transfer, update_insert]
   simp only [agv]
