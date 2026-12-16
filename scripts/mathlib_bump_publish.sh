@@ -26,6 +26,10 @@ cd "$(dirname "$0")/.."
 
 ISSUE_TITLE="Mathlib bump automation: failure reports"
 BOT_EMAIL="github-actions[bot]@users.noreply.github.com"
+# The log excerpt in a PR body or issue comment is cut at this many characters:
+# GitHub rejects a body over 65536 characters, and a body over 128 KiB cannot be
+# passed to gh as an argument. The full log is in the artifact.
+EXCERPT_MAX=20000
 
 log_dir="${1:?usage: mathlib_bump_publish.sh LOG_DIR}"
 if [ "${GITHUB_ACTIONS:-}" != "true" ] || [ -n "${ACT:-}" ]; then
@@ -75,9 +79,10 @@ EOF
   log=$(ls "$log_dir"/[0-9][0-9]-"$failed_step".log 2> /dev/null | head -n 1)
   if [ -n "$failed_step" ] && [ -n "$log" ]; then
     printf '\n<details><summary>Errors and last lines of %s</summary>\n\n~~~text\n' "$(basename "$log")"
-    grep -E '^error' "$log" | head -n 40 || true
-    printf '...\n'
-    tail -n 20 "$log"
+    { grep -E '^error' "$log" | head -n 40 || true; printf '...\n'; tail -n 20 "$log"; } \
+      | jq -Rrs --argjson max "$EXCERPT_MAX" 'if length > $max
+          then .[:$max] + "\n[cut at \($max) characters; the full log is in the artifact]"
+          else rtrimstr("\n") end'
     printf '~~~\n</details>\n'
   fi
 }

@@ -66,6 +66,8 @@ elif args == ["--rehash", "--no-ansi", "build"]:
     print("warning: MathEconLib/Basic.lean:9:2: this tactic is never executed")
     if fail == "lake-build":
         print("error: MathEconLib/Basic.lean:12:6: unknown identifier 'foo'")
+        if os.environ.get("FAKE_LONG_ERROR"):
+            print("error: " + "x" * int(os.environ["FAKE_LONG_ERROR"]))
     for i in range(100):
         print(f"info: MathEconLibTest/Basic.lean:{i}:0: 'x{i}' depends on axioms: [propext]")
     print("Build completed successfully." if fail != "lake-build" else "error: build failed")
@@ -512,6 +514,23 @@ class BumpTest(unittest.TestCase):
         self.assertIn("unknown identifier 'foo'", pr["body"])
         self.assertIn("- Not run: lake-lint test-proof-integrity proof-integrity "
                       "bic-regressions bic-contract\n", pr["body"])
+
+    def test_long_log_line_is_cut_in_the_draft_and_in_the_issue_comment(self):
+        # One 1.2 MB error line. Uncut, the body is too long to pass to gh at all.
+        self.bump(fail="lake-build", FAKE_LONG_ERROR="1200000")
+        proc = self.publish(FAKE_GH_FAIL_CREATE="1")
+        self.assertNotEqual(proc.returncode, 0)
+        [issue] = self.github()["issues"]
+        [comment] = issue["comments"]
+        proc = self.publish()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        [pr] = self.github()["prs"]
+        for text in (comment, pr["body"]):
+            self.assertLess(len(text), 65536)  # GitHub's limit for a body
+            self.assertIn("error: MathEconLib/Basic.lean:12:6: unknown identifier 'foo'\nerror: xxx",
+                          text)
+            self.assertIn("the full log is in the artifact]\n~~~\n", text)
+            self.assertIn("): https://github.com/o/r/actions/runs/42\n", text)
 
     def test_early_failure_reported_once_on_tracking_issue(self):
         self.bump(fail="discover")
