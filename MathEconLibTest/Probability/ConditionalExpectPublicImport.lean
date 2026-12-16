@@ -47,7 +47,28 @@ example [Nonempty α] (e : Set α) [DecidablePred (· ∈ e)] :
       ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ) / Fintype.card α :=
   FinDist.probEvent_uniform e
 
+open MathEconLib.Auction.Affiliation in
+example (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] (he : 0 < d.probEvent e)
+    (g : α → ℝ) :
+    (d.conditionalOn e he).expect g = condExpOn (⇑d) g (Finset.univ.filter (· ∈ e)) :=
+  expect_conditionalOn_eq_condExpOn d e he g
+
 /-! ### Client uses -/
+
+open MathEconLib.Auction.Affiliation in
+/-- A positive coordinate marginal gives a posterior with the coordinate conditional masses
+and the weighted conditional payoff on that fiber. -/
+example {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ι → Type*}
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)]
+    (d : FinDist (∀ i, β i)) (i : ι) (b : β i) (hb : 0 < d.marginalD i b)
+    (g : (∀ i, β i) → ℝ) :
+    let E : Set (∀ j, β j) := {y | y i = b}
+    let hE : 0 < d.probEvent E := by simpa only [E, FinDist.probEvent_coordFiber] using hb
+    let p := d.conditionalOn E hE
+    (∀ x, p x = d.condProbD i b x) ∧
+      p.expect g = condExpOn (⇑d) g (Finset.univ.filter (· ∈ E)) := by
+  dsimp only
+  exact ⟨fun x ↦ d.conditionalOn_apply _ _ x, expect_conditionalOn_eq_condExpOn d _ _ g⟩
 
 /-- The module instances resolve at a vector-valued outcome through the public import. -/
 example (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] (hpos : 0 < d.probEvent e)
