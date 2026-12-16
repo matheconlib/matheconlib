@@ -75,9 +75,14 @@ public import MathEconLib.ForMathlib.MeasureTheory.CommonMartingaleMeasure
 public import MathEconLib.ForMathlib.MeasureTheory.ContinuousExitTimes
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentLocalMartingale
 public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
+public import MathEconLib.ForMathlib.MeasureTheory.L1Dual
+public import MathEconLib.ForMathlib.MeasureTheory.MartingaleUniqueness
+public import MathEconLib.ForMathlib.MeasureTheory.MomentDensity
+public import MathEconLib.ForMathlib.MeasureTheory.MomentPerturbation
 public import MathEconLib.ForMathlib.MeasureTheory.PositiveSubspace
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.StoppingRightContinuous
+public import MathEconLib.ForMathlib.MeasureTheory.TradingSpan
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.MeasureTheory.WeakStarConvergence
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
