@@ -285,18 +285,22 @@ def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dic
 
 def item_record(
     snap: dict[str, Any], reopen: bool, routed_before: bool = False, core_docs_group: bool = False,
+    unfinished: bool = False,
 ) -> dict[str, Any]:
     """Earlier routing of this pull request.
 
     Two traces count: review requests made by the router's account, and the
     router's own comment, which a live pass leaves even when it requests nobody.
+    ``unfinished`` says that comment marks the earlier pass as incomplete: the
+    requests it made stay, but they do not close the pull request to this pass.
     """
     asked = sorted(
         {e["reviewer"] for e in snap.get("request_events") or [] if e.get("event") == "review_requested" and e.get("actor") == BOT}
     )
     # Confirming a policy change reopens the core docs group and nothing else.
     reopened = ["all"] if reopen else ["core_docs"] if core_docs_group else []
-    return {"routed_once": bool(asked) or routed_before, "ever_proposed": asked, "reopened_roles": reopened}
+    return {"routed_once": (bool(asked) and not unfinished) or routed_before, "ever_proposed": asked,
+            "reopened_roles": reopened}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -375,7 +379,17 @@ def public_report(
                 attention[0] = True
             return f"- {label}: {asked(s['login'])}"
         if st == "FILLED_BY_FANOUT":
-            return f"- {label}: covered by the core docs reviewers"
+            # The policy's selections are not requests: say "covered" only for someone
+            # already on the PR, someone requested, or (in a dry run) someone planned.
+            covered = any(
+                x["state"] == rp.HELD
+                or (x["state"] == rp.SELECT and (x["login"] in requested or (not live and x["login"] in planned)))
+                for x in decision["slots"]["core_docs"]
+            )
+            if covered:
+                return f"- {label}: covered by the core docs reviewers"
+            attention[0] = True
+            return f"- {label}: needs a maintainer (no core docs reviewer was requested)"
         attention[0] = True
         if st == rp.POOL_ONLY:
             why = ", ".join(plain(r) for r in (s.get("withheld") or [s.get("reason")]) if r)
@@ -517,7 +531,8 @@ def run(
             item_record=item_record(
                 snap, reopen,
                 routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete,
-                core_docs_group=core_docs_group),
+                core_docs_group=core_docs_group,
+                unfinished=bool(comments_complete and existing and existing[1].startswith(MARKER_INCOMPLETE))),
             accept=cfg["accept"], core_docs_group=core_docs_group,
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
@@ -554,8 +569,16 @@ def run(
     # A pass counts as finished only if it was not abandoned and no missing input
     # stopped it from naming people. Only a finished pass blocks additions on a rerun.
     unread = {g.get("kind") for g in decision.get("data_gaps") or []} - NON_BLOCKING_GAPS
+    # A slot left as a pool (an unbroken tie, for one) named nobody for a reason that a
+    # later run can clear, so that pass is not finished either.
+    slots = decision.get("slots") or {}
+    unnamed = any(
+        (s or {}).get("state") == rp.POOL_ONLY
+        for s in [slots.get("subject"), slots.get("second_reader"), *(slots.get("core_docs") or [])]
+    )
     complete = (
-        decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT and not unread
+        decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
+        and not unread and not unnamed
     )
     # An incomplete rerun must not erase the record of an earlier finished pass.
     complete = complete or bool(existing and existing[1].startswith(MARKER))

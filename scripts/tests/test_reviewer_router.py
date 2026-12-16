@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -159,6 +160,17 @@ class GetOnlyClient(unittest.TestCase):
         client = rr.GhApi(runner=lambda *a, **k: Proc())
         with self.assertRaisesRegex(rr.ApiError, "403"):
             client.get("repos/o/r/pulls/3")
+
+    def test_call_that_times_out_or_cannot_start_is_api_error(self):
+        def hang(argv, **_kw):
+            raise subprocess.TimeoutExpired(argv, 120)
+
+        def missing(argv, **_kw):
+            raise FileNotFoundError("gh")
+
+        for runner in (hang, missing):
+            with self.assertRaises(rr.ApiError):
+                rr.GhApi(runner=runner).get("repos/o/r/pulls/3")
 
 
 class Classification(unittest.TestCase):

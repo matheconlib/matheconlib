@@ -318,6 +318,21 @@ class Live(unittest.TestCase):
                 self.assertNotIn(m, body)
         self.assertNotIn("topic limit", go(world())[2].comments[0][2])
 
+    def test_core_docs_subject_is_covered_only_by_a_request_that_went_out(self):
+        core = sorted(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md")]
+        sent = go(world(files=files), core_docs_group=True)[2]
+        self.assertIn("covered by the core docs reviewers", sent.comments[0][2])
+        for resp, writes in ((world(files=files), Writes(fail=core)),
+                             (world(files=files, config=dict(CONFIG, max_new_requests=2)), None)):
+            body = go(resp, core_docs_group=True, writes=writes)[2].comments[0][2]
+            self.assertNotIn("covered by", body)
+            self.assertIn("needs a maintainer (no core docs reviewer was requested)", body)
+        one_left = go(world(files=files), core_docs_group=True, writes=Writes(fail=core[1:]))[2].comments[0][2]
+        self.assertIn("covered by the core docs reviewers", one_left)
+        dry = go(world(files=files, config=dict(CONFIG, mode="dry-run")), core_docs_group=True)[1]
+        self.assertIn("covered by the core docs reviewers", dry)
+
     def test_request_limit_stops_everything(self):
         code, summary, w, _ = go(world(files=[lean("CONTRIBUTING.md")], config=dict(CONFIG, max_new_requests=2)),
                                  core_docs_group=True)
@@ -463,8 +478,30 @@ class Live(unittest.TestCase):
         cfg = {k: v for k, v in CONFIG.items() if not k.startswith("tiebreak")}
         code, summary, w, _ = go(world(config=cfg))
         self.assertEqual(w.reviewers, [])
-        self.assertIn("a tie could not be broken", w.comments[0][2])
+        body = w.comments[0][2]
+        self.assertIn("a tie could not be broken", body)
         self.assertEqual(len(go(world(config=cfg), env={"REVIEWER_ROUTER_SALT": "from-a-secret"})[2].reviewers), 2)
+        # The pass named nobody, so it is not finished: once the salt is there a rerun routes.
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        left = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        again = go(world(config=cfg, comments=[left]), env={"REVIEWER_ROUTER_SALT": "from-a-secret"})[2]
+        self.assertEqual(len(again.reviewers), 2)
+
+    def test_rerun_completes_a_pass_that_requested_some_people_and_left_a_slot_open(self):
+        first = go(world())[2]
+        subject = first.reviewers[0]
+        self.assertEqual(len(first.reviewers), 2)
+        asked = [requested_event(subject, "2026-12-14T01:00:00Z", actor=ra.BOT)]
+
+        def rerun(marker):
+            left = [{"id": 91, "user": user(ra.BOT, bot=True), "body": marker + "\n**Reviewer routing**\n"}] if marker else []
+            return go(world(pr=pull(requested=[subject]), timeline=asked, comments=left))[2].reviewers
+
+        self.assertEqual(rerun(ra.MARKER), [])  # finished: needs reopen
+        self.assertEqual(rerun(None), [])  # the router's requests alone also count
+        filled = rerun(ra.MARKER_INCOMPLETE)  # unfinished: the open slot is filled, nobody is asked twice
+        self.assertEqual(len(filled), 1)
+        self.assertNotIn(subject, filled)
 
     def test_without_accepted_assumptions_nobody_is_named(self):
         code, summary, w, _ = go(world(config=dict(CONFIG, accept=[])))

@@ -78,6 +78,30 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual(snap["arch_evidence"], [{"trigger": "shared-api-change", "path": "MathEconLib/Mechanism/A.lean",
                                                   "declaration": "old_name"}])
 
+    def test_signature_change_below_an_unchanged_header_is_an_architecture_trigger(self):
+        shown = ("@@ -1,6 +1,6 @@ namespace X\n theorem shown (a : Nat)\n-    (b : Nat) :\n+    (b : Int) :\n"
+                 "     a = a := by\n-  simp\n+  rfl\n")
+        below = "@@ -40,4 +40,4 @@ def below (a : Nat)\n-    (b : Nat := 0) :\n+    (b : Nat := 1) :\n     Nat := a\n"
+        quiet = ("@@ -1,5 +1,5 @@ theorem proof_only (a : Nat) : a = a := by\n   intro\n-  simp\n+  rfl\n"
+                 "@@ -20,4 +20,7 @@ namespace X\n context\n+theorem brand_new (a : Nat)\n+    (b : Nat) :\n+    a = a := rfl\n"
+                 "@@ -30,4 +30,4 @@ namespace X\n private def hidden (a : Nat)\n-    (b : Nat) : Nat := a\n+    (b : Int) : Nat := a\n"
+                 "@@ -50,4 +50,4 @@ namespace X\n def body (a : Nat) : Nat\n-    := a\n+    := a + 1\n")
+        self.assertEqual(rc.signature_edits(shown), ["shown"])
+        self.assertEqual(rc.signature_edits(below), ["below"])
+        self.assertEqual(rc.signature_edits(quiet), [])
+
+        def one(path, patch):
+            files = [{"filename": path, "status": "modified", "additions": 1, "deletions": 1, "patch": patch}]
+            return rc.build_pr_snapshot(api(files=files, pr=dict(pull(), changed_files=1)), REPO, 7)["arch_evidence"]
+
+        self.assertEqual(one("MathEconLib/Mechanism/A.lean", shown + below), [
+            {"trigger": "shared-api-change", "path": "MathEconLib/Mechanism/A.lean", "declaration": "below",
+             "detail": "signature line changed"},
+            {"trigger": "shared-api-change", "path": "MathEconLib/Mechanism/A.lean", "declaration": "shown",
+             "detail": "signature line changed"}])
+        self.assertEqual(one("MathEconLib/Mechanism/A.lean", quiet), [])
+        self.assertEqual(one("MathEconLib/Auction/A.lean", shown), [])  # not a design-first path
+
     def test_deleted_library_module_is_an_architecture_trigger_even_without_a_patch(self):
         files = [
             {"filename": "MathEconLib/Mechanism/Gone.lean", "status": "removed", "additions": 0, "deletions": 900},
@@ -226,6 +250,29 @@ class Ledger(unittest.TestCase):
         self.assertEqual(rp.last_requested_at(ledger, "bob"), "2026-12-10T00:00:00Z")
         self.assertIsNone(rp.last_requested_at(rc.public_ledger([dict(snap, reviews=[])]), "bob"))
         self.assertTrue(ledger["public_only"])
+
+    def test_events_in_the_same_second_keep_their_timeline_order(self):
+        at = "2026-12-10T00:00:00Z"
+        asked = {"event": "review_requested", "reviewer": "bob", "actor": "m", "at": at}
+        removed = {"event": "review_request_removed", "reviewer": "bob", "actor": "m", "at": at}
+
+        def ledger(events, reviews=()):
+            return rc.public_ledger([{"repo": REPO, "kind": "pr", "number": 3, "request_events": events,
+                                      "reviews": [{"login": x, "submitted_at": at} for x in reviews]}])
+
+        def names(found):
+            return [e["event"] for e in found["events"]]
+
+        again = ledger([removed, asked])
+        self.assertEqual(names(again), ["removed_other", "requested"])
+        self.assertEqual(rp.last_requested_at(again, "bob"), at)  # the later request stands
+        gone = ledger([asked, removed])
+        self.assertEqual(names(gone), ["requested", "removed_other"])
+        self.assertIsNone(rp.last_requested_at(gone, "bob"))
+        # A review has no place in the timeline: it goes before a removal of the same second.
+        self.assertEqual(names(ledger([asked, removed], reviews=["bob"])), ["requested", "reviewed", "removed_other"])
+        self.assertEqual(names(ledger([removed, asked], reviews=["bob"])), ["reviewed", "removed_other", "requested"])
+        self.assertEqual(names(ledger([asked], reviews=["bob"])), ["requested", "reviewed"])
 
 
 if __name__ == "__main__":

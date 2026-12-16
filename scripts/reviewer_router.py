@@ -106,7 +106,10 @@ class GhApi:
 
     def get(self, path: str) -> Any:
         argv = self.argv(path)
-        proc = self._runner(argv, capture_output=True, text=True, timeout=120, check=False)
+        try:
+            proc = self._runner(argv, capture_output=True, text=True, timeout=120, check=False)
+        except (subprocess.TimeoutExpired, OSError) as err:
+            raise ApiError(f"GET {path} failed: {type(err).__name__}") from None
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "").strip().splitlines()
             raise ApiError(f"GET {path} failed: {detail[0][:300] if detail else 'no output'}")

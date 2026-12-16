@@ -445,6 +445,14 @@ class ExistingPeople(unittest.TestCase):
         d2 = run(pr(self.FILES, head_sha="c" * 40, request_events=events))
         self.assertEqual(d2["tombstoned"], d["tombstoned"])  # survives a new head
 
+    def test_request_and_removal_in_the_same_second_keep_their_order(self):
+        at = "2026-12-05T00:00:00Z"
+        asked, removed = req(R[7], at), req(R[7], at, event="review_request_removed")
+        d = run(pr(self.FILES, request_events=[asked, removed]))
+        self.assertEqual(d["tombstoned"], {R[7]: "removed-by-other"})
+        d = run(pr(self.FILES, request_events=[removed, asked], pending=[R[7]]))
+        self.assertEqual(d["tombstoned"], {})
+
     def test_removal_followed_by_a_new_request_or_a_review_is_not_a_tombstone(self):
         events = [req(R[7], "2026-12-05T00:00:00Z"), req(R[7], "2026-12-06T00:00:00Z", event="review_request_removed"),
                   req(R[7], "2026-12-07T00:00:00Z")]

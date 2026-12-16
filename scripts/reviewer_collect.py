@@ -141,6 +141,82 @@ def _design_first(path: str) -> bool:
     return path in rp.DESIGN_FIRST_FILES or path.startswith(rp.DESIGN_FIRST_PREFIXES)
 
 
+_COMMAND = re.compile(
+    r"^(?:namespace|section|end|open|variable|universe|import|attribute|set_option|macro|syntax|notation|"
+    r"local|export|mutual|deriving|initialize|#\w+|@\[)(?:\s|$|\b)"
+)
+_OPEN, _CLOSE = "([{⦃", ")]}⦄"
+
+
+def _signature_ends(s: str, depth: int) -> tuple[bool, int]:
+    """Whether this line ends a declaration's signature, and the bracket depth after it.
+
+    `:=` inside brackets is a default value, not the start of the body.
+    """
+    if depth == 0 and (s == "where" or s.startswith("|")):
+        return True, 0
+    for i, ch in enumerate(s):
+        if ch in _OPEN:
+            depth += 1
+        elif ch in _CLOSE:
+            depth = max(0, depth - 1)
+        elif depth == 0 and s.startswith(":=", i):
+            return True, 0
+    return depth == 0 and s.endswith(" where"), depth
+
+
+def signature_edits(patch: str) -> list[str]:
+    """Non-private declarations whose signature changed on a line other than the header.
+
+    A removed header is the caller's business, and a declaration whose header is added
+    is new. This looks at the rest: a declaration whose header the hunk shows unchanged,
+    where every changed line up to the end of the signature counts; and a hunk that
+    starts below the header, where the declaration comes from the hunk context and only
+    a binder-like changed line before the first `:=` counts. The second part is a
+    heuristic: it can match a line of a proof, and it costs a maintainer a look.
+    """
+    out: list[str] = []
+    current: str | None = None  # a non-private declaration whose header is unchanged
+    state, depth = "body", 0
+
+    def header(text: str) -> tuple[str, bool] | None:
+        m = rr._DECL.match(text.strip())
+        return (rr.clean(m.group("name"), 80), "private" in m.group("mods")) if m and m.group("name") else None
+
+    for raw in patch.split("\n"):
+        m = rr._HUNK.match(raw)
+        if m:
+            found = header(m.group("ctx"))
+            current, state, depth = (found[0] if found and not found[1] else None), "unknown", 0
+            continue
+        if raw[:1] not in ("+", "-", " "):
+            continue
+        changed, text = raw[0] != " ", raw[1:]
+        s = text.strip()
+        found = header(text)
+        if found:
+            current = found[0] if not changed and not found[1] else None
+            ended, depth = _signature_ends(s, 0)
+            state = "body" if ended else "signature"
+            continue
+        if not s or s.startswith("--"):
+            continue
+        if _COMMAND.match(s) or s.startswith("/-"):
+            # A command or a comment block: whatever follows belongs to no declaration yet.
+            current, state, depth = None, "body", 0
+            continue
+        if changed and current and (state == "signature" or (state == "unknown" and rr._BINDER.match(text))):
+            ended, _ = _signature_ends(s, depth if state == "signature" else 0)
+            # The line that carries `:=` counts only where its signature part changed.
+            if not ended or not s.startswith(":="):
+                out.append(current)
+        if state != "body":
+            ended, depth = _signature_ends(s, depth if state == "signature" else 0)
+            if ended:
+                state = "body"
+    return sorted(set(out))
+
+
 def _layer(path: str) -> str | None:
     if not path.startswith(rp.LIB):
         return None
@@ -213,6 +289,12 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
                 target = im.group(1)
                 if target != layer and (layer, target) not in known_edges and "/" in path[len(rp.LIB):]:
                     arch.append({"trigger": "cross-layer-import", "path": path, "detail": f"{layer} -> {target}"})
+        if status == "modified" and _design_first(path):
+            flagged = {a.get("declaration") for a in arch if a["path"] == path and a["trigger"] == "shared-api-change"}
+            for name in signature_edits(patch):
+                if name not in flagged:
+                    arch.append({"trigger": "shared-api-change", "path": path, "declaration": name,
+                                 "detail": "signature line changed"})
         if names:
             decls[path] = sorted(names)
     seen: set[tuple[Any, ...]] = set()
@@ -403,20 +485,30 @@ def public_ledger(snaps: list[dict[str, Any]]) -> dict[str, Any]:
     Reviews are kept because a request that was reviewed and only then removed
     still counts as a request when ordering by "least recently requested".
     """
-    events = []
+    ranked: list[tuple[str, int, float, dict[str, Any]]] = []
     for s in snaps:
         item = {"repo": s["repo"], "kind": s["kind"], "number": s["number"], "origin": "public-timeline"}
-        for e in s.get("request_events") or []:
+        requests = list(s.get("request_events") or [])
+        # Request and removal events in the same second keep their timeline order.
+        for i, e in enumerate(requests):
             name = "requested" if e["event"] == "review_requested" else (
                 "removed_self" if e.get("actor") == e["reviewer"] else "removed_other")
-            events.append(dict(item, login=e["reviewer"], event=name, at=e.get("at")))
+            ranked.append((str(e.get("at")), s["number"], float(i), dict(item, login=e["reviewer"], event=name, at=e.get("at"))))
         automation = set(s.get("automation") or [])
         for r in s.get("reviews") or []:
             if r.get("login") and r["login"] not in automation and r.get("submitted_at"):
-                events.append(dict(item, login=r["login"], event="reviewed", at=r["submitted_at"]))
-    order = {"requested": 0, "reviewed": 1}
-    events.sort(key=lambda e: (str(e["at"]), e["number"], e["login"], order.get(e["event"], 2)))
-    return {"events": events, "public_only": True}
+                # A review comes from another listing, so it has no place in the timeline.
+                # In the same second as a removal of that reviewer it goes just before it;
+                # otherwise after the request events of that second.
+                at = r["submitted_at"]
+                rank = next(
+                    (i - 0.5 for i, e in enumerate(requests)
+                     if e["event"] == "review_request_removed" and e["reviewer"] == r["login"] and e.get("at") == at),
+                    float(len(requests)),
+                )
+                ranked.append((str(at), s["number"], rank, dict(item, login=r["login"], event="reviewed", at=at)))
+    ranked.sort(key=lambda t: t[:3])
+    return {"events": [t[3] for t in ranked], "public_only": True}
 
 
 def main(argv: list[str] | None = None) -> int:

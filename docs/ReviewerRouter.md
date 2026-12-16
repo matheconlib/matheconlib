@@ -161,8 +161,9 @@ they can be tested and replayed before anything is enabled. Two rules from the
 later text of #569 (`fca0966`) are also applied, each in its most cautious
 form: reviewers' topic limits, and asking the core docs group only for policy
 changes. They sit beside
-`scripts/reviewer_router.py`, which is unchanged apart from a fix to how it
-splits a patch into lines.
+`scripts/reviewer_router.py`, which is unchanged apart from two small fixes:
+how it splits a patch into lines, and reporting a `gh` call that times out or
+cannot start as a failed read.
 
 | Script | What it does |
 | --- | --- |
@@ -183,7 +184,12 @@ comment. The write path is the separate entry point described under
   name. An empty or unlisted subject area goes to a maintainer.
 - **Path-only.** No classifier or language model is used. A PR that touches
   several areas is reported as unclear.
-- **Architecture is a flag.** A maintainer decides whether to ask anyone.
+- **Architecture is a flag.** A maintainer decides whether to ask anyone. In
+  the design-first paths the flag covers a removed or renamed public
+  declaration and a changed line of a public declaration's signature. Where
+  the patch does not show the declaration's first line, the signature check
+  goes by the hunk header and the shape of the changed line, so it can also
+  fire on a line of a proof.
 - **A reviewer with a topic limit is never named.** The roster can put a
   paragraph under a username saying which topics that person reviews. Whether
   a change falls inside those topics is a judgement the rules do not make, so
@@ -302,10 +308,12 @@ optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
 
 The script treats review requests made by `github-actions[bot]`, and its own
 comment on the pull request, as its earlier routing. A pass that was abandoned
-because the pull request kept changing, or that could not name people because
-an input was unreadable (the changed-file list included), marks its comment as
+because the pull request kept changing, that could not name people because
+an input was unreadable (the changed-file list included), or that left a role
+as a pool (a tie with no salt to break it, for one) marks its comment as
 incomplete and does not count, so
-running the workflow again routes normally. On a rerun after a finished pass,
+running the workflow again routes normally: requests the incomplete pass did
+make stay, and the open roles are filled. On a rerun after a finished pass,
 people already asked or reviewing stay on the pull request, removed requests
 are not made again, and nobody new is added. Role labels are not stored: each
 pass works them out again from the current files and roster, so a label in the

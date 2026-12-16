@@ -344,7 +344,8 @@ def normalize_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
             dict(e, reviewer=low(e.get("reviewer") or ""), actor=low(e.get("actor") or ""))
             for e in snap.get("request_events") or []
         ),
-        key=lambda e: (str(e.get("at") or ""), e.get("event") or ""),
+        # Stable: events in the same second keep the order the timeline gave them.
+        key=lambda e: str(e.get("at") or ""),
     )
     out["data_gaps"] = [dict(g) for g in snap.get("data_gaps") or []]
     out["arch_evidence"] = [dict(a) for a in snap.get("arch_evidence") or []]
