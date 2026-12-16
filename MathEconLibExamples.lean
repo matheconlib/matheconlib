@@ -24,6 +24,7 @@ public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.CHT.IntervalCoverage
 public import MathEconLibExamples.Econometrics.CHT.IntervalData
 public import MathEconLibExamples.Econometrics.CHT.IntervalRegression
 public import MathEconLibExamples.Econometrics.IncomeShortfall
