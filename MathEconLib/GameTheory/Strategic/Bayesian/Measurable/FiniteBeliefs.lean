@@ -68,19 +68,6 @@ namespace MathEconLib.GameTheory.BayesianPrior
 variable {I : Type*} [Fintype I] [DecidableEq I] {Θ : I → Type*}
   [∀ i, Fintype (Θ i)] [∀ i, DecidableEq (Θ i)]
 
-omit [Fintype I] [∀ i, Fintype (Θ i)] [∀ i, DecidableEq (Θ i)] in
-/-- Inserting an own type into an opponent profile and dropping it again recovers the opponents. -/
-@[simp] lemma drop_insert (i : I) (s : Θ i) (θo : OpponentProfile Θ i) :
-    drop i (insert i s θo) = θo := by
-  funext j
-  simp [drop, insert_of_ne _ _ _ j.2]
-
-omit [Fintype I] [∀ i, Fintype (Θ i)] [∀ i, DecidableEq (Θ i)] in
-/-- Replacing the own coordinate of an inserted profile inserts the new own type. -/
-lemma update_insert (i : I) (s r : Θ i) (θo : OpponentProfile Θ i) :
-    Function.update (insert i s θo) i r = insert i r θo := by
-  rw [← insert_drop_eq_update, drop_insert]
-
 omit [∀ i, DecidableEq (Θ i)] in
 /-- A sum over profiles is a double sum over own types and opponent profiles. -/
 lemma sum_eq_sum_insert {M : Type*} [AddCommMonoid M] (i : I) (f : (∀ j, Θ j) → M) :
@@ -174,7 +161,7 @@ lemma marginalType_toMeasure_singleton (d : FinDist (∀ j, Θ j)) (i : I) (s : 
   exact congrArg ENNReal.ofReal (by convert d.probEvent_coordFiber i s; exact Iff.rfl)
 
 /-- Conditional beliefs of a finite prior on finite types with measurable singletons. At a type of
-positive marginal probability the kernel is the measure of the prior conditioned on that type; at a
+positive marginal probability, the belief is the conditioned prior projected along `drop i`. At a
 null type it is the unconditional opponent law. -/
 def finDistBeliefs (d : FinDist (∀ j, Θ j)) : ConditionalBeliefs d.toMeasure where
   opponents i := Kernel.ofFunOfCountable fun s ↦ (condBelief d i s).toMeasure
