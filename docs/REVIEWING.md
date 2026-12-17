@@ -24,6 +24,11 @@ docstring is treated as a pre-merge blocker.
 
 ## The review order
 
+**Before step 1, check alignment with the design and roadmap.** Where
+applicable, compare the PR’s scope, definitions, and public API with the
+linked design issue or document and the relevant roadmap item. Flag
+material departures and check whether they were agreed to.
+
 1. Statements first. Read the headline against the cited economics:
    quantifiers, claimed generality, silently strong hypotheses. Junk values
    and edge behavior get documented, not engineered away. Assumptions enter
@@ -33,9 +38,17 @@ docstring is treated as a pre-merge blocker.
 2. Hypotheses. An assumption the proof never consumes is a defect. The
    strongest check is constructive: build an instance or a counterexample to
    show a guard is load-bearing and the hypotheses are satisfiable.
-3. Useful abstractions. A named definition is expensive: ask which theorem it
-   supports and wait for a second consumer. Distinguish a richer interface from
-   a more general result; avoid unused generality and unnecessary public helpers.
+3. Useful abstractions. For a new public definition, ask which theorem needs
+   it and wait for a [concrete second consumer](../DESIGN.md#p2-generalize-to-the-most-useful-shared-level-then-specialize).
+   Ask whether the proposed definition or result is a special case of something
+   useful elsewhere. Check whether restrictions on dimension, finiteness, or
+   connectedness belong in shared definitions, in theorem hypotheses, or in
+   the scope of a particular model. Distinguish a broader interface from a
+   broader theorem. When asking for a change, identify another use or a shared
+   result, explain how it fits, and say what the author can complete in this
+   contribution. Raise choices about shared definitions and interfaces during
+   [design review](../CONTRIBUTING.md#design-first-for-core-layers) when the
+   contribution already calls for it.
 4. API surface. Start by expressing a representative caller using the existing
    library or Mathlib API. Use notation or a local view for a change in
    presentation. Add a public bridge when both representations have a demonstrated
@@ -86,6 +99,13 @@ thing: it is evidence you read the work. Number the blocking asks, label
 everything else ("Non-blocking:", "take or leave"); blockers and nits never
 mix, and curation is kindness - a ten-item review is help, a forty-five-item
 review is hostility.
+
+Apply `awaiting-author` when review is waiting for the author to answer a
+specific question or make a revision. Leave optional suggestions in the review
+comments. Once the author has addressed the outstanding request, they can clear
+the label with a standalone `-awaiting-author` comment on their issue or PR.
+On an unlabeled PR, check the open threads and pending review requests to see
+who should act next.
 
 For a stack: systemic feedback is stated once on the tracking issue and the
 per-PR reviews point back to it. Request Changes only on the PRs that own a
