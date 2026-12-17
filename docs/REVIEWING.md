@@ -24,10 +24,10 @@ docstring is treated as a pre-merge blocker.
 
 ## The review order
 
-**Check alignment with the design and roadmap.** Where applicable, compare the
-PR’s scope, definitions, and public API with the linked design issue or document
-and the relevant roadmap item. Flag material departures and check whether they
-were agreed to.
+**Before step 1, check alignment with the design and roadmap.** Where
+applicable, compare the PR’s scope, definitions, and public API with the
+linked design issue or document and the relevant roadmap item. Flag
+material departures and check whether they were agreed to.
 
 1. Statements first. Read the headline against the cited economics:
    quantifiers, claimed generality, silently strong hypotheses. Junk values
