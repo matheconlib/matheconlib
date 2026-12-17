@@ -84,8 +84,9 @@ body:
         If your proposal includes a novelty claim, add the `novelty claim` label after
         opening the issue by posting `+novelty-claim` as a standalone comment. Post
         `-novelty-claim` on its own to remove it.
-        Please include extensions of existing results, even if the result is not large enough
-        for a standalone paper.
+        Describe any change in assumptions under *Prior work and citations*. If
+        you claim the extension itself is new, flag it here even if it’s too
+        small for a paper.
         -->
 
         ## Alternatives and decisions (optional)

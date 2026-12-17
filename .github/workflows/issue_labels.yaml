@@ -127,7 +127,7 @@ jobs:
             const noveltyClaim = {
               name: 'novelty claim',
               color: 'd4c5f9',
-              description: 'Contributor claims a new mathematical statement or proof.',
+              description: 'Contributor claims a new mathematical result, economic application, or proof',
             };
 
             const removableLabels = new Map([
