@@ -687,6 +687,33 @@ class Recovery(unittest.TestCase):
         hub.run(responses=responses, reopen="second_reader", on_listing=tick_once)
         self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
 
+    def test_comment_that_cannot_be_read_back_after_the_assignments_is_left_as_it_is(self):
+        hub = Hub()
+        apply, assigned = hub.apply, []
+
+        def notes_assignments(argv, input=None, **kw):
+            if "assignees" in json.loads(input):
+                assigned.append(argv)
+            return apply(argv, input=input, **kw)
+
+        def listing_fails_after_an_assignment(_n):
+            if assigned:
+                raise ra.ApiError("GET comments failed: gh: Server Error (HTTP 502)")
+
+        hub.apply = notes_assignments
+        _, summary, sent = hub.run(on_listing=listing_fails_after_an_assignment)
+        hub.apply = apply
+        requested = sorted(hub.record["requests"])
+        # The comment that asked is there; no update follows the assignments it could not check.
+        self.assertEqual([m for m, _, p in sent if "body" in p], ["POST"])
+        self.assertEqual((hub.assignees, hub.record["assigned"]), (requested, []))
+        self.assertIn("could not be read back", summary)
+        # The next run finds the assignments from the recorded requests.
+        for login in requested:
+            hub.tick(login)
+        _, _, sent = hub.run()
+        self.assertEqual(sorted(assignments(sent)), [("DELETE", m) for m in requested])
+
     def test_assignment_whose_closing_update_failed_is_still_the_routers(self):
         hub = Hub()
         apply = hub.apply

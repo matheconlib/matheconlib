@@ -2088,13 +2088,17 @@ def run(
                     final = compose(requested, [], mention=True)
                     if existing and final.strip() != body.strip():
                         # A reviewer may have ticked a box, or a maintainer edited a line,
-                        # while the assignments were changed. Read the comment again: if it
-                        # is no longer what this pass left, the edit stands, and the refresh
-                        # that the edit queued updates the comment.
+                        # while the assignments were changed. Read the comment again, and
+                        # update it only if it is still what this pass left. If it changed,
+                        # the edit stands, and the refresh that the edit queued updates the
+                        # comment. If it cannot be read back, it is left too: the next run
+                        # finds the assignments from the recorded requests.
                         left = body if comment_state in ("updated", "posted") else existing[1]
                         try:
                             there = find_comment(read, repo, number)[0]
-                            if there and there[0] == existing[0] and not same_comment(there[1], left):
+                            if there is None or there[0] != existing[0]:
+                                comment_state = "left for the next run (it could not be read back)"
+                            elif not same_comment(there[1], left):
                                 comment_state = "left for the next run (it changed during this one)"
                             else:
                                 write.update_comment(existing[0], final)

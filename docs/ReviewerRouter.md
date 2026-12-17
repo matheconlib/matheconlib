@@ -520,9 +520,11 @@ was asked to reopen a role, it adds only that to the record of the comment as
 it stands, with a line saying the reopen is still to be carried out. Where
 there is no comment yet, it posts one marked incomplete. The job summary says
 to run the router again. On a design issue, the update that follows the
-assignment changes reads the comment once more first, and is skipped if the
-comment is no longer what the pass wrote: a tick or an edit made meanwhile
-stands, and the refresh that edit queues brings the comment up to date.
+assignment changes reads the comment once more first, and is made only if the
+comment reads back as what the pass wrote. If it changed, a tick or an edit
+made meanwhile stands, and the refresh that edit queues brings the comment up
+to date. If it cannot be read back, it is left as it is, and the next run
+finds the router's assignments from the requests on record.
 
 A refresh that finds a record marked as "requests are being sent" less than
 15 minutes old does nothing; after that it treats the run that saved it as
