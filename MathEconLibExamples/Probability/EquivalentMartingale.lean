@@ -8,6 +8,7 @@ module
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentMartingale
 public import Mathlib.Probability.Distributions.Geometric
 
+import MathEconLib.ForMathlib.MeasureTheory.MartingaleRepresentation
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -121,6 +122,34 @@ theorem exists_pricing_law :
   have hz : h 0 = 0 := position_eq_zero _ (hh 0 zero_lt_one) (by
     simpa [Real.inner_apply, price, mul_comm] using hn)
   exact ae_of_all _ fun n ↦ by simp [hz]
+
+/-- This market admits distinct equivalent martingale laws. Uniqueness with one risk and
+one period would allow at most two support points, but every state has positive mass. -/
+theorem exists_distinct_pricing_laws :
+    ∃ Q₁ Q₂ : Measure ℕ,
+      (IsProbabilityMeasure Q₁ ∧ Q₁ ≪ law ∧ law ≪ Q₁ ∧
+        Martingale (fun t ↦ price (min t 1)) information Q₁) ∧
+      (IsProbabilityMeasure Q₂ ∧ Q₂ ≪ law ∧ law ≪ Q₂ ∧
+        Martingale (fun t ↦ price (min t 1)) information Q₂) ∧
+      Q₁ ≠ Q₂ := by
+  let prices (Q : Measure ℕ) : Prop :=
+    IsProbabilityMeasure Q ∧ Q ≪ law ∧ law ≪ Q ∧
+      Martingale (fun t ↦ price (min t 1)) information Q
+  change ∃ Q₁ Q₂, prices Q₁ ∧ prices Q₂ ∧ Q₁ ≠ Q₂
+  obtain ⟨Q, hprob, hQP, hPQ, hM, _⟩ := exists_pricing_law
+  have hQ : prices Q := ⟨hprob, hQP, hPQ, hM⟩
+  by_contra! h
+  have hUnique : ∃! R, prices R := ⟨Q, hQ, fun R hR ↦ h R Q hR hQ⟩
+  have hcard : law.support.encard ≤ (2 : ℕ) := by
+    have hbound := encard_support_map_le_of_existsUnique_equivalent_martingale
+      (P := law) (S := price) (T := 1) (𝓕 := information) hUnique measurable_id
+    rwa [Measure.map_id, Module.finrank_self] at hbound
+  have hsupport : law.support = Set.univ :=
+    Set.eq_univ_of_forall fun n ↦ (Measure.mem_support_iff_forall n).2 fun U hU ↦
+      (pos_iff_ne_zero.mpr (law_singleton_ne_zero n)).trans_le
+        (measure_mono (Set.singleton_subset_iff.mpr (mem_of_mem_nhds hU)))
+  rw [hsupport] at hcard
+  exact Set.infinite_univ (Set.finite_of_encard_le_coe hcard)
 
 /-- With full information at the first trade, the investor can choose the sign and size of
 the position and earn a positive gain in every state. -/
