@@ -71,10 +71,9 @@ lemma exAntePayoffFin_update (i : I) (s : G.PureStrategy) (f : Θ i → A i) :
     · have hzero : d.marginalD i t = 0 := le_antisymm (not_lt.mp hpos) (d.marginalD_nonneg i t)
       rw [hzero, zero_smul, zero_smul]
   unfold exAntePayoffFin
-  simp_rw [hfiber, FinDist.marginalD_smul_expect_conditionalOnOrSelf, FinDist.expect_eq_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun θ _ => ?_
-  rw [← Finset.smul_sum, Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+  simp_rw [hfiber, ← FinDist.probEvent_coordFiber]
+  exact d.expect_eq_sum_probEvent_smul_expect_conditionalOnOrSelf (fun θ ↦ θ i)
+    (fun _ θ ↦ G.payoff i (G.actionProfile (update s i f) θ) θ)
 
 /-- Ex-ante payoff is the marginal average of the player's interim payoffs. -/
 lemma exAntePayoffFin_eq_sum (i : I) (s : G.PureStrategy) :

@@ -45,6 +45,19 @@ example {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ι → Type*} [∀ i, F
       d.expect (fun x ↦ if x i = b then f x else 0) :=
   FinDist.marginalD_smul_expect_conditionalOnOrSelf d i b f
 
+example {S : Type*} [Fintype S] [DecidableEq S] (d : FinDist α) (observe : α → S)
+    (f : S → α → V) :
+    d.expect (fun a ↦ f (observe a) a) =
+      ∑ s, d.expect (fun a ↦ if observe a = s then f s a else 0) :=
+  d.expect_eq_sum_expect_indicator observe f
+
+example {S : Type*} [Fintype S] [DecidableEq S] (d : FinDist α) (observe : α → S)
+    (f : S → α → V) :
+    d.expect (fun a ↦ f (observe a) a) =
+      ∑ s, d.probEvent {a | observe a = s} •
+        (d.conditionalOnOrSelf {a | observe a = s}).expect (f s) :=
+  d.expect_eq_sum_probEvent_smul_expect_conditionalOnOrSelf observe f
+
 /-! ### Examples -/
 
 namespace MathEconLibTest.FinDistWeightedConditional
