@@ -38,6 +38,8 @@ Linearity of conditional expectation is inherited from `FinDist.expect_add` and
   is the expectation of the payoff set to zero off the event, including on zero-mass events.
 * `FinDist.marginalD_smul_expect_conditionalOnOrSelf`: The same identity on a coordinate fiber,
   weighted by the coordinate marginal.
+* `FinDist.expect_eq_sum_probEvent_smul_expect_conditionalOnOrSelf`: Average observation-dependent
+  payoffs across the fibers of a finite observation.
 
 ## Tags
 
@@ -123,6 +125,34 @@ theorem probEvent_smul_expect_conditionalOnOrSelf (d : FinDist α) (e : Set α)
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [smul_smul, pmf_eq_coe, probEvent_mul_conditionalOnOrSelf_apply, pmf_eq_coe]
   split_ifs <;> simp
+
+/-- The expected payoff evaluated at the realized observation is the sum of the expected
+payoffs restricted to their respective observation fibers. -/
+theorem expect_eq_sum_expect_indicator {S : Type*} [Fintype S] [DecidableEq S]
+    (d : FinDist α) (observe : α → S) (f : S → α → V) :
+    d.expect (fun a ↦ f (observe a) a) =
+      ∑ s, d.expect (fun a ↦ if observe a = s then f s a else 0) := by
+  symm
+  calc
+    _ = d.expect (fun a ↦ ∑ s, if observe a = s then f s a else 0) := by
+      simp only [expect_eq_sum, Finset.smul_sum]
+      exact Finset.sum_comm
+    _ = _ := by
+      congr 1
+      funext a
+      rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+
+/-- The expected payoff evaluated at the realized observation is the probability-weighted
+average of the conditional payoffs. The payoff may depend on the observation, and fibers of
+probability zero contribute zero. -/
+theorem expect_eq_sum_probEvent_smul_expect_conditionalOnOrSelf
+    {S : Type*} [Fintype S] [DecidableEq S] (d : FinDist α) (observe : α → S)
+    (f : S → α → V) :
+    d.expect (fun a ↦ f (observe a) a) =
+      ∑ s, d.probEvent {a | observe a = s} •
+        (d.conditionalOnOrSelf {a | observe a = s}).expect (f s) := by
+  simp_rw [probEvent_smul_expect_conditionalOnOrSelf, Set.mem_ofPred_eq]
+  exact d.expect_eq_sum_expect_indicator observe f
 
 section Coordinate
 
