@@ -125,6 +125,19 @@ example (D : ValueDistribution) (density : ℝ → ℝ) (value : ℝ)
   D.virtualSurplusWeight_eq_density_mul_virtualValue
     density value hdensity
 
+/-- Finite expected cumulative weight gives an integrable closed-tail
+weight on a half-line. -/
+example (D : ValueDistribution) {a : ℝ} {q : ℝ → ℝ}
+    (hsupport : ∀ᵐ value ∂(D : Measure ℝ), value ∈ Ici a)
+    (hq : Measurable q) (hq_integrable : ∀ cutoff > a, IntervalIntegrable q volume a cutoff)
+    (hq_nonneg : ∀ cutoff > a, 0 ≤ q cutoff)
+    (hcumulative : Integrable (fun value ↦ ∫ cutoff in a..value, q cutoff) (D : Measure ℝ)) :
+    IntegrableOn (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) (Ioi a) ∧
+      (∫ value, (∫ cutoff in a..value, q cutoff) ∂(D : Measure ℝ)) =
+        ∫ cutoff in Ioi a, q cutoff * D.probAtLeast cutoff :=
+  D.integral_intervalIntegral_eq_integral_mul_probAtLeast_Ioi
+    hsupport hq hq_integrable hq_nonneg hcumulative
+
 /-- The density-free tail identity preserves the closed-tail convention and
 therefore does not assume atomlessness. -/
 example (D : ValueDistribution) {lower upper : ℝ}
