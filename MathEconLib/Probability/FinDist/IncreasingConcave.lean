@@ -71,13 +71,10 @@ private theorem expect_affine_sub_sum_hinge (d : FinDist α) (x : α → ℝ) (c
     (w : ℝ → ℝ) :
     d.expect (fun i ↦ c + a * x i - ∑ k ∈ P, w k * max (k - x i) 0) =
       c + a * d.expect x - ∑ k ∈ P, w k * d.expect (fun i ↦ max (k - x i) 0) := by
-  simp only [expect_eq_sum, smul_eq_mul, mul_sub, mul_add, sum_sub_distrib, sum_add_distrib,
-    ← sum_mul, d.sum_one, one_mul, mul_sum]
-  rw [sum_comm]
-  congr 1
-  · congr 1
-    exact sum_congr rfl fun _ _ ↦ by ring
-  · exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+  rw [d.expect_sub (fun i ↦ c + a * x i) (fun i ↦ ∑ k ∈ P, w k * max (k - x i) 0),
+    d.expect_const_add, expect_finset_sum]
+  exact congrArg₂ (fun m v : ℝ ↦ c + m - v) (d.expect_smul a x)
+    (sum_congr rfl fun k _ ↦ d.expect_smul (w k) (fun i ↦ max (k - x i) 0))
 
 /-- **The increasing concave order compares means.** If `(d, x)` is below `(e, y)`, then the mean
 payoff of `(d, x)` is at most that of `(e, y)`. -/
