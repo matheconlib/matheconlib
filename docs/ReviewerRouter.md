@@ -285,8 +285,10 @@ exits.
    default branch at one recorded commit, through the API.
 3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
    was requested or removed.
-4. The request history of the most recent pull requests gives the
-   "least recently requested" order.
+4. The request history of the most recently updated pull requests gives
+   the "least recently requested" order. They are the ones updated most
+   recently, not the ones opened most recently, so a request made today on
+   an older pull request counts.
 5. If the description closes a design issue the router routed, the link is
    checked (see [Carryover](#carryover-from-a-design-issue)). If the
    classifier is on, it is asked for the subject (see
@@ -319,7 +321,10 @@ that once, through the API, and keeps the answer in the record. A label
 applied by an app or a workflow does not count.
 
 The subject comes from the library paths the issue's text names
-(`MathEconLib/...`), or from the classifier when it is on. With the
+(`MathEconLib/...`), or from the classifier when it is on. A Lean file or a
+directory written without `MathEconLib/`, such as
+`GameTheory/Strategic/Mixed.lean`, counts when its first directory is one the
+roster lists for an area. With the
 classifier off, an issue whose text names no path, or paths in several areas,
 goes to a maintainer, who can set the subject (see
 [Setting the subject](#setting-the-subject)). The roles and the
@@ -332,7 +337,7 @@ them in one comment headed **Reviewers**:
 ```markdown
 **Reviewers**
 
-- [ ] @reviewer-a, subject review (Mechanism design): review requested
+- [ ] @reviewer-a, subject review (Mechanism design): awaiting review
 - [x] @reviewer-b, second reader: review finished
 - Architecture: a maintainer decides whether to ask for a review. Trigger: ...
 ```
@@ -406,7 +411,9 @@ on every pass.
 - **The recorded reviewer keeps the role.** A later pass takes the role
   holders from the record, so two reviewers do not swap roles when the
   subject changes. Someone asked by hand or through `CODEOWNERS` takes a role
-  that is still open.
+  that is still open. If the second reader who keeps the role is also listed
+  for the subject's area, the comment says that it is not an independent read,
+  so that a maintainer can ask someone from outside it.
 - **Comment leaves the role awaiting; Approve and Request changes complete
   it.** The comment shows "awaiting" for a reviewer with no review or only
   **Comment** reviews, also after GitHub has cleared the request, and
@@ -497,7 +504,9 @@ A refresh that finds a record marked as "requests are being sent" less than
 15 minutes old does nothing; after that it treats the run that saved it as
 stopped and completes it.
 
-If nothing changed, the comment is not edited.
+If nothing changed, the comment is not edited. The pass that makes a request
+words it as later passes do ("awaiting"), so the first refresh after a
+routing does not rewrite the comment either.
 
 ### The classifier
 
@@ -661,9 +670,9 @@ line asks a maintainer to decide again; the people already asked stay.
 A reviewer whose roster entry carries a topic limit is never requested by the
 router, as subject reviewer, second reader, architecture reviewer, or group
 member. When such a
-reviewer is listed for the item's area, the comment notes that a
-listed reviewer with a topic limit was not requested, without the name, and a
-maintainer can ask them. If they are the only eligible reviewers for the area,
+reviewer is listed for the item's area and is not on the item, the comment
+notes on every pass that a listed reviewer with a topic limit was not
+requested, without the name, and a maintainer can ask them. If they are the only eligible reviewers for the area,
 the subject slot goes to a maintainer.
 
 ### Configuration
@@ -674,7 +683,7 @@ the subject slot goes to a maintainer.
 | --- | --- |
 | `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
-| `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
+| `ledger_window` | How many of the most recently updated pull requests supply the request history (0 to 50). |
 | `max_new_requests` | If the rules ask for more requests than this on one item, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
 | `tiebreak_salt`, `tiebreak_salt_id` | Key for the recorded tie-break draw. |
 | `classifier` | `enabled` (`false` in the committed setting), `model` (a model id), and `max_input_chars` (2,000 to 400,000). |

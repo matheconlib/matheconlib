@@ -21,7 +21,7 @@ import os
 import re
 import subprocess
 import sys
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # siblings, also under python -I
 import reviewer_policy as rp  # noqa: E402
@@ -451,15 +451,37 @@ def build_pr_snapshot(
 
 
 _TEXT_PATH = re.compile(r"\bMathEconLib(?:Test|Examples)?/[A-Za-z0-9_/.-]*[A-Za-z0-9_/]")
+# A library path written without its ``MathEconLib/`` prefix: a Lean file or a
+# directory under a top-level library directory, such as ``GameTheory/Strategic/Mixed.lean``.
+_BARE_PATH = re.compile(r"(?<![A-Za-z0-9_./-])([A-Z][A-Za-z0-9_]*)/((?:[A-Za-z0-9_.-]+/)*(?:[A-Za-z0-9_-]+\.lean|[A-Za-z0-9_-]+/))")
 
 
-def build_issue_snapshot(api: Any, repo: str, number: int, *, raw: dict[str, Any] | None = None) -> dict[str, Any]:
+def text_paths_of(text: str, library_dirs: Iterable[str] = ()) -> list[str]:
+    """The library paths a design issue's text names, at most 40.
+
+    A path written in full counts as written. One written without ``MathEconLib/`` counts
+    when its first directory is one of ``library_dirs`` (the top-level library
+    directories the roster lists), so that ``Mathlib/...`` or another project's path
+    is not read as one of ours.
+    """
+    found = set(_TEXT_PATH.findall(text))
+    dirs = set(library_dirs)
+    for top, rest in _BARE_PATH.findall(text):
+        if top in dirs:
+            found.add(f"MathEconLib/{top}/{rest}")
+    return sorted(found)[:40]
+
+
+def build_issue_snapshot(
+    api: Any, repo: str, number: int, *, raw: dict[str, Any] | None = None, library_dirs: Iterable[str] = (),
+) -> dict[str, Any]:
     """The snapshot of one design issue, as GitHub shows it.
 
     An issue has no review requests and no reviews. Who was asked and whose review is
     finished is the router's own record, which the caller lays over this snapshot;
     here ``reviews``, ``pending`` and ``request_events`` are empty and ``implementers``
     is every assignee. ``raw`` receives the title and the body for a classifier.
+    ``library_dirs`` are the top-level library directories (see ``text_paths_of``).
     """
     base = f"repos/{repo}/issues/{number}"
     snap: dict[str, Any] = {"schema": "item-snapshot/v1", "repo": repo, "kind": "design_issue", "number": number,
@@ -514,7 +536,7 @@ def build_issue_snapshot(api: Any, repo: str, number: int, *, raw: dict[str, Any
                 assignments.append({"event": e["event"], "assignee": who, "actor": person(e.get("actor")) or "",
                                     "at": e.get("created_at")})
     text = f"{issue.get('title') or ''}\n{issue.get('body') or ''}"
-    text_paths = sorted(set(_TEXT_PATH.findall(text)))[:40]
+    text_paths = text_paths_of(text, library_dirs)
     if raw is not None:
         raw.update(title=str(issue.get("title") or ""), body=str(issue.get("body") or ""), files=[])
     snap.update(

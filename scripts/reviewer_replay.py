@@ -127,13 +127,13 @@ def main(argv: list[str] | None = None) -> int:
             with open(rec_path, encoding="utf-8") as fh:
                 replayed = rc.Replay(json.load(fh))  # rebuild offline from the recorded GET responses
             snap = (rc.build_pr_snapshot(replayed, args.repo, n, codeowners=codeowners, layers=layers) if kind == "pr"
-                    else rc.build_issue_snapshot(replayed, args.repo, n))
+                    else rc.build_issue_snapshot(replayed, args.repo, n, library_dirs=roster.library_dirs))
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(snap, fh, indent=1, sort_keys=True)
             return snap
         rec = rc.Recording(rc.GhGet())
         snap = (rc.build_pr_snapshot(rec, args.repo, n, codeowners=codeowners, layers=layers) if kind == "pr"
-                else rc.build_issue_snapshot(rec, args.repo, n))
+                else rc.build_issue_snapshot(rec, args.repo, n, library_dirs=roster.library_dirs))
         with open(os.path.join(args.out, "recordings", f"{kind}-{n}.json"), "w", encoding="utf-8") as fh:
             json.dump(rec.responses, fh)
         with open(path, "w", encoding="utf-8") as fh:

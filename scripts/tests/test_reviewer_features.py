@@ -31,11 +31,11 @@ ANSWER = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Auc
 
 
 def record_of(w):
-    return json.loads(ra._RECORD.search(w.comments[-1][2]).group(1))
+    return json.loads(ra._RECORD.search(w.body).group(1))
 
 
 def lines(w):
-    return [x for x in w.comments[-1][2].splitlines() if x.startswith("- ")]
+    return [x for x in w.body.splitlines() if x.startswith("- ")]
 
 
 def approval(login, rid=1, head=HEAD, at="2026-12-14T05:00:00Z", state="APPROVED"):
@@ -83,7 +83,7 @@ class Classifier(unittest.TestCase):
         subject = record["roles"]["subject"]
         self.assertIn(subject, ROSTER.area(AUC).members)
         self.assertEqual(sorted(w.reviewers), sorted(record["roles"].values()))
-        self.assertIn(f"- Subject review (Auctions): requested `{subject}`", lines(w))
+        self.assertIn(f"- Subject review (Auctions): awaiting `{subject}`", lines(w))
         self.assertIn("- Subject: suggested by the classifier from `MathEconLib/Auction/B.lean` (`new`), because "
                       "`The auction format is the main change; the rest follows.`.", lines(w))
         self.assertEqual(record["classification"], {
@@ -184,7 +184,7 @@ class Architecture(unittest.TestCase):
         self.assertEqual(record["roles"]["architecture"], R[8])
         self.assertIn(R[8], w.reviewers)
         self.assertEqual(len(w.reviewers), len(set(w.reviewers)))
-        self.assertIn(f"- Architecture review (`module-removed` at `MathEconLib/Mechanism/Old.lean`): requested `{R[8]}`", lines(w))
+        self.assertIn(f"- Architecture review (`module-removed` at `MathEconLib/Mechanism/Old.lean`): awaiting `{R[8]}`", lines(w))
         self.assertEqual((record["status"]["architecture"], record["triage"]), ("awaiting", {}))
         self.assertEqual(record["architecture"], [{"trigger": "module-removed", "clear": True,
                                                    "path": "MathEconLib/Mechanism/Old.lean", "declaration": None}])
@@ -334,8 +334,12 @@ class Refresh(unittest.TestCase):
 
     def test_unchanged_item_is_left_alone(self):
         first = go(world())[2]
-        settled = go(left_by(first), refresh=True)[2]  # "requested" becomes "awaiting"
-        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": settled.comments[-1][2]}
+        # The first pass words its requests as every later pass does, so the next
+        # pass, with nothing changed, leaves its comment as it is.
+        settled = go(left_by(first), refresh=True)[2]
+        self.assertEqual(settled.sent, [])
+        self.assertEqual(settled.body, first.comments[-1][2])
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": settled.body}
         asked = [base.requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in first.reviewers]
         same = world(pr=pull(requested=first.reviewers), timeline=asked, comments=[mine])
         code, summary, w, _ = go(same, refresh=True, now="2026-12-16T09:30:00Z")
@@ -405,7 +409,7 @@ class Carryover(unittest.TestCase):
         record = record_of(w)
         self.assertEqual(record["roles"]["subject"], self.design)
         self.assertIn(self.design, w.reviewers)
-        self.assertIn(f"- Subject review (Mechanism design): requested `{self.design}` (carried over from design issue #9)", lines(w))
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{self.design}` (carried over from design issue #9)", lines(w))
         self.assertEqual(record["carryover"], {"issue": 9, "applied": True, "reason": None, "set": False})
         self.assertNotIn(self.hub.issue["title"], summary + w.comments[-1][2])
         # Kept afterwards without reading the issue again.
@@ -530,7 +534,7 @@ class Records(unittest.TestCase):
         later = first.replace(f'"at":"{NOW}"', '"at":"2026-12-16T00:00:00Z"')
         self.assertNotEqual(first, later)
         self.assertTrue(ra.same_comment(first, later))
-        self.assertFalse(ra.same_comment(first, later.replace("requested", "awaiting", 1)))
+        self.assertFalse(ra.same_comment(first, later.replace("awaiting", "approved", 1)))
         self.assertFalse(ra.same_comment(first, later.replace('"schema":1', '"schema":2')))
         self.assertTrue(ra.same_comment("plain\n", "plain"))
         self.assertFalse(ra.same_comment("plain", "other"))

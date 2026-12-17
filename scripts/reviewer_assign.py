@@ -312,13 +312,16 @@ def request_events(timeline: list[Any]) -> list[dict[str, Any]]:
 
 
 def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tuple[dict[str, Any] | None, str | None]:
-    """Request history of the most recent pull requests. (None, why) when unreadable.
+    """Request history of the most recently updated pull requests. (None, why) when unreadable.
 
+    The pull requests are the ones updated most recently, not the ones opened most
+    recently: a request updates a pull request, so one made today on a pull request
+    opened weeks ago still counts, and drafts opened since then do not push it out.
     Requests made on design issues are in no pull request's timeline, so apart from
     the item being routed they do not count toward "least recently requested".
     """
     try:
-        recent = api.get(f"repos/{repo}/pulls?state=all&sort=created&direction=desc&per_page=100")
+        recent = api.get(f"repos/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=100")
     except ApiError:
         return None, "the recent pull request list was unreadable"
     if not isinstance(recent, list):
@@ -1152,7 +1155,8 @@ def issue_report(
             standing = "awaiting review"
         ticked = finished
         if new:
-            status = "review requested" if live else "would be asked"
+            # A live pass words a new request as later passes do: "awaiting review".
+            status = standing if live else "would be asked"
         elif any(x.get("rerequest") for x in mine) and login in requested:
             status, ticked = "another look requested", False
         elif any(x.get("rerequest") for x in mine) and not live and login in planned:
@@ -1237,7 +1241,9 @@ def public_report(
 
     def asked(login: str, how: str = "`reopen` set to this role") -> str:
         if login in requested:
-            return f"requested {who(login)}"
+            # Worded as a later pass shows a request still outstanding, so that the next
+            # pass, with nothing changed, leaves the comment as it is.
+            return f"awaiting {who(login)}"
         if login in failed:
             return f"could not request {who(login)}"
         if not live and login in planned:
@@ -1351,6 +1357,11 @@ def public_report(
     line = slot("Second reader", second, "second_reader")
     if second.get("tier") == "full-roster-fallback" and second.get("state") == rp.SELECT:
         line += " (fewer than two eligible reviewers outside this PR's areas, so chosen from the full roster)"
+    elif second.get("state") == rp.HELD and second.get("independence") == "in-area":
+        # Someone already on the pull request keeps the role, but the guidance asks for an
+        # independent read: say so, so that a maintainer can ask someone from outside.
+        attention[0] = True
+        line += " (also listed for this PR's subject area, so not an independent read; a maintainer can ask someone from outside it)"
     lines.append(line)
     arch = slots["architecture"]
     if arch.get("state") == rp.TRIAGE:
@@ -1506,7 +1517,7 @@ def run(
     def snapshot(raw: dict[str, Any] | None = None) -> dict[str, Any]:
         if is_pr:
             return rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers, raw=raw)
-        return rc.build_issue_snapshot(read, repo, number, raw=raw)
+        return rc.build_issue_snapshot(read, repo, number, raw=raw, library_dirs=roster.library_dirs)
 
     notes: list[str] = []
     decision: dict[str, Any] = {}

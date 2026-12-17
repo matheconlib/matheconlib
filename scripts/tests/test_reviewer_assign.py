@@ -92,7 +92,7 @@ def world(pr=None, files=None, timeline=(), reviews=(), config=CONFIG, roster=RO
         f"{base}/reviews?per_page=100&page=1": list(reviews),
         f"{base}/commits?per_page=100&page=1": [],
         f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1": list(timeline),
-        f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100": [{"number": N}] + [{"number": n} for n in others],
+        f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100": [{"number": N}] + [{"number": n} for n in others],
         f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1": list(comments),
     }
     for n, tl in others.items():
@@ -133,6 +133,11 @@ class Writes:
     def comments(self):
         return [(m, path, p["body"]) for m, path, p in self.sent if "/comments" in path]
 
+    @property
+    def body(self):
+        """The router's comment after the pass: the last one written, or the one it found and left alone."""
+        return self.comments[-1][2] if self.comments else self.found
+
 
 def left_by(w, **kw):
     """The world after the live pass ``w``: its requests are on the pull request, and so is its comment."""
@@ -143,6 +148,12 @@ def left_by(w, **kw):
 
 def go(responses, env=None, **kw):
     w = kw.pop("writes", None) or Writes()
+    listed = responses.get(f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1")
+    if isinstance(listed, dict) and "__sequence__" in listed:
+        listed = listed["__sequence__"][-1]  # as the pass last read it
+    mine = [c for c in (listed if isinstance(listed, list) else [])
+            if isinstance(c, dict) and (c.get("user") or {}).get("login") == ra.BOT]
+    w.found = mine[0]["body"] if mine else None
     fake = Fake(copy.deepcopy(responses))
     status, summary = ra.run(REPO, N, read=fake, write=w.client, env=env or {}, now=kw.pop("now", NOW), **kw)
     return status, summary, w, fake
@@ -280,8 +291,8 @@ class Live(unittest.TestCase):
         self.assertIn("Comment: posted.", summary)
         body = w.comments[-1][2]
         self.assertTrue(body.startswith(ra.MARKER))
-        self.assertIn(f"requested `{subject}`", body)
-        self.assertIn(f"requested `{second}`", body)
+        self.assertIn(f"awaiting `{subject}`", body)
+        self.assertIn(f"awaiting `{second}`", body)
         self.assertIn("Mechanism design", body)
         self.assertIn("Requests sent: 2", summary)
         self.assertIn("availability-roster-default, ledger-public-only", summary)
@@ -311,7 +322,7 @@ class Live(unittest.TestCase):
         self.assertEqual(len(w.reviewers), 2)
         (subject,) = core & set(w.reviewers)
         body = w.comments[-1][2]
-        self.assertIn(f"- Subject review (Core Docs and Contributor Process): requested `{subject}`", body)
+        self.assertIn(f"- Subject review (Core Docs and Contributor Process): awaiting `{subject}`", body)
         self.assertTrue(body.startswith(ra.MARKER + "\n"))
         self.assertIn("- Core docs: this PR changes a core process document.", body)
         self.assertIn("run the router with `core_docs_group`", body)
@@ -370,6 +381,11 @@ class Live(unittest.TestCase):
             self.assertIn("a listed reviewer with a topic limit was not requested", body)
             for m in limited:
                 self.assertNotIn(m, body)
+            # The note stays while nothing changes: a refresh keeps the recorded reviewer and writes nothing.
+            again = go(left_by(w, roster=roster, pr=dict(pull(requested=w.reviewers), created_at=f"2026-12-1{n}T00:00:00Z")),
+                       refresh=True)[2]
+            self.assertEqual(again.sent, [])
+            self.assertIn("a listed reviewer with a topic limit was not requested", again.body)
         self.assertNotIn("topic limit", go(world())[2].comments[-1][2])
 
     def test_core_docs_subject_is_covered_only_by_a_request_that_went_out(self):
@@ -614,7 +630,7 @@ class Live(unittest.TestCase):
         self.assertEqual(w.reviewers, first)  # both were attempted
         body = w.comments[-1][2]
         self.assertIn(f"could not request `{first[0]}`", body)
-        self.assertIn(f"requested `{first[1]}`", body)
+        self.assertIn(f"awaiting `{first[1]}`", body)
         self.assertIn("Requests sent: 1", summary)
 
     def test_timed_out_request_is_reported_and_the_rest_still_go(self):
@@ -624,7 +640,7 @@ class Live(unittest.TestCase):
         self.assertEqual(w.reviewers, first)
         body = w.comments[-1][2]
         self.assertIn(f"could not request `{first[0]}`", body)
-        self.assertIn(f"requested `{first[1]}`", body)
+        self.assertIn(f"awaiting `{first[1]}`", body)
         self.assertIn("Requests sent: 1", summary)
 
     def test_read_that_times_out_or_cannot_start_is_an_ordinary_failed_read(self):
@@ -806,6 +822,20 @@ def record_of(body):
     return json.loads(ra._RECORD.search(body).group(1))
 
 
+class SecondReaderIndependence(unittest.TestCase):
+    def test_second_reader_already_on_the_pr_from_the_subject_area_is_said_not_to_be_independent(self):
+        a, b = ROSTER.area(MECH).members[:2]
+        asked = [requested_event(m, "2026-12-14T00:30:00Z") for m in (a, b)]
+        code, summary, w, _ = go(world(pr=pull(requested=[a, b]), timeline=asked))
+        self.assertEqual(w.reviewers, [])
+        record = record_of(w.body)
+        self.assertEqual(record["roles"], {"subject": a, "second_reader": b})
+        self.assertIn(f"- Second reader: awaiting `{b}` (also listed for this PR's subject area, so not an independent read; "
+                      "a maintainer can ask someone from outside it)", w.body)
+        # A second reader from outside the area gets no such note.
+        self.assertNotIn("not an independent read", go(world())[2].body)
+
+
 class RoutingRecord(unittest.TestCase):
     """Roles, verdicts and reopened roles across reruns (docs/ReviewerRouting.md, "How requests are sent")."""
 
@@ -864,7 +894,7 @@ class RoutingRecord(unittest.TestCase):
             done = again.comments[-1][2]
             self.assertTrue(done.startswith(ra.MARKER + "\n"))
             self.assertIn(f"- Subject review (Mechanism design): awaiting `{subject}`", done)
-            self.assertIn(f"- Second reader: requested `{second}`", done)
+            self.assertIn(f"- Second reader: awaiting `{second}`", done)
             self.assertEqual(record_of(done)["failed"], [])
             # Still failing: asked again, never replaced by someone else, still not finished.
             stuck = go(after, writes=Writes(fail=[second]))[2]
@@ -984,7 +1014,7 @@ class RoutingRecord(unittest.TestCase):
     def test_reopen_withheld_for_unreadable_history_starts_no_round_and_is_taken_up_later(self):
         resp, subject, second = self.approved_world()
         starved = copy.deepcopy(resp)
-        starved[f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100"] = [{"number": N}, {"number": 3}]
+        starved[f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100"] = [{"number": N}, {"number": 3}]
         starved[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
         held = go(starved, reopen="subject")[2]
         self.assertEqual(held.reviewers, [])
@@ -1028,7 +1058,7 @@ class RoutingRecord(unittest.TestCase):
         timeline.append(requested_event(subject, "2026-12-14T03:00:00Z", actor="maintainer"))
         reviews = resp[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"]
         line = "- Subject review (Mechanism design): "
-        self.assertIn(line + f"awaiting `{subject}`\n", go(resp)[2].comments[-1][2])
+        self.assertIn(line + f"awaiting `{subject}`\n", go(resp)[2].body)
         # A Comment clears the request on GitHub; the approval from before it is not restored.
         reviews.append(gh_review(subject, "COMMENTED", at="2026-12-14T04:00:00Z", rid=2))
         body = go(resp)[2].comments[-1][2]
@@ -1043,7 +1073,7 @@ class RoutingRecord(unittest.TestCase):
         self.assertEqual(len(out.reviewers), 1)
         self.assertNotIn(out.reviewers[0], (subject, second))
         body = out.comments[-1][2]
-        self.assertIn(f"requested `{out.reviewers[0]}` (the reviewer recorded for this role no longer holds it)", body)
+        self.assertIn(f"awaiting `{out.reviewers[0]}` (the reviewer recorded for this role no longer holds it)", body)
         visible = body.split("<!-- reviewer-router:record")[0].lower()
         for word in ("unavailable", "away", "availab"):
             self.assertNotIn(word, visible)
@@ -1056,7 +1086,7 @@ class RoutingRecord(unittest.TestCase):
         resp[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"].append(
             requested_event(subject, "2026-12-14T03:00:00Z", actor=subject, event="review_request_removed"))
         starved = copy.deepcopy(resp)
-        starved[f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100"] = [{"number": N}, {"number": 3}]
+        starved[f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100"] = [{"number": N}, {"number": 3}]
         starved[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
         held = go(starved, reopen="subject")[2]
         self.assertEqual(held.reviewers, [])

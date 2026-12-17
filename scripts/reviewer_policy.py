@@ -200,6 +200,17 @@ class Roster:
         """
         return frozenset(m for a in self.areas for m in a.limited)
 
+    @property
+    def library_dirs(self) -> tuple[str, ...]:
+        """Top-level directories under ``MathEconLib/`` that some area lists.
+
+        A design issue that writes a path without ``MathEconLib/`` is read against these.
+        """
+        return tuple(sorted({
+            p[len(LIB):].split("/", 1)[0] for a in self.areas for p in a.primary_prefixes
+            if p.startswith(LIB) and "/" in p[len(LIB):]
+        }))
+
     def areas_of(self, login: str) -> frozenset[str]:
         return frozenset(a.id for a in self.areas if low(login) in a.members)
 
@@ -1197,6 +1208,13 @@ def route(
                     independence[prior] = "in-area"
                 else:
                     extra_engaged.append(prior)
+    # A reviewer with a topic limit in the subject's area who is not on the item was not
+    # asked. Said on every pass, however the subject role was filled, so that the note
+    # does not come and go between passes while nothing changes.
+    passed_over = bool(primary) and not group_is_subject and any(
+        open_to(m) and m in limited for m in roster.area(primary).members)
+    if passed_over:
+        flags.append("topic-limited-reviewer-not-requested")
     if "subject" in holders:
         subject = held(holders["subject"], "subject")
         if carry_login and holders["subject"] != carry_login:
@@ -1218,9 +1236,6 @@ def route(
         )
     else:
         pool = [m for m in roster.area(primary).members if eligible(m) and m != retry.get("second_reader")]
-        passed_over = any(open_to(m) and m in limited for m in roster.area(primary).members)
-        if passed_over:
-            flags.append("topic-limited-reviewer-not-requested")
         if not pool:
             subject = {"state": TRIAGE, "reason": "only-topic-limited-reviewers" if passed_over else "area-exhausted"}
         else:

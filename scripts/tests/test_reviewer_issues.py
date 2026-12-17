@@ -58,7 +58,7 @@ class Hub:
         out = base.world(config=self.config, others=self.others)
         for key in [k for k in out if f"/pulls/{base.N}" in k or f"/issues/{base.N}/" in k]:
             del out[key]
-        out[f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100"] = [{"number": n} for n in self.others]
+        out[f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100"] = [{"number": n} for n in self.others]
         out[f"repos/{REPO}/issues/{N}"] = self.issue
         out[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"] = self.timeline
         out[LISTING] = self.comments
@@ -176,8 +176,8 @@ class FirstRouting(unittest.TestCase):
         # One comment, which is the request: it mentions each reviewer once, with the roles they cover.
         self.assertEqual([(m, p.rsplit("/", 1)[-1]) for m, p, _ in sent if "/comments" in p], [("POST", "comments"), ("PATCH", "91")])
         self.assertTrue(hub.body.startswith(ra.MARKER + "\n**Reviewers**\n"))
-        self.assertEqual(hub.line(subject), f"- [ ] @{subject}, subject review (Mechanism design): review requested")
-        self.assertEqual(hub.line(second), f"- [ ] @{second}, second reader: review requested")
+        self.assertEqual(hub.line(subject), f"- [ ] @{subject}, subject review (Mechanism design): awaiting review")
+        self.assertEqual(hub.line(second), f"- [ ] @{second}, second reader: awaiting review")
         self.assertEqual(hub.body.count("@"), 2)
         # Then each reviewer is added as an assignee.
         self.assertEqual(sorted(assignments(sent)), sorted([("POST", subject), ("POST", second)]))
@@ -191,6 +191,8 @@ class FirstRouting(unittest.TestCase):
         self.assertEqual((record["assigned"], record["status"]), (sorted([subject, second]),
                                                                 {"subject": "awaiting", "second_reader": "awaiting"}))
         self.assertNotIn("head", record)
+        # The comment is worded as later passes word it: a refresh with nothing changed writes nothing.
+        self.assertEqual(hub.run(refresh=True)[2], [])
         self.assertIn("Reviewers asked: 2. Assignments added: 2, removed: 0. Comment: posted.", summary)
         self.assertIn("design issue 9", summary)
         # A proposal that names a design-first path is evidence for a maintainer, never an automatic request.
@@ -274,6 +276,13 @@ class FirstRouting(unittest.TestCase):
         _, _, sent = hub.run()
         self.assertEqual(sorted(x for _, x in assignments(sent)), sorted(hub.record["requests"]))
         self.assertEqual(hub.assignees, sorted(members[1:3]))
+
+    def test_path_written_without_the_library_prefix_places_the_issue(self):
+        hub = Hub(body="Put the rule in Mechanism/Vcg.lean, next to the payment rule.")
+        hub.run()
+        self.assertEqual(hub.record["subject"], MECH)
+        self.assertEqual(hub.record["classification"]["evidence"],
+                         [{"area": MECH, "path": "MathEconLib/Mechanism/Vcg.lean", "declaration": None, "proposed": True}])
 
     def test_subject_that_is_unclear_goes_to_a_maintainer_who_can_set_it(self):
         hub = Hub(body="We should formalize reserve prices somewhere.")
@@ -535,7 +544,7 @@ class LaterPasses(unittest.TestCase):
         self.assertEqual((assignments(sent), "architecture" in hub.record["roles"]), ([], False))
         _, _, sent = hub.run(env=scopes, reopen="architecture")
         self.assertEqual((hub.record["roles"]["architecture"], assignments(sent)), (R[8], [("POST", R[8])]))
-        self.assertEqual(hub.line(R[8]), f"- [ ] @{R[8]}, architecture review: review requested")
+        self.assertEqual(hub.line(R[8]), f"- [ ] @{R[8]}, architecture review: awaiting review")
         self.assertEqual(hub.record["architecture"], [{"trigger": "design-first-path-proposed", "clear": False,
                                                        "path": "MathEconLib/Mechanism/Vcg.lean", "declaration": None}])
         self.assertNotIn("a maintainer decides whether to ask", hub.body)
@@ -600,7 +609,7 @@ class Recovery(unittest.TestCase):
         self.assertEqual((len(assignments(sent)), hub.assignees, record["assigned"]), (2, [], []))
         self.assertEqual(record["unassignable"], sorted(record["requests"]))
         subject = record["roles"]["subject"]
-        self.assertEqual(hub.line(subject), f"- [ ] @{subject}, subject review (Mechanism design): review requested; "
+        self.assertEqual(hub.line(subject), f"- [ ] @{subject}, subject review (Mechanism design): awaiting review; "
                                             "not added as an assignee (GitHub does not allow it)")
         # The mention was the request, so the review is still asked for; the next pass does not try again.
         self.assertEqual(assignments(hub.run()[2]), [])

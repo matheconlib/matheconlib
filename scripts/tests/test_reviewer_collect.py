@@ -215,6 +215,14 @@ class TextForTheClassifier(unittest.TestCase):
 
 
 class IssueSnapshot(unittest.TestCase):
+    def test_paths_written_without_the_library_prefix_count_under_a_listed_directory(self):
+        text = ("See GameTheory/Strategic/Mixed/Finite.lean, `Probability/FinDist/`, MathEconLib/Auction/X.lean, "
+                "Mathlib/Order/Basic.lean, x/GameTheory/Y.lean, Unlisted/Z.lean and Auction/ alone.")
+        self.assertEqual(rc.text_paths_of(text, ["GameTheory", "Probability", "Auction"]), [
+            "MathEconLib/Auction/X.lean", "MathEconLib/GameTheory/Strategic/Mixed/Finite.lean",
+            "MathEconLib/Probability/FinDist/"])
+        self.assertEqual(rc.text_paths_of(text), ["MathEconLib/Auction/X.lean"])
+
     def test_design_issue(self):
         issue = {"state": "open", "user": user("alice"), "title": "Design: X", "created_at": "c", "updated_at": "u",
                  "body": "Touch MathEconLib/ComparativeStatics/Topkis.lean and @everyone.", "labels": [{"name": "design"}],
