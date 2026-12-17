@@ -169,15 +169,18 @@ many contracts. I demonstrate the extension to arbitrary contract types.” If
 an earlier reference comes to light, update the citation and revise or
 withdraw the novelty claim as appropriate.
 
+To add the `novelty claim` label to a pull request or design issue you opened,
+post `+novelty-claim` by itself in a new comment. On a pull request, use the
+Conversation tab.
+
 **Source discrepancies.** If you find a possible error or missing assumption
 in a cited result, identify the version and the relevant theorem, section, or
 page. Explain the discrepancy and link to a Lean counterexample or a corrected
 statement when available.
 
-You can flag either in a pull request or design issue with the `novelty claim`
-or `source discrepancy` label. If you have triage access, apply the label
-yourself. Otherwise, request it in the description. The labels record what
-the contributor is claiming or reporting.
+If you have triage access, apply the `source discrepancy` label yourself.
+Otherwise, request it in the description. These labels record what the
+contributor is claiming or reporting.
 
 Lean checks the proof against the formal statement and its hypotheses. The
 library’s proof-integrity checks enforce its axiom policy. Maintainers review
