@@ -221,6 +221,22 @@ example [SingleParameterProblem.HasEnvelopeIC P]
   D.intervalIntegrable_q_mul_virtualSurplusWeight_realDensity
     P horder hsupport hD
 
+/-- The half-line identity accepts induced rules and proves integrability of
+both payment and the weighted tail. -/
+example {a utilityAtLower : ℝ} {q p : ℝ → ℝ}
+    (hsupport : ∀ᵐ value ∂(D : Measure ℝ), value ∈ Ici a)
+    (hvalue : Integrable (fun value : ℝ ↦ value) (D : Measure ℝ))
+    (hq_mono : MonotoneOn q (Ici a)) (hq_range : ∀ value ∈ Ici a, q value ∈ Icc 0 1)
+    (hpayment : p =ᵐ[(D : Measure ℝ)] fun value ↦
+      value * q value - utilityAtLower - ∫ cutoff in a..value, q cutoff) :
+    Integrable p (D : Measure ℝ) ∧
+      IntegrableOn (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) (Ioi a) ∧
+      (∫ value, p value ∂(D : Measure ℝ)) =
+        (∫ value, value * q value ∂(D : Measure ℝ)) - utilityAtLower -
+          ∫ cutoff in Ioi a, q cutoff * D.probAtLeast cutoff :=
+  D.integral_payment_eq_integral_value_mul_q_sub_integral_tail_Ioi
+    utilityAtLower hsupport hvalue hq_mono hq_range hpayment
+
 /-- The primary expected-payment representation is density-free. -/
 example [SingleParameterProblem.HasEnvelopeIC P]
     (horder : P.lowestType ≤ P.highestType)
