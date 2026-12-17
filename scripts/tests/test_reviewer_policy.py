@@ -709,6 +709,13 @@ class FanOutAndSecondReader(unittest.TestCase):
         self.assertEqual((second["tier"], second["pool"]), ("outside-all-material", [R[5], R[8], R[10]]))
         self.assertNotEqual(second["login"], d["slots"]["subject"]["login"])
 
+    def test_classifier_cannot_pick_an_area_for_a_change_with_none(self):
+        # Only an unmapped, non-library file: citing it does not make the cited area the subject.
+        c = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "docs/Notes.md"}]}
+        d = run(pr([f("docs/Notes.md")]), classifier=c)
+        self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "subject-unclear: no-mapped-area"})
+        self.assertNotIn("subject", {r for roles in d["roles"].values() for r in roles})
+
     def test_fewer_than_two_outsiders_falls_back_to_the_full_roster_and_says_so(self):
         files = [f("MathEconLib/Auction/C.lean")]
         ev = [{"area_id": a, "path": "MathEconLib/Auction/C.lean"} for a in (AUC, GT, MECH, PROB)]

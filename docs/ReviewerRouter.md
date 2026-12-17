@@ -308,7 +308,9 @@ exits.
    request. If anything differs from what the decision used (head, base,
    state, pending requests, request and removal events, reviews, files, or
    the comment that holds the record), it discards the decision and tries
-   once more; a second difference means nobody is requested.
+   once more; a second difference means nobody is requested. The comment is
+   read again even when the comment list could not be read in full; if it is
+   then not found, its state is unknown, which counts as a difference.
 7. In `dry-run` mode the script stops here and prints its report. In `live`
    mode it sends one review request per named person and posts or updates one
    comment listing who was asked in which role, where each review stands, and

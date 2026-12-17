@@ -100,11 +100,17 @@ class Hub:
     def run(self, **kw):
         fake = Fake(copy.deepcopy(kw.pop("responses", None) or self.responses()))
         canned = fake.get
+        on_listing = kw.pop("on_listing", None)  # called after each read of the comment list
+        reads = [0]
 
         def get(path):
             if fake.responses.get(path) == {"__live__": True}:
                 canned(path)  # checks the path and records the call
-                return copy.deepcopy(self.comments)
+                listed = copy.deepcopy(self.comments)
+                reads[0] += 1
+                if on_listing:
+                    on_listing(reads[0])
+                return listed
             return canned(path)
 
         fake.get = get
@@ -664,6 +670,22 @@ class Recovery(unittest.TestCase):
         self.assertEqual((code, sent, hub.body), (1, [], before))
         self.assertIn("The reopen was not carried out: no note was given.", summary)
         self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))  # the finished review stands
+
+    def test_tick_during_a_pass_with_a_partial_comment_list_is_not_overwritten(self):
+        hub = Hub()
+        hub.run()
+        subject = hub.record["roles"]["subject"]
+        # The router's comment is on the first page; the second page cannot be read.
+        hub.comments[:0] = [{"id": i, "user": user("someone"), "body": "x"} for i in range(1, 100)]
+        responses = hub.responses()
+        responses[LISTING.replace("page=1", "page=2")] = {"__error__": "gh: Server Error (HTTP 500)"}
+
+        def tick_once(n):
+            if n == 1:
+                hub.tick(subject)  # while this pass is collecting
+
+        hub.run(responses=responses, reopen="second_reader", on_listing=tick_once)
+        self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
 
     def test_assignment_whose_closing_update_failed_is_still_the_routers(self):
         hub = Hub()

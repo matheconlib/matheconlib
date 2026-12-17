@@ -625,8 +625,10 @@ def resolve_subjects(
     else:
         allowed = set(path_areas) | ({roster.core_area_id} if core_hit and roster.core_area_id else set())
         # The paths a design issue names are hints at its subject, not its changed files.
-        if not proposed and path_areas and c["primary"] not in allowed:
-            reason = "classifier-disagrees-with-paths"
+        # On a pull request the classifier picks among the areas of the changed files: with
+        # none, it cannot choose one (citing an unmapped file does not make an area).
+        if not proposed and c["primary"] not in allowed:
+            reason = "classifier-disagrees-with-paths" if path_areas else "no-mapped-area"
         elif not path_areas and unmapped:
             reason = "subject-unmapped"
         else:

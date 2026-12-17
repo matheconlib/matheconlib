@@ -1839,9 +1839,13 @@ def run(
             # comment, which holds the record and, on an issue, the ticks: another run
             # may have written it since this one read it.
             moved = snapshot() != snap
-            if not moved and comments_complete:
-                now_there = router_comment(list_comments(read, repo, number)[0])
-                moved = (now_there[:2] if now_there else None) != existing
+            if not moved and (comments_complete or existing):
+                # Also after a partial listing that found the comment: a tick made since
+                # must not be overwritten. If the comment cannot be found again in a
+                # partial listing, its state is unknown, which counts as a change.
+                items, complete = list_comments(read, repo, number)
+                now_there = router_comment(items)
+                moved = (now_there is None and not complete) or (now_there[:2] if now_there else None) != existing
         if not moved:
             break
         if attempt == 2:
