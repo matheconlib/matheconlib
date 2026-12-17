@@ -483,6 +483,15 @@ functions of the distribution and problem, not fields added to either object.
 In this first objective the continuation value is constant across buyer types,
 and the acquisition cost is an unconditional additive cost.
 
+For a law supported almost surely on `[a, ∞)` with a finite first absolute
+moment, `integral_payment_eq_integral_value_mul_q_sub_integral_tail_Ioi`
+applies to the induced allocation and payment rules. It assumes an
+allocation that is nondecreasing and in `[0, 1]` on the half-line, and the
+envelope payment identity almost surely under the law. It makes both payment
+and the weighted closed tail integrable. The shared tail-integral theorem
+uses integrability of the cumulative weight directly. On bounded support,
+interval integrability bounds this cumulative weight uniformly.
+
 For posted prices, changing that cost preserves optimality over any fixed
 feasible price set: it cancels from every pairwise profit difference. This
 general result requires no density or bounded-support assumption. It does not

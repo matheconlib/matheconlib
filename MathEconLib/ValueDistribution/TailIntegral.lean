@@ -7,32 +7,20 @@ module
 
 public import MathEconLib.ValueDistribution.Demand
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # Tail-Integral Identity for Value Distributions
 
-This file develops the measure-theoretic identity that exchanges an integral
-of cumulative quantities with an integral against upper-tail probability.
+For a value law supported on `[a, ∞)`, the expected cumulative weight
+`∫ value, (∫ cutoff in a..value, q cutoff) ∂D` equals the integral of
+`q cutoff * D.probAtLeast cutoff` over `(a, ∞)`. The half-line theorem assumes
+that the cumulative weight is integrable under the value law. On a bounded
+support interval, local integrability of the nonnegative weight already gives
+this bound.
 
-For ordered bounds `lower ≤ upper`, a distribution `D` supported on
-`[lower, upper]`, and a nonnegative interval-integrable function `q`, the
-principal theorem states
-
-`∫ value, (∫ cutoff in lower..value, q cutoff) ∂D`
-
-`= ∫ cutoff in lower..upper, q cutoff * D.probAtLeast cutoff`.
-
-The theorem is density-free and uses the closed upper tail, so it remains
-valid for continuous, discrete, and mixed distributions. Its proof first
-encodes the triangular integration region as a nonnegative `ℝ≥0∞`-valued
-kernel, applies Tonelli's theorem, and then converts back to ordinary real
-integrals.
-
-The analytic theorem requests measurability and interval integrability
-directly. Later single-parameter results derive these facts from incentive
-compatibility and the allocation range rather than expose redundant analytic
-assumptions to economic users.
+Both statements use the closed upper tail and apply to laws with atoms.
 -/
 
 namespace MathEconLib
@@ -44,155 +32,6 @@ open scoped ENNReal
 
 namespace ValueDistribution
 
-/-- The nonnegative kernel for the triangular region
-`lower < cutoff ≤ upper` and `cutoff ≤ value`.
-
-This is a private proof device. The public theorem is stated using ordinary
-interval integrals and `probAtLeast`. -/
-private noncomputable def tailKernel
-    (lower upper : ℝ) (q : ℝ → ℝ) (value cutoff : ℝ) : ℝ≥0∞ :=
-  if lower < cutoff ∧ cutoff ≤ upper ∧ cutoff ≤ value then
-    ENNReal.ofReal (q cutoff)
-  else 0
-
-/-- The triangular kernel is measurable on the product of the value and
-cutoff spaces whenever the underlying function is measurable. -/
-private theorem measurable_tailKernel
-    {lower upper : ℝ} {q : ℝ → ℝ}
-    (hq : Measurable q) :
-    Measurable (Function.uncurry (tailKernel lower upper q)) := by
-  exact Measurable.ite
-    ((measurableSet_lt measurable_const measurable_snd).inter
-      ((measurableSet_le measurable_snd measurable_const).inter
-        (measurableSet_le measurable_snd measurable_fst)))
-    (ENNReal.measurable_ofReal.comp (hq.comp measurable_snd))
-    measurable_const
-
-/-- Interval integrability bounds the nonnegative integral that appears after
-converting an ordinary real integral to an `ℝ≥0∞` integral. -/
-private theorem setLIntegral_ofReal_lt_top
-    {lower upper : ℝ} {q : ℝ → ℝ}
-    (hq : IntervalIntegrable q volume lower upper) :
-    (∫⁻ cutoff in Ioc lower upper,
-      ENNReal.ofReal (q cutoff) ∂volume) < ∞ :=
-  hq.1.setLIntegral_lt_top
-
-/-- At a supported value, a cutoff slice of the triangular kernel is the
-indicator of the interval from the lower endpoint to that value. -/
-private theorem tailKernel_eq_indicator
-    {lower upper value : ℝ} {q : ℝ → ℝ}
-    (hvalue : value ∈ Icc lower upper) :
-    (fun cutoff => tailKernel lower upper q value cutoff) =
-      (Ioc lower value).indicator
-        (fun cutoff => ENNReal.ofReal (q cutoff)) := by
-  funext cutoff
-  by_cases hlower : lower < cutoff
-  · by_cases hcutoff : cutoff ≤ value
-    · have hupper : cutoff ≤ upper := hcutoff.trans hvalue.2
-      simp [tailKernel, hlower, hupper, hcutoff]
-    · simp [tailKernel, hlower, hcutoff]
-  · simp [tailKernel, hlower]
-
-/-- For a value in the support interval, its cumulative ordinary integral is
-the real value of the corresponding nonnegative kernel integral. -/
-private theorem intervalIntegral_eq_toReal_lintegral_tailKernel
-    {lower upper value : ℝ} {q : ℝ → ℝ}
-    (hvalue : value ∈ Icc lower upper)
-    (hq : Measurable q)
-    (hq_nonneg : ∀ cutoff ∈ Ioc lower upper, 0 ≤ q cutoff) :
-    (∫ cutoff in lower..value, q cutoff) =
-      ENNReal.toReal
-        (∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume) := by
-  have hnonneg :
-      0 ≤ᵐ[(volume : Measure ℝ).restrict (Ioc lower value)] q := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with cutoff hcutoff
-    exact hq_nonneg cutoff ⟨hcutoff.1, hcutoff.2.trans hvalue.2⟩
-  have hreal :
-      (∫ cutoff in Ioc lower value, q cutoff ∂volume) =
-        ENNReal.toReal
-          (∫⁻ cutoff in Ioc lower value,
-            ENNReal.ofReal (q cutoff) ∂volume) :=
-    integral_eq_lintegral_of_nonneg_ae hnonneg
-      hq.aestronglyMeasurable.restrict
-  have hkernelIntegral :
-      (∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume) =
-        ∫⁻ cutoff in Ioc lower value,
-          ENNReal.ofReal (q cutoff) ∂volume := by
-    rw [tailKernel_eq_indicator hvalue,
-      lintegral_indicator measurableSet_Ioc]
-  calc
-    (∫ cutoff in lower..value, q cutoff) =
-        ∫ cutoff in Ioc lower value, q cutoff ∂volume :=
-      intervalIntegral.integral_of_le hvalue.1
-    _ = ENNReal.toReal
-          (∫⁻ cutoff in Ioc lower value,
-            ENNReal.ofReal (q cutoff) ∂volume) := hreal
-    _ = ENNReal.toReal
-          (∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume) :=
-      congrArg ENNReal.toReal hkernelIntegral.symm
-
-/-- Every supported-value slice has finite mass because it is bounded by the
-nonnegative integral over the full interval. -/
-private theorem lintegral_tailKernel_lt_top
-    {lower upper value : ℝ} {q : ℝ → ℝ}
-    (hvalue : value ∈ Icc lower upper)
-    (hq : IntervalIntegrable q volume lower upper) :
-    (∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume) < ∞ := by
-  rw [tailKernel_eq_indicator hvalue,
-    lintegral_indicator measurableSet_Ioc]
-  exact lt_of_le_of_lt
-    (lintegral_mono_set (Ioc_subset_Ioc_right hvalue.2))
-    (setLIntegral_ofReal_lt_top hq)
-
-/-- On the support interval, converting the cumulative real integral to
-`ℝ≥0∞` recovers the corresponding kernel integral exactly. -/
-private theorem ofReal_intervalIntegral_eq_lintegral_tailKernel
-    {lower upper value : ℝ} {q : ℝ → ℝ}
-    (hvalue : value ∈ Icc lower upper)
-    (hq_measurable : Measurable q)
-    (hq_integrable : IntervalIntegrable q volume lower upper)
-    (hq_nonneg : ∀ cutoff ∈ Ioc lower upper, 0 ≤ q cutoff) :
-    ENNReal.ofReal (∫ cutoff in lower..value, q cutoff) =
-      ∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume := by
-  rw [intervalIntegral_eq_toReal_lintegral_tailKernel hvalue
-    hq_measurable hq_nonneg]
-  exact ENNReal.ofReal_toReal
-    (lintegral_tailKernel_lt_top hvalue hq_integrable).ne
-
-/-- Tonelli's theorem exchanges value and cutoff integration for the
-nonnegative triangular kernel. -/
-private theorem lintegral_tailKernel_swap
-    {D : ValueDistribution} {lower upper : ℝ} {q : ℝ → ℝ}
-    (hq : Measurable q) :
-    (∫⁻ value, ∫⁻ cutoff, tailKernel lower upper q value cutoff ∂volume ∂D) =
-      ∫⁻ cutoff, ∫⁻ value, tailKernel lower upper q value cutoff ∂D ∂volume := by
-  exact lintegral_lintegral_swap (measurable_tailKernel hq).aemeasurable
-
-/-- Integrating a cutoff slice over values produces its constant weight
-times the measure of the closed upper tail. -/
-private theorem lintegral_tailKernel_value
-    {D : ValueDistribution} {lower upper cutoff : ℝ} {q : ℝ → ℝ} :
-    (∫⁻ value, tailKernel lower upper q value cutoff ∂D) =
-      (Ioc lower upper).indicator
-        (fun cutoff => ENNReal.ofReal (q cutoff) *
-          (D : Measure ℝ) (Ici cutoff)) cutoff := by
-  by_cases hcutoff : cutoff ∈ Ioc lower upper
-  · have hslice :
-        (fun value => tailKernel lower upper q value cutoff) =
-          (Ici cutoff).indicator
-            (fun _ => ENNReal.ofReal (q cutoff)) := by
-      funext value
-      by_cases hvalue : cutoff ≤ value <;>
-        simp [tailKernel, hcutoff.1, hcutoff.2, hvalue]
-    rw [hslice, lintegral_indicator_const measurableSet_Ici]
-    simp [hcutoff]
-  · have houtside : ¬(lower < cutoff ∧ cutoff ≤ upper) := by
-      simpa [mem_Ioc] using hcutoff
-    have hkernel :
-        ∀ value, ¬(lower < cutoff ∧ cutoff ≤ upper ∧ cutoff ≤ value) :=
-      fun _ h => houtside ⟨h.1, h.2.1⟩
-    simp [tailKernel, hkernel, hcutoff]
-
 /-- The real-valued demand API converts back to the underlying finite measure
 of the closed upper tail. -/
 private theorem ofReal_probAtLeast
@@ -202,6 +41,79 @@ private theorem ofReal_probAtLeast
   rw [probAtLeast, ProbabilityMeasure.coeFn_def]
   simp [ENNReal.coe_toNNReal
     (measure_ne_top (D : Measure ℝ) (Ici cutoff))]
+
+/-- For a law supported almost surely on `[a, ∞)`, the expected cumulative weight from
+`a` to the realized value equals its integral against the closed upper tail. The weight
+is measurable, interval integrable from `a` to each larger cutoff, and nonnegative above `a`.
+If the cumulative weight is integrable under the law, then so is the weighted tail. -/
+theorem integral_intervalIntegral_eq_integral_mul_probAtLeast_Ioi
+    (D : ValueDistribution) {a : ℝ} {q : ℝ → ℝ}
+    (hsupport : ∀ᵐ value ∂(D : Measure ℝ), value ∈ Ici a)
+    (hq : Measurable q) (hq_integrable : ∀ cutoff > a, IntervalIntegrable q volume a cutoff)
+    (hq_nonneg : ∀ cutoff > a, 0 ≤ q cutoff)
+    (hcumulative : Integrable (fun value ↦ ∫ cutoff in a..value, q cutoff) (D : Measure ℝ)) :
+    IntegrableOn (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) (Ioi a) ∧
+      (∫ value, (∫ cutoff in a..value, q cutoff) ∂(D : Measure ℝ)) =
+        ∫ cutoff in Ioi a, q cutoff * D.probAtLeast cutoff := by
+  have hshift_nonneg : 0 ≤ᵐ[(D : Measure ℝ)] fun value ↦ value - a := by
+    filter_upwards [hsupport] with value hvalue using sub_nonneg.mpr hvalue
+  have hshift_weight_nonneg : 0 ≤ᵐ[volume.restrict (Ioi 0)] fun cutoff ↦ q (cutoff + a) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with cutoff hcutoff
+    exact hq_nonneg _ (lt_add_of_pos_left a hcutoff)
+  have hlayer := lintegral_comp_eq_lintegral_meas_le_mul (D : Measure ℝ)
+    hshift_nonneg (measurable_id.sub_const a).aemeasurable
+    (fun cutoff hcutoff ↦
+      (IntervalIntegrable.comp_add_right_iff (a := 0) (b := cutoff) (c := a)).mpr (by
+        simpa only [zero_add] using
+          hq_integrable (cutoff + a) (lt_add_of_pos_left a hcutoff)))
+    hshift_weight_nonneg
+  have htail_meas : Measurable (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) :=
+    hq.mul D.antitone_probAtLeast.measurable
+  have hlintegral :
+      (∫⁻ value, ENNReal.ofReal (∫ cutoff in a..value, q cutoff) ∂(D : Measure ℝ)) =
+        ∫⁻ cutoff in Ioi a, ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) := by
+    calc
+      _ = ∫⁻ value,
+          ENNReal.ofReal (∫ cutoff in 0..(value - a), q (cutoff + a)) ∂(D : Measure ℝ) := by
+        simp_rw [intervalIntegral.integral_comp_add_right, zero_add, sub_add_cancel]
+      _ = ∫⁻ cutoff in Ioi 0,
+          (D : Measure ℝ) {value | cutoff ≤ value - a} * ENNReal.ofReal (q (cutoff + a)) :=
+        hlayer
+      _ = ∫⁻ cutoff in Ioi 0, ENNReal.ofReal (q (cutoff + a) * D.probAtLeast (cutoff + a)) := by
+        apply setLIntegral_congr_fun measurableSet_Ioi
+        intro cutoff hcutoff
+        change (D : Measure ℝ) {value | cutoff ≤ value - a} * ENNReal.ofReal (q (cutoff + a)) =
+          ENNReal.ofReal (q (cutoff + a) * D.probAtLeast (cutoff + a))
+        have hset : {value | cutoff ≤ value - a} = Ici (cutoff + a) := by
+          ext value
+          change cutoff ≤ value - a ↔ cutoff + a ≤ value
+          exact le_sub_iff_add_le
+        rw [hset, ENNReal.ofReal_mul (hq_nonneg _ (lt_add_of_pos_left a hcutoff)),
+          ofReal_probAtLeast, mul_comm]
+      _ = ∫⁻ cutoff in Ioi a, ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) := by
+        have hpreimage : (fun cutoff : ℝ ↦ cutoff + a) ⁻¹' Ioi a = Ioi 0 := by
+          ext cutoff
+          simp
+        rw [← hpreimage]
+        exact (measurePreserving_add_right volume a).setLIntegral_comp_preimage
+          measurableSet_Ioi htail_meas.ennreal_ofReal
+  have hcumulative_nonneg :
+      0 ≤ᵐ[(D : Measure ℝ)] fun value ↦ ∫ cutoff in a..value, q cutoff := by
+    filter_upwards [hsupport] with value hvalue
+    rw [intervalIntegral.integral_of_le hvalue]
+    apply integral_nonneg_of_ae
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with cutoff hcutoff
+    exact hq_nonneg cutoff hcutoff.1
+  have htail_nonneg :
+      0 ≤ᵐ[volume.restrict (Ioi a)] fun cutoff ↦ q cutoff * D.probAtLeast cutoff := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with cutoff hcutoff
+    exact mul_nonneg (hq_nonneg cutoff hcutoff) (D.probAtLeast_nonneg cutoff)
+  refine ⟨(lintegral_ofReal_ne_top_iff_integrable htail_meas.aestronglyMeasurable
+    htail_nonneg).mp ?_, ?_⟩
+  · rw [← hlintegral]
+    exact hcumulative.lintegral_lt_top.ne
+  · rw [integral_eq_lintegral_of_nonneg_ae hcumulative_nonneg hcumulative.aestronglyMeasurable,
+      integral_eq_lintegral_of_nonneg_ae htail_nonneg htail_meas.aestronglyMeasurable, hlintegral]
 
 /-- **Tail-integral identity.** The expected cumulative quantity below a
 random value equals the interval integral of that quantity weighted by the
@@ -220,114 +132,47 @@ theorem integral_intervalIntegral_eq_integral_mul_probAtLeast
     (∫ value, (∫ cutoff in lower..value, q cutoff) ∂D) =
       ∫ cutoff in lower..upper,
         q cutoff * D.probAtLeast cutoff := by
-  have hcumulative_nonneg :
-      0 ≤ᵐ[(D : Measure ℝ)]
-        fun value => ∫ cutoff in lower..value, q cutoff := by
-    filter_upwards [hsupport] with value hvalue
-    exact intervalIntegral.integral_nonneg hvalue.1 fun cutoff hcutoff =>
-      hq_nonneg cutoff ⟨hcutoff.1, hcutoff.2.trans hvalue.2⟩
-  have hq_nonneg_Ioc :
-      ∀ cutoff ∈ Ioc lower upper, 0 ≤ q cutoff :=
-    fun cutoff hcutoff =>
-      hq_nonneg cutoff ⟨hcutoff.1.le, hcutoff.2⟩
-  have hcumulative_ae :
-      (fun value => ∫ cutoff in lower..value, q cutoff) =ᵐ[(D : Measure ℝ)]
-        fun value =>
-          ENNReal.toReal
-            (∫⁻ cutoff,
-              tailKernel lower upper q value cutoff ∂volume) := by
-    filter_upwards [hsupport] with value hvalue
-    exact intervalIntegral_eq_toReal_lintegral_tailKernel hvalue
-      hq_measurable hq_nonneg_Ioc
-  have hcumulative_measurable :
-      AEStronglyMeasurable
-        (fun value => ∫ cutoff in lower..value, q cutoff)
-        (D : Measure ℝ) := by
-    have hkernel_integral_measurable :
-        Measurable fun value =>
-          ∫⁻ cutoff,
-            tailKernel lower upper q value cutoff ∂volume :=
-      (measurable_tailKernel hq_measurable).lintegral_prod_right
-    exact hkernel_integral_measurable.ennreal_toReal.aestronglyMeasurable.congr
-      hcumulative_ae.symm
-  have hlhs_lintegral :
-      (∫⁻ value,
-          ENNReal.ofReal
-            (∫ cutoff in lower..value, q cutoff) ∂D) =
-        ∫⁻ value, ∫⁻ cutoff,
-          tailKernel lower upper q value cutoff ∂volume ∂D := by
-    apply lintegral_congr_ae
-    filter_upwards [hsupport] with value hvalue
-    exact ofReal_intervalIntegral_eq_lintegral_tailKernel hvalue
-      hq_measurable hq_integrable hq_nonneg_Ioc
-  have hrhs_nonneg :
-      0 ≤ᵐ[(volume : Measure ℝ).restrict (Ioc lower upper)]
-        fun cutoff => q cutoff * D.probAtLeast cutoff := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with cutoff hcutoff
-    exact mul_nonneg (hq_nonneg_Ioc cutoff hcutoff)
-      (D.probAtLeast_nonneg cutoff)
-  have hrhs_measurable :
-      AEStronglyMeasurable
-        (fun cutoff => q cutoff * D.probAtLeast cutoff)
-        ((volume : Measure ℝ).restrict (Ioc lower upper)) := by
-    have hproduct :
-        Measurable fun cutoff => q cutoff * D.probAtLeast cutoff :=
-      hq_measurable.mul D.antitone_probAtLeast.measurable
-    exact hproduct.aestronglyMeasurable.restrict
-  have hrhs_lintegral :
-      (∫⁻ cutoff in Ioc lower upper,
-          ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) ∂volume) =
-        ∫⁻ cutoff in Ioc lower upper,
-          ENNReal.ofReal (q cutoff) *
-            (D : Measure ℝ) (Ici cutoff) ∂volume := by
-    apply setLIntegral_congr_fun measurableSet_Ioc
-    intro cutoff hcutoff
-    change ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) =
-      ENNReal.ofReal (q cutoff) * (D : Measure ℝ) (Ici cutoff)
-    rw [ENNReal.ofReal_mul (hq_nonneg_Ioc cutoff hcutoff),
-      ofReal_probAtLeast]
-  have hswapped :
-      (∫⁻ cutoff, ∫⁻ value,
-          tailKernel lower upper q value cutoff ∂D ∂volume) =
-        ∫⁻ cutoff in Ioc lower upper,
-          ENNReal.ofReal (q cutoff) *
-            (D : Measure ℝ) (Ici cutoff) ∂volume := by
-    simp_rw [lintegral_tailKernel_value]
-    rw [lintegral_indicator measurableSet_Ioc]
-  calc
-    (∫ value, (∫ cutoff in lower..value, q cutoff) ∂D) =
-        ENNReal.toReal
-          (∫⁻ value,
-            ENNReal.ofReal
-              (∫ cutoff in lower..value, q cutoff) ∂D) :=
-      integral_eq_lintegral_of_nonneg_ae hcumulative_nonneg
-        hcumulative_measurable
-    _ = ENNReal.toReal
-          (∫⁻ value, ∫⁻ cutoff,
-            tailKernel lower upper q value cutoff ∂volume ∂D) :=
-      congrArg ENNReal.toReal hlhs_lintegral
-    _ = ENNReal.toReal
-          (∫⁻ cutoff, ∫⁻ value,
-            tailKernel lower upper q value cutoff ∂D ∂volume) :=
-      congrArg ENNReal.toReal
-        (lintegral_tailKernel_swap hq_measurable)
-    _ = ENNReal.toReal
-          (∫⁻ cutoff in Ioc lower upper,
-            ENNReal.ofReal (q cutoff) *
-              (D : Measure ℝ) (Ici cutoff) ∂volume) :=
-      congrArg ENNReal.toReal hswapped
-    _ = ENNReal.toReal
-          (∫⁻ cutoff in Ioc lower upper,
-            ENNReal.ofReal
-              (q cutoff * D.probAtLeast cutoff) ∂volume) :=
-      congrArg ENNReal.toReal hrhs_lintegral.symm
-    _ = ∫ cutoff in Ioc lower upper,
-          q cutoff * D.probAtLeast cutoff ∂volume :=
-      (integral_eq_lintegral_of_nonneg_ae hrhs_nonneg
-        hrhs_measurable).symm
-    _ = ∫ cutoff in lower..upper,
-          q cutoff * D.probAtLeast cutoff :=
-      (intervalIntegral.integral_of_le horder).symm
+  let qRestricted := (Ioc lower upper).indicator q
+  have hmeasurable : Measurable qRestricted := hq_measurable.indicator measurableSet_Ioc
+  have hintegrable : Integrable qRestricted (volume : Measure ℝ) :=
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le horder).mp hq_integrable).integrable_indicator
+      measurableSet_Ioc
+  have hnonneg (t : ℝ) : 0 ≤ qRestricted t := by
+    by_cases ht : t ∈ Ioc lower upper
+    · change 0 ≤ (Ioc lower upper).indicator q t
+      rw [indicator_of_mem ht q]
+      exact hq_nonneg t ⟨ht.1.le, ht.2⟩
+    · simp [qRestricted, ht]
+  have hcontinuous : Continuous (fun v ↦ ∫ t in lower..v, qRestricted t) :=
+    hintegrable.continuous_primitive lower
+  have hcumulative : Integrable (fun v ↦ ∫ t in lower..v, qRestricted t) (D : Measure ℝ) := by
+    apply Integrable.of_bound hcontinuous.measurable.aestronglyMeasurable (∫ t, qRestricted t)
+    filter_upwards [hsupport] with v hv
+    rw [Real.norm_of_nonneg (intervalIntegral.integral_nonneg hv.1 (fun t _ ↦ hnonneg t)),
+      intervalIntegral.integral_of_le hv.1]
+    exact setIntegral_le_integral hintegrable (Filter.Eventually.of_forall hnonneg)
+  have hprimitive_ae : (fun v ↦ ∫ t in lower..v, q t) =ᵐ[(D : Measure ℝ)]
+      fun v ↦ ∫ t in lower..v, qRestricted t := by
+    filter_upwards [hsupport] with v hv
+    simp only [intervalIntegral.integral_of_le hv.1]
+    apply setIntegral_congr_fun measurableSet_Ioc
+    intro t ht
+    have ht' : t ∈ Ioc lower upper := ⟨ht.1, ht.2.trans hv.2⟩
+    exact (indicator_of_mem ht' q).symm
+  rw [integral_congr_ae hprimitive_ae,
+    (D.integral_intervalIntegral_eq_integral_mul_probAtLeast_Ioi
+      (hsupport.mono fun _ hv ↦ hv.1) hmeasurable
+      (fun _ _ ↦ hintegrable.intervalIntegrable) (fun cutoff _ ↦ hnonneg cutoff) hcumulative).2,
+    intervalIntegral.integral_of_le horder,
+    setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioi.nullMeasurableSet
+      Ioc_subset_Ioi_self]
+  · apply setIntegral_congr_fun measurableSet_Ioc
+    intro t ht
+    change qRestricted t * D.probAtLeast t = q t * D.probAtLeast t
+    rw [show qRestricted t = q t from indicator_of_mem ht q]
+  · refine Filter.Eventually.of_forall fun t ht ↦ ?_
+    change qRestricted t * D.probAtLeast t = 0
+    simp [qRestricted, ht.2]
 
 end ValueDistribution
 

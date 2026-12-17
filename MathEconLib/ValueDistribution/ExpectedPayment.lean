@@ -11,7 +11,6 @@ public import MathEconLib.ValueDistribution.SingleParameter
 public import MathEconLib.ValueDistribution.TailIntegral
 public import MathEconLib.ValueDistribution.VirtualValue
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.Order.Interval.Set.ProjIcc
 
 /-!
@@ -142,66 +141,6 @@ private theorem intervalIntegral_clampedAllocation_eq
 
 /-! ## Density-free expected payment -/
 
-/-- Integrating a cumulative allocation on a half-line exchanges the order of
-integration and gives a closed-tail weight. -/
-private theorem integral_cumulative_eq_integral_tail_Ioi
-    (D : ValueDistribution) {a : ℝ} {q : ℝ → ℝ}
-    (hsupport : ∀ᵐ value ∂(D : Measure ℝ), value ∈ Ici a)
-    (hq : Monotone q) (hq_nonneg : ∀ cutoff, 0 ≤ q cutoff)
-    (hcumulative : Integrable (fun value ↦ ∫ cutoff in a..value, q cutoff) (D : Measure ℝ)) :
-    IntegrableOn (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) (Ioi a) ∧
-      (∫ value, (∫ cutoff in a..value, q cutoff) ∂(D : Measure ℝ)) =
-        ∫ cutoff in Ioi a, q cutoff * D.probAtLeast cutoff := by
-  have hshift_nonneg : 0 ≤ᵐ[(D : Measure ℝ)] fun value ↦ value - a := by
-    filter_upwards [hsupport] with value hvalue using sub_nonneg.mpr hvalue
-  -- Apply layer cake after shifting the lower endpoint to zero.
-  have hshift_mono : Monotone (fun cutoff ↦ q (cutoff + a)) :=
-    hq.comp (monotone_id.add_const a)
-  have hlayer := lintegral_comp_eq_lintegral_meas_le_mul (D : Measure ℝ)
-    hshift_nonneg (measurable_id.sub_const a).aemeasurable
-    (fun cutoff _ ↦ hshift_mono.intervalIntegrable (a := 0) (b := cutoff))
-    (Filter.Eventually.of_forall fun cutoff ↦ hq_nonneg (cutoff + a))
-  have htail_meas : Measurable (fun cutoff ↦ q cutoff * D.probAtLeast cutoff) :=
-    hq.measurable.mul D.antitone_probAtLeast.measurable
-  have hlintegral :
-      (∫⁻ value, ENNReal.ofReal (∫ cutoff in a..value, q cutoff) ∂(D : Measure ℝ)) =
-        ∫⁻ cutoff in Ioi a, ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) := by
-    calc
-      _ = ∫⁻ value,
-          ENNReal.ofReal (∫ cutoff in 0..(value - a), q (cutoff + a)) ∂(D : Measure ℝ) := by
-        simp_rw [intervalIntegral.integral_comp_add_right, zero_add, sub_add_cancel]
-      _ = ∫⁻ cutoff in Ioi 0,
-          (D : Measure ℝ) {value | cutoff ≤ value - a} * ENNReal.ofReal (q (cutoff + a)) :=
-        hlayer
-      _ = ∫⁻ cutoff in Ioi 0, ENNReal.ofReal (q (cutoff + a) * D.probAtLeast (cutoff + a)) := by
-        apply lintegral_congr
-        intro cutoff
-        have hset : {value | cutoff ≤ value - a} = Ici (cutoff + a) := by
-          ext value
-          exact le_sub_iff_add_le
-        rw [hset, ENNReal.ofReal_mul (hq_nonneg _), mul_comm (ENNReal.ofReal (q _))]
-        rw [probAtLeast, ProbabilityMeasure.coeFn_def]
-        simp [ENNReal.coe_toNNReal (measure_ne_top (D : Measure ℝ) (Ici (cutoff + a)))]
-      _ = ∫⁻ cutoff in Ioi a, ENNReal.ofReal (q cutoff * D.probAtLeast cutoff) := by
-        have hpreimage : (fun cutoff : ℝ ↦ cutoff + a) ⁻¹' Ioi a = Ioi 0 := by
-          ext cutoff
-          simp
-        rw [← hpreimage]
-        exact (measurePreserving_add_right volume a).setLIntegral_comp_preimage
-          measurableSet_Ioi htail_meas.ennreal_ofReal
-  have hcumulative_nonneg :
-      0 ≤ᵐ[(D : Measure ℝ)] fun value ↦ ∫ cutoff in a..value, q cutoff := by
-    filter_upwards [hsupport] with value hvalue
-    exact intervalIntegral.integral_nonneg hvalue fun cutoff _ ↦ hq_nonneg cutoff
-  have htail_nonneg : 0 ≤ᵐ[volume.restrict (Ioi a)] fun cutoff ↦ q cutoff * D.probAtLeast cutoff :=
-    Filter.Eventually.of_forall fun cutoff ↦ mul_nonneg (hq_nonneg cutoff) (D.probAtLeast_nonneg _)
-  refine ⟨(lintegral_ofReal_ne_top_iff_integrable htail_meas.aestronglyMeasurable
-    htail_nonneg).mp ?_, ?_⟩
-  · rw [← hlintegral]
-    exact hcumulative.lintegral_lt_top.ne
-  · rw [integral_eq_lintegral_of_nonneg_ae hcumulative_nonneg hcumulative.aestronglyMeasurable,
-      integral_eq_lintegral_of_nonneg_ae htail_nonneg htail_meas.aestronglyMeasurable, hlintegral]
-
 /-- **Expected payment on a lower-bounded half-line.** Suppose values are almost surely at least
 `a` and have a finite first moment. For a nondecreasing allocation `q` in `[0, 1]` on this
 half-line, let `p` satisfy the envelope payment identity with utility `utilityAtLower` at `a`.
@@ -243,8 +182,9 @@ theorem integral_payment_eq_integral_value_mul_q_sub_integral_tail_Ioi
     exact intervalIntegral.norm_integral_le_of_norm_le_const fun cutoff _ ↦ by
       simpa [Real.norm_eq_abs, abs_of_nonneg (hrange cutoff).1] using (hrange cutoff).2
   obtain ⟨htail_integrable, htail⟩ :=
-    integral_cumulative_eq_integral_tail_Ioi D hsupport hmono (fun cutoff ↦ (hrange cutoff).1)
-      hcumulative
+    D.integral_intervalIntegral_eq_integral_mul_probAtLeast_Ioi
+      hsupport hmono.measurable (fun _ _ ↦ hmono.intervalIntegrable)
+      (fun cutoff _ ↦ (hrange cutoff).1) hcumulative
   have hweighted_ae : (fun value ↦ value * qExt value) =ᵐ[(D : Measure ℝ)]
       fun value ↦ value * q value := by
     filter_upwards [hsupport] with value hv
