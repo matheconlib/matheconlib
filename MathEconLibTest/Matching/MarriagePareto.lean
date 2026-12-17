@@ -51,6 +51,18 @@ example {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
     IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   hμ.isParetoEfficient_among_stable
 
+example (μ ν : M ≃. W) (m : M) :
+    (mkt.matchingPreference (Sum.inl m)).le μ ν ↔ mkt.leM m (μ m) (ν m) :=
+  Iff.rfl
+
+example (μ ν : M ≃. W) (w : W) :
+    (mkt.matchingPreference (Sum.inr w)).le μ ν ↔ mkt.leW w (μ.symm w) (ν.symm w) :=
+  Iff.rfl
+
+example {μ : M ≃. W} (hμ : mkt.IsStableMatching μ) :
+    IsParetoEfficient mkt.matchingPreference Set.univ μ :=
+  hμ.isParetoEfficient
+
 open MathEconLibExamples.Matching.UnbalancedMarriage
 
 -- Man 2 is single in the diagonal matching and prefers his partner in withThirdMan.
