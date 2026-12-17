@@ -32,14 +32,14 @@ representation* when some `v` gives `p ≼[R] q ↔ p.expect v ≤ q.expect v` f
 * `exists_eq_mul_add_of_isRepresentedBy`, `isRepresentedBy_expect_mul_add`: Bernoulli functions
   are unique up to positive affine maps `w = a v + b`, `a > 0`.
 * `hasExpectedUtilityRepresentation_of_isMixtureContinuousOn_of_isMixtureIndependentOn`:
-  **Proposition 3.2**, the restricted theorem.
+  the restricted theorem, an adaptation of **Proposition 3.2**.
 * `hasExpectedUtilityRepresentation_iff_isMixtureContinuous_and_isMixtureIndependent`: **the
   expected utility theorem**, for all lotteries.
 
 ## Assumptions
 
 The prizes `Z` are finite and the preference is a `CompletePreference` (complete and transitive).
-The restricted theorem, Osborne and Rubinstein's Proposition 3.2, asks for less than the iff:
+The restricted theorem adapts Osborne and Rubinstein’s Proposition 3.2.
 
 * continuity in mixtures only among sure prizes, `IsMixtureContinuousOn degenerate`: if
   `[c] ≺ [b] ≺ [a]`, some `α · a ⊕ (1 − α) · c` with `0 < α < 1` is indifferent to `[b]`;
@@ -203,9 +203,9 @@ theorem exists_eq_mul_add_of_isRepresentedBy (hv : R.IsRepresentedBy fun p => p.
 
 /-! ### The expected utility theorem -/
 
-/-- **Proposition 3.2**: on finite `Z`, a complete preference that is continuous in mixtures among
-sure prizes, and independent between a sure prize and a binary lottery in both orders, has an
-expected utility representation. -/
+/-- Adaptation of **Proposition 3.2** of Osborne and Rubinstein. On finite `Z`, a complete
+preference that is continuous in mixtures among sure prizes and independent between a sure prize
+and a binary lottery in both comparison orders has an expected utility representation. -/
 theorem hasExpectedUtilityRepresentation_of_isMixtureContinuousOn_of_isMixtureIndependentOn
     [DecidableEq Z] {R : CompletePreference (FinDist Z)}
     (hC : IsMixtureContinuousOn degenerate R.toPreference)
