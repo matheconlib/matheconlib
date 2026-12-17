@@ -32,6 +32,7 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
 * `FinDist.toPMF_pure`, `FinDist.toPMF_finMixture`: Agreement with `PMF.pure` and `PMF.bind`.
 * `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
   measure is the event probability `probEvent`.
+* `FinDist.toMeasure_singleton`: With measurable singletons, each point gets its mass.
 * `FinDist.toMeasure_conditionalOn`: On a measurable event of positive probability, conditioning
   the distribution and then taking its measure gives Mathlib's conditional measure.
 * `FinDist.toPMF_uniform`: The finite-distribution and PMF uniform laws agree.
@@ -154,6 +155,13 @@ probability. -/
 theorem toMeasure_real_apply (d : FinDist α) {e : Set α} [DecidablePred (· ∈ e)]
     (he : MeasurableSet e) : d.toMeasure.real e = d.probEvent e := by
   rw [measureReal_def, toMeasure_apply d he, ENNReal.toReal_ofReal (d.probEvent_nonneg e)]
+
+/-- With measurable singletons, the measure induced by a finite distribution gives each point its
+mass. -/
+theorem toMeasure_singleton [MeasurableSingletonClass α] (d : FinDist α) (a : α) :
+    d.toMeasure {a} = ENNReal.ofReal (d a) := by
+  rw [toMeasure, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
+  rfl
 
 /-- On a measurable event of positive probability, the measure induced by the conditional
 distribution is Mathlib's conditional measure `ProbabilityTheory.cond`. The positive-mass guard is

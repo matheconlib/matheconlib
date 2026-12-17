@@ -95,6 +95,7 @@ public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Comap
+public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.FiniteBeliefs
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Game
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Interim
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.InterimConverse

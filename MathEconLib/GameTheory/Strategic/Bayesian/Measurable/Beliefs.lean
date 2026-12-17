@@ -28,6 +28,8 @@ not determine the selected beliefs on sets of marginal measure zero.
 
 * `BayesianPrior.ConditionalBeliefs.ae_eq`: Versions agree almost everywhere with respect to each
   player's own-type marginal.
+* `BayesianPrior.ConditionalBeliefs.opponents_eq_map_cond`: At an own type of positive prior
+  mass, every version is the conditioned prior projected to opponents' types.
 * `BayesianPrior.ConditionalBeliefs.integral_insert` and
   `BayesianPrior.ConditionalBeliefs.lintegral_insert`: Iterated conditional integrals recover the
   prior integral.
@@ -70,6 +72,11 @@ def insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
 @[simp] lemma insert_drop [DecidableEq I] (i : I) (θ : ∀ j, Θ j) :
     insert i (θ i) (drop i θ) = θ := (Equiv.piSplitAt i Θ).symm_apply_apply θ
 
+/-- Dropping an inserted own type recovers the opponents' types. -/
+@[simp] lemma drop_insert [DecidableEq I] (i : I) (θᵢ : Θ i) (θo : OpponentProfile Θ i) :
+    drop i (insert i θᵢ θo) = θo :=
+  congrArg Prod.snd ((Equiv.piSplitAt i Θ).apply_symm_apply (θᵢ, θo))
+
 /-- Inserting a new own type into the dropped profile changes only that coordinate. -/
 lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j) :
     insert i s (drop i θ) = Function.update θ i s := by
@@ -77,6 +84,11 @@ lemma insert_drop_eq_update [DecidableEq I] (i : I) (s : Θ i) (θ : ∀ j, Θ j
   by_cases hj : j = i
   · subst j; simp
   · simp [insert_of_ne, Function.update_of_ne, hj, drop]
+
+/-- Updating the own type of an inserted profile inserts the new own type. -/
+lemma update_insert [DecidableEq I] (i : I) (s r : Θ i) (θo : OpponentProfile Θ i) :
+    Function.update (insert i s θo) i r = insert i r θo := by
+  rw [← insert_drop_eq_update, drop_insert]
 
 variable [∀ i, MeasurableSpace (Θ i)]
 
@@ -174,6 +186,29 @@ theorem ConditionalBeliefs.ae_eq [Countable I] [∀ i, StandardBorelSpace (Θ i)
       (by rw [fst_map_drop]; exact (C.disintegrates i).symm)
     rwa [fst_map_drop] at heq
   exact (h_eq_condKernel B).trans (h_eq_condKernel B').symm
+
+/-- **Beliefs at a positive-mass own type.** At an own type `t` whose fiber `{θ | θ i = t}` has
+positive prior mass, every selected conditional belief is the prior conditioned on that fiber and
+projected to opponents' types. The prior determines no such identity at null own types. -/
+theorem ConditionalBeliefs.opponents_eq_map_cond {μ : Measure (∀ i, Θ i)} [IsFiniteMeasure μ]
+    (B : ConditionalBeliefs μ) (i : I) [MeasurableSingletonClass (Θ i)] {t : Θ i}
+    (ht : μ {θ | θ i = t} ≠ 0) :
+    B.opponents i t = (cond μ {θ | θ i = t}).map (drop i) := by
+  have hmeas : Measurable (fun θ : ∀ j, Θ j => (θ i, drop i θ)) :=
+    (measurable_pi_apply i).prodMk (measurable_drop i)
+  have hfiber : MeasurableSet {θ : ∀ j, Θ j | θ i = t} :=
+    measurable_pi_apply i (measurableSet_singleton t)
+  have : (μ.map (fun θ => (θ i, drop i θ))).IsCondKernel (B.opponents i) :=
+    ⟨by rw [fst_map_drop]; exact B.disintegrates i⟩
+  have hfst : (μ.map (fun θ => (θ i, drop i θ))).fst {t} = μ {θ | θ i = t} := by
+    rw [fst_map_drop, marginalType,
+      Measure.map_apply (measurable_pi_apply i) (measurableSet_singleton t)]
+    rfl
+  ext S hS
+  rw [Measure.IsCondKernel.apply_of_ne_zero _ _ (by rwa [hfst]), hfst,
+    Measure.map_apply hmeas ((measurableSet_singleton t).prod hS),
+    Measure.map_apply (measurable_drop i) hS, cond_apply hfiber]
+  rfl
 
 /-- Measurable integrable functions remain integrable in own-type/opponents coordinates. -/
 lemma ConditionalBeliefs.integrable_insert [DecidableEq I]
