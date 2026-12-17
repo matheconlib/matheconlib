@@ -214,22 +214,43 @@ theorem IsStableMatching.unblockedW
     mkt.symm.IsStableMatching μ.symm ↔ mkt.IsStableMatching μ := by
   simp only [IsStableMatching, individuallyRational_symm, unblocked_symm]
 
+/-- In an unblocked matching, a proposer is matched if they have a set of mutually
+acceptable receivers at least as large as the proposer population. -/
+theorem Unblocked.isSome_of_card_le_mutuallyAcceptable [Fintype M] {μ : M ≃. W}
+    (hμ : mkt.Unblocked μ) (m : M) (s : Finset W) (hcard : Fintype.card M ≤ s.card)
+    (hA : ∀ w ∈ s, mkt.AcceptableM m w ∧ mkt.AcceptableW w m) : (μ m).isSome := by
+  classical
+  by_contra hm
+  have hm' : μ m = none := Option.not_isSome_iff_eq_none.mp hm
+  have hw (w : s) : (μ.symm w).isSome := by
+    by_contra h
+    have hw' : μ.symm w = none := Option.not_isSome_iff_eq_none.mp h
+    apply hμ.1 m w
+    exact ⟨by simpa [toPartnerComparisons, hm', AcceptableM] using (hA w w.2).1,
+      by simpa [toPartnerComparisons, hw', AcceptableW] using (hA w w.2).2⟩
+  let f (w : s) : M := (μ.symm w).get (hw w)
+  have hf (w : s) : μ (f w) = some (w : W) :=
+    μ.eq_some_iff.mp (Option.some_get (hw w)).symm
+  have hinj : Function.Injective f := by
+    intro w v h
+    apply Subtype.ext
+    exact Option.some.inj ((hf w).symm.trans ((congrArg μ h).trans (hf v)))
+  have hmNotMem : m ∉ Set.range f := by
+    rintro ⟨w, hw⟩
+    have heq := hf w
+    rw [hw, hm'] at heq
+    cases heq
+  have hlt := Fintype.card_lt_of_injective_of_notMem f hinj hmNotMem
+  exact (Nat.not_lt_of_ge hcard) (by simpa using hlt)
+
 /-- With no blocking pair and universal mutual acceptability, every man on a finite side no
 larger than the other side is matched. The woman-side statement follows by side exchange. -/
 theorem Unblocked.isSome_of_card_le [Fintype M] [Fintype W] {μ : M ≃. W}
     (hμ : mkt.Unblocked μ) (hcard : Fintype.card M ≤ Fintype.card W)
     (hA : mkt.NoUnacceptablePartners)
-    (m : M) : (μ m).isSome := by
-  classical
-  by_contra hm
-  have hm' : μ m = none := Option.not_isSome_iff_eq_none.mp hm
-  have hw (w : W) : (μ.symm w).isSome := by
-    by_contra h
-    have hw' : μ.symm w = none := Option.not_isSome_iff_eq_none.mp h
-    apply hμ.1 m w
-    exact ⟨by simpa [toPartnerComparisons, hm', AcceptableM] using hA.acceptableM m w,
-      by simpa [toPartnerComparisons, hw', AcceptableW] using hA.acceptableW w m⟩
-  exact hm (μ.isSome_of_forall_symm_isSome_of_card_le hcard hw m)
+    (m : M) : (μ m).isSome :=
+  Unblocked.isSome_of_card_le_mutuallyAcceptable mkt hμ m Finset.univ hcard
+    (fun w _ ↦ ⟨hA.acceptableM m w, hA.acceptableW w m⟩)
 
 /-- In a finite balanced market where all partners are mutually acceptable,
 every stable matching matches every man. The woman-side statement follows by side exchange. -/
