@@ -147,6 +147,9 @@ def left_by(w, **kw):
     return world(pr=kw.pop("pr", None) or pull(requested=w.reviewers), timeline=asked, comments=[mine], **kw)
 
 
+REOPEN_NOTE = "The proof changed after review."
+
+
 def go(responses, env=None, **kw):
     w = kw.pop("writes", None) or Writes()
     listed = responses.get(f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1")
@@ -156,6 +159,8 @@ def go(responses, env=None, **kw):
             if isinstance(c, dict) and (c.get("user") or {}).get("login") == ra.BOT]
     w.found = mine[0]["body"] if mine else None
     fake = Fake(copy.deepcopy(responses))
+    if kw.get("reopen") and "reopen_note" not in kw:
+        kw["reopen_note"] = REOPEN_NOTE  # a reopen needs a note; tests of that pass their own
     status, summary = ra.run(REPO, N, read=fake, write=w.client, env=env or {}, now=kw.pop("now", NOW), **kw)
     return status, summary, w, fake
 
@@ -995,34 +1000,41 @@ class RoutingRecord(unittest.TestCase):
         self.assertEqual(record_of(body)["reopen_notes"], note)
         shown = f"- To look at again (subject review, reopened at head `1111111`): The payment rule changed; see {thread}"
         self.assertIn(shown, body)
-        # A run for another role, without a note, keeps it; so does the retry that carries the reopen out.
-        other = go(self.with_comment(resp, body), reopen="second_reader")[2].comments[-1][2]
-        self.assertEqual(record_of(other)["reopen_notes"], note)
+        # A run for another role, with its own note, keeps it; so does the retry that carries the reopen out.
+        other = go(self.with_comment(resp, body), reopen="second_reader", reopen_note="Check the new lemma.")[2].comments[-1][2]
+        self.assertEqual(record_of(other)["reopen_notes"]["subject"], note["subject"])
+        self.assertEqual(record_of(other)["reopen_notes"]["second_reader"]["note"], "Check the new lemma.")
         done = go(self.with_comment(resp, other))[2]
         self.assertEqual(done.reviewers, [subject])
-        self.assertEqual(record_of(done.comments[-1][2])["reopen_notes"], note)
+        self.assertEqual(record_of(done.comments[-1][2])["reopen_notes"]["subject"], note["subject"])
         self.assertIn(shown, done.comments[-1][2])
         # And on later passes of that round.
         later = go(self.with_comment(resp, done.comments[-1][2]), refresh=True)[2]
         self.assertIn(shown, (later.comments[-1][2] if later.comments else done.comments[-1][2]))
-        # A new reopen of that role replaces it; without a note it clears it.
-        cleared = go(self.with_comment(resp, done.comments[-1][2]), reopen="subject")[2].comments[-1][2]
-        self.assertNotIn("reopen_notes", record_of(cleared))
-        self.assertNotIn("To look at again", cleared)
+        # A new reopen of that role replaces it.
+        again = go(self.with_comment(resp, done.comments[-1][2]), reopen="subject", reopen_note="Now the bound.")[2]
+        self.assertEqual(record_of(again.comments[-1][2])["reopen_notes"]["subject"]["note"], "Now the bound.")
+        self.assertNotIn("The payment rule changed", again.comments[-1][2])
 
-    def test_reopen_note_that_is_not_plain_text_or_links_elsewhere_is_not_used(self):
+    def test_reopen_without_a_valid_note_is_not_carried_out(self):
         resp, subject, _ = self.approved_world()
         for text, why in (
+            (None, "no note was given"),
+            ("   ", "no note was given"),
             ("ping @someone", "it has a character other than letters, digits, spaces and plain punctuation"),
             ("see <b>this</b>", "it has a character other than letters, digits, spaces and plain punctuation"),
             ("see https://example.com/x", "a link in it is not to a pull request or an issue of this repository"),
             ("x" * 201, "it is longer than 200 characters"),
         ):
-            out = go(resp, reopen="subject", reopen_note=text)[2]
-            body = out.comments[-1][2]
-            self.assertEqual(out.reviewers, [subject], text)  # the reopen itself goes ahead
-            self.assertNotIn("reopen_notes", record_of(body), text)
-            self.assertIn(f"the reopen note was not used: {why}", body, text)
+            for role in ("subject", "second_reader", "all"):
+                code, summary, out, _ = go(copy.deepcopy(resp), reopen=role, reopen_note=text)
+                # Nothing is requested and the comment, with its rounds, is left as it was.
+                self.assertEqual((code, out.sent), (1, []), (text, role))
+                self.assertIn(f"The reopen was not carried out: {why}.", summary)
+        # The same note, made valid, opens the round.
+        out = go(copy.deepcopy(resp), reopen="subject", reopen_note="Look at the payment rule.")[2]
+        self.assertEqual(out.reviewers, [subject])
+        self.assertIn("subject", record_of(out.comments[-1][2])["rounds"])
         self.assertEqual(ra.reopen_note_text("see https://github.com/other/repo/pull/1", REPO)[0], None)
         # A note on a record that was not written this way is not read back.
         forged = ra.format_record({"schema": ra.RECORD_SCHEMA, "reopen_notes": {"subject": {"note": "@all", "head": HEAD}}})
@@ -1241,8 +1253,8 @@ class RoutingRecord(unittest.TestCase):
         saved = record_of(body)
         self.assertEqual(saved["rounds"], {"second_reader": "2026-12-13T00:00:00Z"})
         self.assertEqual(set(saved["pending_reopen"]), {"subject"})
-        self.assertEqual({k: v for k, v in saved.items() if k != "pending_reopen"},
-                         {k: v for k, v in record_of(newer).items() if k != "pending_reopen"})
+        self.assertEqual({k: v for k, v in saved.items() if k not in ("pending_reopen", "reopen_notes")},
+                         {k: v for k, v in record_of(newer).items() if k not in ("pending_reopen", "reopen_notes")})
         visible = [x for x in newer.splitlines() if not x.startswith("<!-- reviewer-router:record")]
         self.assertEqual([x for x in visible if x not in body.splitlines()], [])
 

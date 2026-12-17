@@ -839,6 +839,38 @@ class TopicLimits(unittest.TestCase):
                          "unclear")  # a limit in words only
         self.assertEqual(rp.topic_fit(area, R[2], ["MathEconLib/Auction/A.lean"]), "unclear")  # no limit here at all
 
+    def test_limit_fit_combines_the_limits_of_each_area(self):
+        r = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/")
+        fit = lambda m, *paths: rp.limit_fit(r, m, list(paths))  # noqa: E731
+        self.assertEqual(fit(R[2], "MathEconLib/Auction/A.lean"), "free")
+        self.assertEqual(fit(R[9], "MathEconLib/Auction/Pricing/A.lean", "README.md"), "within")
+        self.assertEqual(fit(R[9], "MathEconLib/Auction/A.lean"), "outside")
+        self.assertEqual(fit(R[9], "MathEconLib/Auction/Pricing/A.lean", "MathEconLib/Auction/A.lean"), "unclear")
+        self.assertEqual(fit(R[9], "MathEconLib/Mechanism/A.lean"), "unclear")  # nothing where the limit applies
+
+    def test_every_role_uses_the_same_topic_check(self):
+        covering = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/")
+        words = limited_roster(("Auctions", R[9]))
+        # Second reader: a recorded reviewer whose request is missing is asked again only within the limit.
+        record = {"routed_once": True, "ever_proposed": [R[9]], "holders": {"second_reader": R[9]}}
+        d = run(pr(self.AUCTION), covering, item_record=record)
+        self.assertEqual((d["slots"]["second_reader"]["login"], d["slots"]["second_reader"]["basis"]), (R[9], "recorded"))
+        d = run(pr(self.AUCTION), words, item_record=record)
+        self.assertEqual(d["recorded_dropped"].get("second_reader"), "topic-limited")
+        self.assertIn(self.FLAG, d["flags"])
+        # Architecture: a scope is not enough where the topic limit does not clearly cover the change.
+        clear = [{"trigger": "module-removed", "path": "MathEconLib/Auction/X.lean"}]
+        scopes = {R[9]: ["MathEconLib/Auction/"]}
+        d = run(pr(self.AUCTION, arch_evidence=clear), covering, arch_scopes=scopes)
+        self.assertEqual((d["slots"]["architecture"]["state"], d["slots"]["architecture"]["login"]), (rp.SELECT, R[9]))
+        d = run(pr(self.AUCTION, arch_evidence=clear), words, arch_scopes=scopes)
+        self.assertEqual(d["slots"]["architecture"]["reason"], "no-eligible-architecture-reviewer")
+        self.assertIn(self.FLAG, d["flags"])
+        # Core docs group: someone whose limit covers the document is asked with the group.
+        core = limited_roster(("Core Docs and Contributor Process", R[6]), covers="CONTRIBUTING.md")
+        d = group(pr([f("CONTRIBUTING.md")]), core)
+        self.assertEqual({x["login"]: x["state"] for x in d["slots"]["core_docs"]}[R[6]], rp.SELECT)
+
     def test_limited_reviewer_already_on_the_item_keeps_the_role(self):
         r = limited_roster(("Auctions", R[9]))
         d = run(pr(self.AUCTION, pending=[R[9]]), r)
@@ -853,13 +885,23 @@ class TopicLimits(unittest.TestCase):
         self.assertEqual(named(d) & set(r.area(CORE).members), set(r.area(CORE).members) - {R[6]})
         self.assertIn(self.FLAG, d["flags"])
 
-    def test_limited_reviewer_is_not_carried_over(self):
+    def test_carryover_uses_the_same_topic_check(self):
         link = {"records": [{"pr": 7, "confirmed_by": "boss", "confirmed_area_id": AUC, "confirmed_subject_reviewer": R[9],
                              "design": {"issue": 5}}]}
-        r = limited_roster(("Auctions", R[9]))
-        d = run(pr(self.AUCTION), r, links=link, maintainers=["boss"])
-        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "topic-limited"))
+        # A limit in words only: a maintainer decides.
+        d = run(pr(self.AUCTION), limited_roster(("Auctions", R[9])), links=link, maintainers=["boss"])
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "topic-limit-unclear"))
         self.assertEqual(d["slots"]["subject"]["login"], R[2])
+        self.assertIn(self.FLAG, d["flags"])
+        # A linked limit that clearly does not cover the change: left out.
+        elsewhere = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/")
+        d = run(pr(self.AUCTION), elsewhere, links=link, maintainers=["boss"])
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "topic-limited"))
+        # One that clearly covers it: carried over, as for someone with no limit.
+        covering = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/")
+        d = run(pr(self.AUCTION), covering, links=link, maintainers=["boss"])
+        self.assertTrue(d["carryover"]["applied"])
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["basis"]), (R[9], "carryover"))
         self.assertTrue(run(pr(self.AUCTION), links=link, maintainers=["boss"])["carryover"]["applied"])
 
 
@@ -1197,6 +1239,14 @@ class RecordedRoles(unittest.TestCase):
         self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"], len(d["additions"])), ("fill", [], 1))
         topic = limited_roster((ROSTER.area(MECH).title, R[7]))
         d = run(snap, topic, item_record=dict(self.RECORD, reopened_roles=["subject"]))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("topic-limited", []))
+        self.assertIn("topic-limited-reviewer-not-requested", d["flags"])  # a limit in words only: a maintainer decides
+        # The same topic check as for a fresh request: a limit that clearly covers the change is asked again.
+        covering = limited_roster((ROSTER.area(MECH).title, R[7]), covers="MathEconLib/Mechanism/")
+        d = run(snap, covering, item_record=dict(self.RECORD, reopened_roles=["subject"]))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("rerequest", [R[7]]))
+        elsewhere = limited_roster((ROSTER.area(MECH).title, R[7]), covers="MathEconLib/Mechanism/Other/")
+        d = run(snap, elsewhere, item_record=dict(self.RECORD, reopened_roles=["subject"]))
         self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("topic-limited", []))
 
     def test_removed_request_gives_the_role_up_and_only_a_reopen_of_that_role_refills_it(self):

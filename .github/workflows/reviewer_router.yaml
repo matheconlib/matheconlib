@@ -61,7 +61,7 @@ on:
           - all
         default: none
       reopen_note:
-        description: With reopen, what the reviewer should look at again (plain text, or a link to a review thread on this repository; at most 200 characters). Shown on the routing comment and kept for that round
+        description: Required with reopen. What the reviewer should look at again (plain text, or a link to a review thread on this repository; at most 200 characters). Without a valid note the reopen is not carried out. Shown on the routing comment and kept for that round
         type: string
         default: ""
       core_docs_group:

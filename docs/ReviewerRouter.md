@@ -196,10 +196,12 @@ described under [Live routing](#live-routing). Nothing here counts approvals.
 - **A topic limit decides eligibility only where it is clear.** The roster can
   put a paragraph under a username saying which topics that person reviews.
   If that paragraph links the paths it covers, a change clearly inside them
-  makes the person a subject-review candidate, and one clearly outside leaves
-  them out. Anything else, including every limit written in words only, is a
-  judgement the rules do not make: the item is flagged so a maintainer can
-  ask them. Someone already on the item keeps their role.
+  makes the person a candidate for any role, and one clearly outside leaves
+  them out. The same check applies to a fresh request, a recorded request
+  made again, a carryover and a reopen. Anything else, including every limit
+  written in words only, is a judgement the rules do not make: the item is
+  flagged so a maintainer can ask them. Someone already on the item keeps
+  their role.
 - **The core docs group waits for a maintainer.** A change to a core process
   document asks the whole group only when it alters policy, key guidance, how
   people work, or what a template asks for. The rules cannot tell, so the
@@ -696,27 +698,34 @@ line asks a maintainer to decide again; the people already asked stay.
 ### Topic limits
 
 A topic limit is the text under a reviewer's login in the roster. It decides
-whether that reviewer can be the subject reviewer of a change in that area:
+whether that reviewer can be asked about a change, for any role: the subject
+review (a fresh request, a recorded request made again, a carryover from a
+design issue, or another look after a reopen), the second reader, the
+architecture review and the core docs group. One check decides all of them:
 
 - **Clearly within the limit**: the limit links paths (a directory link
   covers everything under it), and every path of the change in that area is
-  among them. The reviewer is a candidate for the subject review like anyone
-  else in the area.
+  among them. The reviewer is a candidate like anyone else.
 - **Clearly outside it**: the limit links paths and none of the change's
   paths in that area is among them. The reviewer is left out, and nothing is
   noted.
 - **Unclear**: the limit is in words only, as all limits in the roster are
-  today, or the change is partly inside it, or it has no path in the area.
+  today, or the change is partly inside it, or it has no path in the area
+  (as for most second readers, who come from outside the change's areas).
   A maintainer decides. The comment notes on every pass that a listed
   reviewer with a topic limit was not requested, without the name, and a
   maintainer can ask them. If they are the only eligible reviewers for the
-  area, the subject slot goes to a maintainer.
+  area, the subject slot goes to a maintainer. A carryover the check does not
+  clear is not applied, and a reopened role whose reviewer it does not clear
+  is left to a maintainer.
 
 So until maintainers add links to a limit, every limit is unclear and the
 router names nobody with one, as before. The links in a limit add no paths to
-the area. A reviewer with a topic limit is never named automatically as
-second reader, architecture reviewer, or core docs group member, and is not
-carried over from a design issue.
+the area. Someone with limits in more than one area is within them only if
+every limit that applies to the change covers it. For the core docs group the
+area's paths are its documents. An architecture reviewer needs both an approved
+scope for the trigger and a topic limit, if they have one, that covers the
+change.
 
 ### Configuration
 
@@ -791,7 +800,8 @@ if it has a reviewer). That run routes the reopened role and no other:
 - if the role is empty, or its reviewer is marked away, it is filled by the
   usual rules. Someone already requested on the item (by a maintainer,
   say) takes the role before anyone new is asked; the other roles keep their
-  reviewers. A reviewer with a topic limit is left to a maintainer.
+  reviewers. A reviewer with a topic limit is asked only where the limit
+  clearly covers the change; otherwise a maintainer decides.
 - on a confirmed core docs change the group is the subject review, so
   reopening `subject` asks every group reviewer on the pull request for
   another look, by the same rules, also when one of them was asked for the
@@ -813,14 +823,16 @@ hand; that person is not asked for another look. One case leaves no trace: if
 the item or the routing inputs cannot be read at all, the run writes
 nothing and its summary says to run it again.
 
-With a reopen, a maintainer can say what the reviewer should look at again in
-`reopen_note`: plain text of up to 200 characters, or a link to a review
-thread, pull request or issue of this repository. A note with markup, a
-mention, or a link elsewhere is not used, and the comment says why. The note
-is kept for the roles that run reopened, through retries of the reopen and
-for the round it opens, and the comment shows it under "To look at again". A
-later reopen of the same role replaces it, or clears it if it has no note;
-other roles' notes are not touched.
+A reopen needs a note saying what the reviewer should look at again, in
+`reopen_note`: plain text of up to 200 characters, which may link to a review
+thread, pull request or issue of this repository. Without a note, or with one
+that has markup, a mention, a link elsewhere or too many characters, the
+reopen is not carried out: the run reads nothing from the item, requests
+nobody, leaves the comment and its rounds as they were, fails, and says why in
+its summary. The note is kept for the roles that run reopened, through
+retries of the reopen and for the round it opens, and the comment shows it
+under "To look at again". A later reopen of the same role replaces it; other
+roles' notes are not touched. The run is still for the reopened role only.
 
 The comment notes the reopened role and the head or revision it was reopened
 at. To request the core docs group, and nothing else, run the workflow with
@@ -845,10 +857,10 @@ decision for maintainers to confirm or change.
   asks for the group when a change alters policy or guidance. The router
   cannot judge that, so it waits for `core_docs_group` and applies the usual
   subject-review rule in the meantime.
-- **A reviewer with a topic limit is requested automatically only as subject
-  reviewer, and only when the limit links paths that clearly cover the
-  change.** The guidance allows it whenever the review covers one of their
-  topics; a limit in words goes to a maintainer.
+- **A reviewer with a topic limit is requested automatically only when the
+  limit links paths that clearly cover the change**, for whatever role. The
+  guidance allows it whenever the review covers one of their topics; a limit
+  in words goes to a maintainer.
 - **Architecture is requested automatically only for the clear triggers
   listed above**, and only with the scopes secret set. Which triggers count as
   clear is the router's reading of "a clear trigger".

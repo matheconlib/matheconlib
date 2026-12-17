@@ -109,6 +109,8 @@ class Hub:
 
         fake.get = get
         before = len(self.sent)
+        if kw.get("reopen") and "reopen_note" not in kw:
+            kw["reopen_note"] = "The design changed after review."  # a reopen needs a note
         code, summary = ra.run(REPO, N, read=fake, write=ra.GhIssueWrite(REPO, N, runner=self.apply), env=kw.pop("env", {}),
                                now=self.stamp(), kind="design_issue", **kw)
         self.assert_no_text_leaks(summary)
@@ -651,6 +653,18 @@ class Recovery(unittest.TestCase):
         self.assertEqual(sorted(x for _, x in assignments(sent)), sorted(hub.record["requests"]))
         self.assertNotIn("an assignment could not be changed", hub.body)
 
+    def test_reopen_without_a_note_changes_nothing_on_the_issue(self):
+        hub = Hub()
+        hub.run()
+        subject = hub.record["roles"]["subject"]
+        hub.tick(subject)
+        hub.run(refresh=True)
+        before = hub.body
+        code, summary, sent = hub.run(reopen="subject", reopen_note=None)
+        self.assertEqual((code, sent, hub.body), (1, [], before))
+        self.assertIn("The reopen was not carried out: no note was given.", summary)
+        self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))  # the finished review stands
+
     def test_assignment_whose_closing_update_failed_is_still_the_routers(self):
         hub = Hub()
         apply = hub.apply
@@ -789,8 +803,9 @@ class Recovery(unittest.TestCase):
         waiting = hub.record["pending_reopen"]
         self.assertEqual((sorted(waiting), waiting["second_reader"]["reason"]), (["second_reader"], "issue-changed"))
         self.assertIn("- Reopen not carried out yet: second reader", hub.body)
-        self.assertEqual({k: v for k, v in hub.record.items() if k not in ("pending_reopen",)},
-                         {k: v for k, v in record_of(before).items() if k not in ("pending_reopen",)})
+        self.assertEqual(hub.record["reopen_notes"]["second_reader"]["note"], "The design changed after review.")
+        self.assertEqual({k: v for k, v in hub.record.items() if k not in ("pending_reopen", "reopen_notes")},
+                         {k: v for k, v in record_of(before).items() if k not in ("pending_reopen", "reopen_notes")})
         self.assertIn("Comment: updated.", summary)
         # The next pass carries the reopen out: the subject review stays finished and the
         # second reader is asked for another look.

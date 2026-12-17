@@ -200,9 +200,9 @@ class Roster:
     def topic_limited(self) -> frozenset[str]:
         """Logins with a topic limit under any area.
 
-        Such a reviewer is named automatically only as the subject reviewer of a
-        change that their limit clearly covers (``topic_fit``). For every other role,
-        and wherever the fit is unclear, a maintainer decides.
+        Such a reviewer is named automatically, for any role, only for a change that
+        their limit clearly covers (``limit_fit``). Where the fit is unclear, a
+        maintainer decides; where the change is clearly outside it, they are left out.
         """
         return frozenset(m for a in self.areas for m in a.limited)
 
@@ -507,13 +507,14 @@ def change_paths(snap: dict[str, Any]) -> list[str]:
     return out
 
 
-def topic_fit(area: Area, member: str, paths: list[str]) -> str:
+def topic_fit(area: Area, member: str, paths: list[str], in_area: Any = None) -> str:
     """Whether ``member``'s topic limit in ``area`` covers a change: within | outside | unclear.
 
     A limit covers the paths it links (a directory link covers everything under it).
     The change's paths in the area are compared with them: all covered is "within",
     none is "outside". A limit that links no paths, a change with no path in the area,
-    or one partly covered is "unclear", which a maintainer decides.
+    or one partly covered is "unclear", which a maintainer decides. ``in_area`` says
+    which paths are the area's (the core docs area lists its documents).
     """
     covered = area.limit_of(member)
     if member not in area.limited or not covered:
@@ -522,11 +523,40 @@ def topic_fit(area: Area, member: str, paths: list[str]) -> str:
     def inside(p: str) -> bool:
         return any(p == c or (c.endswith("/") and (p.startswith(c) or p.rstrip("/") + "/" == c)) for c in covered)
 
-    mine = [p for p in paths if area.matches(p) or area.matches(p.rstrip("/") + "/")]
+    mine = [p for p in paths if (in_area or (lambda x: _in_area(area, x)))(p)]
     if not mine:
         return "unclear"
     hits = [inside(p) for p in mine]
     return "within" if all(hits) else "outside" if not any(hits) else "unclear"
+
+
+def _in_area(area: Area, path: str) -> bool:
+    return area.matches(path) or area.matches(path.rstrip("/") + "/")
+
+
+def limit_fit(roster: Roster, member: str, paths: list[str]) -> str:
+    """How ``member``'s topic limits fit a change: free | within | outside | unclear.
+
+    "free" is someone with no topic limit. Otherwise each area where they have a limit
+    and the change has a path is read with ``topic_fit``: all "within" is "within", all
+    "outside" is "outside", and anything else, or no such area, is "unclear". The same
+    check decides every role: subject (fresh, recorded, carried over or reopened),
+    second reader, architecture and the core docs group.
+    """
+    areas = [a for a in roster.areas if member in a.limited]
+    if not areas:
+        return "free"
+    core = set(roster.core_paths)
+
+    def belongs(a: Area) -> Any:
+        return (lambda p: p in core) if a.id == roster.core_area_id else (lambda p: _in_area(a, p))
+
+    seen = [topic_fit(a, member, paths, belongs(a)) for a in areas if any(belongs(a)(p) for p in paths)]
+    if seen and all(x == "within" for x in seen):
+        return "within"
+    if seen and all(x == "outside" for x in seen):
+        return "outside"
+    return "unclear"
 
 
 def resolve_subjects(
@@ -1180,16 +1210,25 @@ def route(
             and m not in tomb and lookup(m) is True
         )
 
+    # How each reviewer's topic limits fit this change (``limit_fit``). The same check
+    # decides every role: someone with a limit is a candidate only where it clearly
+    # covers the change, and a maintainer decides where that is unclear.
+    paths_changed = change_paths(snap)
+    fits: dict[str, str] = {}
+
+    def fit_of(m: str) -> str:
+        if m not in fits:
+            fits[m] = limit_fit(roster, m, paths_changed) if m in limited else "free"
+        return fits[m]
+
+    def fits_topic(m: str) -> bool:
+        return fit_of(m) in ("free", "within")
+
+    def unclear(m: str) -> bool:
+        return fit_of(m) == "unclear"
+
     def eligible(m: str) -> bool:
-        return open_to(m) and m not in limited
-
-    # How each reviewer with a topic limit in the subject's area fits this change (see
-    # ``topic_fit``). Only "within" makes them a candidate, and only for the subject review.
-    fit = {m: topic_fit(roster.area(primary), m, change_paths(snap)) for m in roster.area(primary).limited} if primary else {}
-    within = {m for m, v in fit.items() if v == "within"}
-
-    def subject_eligible(m: str) -> bool:
-        return eligible(m) or (m in within and open_to(m))
+        return open_to(m) and fits_topic(m)
 
     def held(login: str, role: str | None = None, **extra: Any) -> dict[str, Any]:
         state, verdict = review_status(snap, login, rounds.get(role) if role else None)
@@ -1203,8 +1242,10 @@ def route(
         login = retry.get(role)
         if not login:
             return None
-        if not (subject_eligible(login) if role == "subject" else eligible(login)):
-            recorded_dropped[role] = "topic-limited" if login in limited else "unavailable"
+        if not eligible(login):
+            recorded_dropped[role] = "topic-limited" if not fits_topic(login) else "unavailable"
+            if unclear(login) and open_to(login):
+                flags.append("topic-limited-reviewer-not-requested")
             del retry[role]
             return None
         return {"state": SELECT, "login": login, "basis": "recorded", "pool": [login], "pool_size": 1}
@@ -1231,10 +1272,13 @@ def route(
             (r in excluded_always, "is-author-or-implementer"),
             (auto(r), "automation"),
             (r in tomb, "request-removed-on-this-item"),
-            (r not in engaged and r in limited, "topic-limited"),
+            (r not in engaged and fit_of(r) == "outside", "topic-limited"),
+            (r not in engaged and unclear(r), "topic-limit-unclear"),
             (r not in engaged and lookup(r) is not True, "unavailable-or-unknown"),
         )
         why = next((msg for cond, msg in checks if cond), None)
+        if why == "topic-limit-unclear" and lookup(r) is True:
+            flags.append("topic-limited-reviewer-not-requested")
         carry = {"applied": why is None, "reason": why, "design_issue": design.get("issue")}
         if why is None:
             carry_login = r
@@ -1277,7 +1321,7 @@ def route(
     # maintainer decides: such a reviewer who is not on the item is noted on every pass,
     # however the subject role was filled, so that the note does not come and go.
     passed_over = bool(primary) and not group_is_subject and any(
-        open_to(m) and m in limited and fit.get(m, "unclear") == "unclear" for m in roster.area(primary).members)
+        open_to(m) and unclear(m) for m in roster.area(primary).members)
     if passed_over:
         flags.append("topic-limited-reviewer-not-requested")
     if "subject" in holders:
@@ -1301,7 +1345,7 @@ def route(
         )
     else:
         pool = [m for m in roster.area(primary).members
-                if subject_eligible(m) and m != retry.get("second_reader")]
+                if eligible(m) and m != retry.get("second_reader")]
         if not pool:
             subject = {"state": TRIAGE, "reason": "only-topic-limited-reviewers" if passed_over else "area-exhausted"}
         else:
@@ -1328,9 +1372,9 @@ def route(
                 fanout.append(held(m, "subject" if group_is_subject else "core_docs"))
             elif not core_docs_group and not (confirmed and m in recorded_core):
                 continue
-            elif m in limited:
+            elif not fits_topic(m):
                 fanout.append({"login": m, "state": "SKIP", "reason": "topic-limited"})
-                if lookup(m) is True:
+                if lookup(m) is True and unclear(m):
                     flags.append("topic-limited-reviewer-not-requested")
             elif lookup(m) is False:
                 fanout.append({"login": m, "state": "SKIP", "reason": "unavailable"})
@@ -1404,7 +1448,7 @@ def route(
     def arch_open(m: str) -> bool:
         return (
             m in arch_list and not auto(m) and m not in excluded_always and m not in engaged and m not in tomb
-            and lookup(m) is True and m not in limited
+            and lookup(m) is True and fits_topic(m)
         )
 
     if arch_holder is None and usable:
@@ -1425,7 +1469,7 @@ def route(
                 extra_engaged.remove(arch_holder)
     arch_again = retry.get("architecture")
     if arch_again and not arch_open(arch_again):
-        recorded_dropped["architecture"] = "topic-limited" if arch_again in limited else "unavailable"
+        recorded_dropped["architecture"] = "topic-limited" if not fits_topic(arch_again) else "unavailable"
         arch_again = None
     if arch_holder:
         arch_slot = held(arch_holder, "architecture")
@@ -1443,6 +1487,8 @@ def route(
     else:
         taken = chosen | ({second["login"]} if second.get("state") == SELECT else set())
         pool = [m for m in roster.architecture if covers(m) and arch_open(m)]
+        if any(covers(m) and unclear(m) and lookup(m) is True and m not in engaged for m in roster.architecture):
+            flags.append("topic-limited-reviewer-not-requested")
         # Someone whose scope covers every trigger comes first. A trigger left outside
         # the scope of whoever is asked stays with a maintainer (below).
         pool = [m for m in pool if not partial(m)] or pool
@@ -1482,9 +1528,8 @@ def route(
     for login in named_new:
         if (login in excluded_always or auto(login) or login not in (members | arch_list) or login in engaged
                 or login in tomb
-                # Someone with a topic limit is named only as the subject reviewer of a change
-                # the limit clearly covers.
-                or (login in limited and not (login == subject.get("login") and login in within))):
+                # Someone with a topic limit is named only for a change the limit clearly covers.
+                or not fits_topic(login)):
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
     would_add_after_reopen: list[str] = []
@@ -1531,8 +1576,9 @@ def route(
             return "sent"
         if login in snap["pending"]:
             return "outstanding"
-        if login in limited:
-            flags.append("topic-limited-reviewer-not-requested")
+        if not fits_topic(login):
+            if unclear(login):
+                flags.append("topic-limited-reviewer-not-requested")
             return "topic-limited"
         if login not in members and login not in arch_list:
             return "not-requestable"

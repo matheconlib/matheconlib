@@ -1661,6 +1661,19 @@ def run(
             + ", ".join(code(a) for a in roster.area_ids) + ". Nothing was requested.\n"
         )
 
+    # A maintainer's reopen says what needs another look. Without a note that can be used,
+    # the reopen is not carried out: nothing is read or written, so the role keeps its
+    # reviewer and its round.
+    if reopen not in (None, False, ""):
+        given, problem = reopen_note_text(reopen_note, repo)
+        if given is None:
+            why = problem or "no note was given"
+            return 1, head + (
+                f"The reopen was not carried out: {why}. A reopen needs `reopen_note`, saying what to look at again: "
+                f"plain text of up to {REOPEN_NOTE_CHARS} characters, which may link to a review thread, pull request or "
+                "issue in this repository. Nothing was requested, and the routing comment was not changed.\n"
+            )
+
     codeowners = rc.parse_codeowners(owners_file[0]) if owners_file else None
     layers = local_layer_graph(repo_dir) if repo_dir else None
     away = parse_away(env.get("REVIEWER_ROUTER_AWAY"))
