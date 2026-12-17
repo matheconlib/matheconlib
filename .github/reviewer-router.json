@@ -1,6 +1,6 @@
 {
   "schema": "reviewer-router-config/v1",
-  "mode": "live",
+  "mode": "dry-run",
   "accept": ["availability-roster-default", "ledger-public-only"],
   "ledger_window": 30,
   "max_new_requests": 8,

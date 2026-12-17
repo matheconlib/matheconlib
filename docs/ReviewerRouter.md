@@ -155,12 +155,14 @@ roster was given.
 
 ## Next stage: routing policy core (offline pilot)
 
-Three further scripts implement the routing rules proposed in
-[#569](https://github.com/matheconlib/matheconlib/pull/569) at `def6cace`, so
-they can be tested and replayed before anything is enabled. Two rules from the
-later text of #569 (`fca0966`) are also applied, each in its most cautious
-form: reviewers' topic limits, and asking the core docs group only for policy
-changes. They sit beside
+Three further scripts implement the routing rules in
+[`ReviewerRouting.md`](ReviewerRouting.md) (merged in
+[#569](https://github.com/matheconlib/matheconlib/pull/569)), so they can be
+tested and replayed before any request is sent. Two of those rules are applied
+in their most cautious form: reviewers' topic limits, and asking the core docs
+group only for policy changes. The parts not covered are listed under
+[Differences from the routing guidance](#differences-from-the-routing-guidance).
+The scripts sit beside
 `scripts/reviewer_router.py`, which is unchanged apart from two small fixes:
 how it splits a patch into lines, and reporting a `gh` call that times out or
 cannot start as a failed read.
@@ -175,10 +177,11 @@ These three scripts are read-only: none of them requests a reviewer or posts a
 comment. The write path is the separate entry point described under
 [Live routing](#live-routing). Nothing here counts approvals.
 
-- **No approved roster exists yet.** `main` has no
-  `docs/ReviewerExpertise.md`. A roster passed as a local file is a fixture:
-  the CLI needs `--fixture`, every report carries a banner, and a fixture with
-  real logins yields pools only, never a named person.
+- **Only the roster on `main` is approved.** That is
+  [`ReviewerExpertise.md`](ReviewerExpertise.md), which the workflow reads
+  through the API. A roster passed as a local file is a fixture: the CLI needs
+  `--fixture`, every report carries a banner, and a fixture with real logins
+  yields pools only, never a named person.
 - **Missing data narrows the output.** Without availability, a request
   ledger, or a readable timeline, a slot shows its eligible pool instead of a
   name. An empty or unlisted subject area goes to a maintainer.
@@ -214,12 +217,38 @@ structure of the #569 draft with placeholder logins. It is not a roster.
 
 `.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py` when
 a pull request is opened, reopened, or marked ready for review. Drafts are
-skipped. The script decides with `reviewer_policy.route` and then, in `live`
-mode, requests the named reviewers and leaves one comment.
+skipped. The script decides with `reviewer_policy.route`. What it does next is
+set by `mode` in `.github/reviewer-router.json`.
 
-**It does nothing until a roster is on the default branch.** With no
-`docs/ReviewerExpertise.md` on `main` the run prints one line and exits. The
-same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
+### Rollout
+
+**Stage 1, the committed setting: a path-based dry run for pull requests
+targeting `main`.** `mode` is `dry-run`. Each run writes what it would do to
+the job summary of the workflow run. It requests nobody and posts no comment,
+and the summary withholds proposed names. A test in
+`scripts/tests/test_reviewer_assign.py` fails if the committed mode is anything
+else.
+
+**Stage 2, requests switched on, is a maintainers' decision** and a change to
+`mode`. Before it:
+
+- the dry-run summaries should match what maintainers would have done on the
+  same pull requests;
+- review rounds should work as [`ReviewerRouting.md`](ReviewerRouting.md)
+  describes them: the recorded reviewer keeps each role, **Comment** leaves a
+  role awaiting, **Approve** and **Request changes** complete it, a failed
+  request is made again, and a maintainer can reopen one role. The code for
+  this is here and tested offline; it has not run against GitHub;
+- maintainers decide which parts of the guidance the first live rollout
+  covers. The parts this router does not do are listed under
+  [Differences from the routing guidance](#differences-from-the-routing-guidance).
+
+Follow-ups, not part of either stage yet: the LLM classifier, stacked pull
+requests, and design issues.
+
+With no `docs/ReviewerExpertise.md` on `main`, no
+`.github/reviewer-router.json`, or `"mode": "off"`, a run prints one line and
+exits.
 
 ### What happens on a pull request
 
@@ -238,15 +267,45 @@ same holds with no `.github/reviewer-router.json`, or with `"mode": "off"`.
    from what the decision used (head, base, state, pending requests, request
    and removal events, reviews, files), it discards the decision and tries
    once more; a second difference means nobody is requested.
-6. In `live` mode the script sends one review request per named person and
-   posts or updates one comment listing who was asked in which role and what
-   needs a maintainer. The comment names people in code formatting, without
-   `@`. It lists no pools and no availability, and it contains no text from
-   the pull request. A live pass always leaves this comment, also when it
+6. In `dry-run` mode the script stops here and prints its report. In `live`
+   mode it sends one review request per named person and posts or updates one
+   comment listing who was asked in which role, where each review stands, and
+   what needs a maintainer. The comment names people in code formatting,
+   without `@`. It lists no pools and no availability, and it contains no text
+   from the pull request. A live pass always leaves this comment, also when it
    requests nobody: the comment is the record that the pull request was routed.
 
 Pull requests whose base is not the default branch are not routed. Design
 issues are not handled yet.
+
+### The routing record and review rounds
+
+The comment ends with a hidden line holding the routing record: the pull
+request number, base branch and SHA, head SHA, roster commit, the subject and
+material areas, who holds the subject and second-reader roles, who was asked
+from the core docs group, whether that group was confirmed, where each role
+stands, which requests failed, and when a role was last reopened and at which
+head. It holds no diff text. Only a comment by `github-actions[bot]` is read
+back, each field is checked, and whether a recorded person may still hold a
+role is decided by the rules again on every pass.
+
+- **The recorded reviewer keeps the role.** A later pass takes the role
+  holders from the record, so two reviewers do not swap roles when the pull
+  request's subject changes. Someone asked by hand or through `CODEOWNERS`
+  takes a role that is still open.
+- **Comment leaves the role awaiting; Approve and Request changes complete
+  it.** The comment shows "awaiting" for a reviewer with no review or only
+  **Comment** reviews, also after GitHub has cleared the request, and
+  "approved" or "requested changes" once there is a verdict. A verdict on an
+  earlier commit still counts for the round and is marked as such. The states
+  are as of the last run: a review submitted later shows up at the next run.
+- **A deliberate removal is honoured.** If the request to a recorded reviewer
+  was removed, the role is open again and that person is not asked again.
+  Nobody replaces them until a maintainer reopens the role.
+- **A failed request is made again.** A request that timed out or was refused
+  leaves the pass marked incomplete. The next run asks the same person again
+  and leaves the requests that went through alone. It does not pick someone
+  else; to replace a person who cannot be requested, mark them away.
 
 ### Core process documents
 
@@ -278,7 +337,7 @@ the subject slot goes to a maintainer.
 
 | Key | Meaning |
 | --- | --- |
-| `mode` | `live` requests reviewers. `dry-run` only writes the job summary, with proposed names withheld. `off` does nothing. |
+| `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
 | `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
 | `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. |
@@ -316,33 +375,48 @@ as a pool (a tie with no salt to break it, for one) marks its comment as
 incomplete and does not count, so
 running the workflow again routes normally: requests the incomplete pass did
 make stay, and the open roles are filled. On a rerun after a finished pass,
-people already asked or reviewing stay on the pull request, removed requests
-are not made again, and nobody new is added. Role labels are not stored: each
-pass works them out again from the current files and roster, so a label in the
-comment can change when the pull request's area or the roster changes. To fill
-a slot that is still empty, run the workflow by hand with `reopen`. To request
-the core docs group, and nothing else, run it with `core_docs_group`. A manual
-run defaults to a dry run.
+people already asked or reviewing stay in their recorded roles, removed
+requests are not made again, and nobody new is added. The one exception is a
+recorded request that is not on the pull request, which is made again.
+
+After a substantive change a maintainer can reopen one role: run the workflow
+by hand with `reopen` set to `subject` or `second_reader` (or `all` for both).
+That run routes the reopened role and no other:
+
+- if a request to its reviewer is still outstanding, nothing is sent;
+- if the reviewer has already reviewed, they are asked for another look, and
+  their earlier verdict no longer counts for the new round;
+- if the role is empty, or its reviewer is marked away, it is filled by the
+  usual rules. A reviewer with a topic limit is left to a maintainer.
+
+The comment notes the reopened role and the head it was reopened at. To
+request the core docs group, and nothing else, run the workflow with
+`core_docs_group`. A manual run defaults to a dry run.
 
 New commits do not trigger a run.
 
-### Differences from the #569 text
+### Differences from the routing guidance
+
+What [`ReviewerRouting.md`](ReviewerRouting.md) describes and this router does
+not do, or does more cautiously:
 
 - **No classifier.** Subjects come from changed paths. A pull request that
   touches several areas, or any library path no area lists, goes to a
   maintainer. A renamed file counts under both its old and its new path.
-- **The core docs group needs a maintainer's confirmation.** #569 asks for the
-  group when a change alters policy or guidance. The router cannot judge that,
-  so it waits for `core_docs_group`.
-- **A reviewer with a topic limit is never requested automatically.** #569
-  allows it when the review covers one of their topics.
-- **Architecture stays a maintainer's decision.** The later text of #569
-  requests an Architecture-list reviewer automatically on a clear trigger.
-- **Only pull requests based on the default branch are routed.** The later
-  text of #569 routes stacked pull requests too.
-- **Roles are not stored per pull request,** and `reopen` applies to every
-  role. The later text of #569 keeps the recorded reviewer for each role and
-  reopens one role at a time.
+- **The core docs group needs a maintainer's confirmation.** The guidance
+  asks for the group when a change alters policy or guidance. The router
+  cannot judge that, so it waits for `core_docs_group`.
+- **A reviewer with a topic limit is never requested automatically.** The
+  guidance allows it when the review covers one of their topics.
+- **Architecture stays a maintainer's decision.** The guidance requests an
+  Architecture-list reviewer automatically on a clear trigger.
+- **Only pull requests based on the default branch are routed.** The guidance
+  routes stacked pull requests too.
+- **Design issues are not routed.**
+- **The comment is refreshed only when the router runs.** A review submitted
+  between runs shows in the comment at the next run. The record has no free
+  text, so a reopened role is noted with its head but not with what needs
+  another look.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
   the pull request and keep a role if they are on the roster.
 
@@ -358,4 +432,4 @@ python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --
 
 `pull_request_target` workflows run from the default branch, so this workflow
 cannot run from the pull request that adds it. Its first real run is after
-merge.
+merge, as a dry run.

@@ -805,12 +805,143 @@ class ArchitectureAndRerun(unittest.TestCase):
         again = run(pr(self.FILES, head_sha="c" * 40), item_record=record)
         self.assertEqual(again["additions"], [])
         self.assertEqual(again["would_add_after_reopen"], picked)
-        reopened = run(pr(self.FILES), item_record=dict(record, reopened_roles=["subject"]))
-        self.assertEqual(reopened["additions"], picked)
+        # Reopening one role routes that role only; "all" routes every role.
+        for role in ("subject", "second_reader"):
+            one = run(pr(self.FILES), item_record=dict(record, reopened_roles=[role]))
+            self.assertEqual(one["additions"], [first["slots"][role]["login"]])
+        everything = run(pr(self.FILES), item_record=dict(record, reopened_roles=["all"]))
+        self.assertEqual(everything["additions"], picked)
 
     def test_recorded_holders_stay(self):
         d = run(pr(self.FILES), item_record={"holders": {"subject": R[9]}})
         self.assertEqual(d["slots"]["subject"]["login"], R[9])
+
+
+class RecordedRoles(unittest.TestCase):
+    """The reviewer recorded for a role keeps it across reruns (docs/ReviewerRouting.md)."""
+
+    MECH_FILES = [f("MathEconLib/Mechanism/A.lean")]
+    ASKED = [req(R[7], "2026-12-05T00:00:00Z"), req(R[5], "2026-12-05T00:00:01Z")]
+    RECORD = {"routed_once": True, "ever_proposed": [R[7], R[5]], "holders": {"subject": R[7], "second_reader": R[5]}}
+
+    def both(self, files=None, **extra):
+        return pr(files or self.MECH_FILES, pending=[R[7], R[5]], request_events=self.ASKED, **extra)
+
+    def test_roles_do_not_swap_when_the_subject_changes(self):
+        moved = [f("MathEconLib/Probability/A.lean")]  # now the second reader's own area
+        self.assertEqual(run(self.both(moved))["subjects"]["primary"], PROB)
+        fresh = run(self.both(moved), item_record={"routed_once": True})
+        self.assertEqual((fresh["slots"]["subject"]["login"], fresh["slots"]["second_reader"]["login"]), (R[5], R[7]))
+        kept = run(self.both(moved), item_record=self.RECORD)
+        self.assertEqual((kept["slots"]["subject"]["login"], kept["slots"]["second_reader"]["login"]), (R[7], R[5]))
+        self.assertEqual(kept["additions"], [])
+        self.assertEqual(kept["recorded_dropped"], {})
+
+    def test_removed_request_gives_the_role_up_and_only_a_reopen_of_that_role_refills_it(self):
+        events = self.ASKED + [req(R[7], "2026-12-06T00:00:00Z", actor=R[7], event="review_request_removed")]
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=events)
+        d = run(snap, item_record=self.RECORD)
+        self.assertEqual(d["recorded_dropped"], {"subject": "request-removed"})
+        self.assertEqual(d["slots"]["second_reader"]["login"], R[5])
+        self.assertEqual(d["additions"], [])
+        replacement = d["slots"]["subject"]["login"]
+        self.assertNotIn(replacement, (R[7], R[5]))
+        self.assertEqual(d["would_add_after_reopen"], [replacement])
+        self.assertEqual(run(snap, item_record=dict(self.RECORD, reopened_roles=["second_reader"]))["additions"], [])
+        again = run(snap, item_record=dict(self.RECORD, reopened_roles=["subject"]))
+        self.assertEqual(again["additions"], [replacement])
+        self.assertEqual(again["rerequests"], [])
+
+    def test_recorded_reviewer_with_no_request_on_the_item_is_asked_again(self):
+        snap = pr(self.MECH_FILES, pending=[R[7]], request_events=self.ASKED[:1])  # the second request never arrived
+        d = run(snap, item_record=self.RECORD)
+        self.assertEqual(d["slots"]["second_reader"]["login"], R[5])
+        self.assertEqual(d["slots"]["second_reader"]["basis"], "recorded")
+        self.assertEqual(d["additions"], [R[5]])
+        self.assertEqual(d["slots"]["subject"], {"state": rp.HELD, "login": R[7], "holder_state": "pending"})
+        # Someone marked away in the meantime is not asked again, and nobody replaces them without a reopen.
+        away = run(snap, item_record=self.RECORD, availability=avail(unavailable=[R[5]]))
+        self.assertEqual(away["recorded_dropped"], {"second_reader": "unavailable"})
+        self.assertEqual(away["additions"], [])
+        self.assertNotEqual(away["slots"]["second_reader"].get("login"), R[5])
+        # A recorded reviewer who is now the author gives the role up.
+        mine = run(pr(self.MECH_FILES, author=R[5], pending=[R[7]], request_events=self.ASKED[:1]), item_record=self.RECORD)
+        self.assertEqual(mine["recorded_dropped"], {"second_reader": "is-author-or-automation"})
+        self.assertNotIn(R[5], named(mine))
+
+    def test_reopening_a_role_asks_its_reviewer_again_unless_a_request_is_outstanding(self):
+        record = dict(self.RECORD, reopened_roles=["subject"])
+        outstanding = run(self.both(), item_record=record)
+        self.assertEqual((outstanding["additions"], outstanding["rerequests"]), ([], []))
+        reviewed = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED,
+                      reviews=[review(R[7], "APPROVED", commit=OLD, at="2026-12-06T00:00:00Z")])
+        d = run(reviewed, item_record=record)
+        self.assertEqual((d["additions"], d["rerequests"]), ([], [R[7]]))
+        self.assertTrue(d["slots"]["subject"]["rerequest"])
+        self.assertEqual(run(reviewed, item_record=self.RECORD)["rerequests"], [])  # no reopen, no new request
+        self.assertEqual(run(reviewed, item_record=dict(self.RECORD, reopened_roles=["second_reader"]))["rerequests"], [])
+        both_roles = pr(self.MECH_FILES, request_events=self.ASKED,
+                        reviews=[review(R[7], "APPROVED", at="2026-12-06T00:00:00Z"),
+                                 review(R[5], "COMMENTED", at="2026-12-06T00:00:00Z", rid=2)])
+        self.assertEqual(run(both_roles, item_record=dict(self.RECORD, reopened_roles=["all"]))["rerequests"], [R[7], R[5]])
+
+    def test_reopened_role_whose_reviewer_is_unavailable_gets_a_replacement(self):
+        reviewed = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED,
+                      reviews=[review(R[7], "CHANGES_REQUESTED", at="2026-12-06T00:00:00Z")])
+        d = run(reviewed, item_record=dict(self.RECORD, reopened_roles=["subject"]), availability=avail(unavailable=[R[7]]))
+        self.assertEqual(d["recorded_dropped"], {"subject": "unavailable"})
+        self.assertEqual(d["rerequests"], [])
+        replacement = d["slots"]["subject"]["login"]
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertNotIn(replacement, (R[7], R[5]))
+        self.assertEqual(d["additions"], [replacement])
+        self.assertIn(R[7], d["extra_engaged"])
+        # Without the reopen the reviewer keeps the role, away or not.
+        kept = run(reviewed, item_record=self.RECORD, availability=avail(unavailable=[R[7]]))
+        self.assertEqual(kept["slots"]["subject"]["login"], R[7])
+
+    def test_comment_leaves_the_role_awaiting_and_a_verdict_completes_the_round(self):
+        def subject(state, **kw):
+            snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[review(R[7], state, **kw)])
+            return run(snap, item_record=self.RECORD)["slots"]["subject"]
+
+        self.assertNotIn("verdict", subject("COMMENTED"))
+        self.assertEqual(subject("COMMENTED")["holder_state"], "partial")
+        self.assertEqual(subject("APPROVED")["verdict"], "approved")
+        self.assertEqual(subject("CHANGES_REQUESTED")["verdict"], "changes_requested")
+        self.assertEqual(subject("APPROVED", commit=OLD)["verdict"], "approved")  # later pushes stay in the round
+        self.assertNotIn("verdict", subject("DISMISSED"))
+        self.assertNotIn("verdict", run(self.both(), item_record=self.RECORD)["slots"]["subject"])
+
+    def test_verdict_from_before_a_reopen_does_not_count_for_the_new_round(self):
+        early = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
+        record = dict(self.RECORD, rounds={"subject": "2026-12-08T00:00:00Z"})
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[early])
+        self.assertEqual(run(snap, item_record=self.RECORD)["slots"]["subject"]["verdict"], "approved")
+        self.assertNotIn("verdict", run(snap, item_record=record)["slots"]["subject"])
+        late = review(R[7], "CHANGES_REQUESTED", at="2026-12-09T00:00:00Z", rid=2)
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[early, late])
+        self.assertEqual(run(snap, item_record=record)["slots"]["subject"]["verdict"], "changes_requested")
+        # Asked again by hand after the verdict: the review is outstanding again.
+        asked = self.ASKED + [req(R[7], "2026-12-10T00:00:00Z")]
+        snap = pr(self.MECH_FILES, pending=[R[5], R[7]], request_events=asked, reviews=[early])
+        self.assertEqual(run(snap, item_record=self.RECORD)["slots"]["subject"]["holder_state"], "pending")
+
+    def test_recorded_core_docs_request_that_is_missing_is_made_again_and_nobody_new_is_asked(self):
+        core = sorted(ROSTER.area(CORE).members)
+        on_it, missing = core[:-1], core[-1]
+        events = [req(m, "2026-12-05T00:00:00Z") for m in on_it]
+        snap = pr([f("CONTRIBUTING.md")], pending=on_it, request_events=events)
+        record = {"routed_once": True, "ever_proposed": on_it, "core_docs": core, "core_docs_confirmed": True}
+        d = run(snap, item_record=record)
+        self.assertEqual(d["slots"]["core_docs_group"], {"state": "CONFIRMED"})
+        self.assertEqual(d["additions"], [missing])
+        # Without the record of the confirmation the same rerun asks nobody.
+        self.assertEqual(run(snap, item_record={"routed_once": True, "ever_proposed": on_it})["additions"], [])
+        # A core member who was not recorded is not picked up by the record alone.
+        partial = run(snap, item_record=dict(record, core_docs=on_it))
+        self.assertEqual(partial["additions"], [])
+        self.assertNotIn(missing, [x["login"] for x in partial["slots"]["core_docs"]])
 
 
 class Shapes(unittest.TestCase):

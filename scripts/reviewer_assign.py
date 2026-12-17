@@ -18,7 +18,9 @@ What it may write, in ``live`` mode only, on that one pull request:
 
 * review requests for the people ``reviewer_policy.route`` named;
 * one comment, updated in place, saying who was asked in which role and what
-  needs a maintainer.
+  needs a maintainer. The comment also carries the routing record: who holds
+  each role, the core docs confirmation, and when a role was last reopened.
+  Later passes read it back so that roles stay with the people recorded.
 
 The printed summary and the comment contain no reviewer pools, no availability,
 and no text from the pull request.
@@ -51,6 +53,11 @@ MARKER = "<!-- reviewer-router:v1 -->"  # a finished live pass; counts as an ear
 MARKER_INCOMPLETE = "<!-- reviewer-router:v1 incomplete -->"  # inputs were missing or the pass was abandoned
 _MARKER_PREFIX = "<!-- reviewer-router:v1 "
 BOT = "github-actions[bot]"
+ROLES = ("subject", "second_reader")
+REOPEN_CHOICES = ROLES + ("all",)
+RECORD_SCHEMA = 1
+_RECORD = re.compile(r"^<!-- reviewer-router:record (\{[^\n]*\}) -->$", re.M)
+_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 LEDGER_TIMELINE_PAGES = rc.MAX_PAGES["timeline"]
 # Read gaps that do not stop a pass from counting as finished: they affect only the
 # declaration scan and the co-committer flag, never who is named.
@@ -283,9 +290,111 @@ def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dic
     }
 
 
+def reopened_roles(reopen: bool | str | None, core_docs_group: bool = False) -> list[str]:
+    """The roles a maintainer reopened for this pass.
+
+    ``reopen`` names one role or "all" (``True`` also means "all"). Confirming a
+    policy change reopens the core docs group and nothing else.
+    """
+    role = "all" if reopen is True else reopen if reopen in REOPEN_CHOICES else None
+    roles = [role] if role else []
+    if core_docs_group and role != "all":
+        roles.append("core_docs")
+    return roles
+
+
+def parse_record(body: str | None) -> dict[str, Any]:
+    """The routing record an earlier pass left in the router's comment.
+
+    Only the parts a later pass acts on are read, and each is checked: a login must
+    look like one, a time like a time. Anything else is dropped. Whether a recorded
+    person may still hold a role is the policy's decision, not this function's.
+    """
+    out: dict[str, Any] = {"holders": {}, "core_docs": [], "core_docs_confirmed": False, "rounds": {}, "round_heads": {},
+                           "line": None}
+    m = _RECORD.search(body or "")
+    if not m:
+        return out
+    try:
+        raw = json.loads(m.group(1))
+    except ValueError:
+        return out
+    if not isinstance(raw, dict) or raw.get("schema") != RECORD_SCHEMA:
+        return out
+
+    def login(x: Any) -> str | None:
+        return x.lower() if isinstance(x, str) and _LOGIN.fullmatch(x) else None
+
+    def mapping(key: str) -> dict[str, Any]:
+        return raw[key] if isinstance(raw.get(key), dict) else {}
+
+    out["line"] = m.group(0)
+    for role in ROLES:
+        if login(mapping("roles").get(role)):
+            out["holders"][role] = login(mapping("roles")[role])
+        at = mapping("rounds").get(role)
+        if isinstance(at, str) and _TIME.fullmatch(at):
+            out["rounds"][role] = at
+            head = mapping("round_heads").get(role)
+            if isinstance(head, str) and _SHA.fullmatch(head):
+                out["round_heads"][role] = head
+    core = raw["core_docs"] if isinstance(raw.get("core_docs"), list) else []
+    out["core_docs"] = sorted({login(x) for x in core[:100] if login(x)})
+    out["core_docs_confirmed"] = raw.get("core_docs_confirmed") is True
+    return out
+
+
+def format_record(record: dict[str, Any]) -> str:
+    return "<!-- reviewer-router:record " + json.dumps(record, sort_keys=True, separators=(",", ":")) + " -->"
+
+
+def next_record(
+    decision: dict[str, Any], earlier: dict[str, Any], *, requested: list[str], failed: list[str], reopened: list[str],
+    now: str,
+) -> dict[str, Any]:
+    """The routing record after this pass: selections, verdicts, and reopened roles. No diff text."""
+    slots, key = decision["slots"], decision["key"]
+    dropped = decision.get("recorded_dropped") or {}
+    sent = set(requested) | set(failed)
+    roles: dict[str, str] = {}
+    status: dict[str, str] = {}
+    rounds = dict(earlier["rounds"])
+    round_heads = dict(earlier["round_heads"])
+    for role in ROLES:
+        slot = slots[role]
+        login = slot.get("login")
+        if slot.get("state") == rp.HELD or (slot.get("state") == rp.SELECT and login in sent):
+            roles[role] = login
+            again = slot.get("rerequest") and login in requested
+            status[role] = "awaiting" if again else slot.get("verdict") or "awaiting"
+            # A reopened role starts a new round unless the request for it failed.
+            if (role in reopened or "all" in reopened) and login not in failed:
+                rounds[role] = now
+                round_heads[role] = key.get("head_sha")
+        elif role in earlier["holders"] and role not in dropped:
+            roles[role], status[role] = earlier["holders"][role], "awaiting"
+    core, confirmed = list(earlier["core_docs"]), bool(earlier["core_docs_confirmed"])
+    if (slots.get("core_docs_group") or {}).get("state") == "CONFIRMED":
+        confirmed = True
+        listed = {x["login"]: x["state"] for x in slots["core_docs"]}
+        core = sorted(
+            {m for m, st in listed.items() if st == rp.HELD or (st == rp.SELECT and m in sent)}
+            | {m for m in earlier["core_docs"] if listed.get(m) in (rp.SELECT, rp.POOL_ONLY)}
+        )
+    subjects = decision.get("subjects") or {}
+    return {
+        "schema": RECORD_SCHEMA, "pr": key.get("number"), "head": key.get("head_sha"),
+        "base": {"ref": key.get("base_ref"), "sha": key.get("base_sha")},
+        "roster_commit": key.get("roster_commit_sha"), "policy": key.get("policy_version"),
+        "subject": subjects.get("primary"), "material": sorted(subjects.get("material") or []),
+        "roles": roles, "status": status, "core_docs": core, "core_docs_confirmed": confirmed,
+        "rounds": rounds, "round_heads": round_heads, "failed": sorted(failed), "at": now,
+    }
+
+
 def item_record(
-    snap: dict[str, Any], reopen: bool, routed_before: bool = False, core_docs_group: bool = False,
-    unfinished: bool = False,
+    snap: dict[str, Any], reopen: bool | str | None, routed_before: bool = False, core_docs_group: bool = False,
+    unfinished: bool = False, record: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Earlier routing of this pull request.
 
@@ -293,14 +402,16 @@ def item_record(
     router's own comment, which a live pass leaves even when it requests nobody.
     ``unfinished`` says that comment marks the earlier pass as incomplete: the
     requests it made stay, but they do not close the pull request to this pass.
+    ``record`` is the routing record read from that comment.
     """
     asked = sorted(
         {e["reviewer"] for e in snap.get("request_events") or [] if e.get("event") == "review_requested" and e.get("actor") == BOT}
     )
-    # Confirming a policy change reopens the core docs group and nothing else.
-    reopened = ["all"] if reopen else ["core_docs"] if core_docs_group else []
+    record = record or parse_record(None)
     return {"routed_once": (bool(asked) and not unfinished) or routed_before, "ever_proposed": asked,
-            "reopened_roles": reopened}
+            "reopened_roles": reopened_roles(reopen, core_docs_group), "holders": dict(record["holders"]),
+            "core_docs": list(record["core_docs"]), "core_docs_confirmed": record["core_docs_confirmed"],
+            "rounds": dict(record["rounds"])}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -345,18 +456,20 @@ def plain(reason: Any) -> str:
 def public_report(
     decision: dict[str, Any], roster: rp.Roster, *, mode: str, planned: list[str], requested: list[str],
     failed: list[str], notes: list[str], show_names: bool = False, complete: bool = True,
+    record_line: str | None = None, reopened: tuple[str, ...] | list[str] = (),
 ) -> tuple[str, bool]:
     """Return (Markdown body, whether a maintainer needs to look)."""
     live = mode == "live"
     attention = [bool(failed or notes)]
     rerun = bool(decision.get("would_add_after_reopen"))
     left = set(decision.get("left_for_next_run") or [])
+    dropped = decision.get("recorded_dropped") or {}
     lines = [MARKER if complete else MARKER_INCOMPLETE, "**Reviewer routing**" + ("" if live else " (dry run: nothing was requested)"), ""]
 
     def who(login: str) -> str:
         return code(roster.show(login))
 
-    def asked(login: str) -> str:
+    def asked(login: str, how: str = "`reopen` set to this role") -> str:
         if login in requested:
             return f"requested {who(login)}"
         if login in failed:
@@ -365,22 +478,49 @@ def public_report(
             # A dry run's output is public on a public repository; #569 keeps proposals to maintainers.
             return f"would request {who(login)}" if show_names else "would request a reviewer (name withheld)"
         if login in left:
-            return "no request sent (this run was for the core docs group only; run the router again to fill this)"
-        return "no request sent" + (" (already routed once; run the router with reopen to fill this)" if rerun else "")
+            return "no request sent (this run was for other roles only; run the router again to fill this)"
+        return "no request sent" + (f" (already routed once; run the router with {how} to fill this)" if rerun else "")
+
+    def standing(s: dict[str, Any]) -> str:
+        """Where a reviewer already on the pull request stands in the current round."""
+        verdict, state = s.get("verdict"), s.get("holder_state")
+        if verdict:
+            text = f"{who(s['login'])} " + ("approved" if verdict == "approved" else "requested changes")
+            return text + (" (on an earlier commit)" if state == "stale" else "")
+        if state == "partial":
+            return f"awaiting {who(s['login'])} (commented so far, no verdict yet)"
+        return f"awaiting {who(s['login'])}"
 
     if decision.get("status") != rp.ROUTED:
         lines.append(f"Not routed: {plain(decision.get('reason'))}.")
         lines += [f"- Note: {n}" for n in notes]
         return "\n".join(lines) + "\n", attention[0]
 
-    def slot(label: str, s: dict[str, Any]) -> str:
+    _GONE = {
+        "request-removed": "the request to the reviewer recorded for this role was removed",
+        "not-on-roster": "the reviewer recorded for this role is no longer on the roster",
+        "is-author-or-automation": "the reviewer recorded for this role can no longer review this PR",
+        "unavailable": "the reviewer recorded for this role is unavailable",
+        "topic-limited": "the reviewer recorded for this role now has a topic limit",
+    }
+
+    def slot(label: str, s: dict[str, Any], role: str) -> str:
         st = s.get("state")
+        why = f" ({_GONE[dropped[role]]})" if dropped.get(role) in _GONE else ""
         if st == rp.HELD:
-            return f"- {label}: {who(s['login'])} is already on this PR"
+            login = s["login"]
+            if s.get("rerequest") and login in failed:
+                attention[0] = True
+                return f"- {label}: could not ask {who(login)} for another look; {standing(s)}"
+            if s.get("rerequest") and login in requested:
+                return f"- {label}: asked {who(login)} for another look"
+            if s.get("rerequest") and not live and login in planned:
+                return f"- {label}: would ask {who(login)} for another look"
+            return f"- {label}: {standing(s)}"
         if st == rp.SELECT:
             if s["login"] in failed:
                 attention[0] = True
-            return f"- {label}: {asked(s['login'])}"
+            return f"- {label}: {asked(s['login'])}{why}"
         if st == "FILLED_BY_FANOUT":
             # The policy's selections are not requests: say "covered" only for someone
             # already on the PR, someone requested, or (in a dry run) someone planned.
@@ -395,18 +535,19 @@ def public_report(
             return f"- {label}: needs a maintainer (no core docs reviewer was requested)"
         attention[0] = True
         if st == rp.POOL_ONLY:
-            why = ", ".join(plain(r) for r in (s.get("withheld") or [s.get("reason")]) if r)
-            return f"- {label}: needs a maintainer ({why or 'no reviewer could be named'})"
-        return f"- {label}: needs a maintainer ({plain(s.get('reason'))})"
+            reason = ", ".join(plain(r) for r in (s.get("withheld") or [s.get("reason")]) if r)
+            return f"- {label}: needs a maintainer ({reason or 'no reviewer could be named'}){why}"
+        return f"- {label}: needs a maintainer ({plain(s.get('reason'))}){why}"
 
     subjects, slots = decision["subjects"], decision["slots"]
     primary = subjects.get("primary")
     area = f" ({_SAFE.sub('?', roster.area(primary).title)})" if primary else ""
-    lines.append(slot(f"Subject review{area}", slots["subject"]))
+    lines.append(slot(f"Subject review{area}", slots["subject"], "subject"))
     fan = slots["core_docs"]
     if (slots.get("core_docs_group") or {}).get("state") == rp.TRIAGE:
         attention[0] = True
-        on_it = "".join(f" {who(x['login'])} is already on this PR." for x in fan if x["state"] == rp.HELD)
+        held = [standing(x) for x in fan if x["state"] == rp.HELD]
+        on_it = (" Already on this PR: " + "; ".join(held) + ".") if held else ""
         lines.append(
             "- Core docs: this PR changes a core process document. The core docs group is asked only when a change "
             "alters policy, key guidance, how people work, or what a template asks for. A maintainer decides; to "
@@ -416,15 +557,17 @@ def public_report(
         parts = []
         for f in fan:
             if f["state"] == rp.HELD:
-                parts.append(f"{who(f['login'])} is already on this PR")
+                parts.append(standing(f))
             elif f["state"] == rp.SELECT:
-                parts.append(asked(f["login"]))
+                if f["login"] in failed:
+                    attention[0] = True
+                parts.append(asked(f["login"], "`core_docs_group`"))
         if any(f["state"] == rp.POOL_ONLY for f in fan):
             attention[0] = True
             parts.append("needs a maintainer (no reviewer could be named)")
         lines.append("- Core docs: " + ("; ".join(parts) or "nobody to request"))
     second = slots["second_reader"]
-    line = slot("Second reader", second)
+    line = slot("Second reader", second, "second_reader")
     if second.get("tier") == "full-roster-fallback" and second.get("state") == rp.SELECT:
         line += " (fewer than two eligible reviewers outside this PR's areas, so chosen from the full roster)"
     lines.append(line)
@@ -442,14 +585,21 @@ def public_report(
             "- Note: a listed reviewer with a topic limit was not requested. A maintainer can ask them if this "
             "change is within their topics."
         )
+    key = decision["key"]
+    names = {"subject": "subject review", "second_reader": "second reader", "all": "subject review and second reader"}
+    for role in reopened:
+        if role in names:
+            lines.append(f"- Reopened: {names[role]}, at head `{str(key.get('head_sha'))[:7]}`.")
     for n in notes:
         lines.append(f"- Note: {n}")
-    key = decision["key"]
     lines += [
         "",
         f"<sub>Rules: `docs/ReviewerRouting.md`. Roster: `{rp.ROSTER_DOC_PATH}` at `{str(key.get('roster_commit_sha'))[:7]}`. "
-        f"Head `{str(key.get('head_sha'))[:7]}`. A review request is not an approval requirement; maintainers decide when to merge.</sub>",
+        f"Head `{str(key.get('head_sha'))[:7]}`. Review states are as of this run. "
+        "A review request is not an approval requirement; maintainers decide when to merge.</sub>",
     ]
+    if record_line:
+        lines.append(record_line)
     return "\n".join(lines) + "\n", attention[0]
 
 
@@ -469,7 +619,8 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 
 def run(
     repo: str, number: int, *, read: Any, write: Any, env: dict[str, str], repo_dir: str | None = None,
-    mode_cap: str | None = None, reopen: bool = False, now: str | None = None, decision_out: str | None = None,
+    mode_cap: str | None = None, reopen: bool | str | None = None, now: str | None = None,
+    decision_out: str | None = None,
     show_names: bool = False, core_docs_group: bool = False,
 ) -> tuple[int, str]:
     """Return (exit code, Markdown summary)."""
@@ -517,6 +668,8 @@ def run(
     existing: tuple[int, str] | None = None
     comments_complete = False
     aborted = False
+    earlier = parse_record(None)
+    roles_reopened = reopened_roles(reopen, core_docs_group)
     for attempt in (1, 2):
         notes = []
         snap = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers)
@@ -526,6 +679,7 @@ def run(
         if ledger_gap:
             notes.append(f"nobody was named because {ledger_gap}")
         existing, comments_complete = find_comment(read, repo, number)
+        earlier = parse_record(existing[1] if existing else None)
         if not comments_complete and not (existing and existing[1].startswith(MARKER)):
             notes.append("the comments could not be read in full, so this is treated as a rerun and nobody new is added")
         decision = rp.route(
@@ -535,11 +689,16 @@ def run(
                 snap, reopen,
                 routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete,
                 core_docs_group=core_docs_group,
-                unfinished=bool(comments_complete and existing and existing[1].startswith(MARKER_INCOMPLETE))),
+                unfinished=bool(comments_complete and existing and existing[1].startswith(MARKER_INCOMPLETE)),
+                record=earlier),
             accept=cfg["accept"], core_docs_group=core_docs_group,
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
-        additions = list(decision.get("additions") or []) if decision.get("status") == rp.ROUTED else []
+        additions = []
+        if decision.get("status") == rp.ROUTED:
+            # New requests, then reviewers of a reopened role who are asked for another look.
+            additions = list(decision.get("additions") or [])
+            additions += [m for m in decision.get("rerequests") or [] if m not in additions]
         if not moved and decision.get("status") == rp.ROUTED and mode == "live":
             # Read the pull request again just before writing anything, the comment
             # included. Any difference from the snapshot the decision used (head, base,
@@ -582,15 +741,23 @@ def run(
     # Nor is a pass that could not read the whole comment list (it added nobody only
     # because it could not rule out an earlier routing), or a core docs group run on a
     # pull request not routed before, which leaves the other roles to an ordinary run.
+    # A request that failed is made again by the next pass, so this one is not finished.
     complete = (
         decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
         and not unread and not unnamed and comments_complete and not decision.get("left_for_next_run")
+        and not failed
     )
     # An incomplete rerun must not erase the record of an earlier finished pass.
     complete = complete or bool(existing and existing[1].startswith(MARKER))
+    record_line = None
+    if mode == "live" and decision.get("status") == rp.ROUTED:
+        # An abandoned pass decided nothing: the earlier record stands as it was.
+        record_line = earlier["line"] if aborted else format_record(
+            next_record(decision, earlier, requested=requested, failed=failed, reopened=roles_reopened, now=now))
     body, _attention = public_report(
         decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
-        show_names=show_names, complete=complete)
+        show_names=show_names, complete=complete, record_line=record_line,
+        reopened=() if aborted or mode != "live" else roles_reopened)
     comment_state = "not posted"
     if mode == "live" and decision.get("status") == rp.ROUTED:
         # Always leave the comment after a live pass. With the finished marker it is the
@@ -612,7 +779,7 @@ def run(
             json.dump(decision, fh, indent=2, sort_keys=True)
     key = decision.get("key") or {}
     summary = (
-        head + body.split("\n", 1)[1] + "\n"
+        head + _RECORD.sub("", body.split("\n", 1)[1]).rstrip("\n") + "\n\n"
         f"Mode `{mode}`. Policy `{key.get('policy_version')}`. Accepted assumptions: "
         f"{', '.join(decision.get('accepted_assumptions') or []) or 'none'}. "
         f"Requests sent: {len(requested)}. Comment: {comment_state}.\n"
@@ -626,7 +793,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--pr", type=int, required=True)
     p.add_argument("--repo-dir", help="trusted default-branch checkout, read for the layer graph only")
     p.add_argument("--mode-cap", choices=MODES, help="never run in a stronger mode than this")
-    p.add_argument("--reopen", action="store_true", help="let a rerun fill slots that are still empty")
+    p.add_argument("--reopen", nargs="?", const="all", choices=REOPEN_CHOICES + ("none",), default=None,
+                   help="reopen one review role (or all) after a substantive change: its reviewer is asked for "
+                        "another look, or the role is filled if it is empty")
     p.add_argument("--core-docs-group", action="store_true",
                    help="a maintainer confirms the change alters policy or guidance: request the core docs group")
     p.add_argument("--decision-out", help="write the full decision JSON here (contains pools; keep it private)")
@@ -637,7 +806,8 @@ def main(argv: list[str] | None = None) -> int:
         p.error("invalid --pr or --repo")
     status, summary = run(
         args.repo, args.pr, read=GhRead(), write=GhWrite(args.repo, args.pr), env=dict(os.environ),
-        repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=args.reopen, decision_out=args.decision_out,
+        repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=None if args.reopen == "none" else args.reopen,
+        decision_out=args.decision_out,
         show_names=args.show_names, core_docs_group=args.core_docs_group,
     )
     sys.stdout.write(summary)

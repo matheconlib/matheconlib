@@ -1,9 +1,10 @@
 name: Reviewer router
 
-# Requests reviewers for a pull request by the rules in docs/ReviewerRouting.md,
-# using the roster in docs/ReviewerExpertise.md on the default branch. Without
-# that roster, or with "mode": "off" in .github/reviewer-router.json, it does
-# nothing.
+# Routes a pull request by the rules in docs/ReviewerRouting.md, using the roster
+# in docs/ReviewerExpertise.md on the default branch. What it does is set by
+# "mode" in .github/reviewer-router.json: "dry-run" reports in the job summary
+# and requests nobody, "live" requests reviewers and keeps one comment, "off"
+# does nothing. Without the roster it does nothing.
 #
 # pull_request_target runs this file and the scripts from the default branch.
 # Never check out, build, or run the pull request's code in this workflow: the
@@ -23,9 +24,14 @@ on:
         type: boolean
         default: true
       reopen:
-        description: Let a rerun fill reviewer slots that are still empty
-        type: boolean
-        default: false
+        description: After a substantive change, reopen one review role. Its reviewer is asked for another look, or the role is filled if it is empty
+        type: choice
+        options:
+          - none
+          - subject
+          - second_reader
+          - all
+        default: none
       core_docs_group:
         description: This PR changes policy, key guidance, how people work, or what a template asks for. Request the core docs group
         type: boolean
@@ -56,14 +62,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-          REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen }}
+          REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen || 'none' }}
           CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
         run: |
           args=(--repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --repo-dir "$GITHUB_WORKSPACE")
           if [ "$DRY_RUN" = "true" ]; then args+=(--mode-cap dry-run); fi
-          if [ "$REOPEN" = "true" ]; then args+=(--reopen); fi
+          case "$REOPEN" in subject|second_reader|all) args+=(--reopen "$REOPEN") ;; esac
           if [ "$CORE_DOCS_GROUP" = "true" ]; then args+=(--core-docs-group); fi
           # The summary and this log are public. The script withholds proposed
           # names in a dry run; never add its options that print names or write the

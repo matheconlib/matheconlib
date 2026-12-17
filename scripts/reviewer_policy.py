@@ -37,7 +37,7 @@ from typing import Any, Iterable
 
 # The #569 text these rules follow, then a revision number. Revision 1 adds topic
 # limits and the core docs group confirmation from the later #569 text.
-POLICY_VERSION = "v0.1-def6cace"
+POLICY_VERSION = "v0.2-b20e7d2d"
 
 SELECT = "SELECT"
 POOL_ONLY = "POOL_ONLY"
@@ -577,20 +577,44 @@ def _item_events(ledger: dict[str, Any] | None, snap: dict[str, Any]) -> list[di
     return [e for e in ledger.get("events") or [] if (e.get("repo"), e.get("kind"), e.get("number")) == key]
 
 
-def holder_state(snap: dict[str, Any], login: str) -> str:
-    """current | stale | partial | pending | unknown for an engaged reviewer."""
+def holder_state(snap: dict[str, Any], login: str, since: str | None = None) -> str:
+    """current | stale | partial | pending | unknown for an engaged reviewer.
+
+    ``since`` is when the reviewer's role was last reopened: earlier reviews belong
+    to an earlier round and do not count.
+    """
+    return review_status(snap, login, since)[0]
+
+
+def review_status(snap: dict[str, Any], login: str, since: str | None = None) -> tuple[str, str | None]:
+    """(holder state, verdict) of a reviewer in the current round.
+
+    The verdict is "approved" or "changes_requested" once the reviewer has submitted
+    Approve or Request changes in this round, and None while the review is
+    outstanding: no review yet, only Comment reviews, a dismissed review, or a
+    request made again after the verdict.
+    """
     head = snap.get("head_sha")
-    decisive = [r for r in snap["reviews"] if r["login"] == login and r.get("state") in ("APPROVED", "CHANGES_REQUESTED")]
+    mine = [r for r in snap["reviews"] if r["login"] == login and str(r.get("submitted_at") or "") > str(since or "")]
+    decisive = [r for r in mine if r.get("state") in ("APPROVED", "CHANGES_REQUESTED")]
     if decisive:
         latest = max(decisive, key=lambda r: (str(r.get("submitted_at") or ""), str(r.get("id") or "")))
-        if not head or not latest.get("commit_id"):
-            return "unknown"
-        return "current" if latest["commit_id"] == head else "stale"
-    if any(r["login"] == login and r.get("state") == "DISMISSED" for r in snap["reviews"]):
-        return "unknown"
-    if any(r["login"] == login for r in snap["reviews"]):
-        return "partial"
-    return "pending"
+        asked_again = any(
+            e.get("event") == "review_requested" and e.get("reviewer") == login
+            and str(e.get("at") or "") > str(latest.get("submitted_at") or "")
+            for e in snap["request_events"]
+        )
+        if not (asked_again and login in snap["pending"]):
+            verdict = "approved" if latest["state"] == "APPROVED" else "changes_requested"
+            if not head or not latest.get("commit_id"):
+                return "unknown", verdict
+            return ("current" if latest["commit_id"] == head else "stale"), verdict
+        return "pending", None
+    if any(r.get("state") == "DISMISSED" for r in mine):
+        return "unknown", None
+    if mine:
+        return "partial", None
+    return "pending", None
 
 
 def engaged_people(snap: dict[str, Any], ledger: dict[str, Any] | None) -> dict[str, str]:
@@ -872,7 +896,33 @@ def route(
     tomb = tombstoned(snap, ledger)
     engaged = set(first_engaged) - set(tomb)
     record = item_record or {}
-    holders: dict[str, str] = {k: low(v) for k, v in (record.get("holders") or {}).items()}
+    reopened = set(record.get("reopened_roles") or [])
+
+    def role_reopened(role: str) -> bool:
+        return role in reopened or "all" in reopened
+
+    # The reviewer recorded for each role by an earlier pass stays in that role. One
+    # whose request was removed, who left the roster or who became the author gives
+    # the role up; one with no request on the item (it failed, say) is asked again.
+    recorded = {k: low(v) for k, v in (record.get("holders") or {}).items() if k in ("subject", "second_reader") and v}
+    recorded_core = {low(x) for x in record.get("core_docs") or []}
+    rounds = {k: str(v) for k, v in (record.get("rounds") or {}).items() if v}
+    holders: dict[str, str] = {}
+    retry: dict[str, str] = {}
+    recorded_dropped: dict[str, str] = {}
+    for role, login in sorted(recorded.items()):
+        if login in holders.values() or login in retry.values():
+            recorded_dropped[role] = "recorded-twice"
+        elif login in tomb:
+            recorded_dropped[role] = "request-removed"
+        elif login not in members:
+            recorded_dropped[role] = "not-on-roster"
+        elif login in excluded_always or auto(login):
+            recorded_dropped[role] = "is-author-or-automation"
+        elif login in engaged:
+            holders[role] = login
+        else:
+            retry[role] = login
     offroster: list[str] = []
     extra_engaged: list[str] = []
     independence: dict[str, str] = {}
@@ -899,6 +949,13 @@ def route(
             extra_engaged.append(login)
 
     limited = roster.topic_limited
+    # A reopened role keeps its reviewer unless that reviewer is marked unavailable.
+    for role in ("subject", "second_reader"):
+        login = holders.get(role)
+        if login and role_reopened(role) and lookup(login) is False:
+            del holders[role]
+            recorded_dropped[role] = "unavailable"
+            extra_engaged.append(login)
 
     def open_to(m: str) -> bool:
         return (
@@ -909,8 +966,23 @@ def route(
     def eligible(m: str) -> bool:
         return open_to(m) and m not in limited
 
-    def held(login: str, **extra: Any) -> dict[str, Any]:
-        return dict({"state": HELD, "login": login, "holder_state": holder_state(snap, login)}, **extra)
+    def held(login: str, role: str | None = None, **extra: Any) -> dict[str, Any]:
+        state, verdict = review_status(snap, login, rounds.get(role) if role else None)
+        out_slot = {"state": HELD, "login": login, "holder_state": state}
+        if verdict:
+            out_slot["verdict"] = verdict
+        return dict(out_slot, **extra)
+
+    def again(role: str) -> dict[str, Any] | None:
+        """The recorded reviewer of a role whose request is not on the item, if still eligible."""
+        login = retry.get(role)
+        if not login:
+            return None
+        if not eligible(login):
+            recorded_dropped[role] = "topic-limited" if login in limited else "unavailable"
+            del retry[role]
+            return None
+        return {"state": SELECT, "login": login, "basis": "recorded", "pool": [login], "pool_size": 1}
 
     # Subject specialist, with carryover.
     carry: dict[str, Any] = {"applied": False, "reason": "no-maintainer-confirmed-link"}
@@ -955,9 +1027,15 @@ def route(
             if prior and prior != carry_login:
                 holders["second_reader"] = prior
                 independence[prior] = "in-area"
+    subject_again = again("subject")
+    second_again = again("second_reader")
     if "subject" in holders:
-        subject = held(holders["subject"])
+        subject = held(holders["subject"], "subject")
         if carry_login and holders["subject"] != carry_login:
+            carry = dict(carry, applied=False, reason="subject-slot-already-held")
+    elif subject_again:
+        subject = _cap(subject_again, strength, reasons)
+        if carry_login and subject_again["login"] != carry_login:
             carry = dict(carry, applied=False, reason="subject-slot-already-held")
     elif primary is None:
         subject = {"state": TRIAGE, "reason": "subject-unclear: " + str(subjects["unclear_reason"])}
@@ -971,7 +1049,7 @@ def route(
             strength, reasons,
         )
     else:
-        pool = [m for m in roster.area(primary).members if eligible(m)]
+        pool = [m for m in roster.area(primary).members if eligible(m) and m != retry.get("second_reader")]
         passed_over = any(open_to(m) and m in limited for m in roster.area(primary).members)
         if passed_over:
             flags.append("topic-limited-reviewer-not-requested")
@@ -987,16 +1065,19 @@ def route(
     # on the item are listed.
     fanout: list[dict[str, Any]] = []
     core_group: dict[str, Any] = {"state": "NOT_TRIGGERED"}
+    # A confirmation given on an earlier pass is on record. It keeps the group's line as
+    # it was and lets a request that did not go through be made again; it asks nobody new.
+    confirmed = core_docs_group or bool(record.get("core_docs_confirmed"))
     if snap["kind"] == "pr" and subjects["core_hit"] and roster.core_area_id:
-        core_group = {"state": "CONFIRMED"} if core_docs_group else {"state": TRIAGE, "reason": "core-docs-change-unconfirmed"}
+        core_group = {"state": "CONFIRMED"} if confirmed else {"state": TRIAGE, "reason": "core-docs-change-unconfirmed"}
         for m in roster.area(roster.core_area_id).members:
             if m in excluded_always or auto(m):
                 continue
             if m in tomb:
                 fanout.append({"login": m, "state": "SKIP", "reason": "request-removed"})
             elif m in engaged:
-                fanout.append(held(m))
-            elif not core_docs_group:
+                fanout.append(held(m, "core_docs"))
+            elif not core_docs_group and not (confirmed and m in recorded_core):
                 continue
             elif m in limited:
                 fanout.append({"login": m, "state": "SKIP", "reason": "topic-limited"})
@@ -1012,7 +1093,7 @@ def route(
                 )
     # Core docs as the primary subject is covered only if the fan-out reaches someone.
     if subject.get("state") == "FILLED_BY_FANOUT" and not any(x["state"] in (HELD, SELECT, POOL_ONLY) for x in fanout):
-        subject = {"state": TRIAGE, "reason": "no-eligible-core-reviewer" if core_docs_group else "core-docs-change-unconfirmed"}
+        subject = {"state": TRIAGE, "reason": "no-eligible-core-reviewer" if confirmed else "core-docs-change-unconfirmed"}
 
     # Independent second reader.
     chosen = {subject["login"]} if subject.get("state") == SELECT else set()
@@ -1027,9 +1108,13 @@ def route(
     }
     if "second_reader" in holders:
         login = holders["second_reader"]
-        second = held(login, independence=independence.get(login, "unknown"))
+        if login not in independence and primary is not None:
+            independence[login] = "in-area" if roster.areas_of(login) & material else "outside"
+        second = held(login, "second_reader", independence=independence.get(login, "unknown"))
         if independence.get(login) == "in-area":
             flags.append("second-reader-in-material-area")
+    elif second_again and second_again["login"] not in chosen:
+        second = _cap(second_again, strength, reasons)
     elif primary is None:
         second = {"state": TRIAGE, "reason": "material-areas-unknown"}
     else:
@@ -1070,19 +1155,41 @@ def route(
                 or login in limited):
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
-    reopened = set(record.get("reopened_roles") or [])
     would_add_after_reopen: list[str] = []
     left_for_next_run: list[str] = []
-    if reopened == {"core_docs"}:
-        # Confirming the core docs group requests that group and nobody else, on a first
-        # pass as much as on a rerun.
-        allowed: set[str] = {x["login"] for x in fanout if x["state"] == SELECT}
-    elif record.get("routed_once") and not reopened:
+    by_role = {
+        "subject": {subject["login"]} if subject.get("state") == SELECT else set(),
+        "second_reader": {second["login"]} if second.get("state") == SELECT else set(),
+        "core_docs": {x["login"] for x in fanout if x["state"] == SELECT},
+    }
+    # A recorded selection whose request is not on the item is made again on any pass.
+    recorded_again = {
+        s["login"] for s in (subject, second) if s.get("state") == SELECT and s.get("basis") == "recorded"
+    } | (by_role["core_docs"] & recorded_core)
+    if "all" in reopened:
+        allowed: set[str] = set(named_new)
+    elif reopened:
+        # Reopening a role routes that role and no other, on a first pass as much as on
+        # a rerun. Confirming the core docs group is the reopening of that role.
+        allowed = set().union(*(by_role.get(r, set()) for r in reopened)) | recorded_again
+    elif record.get("routed_once"):
         # After a first routing a rerun adds nobody unless something was reopened.
-        allowed = set()
+        allowed = set(recorded_again)
     else:
         allowed = set(named_new)
     additions = [m for m in named_new if m in allowed]
+    # A reopened role asks its reviewer for another look, unless a request to them is
+    # still outstanding. Someone with a topic limit is left to a maintainer.
+    rerequests: list[str] = []
+    for role, slot in (("subject", subject), ("second_reader", second)):
+        login = slot.get("login")
+        if slot.get("state") != HELD or not role_reopened(role) or login in snap["pending"]:
+            continue
+        if login in limited:
+            flags.append("topic-limited-reviewer-not-requested")
+        elif login in members and lookup(login) is True and strength == SELECT and login not in rerequests:
+            rerequests.append(login)
+            slot["rerequest"] = True
     if record.get("routed_once"):
         would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed]
     else:
@@ -1113,6 +1220,8 @@ def route(
         additions=additions,
         would_add_after_reopen=would_add_after_reopen,
         left_for_next_run=left_for_next_run,
+        rerequests=rerequests,
+        recorded_dropped={r: recorded_dropped[r] for r in sorted(recorded_dropped)},
         new_requests_count=len(named_new) + pool_slots + fanout_pool,
         flags=sorted(set(flags)),
     )
@@ -1166,7 +1275,9 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
     def slot_line(name: str, s: dict[str, Any]) -> str:
         st = s.get("state")
         if st == HELD:
-            extra = f"; independence {s['independence']}" if s.get("independence") else ""
+            extra = f"; verdict {s['verdict']}" if s.get("verdict") else ""
+            extra += f"; independence {s['independence']}" if s.get("independence") else ""
+            extra += "; asked again" if s.get("rerequest") else ""
             return f"{name:<14} HELD {who(s['login'])} ({s['holder_state']}{extra})"
         if st == SELECT:
             return f"{name:<14} SELECT {who(s['login'])}  basis {s.get('basis')}  pool {s.get('pool_size')}" + (
@@ -1209,7 +1320,9 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
     out.append("Carryover    " + ("applied" if c["applied"] else f"not applied: {c['reason']}"))
     out.append("Off-roster   " + people(decision["offroster_engaged"]))
     out.append("Tombstones   " + (", ".join(f"{who(m)} ({why})" for m, why in decision["tombstoned"].items()) or "none"))
-    out.append("Stale        " + people(decision["needs_refresh"]) + " (needs_refresh; not re-requested)")
+    out.append("Stale        " + people(decision["needs_refresh"]) + " (needs_refresh; asked again only when the role is reopened)")
+    if decision.get("recorded_dropped"):
+        out.append("Record       " + ", ".join(f"{r}: {why}" for r, why in decision["recorded_dropped"].items()))
     out.append(f"Additions    {decision['new_requests_count']} would be requested")
     out.append("Flags        " + (", ".join(decision["flags"]) or "none"))
     out.append(f"Not evaluated: {decision['not_evaluated']}.")
