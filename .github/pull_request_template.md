@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changed, and what does this PR prove or deliver? -->
+<!-- What changed, and why? What does this PR prove or deliver? What if anything remains outstanding? -->
 
 ## Design and roadmap
 
