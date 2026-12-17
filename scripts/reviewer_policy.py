@@ -7,10 +7,10 @@ item has and who is eligible for each. It performs no I/O apart from the CLI
 reading local files, uses no clock and no randomness, and has no network
 code. Identical inputs give identical decisions.
 
-It follows the routing proposal in matheconlib/matheconlib#569 at
-``def6cace`` (policy ``v0``). People are chosen only by the rules here. A
-classifier, if one is supplied, can contribute subject areas and cited
-evidence; nothing it returns can name, add, or remove a person.
+It follows ``docs/ReviewerRouting.md`` (merged in matheconlib/matheconlib#569).
+People are chosen only by the rules here. A classifier, if one is supplied,
+can contribute subject areas and cited evidence; nothing it returns can name,
+add, or remove a person.
 
 Selection strength only ever narrows when data is missing:
 ``SELECT`` > ``POOL_ONLY`` > ``TRIAGE`` > ``BLOCKED``. A roster that is not
@@ -35,9 +35,11 @@ import sys
 import unicodedata
 from typing import Any, Iterable
 
-# The #569 text these rules follow, then a revision number. Revision 1 adds topic
-# limits and the core docs group confirmation from the later #569 text.
-POLICY_VERSION = "v0.2-b20e7d2d"
+# The #569 text these rules follow, then a revision number. Revision 2 adds topic
+# limits and the core docs group confirmation from the later #569 text. Revision 3
+# adds design issues marked ready for review, the architecture role, and a subject
+# a maintainer sets.
+POLICY_VERSION = "v0.3-b20e7d2d"
 
 SELECT = "SELECT"
 POOL_ONLY = "POOL_ONLY"
@@ -55,6 +57,19 @@ EXAMPLES = "MathEconLibExamples/"
 ROOT_FILES = frozenset({"MathEconLib.lean", "MathEconLibTest.lean", "MathEconLibExamples.lean", "ApiStability.lean"})
 DESIGN_FIRST_PREFIXES = ("MathEconLib/Mechanism/", "MathEconLib/BidderProblem/", "MathEconLib/GameTheory/")
 DESIGN_FIRST_FILES = frozenset({"MathEconLib/Auction/Basic.lean"})
+DESIGN_LABEL = "design"
+READY_LABEL = "ready for review"  # a maintainer marks a design issue ready for reviewer routing
+BACKLOG_LABEL = "backlog"
+ROLES = ("subject", "second_reader", "architecture")
+# Architecture triggers read off the diff that are facts, not judgements: a new import
+# across layers, a removed or renamed public declaration in a design-first path, a
+# module that moved or went away, a new top-level layer. A signature line matched by
+# the hunk heuristic, a stability-pin change, and anything a classifier flags are
+# evidence for a maintainer, who can confirm them by reopening the architecture role.
+CLEAR_TRIGGERS = frozenset(
+    {"cross-layer-import", "shared-api-change", "module-rename", "module-removed", "new-top-level-layer"}
+)
+_SCOPE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}")
 
 KNOWN_AUTOMATION = frozenset(
     {
@@ -350,6 +365,8 @@ def normalize_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
     out["data_gaps"] = [dict(g) for g in snap.get("data_gaps") or []]
     out["arch_evidence"] = [dict(a) for a in snap.get("arch_evidence") or []]
     out["declarations"] = {k: list(v) for k, v in (snap.get("declarations") or {}).items()}
+    out["labels"] = sorted({str(x) for x in snap.get("labels") or []})
+    out["text_paths"] = [str(x) for x in snap.get("text_paths") or []]
     return out
 
 
@@ -366,9 +383,11 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
 
     Area ids must be in the roster catalogue. For a PR each cited path must be
     a changed path and each cited declaration must be one the collector found
-    on a changed line of that file. For a design issue a path must appear in
-    the issue text and is marked proposed. Everything else is dropped,
-    including any field that is not in the schema.
+    on a changed line of that file. A design issue has no changed paths, and
+    its evidence may be a proposal: a cited path counts when the issue text
+    names it, or when it is a path the roster itself lists for the cited area
+    (the place the proposed work would go; marked as suggested). Everything
+    else is dropped, including any field that is not in the schema.
     """
     if not isinstance(c, dict):
         return None
@@ -383,15 +402,19 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
             dropped.append("evidence: unknown area or malformed")
             continue
         path, decl = e["path"], e.get("declaration")
-        proposed = False
+        proposed = suggested = False
         if snap["kind"] == "pr":
             if path not in changed:
                 dropped.append("evidence: path not among changed paths")
                 continue
         elif path in text_paths:
             proposed = True
+        elif _SCOPE.fullmatch(path) and ".." not in path and any(
+            roster.area(e["area_id"]).matches(q) for q in (path, path.rstrip("/") + "/")
+        ):
+            proposed = suggested = True
         else:
-            dropped.append("evidence: path not found in the issue text")
+            dropped.append("evidence: path neither in the issue text nor one the roster lists for that area")
             continue
         if decl is not None:
             ok = isinstance(decl, str) and re.fullmatch(r"[^\s`@]{1,80}", decl) and (
@@ -401,6 +424,8 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
                 dropped.append("evidence: declaration not confirmed on a changed line")
                 decl = None
         item = {"area_id": e["area_id"], "path": path, "declaration": decl, "proposed": proposed}
+        if suggested:
+            item["suggested"] = True
         if len(evidence.setdefault(e["area_id"], [])) < 2:
             evidence[e["area_id"]].append(item)
     primary = c.get("primary")
@@ -445,9 +470,26 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
     }
 
 
-def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str, Any] | None = None) -> dict[str, Any]:
+def resolve_subjects(
+    snap: dict[str, Any], roster: Roster, classifier: dict[str, Any] | None = None, subject_override: str | None = None,
+) -> dict[str, Any]:
+    """The primary subject and the material areas of an item, with the evidence.
+
+    A pull request is read by its changed paths. A design issue has none: the library
+    paths its text names stand in for them and are marked as proposed. A subject a
+    maintainer set (``subject_override``, an area id) wins over both and over a
+    classifier.
+    """
     files = [f for f in snap["files"] if not f.get("generated")]
     paths = [str(f.get("path")) for f in files]
+    proposed = snap["kind"] != "pr"
+    if proposed:
+        paths = sorted(set(snap["text_paths"]))
+
+    def hits(a: Area, p: str, primary_only: bool = False) -> bool:
+        test = a.matches_primary if primary_only else a.matches
+        # In an issue's text a directory is often written without its trailing slash.
+        return test(p) or (proposed and test(p.rstrip("/") + "/"))
     # A renamed file counts under its old path as well as its new one, so moving a
     # core document or a module does not hide the area it came from.
     for f in files:
@@ -456,13 +498,13 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
             paths.append(old)
     core_set = set(roster.core_paths)
     subject_areas = [a for a in roster.areas if a.id != roster.core_area_id]
-    path_areas = sorted({a.id for a in subject_areas for p in paths if a.matches(p)})
-    lib_areas = sorted({a.id for a in subject_areas for p in paths if a.matches_primary(p)})
+    path_areas = sorted({a.id for a in subject_areas for p in paths if hits(a, p)})
+    lib_areas = sorted({a.id for a in subject_areas for p in paths if hits(a, p, True)})
     core_hit = sorted(p for p in paths if p in core_set)
     unmapped = sorted(
         p
         for p in paths
-        if p.startswith((LIB, TEST, EXAMPLES)) and p not in ROOT_FILES and not any(a.matches(p) for a in subject_areas)
+        if p.startswith((LIB, TEST, EXAMPLES)) and p not in ROOT_FILES and not any(hits(a, p) for a in subject_areas)
     )
     flags: list[str] = []
     evidence: list[dict[str, Any]] = []
@@ -493,7 +535,8 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
         reason = c["primary_reason"]
     else:
         allowed = set(path_areas) | ({roster.core_area_id} if core_hit and roster.core_area_id else set())
-        if path_areas and c["primary"] not in allowed:
+        # The paths a design issue names are hints at its subject, not its changed files.
+        if not proposed and path_areas and c["primary"] not in allowed:
             reason = "classifier-disagrees-with-paths"
         elif not path_areas and unmapped:
             reason = "subject-unmapped"
@@ -506,11 +549,16 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
         flags.append("unmapped-paths")
     if not evidence:
         for a in subject_areas:
-            hit = sorted(p for p in paths if a.matches(p))
+            hit = sorted(p for p in paths if hits(a, p))
             if hit and (primary is None or a.id == primary or a.id in lib_areas):
-                evidence.append({"area_id": a.id, "path": hit[0], "declaration": None, "proposed": False})
+                evidence.append({"area_id": a.id, "path": hit[0], "declaration": None, "proposed": proposed})
         for p in core_hit[:2]:
             evidence.append({"area_id": roster.core_area_id, "path": p, "declaration": None, "proposed": False})
+    source = "classifier" if c is not None and primary is not None else "paths"
+    if subject_override is not None and subject_override in roster.area_ids:
+        # A maintainer's triage decision. The evidence stays what the item shows.
+        primary, reason, source = subject_override, None, "maintainer"
+        flags = [x for x in flags if x != "subject-advisory-until-maintainer-confirms"] + ["subject-set-by-maintainer"]
     material: set[str] = set(lib_areas)
     if primary:
         material.add(primary)
@@ -533,6 +581,8 @@ def resolve_subjects(snap: dict[str, Any], roster: Roster, classifier: dict[str,
         ),
         "unmapped": unmapped,
         "evidence": evidence[:8],
+        "source": source,
+        "secondary": [x["area_id"] for x in c["secondary"]] if c else [],
         "rationale": c["rationale"] if c else "",
         "classifier": None if c is None else {"digest": c["digest"], "dropped": c["dropped"]},
         "classifier_arch_flags": c["architecture_flags"] if c else [],
@@ -753,10 +803,30 @@ def _hours_between(a: str, b: str) -> float:
 
 
 # --------------------------------------------------------------------------
-# Architecture triage (flag only; never selects anyone)
+# Architecture triggers. Who is asked, if anyone, is decided in ``route``.
 
 
-def architecture(snap: dict[str, Any], subjects: dict[str, Any]) -> dict[str, Any]:
+def parse_arch_scopes(scopes: Any) -> dict[str, tuple[str, ...]]:
+    """login -> approved paths, keeping only entries of the expected shape."""
+    out: dict[str, tuple[str, ...]] = {}
+    if not isinstance(scopes, dict):
+        return out
+    for login, paths in scopes.items():
+        if not isinstance(login, str) or not _LOGIN.fullmatch(login) or not isinstance(paths, (list, tuple)):
+            continue
+        keep = tuple(q for q in paths if isinstance(q, str) and _SCOPE.fullmatch(q) and ".." not in q)
+        if keep:
+            out[low(login)] = keep
+    return out
+
+
+def scope_covers(prefixes: Iterable[str], path: str) -> bool:
+    """A directory scope (ending in ``/``) covers what is under it; any other covers that file only."""
+    return any(path == q or (q.endswith("/") and path.startswith(q)) for q in prefixes)
+
+
+def architecture(snap: dict[str, Any], subjects: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """(the architecture slot's evidence, every trigger in order)."""
     triggers: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
     for a in snap["arch_evidence"]:
@@ -767,8 +837,12 @@ def architecture(snap: dict[str, Any], subjects: dict[str, Any]) -> dict[str, An
             "detail": clean(a["detail"], 80) if a.get("detail") else None,
             "source": "deterministic",
         }
+        # A signature line the hunk heuristic matched may be a line of a proof.
+        item["clear"] = item["trigger"] in CLEAR_TRIGGERS and not (
+            item["trigger"] == "shared-api-change" and item["detail"]
+        )
         (notes if a.get("note_only") else triggers).append(item)
-    triggers += subjects["classifier_arch_flags"]
+    triggers += [dict(t, clear=False) for t in subjects["classifier_arch_flags"]]
     uniq = {(t["trigger"], t["path"], t["declaration"], t.get("detail")): t for t in triggers}
     ordered = [uniq[k] for k in sorted(uniq, key=lambda k: (k[0], k[1], k[2] or "", k[3] or ""))]
     return {
@@ -777,7 +851,7 @@ def architecture(snap: dict[str, Any], subjects: dict[str, Any]) -> dict[str, An
         "trigger_count": len(ordered),
         "notes": notes[:6],
         "decided_by": "maintainer" if ordered else None,
-    }
+    }, ordered
 
 
 # --------------------------------------------------------------------------
@@ -789,7 +863,7 @@ def build_key(snap: dict[str, Any], roster: Roster, ctx: dict[str, Any], classif
     if snap["kind"] == "pr":
         key.update(head_sha=snap.get("head_sha"), base_ref=snap.get("base_ref"), base_sha=snap.get("base_sha"))
     else:
-        key.update(comment_id=snap.get("comment_id"))
+        key.update(revision=snap.get("text_sha256"))  # the title and body assessed
     availability = ctx.get("availability") or {}
     ledger = ctx.get("ledger") or {}
     key.update(
@@ -828,12 +902,19 @@ def route(
     replay: bool = False,
     accept: Iterable[str] | None = None,
     core_docs_group: bool = False,
+    arch_scopes: dict[str, Iterable[str]] | None = None,
+    subject_override: str | None = None,
 ) -> dict[str, Any]:
     """Decide the review slots for one item.
 
     ``core_docs_group`` is a maintainer's confirmation that a change to a core
     process document alters policy, key guidance, how people work, or what a
     template asks for. Without it the core docs group is never requested.
+
+    ``arch_scopes`` maps an Architecture-list reviewer to the paths maintainers
+    approved them to cover (a directory ends in ``/``). Without it nobody is named
+    for the architecture role. ``subject_override`` is the area id a maintainer set
+    as the primary subject.
     """
     snap = normalize_snapshot(snapshot)
     accepted = {str(a) for a in accept or []}
@@ -869,11 +950,21 @@ def route(
         return stop(NOT_ROUTED, "draft")
     flags: list[str] = []
     if snap["kind"] == "design_issue":
-        marked_by = low(snap.get("design_marked_by") or "")
+        # A design issue is routed once a maintainer marks it ready for review. Drafts
+        # (no such label) and backlog items get no requests and no assignments.
+        labels = set(snap["labels"])
+        if not replay:
+            if DESIGN_LABEL not in labels:
+                return stop(NOT_ROUTED, "not-a-design-issue")
+            if READY_LABEL not in labels:
+                return stop(NOT_ROUTED, "not-marked-ready-for-review")
+            if BACKLOG_LABEL in labels:
+                return stop(NOT_ROUTED, "backlog")
+        marked_by = low(snap.get("ready_marked_by") or "")
         if not (marked_by and marked_by in maintainer_set):
             if not assume_design_marked:
-                return stop(NOT_ROUTED, "not-a-maintainer-marked-design-issue")
-            flags.append("design-marking-not-maintainer-verified")
+                return stop(NOT_ROUTED, "ready-label-not-set-by-a-maintainer")
+            flags.append("ready-label-not-maintainer-verified")
 
     lookup, reasons = availability_view(availability, now)
     if roster.status == "draft-fixture":
@@ -889,9 +980,10 @@ def route(
     reasons = [r for r in reasons if r not in accepted]
     strength = SELECT if not reasons else POOL_ONLY
 
-    subjects = resolve_subjects(snap, roster, classifier)
+    subjects = resolve_subjects(snap, roster, classifier, subject_override)
     flags += subjects.pop("flags")
     members = set(roster.members)
+    arch_list = set(roster.architecture)
     automation = set(snap["automation"])
 
     def auto(m: str) -> bool:
@@ -908,7 +1000,7 @@ def route(
     # nobody could be named for an empty role) is on record and is taken up again by
     # the next pass that is not scoped to other roles.
     waiting = record.get("pending_reopen") if isinstance(record.get("pending_reopen"), dict) else {}
-    pending_reopen = {r: v if isinstance(v, dict) else {} for r, v in waiting.items() if r in ("subject", "second_reader")}
+    pending_reopen = {r: v if isinstance(v, dict) else {} for r, v in waiting.items() if r in ROLES}
 
     def role_reopened(role: str) -> bool:
         return role in reopened or "all" in reopened or (role in pending_reopen and not reopened)
@@ -935,6 +1027,21 @@ def route(
             holders[role] = login
         else:
             retry[role] = login
+    # The architecture role is recorded the same way. Its reviewer comes from the
+    # Architecture list and may hold another role as well.
+    recorded_arch = low((record.get("holders") or {}).get("architecture") or "")
+    arch_holder: str | None = None
+    if recorded_arch:
+        if recorded_arch in tomb:
+            recorded_dropped["architecture"] = "request-removed"
+        elif recorded_arch not in arch_list:
+            recorded_dropped["architecture"] = "not-on-roster"
+        elif recorded_arch in excluded_always or auto(recorded_arch):
+            recorded_dropped["architecture"] = "is-author-or-automation"
+        elif recorded_arch in engaged:
+            arch_holder = recorded_arch
+        else:
+            retry["architecture"] = recorded_arch
     offroster: list[str] = []
     extra_engaged: list[str] = []
     independence: dict[str, str] = {}
@@ -952,10 +1059,12 @@ def route(
     group_is_subject = is_core_primary and confirmed
 
     for login in sorted(engaged, key=lambda m: (first_engaged[m], m)):
-        if login not in members:
+        if login not in members and login not in arch_list:
             offroster.append(login)
-        elif login in holders.values():
-            continue
+        elif login in holders.values() or login == arch_holder:
+            continue  # asked for architecture only: that request covers no other role
+        elif login not in members:
+            extra_engaged.append(login)  # on the Architecture list only
         elif "subject" not in holders and primary and not group_is_subject and login in roster.area(primary).members:
             holders["subject"] = login
         elif group_is_subject and login in roster.area(primary).members:
@@ -992,6 +1101,11 @@ def route(
                 independence[login] = "in-area" if roster.areas_of(login) & material else "outside"
             break
     extra_engaged += [login for _, login in vacated]
+    if arch_holder and role_reopened("architecture") and lookup(arch_holder) is False:
+        recorded_dropped["architecture"] = "unavailable"
+        if arch_holder not in holders.values():
+            extra_engaged.append(arch_holder)
+        arch_holder = None
 
     def open_to(m: str) -> bool:
         return (
@@ -1168,11 +1282,69 @@ def route(
     if primary and not group_is_subject and not roster.area(primary).members and second.get("state") in (SELECT, POOL_ONLY):
         second["note"] = "not a subject review: the primary area has no listed reviewers"
 
-    arch = architecture(snap, subjects)
+    # Architecture review, when a trigger matches. An Architecture-list reviewer whose
+    # approved scope covers a clear trigger is asked, in the usual rotation. A trigger
+    # that is not clear, one nobody's scope covers, or one found while no scopes are
+    # configured goes to a maintainer with the evidence. Reopening the architecture
+    # role is a maintainer's confirmation of the triggers reported.
+    arch_info, triggers = architecture(snap, subjects)
+    scopes = parse_arch_scopes(arch_scopes)
+    confirmed_triggers = "architecture" in reopened or ("architecture" in pending_reopen and not reopened)
+    usable = [t for t in triggers if t["clear"] or confirmed_triggers]
+
+    def covers(m: str) -> bool:
+        return any(scope_covers(scopes.get(m) or (), t["path"]) for t in usable)
+
+    def arch_open(m: str) -> bool:
+        return (
+            m in arch_list and not auto(m) and m not in excluded_always and m not in engaged and m not in tomb
+            and lookup(m) is True and m not in limited
+        )
+
+    if arch_holder is None and usable:
+        # Someone already on the item whose approved scope covers the trigger covers the
+        # role: nobody is asked twice. A person with no other role comes first.
+        on_item = sorted(
+            (m for m in engaged if m in arch_list and covers(m) and m != recorded_arch),
+            key=lambda m: (m in holders.values(), first_engaged[m], m),
+        )
+        if on_item:
+            arch_holder = on_item[0]
+            if arch_holder in extra_engaged:
+                extra_engaged.remove(arch_holder)
+    arch_again = retry.get("architecture")
+    if arch_again and not arch_open(arch_again):
+        recorded_dropped["architecture"] = "topic-limited" if arch_again in limited else "unavailable"
+        arch_again = None
+    if arch_holder:
+        arch_slot = held(arch_holder, "architecture")
+    elif arch_again:
+        arch_slot = _cap(
+            {"state": SELECT, "login": arch_again, "basis": "recorded", "pool": [arch_again], "pool_size": 1},
+            strength, reasons,
+        )
+    elif not triggers:
+        arch_slot = {"state": "NONE"}
+    elif not usable:
+        arch_slot = {"state": TRIAGE, "reason": "trigger-not-clear"}
+    elif not scopes:
+        arch_slot = {"state": TRIAGE, "reason": "architecture-scopes-not-configured"}
+    else:
+        taken = chosen | ({second["login"]} if second.get("state") == SELECT else set())
+        pool = [m for m in roster.architecture if covers(m) and arch_open(m)]
+        # Prefer someone not already asked for another role on this pass. If only such
+        # people remain, one request covers both roles.
+        pool = [m for m in pool if m not in taken] or pool
+        if not pool:
+            arch_slot = {"state": TRIAGE, "reason": "no-eligible-architecture-reviewer"}
+        else:
+            arch_slot = _cap(pick_least_recently_requested(pool, "architecture", snap, ctx), strength, reasons)
+    arch = dict(arch_info, **arch_slot)
+    arch["decided_by"] = "maintainer" if arch["state"] == TRIAGE else None if arch["state"] == "NONE" else "rules"
 
     # One entry per person, with every role they would cover.
     roles: dict[str, list[str]] = {}
-    for role, slot in (("subject", subject), ("second_reader", second)):
+    for role, slot in (("subject", subject), ("second_reader", second), ("architecture", arch)):
         if slot.get("state") in (SELECT, HELD) and slot.get("login"):
             roles.setdefault(slot["login"], []).append(role)
     for f in fanout:
@@ -1181,14 +1353,14 @@ def route(
             if group_is_subject and "subject" not in roles[f["login"]]:
                 roles[f["login"]].append("subject (carryover)" if f["login"] == carry_login else "subject")
     named_new = sorted(
-        {s["login"] for s in (subject, second) if s.get("state") == SELECT}
+        {s["login"] for s in (subject, second, arch) if s.get("state") == SELECT}
         | {f["login"] for f in fanout if f["state"] == SELECT}
     )
-    pool_slots = sum(1 for s in (subject, second) if s.get("state") == POOL_ONLY)
+    pool_slots = sum(1 for s in (subject, second, arch) if s.get("state") == POOL_ONLY)
     fanout_pool = sum(1 for f in fanout if f["state"] == POOL_ONLY)
     for login in named_new:
-        if (login in excluded_always or auto(login) or login not in members or login in engaged or login in tomb
-                or login in limited):
+        if (login in excluded_always or auto(login) or login not in (members | arch_list) or login in engaged
+                or login in tomb or login in limited):
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
     would_add_after_reopen: list[str] = []
@@ -1196,11 +1368,12 @@ def route(
     by_role = {
         "subject": {subject["login"]} if subject.get("state") == SELECT else set(),
         "second_reader": {second["login"]} if second.get("state") == SELECT else set(),
+        "architecture": {arch["login"]} if arch.get("state") == SELECT else set(),
         "core_docs": {x["login"] for x in fanout if x["state"] == SELECT},
     }
     # A recorded selection whose request is not on the item is made again on any pass.
     recorded_again = {
-        s["login"] for s in (subject, second) if s.get("state") == SELECT and s.get("basis") == "recorded"
+        s["login"] for s in (subject, second, arch) if s.get("state") == SELECT and s.get("basis") == "recorded"
     } | (by_role["core_docs"] & recorded_core)
     if "all" in reopened:
         allowed: set[str] = set(named_new)
@@ -1237,7 +1410,7 @@ def route(
         if login in limited:
             flags.append("topic-limited-reviewer-not-requested")
             return "topic-limited"
-        if login not in members:
+        if login not in members and login not in arch_list:
             return "not-requestable"
         if lookup(login) is True and strength == SELECT:
             if login not in rerequests:
@@ -1245,26 +1418,41 @@ def route(
             return "rerequest"
         return "withheld"
 
-    for role, slot in (("subject", subject), ("second_reader", second)):
+    for role, slot in (("subject", subject), ("second_reader", second), ("architecture", arch)):
         if not role_reopened(role):
             continue
         explicit = role in reopened or "all" in reopened
         filling = not explicit and bool(pending_reopen[role].get("empty"))
-        if slot.get("state") == "FILLED_BY_FANOUT":
-            # The group is the subject review here, so the reopen is for each of its
-            # reviewers already on the item. One whose first request is still to be
-            # made is asked by the group's own retry.
-            on_item = [x for x in fanout if x["state"] == HELD]
-            if not on_item:
+        if role == "architecture" and slot.get("state") in ("NONE", TRIAGE) and not (
+            "architecture" in reopened or role in pending_reopen
+        ):
+            continue  # "all" reopens this role only where there is someone to ask
+        # On a confirmed core docs change the group is the subject review, and its
+        # reviewers share the subject role's round. That holds too when one of them was
+        # recorded for the subject role before the group was confirmed: a reopen that
+        # asked only that reviewer would start a new round for the others unasked.
+        group = [x for x in fanout if x["state"] == HELD] if role == "subject" and group_is_subject else []
+        if slot.get("state") == "FILLED_BY_FANOUT" or (slot.get("state") == HELD and group and not filling):
+            # The reopen is for each group reviewer already on the item. One whose first
+            # request is still to be made is asked by the group's own retry.
+            if not group:
                 slot["reopen"] = "fill"
             elif filling:
                 slot["reopen"] = "filled"
             else:
                 slot["reopen"] = "group"
-                for x in on_item:
+                for x in group:
                     x["reopen"] = another_look(role, x["login"], explicit)
                     if x["reopen"] == "rerequest":
                         x["rerequest"] = True
+                if slot.get("state") == HELD:
+                    mine = next((x for x in group if x["login"] == slot["login"]), None)
+                    if mine is None:
+                        # The recorded reviewer is not in the group: asked like the rest.
+                        slot["reopen_self"] = another_look(role, slot["login"], explicit)
+                        slot["rerequest"] = slot["reopen_self"] == "rerequest"
+                    elif mine.get("rerequest"):
+                        slot["rerequest"] = True
         elif slot.get("state") != HELD:
             slot["reopen"] = "fill"
         elif filling:
@@ -1334,6 +1522,8 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
     out.append(f"Item         {clean(key['repo'], 80)} {label} {key['number']}")
     if key["kind"] == "pr":
         out.append(f"Key          head {key.get('head_sha')}  base {clean(key.get('base_ref'), 60)} {key.get('base_sha')}")
+    else:
+        out.append(f"Key          revision {key.get('revision')}")
     out.append(
         f"             text {key.get('text_sha256')}  roster {key.get('roster_status')} "
         f"{key.get('roster_commit_sha') or '-'}  policy {key['policy_version']}  classifier {key['classifier']}"
@@ -1393,11 +1583,13 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
     if slots["second_reader"].get("note"):
         out.append("                            " + slots["second_reader"]["note"])
     arch = slots["architecture"]
-    if arch["state"] == TRIAGE:
+    if arch["state"] != "NONE":
+        out.append("             " + slot_line("architecture", arch))
         for t in arch["triggers"][:4]:
             decl = f" :: {t['declaration']}" if t.get("declaration") else ""
             decl += f" ({t['detail']})" if t.get("detail") else ""
-            out.append(f"             architecture   TRIAGE  {t['trigger']} at {t['path']}{decl}")
+            kind = "clear" if t.get("clear") else "for a maintainer"
+            out.append(f"                            trigger ({kind}): {t['trigger']} at {t['path']}{decl}")
         if arch["trigger_count"] > 4:
             out.append(f"                            ... {arch['trigger_count'] - 4} more trigger(s)")
     else:
@@ -1441,6 +1633,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--replay", action="store_true", help="evaluate closed, merged, or draft items")
     p.add_argument("--core-docs-group", action="store_true",
                    help="a maintainer confirms the change alters policy or guidance: request the core docs group")
+    p.add_argument("--arch-scopes", help="JSON file: Architecture-list login -> approved paths")
+    p.add_argument("--subject", help="area id a maintainer set as the primary subject")
     p.add_argument("--format", choices=("text", "json"), default="text")
     args = p.parse_args(argv)
     if not args.fixture:
@@ -1455,6 +1649,7 @@ def main(argv: list[str] | None = None) -> int:
             links=_load(args.links), maintainers=(_load(args.maintainers) or {}).get("logins"),
             classifier=_load(args.classifier_output), mode="fixture", now=args.now, tiebreak_salt=args.salt,
             tiebreak_salt_id="cli" if args.salt else None, replay=args.replay, core_docs_group=args.core_docs_group,
+            arch_scopes=_load(args.arch_scopes), subject_override=args.subject,
         )
     except (RosterError, InputError, OSError, json.JSONDecodeError) as err:
         print(f"Refused: {clean(str(err), 300)}", file=sys.stderr)

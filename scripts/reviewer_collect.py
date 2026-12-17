@@ -9,7 +9,8 @@ language model.
 
 A snapshot holds paths, counts, logins, SHAs, review states, request events,
 and declaration names. It holds no patch text and no title or body text, only
-a digest of them.
+a digest of them. A caller that classifies the item can ask for that text on
+the side (``raw``); it is never part of the snapshot.
 """
 
 from __future__ import annotations
@@ -312,8 +313,13 @@ _KEYWORD = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|implement
 
 def build_pr_snapshot(
     api: Any, repo: str, number: int, *, codeowners: list[tuple[str, list[str]]] | None = None,
-    layers: dict[str, Any] | None = None,
+    layers: dict[str, Any] | None = None, raw: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """The snapshot of one pull request.
+
+    ``raw``, when given, receives the title, the description and the changed files
+    with their patches, for a classifier. None of that text enters the snapshot.
+    """
     base = f"repos/{repo}/pulls/{number}"
     snap: dict[str, Any] = {"schema": "item-snapshot/v1", "repo": repo, "kind": "pr", "number": number, "state": "unknown",
                             "data_gaps": []}
@@ -375,6 +381,8 @@ def build_pr_snapshot(
         return login
 
     author = person(pr.get("user")) or ""
+    if raw is not None:
+        raw.update(title=str(pr.get("title") or ""), body=str(pr.get("body") or ""), files=files)
     out_files, decls, arch, no_patch = scan_files(files, layers)
     if no_patch:
         gaps.append(_gap("patch", f"{len(no_patch)} Lean file(s) without a patch; declaration and trigger scan partial"))
@@ -445,7 +453,14 @@ def build_pr_snapshot(
 _TEXT_PATH = re.compile(r"\bMathEconLib(?:Test|Examples)?/[A-Za-z0-9_/.-]*[A-Za-z0-9_/]")
 
 
-def build_issue_snapshot(api: Any, repo: str, number: int) -> dict[str, Any]:
+def build_issue_snapshot(api: Any, repo: str, number: int, *, raw: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The snapshot of one design issue, as GitHub shows it.
+
+    An issue has no review requests and no reviews. Who was asked and whose review is
+    finished is the router's own record, which the caller lays over this snapshot;
+    here ``reviews``, ``pending`` and ``request_events`` are empty and ``implementers``
+    is every assignee. ``raw`` receives the title and the body for a classifier.
+    """
     base = f"repos/{repo}/issues/{number}"
     snap: dict[str, Any] = {"schema": "item-snapshot/v1", "repo": repo, "kind": "design_issue", "number": number,
                             "state": "unknown", "data_gaps": []}
@@ -458,22 +473,70 @@ def build_issue_snapshot(api: Any, repo: str, number: int) -> dict[str, Any]:
         return snap
     timeline, timeline_gap = rr.get_paged(api, base + "/timeline", MAX_PAGES["timeline"])
     gaps = [_gap("timeline", timeline_gap)] if timeline_gap else []
-    marked_by = None
+
+    def names(obj: Any) -> list[str]:
+        return sorted(rr.clean(x.get("name"), 40) for x in (obj.get("labels") or []) if isinstance(x, dict))
+
+    def assigned(obj: Any) -> list[str]:
+        return sorted({x for x in (_login(u) for u in obj.get("assignees") or []) if x})
+
+    def ident(obj: Any) -> tuple[Any, ...]:
+        obj = obj if isinstance(obj, dict) else {}
+        return (rp.canonical_text_sha256(obj.get("title"), obj.get("body")), obj.get("state"), tuple(names(obj)),
+                tuple(assigned(obj)))
+
+    try:
+        again = api.get(base)
+        if ident(again) != ident(issue):
+            gaps.append(_gap("head-moved", "text, state, labels, or assignees changed during the read"))
+    except ApiError as err:
+        gaps.append(_gap("head-moved", f"could not re-read the issue: {err}"))
+    automation: set[str] = set()
+
+    def person(user: Any) -> str | None:
+        login = _login(user)
+        if login and rr.is_bot(user):
+            automation.add(login)
+        return login
+
+    labels = names(issue)
+    marked_by: dict[str, str | None] = {}
+    assignments = []
     for e in timeline:
-        if isinstance(e, dict) and e.get("event") == "labeled" and (e.get("label") or {}).get("name") == "design":
-            marked_by = _login(e.get("actor"))
-    labels = sorted(rr.clean(x.get("name"), 40) for x in issue.get("labels") or [] if isinstance(x, dict))
+        if not isinstance(e, dict):
+            continue
+        if e.get("event") == "labeled":
+            # The latest application of a label says who marked the issue.
+            marked_by[str((e.get("label") or {}).get("name"))] = person(e.get("actor"))
+        elif e.get("event") in ("assigned", "unassigned"):
+            who = person(e.get("assignee"))
+            if who:
+                assignments.append({"event": e["event"], "assignee": who, "actor": person(e.get("actor")) or "",
+                                    "at": e.get("created_at")})
     text = f"{issue.get('title') or ''}\n{issue.get('body') or ''}"
+    text_paths = sorted(set(_TEXT_PATH.findall(text)))[:40]
+    if raw is not None:
+        raw.update(title=str(issue.get("title") or ""), body=str(issue.get("body") or ""), files=[])
     snap.update(
         state=str(issue.get("state")),
-        author=_login(issue.get("user")) or "",
-        implementers=sorted({x for x in (_login(u) for u in issue.get("assignees") or []) if x}),
+        author=person(issue.get("user")) or "",
+        assignees=assigned(issue),
+        implementers=assigned(issue),
         text_sha256=rp.canonical_text_sha256(issue.get("title"), issue.get("body")),
         created_at=issue.get("created_at"),
         updated_at=issue.get("updated_at"),
         labels=labels,
-        design_marked_by=marked_by if "design" in labels else None,
-        text_paths=sorted(set(_TEXT_PATH.findall(text)))[:40],
+        design_marked_by=marked_by.get(rp.DESIGN_LABEL) if rp.DESIGN_LABEL in labels else None,
+        ready_marked_by=marked_by.get(rp.READY_LABEL) if rp.READY_LABEL in labels else None,
+        text_paths=text_paths,
+        # A proposal that names a design-first path is evidence for a maintainer; nothing
+        # in an issue is a clear trigger, since there is no diff to read it off.
+        arch_evidence=[
+            {"trigger": "design-first-path-proposed", "path": p}
+            for p in text_paths if _design_first(p) or _design_first(p.rstrip("/") + "/")  # a directory, slash or not
+        ][:MAX_ARCH],
+        assignment_events=assignments,
+        automation=sorted(automation),
         files=[], reviews=[], pending=[], request_events=[], data_gaps=gaps,
     )
     return snap

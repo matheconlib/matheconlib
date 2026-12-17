@@ -56,10 +56,12 @@ def pr(files, author="outsider", number=7, **extra):
 
 
 def issue(author="outsider", number=9, **extra):
+    """A design issue a maintainer ("boss") marked ready for review."""
     snap = {
         "schema": "item-snapshot/v1", "repo": "o/r", "kind": "design_issue", "number": number, "state": "open",
         "author": author, "implementers": [], "text_sha256": "i" * 64, "created_at": "2026-12-01T00:00:00Z",
         "files": [], "reviews": [], "pending": [], "request_events": [], "data_gaps": [], "text_paths": [],
+        "labels": ["design", "ready for review"], "ready_marked_by": "boss",
     }
     snap.update(extra)
     return snap
@@ -107,7 +109,7 @@ def named(decision):
     """Every login a decision would newly request."""
     out = set(decision.get("additions") or [])
     slots = decision.get("slots") or {}
-    for key in ("subject", "second_reader"):
+    for key in ("subject", "second_reader", "architecture"):
         if slots.get(key, {}).get("state") == rp.SELECT:
             out.add(slots[key]["login"])
     out |= {x["login"] for x in slots.get("core_docs", []) if x["state"] == rp.SELECT}
@@ -234,6 +236,27 @@ class Subjects(unittest.TestCase):
         self.assertTrue(s["classifier"]["dropped"])
 
 
+    def test_design_issue_evidence_is_a_named_path_or_a_place_the_roster_lists_for_the_area(self):
+        def subj(text_paths, c):
+            return rp.resolve_subjects(rp.normalize_snapshot(issue(text_paths=text_paths)), ROSTER, c)
+
+        named = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Notes/Reserve.lean", "declaration": "Reserve.price"}]}
+        s = subj(["MathEconLib/Notes/Reserve.lean"], named)
+        self.assertEqual(s["unclear_reason"], "subject-unmapped")  # the text names a library path no area lists
+        placed = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Auction", "declaration": "Reserve.price"}]}
+        s = subj([], placed)
+        self.assertEqual((s["primary"], s["source"]), (AUC, "classifier"))
+        self.assertEqual(s["evidence"], [{"area_id": AUC, "path": "MathEconLib/Auction", "declaration": "Reserve.price",
+                                          "proposed": True, "suggested": True}])
+        for path in ("MathEconLib/Mechanism/", "MathEconLib/Auction/../Mechanism/", "MathEconLib", "Auction/", "x y", ""):
+            s = subj([], dict(placed, evidence=[{"area_id": AUC, "path": path}]))
+            self.assertEqual((s["primary"], s["unclear_reason"]), (None, "classifier-primary-without-valid-evidence"), path)
+        # A pull request's evidence is still its changed paths only.
+        c = {"primary": AUC, "evidence": [{"area_id": AUC, "path": "MathEconLib/Auction/"}]}
+        s = self.subj([f("MathEconLib/Auction/A.lean"), f("MathEconLib/Mechanism/B.lean")], c)
+        self.assertEqual((s["primary"], s["unclear_reason"]), (None, "classifier-primary-without-valid-evidence"))
+
+
 class Gate(unittest.TestCase):
     FILES = [f("MathEconLib/Mechanism/A.lean")]
 
@@ -251,12 +274,25 @@ class Gate(unittest.TestCase):
             d = run(pr(self.FILES, data_gaps=[{"kind": kind, "detail": "x"}]))
             self.assertEqual(d["status"], rp.BLOCKED)
 
-    def test_design_issue_needs_a_maintainer_mark(self):
-        d = run(issue(design_marked_by="outsider"), maintainers=["boss"])
-        self.assertEqual(d["reason"], "not-a-maintainer-marked-design-issue")
-        d = run(issue(design_marked_by="Boss"), maintainers=["boss"])
+    def test_design_issue_is_routed_once_a_maintainer_marks_it_ready_for_review(self):
+        d = run(issue(ready_marked_by="Boss"), maintainers=["boss"])
         self.assertEqual(d["status"], rp.ROUTED)
         self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+        self.assertEqual((d["key"]["revision"], "head_sha" in d["key"]), ("i" * 64, False))
+        # Drafts (no label yet) and backlog items get no requests.
+        for labels, why in ((["design"], "not-marked-ready-for-review"), (["ready for review"], "not-a-design-issue"),
+                            (["design", "ready for review", "backlog"], "backlog"), ([], "not-a-design-issue")):
+            d = run(issue(labels=labels), maintainers=["boss"])
+            self.assertEqual((d["status"], d["reason"]), (rp.NOT_ROUTED, why))
+        # The label counts when a maintainer set it.
+        for marker, maintainers in (("outsider", ["boss"]), ("boss", []), (None, ["boss"]), ("", [""])):
+            d = run(issue(ready_marked_by=marker), maintainers=maintainers)
+            self.assertEqual((d["status"], d["reason"]), (rp.NOT_ROUTED, "ready-label-not-set-by-a-maintainer"))
+        self.assertEqual(run(issue(state="closed"), maintainers=["boss"])["reason"], "closed-or-merged")
+        # The offline replay studies history, where the labels of the day are not known.
+        d = run(issue(labels=[], ready_marked_by=None), replay=True, assume_design_marked=True)
+        self.assertEqual(d["status"], rp.ROUTED)
+        self.assertIn("ready-label-not-maintainer-verified", d["flags"])
 
     def test_banner(self):
         self.assertEqual(run(pr(self.FILES))["banner"], "SYNTHETIC ROSTER")
@@ -1171,6 +1207,298 @@ class RecordedRoles(unittest.TestCase):
         self.assertNotIn(missing, [x["login"] for x in partial["slots"]["core_docs"]])
 
 
+class DesignIssues(unittest.TestCase):
+    """A design issue has text, not a diff: the paths it names stand in for changed paths."""
+
+    def go(self, snap, **kw):
+        return run(snap, maintainers=["boss"], **kw)
+
+    def test_subject_is_read_from_the_paths_the_text_names(self):
+        d = self.go(issue(text_paths=["MathEconLib/Mechanism/Vcg.lean"]))
+        self.assertEqual((d["subjects"]["primary"], d["subjects"]["source"]), (MECH, "paths"))
+        self.assertEqual(d["subjects"]["evidence"], [
+            {"area_id": MECH, "path": "MathEconLib/Mechanism/Vcg.lean", "declaration": None, "proposed": True}])
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertIn(d["slots"]["subject"]["login"], ROSTER.area(MECH).members)
+        self.assertEqual(d["slots"]["second_reader"]["state"], rp.SELECT)
+        self.assertEqual(d["slots"]["core_docs"], [])
+        self.assertEqual(d["carryover"], {"applied": False, "reason": "not-a-pr"})
+        # A directory is often written without its trailing slash.
+        d = self.go(issue(text_paths=["MathEconLib/Mechanism"]))
+        self.assertEqual((d["subjects"]["primary"], d["subjects"]["unmapped"]), (MECH, []))
+
+    def test_unclear_subject_goes_to_a_maintainer(self):
+        for paths, why in (([], "no-paths-no-classifier"),
+                           (["MathEconLib/Mechanism/A.lean", "MathEconLib/Auction/B.lean"], "multiple-areas-no-classifier"),
+                           (["MathEconLib/Nowhere/A.lean"], "subject-unmapped")):
+            d = self.go(issue(text_paths=paths))
+            self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "subject-unclear: " + why})
+            self.assertEqual(d["slots"]["second_reader"]["state"], rp.TRIAGE)
+            self.assertEqual(d["additions"], [])
+
+    def test_author_and_implementers_are_never_asked(self):
+        members = list(ROSTER.area(MECH).members)
+        snap = issue(author=members[0], implementers=[members[1].upper(), members[2]], text_paths=["MathEconLib/Mechanism/"])
+        for seed in range(6):
+            d = self.go(snap, tiebreak_salt=f"salt-{seed}")
+            self.assertFalse(named(d) & set(members[:3]))
+            self.assertIn(d["slots"]["subject"]["login"], members[3:])
+        # Someone who becomes an implementer gives a recorded role up.
+        held = issue(implementers=[members[3]], text_paths=["MathEconLib/Mechanism/"], pending=[members[3]],
+                     request_events=[req(members[3], "2026-12-05T00:00:00Z")])
+        d = self.go(held, item_record={"routed_once": True, "holders": {"subject": members[3]}})
+        self.assertEqual(d["recorded_dropped"], {"subject": "is-author-or-automation"})
+
+    def test_rerun_keeps_selections_and_a_removed_request_is_honoured(self):
+        first = self.go(issue(text_paths=["MathEconLib/Mechanism/"]))
+        subject, second = first["slots"]["subject"]["login"], first["slots"]["second_reader"]["login"]
+        asked = [req(m, "2026-12-05T00:00:00Z", actor="github-actions[bot]") for m in (subject, second)]
+        record = {"routed_once": True, "ever_proposed": [subject, second], "holders": {"subject": subject, "second_reader": second}}
+        again = self.go(issue(text_paths=["MathEconLib/Auction/"], text_sha256="j" * 64, pending=[subject, second],
+                              request_events=asked), item_record=record)
+        self.assertEqual((again["slots"]["subject"]["login"], again["slots"]["second_reader"]["login"]), (subject, second))
+        self.assertEqual((again["additions"], again["subjects"]["primary"]), ([], AUC))  # the evidence is refreshed
+        gone = self.go(issue(text_paths=["MathEconLib/Mechanism/"], pending=[second],
+                             request_events=asked + [req(subject, "2026-12-06T00:00:00Z", actor="boss",
+                                                         event="review_request_removed")]), item_record=record)
+        self.assertEqual(gone["recorded_dropped"], {"subject": "request-removed"})
+        self.assertEqual(gone["additions"], [])
+        self.assertNotEqual(gone["slots"]["subject"].get("login"), subject)
+
+    def test_a_finished_review_is_a_verdict_and_a_comment_is_not(self):
+        m = ROSTER.area(MECH).members[0]
+        base = dict(text_paths=["MathEconLib/Mechanism/"], head_sha="i" * 64,
+                    request_events=[req(m, "2026-12-05T00:00:00Z", actor="github-actions[bot]")])
+        record = {"routed_once": True, "holders": {"subject": m}}
+        ticked = self.go(issue(reviews=[review(m, "APPROVED", commit="i" * 64)], **base), item_record=record)
+        self.assertEqual((ticked["slots"]["subject"]["verdict"], ticked["slots"]["subject"]["holder_state"]), ("approved", "current"))
+        stale = self.go(issue(reviews=[review(m, "APPROVED", commit="h" * 64)], **base), item_record=record)
+        self.assertEqual(stale["slots"]["subject"]["holder_state"], "stale")
+        talking = self.go(issue(reviews=[review(m, "COMMENTED", commit=None)], pending=[m], **base), item_record=record)
+        self.assertEqual((talking["slots"]["subject"].get("verdict"), talking["slots"]["subject"]["holder_state"]), (None, "partial"))
+
+    def test_architecture_evidence_on_an_issue_always_goes_to_a_maintainer(self):
+        ev = [{"trigger": "design-first-path-proposed", "path": "MathEconLib/Mechanism/"}]
+        d = self.go(issue(text_paths=["MathEconLib/Mechanism/"], arch_evidence=ev),
+                    arch_scopes={R[8]: ["MathEconLib/Mechanism/"]})
+        arch = d["slots"]["architecture"]
+        self.assertEqual((arch["state"], arch["reason"], arch["decided_by"]), (rp.TRIAGE, "trigger-not-clear", "maintainer"))
+        self.assertFalse(arch["triggers"][0]["clear"])
+        # A maintainer who reopens the architecture role confirms the trigger; the usual request follows.
+        d = self.go(issue(text_paths=["MathEconLib/Mechanism/"], arch_evidence=ev),
+                    arch_scopes={R[8]: ["MathEconLib/Mechanism/"]},
+                    item_record={"routed_once": True, "reopened_roles": ["architecture"]})
+        self.assertEqual((d["slots"]["architecture"]["state"], d["additions"]), (rp.SELECT, [R[8]]))
+
+
+class ArchitectureRequests(unittest.TestCase):
+    """An Architecture-list reviewer whose approved scope covers a clear trigger is asked."""
+
+    PATH = "MathEconLib/Auction/Basic.lean"
+    FILES = [f(PATH)]
+    CLEAR = [{"trigger": "shared-api-change", "path": PATH, "declaration": "Auction.allocation"}]
+    SCOPES = {R[8]: ["MathEconLib/Auction/"], R[3].upper(): ["MathEconLib/Auction/Basic.lean", "MathEconLib/Mechanism/"]}
+
+    def arch(self, snap=None, **kw):
+        d = run(snap or pr(self.FILES, arch_evidence=self.CLEAR), **kw)
+        return d, d["slots"]["architecture"]
+
+    def test_clear_trigger_in_scope_requests_the_least_recently_requested(self):
+        d, arch = self.arch(arch_scopes=self.SCOPES)
+        self.assertEqual((arch["state"], arch["decided_by"], sorted(arch["pool"])), (rp.SELECT, "rules", [R[3], R[8]]))
+        self.assertIn(arch["login"], d["additions"])
+        self.assertIn("architecture", d["roles"][arch["login"]])
+        self.assertTrue(arch["triggers"][0]["clear"])
+        recent = {"events": [requested(R[8], "2026-12-10T00:00:00Z", number=30)]}
+        d, arch = self.arch(arch_scopes=self.SCOPES, ledger=recent)
+        self.assertEqual((arch["login"], arch["basis"]), (R[3], "least-recently-requested"))
+        recent = {"events": [requested(R[3], "2026-12-10T00:00:00Z", number=30)]}
+        self.assertEqual(self.arch(arch_scopes=self.SCOPES, ledger=recent)[1]["login"], R[8])
+
+    def test_every_clear_trigger_kind_and_a_scope_that_is_one_file(self):
+        for trigger in sorted(rp.CLEAR_TRIGGERS):
+            ev = [{"trigger": trigger, "path": self.PATH}]
+            _, arch = self.arch(pr(self.FILES, arch_evidence=ev), arch_scopes={R[8]: [self.PATH]})
+            self.assertEqual((trigger, arch["state"], arch["login"]), (trigger, rp.SELECT, R[8]))
+        _, arch = self.arch(arch_scopes={R[8]: ["MathEconLib/Auction/Other.lean", "MathEconLib/Auc"]})
+        self.assertEqual((arch["state"], arch["reason"]), (rp.TRIAGE, "no-eligible-architecture-reviewer"))
+
+    def test_without_scopes_or_without_a_covering_scope_a_maintainer_decides(self):
+        for scopes, why in ((None, "architecture-scopes-not-configured"), ({}, "architecture-scopes-not-configured"),
+                            ({R[8]: ["MathEconLib/Matching/"]}, "no-eligible-architecture-reviewer"),
+                            # Approved scopes count only for people on the Architecture list.
+                            ({R[1]: ["MathEconLib/Auction/"]}, "no-eligible-architecture-reviewer"),
+                            ({"not a login!": ["MathEconLib/Auction/"], R[8]: "MathEconLib/Auction/"},
+                             "architecture-scopes-not-configured")):
+            d, arch = self.arch(arch_scopes=scopes)
+            self.assertEqual((arch["state"], arch["reason"], arch["decided_by"]), (rp.TRIAGE, why, "maintainer"))
+            self.assertNotIn("login", arch)
+            self.assertFalse(any("architecture" in roles for roles in d["roles"].values()))
+
+    def test_ambiguous_triggers_go_to_a_maintainer_with_the_evidence(self):
+        heuristic = [{"trigger": "shared-api-change", "path": self.PATH, "detail": "signature line edited"}]
+        pin = [{"trigger": "stability-pin-changed", "path": "ApiStability.lean"}]
+        flagged = {"primary": AUC, "evidence": [{"area_id": AUC, "path": self.PATH}],
+                   "architecture_flags": [{"trigger": "second-representation", "path": self.PATH}]}
+        everything = {R[8]: ["MathEconLib/", "ApiStability.lean"]}
+        for snap, kw in ((pr(self.FILES, arch_evidence=heuristic), {}), (pr(self.FILES, arch_evidence=pin), {}),
+                         (pr(self.FILES), {"classifier": flagged})):
+            d, arch = self.arch(snap, arch_scopes=everything, **kw)
+            self.assertEqual((arch["state"], arch["reason"]), (rp.TRIAGE, "trigger-not-clear"))
+            self.assertEqual(len(arch["triggers"]), 1)
+            self.assertNotIn(R[8], d["additions"])
+            # The maintainer's answer is to reopen the role: that confirms the trigger.
+            d, arch = self.arch(snap, arch_scopes=everything, item_record={"routed_once": True, "reopened_roles": ["architecture"]}, **kw)
+            self.assertEqual((arch["state"], arch["login"], d["additions"]), (rp.SELECT, R[8], [R[8]]))
+        # "all" reopens the architecture role only where there is someone to ask.
+        d, arch = self.arch(pr(self.FILES, arch_evidence=heuristic), arch_scopes=everything,
+                            item_record={"routed_once": True, "reopened_roles": ["all"]})
+        self.assertEqual((arch["state"], "reopen" in arch), (rp.TRIAGE, False))
+
+    def test_usual_exclusions_apply(self):
+        d, arch = self.arch(pr(self.FILES, author=R[8], arch_evidence=self.CLEAR), arch_scopes=self.SCOPES)
+        self.assertEqual(arch["login"], R[3])
+        d, arch = self.arch(arch_scopes=self.SCOPES, availability=avail(unavailable=[R[3]]))
+        self.assertEqual(arch["login"], R[8])
+        d, arch = self.arch(arch_scopes=self.SCOPES, availability=avail(unavailable=[R[3], R[8]]))
+        self.assertEqual((arch["state"], arch["reason"]), (rp.TRIAGE, "no-eligible-architecture-reviewer"))
+        removed = [req(R[8], "2026-12-05T00:00:00Z"), req(R[8], "2026-12-06T00:00:00Z", event="review_request_removed")]
+        d, arch = self.arch(pr(self.FILES, arch_evidence=self.CLEAR, request_events=removed), arch_scopes={R[8]: ["MathEconLib/"]})
+        self.assertEqual(arch["state"], rp.TRIAGE)
+        limited = limited_roster(("Mathematical foundations", R[8]))
+        d, arch = self.arch(roster=limited, arch_scopes={R[8]: ["MathEconLib/"]})
+        self.assertEqual(arch["state"], rp.TRIAGE)
+        # Inputs that cannot support a name cap this role like the others.
+        d, arch = self.arch(arch_scopes=self.SCOPES, ledger=None)
+        self.assertEqual((arch["state"], "login" in arch), (rp.POOL_ONLY, False))
+
+    def test_someone_not_asked_for_another_role_is_preferred(self):
+        # Both architecture candidates are also the only auction reviewers apart from the author.
+        d, arch = self.arch(arch_scopes={R[9]: ["MathEconLib/Auction/"], R[8]: ["MathEconLib/Auction/"]})
+        self.assertNotIn(arch["login"], {d["slots"]["subject"]["login"], d["slots"]["second_reader"]["login"]})
+        # With nobody else in scope, one request covers both roles.
+        d, arch = self.arch(pr(self.FILES, author=R[2], arch_evidence=self.CLEAR), arch_scopes={R[9]: ["MathEconLib/Auction/"]})
+        self.assertEqual((d["slots"]["subject"]["login"], arch["login"]), (R[9], R[9]))
+        self.assertEqual((d["roles"][R[9]], d["additions"].count(R[9])), (["subject", "architecture"], 1))
+
+    def test_a_reviewer_in_scope_already_on_the_item_covers_the_role(self):
+        asked = pr(self.FILES, arch_evidence=self.CLEAR, pending=[R[8]], request_events=[req(R[8], "2026-12-05T00:00:00Z")])
+        d, arch = self.arch(asked, arch_scopes=self.SCOPES)
+        self.assertEqual((arch["state"], arch["login"]), (rp.HELD, R[8]))
+        self.assertNotIn(R[3], d["additions"])
+        # Nobody recorded what the request was for, so it covers every role that person can
+        # fill: one request, all roles listed.
+        self.assertEqual((d["roles"][R[8]], d["extra_engaged"]), (["second_reader", "architecture"], []))
+        # Once the record says the router asked them for architecture, that is their only role.
+        d, arch = self.arch(asked, arch_scopes=self.SCOPES, item_record={"routed_once": True, "holders": {"architecture": R[8]}})
+        self.assertEqual((d["roles"][R[8]], d["slots"]["second_reader"].get("login") == R[8]), (["architecture"], False))
+        # Out of scope, they are an ordinary reviewer on the item and the role is filled as usual.
+        d, arch = self.arch(asked, arch_scopes={R[3]: ["MathEconLib/Auction/"]})
+        self.assertEqual((arch["state"], arch["login"], d["slots"]["second_reader"]["login"]), (rp.SELECT, R[3], R[8]))
+
+    def test_recorded_reviewer_keeps_the_role_and_a_missing_request_is_made_again(self):
+        record = {"routed_once": True, "ever_proposed": [R[8]], "holders": {"architecture": R[8]}}
+        asked = pr(self.FILES, arch_evidence=self.CLEAR, pending=[R[8]], request_events=[req(R[8], "2026-12-05T00:00:00Z")])
+        d, arch = self.arch(asked, arch_scopes=self.SCOPES, item_record=record)
+        self.assertEqual((arch["state"], arch["login"], d["additions"]), (rp.HELD, R[8], []))
+        # The trigger is gone on a later head: the reviewer who was asked stays on record.
+        d, arch = self.arch(pr(self.FILES, pending=[R[8]], request_events=[req(R[8], "2026-12-05T00:00:00Z")]),
+                            arch_scopes=self.SCOPES, item_record=record)
+        self.assertEqual((arch["state"], arch["login"], arch["trigger_count"]), (rp.HELD, R[8], 0))
+        # The request never went out: any later pass makes it.
+        d, arch = self.arch(arch_scopes=self.SCOPES, item_record=record)
+        self.assertEqual((arch["state"], arch["basis"], d["additions"]), (rp.SELECT, "recorded", [R[8]]))
+        gone = pr(self.FILES, arch_evidence=self.CLEAR, request_events=[
+            req(R[8], "2026-12-05T00:00:00Z"), req(R[8], "2026-12-06T00:00:00Z", actor="boss", event="review_request_removed")])
+        d, arch = self.arch(gone, arch_scopes=self.SCOPES, item_record=record)
+        self.assertEqual((d["recorded_dropped"], d["additions"]), ({"architecture": "request-removed"}, []))
+        self.assertIn(R[3], d["would_add_after_reopen"])
+        self.assertNotIn(R[8], d["would_add_after_reopen"])
+
+    def test_rerun_adds_nobody_and_reopening_asks_for_another_look(self):
+        record = {"routed_once": True, "ever_proposed": []}
+        d, arch = self.arch(arch_scopes=self.SCOPES, item_record=record)
+        self.assertEqual((arch["state"], d["additions"]), (rp.SELECT, []))
+        self.assertIn(arch["login"], d["would_add_after_reopen"])
+        d, arch = self.arch(arch_scopes=self.SCOPES, item_record=dict(record, reopened_roles=["architecture"]))
+        self.assertEqual((d["additions"], arch["reopen"]), ([arch["login"]], "fill"))
+        approved = pr(self.FILES, arch_evidence=self.CLEAR, request_events=[req(R[8], "2026-12-05T00:00:00Z")],
+                      reviews=[review(R[8], "APPROVED")])
+        held = dict(record, holders={"architecture": R[8]})
+        d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=held)
+        self.assertEqual((arch["verdict"], d["rerequests"]), ("approved", []))
+        d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=dict(held, reopened_roles=["architecture"]))
+        self.assertEqual((arch["reopen"], d["rerequests"], d["additions"]), ("rerequest", [R[8]], []))
+        d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=dict(held, reopened_roles=["subject"]))
+        self.assertEqual(("reopen" in arch, R[8] in d["rerequests"]), (False, False))
+        # A verdict from before the reopened round does not count for the new one.
+        d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=dict(held, rounds={"architecture": "2026-12-11T00:00:00Z"}))
+        self.assertNotIn("verdict", arch)
+
+    def test_render_names_the_role_and_marks_what_is_clear(self):
+        d, _ = self.arch(arch_scopes=self.SCOPES)
+        text = rp.render(d, ROSTER)
+        self.assertIn("architecture", text.lower())
+        self.assertIn("clear", text)
+
+
+class SubjectSetByAMaintainer(unittest.TestCase):
+    def test_override_wins_over_paths_and_classifier(self):
+        files = [f("MathEconLib/Mechanism/A.lean"), f("MathEconLib/Auction/B.lean")]
+        self.assertEqual(run(pr(files))["slots"]["subject"]["state"], rp.TRIAGE)
+        d = run(pr(files), subject_override=AUC)
+        self.assertEqual((d["subjects"]["primary"], d["subjects"]["source"], d["subjects"]["unclear_reason"]), (AUC, "maintainer", None))
+        self.assertIn("subject-set-by-maintainer", d["flags"])
+        self.assertIn(d["slots"]["subject"]["login"], ROSTER.area(AUC).members)
+        self.assertEqual(d["slots"]["second_reader"]["state"], rp.SELECT)
+        c = {"primary": MECH, "evidence": [{"area_id": MECH, "path": "MathEconLib/Mechanism/A.lean"}]}
+        self.assertEqual(run(pr(files), classifier=c)["subjects"]["source"], "classifier")
+        self.assertEqual(run(pr(files), classifier=c, subject_override=AUC)["subjects"]["primary"], AUC)
+        # Not an area of the roster: ignored.
+        self.assertEqual(run(pr(files), subject_override="request-everyone")["slots"]["subject"]["state"], rp.TRIAGE)
+        d = run(issue(), maintainers=["boss"], subject_override=MECH)
+        self.assertEqual((d["subjects"]["primary"], d["slots"]["subject"]["state"]), (MECH, rp.SELECT))
+        self.assertNotIn("subject-advisory-until-maintainer-confirms", d["flags"])
+
+
+class GroupReopenWithAnIndividualHolder(unittest.TestCase):
+    """Ordinary routing, then the group is confirmed, then approvals, then the subject is reopened."""
+
+    def test_reopen_asks_every_group_reviewer_not_only_the_recorded_one(self):
+        core = list(ROSTER.area(CORE).members)
+        first = core[0]
+        files = [f("README.md", additions=1, deletions=1)]
+        asked = [req(m, "2026-12-05T00:00:00Z") for m in core]
+        approvals = [review(m, "APPROVED", at="2026-12-06T00:00:00Z", rid=i) for i, m in enumerate(core)]
+        # The record after: an ordinary run asked ``first`` for the subject, then a maintainer confirmed the group.
+        record = {"routed_once": True, "ever_proposed": core, "holders": {"subject": first}, "core_docs": core,
+                  "core_docs_confirmed_head": HEAD}
+        snap = pr(files, request_events=asked, reviews=approvals)
+        quiet = run(snap, item_record=record)
+        self.assertEqual((quiet["slots"]["subject"]["state"], quiet["slots"]["subject"]["login"], quiet["rerequests"]),
+                         (rp.HELD, first, []))
+        d = run(snap, item_record=dict(record, reopened_roles=["subject"]))
+        self.assertEqual(sorted(d["rerequests"]), sorted(core))
+        self.assertEqual({x["login"]: x.get("reopen") for x in d["slots"]["core_docs"]}, {m: "rerequest" for m in core})
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["slots"]["subject"]["rerequest"]), ("group", True))
+        # One request still outstanding is not repeated; the rest are asked.
+        one = pr(files, request_events=asked, reviews=approvals[1:], pending=[first])
+        d = run(one, item_record=dict(record, reopened_roles=["subject"]))
+        self.assertEqual(sorted(d["rerequests"]), sorted(core[1:]))
+        # A recorded subject reviewer from outside the group is asked along with it.
+        outsider = next(m for m in ROSTER.members if m not in core)
+        other = dict(record, holders={"subject": outsider})
+        snap = pr(files, request_events=asked + [req(outsider, "2026-12-05T00:00:00Z")],
+                  reviews=approvals + [review(outsider, "APPROVED", at="2026-12-06T00:00:00Z", rid=50)])
+        d = run(snap, item_record=dict(other, reopened_roles=["subject"]))
+        self.assertEqual(sorted(d["rerequests"]), sorted(core + [outsider]))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["slots"]["subject"]["reopen_self"]), ("group", "rerequest"))
+        # Without the confirmation the reopen is for the recorded reviewer alone.
+        d = run(pr(files, request_events=asked, reviews=approvals),
+                item_record=dict(record, core_docs_confirmed_head=None, reopened_roles=["subject"]))
+        self.assertEqual(d["rerequests"], [first])
+
+
 class Shapes(unittest.TestCase):
     """Synthetic items shaped like the upstream cases in the design note."""
 
@@ -1225,7 +1553,7 @@ class Shapes(unittest.TestCase):
         self.assertEqual(d["slots"]["second_reader"]["pool_size"], 5)
 
     def test_shape_626_design_issue_with_shared_abstraction(self):
-        snap = issue(author=R[2], design_marked_by="boss", text_paths=["MathEconLib/ComparativeStatics/Topkis.lean"])
+        snap = issue(author=R[2], text_paths=["MathEconLib/ComparativeStatics/Topkis.lean"])
         c = {"primary": CS, "evidence": [{"area_id": CS, "path": "MathEconLib/ComparativeStatics/Topkis.lean"},
                                          {"area_id": MATCH, "path": "MathEconLib/ComparativeStatics/Topkis.lean"},
                                          {"area_id": AUC, "path": "MathEconLib/ComparativeStatics/Topkis.lean"}],

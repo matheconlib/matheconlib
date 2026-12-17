@@ -47,6 +47,9 @@ jobs:
           python3 scripts/tests/test_reviewer_policy.py
           python3 scripts/tests/test_reviewer_collect.py
           python3 scripts/tests/test_reviewer_assign.py
+          python3 scripts/tests/test_reviewer_classify.py
+          python3 scripts/tests/test_reviewer_issues.py
+          python3 scripts/tests/test_reviewer_features.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
       - name: Test documentation Worker

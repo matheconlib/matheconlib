@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     outside_sizes: list[int] = []
     lower_bounds: list[int] = []
     fan_new = fan_held = fan_items = 0
-    offroster_items = codeowner_items = tomb_items = tomb_total = stale_items = arch_items = 0
+    offroster_items = codeowner_items = tomb_items = tomb_total = stale_items = arch_items = arch_clear_items = 0
     agree_n = agree_d = 0
     co_commit_items = 0
     hygiene = {"mentions": 0, "patch_lines": 0, "reports": 0}
@@ -206,6 +206,9 @@ def main(argv: list[str] | None = None) -> int:
             stats["flags"][f] += 1
         if slots["architecture"]["state"] == rp.TRIAGE:
             arch_items += 1
+            # A clear trigger is one the router would request an architecture reviewer
+            # for if an approved scope covered its path. The replay has no scopes.
+            arch_clear_items += any(t.get("clear") for t in slots["architecture"]["triggers"])
             for t in {t["trigger"] for t in slots["architecture"]["triggers"]}:
                 stats["arch"][t] += 1
         offroster_items += bool(d["offroster_engaged"])
@@ -275,15 +278,24 @@ def main(argv: list[str] | None = None) -> int:
     counts = spread(load)
     total = sum(counts)
 
+    # Design issues. The live router routes one only once a maintainer has given it the
+    # "ready for review" label; the replay routes every open one, to show what the rules
+    # would say, and counts the labels separately.
     issue_states = C()
+    issue_labels = C()
+    issue_arch = 0
     for s in issues:
         d = rp.route(copy.deepcopy(s), roster, ledger=ledger, assume_design_marked=True, **common)
         issue_states[d["slots"]["subject"].get("reason", d["slots"]["subject"]["state"]) if d["status"] == rp.ROUTED else d["reason"]] += 1
-    label_by_author = sum(1 for s in issues if s.get("design_marked_by") and s["design_marked_by"] == s["author"])
+        issue_arch += d["status"] == rp.ROUTED and d["slots"]["architecture"]["state"] == rp.TRIAGE
+        labels = set(s.get("labels") or [])
+        issue_labels["backlog" if rp.BACKLOG_LABEL in labels else "ready for review" if rp.READY_LABEL in labels else "neither"] += 1
+    ready_by_author = sum(1 for s in issues if s.get("ready_marked_by") and s["ready_marked_by"] == s["author"])
 
     n = sum(v for k, v in stats["status"].items() if k == rp.ROUTED)
     result = {
         "inputs": {"repo": args.repo, "since": index["since"], "roster_status": roster.status, "policy": rp.POLICY_VERSION,
+                   "classifier": "off", "architecture_scopes": "none",
                    "layer_graph_ref": layers["ref"], "prs": len(prs), "design_issues": len(issues), "skipped": index["skipped"]},
         "pr_state": dict(stats["state"]), "status": dict(stats["status"]), "strength": dict(stats["strength"]),
         "data_gaps": dict(stats["gaps"]),
@@ -299,7 +311,8 @@ def main(argv: list[str] | None = None) -> int:
         "core_docs": {"group_decisions_for_a_maintainer": fan_items, "requests_if_every_one_were_confirmed": fan_new,
                       "already_engaged_now": fan_held,
                       "lines_changed": dict(stats["fanout_lines"])},
-        "architecture": {"items_flagged": arch_items, "by_trigger": dict(stats["arch"].most_common())},
+        "architecture": {"items_flagged": arch_items, "items_with_a_clear_trigger": arch_clear_items,
+                         "by_trigger": dict(stats["arch"].most_common())},
         "existing_people": {"items_with_offroster_reviewer": offroster_items, "items_codeowner_not_on_roster": codeowner_items,
                             "items_with_removed_request": tomb_items, "removed_requests": tomb_total,
                             "open_items_with_stale_review": stale_items,
@@ -312,7 +325,8 @@ def main(argv: list[str] | None = None) -> int:
                             "items_with_both_reads": both,
                             "by_role_sorted": {role: spread(c) for role, c in by_role.items()},
                             "by_role_total": {role: sum(c.values()) for role, c in by_role.items()}},
-        "design_issues": {"count": len(issues), "subject": dict(issue_states), "label_applied_by_author": label_by_author},
+        "design_issues": {"count": len(issues), "subject": dict(issue_states), "labels": dict(issue_labels),
+                          "ready_label_applied_by_author": ready_by_author, "naming_a_design_first_path": issue_arch},
         "checks": {"routed": n, "nondeterministic": nondeterministic, "reports": hygiene["reports"],
                    "reports_with_mention": hygiene["mentions"], "patch_lines_in_reports": hygiene["patch_lines"]},
     }

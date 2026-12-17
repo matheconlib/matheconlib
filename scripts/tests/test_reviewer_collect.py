@@ -202,6 +202,18 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual([g["kind"] for g in snap["data_gaps"]], ["item"])
 
 
+class TextForTheClassifier(unittest.TestCase):
+    def test_pull_request_text_and_patches_are_handed_over_separately(self):
+        raw = {}
+        snap = rc.build_pr_snapshot(api(), REPO, 7, raw=raw)
+        self.assertEqual(raw["title"], pull()["title"])
+        self.assertEqual(raw["body"], pull()["body"])
+        self.assertEqual([x["filename"] for x in raw["files"]], ["MathEconLib/Mechanism/A.lean", "MathEconLib.lean"])
+        self.assertIn(SECRET, raw["files"][0]["patch"])
+        self.assertNotIn("very_secret_statement_text (h", json.dumps(snap))
+        self.assertEqual(snap, rc.build_pr_snapshot(api(), REPO, 7))  # the snapshot itself is the same with or without
+
+
 class IssueSnapshot(unittest.TestCase):
     def test_design_issue(self):
         issue = {"state": "open", "user": user("alice"), "title": "Design: X", "created_at": "c", "updated_at": "u",
@@ -213,8 +225,79 @@ class IssueSnapshot(unittest.TestCase):
         self.assertEqual((snap["design_marked_by"], snap["implementers"]), ("alice", ["impl"]))
         self.assertEqual(snap["text_paths"], ["MathEconLib/ComparativeStatics/Topkis.lean"])
         self.assertNotIn("@everyone", json.dumps(snap))
+        self.assertEqual((snap["labels"], snap["ready_marked_by"], snap["data_gaps"]), (["design"], None, []))
+        self.assertEqual((snap["reviews"], snap["pending"], snap["request_events"], snap["files"]), ([], [], [], []))
         client._responses[f"repos/{REPO}/issues/9"] = dict(issue, pull_request={})
         self.assertEqual(rc.build_issue_snapshot(client, REPO, 9)["data_gaps"][0]["kind"], "item")
+
+    def world(self, issue, timeline=(), again=None):
+        return rc.Replay({
+            f"repos/{REPO}/issues/9": issue if again is None else {"__sequence__": [issue, again]},
+            f"repos/{REPO}/issues/9/timeline?per_page=100&page=1": list(timeline),
+        })
+
+    ISSUE = {"state": "open", "user": user("alice"), "title": "Design: a second price rule", "created_at": "c",
+             "updated_at": "u", "body": "Put it under MathEconLib/Mechanism and MathEconLib/Auction/Basic.lean.",
+             "labels": [{"name": "design"}, {"name": "ready for review"}], "assignees": [user("Impl"), user("Rev")]}
+
+    def test_who_marked_it_ready_and_who_assigned_whom(self):
+        def labeled(name, by, bot=False):
+            return {"event": "labeled", "label": {"name": name}, "actor": user(by, bot)}
+
+        def assignment(event, who, by, at, bot=False):
+            return {"event": event, "assignee": user(who), "actor": user(by, bot), "created_at": at}
+
+        timeline = [labeled("design", "alice"), labeled("ready for review", "mallory"), {"event": "unlabeled", "label": {"name": "ready for review"}},
+                    labeled("ready for review", "Boss"), assignment("assigned", "Impl", "boss", "t1"),
+                    assignment("assigned", "Rev", "github-actions[bot]", "t2", bot=True),
+                    assignment("unassigned", "Gone", "gone", "t3"), "junk", {"event": "assigned"}]
+        snap = rc.build_issue_snapshot(self.world(self.ISSUE, timeline), REPO, 9)
+        # The latest application of the label says who marked the issue.
+        self.assertEqual((snap["ready_marked_by"], snap["design_marked_by"]), ("boss", "alice"))
+        self.assertEqual((snap["assignees"], snap["implementers"]), (["impl", "rev"], ["impl", "rev"]))
+        self.assertEqual(snap["assignment_events"], [
+            {"event": "assigned", "assignee": "impl", "actor": "boss", "at": "t1"},
+            {"event": "assigned", "assignee": "rev", "actor": "github-actions[bot]", "at": "t2"},
+            {"event": "unassigned", "assignee": "gone", "actor": "gone", "at": "t3"}])
+        self.assertIn("github-actions[bot]", snap["automation"])
+        # A label that is no longer on the issue marks nothing.
+        bare = dict(self.ISSUE, labels=[{"name": "design"}])
+        self.assertIsNone(rc.build_issue_snapshot(self.world(bare, timeline), REPO, 9)["ready_marked_by"])
+
+    def test_paths_named_in_the_text_and_design_first_evidence(self):
+        snap = rc.build_issue_snapshot(self.world(self.ISSUE), REPO, 9)
+        self.assertEqual(snap["text_paths"], ["MathEconLib/Auction/Basic.lean", "MathEconLib/Mechanism"])
+        # A design-first directory counts with or without its trailing slash.
+        self.assertEqual(snap["arch_evidence"], [
+            {"trigger": "design-first-path-proposed", "path": "MathEconLib/Auction/Basic.lean"},
+            {"trigger": "design-first-path-proposed", "path": "MathEconLib/Mechanism"}])
+        d = rp.route(snap, rp.parse_roster_md("## Subject areas\n### A\n- bob\n", "synthetic"), mode="fixture",
+                     maintainers=["boss"])
+        self.assertEqual((d["status"], d["reason"]), (rp.NOT_ROUTED, "ready-label-not-set-by-a-maintainer"))
+
+    def test_text_for_the_classifier_is_handed_over_separately(self):
+        raw = {}
+        snap = rc.build_issue_snapshot(self.world(self.ISSUE), REPO, 9, raw=raw)
+        self.assertEqual(raw, {"title": self.ISSUE["title"], "body": self.ISSUE["body"], "files": []})
+        self.assertNotIn("second price rule", json.dumps(snap))
+        self.assertEqual(snap["text_sha256"], rp.canonical_text_sha256(self.ISSUE["title"], self.ISSUE["body"]))
+
+    def test_change_during_the_read_is_caught(self):
+        for change in ({"body": "edited"}, {"title": "other"}, {"state": "closed"}, {"labels": [{"name": "design"}]},
+                       {"assignees": [user("Impl")]}):
+            snap = rc.build_issue_snapshot(self.world(self.ISSUE, again=dict(self.ISSUE, **change)), REPO, 9)
+            self.assertIn("head-moved", {g["kind"] for g in snap["data_gaps"]}, change)
+        same = rc.build_issue_snapshot(self.world(self.ISSUE, again=dict(self.ISSUE, updated_at="later")), REPO, 9)
+        self.assertEqual(same["data_gaps"], [])
+        unreadable = rc.Replay({f"repos/{REPO}/issues/9": {"__sequence__": [self.ISSUE, {"__error__": "HTTP 502"}]},
+                                f"repos/{REPO}/issues/9/timeline?per_page=100&page=1": []})
+        snap = rc.build_issue_snapshot(unreadable, REPO, 9)
+        self.assertEqual({g["kind"] for g in snap["data_gaps"]}, {"head-moved"})
+
+    def test_unreadable_timeline_is_a_gap(self):
+        snap = rc.build_issue_snapshot(rc.Replay({f"repos/{REPO}/issues/9": self.ISSUE}), REPO, 9)
+        self.assertEqual([g["kind"] for g in snap["data_gaps"]], ["timeline"])
+        self.assertEqual((snap["ready_marked_by"], snap["assignment_events"]), (None, []))
 
 
 class ReadinessRace(unittest.TestCase):

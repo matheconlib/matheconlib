@@ -138,13 +138,13 @@ def left_by(w, **kw):
     """The world after the live pass ``w``: its requests are on the pull request, and so is its comment."""
     asked = [requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in w.reviewers]
     mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": w.comments[-1][2]}
-    return world(pr=pull(requested=w.reviewers), timeline=asked, comments=[mine], **kw)
+    return world(pr=kw.pop("pr", None) or pull(requested=w.reviewers), timeline=asked, comments=[mine], **kw)
 
 
 def go(responses, env=None, **kw):
     w = kw.pop("writes", None) or Writes()
     fake = Fake(copy.deepcopy(responses))
-    status, summary = ra.run(REPO, N, read=fake, write=w.client, env=env or {}, now=NOW, **kw)
+    status, summary = ra.run(REPO, N, read=fake, write=w.client, env=env or {}, now=kw.pop("now", NOW), **kw)
     return status, summary, w, fake
 
 
@@ -1159,7 +1159,8 @@ class RoutingRecord(unittest.TestCase):
         w = TimesOutOnPost()
         resp = world()
         stored = {"id": 91, "user": user(ra.BOT, bot=True), "body": ra.MARKER_INCOMPLETE + "\n**Reviewer routing**\n"}
-        resp[listing] = {"__sequence__": [[], [stored]]}
+        # Read at the start and again just before writing (both empty), then after the timeout.
+        resp[listing] = {"__sequence__": [[], [], [stored]]}
         code, summary, _, _ = go(resp, writes=w)
         self.assertEqual(w.reviewers, [])
         self.assertEqual([(m, p.rsplit("/", 1)[-1]) for m, p, _ in w.comments], [("POST", "comments"), ("PATCH", "91")])
@@ -1443,7 +1444,7 @@ class RepositoryFiles(unittest.TestCase):
     def test_reopen_input_is_a_fixed_choice_of_roles(self):
         text = (self.ROOT / ".github/workflows/reviewer_router.yaml").read_text(encoding="utf-8")
         self.assertIn("REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen || 'none' }}", text)
-        self.assertIn('case "$REOPEN" in subject|second_reader|all) args+=(--reopen "$REOPEN") ;; esac', text)
+        self.assertIn('case "$REOPEN" in subject|second_reader|architecture|all) args+=(--reopen "$REOPEN") ;; esac', text)
         self.assertEqual(text.count("--reopen"), 1)
         for role in ra.REOPEN_CHOICES:
             self.assertIn(f"          - {role}\n", text)

@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
-"""Route one pull request: decide who should review it, then request them.
+"""Route one pull request or design issue: decide who should review it, then ask them.
 
 This is the only reviewer-routing script with a write path. It is meant to run
-from ``.github/workflows/reviewer_router.yaml`` on ``pull_request_target``, so
-the code, the configuration, and the roster all come from the default branch
-and nothing from the pull request is checked out or executed.
+from ``.github/workflows/reviewer_router.yaml`` on events that run the default
+branch's workflow, so the code, the configuration, and the roster all come
+from the default branch and nothing from a pull request is checked out or
+executed.
 
 What it reads (GET only, on an allowlist):
 
 * ``.github/reviewer-router.json`` and ``docs/ReviewerExpertise.md`` from the
   default branch at one recorded commit. No roster there means nothing happens.
-* the pull request's changed paths, reviews, and request history, through
-  ``reviewer_collect``;
+* the item, through ``reviewer_collect``: a pull request's changed paths,
+  reviews, and request history; a design issue's labels, assignees, and
+  timeline;
 * the request history of recent pull requests, for "least recently requested".
 
-What it may write, in ``live`` mode only, on that one pull request:
+What it may write, in ``live`` mode only, on that one item:
 
-* review requests for the people ``reviewer_policy.route`` named;
+* on a pull request, review requests for the people ``reviewer_policy.route``
+  named (``GhWrite``);
+* on a design issue, assignments for those people, where GitHub allows them
+  (``GhIssueWrite``). The request itself is the mention in the comment;
 * one comment, updated in place, saying who was asked in which role and what
-  needs a maintainer. The comment also carries the routing record: who holds
-  each role, the core docs confirmation, and when a role was last reopened.
-  Later passes read it back so that roles stay with the people recorded.
+  needs a maintainer. On a design issue it is the ``Reviewers`` checklist. The
+  comment also carries the routing record: the item and the revision assessed,
+  the subject and its evidence, who holds each role, verdicts, and reopened
+  roles. Later passes read it back so that roles stay with the people recorded.
+  The record is saved with the plan before anything is sent, so a pass that
+  stops half way is finished by the next one.
 
 The printed summary and the comment contain no reviewer pools, no availability,
-and no text from the pull request.
+and no text from the item apart from changed paths and declaration names in
+code formatting and, when the classifier is on, its one-line rationale in a
+fixed alphabet.
 """
 
 from __future__ import annotations
@@ -39,6 +49,7 @@ import sys
 from typing import Any, Callable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # siblings, also under python -I
+import reviewer_classify as rk  # noqa: E402
 import reviewer_collect as rc  # noqa: E402
 import reviewer_policy as rp  # noqa: E402
 import reviewer_router as rr  # noqa: E402
@@ -53,12 +64,17 @@ MARKER = "<!-- reviewer-router:v1 -->"  # a finished live pass; counts as an ear
 MARKER_INCOMPLETE = "<!-- reviewer-router:v1 incomplete -->"  # inputs were missing or the pass was abandoned
 _MARKER_PREFIX = "<!-- reviewer-router:v1 "
 BOT = "github-actions[bot]"
-ROLES = ("subject", "second_reader")
+ROLES = rp.ROLES  # subject, second_reader, architecture
 REOPEN_CHOICES = ROLES + ("all",)
+KINDS = ("pr", "design_issue")
 RECORD_SCHEMA = 1
+ARCH_SCOPES_ENV = "REVIEWER_ROUTER_ARCH_SCOPES"
 _RECORD = re.compile(r"^<!-- reviewer-router:record (\{[^\n]*\}) -->$", re.M)
 _REASON = re.compile(r"[a-z][a-z0-9:_ -]{0,79}")
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+_AREA = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){0,15}")
+# A checklist line of the Reviewers comment on a design issue.
+_CHECK = re.compile(r"^- \[([ xX])\] (@|`)([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)(?![A-Za-z0-9-])", re.M)
 LEDGER_TIMELINE_PAGES = rc.MAX_PAGES["timeline"]
 # Read gaps that do not stop a pass from counting as finished: they affect only the
 # declaration scan and the co-committer flag, never who is named.
@@ -68,11 +84,16 @@ _SEG = r"[A-Za-z0-9_.-]+"
 _REPO = re.compile(rf"{_SEG}/{_SEG}")
 _LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 _SHA = re.compile(r"[0-9a-f]{40}")
+# What a round or a reopen is noted against: a pull request's head commit, or the
+# digest of a design issue's title and body.
+_REV = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _EXTRA_READ = re.compile(
     rf"^repos/{_SEG}/{_SEG}(?:"
     rf"|/branches/{_SEG}"
     r"|/contents/(?:\.github/reviewer-router\.json|\.github/CODEOWNERS|docs/ReviewerExpertise\.md)\?ref=[0-9a-f]{40}"
     r"|/issues/[1-9][0-9]*/comments\?per_page=100&page=[1-9][0-9]?"
+    # Whether the person who marked a design issue ready is a maintainer.
+    r"|/collaborators/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/permission"
     r")$"
 )
 
@@ -99,12 +120,12 @@ class GhRead(rc.GhGet):
         return ["gh", "api", "--method", "GET", check_read(path)]
 
 
-class GhWrite:
-    """The only write path: review requests and one comment, on one pull request."""
+class _GhSend:
+    """Shared by the two write clients: one item, and the one comment on it."""
 
     def __init__(self, repo: str, number: int, runner: Callable[..., Any] = subprocess.run):
         if not _REPO.fullmatch(repo) or not isinstance(number, int) or isinstance(number, bool) or number < 1:
-            raise ApiError("invalid repository or pull request number")
+            raise ApiError("invalid repository or item number")
         self._repo, self._number, self._runner = repo, number, runner
 
     def _send(self, method: str, path: str, payload: dict[str, Any]) -> Any:
@@ -122,11 +143,6 @@ class GhWrite:
         except ValueError:
             return None
 
-    def request_reviewer(self, login: str) -> None:
-        if not isinstance(login, str) or not _LOGIN.fullmatch(login):
-            raise ApiError("refused: not a user login")
-        self._send("POST", f"repos/{self._repo}/pulls/{self._number}/requested_reviewers", {"reviewers": [login]})
-
     def create_comment(self, body: str) -> int | None:
         """Post the comment and return its id when GitHub's answer gives one."""
         made = self._send("POST", f"repos/{self._repo}/issues/{self._number}/comments", {"body": body})
@@ -137,6 +153,34 @@ class GhWrite:
         if not isinstance(comment_id, int) or isinstance(comment_id, bool) or comment_id < 1:
             raise ApiError("refused: not a comment id")
         self._send("PATCH", f"repos/{self._repo}/issues/comments/{comment_id}", {"body": body})
+
+
+class GhWrite(_GhSend):
+    """The write path for a pull request: review requests and one comment."""
+
+    def request_reviewer(self, login: str) -> None:
+        if not isinstance(login, str) or not _LOGIN.fullmatch(login):
+            raise ApiError("refused: not a user login")
+        self._send("POST", f"repos/{self._repo}/pulls/{self._number}/requested_reviewers", {"reviewers": [login]})
+
+
+class GhIssueWrite(_GhSend):
+    """The write path for a design issue: assignments and one comment. No review requests."""
+
+    def _assignees(self, method: str, login: str) -> list[str]:
+        if not isinstance(login, str) or not _LOGIN.fullmatch(login):
+            raise ApiError("refused: not a user login")
+        issue = self._send(method, f"repos/{self._repo}/issues/{self._number}/assignees", {"assignees": [login]})
+        people = issue.get("assignees") if isinstance(issue, dict) else None
+        return [str(u.get("login") or "").lower() for u in people or [] if isinstance(u, dict)]
+
+    def add_assignee(self, login: str) -> bool:
+        """Assign one person. False when GitHub does not allow it (it ignores such a request)."""
+        people = self._assignees("POST", login)
+        return login.lower() in people
+
+    def remove_assignee(self, login: str) -> None:
+        self._assignees("DELETE", login)
 
 
 # --------------------------------------------------------------------------
@@ -150,7 +194,8 @@ def parse_config(text: str) -> dict[str, Any]:
         raise ConfigError(f"{CONFIG_PATH} is not valid JSON") from err
     if not isinstance(cfg, dict) or cfg.get("schema") != CONFIG_SCHEMA:
         raise ConfigError(f"{CONFIG_PATH} must be an object with schema {CONFIG_SCHEMA!r}")
-    known = {"schema", "mode", "accept", "ledger_window", "max_new_requests", "tiebreak_salt", "tiebreak_salt_id"}
+    known = {"schema", "mode", "accept", "ledger_window", "max_new_requests", "tiebreak_salt", "tiebreak_salt_id",
+             "classifier"}
     if set(cfg) - known:
         raise ConfigError("unknown configuration key: " + ", ".join(sorted(set(cfg) - known)))
     if cfg.get("mode") not in MODES:
@@ -170,8 +215,13 @@ def parse_config(text: str) -> dict[str, Any]:
         raise ConfigError("tiebreak_salt must be a string of 8 to 200 characters")
     if salt_id is not None and not (isinstance(salt_id, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", salt_id)):
         raise ConfigError("tiebreak_salt_id must be a short identifier")
+    try:
+        classifier = rk.parse_settings(cfg.get("classifier"))
+    except ValueError as err:
+        raise ConfigError(str(err)) from err
     return {
         "mode": cfg["mode"],
+        "classifier": classifier,
         "accept": sorted(set(map(str, accept))),
         "ledger_window": integer("ledger_window", 30, 0, 50),
         "max_new_requests": integer("max_new_requests", 8, 1, 12),
@@ -262,7 +312,11 @@ def request_events(timeline: list[Any]) -> list[dict[str, Any]]:
 
 
 def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tuple[dict[str, Any] | None, str | None]:
-    """Request history of the most recent pull requests. (None, why) when unreadable."""
+    """Request history of the most recent pull requests. (None, why) when unreadable.
+
+    Requests made on design issues are in no pull request's timeline, so apart from
+    the item being routed they do not count toward "least recently requested".
+    """
     try:
         recent = api.get(f"repos/{repo}/pulls?state=all&sort=created&direction=desc&per_page=100")
     except ApiError:
@@ -272,9 +326,10 @@ def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tupl
     numbers = [
         p["number"]
         for p in recent
-        if isinstance(p, dict) and isinstance(p.get("number"), int) and p["number"] != snap["number"]
+        if isinstance(p, dict) and isinstance(p.get("number"), int)
+        and not (snap["kind"] == "pr" and p["number"] == snap["number"])
     ][:window]
-    items = [{"repo": repo, "kind": "pr", "number": snap["number"], "request_events": snap.get("request_events") or [],
+    items = [{"repo": repo, "kind": snap["kind"], "number": snap["number"], "request_events": snap.get("request_events") or [],
               "reviews": snap.get("reviews") or [], "automation": snap.get("automation") or []}]
     for n in numbers:
         timeline, gap = rr.get_paged(api, f"repos/{repo}/issues/{n}/timeline", LEDGER_TIMELINE_PAGES)
@@ -288,12 +343,12 @@ def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tupl
 
 
 def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dict[str, Any]:
-    """Everyone on the approved roster is available unless a maintainer marked them away."""
+    """Everyone on the approved roster or its Architecture list is available unless a maintainer marked them away."""
     return {
         "source": "roster-default",
         "as_of": now,
         "valid_for_hours": 1,
-        "reviewers": {m: {"available": m not in away} for m in roster.members},
+        "reviewers": {m: {"available": m not in away} for m in sorted(set(roster.members) | set(roster.architecture))},
     }
 
 
@@ -318,7 +373,10 @@ def parse_record(body: str | None) -> dict[str, Any]:
     person may still hold a role is the policy's decision, not this function's.
     """
     out: dict[str, Any] = {"holders": {}, "core_docs": [], "core_docs_confirmed_head": None, "rounds": {},
-                           "round_heads": {}, "pending_reopen": {}, "line": None}
+                           "round_heads": {}, "pending_reopen": {}, "line": None, "kind": None, "subject": None,
+                           "revision": None, "subject_set": None, "classifier": None, "carryover": None,
+                           "sending": False, "at": None, "requests": {}, "manual": {}, "done": {}, "removed": {},
+                           "assigned": [], "unassignable": [], "ready_by": None}
     m = _RECORD.search(body or "")
     if not m:
         return out
@@ -343,13 +401,13 @@ def parse_record(body: str | None) -> dict[str, Any]:
         if isinstance(at, str) and _TIME.fullmatch(at):
             out["rounds"][role] = at
             head = mapping("round_heads").get(role)
-            if isinstance(head, str) and _SHA.fullmatch(head):
+            if isinstance(head, str) and _REV.fullmatch(head):
                 out["round_heads"][role] = head
     core = raw["core_docs"] if isinstance(raw.get("core_docs"), list) else []
     out["core_docs"] = sorted({login(x) for x in core[:100] if login(x)})
     for role in ROLES:
         entry = mapping("pending_reopen").get(role)
-        if isinstance(entry, dict) and isinstance(entry.get("head"), str) and _SHA.fullmatch(entry["head"]):
+        if isinstance(entry, dict) and isinstance(entry.get("head"), str) and _REV.fullmatch(entry["head"]):
             reason, at = entry.get("reason"), entry.get("at")
             out["pending_reopen"][role] = {
                 "head": entry["head"], "empty": entry.get("empty") is True,
@@ -361,23 +419,130 @@ def parse_record(body: str | None) -> dict[str, Any]:
     confirmed_at = raw.get("core_docs_confirmed_head")
     if isinstance(confirmed_at, str) and _SHA.fullmatch(confirmed_at):
         out["core_docs_confirmed_head"] = confirmed_at
+
+    def time(x: Any) -> str | None:
+        return x if isinstance(x, str) and _TIME.fullmatch(x) else None
+
+    def area(x: Any) -> str | None:
+        return x if isinstance(x, str) and len(x) <= 80 and _AREA.fullmatch(x) else None
+
+    def times(key: str) -> dict[str, str]:
+        return {login(k): v for k, v in list(mapping(key).items())[:100] if login(k) and time(v)}
+
+    def logins(key: str) -> list[str]:
+        value = raw[key] if isinstance(raw.get(key), list) else []
+        return sorted({login(x) for x in value[:100] if login(x)})
+
+    out["kind"] = raw.get("kind") if raw.get("kind") in KINDS else None
+    out["subject"], out["subject_set"] = area(raw.get("subject")), area(raw.get("subject_set"))
+    out["sending"], out["at"] = raw.get("sending") is True, time(raw.get("at"))
+    revision = raw.get("revision")
+    out["revision"] = revision if isinstance(revision, str) and _REV.fullmatch(revision) else None
+    out["classifier"] = _classifier_answer(mapping("classifier"))
+    carry = mapping("carryover")
+    if isinstance(carry.get("issue"), int) and not isinstance(carry["issue"], bool) and carry["issue"] > 0:
+        why = carry.get("reason")
+        out["carryover"] = {"issue": carry["issue"], "applied": carry.get("applied") is True,
+                            "reason": why if isinstance(why, str) and _REASON.fullmatch(why) else None,
+                            "set": carry.get("set") is True}
+    # A design issue has no review requests or reviews on GitHub: who was asked, whose
+    # review is finished, and whom the router assigned are kept here.
+    out["requests"], out["manual"] = times("requests"), times("manual")
+    for who, entry in list(mapping("done").items())[:100]:
+        if login(who) and isinstance(entry, dict) and time(entry.get("at")):
+            rev = entry.get("revision")
+            out["done"][login(who)] = {"at": entry["at"], "revision": rev if isinstance(rev, str) and _REV.fullmatch(rev) else None}
+    for who, entry in list(mapping("removed").items())[:100]:
+        if login(who) and isinstance(entry, dict) and time(entry.get("at")):
+            out["removed"][login(who)] = {"at": entry["at"], "by": "self" if entry.get("by") == "self" else "other"}
+    out["assigned"], out["unassignable"] = logins("assigned"), logins("unassignable")
+    out["ready_by"] = login(raw.get("ready_by"))
     return out
+
+
+def _classifier_answer(block: dict[str, Any]) -> dict[str, Any] | None:
+    """The classifier's recorded answer, in the shape the policy reads, or None.
+
+    It is used again only while the request it answered is unchanged (same digest),
+    and the policy checks it against the item again each time.
+    """
+    digest, answer = block.get("input"), block.get("answer")
+    if not (isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) and isinstance(answer, str)
+            and (_AREA.fullmatch(answer) and len(answer) <= 80)):
+        return None
+
+    def text(x: Any, limit: int) -> str | None:
+        return x if isinstance(x, str) and 0 < len(x) <= limit else None
+
+    def rows(key: str, field: str, limit: int) -> list[dict[str, Any]]:
+        value = block[key] if isinstance(block.get(key), list) else []
+        return [
+            {field: x[field], "path": x["path"], "declaration": text(x.get("declaration"), 80)}
+            for x in value[:limit]
+            if isinstance(x, dict) and text(x.get(field), 80) and text(x.get("path"), 300)
+        ]
+
+    secondary = block["secondary"] if isinstance(block.get("secondary"), list) else []
+    model = block.get("model")
+    return {
+        "primary": answer,
+        "evidence": rows("evidence", "area_id", 30),
+        "secondary": [{"area_id": x, "changes_review_because": ""} for x in secondary[:6] if text(x, 80)],
+        "architecture_flags": rows("flags", "trigger", 6),
+        "rationale": text(block.get("rationale"), 200) or "",
+        "input_sha256": digest,
+        "model": model if isinstance(model, str) and rk._MODEL.fullmatch(model) else "",
+        "truncated": block.get("truncated") is True,
+    }
+
+
+def classifier_block(answer: dict[str, Any], snap: dict[str, Any], roster: rp.Roster) -> dict[str, Any] | None:
+    """What the record keeps of a classifier answer: only what the policy confirmed against the item."""
+    checked = rp.validate_classifier(answer, rp.normalize_snapshot(snap), roster)
+    if checked is None:
+        return None
+    cited = [x["path"] for x in checked["evidence"] + checked["architecture_flags"]]
+    cited += [x["declaration"] for x in checked["evidence"] + checked["architecture_flags"] if x["declaration"]]
+    if any(rp.clean(x, 300) != x for x in cited):
+        # A path that would have to be rewritten to be shown safely cannot be matched
+        # against the item again, so this answer is not kept: the next pass asks anew.
+        return None
+    token = str(answer.get("primary"))
+    return {
+        "input": str(answer.get("input_sha256") or ""), "model": str(answer.get("model") or ""),
+        "truncated": answer.get("truncated") is True,
+        # The answer itself, so that reading it again gives the same subject or the same reason.
+        "answer": token if token in roster.area_ids or token in ("unclear", "none-listed") else "unclear",
+        "evidence": [{"area_id": e["area_id"], "path": e["path"], "declaration": e["declaration"]} for e in checked["evidence"]],
+        "secondary": [x["area_id"] for x in checked["secondary"]],
+        "flags": [{"trigger": f["trigger"], "path": f["path"], "declaration": f["declaration"]}
+                  for f in checked["architecture_flags"]],
+        "rationale": rk.scrub_rationale(checked["rationale"], {}),
+    }
 
 
 def format_record(record: dict[str, Any]) -> str:
     # A branch name may contain "-->", which would end the hidden line early and
     # show the rest as comment text. Escaped, it reads back as the same JSON.
     text = json.dumps(record, sort_keys=True, separators=(",", ":"))
-    text = text.replace("<", "\\u003c").replace(">", "\\u003e")
+    text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("@", "\\u0040")
     return "<!-- reviewer-router:record " + text + " -->"
 
 
 def next_record(
     decision: dict[str, Any], earlier: dict[str, Any], *, requested: list[str], failed: list[str], reopened: list[str],
-    now: str,
+    now: str, extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """The routing record after this pass: selections, verdicts, and reopened roles. No diff text."""
+    """The routing record after this pass, for a pull request or a design issue. No diff text.
+
+    It holds the item and the revision assessed, the subject with its evidence, who
+    holds each role and where their review stands, roles that need a maintainer, and
+    reopened roles. ``extra`` adds what only the caller knows: the classifier's answer,
+    a subject a maintainer set, carryover, and a design issue's requests and ticks.
+    """
     slots, key = decision["slots"], decision["key"]
+    is_pr = key.get("kind") == "pr"
+    revision = key.get("head_sha") if is_pr else key.get("revision")
     dropped = decision.get("recorded_dropped") or {}
     sent = set(requested) | set(failed)
     roles: dict[str, str] = {}
@@ -391,7 +556,8 @@ def next_record(
         if slot.get("state") == rp.HELD or (slot.get("state") == rp.SELECT and login in sent):
             roles[role] = login
             again = slot.get("rerequest") and login in requested
-            status[role] = "awaiting" if again else slot.get("verdict") or "awaiting"
+            verdict = slot.get("verdict") if is_pr or not slot.get("verdict") else "finished"
+            status[role] = "awaiting" if again else verdict or "awaiting"
         elif role in earlier["holders"] and role not in dropped:
             roles[role], status[role] = earlier["holders"][role], "awaiting"
         # A reopened role starts a new round once its request has gone out, or once the
@@ -414,6 +580,9 @@ def next_record(
             explicit = role in reopened or "all" in reopened
             fresh = explicit or not before
             asked_now = [x for x in slots["core_docs"] if x.get("reopen")]
+            if slot.get("reopen_self"):
+                # The reviewer recorded for the subject role is not in the group: asked like the rest.
+                asked_now.append({"login": login, "reopen": slot["reopen_self"]})
             undone = [
                 x for x in asked_now
                 if x["reopen"] == "withheld" or (x["reopen"] == "rerequest" and x["login"] not in requested)
@@ -422,7 +591,7 @@ def next_record(
                 # A retry keeps the time the reopen was recorded: a review that answers
                 # a request sent since then belongs to this round.
                 rounds[role] = now if fresh else before["at"] or now
-                round_heads[role] = key.get("head_sha") if fresh else before["head"]
+                round_heads[role] = revision if fresh else before["head"]
             else:
                 if any(x["login"] in failed for x in undone):
                     why = "request-failed"
@@ -431,13 +600,13 @@ def next_record(
                 else:
                     why = "not-sent"
                 waiting[role] = {
-                    "head": key.get("head_sha") if fresh else before["head"],
+                    "head": revision if fresh else before["head"],
                     "reason": why if _REASON.fullmatch(why) else "not-sent", "empty": False,
                     "at": now if fresh else before["at"],
                 }
         elif how == "outstanding" or (how in ("rerequest", "fill") and login in requested):
             rounds[role] = now
-            round_heads[role] = key.get("head_sha")
+            round_heads[role] = revision
         elif how in ("rerequest", "withheld", "fill"):
             explicit = role in reopened or "all" in reopened
             if login in failed:
@@ -450,7 +619,7 @@ def next_record(
                 why = "not-sent"
             fresh = explicit or not before
             waiting[role] = {
-                "head": key.get("head_sha") if fresh else before["head"],
+                "head": revision if fresh else before["head"],
                 "reason": why if _REASON.fullmatch(why) else "not-sent", "empty": how == "fill",
                 "at": now if fresh else before["at"],
             }
@@ -470,14 +639,55 @@ def next_record(
         # on this head makes the ones that are missing.
         core = sorted(x["login"] for x in slots["core_docs"] if x["state"] in (rp.HELD, rp.SELECT, rp.POOL_ONLY))
     subjects = decision.get("subjects") or {}
-    return {
-        "schema": RECORD_SCHEMA, "pr": key.get("number"), "head": key.get("head_sha"),
-        "base": {"ref": key.get("base_ref"), "sha": key.get("base_sha")},
-        "roster_commit": key.get("roster_commit_sha"), "policy": key.get("policy_version"),
-        "subject": subjects.get("primary"), "material": sorted(subjects.get("material") or []),
-        "roles": roles, "status": status, "core_docs": core, "core_docs_confirmed_head": confirmed_head,
-        "rounds": rounds, "round_heads": round_heads, "pending_reopen": waiting, "failed": sorted(failed), "at": now,
-    }
+    # Roles left to a maintainer, with the reason.
+    triage = {}
+    for role in ROLES:
+        slot = slots[role]
+        if slot.get("state") in (rp.TRIAGE, rp.POOL_ONLY):
+            why = str((slot.get("withheld") or [slot.get("reason")])[0] or "no-reviewer-named")
+            triage[role] = why if _REASON.fullmatch(why) else "needs-a-maintainer"
+    if (slots.get("core_docs_group") or {}).get("state") == rp.TRIAGE:
+        triage["core_docs"] = "core-docs-change-unconfirmed"
+    arch = slots["architecture"]
+    item = (
+        {"kind": "pr", "pr": key.get("number"), "head": key.get("head_sha"),
+         "base": {"ref": key.get("base_ref"), "sha": key.get("base_sha")}}
+        if is_pr else {"kind": "design_issue", "issue": key.get("number"), "revision": key.get("revision")}
+    )
+    record = dict(
+        item, schema=RECORD_SCHEMA,
+        # The version of the title and description the subject was read from.
+        text=key.get("text_sha256"),
+        roster_commit=key.get("roster_commit_sha"), policy=key.get("policy_version"),
+        subject=subjects.get("primary"), material=sorted(subjects.get("material") or []),
+        classification={
+            "source": subjects.get("source"), "secondary": list(subjects.get("secondary") or []),
+            "evidence": [
+                dict({"area": e.get("area_id"), "path": rp.clean(e.get("path"), 160),
+                      "declaration": rp.clean(e["declaration"], 80) if e.get("declaration") else None,
+                      "proposed": bool(e.get("proposed"))},
+                     # On a design issue: a path the classifier proposes, not one the text names.
+                     **({"suggested": True} if e.get("suggested") else {}))
+                for e in (subjects.get("evidence") or [])[:8]
+            ],
+            "rationale": rk.scrub_rationale(subjects.get("rationale") or "", {}),
+        },
+        architecture=[
+            {"trigger": t.get("trigger"), "path": t.get("path"), "declaration": t.get("declaration"),
+             "clear": bool(t.get("clear"))}
+            for t in (arch.get("triggers") or [])[:4]
+        ],
+        roles=roles, status=status, triage=triage, core_docs=core, core_docs_confirmed_head=confirmed_head,
+        rounds=rounds, round_heads=round_heads, pending_reopen=waiting, failed=sorted(failed), at=now,
+    )
+    carry = decision.get("carryover") or {}
+    if carry.get("design_issue"):
+        record["carryover"] = {"issue": carry["design_issue"], "applied": bool(carry.get("applied")),
+                               "reason": carry.get("reason")}
+    for k, v in (extra or {}).items():
+        if v is not None:
+            record[k] = dict(record.get(k) or {}, **v) if k == "carryover" and isinstance(v, dict) else v
+    return record
 
 
 def record_with_pending(
@@ -485,8 +695,9 @@ def record_with_pending(
 ) -> str | None:
     """The earlier record, plus the roles a pass that decided nothing was asked to reopen."""
     roles = [r for r in ROLES if r in reopened or "all" in reopened]
-    head = (decision.get("key") or {}).get("head_sha")
-    if not roles or not isinstance(head, str) or not _SHA.fullmatch(head):
+    key = decision.get("key") or {}
+    head = key.get("head_sha") if key.get("kind") == "pr" else key.get("revision")
+    if not roles or not isinstance(head, str) or not _REV.fullmatch(head):
         return earlier["line"]
     try:
         raw = json.loads(_RECORD.search(earlier["line"]).group(1)) if earlier["line"] else {"schema": RECORD_SCHEMA}
@@ -505,9 +716,10 @@ def item_record(
     snap: dict[str, Any], reopen: bool | str | None, routed_before: bool = False, core_docs_group: bool = False,
     unfinished: bool = False, record: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Earlier routing of this pull request.
+    """Earlier routing of this item.
 
-    Two traces count: review requests made by the router's account, and the
+    Two traces count: requests made by the router's account (on a design issue, the
+    ones its record lists), and the
     router's own comment, which a live pass leaves even when it requests nobody.
     ``unfinished`` says that comment marks the earlier pass as incomplete: the
     requests it made stay, but they do not close the pull request to this pass.
@@ -524,12 +736,200 @@ def item_record(
             "pending_reopen": {r: {"empty": v["empty"], "at": v["at"]} for r, v in record["pending_reopen"].items()}}
 
 
+# --------------------------------------------------------------------------
+# A design issue: the checklist comment is the request, and it is where a review is marked finished
+
+
+def checklist(body: str | None) -> dict[str, dict[str, bool]]:
+    """login -> {"ticked", "asked"} for each line of a ``Reviewers`` checklist.
+
+    ``asked`` is true for a line that mentions the reviewer. A name in code
+    formatting is a line the router wrote without asking anyone.
+    """
+    out: dict[str, dict[str, bool]] = {}
+    for box, how, login in _CHECK.findall(body or ""):
+        out.setdefault(login.lower(), {"ticked": box != " ", "asked": how == "@"})
+    return out
+
+
+def issue_view(
+    snap: dict[str, Any], earlier: dict[str, Any], comment: tuple[int, str, Any] | None, comments: list[dict[str, Any]],
+    now: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A design issue as the routing rules read it, and the router's notes about it.
+
+    GitHub has no review requests or reviews on an issue, so they are read from the
+    router's record and its ``Reviewers`` comment:
+
+    * a request is a reviewer the record lists as asked, or a line a maintainer added
+      to the checklist by hand;
+    * a ticked box is a finished review, and a comment the reviewer wrote after being
+      asked is partial feedback;
+    * a deliberate removal is a person unassigning a reviewer the router assigned, or
+      deleting the reviewer's line;
+    * an assignee the router did not assign is responsible for implementing the design.
+    """
+    lines = checklist(comment[1]) if comment else {}
+    stamp = comment[2] if comment and isinstance(comment[2], str) and _TIME.fullmatch(comment[2]) else now
+    requests, manual = dict(earlier["requests"]), dict(earlier["manual"])
+    done, removed = dict(earlier["done"]), dict(earlier["removed"])
+    last: dict[str, dict[str, Any]] = {}
+    by_bot: dict[str, bool] = {}
+    for e in snap.get("assignment_events") or []:
+        last[e["assignee"]] = e
+        if e["event"] == "assigned":
+            by_bot[e["assignee"]] = e.get("actor") == BOT
+    timeline_gap = any(g.get("kind") == "timeline" for g in snap.get("data_gaps") or [])
+    # Without the timeline, who assigned whom is unknown: the record is the fallback.
+    by_router = ({m for m, yes in by_bot.items() if yes} | (set(earlier["assigned"]) if timeline_gap else set())) & set(
+        snap.get("assignees") or [])
+
+    gone: set[str] = set()
+    for login in sorted(set(requests) | set(manual)):
+        asked_at = requests.get(login) or manual.get(login) or ""
+        e = last.get(login)
+        if (login in requests and e and e["event"] == "unassigned" and by_bot.get(login)
+                and e.get("actor") not in ("", BOT) and str(e.get("at") or "") > asked_at):
+            at = e["at"] if isinstance(e.get("at"), str) and _TIME.fullmatch(e["at"]) else now
+            removed[login] = {"at": at, "by": "self" if e["actor"] == login else "other"}
+        elif comment and login not in lines:
+            removed[login] = {"at": stamp if stamp > asked_at else now, "by": "other"}
+        else:
+            continue
+        gone.add(login)
+        for table in (requests, manual, done):
+            table.pop(login, None)
+    for login, line in lines.items():
+        if line["asked"] and login not in requests and login not in manual and login not in gone:
+            manual[login] = stamp  # a maintainer added (or put back) this line
+            removed.pop(login, None)
+    for login in list(done):
+        if not lines.get(login, {}).get("ticked"):
+            del done[login]  # the box was cleared again
+    asked = dict(manual, **requests)
+    for login, line in lines.items():
+        if line["ticked"] and login in asked and login not in done:
+            done[login] = {"at": stamp if stamp > asked[login] else now, "revision": snap.get("text_sha256")}
+
+    events = [{"event": "review_requested", "reviewer": m, "actor": BOT, "at": at} for m, at in requests.items()]
+    events += [{"event": "review_requested", "reviewer": m, "actor": "", "at": at} for m, at in manual.items()]
+    events += [{"event": "review_request_removed", "reviewer": m, "actor": m if r["by"] == "self" else "", "at": r["at"]}
+               for m, r in removed.items()]
+    reviews = [{"login": m, "state": "APPROVED", "submitted_at": d["at"], "commit_id": d.get("revision"), "id": 1}
+               for m, d in sorted(done.items())]
+    for c in comments:
+        who, at = rc._login(c.get("user")), c.get("created_at")
+        if who in asked and not rr.is_bot(c.get("user")) and isinstance(at, str) and at > asked[who]:
+            reviews.append({"login": who, "state": "COMMENTED", "submitted_at": at, "commit_id": None, "id": 0})
+    view = dict(
+        snap, request_events=events, reviews=reviews, pending=sorted(m for m in asked if m not in done),
+        # A finished review is for the revision it was ticked at.
+        head_sha=snap.get("text_sha256"),
+        implementers=sorted(set(snap.get("assignees") or []) - by_router),
+    )
+    return view, {"requests": requests, "manual": manual, "done": done, "removed": removed, "by_router": sorted(by_router)}
+
+
+def issue_after(notes: dict[str, Any], decision: dict[str, Any], requested: list[str], now: str) -> dict[str, Any]:
+    """The router's notes about a design issue once this pass's requests are in its comment."""
+    slots = decision.get("slots") or {}
+    listed = {s["login"] for s in (slots.get(r) or {} for r in ROLES) if s.get("state") == rp.HELD}
+    listed |= set(requested) | set(decision.get("extra_engaged") or []) | set(decision.get("offroster_engaged") or [])
+    requests = {m: at for m, at in notes["requests"].items() if m in listed}
+    manual = {m: at for m, at in notes["manual"].items() if m in listed and m not in requested}
+    done = {m: d for m, d in notes["done"].items() if m in listed and m not in requested}
+    for m in requested:
+        requests[m] = now
+    return dict(notes, requests=requests, manual=manual, done=done)
+
+
+def assignment_plan(after: dict[str, Any], decision: dict[str, Any], snap: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """(whom to add as an assignee, whose assignment to remove) on a design issue.
+
+    A reviewer the router asked is assigned while a review role of theirs is
+    outstanding. An assignment is removed only if the router made it and the
+    reviewer has no outstanding role left. Nobody else's assignment is touched.
+    """
+    holding = decision.get("roles") or {}
+    outstanding = {m for m in after["requests"] if m in holding and m not in after["done"]}
+    assignees = set(snap.get("assignees") or [])
+    add = sorted(m for m in outstanding if m not in assignees and m not in set(after.get("unassignable") or []))
+    drop = sorted(m for m in after.get("by_router") or [] if m in assignees and m not in outstanding)
+    return add, drop
+
+
+def routable(snap: dict[str, Any]) -> bool:
+    """Whether the rules would route this item at all (before any cost is spent on it)."""
+    gaps = {g.get("kind") for g in snap.get("data_gaps") or []}
+    if gaps & {"item", "head-moved"} or snap.get("state") != "open":
+        return False
+    if snap.get("kind") == "pr":
+        return not snap.get("draft")
+    labels = set(snap.get("labels") or [])
+    return rp.DESIGN_LABEL in labels and rp.READY_LABEL in labels and rp.BACKLOG_LABEL not in labels
+
+
+def design_link(
+    read: Any, repo: str, snap: dict[str, Any], forced: int | None,
+) -> tuple[dict[str, Any] | None, list[str], str | None, dict[str, Any] | None]:
+    """The design issue a pull request implements, when that is confirmed.
+
+    Returns (links for the policy, maintainers, the issue's current text digest, a
+    note for the record). A design issue counts when the router routed it (so a
+    maintainer marked it ready for review) and its record names the subject reviewer
+    who was asked. The pull request's description must name it with a closing
+    keyword, and the pull request's author must be the issue's author or one of its
+    implementers: a description alone is the author's word, and must not choose the
+    reviewer. A maintainer can confirm a link directly (``forced``).
+    """
+    numbers = [forced] if forced else [c.get("issue") for c in (snap.get("link_candidates") or [])[:3]]
+    found: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
+    uncorroborated: int | None = None
+
+    def note(n: int, reason: str) -> dict[str, Any]:
+        return {"issue": n, "applied": False, "reason": reason, "set": bool(forced)}
+
+    for n in numbers:
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1 or n == snap.get("number"):
+            continue
+        comment, _complete = find_comment(read, repo, n)
+        rec = parse_record(comment[1] if comment else None)
+        reviewer = rec["holders"].get("subject")
+        if rec["kind"] != "design_issue" or not rec["subject"] or not reviewer or reviewer not in rec["requests"]:
+            if forced:
+                return None, [], None, note(n, "design-issue-has-no-recorded-subject-reviewer")
+            continue
+        issue = rc.build_issue_snapshot(read, repo, n)
+        if any(g.get("kind") == "item" for g in issue.get("data_gaps") or []):
+            if forced:
+                return None, [], None, note(n, "design-issue-unreadable")
+            continue
+        if not forced:
+            implementers = set(issue.get("assignees") or []) - set(rec["assigned"])
+            if not snap.get("author") or snap["author"] not in ({issue.get("author")} | implementers):
+                uncorroborated = n
+                continue
+        found.append((n, rec, issue))
+    if len(found) == 1:
+        n, rec, issue = found[0]
+        by = rec["ready_by"] or "maintainer"
+        link = {"pr": snap["number"], "confirmed_by": by, "confirmed_subject_reviewer": rec["holders"]["subject"],
+                "confirmed_area_id": rec["subject"], "design": {"issue": n, "title_body_sha256": rec["revision"]}}
+        return ({"records": [link], "revision": f"{n}:{rec['revision']}"}, [by], issue.get("text_sha256"),
+                {"issue": n, "set": bool(forced)})
+    if len(found) > 1:
+        return None, [], None, note(found[0][0], "several-linked-design-issues")
+    if uncorroborated:
+        return None, [], None, note(uncorroborated, "link-not-corroborated")
+    return None, [], None, None
+
+
 def parse_away(text: str | None) -> set[str]:
     return {t.lower() for t in re.split(r"[\s,;]+", text or "") if _LOGIN.fullmatch(t)}
 
 
 # --------------------------------------------------------------------------
-# Public report: no pools, no availability, no pull request text
+# Public report: no pools, no availability, no text from the item
 
 _SAFE = re.compile(r"[^A-Za-z0-9_./ >-]")
 _PLAIN = {
@@ -551,7 +951,55 @@ _PLAIN = {
     "removals-unknown": "removed requests could not be read",
     "reviewers-unknown": "existing reviews could not be read",
     "pending-unknown": "pending requests could not be read",
+    "subject-unclear: classifier-unclear": "the classifier could not tell which area is the subject",
+    "subject-unclear: classifier-none-listed": "the classifier found no listed area that fits",
+    "subject-unclear: classifier-disagrees-with-paths": "the classifier's subject is not an area of the changed paths",
+    "subject-unclear: classifier-primary-without-valid-evidence": "the classifier cited no changed path for its subject",
+    "no-eligible-architecture-reviewer": "no eligible Architecture-list reviewer has an approved scope for this",
+    "not-a-design-issue": "the issue does not have the `design` label",
+    "not-marked-ready-for-review": "the issue does not have the `ready for review` label",
+    "backlog": "the issue is in the backlog",
+    "ready-label-not-set-by-a-maintainer": "the `ready for review` label was not set by a person with triage access or above",
 }
+# The same reasons, worded for a design issue, which has text and no changed paths.
+_ISSUE_PLAIN = {
+    "subject-unclear: no-paths-no-classifier":
+        "the issue text names no library path; a maintainer can set the subject with `subject`",
+    "subject-unclear: no-mapped-area":
+        "the paths the issue names are not in any listed area; a maintainer can set the subject with `subject`",
+    "subject-unclear: subject-unmapped":
+        "the library paths the issue names are not in any listed area; a maintainer can set the subject with `subject`",
+    "subject-unclear: partly-unmapped":
+        "some library paths the issue names are not in any listed area; a maintainer can set the subject with `subject`",
+    "subject-unclear: multiple-areas-no-classifier":
+        "the paths the issue names fall in several areas; a maintainer can set the subject with `subject`",
+    "subject-unclear: classifier-primary-without-valid-evidence":
+        "the classifier cited no path that the issue names or the roster lists for its subject; a maintainer can set "
+        "the subject with `subject`",
+}
+_CARRY = {
+    "topic-no-longer-fits": "this PR's subject is not the design's subject",
+    "not-on-roster-for-area": "the design's subject reviewer is not listed for this area",
+    "is-author-or-implementer": "the design's subject reviewer is this PR's author",
+    "request-removed-on-this-item": "the request to the design's subject reviewer was removed",
+    "subject-slot-already-held": "the subject review already has a reviewer",
+    "subject-unclear": "the subject is not decided yet",
+    "several-linked-design-issues": "the PR names more than one routed design issue",
+    "link-not-corroborated": "the PR's author is neither the design issue's author nor its implementer; a maintainer "
+                             "can confirm the link by running the router with `carryover_from`",
+    "design-issue-has-no-recorded-subject-reviewer": "that issue has no recorded subject reviewer",
+    "design-issue-unreadable": "that issue could not be read",
+}
+_GONE = {
+    "request-removed": "the request to the reviewer recorded for this role was removed",
+    "not-on-roster": "the reviewer recorded for this role is no longer on the roster",
+    "is-author-or-automation": "the reviewer recorded for this role can no longer review this PR",
+    # Availability is private (it comes from a secret): give no reason for these.
+    "unavailable": "the reviewer recorded for this role no longer holds it",
+    "topic-limited": "the reviewer recorded for this role no longer holds it",
+}
+_ROLE_NAMES = {"subject": "subject review", "second_reader": "second reader", "architecture": "architecture review",
+               "all": "subject review and second reader"}
 
 
 _PENDING = {
@@ -559,26 +1007,206 @@ _PENDING = {
     "not-sent": "the request was not sent",
     "no-reviewer-named": "no reviewer could be named",
     "pull-request-changed": "the pull request kept changing",
+    "issue-changed": "the issue kept changing",
     "record-not-saved": "the routing record could not be saved",
 }
 
 
-def code(text: Any) -> str:
+def code(text: Any, limit: int = 120) -> str:
     """Backticked text from a fixed safe alphabet, so nothing renders or notifies."""
-    return "`" + _SAFE.sub("?", str(text))[:120] + "`"
+    return "`" + _SAFE.sub("?", str(text))[:limit] + "`"
 
 
 def plain(reason: Any) -> str:
     return _PLAIN.get(str(reason), _SAFE.sub("?", str(reason))[:80])
 
 
+def trigger_lines(arch: dict[str, Any]) -> list[str]:
+    """For a maintainer: the architecture triggers found, each with its evidence."""
+    lead = "a maintainer decides whether to ask for a review."
+    if arch.get("reason") == "no-eligible-architecture-reviewer":
+        lead = "no eligible reviewer on the Architecture list has an approved scope for this. A maintainer decides whom to ask."
+    out = []
+    for t in arch["triggers"][:4]:
+        extra = f" ({_SAFE.sub('?', str(t['detail']))[:60]})" if t.get("detail") else ""
+        decl = f", declaration {code(t['declaration'])}" if t.get("declaration") else ""
+        out.append(f"- Architecture: {lead} Trigger: {code(t['trigger'])} at {code(t['path'])}{decl}{extra}")
+    if arch.get("trigger_count", 0) > 4:
+        out.append(f"- Architecture: {arch['trigger_count'] - 4} more trigger(s)")
+    if arch.get("reason") == "trigger-not-clear":
+        out.append(
+            "- Architecture: to ask a reviewer on the Architecture list about these, run the router with `reopen` "
+            "set to `architecture`."
+        )
+    return out
+
+
+def subject_lines(decision: dict[str, Any]) -> list[str]:
+    """Where the subject came from, when it is not simply the area of the paths."""
+    subjects = decision.get("subjects") or {}
+    if subjects.get("source") == "maintainer":
+        return ["- Subject: set by a maintainer."]
+    if subjects.get("source") != "classifier":
+        return []
+    cited = [
+        code(e["path"]) + (f" ({code(e['declaration'])})" if e.get("declaration") else "")
+        + (" (where it proposes the work belongs)" if e.get("suggested") else "")
+        for e in subjects.get("evidence") or [] if e.get("area_id") == subjects.get("primary")
+    ][:2]
+    # The model's one line, cut to the classifier's own plain alphabet (no backtick, mention, link or markup).
+    said = rk.scrub_rationale(subjects.get("rationale") or "", {})
+    why = f", because `{said}`" if said else ""
+    return ["- Subject: suggested by the classifier from " + (" and ".join(cited) or "the description") + why + "."]
+
+
+def reopen_lines(
+    decision: dict[str, Any], reopened: tuple[str, ...] | list[str], pending: dict[str, dict[str, Any]] | None,
+) -> list[str]:
+    key = decision["key"]
+    at = f"head `{str(key.get('head_sha'))[:7]}`" if key.get("kind") == "pr" else f"revision `{str(key.get('revision'))[:7]}`"
+    names = dict(_ROLE_NAMES)
+    if (decision["slots"]["architecture"]).get("reopen"):
+        names["all"] = "subject review, second reader and architecture review"
+    out = [f"- Reopened: {names[role]}, at {at}." for role in reopened if role in names]
+    for role, entry in sorted((pending or {}).items()):
+        where = "head" if key.get("kind") == "pr" else "revision"
+        out.append(
+            f"- Reopen not carried out yet: {names[role]}, reopened at {where} `{entry['head'][:7]}` "
+            f"({plain(_PENDING.get(entry['reason'], entry['reason']))}). The next run retries it."
+        )
+    return out
+
+
+def issue_report(
+    decision: dict[str, Any], roster: rp.Roster, *, mode: str, planned: list[str], requested: list[str],
+    notes: list[str], after: dict[str, Any] | None = None, show_names: bool = False, complete: bool = True,
+    record_line: str | None = None, reopened: tuple[str, ...] | list[str] = (),
+    pending: dict[str, dict[str, Any]] | None = None, mention: bool = False,
+) -> tuple[str, bool]:
+    """The ``Reviewers`` comment of a design issue. Return (Markdown body, whether a maintainer needs to look).
+
+    One checklist line per reviewer, with every role they cover and whether their
+    review is outstanding, then the roles that need a maintainer. With ``mention``
+    each reviewer asked is mentioned, which is the request; without it (the job
+    summary, a dry run) names are in code formatting and notify nobody.
+    """
+    live = mode == "live"
+    attention = [bool(notes)]
+    lines = [MARKER if complete else MARKER_INCOMPLETE, "**Reviewers**" + ("" if live else " (dry run: nobody was asked)"), ""]
+    if decision.get("status") != rp.ROUTED:
+        lines.append(f"Not routed: {plain(decision.get('reason'))}.")
+        lines += [f"- Note: {n}" for n in notes]
+        return "\n".join(lines) + "\n", attention[0]
+    slots, subjects, key = decision["slots"], decision["subjects"], decision["key"]
+    after = after or {}
+    primary = subjects.get("primary")
+    area = f" ({_SAFE.sub('?', roster.area(primary).title)})" if primary else ""
+    labels = {"subject": "subject review" + area, "second_reader": "second reader", "architecture": "architecture review"}
+    left = set(decision.get("left_for_next_run") or [])
+    rerun = bool(decision.get("would_add_after_reopen"))
+    dropped = decision.get("recorded_dropped") or {}
+
+    def name(login: str, new: bool) -> str:
+        if new and not live and not show_names:
+            return "a reviewer (name withheld)"  # a dry run's output is public
+        shown = roster.show(login)
+        return "@" + shown if mention and live and _LOGIN.fullmatch(shown) else code(shown)
+
+    people: dict[str, list[str]] = {}
+    for role in ROLES:
+        s = slots[role]
+        if s.get("state") == rp.HELD or (
+            s.get("state") == rp.SELECT and (s["login"] in requested or (not live and s["login"] in planned))
+        ):
+            people.setdefault(s["login"], []).append(role)
+    for login in list(decision.get("extra_engaged") or []) + list(decision.get("offroster_engaged") or []):
+        people.setdefault(login, [])
+    for login, roles in people.items():
+        mine = [slots[r] for r in roles]
+        new = any(x["state"] == rp.SELECT for x in mine)
+        finished = all(x.get("verdict") for x in mine) if mine else login in (after.get("done") or {})
+        if finished:
+            standing = "review finished" + (
+                " (on an earlier revision)" if any(x.get("holder_state") == "stale" for x in mine) else "")
+        elif any(x.get("holder_state") == "partial" for x in mine):
+            standing = "awaiting review (commented so far)"
+        else:
+            standing = "awaiting review"
+        ticked = finished
+        if new:
+            status = "review requested" if live else "would be asked"
+        elif any(x.get("rerequest") for x in mine) and login in requested:
+            status, ticked = "another look requested", False
+        elif any(x.get("rerequest") for x in mine) and not live and login in planned:
+            status = standing + "; would be asked for another look"
+        elif any(x.get("rerequest") or x.get("reopen") == "withheld" for x in mine):
+            attention[0] = True
+            status = standing + "; another look was not requested, the next run asks"
+        elif any(x.get("reopen") in ("not-requestable", "topic-limited") for x in mine):
+            attention[0] = True
+            status = standing + "; the router does not ask this reviewer, a maintainer can ask for another look"
+        else:
+            status = standing
+        what = " and ".join(labels[r] for r in roles) or (
+            "added by a maintainer" if login in (after.get("manual") or {}) else "no review role at present")
+        if login in set(after.get("unassignable") or []) and not ticked:
+            status += "; not added as an assignee (GitHub does not allow it)"
+        lines.append(f"- [{'x' if ticked else ' '}] {name(login, new)}, {what}: {status}")
+
+    covered = {r for roles in people.values() for r in roles}
+    for role in ROLES:
+        s = slots[role]
+        st = s.get("state")
+        if role in covered or st == "NONE":
+            continue
+        if role == "architecture" and st == rp.TRIAGE:
+            attention[0] = True
+            lines += trigger_lines(s)
+            continue
+        label = labels[role][0].upper() + labels[role][1:]
+        why = f" ({_GONE[dropped[role]].replace('this PR', 'this issue')})" if dropped.get(role) in _GONE else ""
+        if st == rp.SELECT:
+            if s["login"] in left:
+                text = "nobody asked (this run was for other roles only; run the router again to fill this)"
+            else:
+                text = "nobody asked" + (
+                    " (already routed once; run the router with `reopen` set to this role to fill this)" if rerun else "")
+        else:
+            attention[0] = True
+            reasons = (s.get("withheld") or [s.get("reason")]) if st == rp.POOL_ONLY else [s.get("reason")]
+            text = "needs a maintainer (" + (
+                ", ".join(_ISSUE_PLAIN.get(str(r)) or plain(r) for r in reasons if r) or "no reviewer could be named") + ")"
+        lines.append(f"- {label}: {text}{why}")
+    lines += subject_lines(decision)
+    if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
+        attention[0] = True
+        lines.append(
+            "- Note: a listed reviewer with a topic limit was not asked. A maintainer can ask them if this "
+            "design is within their topics."
+        )
+    if pending:
+        attention[0] = True
+    lines += reopen_lines(decision, reopened, pending)
+    lines += [f"- Note: {n}" for n in notes]
+    lines += [
+        "",
+        "<sub>Reviewers: tick your box when your review is finished (a maintainer can tick it for you). "
+        f"Rules: `docs/ReviewerRouting.md`. Roster: `{rp.ROSTER_DOC_PATH}` at `{str(key.get('roster_commit_sha'))[:7]}`. "
+        f"Revision `{str(key.get('revision'))[:7]}` of the title and description. Review states are as of this run. "
+        "A review request is not an approval requirement; maintainers decide.</sub>",
+    ]
+    if record_line:
+        lines.append(record_line)
+    return "\n".join(lines) + "\n", attention[0]
+
+
 def public_report(
     decision: dict[str, Any], roster: rp.Roster, *, mode: str, planned: list[str], requested: list[str],
     failed: list[str], notes: list[str], show_names: bool = False, complete: bool = True,
     record_line: str | None = None, reopened: tuple[str, ...] | list[str] = (),
-    pending: dict[str, dict[str, Any]] | None = None,
+    pending: dict[str, dict[str, Any]] | None = None, carry: dict[str, Any] | None = None,
 ) -> tuple[str, bool]:
-    """Return (Markdown body, whether a maintainer needs to look)."""
+    """The routing comment of a pull request. Return (Markdown body, whether a maintainer needs to look)."""
     live = mode == "live"
     attention = [bool(failed or notes)]
     rerun = bool(decision.get("would_add_after_reopen"))
@@ -616,25 +1244,17 @@ def public_report(
         lines += [f"- Note: {n}" for n in notes]
         return "\n".join(lines) + "\n", attention[0]
 
-    _GONE = {
-        "request-removed": "the request to the reviewer recorded for this role was removed",
-        "not-on-roster": "the reviewer recorded for this role is no longer on the roster",
-        "is-author-or-automation": "the reviewer recorded for this role can no longer review this PR",
-        # Availability is private (it comes from a secret): give no reason for these.
-        "unavailable": "the reviewer recorded for this role no longer holds it",
-        "topic-limited": "the reviewer recorded for this role no longer holds it",
-    }
-
     def on_pr(s: dict[str, Any]) -> str:
         """A reviewer already on the pull request: where they stand, and what a reopen did."""
         login = s["login"]
         if s.get("rerequest") and login in failed:
             attention[0] = True
             return f"could not ask {who(login)} for another look, the next run asks again; {standing(s)}"
-        if s.get("reopen") == "withheld" or (s.get("rerequest") and live and login not in requested):
+        how = s.get("reopen_self") or s.get("reopen")
+        if how == "withheld" or (s.get("rerequest") and live and login not in requested):
             attention[0] = True
             return f"{standing(s)}; another look was not requested, the next run asks"
-        if s.get("reopen") == "not-requestable":
+        if how == "not-requestable":
             attention[0] = True
             return f"{standing(s)}; the router does not request this reviewer, a maintainer can ask for another look"
         if s.get("rerequest") and login in requested:
@@ -673,7 +1293,19 @@ def public_report(
     subjects, slots = decision["subjects"], decision["slots"]
     primary = subjects.get("primary")
     area = f" ({_SAFE.sub('?', roster.area(primary).title)})" if primary else ""
-    lines.append(slot(f"Subject review{area}", slots["subject"], "subject"))
+    carried, carry = decision.get("carryover") or {}, carry or {}
+    design = carried.get("design_issue") or carry.get("issue")
+    line = slot(f"Subject review{area}", slots["subject"], "subject")
+    reason = carry.get("reason") or (carried.get("reason") if carried.get("design_issue") else None)
+    if design and (carried.get("applied") or carry.get("applied")) and slots["subject"].get("state") in (rp.HELD, rp.SELECT):
+        line += f" (carried over from design issue #{int(design)})"
+        reason = None
+    lines.append(line)
+    lines += subject_lines(decision)
+    if design and reason:
+        # Whether a reviewer is available is private: no reason is given for that.
+        why = _CARRY.get(str(reason), "the design's subject reviewer cannot be asked for this PR")
+        lines.append(f"- Carryover from design issue #{int(design)} does not apply: {why}.")
     fan = slots["core_docs"]
     if (slots.get("core_docs_group") or {}).get("state") == rp.TRIAGE:
         attention[0] = True
@@ -705,11 +1337,11 @@ def public_report(
     arch = slots["architecture"]
     if arch.get("state") == rp.TRIAGE:
         attention[0] = True
-        for t in arch["triggers"][:4]:
-            extra = f" ({_SAFE.sub('?', str(t['detail']))[:60]})" if t.get("detail") else ""
-            lines.append(f"- Architecture: a maintainer decides whether to ask for a review. Trigger: {code(t['trigger'])} at {code(t['path'])}{extra}")
-        if arch.get("trigger_count", 0) > 4:
-            lines.append(f"- Architecture: {arch['trigger_count'] - 4} more trigger(s)")
+        lines += trigger_lines(arch)
+    elif arch.get("state") != "NONE":
+        t = (arch.get("triggers") or [None])[0]
+        lines.append(slot(
+            "Architecture review" + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
     if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
         attention[0] = True
         lines.append(
@@ -717,16 +1349,9 @@ def public_report(
             "change is within their topics."
         )
     key = decision["key"]
-    names = {"subject": "subject review", "second_reader": "second reader", "all": "subject review and second reader"}
-    for role in reopened:
-        if role in names:
-            lines.append(f"- Reopened: {names[role]}, at head `{str(key.get('head_sha'))[:7]}`.")
-    for role, entry in sorted((pending or {}).items()):
+    if pending:
         attention[0] = True
-        lines.append(
-            f"- Reopen not carried out yet: {names[role]}, reopened at head `{entry['head'][:7]}` "
-            f"({plain(_PENDING.get(entry['reason'], entry['reason']))}). The next run retries it."
-        )
+    lines += reopen_lines(decision, reopened, pending)
     for n in notes:
         lines.append(f"- Note: {n}")
     lines += [
@@ -740,14 +1365,41 @@ def public_report(
     return "\n".join(lines) + "\n", attention[0]
 
 
+def list_comments(api: Any, repo: str, number: int) -> tuple[list[dict[str, Any]], bool]:
+    """(the comments on an item, whether the listing was complete)."""
+    items, gap = rr.get_paged(api, f"repos/{repo}/issues/{number}/comments", 5)
+    return [c for c in items if isinstance(c, dict)], gap is None
+
+
+def router_comment(items: list[dict[str, Any]]) -> tuple[int, str, Any] | None:
+    """(id, body, last update) of the router's own comment among ``items``."""
+    for c in items:
+        if rc._login(c.get("user")) == BOT and str(c.get("body") or "").startswith(_MARKER_PREFIX):
+            if isinstance(c.get("id"), int):
+                return c["id"], str(c.get("body") or ""), c.get("updated_at")
+    return None
+
+
+def same_comment(a: str, b: str) -> bool:
+    """Whether two comments differ only in the time their records were written."""
+    def settled(body: str) -> str:
+        found = _RECORD.search(body)
+        try:
+            raw = json.loads(found.group(1)) if found else None
+        except ValueError:
+            raw = None
+        if not found or not isinstance(raw, dict):
+            return body.strip()
+        raw.pop("at", None)
+        return body[:found.start(1)].strip() + json.dumps(raw, sort_keys=True) + body[found.end(1):].strip()
+    return settled(a) == settled(b)
+
+
 def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | None, bool]:
     """(the router's existing comment, whether the listing was complete)."""
-    items, gap = rr.get_paged(api, f"repos/{repo}/issues/{number}/comments", 5)
-    for c in items:
-        if isinstance(c, dict) and rc._login(c.get("user")) == BOT and str(c.get("body") or "").startswith(_MARKER_PREFIX):
-            if isinstance(c.get("id"), int):
-                return (c["id"], str(c.get("body") or "")), gap is None
-    return None, gap is None
+    items, complete = list_comments(api, repo, number)
+    found = router_comment(items)
+    return (found[:2] if found else None), complete
 
 
 # --------------------------------------------------------------------------
@@ -755,14 +1407,26 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 
 
 def run(
-    repo: str, number: int, *, read: Any, write: Any, env: dict[str, str], repo_dir: str | None = None,
+    repo: str, number: int, *, read: Any, write: Any, env: dict[str, str], kind: str = "pr", repo_dir: str | None = None,
     mode_cap: str | None = None, reopen: bool | str | None = None, now: str | None = None,
     decision_out: str | None = None,
-    show_names: bool = False, core_docs_group: bool = False,
+    show_names: bool = False, core_docs_group: bool = False, refresh: bool = False, subject: str | None = None,
+    carryover_from: int | None = None, classifier: Any = None,
 ) -> tuple[int, str]:
-    """Return (exit code, Markdown summary)."""
+    """Route one item. Return (exit code, Markdown summary).
+
+    ``kind`` is "pr" or "design_issue"; ``write`` is the write client for that kind.
+    ``refresh`` is a pass started by a later event (a push, an edit, a review): it
+    brings the record of an item already routed up to date and never routes one for
+    the first time. ``subject`` is an area id a maintainer sets as the primary subject
+    ("auto" clears it), ``carryover_from`` a design issue a maintainer confirms this
+    pull request implements, and ``classifier`` a transport to use instead of the
+    Messages API (tests).
+    """
     now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    head = f"**Reviewer routing** for pull request {number}\n\n"
+    is_pr = kind == "pr"
+    what = "pull request" if is_pr else "design issue"
+    head = f"**Reviewer routing** for {what} {number}\n\n"
 
     try:
         branch, sha = load_base(read, repo)
@@ -791,6 +1455,11 @@ def run(
         return 1, head + f"Configuration problem on the default branch: {rp.clean(str(err), 300)}. Nothing was requested.\n"
     except ApiError as err:
         return 0, head + f"Could not read the routing inputs ({rp.clean(str(err), 200)}). Nothing was requested.\n"
+    if subject not in (None, "auto") and subject not in roster.area_ids:
+        return 1, head + (
+            "`subject` must be `auto` or one of the roster's area ids: "
+            + ", ".join(code(a) for a in roster.area_ids) + ". Nothing was requested.\n"
+        )
 
     codeowners = rc.parse_codeowners(owners_file[0]) if owners_file else None
     layers = local_layer_graph(repo_dir) if repo_dir else None
@@ -798,10 +1467,34 @@ def run(
     salt, salt_id = env.get("REVIEWER_ROUTER_SALT") or None, "secret"
     if not salt:
         salt, salt_id = cfg["tiebreak_salt"], f"config:{cfg['tiebreak_salt_id'] or 'unnamed'}"
+    standing_notes: list[str] = []
+    # Whom maintainers approved for which architecture scope is private: it comes from a secret.
+    scopes: dict[str, tuple[str, ...]] | None = None
+    if env.get(ARCH_SCOPES_ENV):
+        try:
+            scopes = rp.parse_arch_scopes(json.loads(env[ARCH_SCOPES_ENV]))
+        except ValueError:
+            scopes = {}
+        if not scopes:
+            standing_notes.append("the architecture scopes setting could not be read, so architecture triggers go to a maintainer")
+    transport = None
+    if cfg["classifier"]["enabled"]:
+        transport = classifier
+        if transport is None and env.get(rk.KEY_ENV):
+            transport = rk.AnthropicMessages(env[rk.KEY_ENV], cfg["classifier"]["model"])
+        if transport is None:
+            standing_notes.append("the classifier is switched on but has no API key, so the subject is read from the paths")
+
+    def snapshot(raw: dict[str, Any] | None = None) -> dict[str, Any]:
+        if is_pr:
+            return rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers, raw=raw)
+        return rc.build_issue_snapshot(read, repo, number, raw=raw)
 
     notes: list[str] = []
     decision: dict[str, Any] = {}
     additions: list[str] = []
+    snap: dict[str, Any] = {}
+    view: dict[str, Any] = {}
     existing: tuple[int, str] | None = None
     comments_complete = False
     aborted = False
@@ -810,31 +1503,104 @@ def run(
     orphaned = False
     first_marker = ""
     earlier = parse_record(None)
+    issue_notes: dict[str, Any] | None = None
+    answer: dict[str, Any] | None = None
+    answers: dict[str, dict[str, Any]] = {}  # by request digest: a second attempt does not ask twice
+    carry_note: dict[str, Any] | None = None
+    subject_override: str | None = None
+    ready_by: str | None = None
     roles_reopened = reopened_roles(reopen, core_docs_group)
     for attempt in (1, 2):
-        notes = []
-        snap = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers)
+        notes = list(standing_notes)
+        comments, comments_complete = list_comments(read, repo, number)
+        found = router_comment(comments)
+        existing = found[:2] if found else None
+        earlier = parse_record(existing[1] if existing else None)
+        if refresh:
+            # A later event keeps the record of a routed item up to date. It never
+            # starts a first routing: that is for the opening or the label.
+            if not existing:
+                return 0, head + f"This {what} has not been routed, so there is nothing to refresh. Nothing was requested.\n"
+            if earlier["sending"] and earlier["at"] and 0 <= rp._hours_between(earlier["at"], now) < 0.25:
+                return 0, head + "A routing run is sending requests for this item, so this refresh did nothing.\n"
+        raw: dict[str, Any] = {}
+        snap = snapshot(raw)
+        view = snap
+        maintainers: list[str] = []
+        if not is_pr:
+            view, issue_notes = issue_view(snap, earlier, found, comments, now)
+            # A design issue is routed when a person who may label it marked it ready for review.
+            marker = str(snap.get("ready_marked_by") or "")
+            if marker and marker == earlier["ready_by"]:
+                maintainers = [marker]  # checked when the record was written
+            elif marker and _LOGIN.fullmatch(marker) and routable(snap):
+                try:
+                    level = read.get(f"repos/{repo}/collaborators/{marker}/permission")
+                    # Anyone GitHub lets label issues: triage access or above. The check
+                    # is for a label applied through an app or a workflow.
+                    if isinstance(level, dict) and (
+                        level.get("permission") in ("admin", "write") or level.get("role_name") in ("maintain", "triage")
+                    ):
+                        maintainers = [marker]
+                except ApiError:
+                    notes.append("who set the `ready for review` label could not be checked")
+            ready_by = maintainers[0] if maintainers else None
         # A stacked pull request is routed against its own base branch: the changed
         # files GitHub lists are already the diff against that base. The roster and
         # the configuration always come from the default branch.
-        ledger, ledger_gap = build_ledger(read, repo, snap, cfg["ledger_window"])
+        ledger, ledger_gap = build_ledger(read, repo, view, cfg["ledger_window"])
         if ledger_gap:
             notes.append(f"nobody was named because {ledger_gap}")
-        existing, comments_complete = find_comment(read, repo, number)
-        earlier = parse_record(existing[1] if existing else None)
         first_marker = MARKER if existing and existing[1].startswith(MARKER) else ""
         if not comments_complete and not (existing and existing[1].startswith(MARKER)):
             notes.append("the comments could not be read in full, so this is treated as a rerun and nobody new is added")
+        # Carryover: the subject reviewer of the design issue this pull request implements.
+        links, carry_note = None, earlier["carryover"]
+        if is_pr and routable(snap):
+            forced = carryover_from or (carry_note["issue"] if carry_note and carry_note["set"] else None)
+            if forced or "subject" not in earlier["holders"]:
+                links, maintainers, linked_text, carry_note = design_link(read, repo, snap, forced)
+                if linked_text:
+                    view = dict(view, linked_design_sha256=linked_text)
+        # The classifier, when it is switched on. An answer on record is used again
+        # while the head, base, title, description and diff it was given are unchanged.
+        answer = None
+        if transport is not None and routable(snap):
+            request = rk.build_request(view, raw, roster, model=transport.model,
+                                       max_input_chars=cfg["classifier"]["max_input_chars"])
+            digest = request["input_sha256"]
+            if digest in answers:
+                answer = answers[digest]
+            elif earlier["classifier"] and earlier["classifier"]["input_sha256"] == digest:
+                answer = earlier["classifier"]
+            else:
+                try:
+                    answer = rk.classify(view, raw, roster, transport, request=request)
+                except rk.ClassifierError as err:
+                    notes.append(f"the classifier gave no answer ({rp.clean(str(err), 80)}), so the subject is read from the paths")
+            if answer:
+                answers[digest] = answer
+        subject_override = None if subject == "auto" else subject or earlier["subject_set"]
+        if subject_override not in roster.area_ids:
+            subject_override = None  # an area that has since left the roster
+        before = item_record(
+            view, reopen,
+            routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete,
+            core_docs_group=core_docs_group,
+            unfinished=bool(comments_complete and existing and existing[1].startswith(MARKER_INCOMPLETE)),
+            record=earlier)
+        if subject not in (None, "auto"):
+            # A maintainer who sets the subject wants its reviewers asked: the subject and
+            # second reader roles are filled if nobody holds them, as a reopen would.
+            empty = [r for r in ("subject", "second_reader") if r not in earlier["holders"]]
+            before["reopened_roles"] = [r for r in ROLES if r in before["reopened_roles"] or r in empty] + [
+                r for r in before["reopened_roles"] if r not in ROLES]
         decision = rp.route(
-            snap, roster, availability=availability_from_roster(roster, away, now), ledger=ledger, mode=mode, now=now,
+            view, roster, availability=availability_from_roster(roster, away, now), ledger=ledger, mode=mode, now=now,
             tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None,
-            item_record=item_record(
-                snap, reopen,
-                routed_before=bool(existing and existing[1].startswith(MARKER)) or not comments_complete,
-                core_docs_group=core_docs_group,
-                unfinished=bool(comments_complete and existing and existing[1].startswith(MARKER_INCOMPLETE)),
-                record=earlier),
-            accept=cfg["accept"], core_docs_group=core_docs_group,
+            item_record=before,
+            accept=cfg["accept"], core_docs_group=core_docs_group, classifier=answer, links=links,
+            maintainers=maintainers, arch_scopes=scopes, subject_override=subject_override,
         )
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
         additions = []
@@ -843,17 +1609,22 @@ def run(
             additions = list(decision.get("additions") or [])
             additions += [m for m in decision.get("rerequests") or [] if m not in additions]
         if not moved and decision.get("status") == rp.ROUTED and mode == "live":
-            # Read the pull request again just before writing anything, the comment
-            # included. Any difference from the snapshot the decision used (head, base,
-            # state, pending requests, request and removal events, reviews, files)
-            # discards the decision.
-            moved = rc.build_pr_snapshot(read, repo, number, codeowners=codeowners, layers=layers) != snap
+            # Read the item again just before writing anything. Any difference from the
+            # snapshot the decision used (head, base, state, pending requests, request
+            # and removal events, reviews, files; on an issue the text, labels and
+            # assignees) discards the decision. So does a change to the router's own
+            # comment, which holds the record and, on an issue, the ticks: another run
+            # may have written it since this one read it.
+            moved = snapshot() != snap
+            if not moved and comments_complete:
+                now_there = router_comment(list_comments(read, repo, number)[0])
+                moved = (now_there[:2] if now_there else None) != existing
         if not moved:
             break
         if attempt == 2:
             aborted = True
             additions = []
-            notes.append("the pull request kept changing while it was being routed, so nobody was requested; run the router again")
+            notes.append(f"the {what} kept changing while it was being routed, so nobody was requested; run the router again")
 
     over_limit = len(additions) > cfg["max_new_requests"]
     if over_limit:
@@ -863,111 +1634,199 @@ def run(
     requested: list[str] = []
     failed: list[str] = []
     live_routed = mode == "live" and decision.get("status") == rp.ROUTED
-    if live_routed and additions:
-        # Save the intended roles before any request goes out. If this pass then stops
-        # half way, or its closing comment cannot be written, the next pass finds who
-        # was meant to hold each role and makes the requests that are missing. Without
-        # a saved record nobody is requested.
-        intended = format_record(dict(
-            next_record(decision, earlier, requested=[], failed=additions, reopened=roles_reopened, now=now),
-            sending=True))
-        # The marker of an earlier finished pass is kept, so that a pass cut short here
-        # still reads as a rerun: the next one makes the recorded requests and adds nobody.
-        opening = "\n".join([
-            first_marker or MARKER_INCOMPLETE, "**Reviewer routing**", "",
-            "Requests are being sent. This comment is updated when they are done; if it stays like this, "
-            "run the router again.", intended]) + "\n"
-        try:
-            if existing:
-                write.update_comment(existing[0], opening)
-                existing = (existing[0], opening)
-            elif comments_complete:
-                orphaned = True  # until the id is known, the post may or may not be there
-                made = write.create_comment(opening)
-                if made is None:
-                    made = (find_comment(read, repo, number)[0] or (None, ""))[0]
-                if made is None:
-                    raise ApiError("the saved record could not be found again")
-                existing, created, orphaned = (made, opening), True, False
-            else:
-                raise ApiError("the comments could not be read in full")
-        except ApiError:
-            notes.append("the routing record could not be saved, so nobody was requested; run the router again")
-            unsaved, additions = True, []
-    if mode == "live":
-        for login in additions:
-            try:
-                write.request_reviewer(roster.show(login))
-                requested.append(login)
-            except ApiError:
-                failed.append(login)
-        if failed:
-            notes.append("some requests failed; the person may not have access to this repository")
+    extra: dict[str, Any] = {
+        "subject_set": subject_override if (decision.get("subjects") or {}).get("source") == "maintainer" else None,
+        "classifier": classifier_block(answer, view, roster) if answer else None,
+        "carryover": carry_note,
+    }
+    after: dict[str, Any] | None = None
+    if not is_pr and issue_notes is not None:
+        after = issue_after(issue_notes, decision, additions if live_routed else [], now)
+        after["unassignable"] = sorted(m for m in earlier["unassignable"] if m in after["requests"])
+        after["assigned"] = list(after["by_router"])
 
-    # A pass counts as finished only if it was not abandoned and no missing input
-    # stopped it from naming people. Only a finished pass blocks additions on a rerun.
-    unread = {g.get("kind") for g in decision.get("data_gaps") or []} - NON_BLOCKING_GAPS
-    # A slot left as a pool (an unbroken tie, for one) named nobody for a reason that a
-    # later run can clear, so that pass is not finished either.
-    slots = decision.get("slots") or {}
-    unnamed = any(
-        (s or {}).get("state") == rp.POOL_ONLY
-        for s in [slots.get("subject"), slots.get("second_reader"), *(slots.get("core_docs") or [])]
-    )
-    # Nor is a pass that could not read the whole comment list (it added nobody only
-    # because it could not rule out an earlier routing), or a core docs group run on a
-    # pull request not routed before, which leaves the other roles to an ordinary run.
-    # A request that failed is made again by the next pass, so this one is not finished.
-    # Nor is a pass that requested nobody because the rules asked for more requests than
-    # the configured limit: once the limit is corrected, an ordinary run routes.
-    complete = (
-        decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
-        and not unread and not unnamed and comments_complete and not decision.get("left_for_next_run")
-        and not failed and not unsaved and not over_limit
-    )
-    # An incomplete rerun must not erase the record of an earlier finished pass.
-    complete = complete or bool(first_marker)
-    record_line = None
-    pending: dict[str, dict[str, Any]] = {}
-    if live_routed and (aborted or unsaved):
-        # A pass that requested nobody decided nothing: the earlier record stands as it
-        # was, plus any role this pass was asked to reopen, so that the reopen is not lost.
-        record_line = record_with_pending(
-            earlier, decision, roles_reopened, "pull-request-changed" if aborted else "record-not-saved", now)
-        pending = parse_record(record_line)["pending_reopen"]
-    elif live_routed:
-        record = next_record(decision, earlier, requested=requested, failed=failed, reopened=roles_reopened, now=now)
-        record_line, pending = format_record(record), record["pending_reopen"]
-    body, _attention = public_report(
-        decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
-        show_names=show_names, complete=complete, record_line=record_line,
-        reopened=() if aborted or unsaved or mode != "live" else roles_reopened, pending=pending)
+    def compose(requested: list[str], failed: list[str], mention: bool = False) -> str:
+        """The comment for the state of this pass, with the routing record."""
+        # A pass counts as finished only if it was not abandoned and no missing input
+        # stopped it from naming people. Only a finished pass blocks additions on a rerun.
+        unread = {g.get("kind") for g in decision.get("data_gaps") or []} - NON_BLOCKING_GAPS
+        # A slot left as a pool (an unbroken tie, for one) named nobody for a reason that a
+        # later run can clear, so that pass is not finished either.
+        slots = decision.get("slots") or {}
+        unnamed = any(
+            (s or {}).get("state") == rp.POOL_ONLY
+            for s in [slots.get("subject"), slots.get("second_reader"), slots.get("architecture"),
+                      *(slots.get("core_docs") or [])]
+        )
+        # Nor is a pass that could not read the whole comment list (it added nobody only
+        # because it could not rule out an earlier routing), or a core docs group run on a
+        # pull request not routed before, which leaves the other roles to an ordinary run.
+        # A request that failed is made again by the next pass, so this one is not finished.
+        # Nor is a pass that requested nobody because the rules asked for more requests than
+        # the configured limit: once the limit is corrected, an ordinary run routes.
+        complete = (
+            decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
+            and not unread and not unnamed and comments_complete and not decision.get("left_for_next_run")
+            and not failed and not unsaved and not over_limit
+        )
+        # An incomplete rerun must not erase the record of an earlier finished pass.
+        complete = complete or bool(first_marker)
+        record_line = None
+        pending: dict[str, dict[str, Any]] = {}
+        if live_routed and (aborted or unsaved):
+            # A pass that requested nobody decided nothing: the earlier record stands as it
+            # was, plus any role this pass was asked to reopen, so that the reopen is not lost.
+            record_line = record_with_pending(
+                earlier, decision, roles_reopened,
+                ("pull-request-changed" if is_pr else "issue-changed") if aborted else "record-not-saved", now)
+            pending = parse_record(record_line)["pending_reopen"]
+        elif live_routed:
+            more = dict(extra)
+            if after is not None:
+                more.update({k: after[k] for k in ("requests", "manual", "done", "removed", "assigned", "unassignable")},
+                            ready_by=ready_by)
+            record = next_record(decision, earlier, requested=requested, failed=failed, reopened=roles_reopened, now=now,
+                                 extra=more)
+            record_line, pending = format_record(record), record["pending_reopen"]
+        shown = () if aborted or unsaved or mode != "live" else roles_reopened
+        if is_pr:
+            return public_report(
+                decision, roster, mode=mode, planned=additions, requested=requested, failed=failed, notes=notes,
+                show_names=show_names, complete=complete, record_line=record_line, reopened=shown, pending=pending,
+                carry=carry_note)[0]
+        return issue_report(
+            decision, roster, mode=mode, planned=additions, requested=requested, notes=notes, after=after,
+            show_names=show_names, complete=complete, record_line=record_line, reopened=shown, pending=pending,
+            mention=mention)[0]
+
     comment_state = "not posted"
-    if mode == "live" and decision.get("status") == rp.ROUTED:
-        # Always leave the comment after a live pass. With the finished marker it is the
-        # record that this pull request was routed, including when nobody was requested.
-        try:
-            if existing and existing[1].strip() != body.strip():
-                write.update_comment(existing[0], body)
-                comment_state = "posted" if created else "updated"
-            elif existing:
-                comment_state = "unchanged"
-            elif orphaned:
-                # The opening post failed or gave no id. It may still have been saved (a
-                # timeout after GitHub stored it), and a second comment would shadow it:
-                # complete it if it can be found now, and otherwise post nothing. The
-                # next pass finds whatever is there.
-                found = find_comment(read, repo, number)[0]
-                if found:
-                    write.update_comment(found[0], body)
-                    comment_state = "posted"
+    counts = ""
+    if is_pr:
+        if live_routed and additions:
+            # Save the intended roles before any request goes out. If this pass then stops
+            # half way, or its closing comment cannot be written, the next pass finds who
+            # was meant to hold each role and makes the requests that are missing. Without
+            # a saved record nobody is requested.
+            intended = format_record(dict(
+                next_record(decision, earlier, requested=[], failed=additions, reopened=roles_reopened, now=now,
+                            extra=extra),
+                sending=True))
+            # The marker of an earlier finished pass is kept, so that a pass cut short here
+            # still reads as a rerun: the next one makes the recorded requests and adds nobody.
+            opening = "\n".join([
+                first_marker or MARKER_INCOMPLETE, "**Reviewer routing**", "",
+                "Requests are being sent. This comment is updated when they are done; if it stays like this, "
+                "run the router again.", intended]) + "\n"
+            try:
+                if existing:
+                    write.update_comment(existing[0], opening)
+                    existing = (existing[0], opening)
+                elif comments_complete:
+                    orphaned = True  # until the id is known, the post may or may not be there
+                    made = write.create_comment(opening)
+                    if made is None:
+                        made = (find_comment(read, repo, number)[0] or (None, ""))[0]
+                    if made is None:
+                        raise ApiError("the saved record could not be found again")
+                    existing, created, orphaned = (made, opening), True, False
                 else:
-                    comment_state = "not completed"
-            elif comments_complete:
-                write.create_comment(body)
-                comment_state = "posted"
-        except ApiError:
-            comment_state = "failed"
+                    raise ApiError("the comments could not be read in full")
+            except ApiError:
+                notes.append("the routing record could not be saved, so nobody was requested; run the router again")
+                unsaved, additions = True, []
+        if mode == "live":
+            for login in additions:
+                try:
+                    write.request_reviewer(roster.show(login))
+                    requested.append(login)
+                except ApiError:
+                    failed.append(login)
+            if failed:
+                notes.append("some requests failed; the person may not have access to this repository")
+        body = compose(requested, failed)
+        if live_routed:
+            # Always leave the comment after a live pass. With the finished marker it is the
+            # record that this pull request was routed, including when nobody was requested.
+            try:
+                if existing and not same_comment(existing[1], body):
+                    write.update_comment(existing[0], body)
+                    comment_state = "posted" if created else "updated"
+                elif existing:
+                    comment_state = "unchanged"
+                elif orphaned:
+                    # The opening post failed or gave no id. It may still have been saved (a
+                    # timeout after GitHub stored it), and a second comment would shadow it:
+                    # complete it if it can be found now, and otherwise post nothing. The
+                    # next pass finds whatever is there.
+                    found_now = find_comment(read, repo, number)[0]
+                    if found_now:
+                        write.update_comment(found_now[0], body)
+                        comment_state = "posted"
+                    else:
+                        comment_state = "not completed"
+                elif comments_complete:
+                    write.create_comment(body)
+                    comment_state = "posted"
+            except ApiError:
+                comment_state = "failed"
+        counts = f"Requests sent: {len(requested)}."
+    else:
+        added: list[str] = []
+        dropped: list[str] = []
+        if live_routed:
+            # On a design issue the comment is the request: it mentions each reviewer asked
+            # and carries the record, so the plan is saved by the same write that asks.
+            # Assignments follow, and a later pass makes any that are missing.
+            body = compose(additions, [], mention=True)
+            try:
+                if existing and not same_comment(existing[1], body):
+                    write.update_comment(existing[0], body)
+                    comment_state = "updated"
+                elif existing:
+                    comment_state = "unchanged"
+                elif comments_complete:
+                    made = write.create_comment(body)
+                    if made is None:
+                        made = (find_comment(read, repo, number)[0] or (None, ""))[0]
+                    existing, comment_state = ((made, body) if made else None), "posted"
+                elif additions:
+                    raise ApiError("the comments could not be read in full")
+                requested = list(additions)
+            except ApiError:
+                comment_state = "failed"
+                if additions:
+                    notes.append("the Reviewers comment could not be saved, so nobody was asked; run the router again")
+                    unsaved, additions = True, []
+                    if after is not None and issue_notes is not None:
+                        after.update(issue_after(issue_notes, decision, [], now))
+            if comment_state != "failed" and not aborted and after is not None:
+                add, drop = assignment_plan(after, decision, snap)
+                refused: list[str] = []
+                stuck = False
+                for login in add:
+                    try:
+                        (added if write.add_assignee(roster.show(login)) else refused).append(login)
+                    except ApiError:
+                        stuck = True
+                for login in drop:
+                    try:
+                        write.remove_assignee(roster.show(login))
+                        dropped.append(login)
+                    except ApiError:
+                        stuck = True
+                if add or drop:
+                    after["assigned"] = sorted((set(after["by_router"]) | set(added)) - set(dropped))
+                    after["unassignable"] = sorted(set(after["unassignable"]) | set(refused))
+                    if stuck:
+                        notes.append("an assignment could not be changed; the next run tries again")
+                    final = compose(requested, [], mention=True)
+                    if existing and final.strip() != body.strip():
+                        try:
+                            write.update_comment(existing[0], final)
+                        except ApiError:
+                            comment_state = "failed"
+        body = compose(requested, [])
+        counts = f"Reviewers asked: {len(requested)}. Assignments added: {len(added)}, removed: {len(dropped)}."
 
     if decision_out:
         with open(decision_out, "w", encoding="utf-8") as fh:
@@ -977,7 +1836,7 @@ def run(
         head + _RECORD.sub("", body.split("\n", 1)[1]).rstrip("\n") + "\n\n"
         f"Mode `{mode}`. Policy `{key.get('policy_version')}`. Accepted assumptions: "
         f"{', '.join(decision.get('accepted_assumptions') or []) or 'none'}. "
-        f"Requests sent: {len(requested)}. Comment: {comment_state}.\n"
+        f"{counts} Comment: {comment_state}.\n"
     )
     return 0, summary
 
@@ -985,25 +1844,41 @@ def run(
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--repo", required=True)
-    p.add_argument("--pr", type=int, required=True)
+    item = p.add_mutually_exclusive_group(required=True)
+    item.add_argument("--pr", type=int, help="the pull request to route")
+    item.add_argument("--issue", type=int, help="the design issue to route")
     p.add_argument("--repo-dir", help="trusted default-branch checkout, read for the layer graph only")
     p.add_argument("--mode-cap", choices=MODES, help="never run in a stronger mode than this")
     p.add_argument("--reopen", nargs="?", const="all", choices=REOPEN_CHOICES + ("none",), default=None,
                    help="reopen one review role (or all) after a substantive change: its reviewer is asked for "
-                        "another look, or the role is filled if it is empty")
+                        "another look, or the role is filled if it is empty. Reopening architecture also confirms "
+                        "the triggers reported")
     p.add_argument("--core-docs-group", action="store_true",
                    help="a maintainer confirms the change alters policy or guidance: request the core docs group")
+    p.add_argument("--refresh", action="store_true",
+                   help="a later event on an item already routed: bring its record up to date, route nothing new")
+    p.add_argument("--subject", help="a maintainer sets the primary subject: an area id of the roster, or auto to clear it")
+    p.add_argument("--carryover-from", type=int,
+                   help="a maintainer confirms that the pull request implements this design issue")
     p.add_argument("--decision-out", help="write the full decision JSON here (contains pools; keep it private)")
     p.add_argument("--show-names", action="store_true",
                    help="print proposed names in a dry run (local use; the workflow never passes this)")
     args = p.parse_args(argv)
-    if args.pr < 1 or not _REPO.fullmatch(args.repo):
-        p.error("invalid --pr or --repo")
+    number = args.pr if args.pr is not None else args.issue
+    if number < 1 or not _REPO.fullmatch(args.repo):
+        p.error("invalid item number or --repo")
+    if args.issue is not None and (args.carryover_from is not None or args.core_docs_group):
+        p.error("--carryover-from and --core-docs-group are for pull requests")
+    if args.carryover_from is not None and args.carryover_from < 1:
+        p.error("invalid --carryover-from")
+    kind = "pr" if args.pr is not None else "design_issue"
     status, summary = run(
-        args.repo, args.pr, read=GhRead(), write=GhWrite(args.repo, args.pr), env=dict(os.environ),
-        repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=None if args.reopen == "none" else args.reopen,
+        args.repo, number, read=GhRead(), write=(GhWrite if kind == "pr" else GhIssueWrite)(args.repo, number),
+        env=dict(os.environ), kind=kind,
+        repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=None if args.reopen in (None, "none") else args.reopen,
         decision_out=args.decision_out,
-        show_names=args.show_names, core_docs_group=args.core_docs_group,
+        show_names=args.show_names, core_docs_group=args.core_docs_group, refresh=args.refresh,
+        subject=args.subject or None, carryover_from=args.carryover_from,
     )
     sys.stdout.write(summary)
     return status

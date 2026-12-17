@@ -155,12 +155,13 @@ roster was given.
 
 ## Next stage: routing policy core (offline pilot)
 
-Three further scripts implement the routing rules in
+Further scripts implement the routing rules in
 [`ReviewerRouting.md`](ReviewerRouting.md) (merged in
 [#569](https://github.com/matheconlib/matheconlib/pull/569)), so they can be
 tested and replayed before any request is sent. Two of those rules are applied
 in their most cautious form: reviewers' topic limits, and asking the core docs
-group only for policy changes. The parts not covered are listed under
+group only for policy changes. Where the router reads the guidance in one
+particular way, or does less than it says, the choice is listed under
 [Differences from the routing guidance](#differences-from-the-routing-guidance).
 The scripts sit beside
 `scripts/reviewer_router.py`, which is unchanged apart from two small fixes:
@@ -169,13 +170,14 @@ cannot start as a failed read.
 
 | Script | What it does |
 | --- | --- |
-| `scripts/reviewer_policy.py` | The rules as pure functions: strict roster parsing, subject resolution from paths, existing reviewers and removed requests, subject reviewer, core docs group, second reader, architecture flags, least-recently-requested order with recorded tie-breaks. No network code. |
-| `scripts/reviewer_collect.py` | Builds the item snapshot the policy reads, with GET-only allowlisted `gh api` calls. A snapshot holds paths, counts, logins, SHAs, review states, request events, and declaration names. It holds no patch text and no title or body text. |
-| `scripts/reviewer_replay.py` | Runs both over recent items and prints aggregate counts. Per-item reports go to a local directory. |
+| `scripts/reviewer_policy.py` | The rules as pure functions: strict roster parsing, subject resolution from paths or from a checked classifier answer, existing reviewers and removed requests, subject reviewer, core docs group, second reader, architecture reviewer, carryover from a design issue, least-recently-requested order with recorded tie-breaks. No network code. |
+| `scripts/reviewer_collect.py` | Builds the item snapshot the policy reads, with GET-only allowlisted `gh api` calls. A snapshot holds paths, counts, logins, labels, SHAs, review states, request and assignment events, and declaration names. It holds no patch text and no title or body text. |
+| `scripts/reviewer_classify.py` | The optional LLM classifier: builds the request, sends one POST to the model API, and bounds the answer. Switched off in the committed configuration. |
+| `scripts/reviewer_replay.py` | Runs the collector and the policy over recent items and prints aggregate counts. Per-item reports go to a local directory. |
 
-These three scripts are read-only: none of them requests a reviewer or posts a
-comment. The write path is the separate entry point described under
-[Live routing](#live-routing). Nothing here counts approvals.
+The policy, collector, and replay scripts are read-only: none of them requests
+a reviewer or posts a comment. The write path is the separate entry point
+described under [Live routing](#live-routing). Nothing here counts approvals.
 
 - **Only the roster on `main` is approved.** That is
   [`ReviewerExpertise.md`](ReviewerExpertise.md), which the workflow reads
@@ -185,14 +187,12 @@ comment. The write path is the separate entry point described under
 - **Missing data narrows the output.** Without availability, a request
   ledger, or a readable timeline, a slot shows its eligible pool instead of a
   name. An empty or unlisted subject area goes to a maintainer.
-- **Path-only.** No classifier or language model is used. A PR that touches
-  several areas is reported as unclear.
-- **Architecture is a flag.** A maintainer decides whether to ask anyone. In
-  the design-first paths the flag covers a removed or renamed public
-  declaration and a changed line of a public declaration's signature. Where
-  the patch does not show the declaration's first line, the signature check
-  goes by the hunk header and the shape of the changed line, so it can also
-  fire on a line of a proof.
+- **Paths decide the subject unless the classifier is switched on.** With the
+  classifier off, a PR that touches several areas is reported as unclear and
+  goes to a maintainer, who can set the subject.
+- **Architecture is requested only for a clear trigger in an approved scope.**
+  Everything else about architecture is reported with its evidence and left
+  to a maintainer.
 - **A reviewer with a topic limit is never named.** The roster can put a
   paragraph under a username saying which topics that person reviews. Whether
   a change falls inside those topics is a judgement the rules do not make, so
@@ -216,35 +216,60 @@ structure of the #569 draft with placeholder logins. It is not a roster.
 
 ## Live routing
 
-`.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py` when
-a pull request is opened, reopened, or marked ready for review. Drafts are
-skipped. The script decides with `reviewer_policy.route`. What it does next is
-set by `mode` in `.github/reviewer-router.json`.
+`.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py`. It
+has two jobs.
+
+**`route`** routes an item for the first time, or does what a maintainer asks
+in a manual run:
+
+- a pull request is opened, reopened, or marked ready for review (drafts are
+  skipped);
+- a design issue has both the `design` and the `ready for review` label after
+  one of them is added;
+- a maintainer runs the workflow by hand for one pull request or one design
+  issue.
+
+**`refresh`** brings the record of an item that was already routed up to date.
+It never routes an item for the first time, never reopens a role, and adds
+nobody to a role that a finished pass left open:
+
+- new commits are pushed to a pull request, or its title, description, or
+  base branch is edited;
+- a review is submitted or dismissed (through
+  `.github/workflows/reviewer_router_review.yaml`, see
+  [Refresh](#refresh));
+- a design issue is edited or reopened, someone is unassigned from it, or the
+  router's `Reviewers` comment on it is edited (a box is ticked).
+
+The script decides with `reviewer_policy.route`. What it does next is set by
+`mode` in `.github/reviewer-router.json`.
 
 ### Rollout
 
-**Stage 1, the committed setting: a path-based dry run.** `mode` is `dry-run`. Each run writes what it would do to
-the job summary of the workflow run. It requests nobody and posts no comment,
-and the summary withholds proposed names. A test in
-`scripts/tests/test_reviewer_assign.py` fails if the committed mode is anything
-else.
+**Stage 1, the committed setting: a path-based dry run.** `mode` is `dry-run`
+and the classifier is off. Each run writes what it would do to the job summary
+of the workflow run. It requests nobody, assigns nobody, and posts no comment,
+and the summary withholds proposed names. Tests fail if the committed mode is
+anything else or if the committed classifier setting is on.
 
 **Stage 2, requests switched on, is a maintainers' decision** and a change to
 `mode`. Before it:
 
 - the dry-run summaries should match what maintainers would have done on the
-  same pull requests;
-- review rounds should work as [`ReviewerRouting.md`](ReviewerRouting.md)
-  describes them: the recorded reviewer keeps each role, **Comment** leaves a
-  role awaiting, **Approve** and **Request changes** complete it, a failed
-  request is made again, and a maintainer can reopen one role. The code for
-  this is here and tested offline; it has not run against GitHub;
-- maintainers decide which parts of the guidance the first live rollout
-  covers. The parts this router does not do are listed under
-  [Differences from the routing guidance](#differences-from-the-routing-guidance).
+  same pull requests and design issues;
+- maintainers should read
+  [Differences from the routing guidance](#differences-from-the-routing-guidance)
+  and decide whether each choice there is what they want;
+- everything under [Not yet run against GitHub](#not-yet-run-against-github)
+  should be tried on a test item.
 
-Follow-ups, not part of either stage yet: the LLM classifier and design
-issues.
+Three parts stay inactive in live mode until maintainers set them up:
+
+| Part | What switches it on |
+| --- | --- |
+| Architecture requests | The repository secret `REVIEWER_ROUTER_ARCH_SCOPES`. Without it every architecture trigger goes to a maintainer. |
+| The classifier | `"enabled": true` under `classifier` in the configuration, and the repository secret `REVIEWER_ROUTER_CLASSIFIER_KEY`. |
+| Design issues | Nothing further. An issue is routed once it has the `design` and `ready for review` labels. No open design issue has `ready for review` today. |
 
 With no `docs/ReviewerExpertise.md` on `main`, no
 `.github/reviewer-router.json`, or `"mode": "off"`, a run prints one line and
@@ -252,22 +277,27 @@ exits.
 
 ### What happens on a pull request
 
-1. The workflow uses `pull_request_target`, so the workflow file and the
-   scripts come from the default branch. It never checks out, builds, or runs
-   the pull request's code.
+1. Every trigger runs the workflow file and the scripts from the default
+   branch. The workflow never checks out, builds, or runs the pull request's
+   code.
 2. The script reads the configuration, the roster, and `CODEOWNERS` from the
    default branch at one recorded commit, through the API.
 3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
    was requested or removed.
 4. The request history of the most recent pull requests gives the
    "least recently requested" order.
-5. The rules name people, or hand a slot to a maintainer with the reason.
+5. If the description closes a design issue the router routed, the link is
+   checked (see [Carryover](#carryover-from-a-design-issue)). If the
+   classifier is on, it is asked for the subject (see
+   [The classifier](#the-classifier)).
+6. The rules name people, or hand a slot to a maintainer with the reason.
    Just before writing anything, the comment included, the script reads the
-   pull request again, even when it has nobody to request. If anything differs
-   from what the decision used (head, base, state, pending requests, request
-   and removal events, reviews, files), it discards the decision and tries
+   pull request and its own comment again, even when it has nobody to
+   request. If anything differs from what the decision used (head, base,
+   state, pending requests, request and removal events, reviews, files, or
+   the comment that holds the record), it discards the decision and tries
    once more; a second difference means nobody is requested.
-6. In `dry-run` mode the script stops here and prints its report. In `live`
+7. In `dry-run` mode the script stops here and prints its report. In `live`
    mode it sends one review request per named person and posts or updates one
    comment listing who was asked in which role, where each review stands, and
    what needs a maintainer. The comment names people in code formatting,
@@ -277,25 +307,105 @@ exits.
 
 A stacked pull request is routed against its own base branch: its changed
 files are the diff against that base, and the record keeps the base branch
-and SHA. The roster and the configuration always come from `main`. Design
-issues are not handled yet.
+and SHA. The roster and the configuration always come from `main`.
+
+### Design issues
+
+A design issue is routed when it is open, has the `design` and
+`ready for review` labels, does not have `backlog`, and the `ready for review`
+label was applied by a person with triage access or above. The router checks
+that once, through the API, and keeps the answer in the record. A label
+applied by an app or a workflow does not count.
+
+The subject comes from the library paths the issue's text names
+(`MathEconLib/...`), or from the classifier when it is on. With the
+classifier off, an issue whose text names no path, or paths in several areas,
+goes to a maintainer, who can set the subject (see
+[Setting the subject](#setting-the-subject)). The roles and the
+selection rules are the same as for a pull request. The issue's author and
+its implementers (assignees the router did not assign) are never asked.
+
+GitHub has no review requests or reviews on an issue, so the router keeps
+them in one comment headed **Reviewers**:
+
+```markdown
+**Reviewers**
+
+- [ ] @reviewer-a, subject review (Mechanism design): review requested
+- [x] @reviewer-b, second reader: review finished
+- Architecture: a maintainer decides whether to ask for a review. Trigger: ...
+```
+
+- **The comment is the request.** A reviewer is asked by being mentioned in
+  it, once. The same write saves the routing record, so the plan is on record
+  before anything else happens. Then the router adds each reviewer as an
+  assignee, where GitHub allows it. If GitHub does not allow it (the person
+  cannot be assigned in this repository), the line says so and the mention
+  stands as the request. An assignment that fails for another reason is made
+  by the next pass.
+- **A ticked box is a finished review.** The reviewer ticks their box, or a
+  maintainer ticks it for them. Editing the comment needs write access, so a
+  reviewer without it asks a maintainer. Ticking starts a refresh, which
+  records the review as finished for the revision of the title and
+  description it was ticked at, and removes the reviewer's assignment if the
+  router made it and they have no other role outstanding. A box cleared again
+  makes the review outstanding again.
+- **A comment is partial feedback.** A reviewer who has commented on the
+  issue since being asked is shown as "awaiting review (commented so far)".
+  This is picked up at the next pass; a new comment does not start one.
+- **A deliberate removal is honoured.** If a person unassigns a reviewer the
+  router assigned, or deletes the reviewer's line from the comment, the role
+  is open again and that reviewer is not asked again. Nobody replaces them
+  until a maintainer reopens the role.
+- **A maintainer can add a reviewer by hand** by adding a line
+  `- [ ] @login` to the comment. The router keeps the line, counts that person
+  as already on the issue, gives them an open role if the roster allows it,
+  and never assigns or unassigns them.
+- **Assignments of implementers are never touched.** The router removes only
+  assignments it made.
+- **Reopening a role** (`reopen` in a manual run) unticks the reviewer's box
+  and marks the line "another look requested". They are assigned again.
+  Whether GitHub notifies someone already mentioned in a comment when the
+  comment is edited has not been tried; the new assignment does notify them.
+- When the issue is revised, a finished review is shown as "review finished
+  (on an earlier revision)". The record keeps the revision that was assessed.
+
+If the comment cannot be saved, nobody is asked and nobody is assigned. If a
+pass stops after saving the comment, the next pass reads the record, checks
+the assignees on GitHub, and makes only the assignments that are missing.
 
 ### The routing record and review rounds
 
-The comment ends with a hidden line holding the routing record: the pull
-request number, base branch and SHA, head SHA, roster commit, the subject and
-material areas, who holds the subject and second-reader roles, who was asked
-from the core docs group, the head at which that group was confirmed, where
-each role stands, which requests failed, when a role was last reopened and at
-which head, and any reopen still to be carried out (the role, the head it was
-reopened at, and why it is waiting). It holds no diff text. Only a comment by `github-actions[bot]` is read
-back, each field is checked, and whether a recorded person may still hold a
-role is decided by the rules again on every pass.
+The comment ends with a hidden line holding the routing record. There is one
+record per pull request or design issue, with the same fields and the same
+rules for both kinds:
+
+- the item: for a pull request its number, base branch and SHA, and head SHA;
+  for a design issue its number and the revision (a digest of the title and
+  description) that was assessed;
+- the roster commit and the version of the rules;
+- the subject, the material areas, where the subject came from (paths, the
+  classifier, or a maintainer), the paths or declarations cited for it, the
+  secondary areas, and the classifier's one-line rationale;
+- the architecture triggers found, and whether each is a clear one;
+- who holds the subject, second-reader, and architecture roles, who was asked
+  from the core docs group, and the head at which that group was confirmed;
+- where each role stands, and which roles went to a maintainer and why;
+- which requests failed, when a role was last reopened and at which head or
+  revision, and any reopen still to be carried out;
+- for a carryover, the design issue and whether it applied;
+- on a design issue, who was asked and when, lines added by hand, finished
+  reviews, deliberate removals, and which assignments the router made.
+
+It holds no diff text and no text from the title or description. Only a
+comment by `github-actions[bot]` is read back, each field is checked, and
+whether a recorded person may still hold a role is decided by the rules again
+on every pass.
 
 - **The recorded reviewer keeps the role.** A later pass takes the role
-  holders from the record, so two reviewers do not swap roles when the pull
-  request's subject changes. Someone asked by hand or through `CODEOWNERS`
-  takes a role that is still open.
+  holders from the record, so two reviewers do not swap roles when the
+  subject changes. Someone asked by hand or through `CODEOWNERS` takes a role
+  that is still open.
 - **Comment leaves the role awaiting; Approve and Request changes complete
   it.** The comment shows "awaiting" for a reviewer with no review or only
   **Comment** reviews, also after GitHub has cleared the request, and
@@ -306,8 +416,7 @@ role is decided by the rules again on every pass.
   when they answer with **Comment** and GitHub clears the request. A request
   that was withdrawn starts nothing. If a reviewer's latest verdict was
   dismissed, the role is awaiting again; an older verdict is not put back in
-  its place. The states are as of the last run: a review submitted later shows
-  up at the next run.
+  its place. On a design issue the ticked box is the verdict.
 - **A deliberate removal is honoured.** If the request to a recorded reviewer
   was removed, the role is open again and that person is not asked again.
   Nobody replaces them until a maintainer reopens the role.
@@ -317,18 +426,188 @@ role is decided by the rules again on every pass.
   else; to replace a person who cannot be requested, mark them away. A run for
   one role or for the core docs group leaves the missing request of another
   role alone and says so; an ordinary run makes it.
-- **The intended roles are saved before any request is sent.** A pass that
-  is about to request someone first writes the record, with the roles it
+- **The plan is saved before acting.** On a pull request, a pass that is
+  about to request someone first writes the record, with the roles it
   intends, to the comment, then sends the requests, then completes the
   comment. If the record cannot be saved, nobody is requested. If the pass
   stops half way, or the closing comment cannot be written, the next run
   reads the saved roles, checks which requests are on the pull request, and
   makes the ones that are missing. If the first post of the comment fails or
   times out, the pass does not post a second one: it completes the first if
-  it can find it, and otherwise leaves the next run to find what is there.
+  it can find it, and otherwise leaves the next run to find what is there. On
+  a design issue the comment that asks is the saved plan, and the assignments
+  follow it.
 - **The comment gives no reason that comes from the away list.** When a
   recorded reviewer is replaced because they are marked away, the comment
   says only that they no longer hold the role.
+
+Review requests go through GitHub's review-request endpoint and assignments
+through its issue-assignee endpoint. The two write clients are separate: the
+one for pull requests cannot assign, and the one for issues cannot request a
+review.
+
+### Refresh
+
+A refresh pass is an ordinary pass with three limits: it does nothing on an
+item that has no router comment yet, it reopens nothing, and it carries no
+maintainer option. On an item that was routed it:
+
+- reassesses the subject, its evidence, and the architecture triggers for the
+  new head, base, title, or description, and records them;
+- records verdicts as reviews arrive;
+- keeps every recorded reviewer, honours removals, and adds nobody to a role
+  that a finished pass left open;
+- finishes what an earlier pass saved and did not complete: a recorded request
+  that is not on the pull request, an assignment that is missing, a reopen
+  still to be carried out.
+
+A changed subject does not replace a reviewer who was already asked. If the
+new subject needs someone else, a maintainer removes the request and reopens
+the role.
+
+A review event cannot start a job that has secrets directly: for a pull
+request from a fork, `pull_request_review` runs with a read-only token.
+`reviewer_router_review.yaml` therefore does nothing but run and finish, with
+no permissions and no secrets, and its completion starts the `refresh` job
+from the default branch. That job takes only the head branch's name and owner
+from the event, looks the open pull request's number up through the API, and
+runs the refresh for that number.
+
+The `route` and `refresh` jobs can run at the same time for one item. Each
+pass reads the item and the router's comment again just before it writes and
+starts over if either changed, so a pass never overwrites a record or a tick
+it has not read. A refresh that finds a record marked as "requests are being
+sent" less than 15 minutes old does nothing and leaves the routing run to
+finish; after that it treats the run as stopped and completes it.
+
+If nothing changed, the comment is not edited.
+
+### The classifier
+
+Off in the committed configuration. When it is on, each pass on a routable
+item sends one request to the Anthropic Messages API with:
+
+- the roster's area ids, titles, and paths (no people);
+- the item's title and description;
+- for a pull request, the changed paths with their declarations and the diff;
+  for a design issue, the library paths its text names.
+
+The input is cut at `max_input_chars` (60,000 characters by default, roughly
+20,000 tokens at most), and the record says when it was cut. The model returns
+a primary area (or `unclear`, or `none-listed`), one or two cited paths or
+declarations per area, secondary areas with a reason each, architecture
+concerns, and a one-sentence rationale.
+
+The answer is advice that the rules check:
+
+- the primary area must be on the roster. For a pull request it must also be
+  an area of the changed paths, with at least one cited path that is one of
+  them. A design issue has no changed paths and its evidence may be a
+  proposal: a cited path counts when the issue's text names it, or when the
+  roster lists it for that area (the comment then says the classifier
+  proposes it as the place the work belongs). Otherwise the subject goes to a
+  maintainer, with the reason;
+- it cannot name a person: reviewers come from the roster by the usual rules;
+- an architecture concern it raises is shown to a maintainer and never
+  requests anyone;
+- its rationale is shown in code formatting, cut to plain characters, with
+  links removed, and dropped if it repeats 24 or more characters of a changed
+  line.
+
+The title, description, and diff are untrusted text. They are sent as data
+inside a marked block that they cannot close, the model is told to ignore
+instructions in them, it has no tools, and its answer must fit a fixed JSON
+schema. On a pull request a steered answer can at most choose among the areas
+the changed paths already belong to. On a design issue the text is all there
+is to classify, so the check there is the person who gave the issue the
+`ready for review` label.
+
+An answer is used again on later passes while the head, base, title,
+description, and diff it was given are unchanged, so an unchanged item costs
+one call in total. If the model gives no answer (an error, a timeout, a
+refusal, a cut-off answer), or there is no key, the pass says so and reads the
+subject from the paths. The key is the repository secret
+`REVIEWER_ROUTER_CLASSIFIER_KEY`; it is used only for that one HTTPS request
+and is never printed.
+
+Switching the classifier on sends the title, description, and diff of each
+routed item to a service outside GitHub. For a public repository that text is
+public already. It is still a maintainers' decision, as is the cost.
+
+The request is plain HTTPS from the Python standard library, not the
+Anthropic SDK, because the job that holds the write token installs no
+packages. It asks for low effort and a structured answer, and it opts in to
+the API's fallback model for requests the main model declines.
+
+### Architecture requests
+
+The collector reports architecture triggers with their evidence. A trigger is
+**clear** when it is one of: a new import across top-level layers, a removed
+or renamed public declaration in a design-first path, a renamed module, a
+removed module, or a new top-level layer. Everything else is not clear: a
+changed signature line found by the hunk heuristic (it can also be a line of a
+proof), a change to a stability pin, a concern raised by the classifier, and a
+design-first path named by a design issue.
+
+When a pull request has a clear trigger, the router requests one reviewer
+from the roster's Architecture list whose approved scope covers the trigger's
+path: the least recently requested, by the usual rules. The comment names the
+trigger. Someone already on the pull request whose scope covers it holds the
+role instead, and nobody new is asked.
+
+Approved scopes are private maintainer notes, so they are not in the roster.
+They come from the repository secret `REVIEWER_ROUTER_ARCH_SCOPES`, a JSON
+object from login to a list of paths:
+
+```json
+{"some-login": ["MathEconLib/Auction/", "MathEconLib/Mechanism/Vcg.lean"]}
+```
+
+A path ending in `/` covers everything under it; any other path covers that
+file only. An entry counts only for a login on the Architecture list. The
+scopes are never printed.
+
+Everything else goes to a maintainer, with the trigger and its evidence in the
+comment: no secret, a secret that cannot be read, no scope that covers the
+path, or a trigger that is not clear. To ask an Architecture-list reviewer
+about triggers that are not clear, a maintainer runs the workflow with
+`reopen` set to `architecture`; that confirms the triggers reported, and the
+reviewer is chosen by the same rules.
+
+### Carryover from a design issue
+
+When a pull request implements a design issue, the reviewer who did the
+subject review of the design is asked for the subject review of the pull
+request, if they are still eligible for it. The link counts when all of this
+holds:
+
+- the pull request's description names the issue with a closing keyword
+  (`Closes #123`);
+- the router routed that issue, and its record names the subject and the
+  subject reviewer who was asked;
+- the pull request's author is the issue's author or one of its implementers.
+
+The last condition is there because the description is the author's own text:
+without it, an author could choose their reviewer by citing an issue. When
+it fails, the comment says the carryover does not apply and why, and a
+maintainer can confirm the link with `carryover_from` in a manual run. A
+confirmed link is kept in the record.
+
+Carryover fills an open subject role. It does not replace a reviewer already
+asked: for that, a maintainer removes the request and runs the workflow with
+`reopen` set to `subject` and `carryover_from` set. The design's reviewer is
+not carried over when they are away, the author, no longer listed for the
+area, or when the pull request's subject is a different area; the comment
+gives the reason unless it comes from the away list.
+
+### Setting the subject
+
+When the subject is unclear or wrong, a maintainer runs the workflow by hand
+with `subject` set to an area id from the roster. That subject is used, the
+subject and second-reader roles are filled if nobody holds them, and the
+choice is kept in the record for later passes. `subject` set to `auto` hands
+the subject back to the rules. A reviewer who was already asked is not
+replaced.
 
 ### Core process documents
 
@@ -357,8 +636,9 @@ line asks a maintainer to decide again; the people already asked stay.
 ### Topic limits
 
 A reviewer whose roster entry carries a topic limit is never requested by the
-router, as subject reviewer, second reader, or group member. When such a
-reviewer is listed for the pull request's area, the comment notes that a
+router, as subject reviewer, second reader, architecture reviewer, or group
+member. When such a
+reviewer is listed for the item's area, the comment notes that a
 listed reviewer with a topic limit was not requested, without the name, and a
 maintainer can ask them. If they are the only eligible reviewers for the area,
 the subject slot goes to a maintainer.
@@ -372,15 +652,28 @@ the subject slot goes to a maintainer.
 | `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
 | `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
-| `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
+| `max_new_requests` | If the rules ask for more requests than this on one item, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
 | `tiebreak_salt`, `tiebreak_salt_id` | Key for the recorded tie-break draw. |
+| `classifier` | `enabled` (`false` in the committed setting), `model` (a model id), and `max_input_chars` (2,000 to 400,000). |
+
+Repository secrets, all optional:
+
+| Secret | Meaning |
+| --- | --- |
+| `REVIEWER_ROUTER_AWAY` | Logins marked away, separated by commas. Never printed. |
+| `REVIEWER_ROUTER_SALT` | A tie-break salt authors cannot predict. |
+| `REVIEWER_ROUTER_ARCH_SCOPES` | Approved architecture scopes, as JSON (see [Architecture requests](#architecture-requests)). Never printed. |
+| `REVIEWER_ROUTER_CLASSIFIER_KEY` | The API key for the classifier. Used only when the classifier is on. |
+
+Inputs of a manual run: `pr` or `issue` (one of them), `dry_run` (on by
+default), `reopen` (`subject`, `second_reader`, `architecture`, or `all`),
+`core_docs_group`, `subject`, and `carryover_from`. No automatic trigger can
+set any of them.
 
 The two assumptions that can be accepted:
 
 - `availability-roster-default`: everyone on the roster is available unless
-  marked away. Maintainers mark people away in the optional repository secret
-  `REVIEWER_ROUTER_AWAY` (logins separated by commas). The list is never
-  printed.
+  marked away in `REVIEWER_ROUTER_AWAY`.
 - `ledger-public-only`: request history comes from public pull request
   timelines only. Requests made elsewhere are not seen.
 
@@ -389,18 +682,18 @@ is unreadable, or cut off at the page cap, always sends the slot to a
 maintainer.
 
 A dry run's job summary is public on a public repository, so it says "would
-request a reviewer" without the name. People already on the pull request are
+request a reviewer" without the name. People already on the item are
 shown, since that is public already. To see the proposed names, run the script
 locally with `--show-names`.
 
-The committed tie-break salt is public, so anyone can reproduce a draw. Set the
-optional secret `REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
+The committed tie-break salt is public, so anyone can reproduce a draw. Set
+`REVIEWER_ROUTER_SALT` to make draws unpredictable to authors.
 
 ### Reruns
 
 The script treats review requests made by `github-actions[bot]`, and its own
-comment on the pull request, as its earlier routing. A pass that was abandoned
-because the pull request kept changing, that could not name people because
+comment on the item, as its earlier routing. A pass that was abandoned
+because the item kept changing, that could not name people because
 an input was unreadable (the changed-file list or the comment list included),
 or that left a role
 as a pool (a tie with no salt to break it, for one) marks its comment as
@@ -409,88 +702,124 @@ running the workflow again routes normally: requests the incomplete pass did
 make stay, and the open roles are filled. On a rerun after a finished pass,
 people already asked or reviewing stay in their recorded roles, removed
 requests are not made again, and nobody new is added. The one exception is a
-recorded request that is not on the pull request, which is made again.
+recorded request that is not on the item, which is made again.
 
 After a substantive change a maintainer can reopen one role: run the workflow
-by hand with `reopen` set to `subject` or `second_reader` (or `all` for both).
-That run routes the reopened role and no other:
+by hand with `reopen` set to `subject`, `second_reader`, or `architecture`
+(`all` reopens the subject and the second reader, and the architecture role
+if it has a reviewer). That run routes the reopened role and no other:
 
 - if a request to its reviewer is still outstanding, nothing is sent;
 - if the reviewer has already reviewed, they are asked for another look, and
   their earlier verdict no longer counts for the new round;
 - if the role is empty, or its reviewer is marked away, it is filled by the
-  usual rules. Someone already requested on the pull request (by a maintainer,
-  say) takes the role before anyone new is asked; the other role keeps its
-  reviewer. A reviewer with a topic limit is left to a maintainer.
+  usual rules. Someone already requested on the item (by a maintainer,
+  say) takes the role before anyone new is asked; the other roles keep their
+  reviewers. A reviewer with a topic limit is left to a maintainer.
 - on a confirmed core docs change the group is the subject review, so
-  reopening `subject` asks each group reviewer already on the pull request for
-  another look, by the same rules. The reopen is done when all of them have
-  been asked.
+  reopening `subject` asks every group reviewer on the pull request for
+  another look, by the same rules, also when one of them was asked for the
+  subject review before the group was confirmed. The reopen is done when all
+  of them have been asked.
 
 The new round starts when the request has gone out, or when the outstanding
 request is confirmed. If the reopen cannot be carried out, for a role with a
 reviewer or an empty one, it stays in the record with the role, the head it
 was reopened at, and the reason: the request failed, the request history could
-not be read, nobody could be named, the pull request kept changing, or the
+not be read, nobody could be named, the item kept changing, or the
 record could not be saved. The comment shows it as "Reopen not carried out
 yet", and the next ordinary run retries it. The record also keeps when the
-reopen was asked for: if a request to that reviewer is on the pull request
+reopen was asked for: if a request to that reviewer is on the item
 from that time on, the reopen was carried out and is not repeated, whatever
 the reviewer has done since. A reopen to fill an empty role is
 done once someone holds the role, including someone a maintainer asked by
 hand; that person is not asked for another look. One case leaves no trace: if
-the pull request or the routing inputs cannot be read at all, the run writes
+the item or the routing inputs cannot be read at all, the run writes
 nothing and its summary says to run it again.
 
-The comment notes the reopened role and the head it was reopened at. To
-request the core docs group, and nothing else, run the workflow with
+The comment notes the reopened role and the head or revision it was reopened
+at. To request the core docs group, and nothing else, run the workflow with
 `core_docs_group`. A manual run defaults to a dry run.
-
-New commits do not trigger a run.
 
 ### Differences from the routing guidance
 
-What [`ReviewerRouting.md`](ReviewerRouting.md) describes and this router does
-not do, or does more cautiously:
+Where [`ReviewerRouting.md`](ReviewerRouting.md) leaves a choice open, or the
+router does less than it says, this is what the router does. Each is a
+decision for maintainers to confirm or change.
 
-- **No classifier.** Subjects come from changed paths. A pull request that
-  touches several areas, or any library path no area lists, goes to a
-  maintainer. A renamed file counts under both its old and its new path.
+- **The classifier is built and switched off.** Until maintainers switch it
+  on, subjects come from paths. An item that touches several areas, or any
+  library path no area lists, goes to a maintainer. A renamed file counts
+  under both its old and its new path.
+- **On a pull request the classifier cannot pick an area outside the changed
+  paths.** The guidance lets it classify from the title, description, and
+  diff. The router accepts its primary area only when a changed path belongs
+  to that area, so that contributor text cannot steer a review to an
+  unrelated area.
 - **The core docs group needs a maintainer's confirmation.** The guidance
   asks for the group when a change alters policy or guidance. The router
   cannot judge that, so it waits for `core_docs_group` and applies the usual
   subject-review rule in the meantime.
 - **A reviewer with a topic limit is never requested automatically.** The
   guidance allows it when the review covers one of their topics.
-- **Architecture stays a maintainer's decision.** The guidance requests an
-  Architecture-list reviewer automatically when their approved scope covers a
-  clear trigger. The roster lists who the architecture reviewers are, but the
-  scope each one is approved for is in private maintainer notes, so the router
-  cannot tell whose scope covers a trigger. It reports the trigger with its
-  evidence and leaves the request to a maintainer.
-- **A retarget is picked up only at the next run.** The guidance reassesses
-  when the target branch changes; no run is triggered by that yet.
-- **Design issues are not routed.**
-- **The comment is refreshed only when the router runs.** A review submitted
-  between runs shows in the comment at the next run. The record has no free
-  text, so a reopened role is noted with its head but not with what needs
-  another look.
+- **Architecture is requested automatically only for the clear triggers
+  listed above**, and only with the scopes secret set. Which triggers count as
+  clear is the router's reading of "a clear trigger".
+- **Carryover needs the author to be tied to the design issue**, or a
+  maintainer's confirmation. The guidance asks only for a confirmed link.
+- **On a design issue, "review finished" is a ticked box.** An issue has no
+  Approve or Request changes, so there is one finished state, and a reviewer
+  without write access cannot tick their own box. A new comment by a reviewer
+  shows as "commented so far" only at the next pass.
+- **`ready for review` must be applied by a person with triage access or
+  above.** The guidance says only that the label routes the issue.
+- **A changed subject never replaces a reviewer who was asked.** The record
+  and its evidence are updated; a maintainer decides whether someone else is
+  needed.
+- **Requests on design issues do not count toward "least recently
+  requested".** The history is read from pull request timelines; a design
+  issue's requests are in its own record only.
+- **The record has no free text**, so a reopened role is noted with its head
+  or revision but not with what needs another look.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
   the pull request and keep a role if they are on the roster.
+
+### Not yet run against GitHub
+
+Everything above is tested offline, with canned reads and recorded writes. No
+part of it has run against GitHub, because every trigger of the workflow runs
+from the default branch and so cannot run from the pull request that adds it.
+After merge the first runs are dry runs. Before `mode` is set to `live`, try
+on a test pull request and a test design issue:
+
+- both workflow files: each trigger, the job conditions, and the lookup of a
+  pull request's number from a review event, including for a fork;
+- a review request, a comment, an issue assignment, and its removal made with
+  the workflow's token;
+- whether an assignment GitHub refuses is reported the way the router
+  expects (an answer without the person among the assignees);
+- whether editing the `Reviewers` comment to mention someone again notifies
+  them;
+- one real classifier call, if the classifier is to be switched on.
 
 ### Checking it
 
 ```sh
-python3 scripts/tests/test_reviewer_assign.py     # offline
+for t in router policy collect assign classify issues features; do
+  python3 scripts/tests/test_reviewer_$t.py           # offline
+done
 # What the workflow would do for one pull request, without writing:
 python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --repo-dir . --mode-cap dry-run
-# The same, printing the proposed names (keep the output private):
+# The same for a design issue:
+python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --issue 797 --repo-dir . --mode-cap dry-run
+# Printing the proposed names (keep the output private):
 python3 -I scripts/reviewer_assign.py --repo matheconlib/matheconlib --pr 451 --repo-dir . --mode-cap dry-run --show-names
 ```
 
-The four offline suites under `scripts/tests/test_reviewer_*.py` run in the
-CI build job on every pull request.
-
-`pull_request_target` workflows run from the default branch, so this workflow
-cannot run from the pull request that adds it. Its first real run is after
-merge, as a dry run.
+The seven offline suites under `scripts/tests/test_reviewer_*.py` run in the
+CI build job on every pull request. `test_reviewer_issues.py` covers design
+issues, including the recovery cases (a comment that cannot be saved, a pass
+that stops after asking, an assignment that fails or is refused, an issue or
+a tick that changes during a pass). `test_reviewer_features.py` covers the
+classifier, architecture requests, a subject set by a maintainer, refresh
+passes, carryover, and the two workflow files.
