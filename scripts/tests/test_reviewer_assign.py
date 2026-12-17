@@ -890,6 +890,107 @@ class RoutingRecord(unittest.TestCase):
         self.assertIn(again.reviewers[0], ROSTER.area(MECH).members)
         self.assertEqual(record_of(again.comments[0][2])["roles"], {"subject": again.reviewers[0], "second_reader": second})
 
+    def approved_world(self):
+        """Both asked by a first pass; the subject reviewer has approved since."""
+        w, subject, second = self.first()
+        resp = left_by(w)
+        resp[f"repos/{REPO}/pulls/{N}"] = pull(requested=[second])
+        resp[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"] = [gh_review(subject, "APPROVED")]
+        return resp, subject, second
+
+    @staticmethod
+    def with_comment(resp, body):
+        out = copy.deepcopy(resp)
+        out[f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"] = [{"id": 91, "user": user(ra.BOT, bot=True), "body": body}]
+        return out
+
+    def test_reopen_whose_request_fails_stays_on_record_and_the_next_run_asks(self):
+        resp, subject, second = self.approved_world()
+        for writes in (Writes(fail=[subject]), Writes(hang=[subject])):
+            stuck = go(resp, reopen="subject", writes=writes)[2]
+            body = stuck.comments[0][2]
+            self.assertIn(f"could not ask `{subject}` for another look, the next run asks again", body)
+            rec = record_of(body)
+            self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["failed"]), (["subject"], {}, [subject]))
+            self.assertEqual(rec["status"]["subject"], "awaiting")
+            # A run for another role leaves the reopen waiting; an ordinary run carries it out.
+            other = go(self.with_comment(resp, body), reopen="second_reader")[2]
+            self.assertEqual(other.reviewers, [])
+            self.assertEqual(record_of(other.comments[0][2])["pending_reopen"], ["subject"])
+            again = go(self.with_comment(resp, body))[2]
+            self.assertEqual(again.reviewers, [subject])
+            done = again.comments[0][2]
+            self.assertIn(f"- Subject review (Mechanism design): asked `{subject}` for another look", done)
+            rec = record_of(done)
+            self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["round_heads"]), ([], {"subject": NOW}, {"subject": HEAD}))
+            # Carried out once: the run after that asks nobody.
+            self.assertEqual(go(self.with_comment(resp, done))[2].reviewers, [])
+
+    def test_reopen_withheld_for_unreadable_history_starts_no_round_and_is_taken_up_later(self):
+        resp, subject, second = self.approved_world()
+        starved = copy.deepcopy(resp)
+        starved[f"repos/{REPO}/pulls?state=all&sort=created&direction=desc&per_page=100"] = [{"number": N}, {"number": 3}]
+        starved[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        held = go(starved, reopen="subject")[2]
+        self.assertEqual(held.reviewers, [])
+        body = held.comments[0][2]
+        self.assertIn(f"- Subject review (Mechanism design): `{subject}` approved; another look was not requested, the next run asks", body)
+        rec = record_of(body)
+        self.assertEqual((rec["pending_reopen"], rec["rounds"]), (["subject"], {}))
+        again = go(self.with_comment(resp, body))[2]
+        self.assertEqual(again.reviewers, [subject])
+        self.assertEqual(record_of(again.comments[0][2])["rounds"], {"subject": NOW})
+
+    def test_reopen_of_a_role_with_an_outstanding_request_starts_the_round_without_asking(self):
+        resp, subject, second = self.approved_world()
+        out = go(resp, reopen="second_reader")[2]
+        self.assertEqual(out.reviewers, [])
+        rec = record_of(out.comments[0][2])
+        self.assertEqual((rec["pending_reopen"], rec["rounds"]), ([], {"second_reader": NOW}))
+
+    def test_run_scoped_to_one_role_does_not_retry_a_failed_request_for_another(self):
+        _, subject, second = self.first()
+        body = go(world(), writes=Writes(fail=[second]))[2].comments[0][2]
+        asked = [requested_event(subject, "2026-12-14T01:00:00Z", actor=ra.BOT)]
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        after = world(pr=pull(requested=[]), timeline=asked, comments=[mine], reviews=[gh_review(subject, "APPROVED")])
+        for kw in ({"reopen": "subject"}, {"core_docs_group": True}):
+            scoped = go(after, **kw)[2]
+            self.assertEqual(scoped.reviewers, [subject] if "reopen" in kw else [])
+            text = scoped.comments[0][2]
+            self.assertIn("- Second reader: no request sent (this run was for other roles only; run the router again to fill this)", text)
+            self.assertEqual(record_of(text)["roles"], {"subject": subject, "second_reader": second})
+            # The ordinary run that follows makes the missing request.
+            self.assertEqual(go(self.with_comment(after, text))[2].reviewers, [second])
+        self.assertEqual(go(after)[2].reviewers, [second])
+
+    def test_request_made_again_by_hand_starts_a_round_even_after_github_clears_it(self):
+        resp, subject, second = self.approved_world()
+        timeline = resp[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"]
+        timeline.append(requested_event(subject, "2026-12-14T03:00:00Z", actor="maintainer"))
+        reviews = resp[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"]
+        line = "- Subject review (Mechanism design): "
+        self.assertIn(line + f"awaiting `{subject}`\n", go(resp)[2].comments[0][2])
+        # A Comment clears the request on GitHub; the approval from before it is not restored.
+        reviews.append(gh_review(subject, "COMMENTED", at="2026-12-14T04:00:00Z", rid=2))
+        body = go(resp)[2].comments[0][2]
+        self.assertIn(line + f"awaiting `{subject}` (commented so far, no verdict yet)", body)
+        self.assertEqual(record_of(body)["status"]["subject"], "awaiting")
+        reviews.append(gh_review(subject, "APPROVED", at="2026-12-14T05:00:00Z", rid=3))
+        self.assertIn(line + f"`{subject}` approved\n", go(resp)[2].comments[0][2])
+
+    def test_replacing_an_away_reviewer_does_not_say_why(self):
+        resp, subject, second = self.approved_world()
+        out = go(resp, reopen="subject", env={"REVIEWER_ROUTER_AWAY": subject})[2]
+        self.assertEqual(len(out.reviewers), 1)
+        self.assertNotIn(out.reviewers[0], (subject, second))
+        body = out.comments[0][2]
+        self.assertIn(f"requested `{out.reviewers[0]}` (the reviewer recorded for this role no longer holds it)", body)
+        visible = body.split("<!-- reviewer-router:record")[0].lower()
+        for word in ("unavailable", "away", "availab"):
+            self.assertNotIn(word, visible)
+        self.assertNotIn("unavailable", body)
+
     def test_record_is_read_strictly_and_never_names_someone_the_rules_would_not(self):
         good = ra.format_record({"schema": 1, "roles": {"subject": "Fixture-R02", "second_reader": "x y"},
                                  "core_docs": ["fixture-r03", 7, "bad login"], "core_docs_confirmed": "yes",
@@ -898,6 +999,10 @@ class RoutingRecord(unittest.TestCase):
         self.assertEqual(rec["holders"], {"subject": "fixture-r02"})
         self.assertEqual((rec["core_docs"], rec["core_docs_confirmed"]), (["fixture-r03"], False))
         self.assertEqual(rec["rounds"], {"subject": "2026-12-15T00:00:00Z"})
+        self.assertEqual(rec["pending_reopen"], [])
+        listed = ra.format_record({"schema": 1, "pending_reopen": ["second_reader", "all", 3, "core_docs", "subject"]})
+        self.assertEqual(ra.parse_record(listed)["pending_reopen"], ["subject", "second_reader"])
+        self.assertEqual(ra.parse_record(ra.format_record({"schema": 1, "pending_reopen": "subject"}))["pending_reopen"], [])
         for bad in ("", "<!-- reviewer-router:record {not json} -->", "<!-- reviewer-router:record [] -->",
                     ra.format_record({"schema": 2, "roles": {"subject": "fixture-r02"}}),
                     "x " + good):  # not on a line of its own

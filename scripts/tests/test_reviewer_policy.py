@@ -837,6 +837,71 @@ class RecordedRoles(unittest.TestCase):
         self.assertEqual(kept["additions"], [])
         self.assertEqual(kept["recorded_dropped"], {})
 
+    def test_request_after_a_verdict_starts_a_round_even_when_no_longer_pending(self):
+        asked = [req(R[7], "2026-12-05T00:00:00Z")]
+        ok = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
+        again = req(R[7], "2026-12-07T00:00:00Z")
+        note = review(R[7], "COMMENTED", at="2026-12-08T00:00:00Z", rid=2)
+
+        def status(events, reviews, pending=()):
+            return rp.review_status(pr(self.MECH_FILES, pending=list(pending), request_events=events, reviews=reviews), R[7])
+
+        self.assertEqual(status(asked, [ok]), ("current", "approved"))
+        self.assertEqual(status(asked + [again], [ok], pending=[R[7]]), ("pending", None))
+        self.assertEqual(status(asked + [again], [ok, note]), ("partial", None))  # GitHub cleared the request
+        self.assertEqual(status(asked + [again], [ok]), ("pending", None))
+        changes = review(R[7], "CHANGES_REQUESTED", at="2026-12-09T00:00:00Z", rid=3)
+        self.assertEqual(status(asked + [again], [ok, note, changes]), ("current", "changes_requested"))
+        # A request that was withdrawn starts nothing: the verdict before it stands.
+        gone = req(R[7], "2026-12-07T12:00:00Z", event="review_request_removed")
+        self.assertEqual(status(asked + [again, gone], [ok]), ("current", "approved"))
+
+    def test_run_scoped_to_one_role_leaves_a_missing_recorded_request_for_an_ordinary_run(self):
+        # The second reader's recorded request never reached the pull request.
+        snap = pr(self.MECH_FILES, pending=[], request_events=self.ASKED[:1], reviews=[review(R[7], "APPROVED")])
+        plain = run(snap, item_record=self.RECORD)
+        self.assertEqual((plain["additions"], plain["left_for_next_run"]), ([R[5]], []))
+        for roles in (["subject"], ["core_docs"]):
+            d = run(snap, item_record=dict(self.RECORD, reopened_roles=roles))
+            self.assertEqual(d["additions"], [])
+            self.assertEqual(d["rerequests"], [R[7]] if roles == ["subject"] else [])
+            self.assertEqual((d["left_for_next_run"], d["would_add_after_reopen"]), ([R[5]], []))
+        both = run(snap, item_record=dict(self.RECORD, reopened_roles=["all"]))
+        self.assertEqual((both["additions"], both["rerequests"]), ([R[5]], [R[7]]))
+
+    def test_reopen_left_unfinished_is_taken_up_by_an_ordinary_run_only(self):
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[review(R[7], "APPROVED")])
+        waiting = dict(self.RECORD, pending_reopen=["subject", "all", "core_docs"])
+        d = run(snap, item_record=waiting)
+        self.assertEqual((d["rerequests"], d["slots"]["subject"]["reopen"]), ([R[7]], "rerequest"))
+        self.assertNotIn("reopen", d["slots"]["second_reader"])
+        scoped = run(snap, item_record=dict(waiting, reopened_roles=["second_reader"]))
+        self.assertEqual(scoped["rerequests"], [])
+        self.assertNotIn("reopen", scoped["slots"]["subject"])
+        self.assertEqual(scoped["slots"]["second_reader"]["reopen"], "outstanding")
+        self.assertEqual(run(snap, item_record=self.RECORD)["rerequests"], [])
+
+    def test_reopen_says_what_became_of_the_role(self):
+        approved = [review(R[7], "APPROVED")]
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=approved)
+
+        def how(snap=snap, record=self.RECORD, **kw):
+            d = run(snap, item_record=dict(record, reopened_roles=["subject"]), **kw)
+            return d["slots"]["subject"].get("reopen"), d["rerequests"]
+
+        self.assertEqual(how(), ("rerequest", [R[7]]))
+        self.assertEqual(how(ledger=None), ("withheld", []))  # held back for now: stays on record
+        self.assertEqual(how(availability=avail(unknown=[R[7]])), ("withheld", []))
+        self.assertEqual(how(availability=avail(unavailable=[R[7]]))[1], [])  # away: replaced, not asked
+        # An empty role is filled; someone off the roster who reviewed does not hold it.
+        by_hand = pr(self.MECH_FILES, author="someone-else", pending=[R[5]], request_events=self.ASKED[1:],
+                     reviews=[review("outsider", "APPROVED")])
+        d = run(by_hand, item_record=dict(self.RECORD, holders={"second_reader": R[5]}, reopened_roles=["subject"]))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"], len(d["additions"])), ("fill", [], 1))
+        topic = limited_roster((ROSTER.area(MECH).title, R[7]))
+        d = run(snap, topic, item_record=dict(self.RECORD, reopened_roles=["subject"]))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("topic-limited", []))
+
     def test_removed_request_gives_the_role_up_and_only_a_reopen_of_that_role_refills_it(self):
         events = self.ASKED + [req(R[7], "2026-12-06T00:00:00Z", actor=R[7], event="review_request_removed")]
         snap = pr(self.MECH_FILES, pending=[R[5]], request_events=events)

@@ -592,24 +592,27 @@ def review_status(snap: dict[str, Any], login: str, since: str | None = None) ->
     The verdict is "approved" or "changes_requested" once the reviewer has submitted
     Approve or Request changes in this round, and None while the review is
     outstanding: no review yet, only Comment reviews, a dismissed review, or a
-    request made again after the verdict.
+    request made after the verdict (answered since by nothing, or by a Comment).
     """
     head = snap.get("head_sha")
-    mine = [r for r in snap["reviews"] if r["login"] == login and str(r.get("submitted_at") or "") > str(since or "")]
+    # The latest request to this reviewer also starts a round, whether or not it is
+    # still pending: a verdict given before it does not answer it. A request that was
+    # withdrawn starts nothing. (GitHub clearing a request on a review is not an event.)
+    asked: list[str] = []
+    for e in sorted((e for e in snap["request_events"] if e.get("reviewer") == login), key=lambda e: str(e.get("at") or "")):
+        if e.get("event") == "review_requested":
+            asked.append(str(e.get("at") or ""))
+        elif e.get("event") == "review_request_removed" and asked:
+            asked.pop()
+    start = max([str(since or "")] + asked)
+    mine = [r for r in snap["reviews"] if r["login"] == login and str(r.get("submitted_at") or "") > start]
     decisive = [r for r in mine if r.get("state") in ("APPROVED", "CHANGES_REQUESTED")]
     if decisive:
         latest = max(decisive, key=lambda r: (str(r.get("submitted_at") or ""), str(r.get("id") or "")))
-        asked_again = any(
-            e.get("event") == "review_requested" and e.get("reviewer") == login
-            and str(e.get("at") or "") > str(latest.get("submitted_at") or "")
-            for e in snap["request_events"]
-        )
-        if not (asked_again and login in snap["pending"]):
-            verdict = "approved" if latest["state"] == "APPROVED" else "changes_requested"
-            if not head or not latest.get("commit_id"):
-                return "unknown", verdict
-            return ("current" if latest["commit_id"] == head else "stale"), verdict
-        return "pending", None
+        verdict = "approved" if latest["state"] == "APPROVED" else "changes_requested"
+        if not head or not latest.get("commit_id"):
+            return "unknown", verdict
+        return ("current" if latest["commit_id"] == head else "stale"), verdict
     if any(r.get("state") == "DISMISSED" for r in mine):
         return "unknown", None
     if mine:
@@ -898,8 +901,12 @@ def route(
     record = item_record or {}
     reopened = set(record.get("reopened_roles") or [])
 
+    # A reopen that could not be carried out (its request failed or was withheld) is on
+    # record and is taken up again by the next pass that is not scoped to other roles.
+    pending_reopen = {r for r in record.get("pending_reopen") or [] if r in ("subject", "second_reader")}
+
     def role_reopened(role: str) -> bool:
-        return role in reopened or "all" in reopened
+        return role in reopened or "all" in reopened or (role in pending_reopen and not reopened)
 
     # The reviewer recorded for each role by an earlier pass stays in that role. One
     # whose request was removed, who left the roster or who became the author gives
@@ -1170,31 +1177,46 @@ def route(
         allowed: set[str] = set(named_new)
     elif reopened:
         # Reopening a role routes that role and no other, on a first pass as much as on
-        # a rerun. Confirming the core docs group is the reopening of that role.
-        allowed = set().union(*(by_role.get(r, set()) for r in reopened)) | recorded_again
+        # a rerun: a missing request for another role waits for an ordinary run.
+        # Confirming the core docs group is the reopening of that role.
+        allowed = set().union(*(by_role.get(r, set()) for r in reopened))
     elif record.get("routed_once"):
         # After a first routing a rerun adds nobody unless something was reopened.
-        allowed = set(recorded_again)
+        allowed = recorded_again.union(*(by_role[r] for r in pending_reopen))
     else:
         allowed = set(named_new)
     additions = [m for m in named_new if m in allowed]
     # A reopened role asks its reviewer for another look, unless a request to them is
-    # still outstanding. Someone with a topic limit is left to a maintainer.
+    # still outstanding. Someone with a topic limit, or whom the router may not request
+    # at all, is left to a maintainer. "reopen" on the slot says what became of it, so
+    # that a request held back only for now ("withheld") or that fails stays on record.
     rerequests: list[str] = []
     for role, slot in (("subject", subject), ("second_reader", second)):
-        login = slot.get("login")
-        if slot.get("state") != HELD or not role_reopened(role) or login in snap["pending"]:
+        if not role_reopened(role):
             continue
-        if login in limited:
+        login = slot.get("login")
+        if slot.get("state") != HELD:
+            slot["reopen"] = "fill"
+        elif login in snap["pending"]:
+            slot["reopen"] = "outstanding"
+        elif login in limited:
             flags.append("topic-limited-reviewer-not-requested")
-        elif login in members and lookup(login) is True and strength == SELECT and login not in rerequests:
+            slot["reopen"] = "topic-limited"
+        elif login not in members:
+            slot["reopen"] = "not-requestable"
+        elif lookup(login) is True and strength == SELECT:
             rerequests.append(login)
             slot["rerequest"] = True
+            slot["reopen"] = "rerequest"
+        else:
+            slot["reopen"] = "withheld"
+    # What a scoped run leaves out and an ordinary run then requests: everything on a
+    # pull request not routed before, a recorded request that is missing on a routed one.
+    left_for_next_run = [
+        m for m in named_new if m not in allowed and (not record.get("routed_once") or m in recorded_again)
+    ]
     if record.get("routed_once"):
-        would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed]
-    else:
-        # Not routed before: what a group-only run leaves out, an ordinary run requests.
-        left_for_next_run = [m for m in named_new if m not in allowed]
+        would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed and m not in recorded_again]
 
     needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")
     if engaged & set(snap["co_committers"]):

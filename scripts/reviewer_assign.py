@@ -311,7 +311,7 @@ def parse_record(body: str | None) -> dict[str, Any]:
     person may still hold a role is the policy's decision, not this function's.
     """
     out: dict[str, Any] = {"holders": {}, "core_docs": [], "core_docs_confirmed": False, "rounds": {}, "round_heads": {},
-                           "line": None}
+                           "pending_reopen": [], "line": None}
     m = _RECORD.search(body or "")
     if not m:
         return out
@@ -340,6 +340,8 @@ def parse_record(body: str | None) -> dict[str, Any]:
                 out["round_heads"][role] = head
     core = raw["core_docs"] if isinstance(raw.get("core_docs"), list) else []
     out["core_docs"] = sorted({login(x) for x in core[:100] if login(x)})
+    waiting = raw["pending_reopen"] if isinstance(raw.get("pending_reopen"), list) else []
+    out["pending_reopen"] = [role for role in ROLES if role in waiting]
     out["core_docs_confirmed"] = raw.get("core_docs_confirmed") is True
     return out
 
@@ -360,6 +362,7 @@ def next_record(
     status: dict[str, str] = {}
     rounds = dict(earlier["rounds"])
     round_heads = dict(earlier["round_heads"])
+    waiting: list[str] = []
     for role in ROLES:
         slot = slots[role]
         login = slot.get("login")
@@ -367,12 +370,21 @@ def next_record(
             roles[role] = login
             again = slot.get("rerequest") and login in requested
             status[role] = "awaiting" if again else slot.get("verdict") or "awaiting"
-            # A reopened role starts a new round unless the request for it failed.
-            if (role in reopened or "all" in reopened) and login not in failed:
-                rounds[role] = now
-                round_heads[role] = key.get("head_sha")
         elif role in earlier["holders"] and role not in dropped:
             roles[role], status[role] = earlier["holders"][role], "awaiting"
+        # A reopened role starts a new round once its request has gone out, or once the
+        # request already outstanding is confirmed. A request for another look that
+        # failed or was held back stays on record, and the next pass that is not for
+        # other roles takes it up. (A failed request to a newly chosen reviewer is made
+        # again from "roles".) The policy sets "reopen" only on a role this pass acted on.
+        how = slot.get("reopen")
+        if how in ("outstanding", "rerequest", "fill") and (how == "outstanding" or login in requested):
+            rounds[role] = now
+            round_heads[role] = key.get("head_sha")
+        elif how in ("rerequest", "withheld") or (how is None and role in earlier["pending_reopen"]):
+            waiting.append(role)
+            if role in status:
+                status[role] = "awaiting"  # reopened: the earlier verdict is not for this round
     core, confirmed = list(earlier["core_docs"]), bool(earlier["core_docs_confirmed"])
     if (slots.get("core_docs_group") or {}).get("state") == "CONFIRMED":
         confirmed = True
@@ -388,7 +400,7 @@ def next_record(
         "roster_commit": key.get("roster_commit_sha"), "policy": key.get("policy_version"),
         "subject": subjects.get("primary"), "material": sorted(subjects.get("material") or []),
         "roles": roles, "status": status, "core_docs": core, "core_docs_confirmed": confirmed,
-        "rounds": rounds, "round_heads": round_heads, "failed": sorted(failed), "at": now,
+        "rounds": rounds, "round_heads": round_heads, "pending_reopen": waiting, "failed": sorted(failed), "at": now,
     }
 
 
@@ -411,7 +423,7 @@ def item_record(
     return {"routed_once": (bool(asked) and not unfinished) or routed_before, "ever_proposed": asked,
             "reopened_roles": reopened_roles(reopen, core_docs_group), "holders": dict(record["holders"]),
             "core_docs": list(record["core_docs"]), "core_docs_confirmed": record["core_docs_confirmed"],
-            "rounds": dict(record["rounds"])}
+            "rounds": dict(record["rounds"]), "pending_reopen": list(record["pending_reopen"])}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -500,8 +512,9 @@ def public_report(
         "request-removed": "the request to the reviewer recorded for this role was removed",
         "not-on-roster": "the reviewer recorded for this role is no longer on the roster",
         "is-author-or-automation": "the reviewer recorded for this role can no longer review this PR",
-        "unavailable": "the reviewer recorded for this role is unavailable",
-        "topic-limited": "the reviewer recorded for this role now has a topic limit",
+        # Availability is private (it comes from a secret): give no reason for these.
+        "unavailable": "the reviewer recorded for this role no longer holds it",
+        "topic-limited": "the reviewer recorded for this role no longer holds it",
     }
 
     def slot(label: str, s: dict[str, Any], role: str) -> str:
@@ -511,7 +524,13 @@ def public_report(
             login = s["login"]
             if s.get("rerequest") and login in failed:
                 attention[0] = True
-                return f"- {label}: could not ask {who(login)} for another look; {standing(s)}"
+                return f"- {label}: could not ask {who(login)} for another look, the next run asks again; {standing(s)}"
+            if s.get("reopen") == "withheld" or (s.get("rerequest") and live and login not in requested):
+                attention[0] = True
+                return f"- {label}: {standing(s)}; another look was not requested, the next run asks"
+            if s.get("reopen") == "not-requestable":
+                attention[0] = True
+                return f"- {label}: {standing(s)}; the router does not request this reviewer, a maintainer can ask for another look"
             if s.get("rerequest") and login in requested:
                 return f"- {label}: asked {who(login)} for another look"
             if s.get("rerequest") and not live and login in planned:

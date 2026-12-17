@@ -284,8 +284,8 @@ The comment ends with a hidden line holding the routing record: the pull
 request number, base branch and SHA, head SHA, roster commit, the subject and
 material areas, who holds the subject and second-reader roles, who was asked
 from the core docs group, whether that group was confirmed, where each role
-stands, which requests failed, and when a role was last reopened and at which
-head. It holds no diff text. Only a comment by `github-actions[bot]` is read
+stands, which requests failed, when a role was last reopened and at which
+head, and any reopen still to be carried out. It holds no diff text. Only a comment by `github-actions[bot]` is read
 back, each field is checked, and whether a recorded person may still hold a
 role is decided by the rules again on every pass.
 
@@ -297,15 +297,24 @@ role is decided by the rules again on every pass.
   it.** The comment shows "awaiting" for a reviewer with no review or only
   **Comment** reviews, also after GitHub has cleared the request, and
   "approved" or "requested changes" once there is a verdict. A verdict on an
-  earlier commit still counts for the round and is marked as such. The states
-  are as of the last run: a review submitted later shows up at the next run.
+  earlier commit still counts for the round and is marked as such. A request
+  made to a reviewer after their verdict, by the router or by hand, starts a
+  new round for them: the role is awaiting again until a new verdict, also
+  when they answer with **Comment** and GitHub clears the request. A request
+  that was withdrawn starts nothing. The states are as of the last run: a
+  review submitted later shows up at the next run.
 - **A deliberate removal is honoured.** If the request to a recorded reviewer
   was removed, the role is open again and that person is not asked again.
   Nobody replaces them until a maintainer reopens the role.
 - **A failed request is made again.** A request that timed out or was refused
   leaves the pass marked incomplete. The next run asks the same person again
   and leaves the requests that went through alone. It does not pick someone
-  else; to replace a person who cannot be requested, mark them away.
+  else; to replace a person who cannot be requested, mark them away. A run for
+  one role or for the core docs group leaves the missing request of another
+  role alone and says so; an ordinary run makes it.
+- **The comment gives no reason that comes from the away list.** When a
+  recorded reviewer is replaced because they are marked away, the comment
+  says only that they no longer hold the role.
 
 ### Core process documents
 
@@ -388,6 +397,11 @@ That run routes the reopened role and no other:
   their earlier verdict no longer counts for the new round;
 - if the role is empty, or its reviewer is marked away, it is filled by the
   usual rules. A reviewer with a topic limit is left to a maintainer.
+
+The new round starts when the request for another look has gone out, or when
+the outstanding request is confirmed. If that request fails, or is held back
+because the request history could not be read, the reopen stays in the record
+and the comment says so; the next ordinary run carries it out.
 
 The comment notes the reopened role and the head it was reopened at. To
 request the core docs group, and nothing else, run the workflow with
