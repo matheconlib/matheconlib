@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Authors: Jingyuan Li, Bradford Cowgill
 -/
 module
 
@@ -35,6 +35,8 @@ ordered by taking `t` above every payoff.
 
 * `FinDist.increasingConcaveLE_iff_expect_le`: The order holds iff every increasing, concave
   utility has a weakly larger expectation under the second lottery.
+* `FinDist.increasingConcaveLE_iff_expect_le_on`: The same characterization on a convex
+  domain containing both payoff ranges.
 * `FinDist.IncreasingConcaveLE.expect_le`: The order compares mean payoffs.
 
 ## Tags
@@ -94,21 +96,27 @@ theorem IncreasingConcaveLE.expect_le {d : FinDist α} {x : α → ℝ} {e : Fin
   rw [expect_max_sub_eq e hy, expect_max_sub_eq d hx] at this
   linarith
 
-/-- **Expected-utility characterization of the increasing concave order.** The lottery `d` with
-payoffs `x` is below `e` with payoffs `y` if and only if every increasing, concave utility
-`u : ℝ → ℝ` has a weakly larger expectation under `(e, y)`. -/
-theorem increasingConcaveLE_iff_expect_le {d : FinDist α} {x : α → ℝ} {e : FinDist β}
-    {y : β → ℝ} :
+/-- **Expected-utility characterization on a convex domain.** If both payoff ranges lie
+in `I`, the increasing concave order is equivalent to the comparison of expected utilities
+for functions that are increasing and concave on `I`. -/
+theorem increasingConcaveLE_iff_expect_le_on {d : FinDist α} {x : α → ℝ} {e : FinDist β}
+    {y : β → ℝ} {I : Set ℝ} (hI : Convex ℝ I) (hx : ∀ i, x i ∈ I) (hy : ∀ i, y i ∈ I) :
     IncreasingConcaveLE d x e y ↔
-      ∀ u : ℝ → ℝ, Monotone u → ConcaveOn ℝ Set.univ u → d.expect (u ∘ x) ≤ e.expect (u ∘ y) := by
+      ∀ u : ℝ → ℝ, MonotoneOn u I → ConcaveOn ℝ I u → d.expect (u ∘ x) ≤ e.expect (u ∘ y) := by
   constructor
   · intro h u hu hcu
     classical
     -- Decompose `-u` on the payoffs of both lotteries.
     let P : Finset ℝ := univ.image x ∪ univ.image y
-    obtain ⟨a, c, w, hw, hrep, -, hanti⟩ :=
-      hcu.neg.exists_eq_affine_add_sum_hinge P (Set.subset_univ _)
-    have ha : a ≤ 0 := hanti fun p _ q _ hpq ↦ neg_le_neg (hu hpq)
+    have hPI : (↑P : Set ℝ) ⊆ I := by
+      intro z hz
+      rcases mem_union.mp (show z ∈ P from hz) with h | h
+      · obtain ⟨i, -, rfl⟩ := mem_image.mp h
+        exact hx i
+      · obtain ⟨i, -, rfl⟩ := mem_image.mp h
+        exact hy i
+    obtain ⟨a, c, w, hw, hrep, -, hanti⟩ := hcu.neg.exists_eq_affine_add_sum_hinge P hPI
+    have ha : a ≤ 0 := hanti fun _ hp _ hq hpq ↦ neg_le_neg (hu (hPI hp) (hPI hq) hpq)
     have hu' : ∀ z ∈ P, u z = -c + -a * z - ∑ k ∈ P, w k * max (k - z) 0 := by
       intro z hz
       have := hrep z hz
@@ -136,9 +144,21 @@ theorem increasingConcaveLE_iff_expect_le {d : FinDist α} {x : α → ℝ} {e :
       ((convexOn_const t convex_univ).sub (concaveOn_id convex_univ)).sup
         (convexOn_const 0 convex_univ)
     have hle := h (fun z ↦ -max (t - z) 0)
-      (fun p q hpq ↦ neg_le_neg (max_le_max (by linarith) le_rfl)) hconv.neg
+      (fun _ _ _ _ hpq ↦ neg_le_neg (max_le_max (sub_le_sub_left hpq t) le_rfl))
+      (hconv.neg.subset (Set.subset_univ _) hI)
     simp only [expect_eq_sum, smul_eq_mul, Function.comp_apply, mul_neg, sum_neg_distrib,
       neg_le_neg_iff] at hle
     simpa only [expect_eq_sum, smul_eq_mul] using hle
+
+/-- **Expected-utility characterization of the increasing concave order.** The lottery `d` with
+payoffs `x` is below `e` with payoffs `y` if and only if every increasing, concave utility
+`u : ℝ → ℝ` has a weakly larger expectation under `(e, y)`. -/
+theorem increasingConcaveLE_iff_expect_le {d : FinDist α} {x : α → ℝ} {e : FinDist β}
+    {y : β → ℝ} :
+    IncreasingConcaveLE d x e y ↔
+      ∀ u : ℝ → ℝ, Monotone u → ConcaveOn ℝ Set.univ u → d.expect (u ∘ x) ≤ e.expect (u ∘ y) := by
+  simpa only [monotoneOn_univ] using
+    (increasingConcaveLE_iff_expect_le_on (d := d) (x := x) (e := e) (y := y) convex_univ
+      (fun _ ↦ Set.mem_univ _) (fun _ ↦ Set.mem_univ _))
 
 end MathEconLib.Probability.FinDist

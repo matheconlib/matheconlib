@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Siyang Liu. All rights reserved.
+Copyright (c) 2026 Siyang Liu, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Siyang Liu
+Authors: Siyang Liu, Bradford Cowgill
 -/
 module
 
@@ -17,6 +17,8 @@ coin of `MathEconLibExamples/Decision/RiskAversion.lean`:
 * the fair coin on outcomes `1` and `4` has certainty equivalent `9/4` and risk premium `1/4`;
 * the general existence, uniqueness and sign results apply to that coin: `1/4` is its only risk
   premium, and every risk premium of it is nonnegative;
+* under square-root utility, the fair coin on `0` and `2` is below the sure payoff `1`
+  in increasing concave order, and their certainty equivalents are `1/2` and `1`;
 * a zero-probability outcome outside the domain does not prevent existence;
 * the defining equation can hold for a lottery with an inadmissible outcome, so the predicate alone
   does not certify admissibility;
@@ -85,6 +87,35 @@ theorem coin_isRiskPremium_iff {π : ℝ} :
 theorem coin_riskPremium_nonneg {π : ℝ}
     (hπ : IsRiskPremium Real.sqrt (Set.Ici 0) coin ![1, 4] π) : 0 ≤ π :=
   hπ.nonneg (convex_Ici 0) lotteryRiskAverse_sqrt Real.strictMonoOn_sqrt coin_admissible
+
+/-- The fair coin on `0` and `2` is below sure `1` in increasing concave order. For square-root
+utility on `[0, ∞)`, their certainty equivalents are `1/2` and `1`, respectively. -/
+theorem coin_zero_two_sqrt_comparison :
+    IsCertaintyEquivalent Real.sqrt (Set.Ici 0) coin ![0, 2] (1 / 2) ∧
+    IsCertaintyEquivalent Real.sqrt (Set.Ici 0) (FinDist.pure ()) (fun _ ↦ 1) 1 ∧
+    (1 / 2 : ℝ) ≤ 1 := by
+  have hcoin : IsCertaintyEquivalent Real.sqrt (Set.Ici 0) coin ![0, 2] (1 / 2) := by
+    refine ⟨by norm_num, ?_⟩
+    rw [show (1 / 2 : ℝ) = (Real.sqrt 2 / 2) ^ 2 by
+      nlinarith only [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]]
+    rw [Real.sqrt_sq (by positivity)]
+    norm_num [FinDist.expect_eq_sum, Fin.sum_univ_two]
+    ring
+  have hsure : IsCertaintyEquivalent Real.sqrt (Set.Ici 0) (FinDist.pure ()) (fun _ ↦ 1) 1 :=
+    ⟨by norm_num, (FinDist.expect_pure () (Real.sqrt ∘ fun _ ↦ 1)).symm⟩
+  have horder : FinDist.IncreasingConcaveLE coin ![0, 2] (FinDist.pure ()) (fun _ ↦ 1) := by
+    intro t
+    rw [FinDist.expect_pure]
+    have hmean : coin.expect (fun i ↦ max (t - (![0, 2] : Fin 2 → ℝ) i) 0) =
+        (max t 0 + max (t - 2) 0) / 2 := by
+      norm_num [FinDist.expect_eq_sum, Fin.sum_univ_two]
+      ring
+    rw [hmean]
+    refine max_le ?_ (div_nonneg (add_nonneg (le_max_right _ _) (le_max_right _ _)) (by norm_num))
+    linarith [le_max_left t 0, le_max_left (t - 2) 0]
+  exact ⟨hcoin, hsure, hcoin.le_of_increasingConcaveLE hsure horder
+    (by intro i; fin_cases i <;> norm_num) (by intro i; norm_num)
+    Real.strictMonoOn_sqrt Real.strictConcaveOn_sqrt.concaveOn⟩
 
 /-- Support boundary: outcome `1` has zero probability and lies outside `[0, ∞)`. Existence
 requires only the positive-probability outcome `4` to lie in the domain. -/
