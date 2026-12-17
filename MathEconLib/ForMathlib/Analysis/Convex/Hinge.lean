@@ -132,10 +132,10 @@ private theorem hinge_aux {s : Set ℝ} {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s
 domain where `φ` is convex, `φ` is an affine function plus a nonnegative combination of the hinges
 `z ↦ max (k - z) 0` with kinks `k ∈ P`.
 
-The slope `a` is the slope of the secant through the two largest points of `P`, or zero when `P`
-has at most one point. So `a` is nonnegative when `φ` is monotone on `P`, and nonpositive when `φ`
-is antitone on `P`. Applied to `-u` for a monotone concave `u`, the second case gives `u` an affine
-part with nonnegative slope. -/
+The proof chooses `a` as the rightmost secant, or zero when `P` has at most one point. The
+statement gives callers the sign of `a`: nonnegative when `φ` is monotone on `P`, and nonpositive
+when `φ` is antitone on `P`. Applied to `-u` for a monotone concave `u`, the second case gives `u`
+an affine part with nonnegative slope. -/
 theorem ConvexOn.exists_eq_affine_add_sum_hinge {s : Set ℝ} {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ)
     (P : Finset ℝ) (hP : ↑P ⊆ s) :
     ∃ (a c : ℝ) (w : ℝ → ℝ), (∀ k, 0 ≤ w k) ∧

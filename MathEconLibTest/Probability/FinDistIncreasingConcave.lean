@@ -77,17 +77,8 @@ theorem coin_le_sure :
   intro t
   rw [FinDist.expect_pure, expect_uniform_bool]
   simp only [coinPayoff, ite_true, Bool.false_eq_true, ite_false, sub_zero]
-  rcases le_total t 0 with h0 | h0
-  · rw [max_eq_right (by linarith), max_eq_right (by linarith), max_eq_right h0]
-    norm_num
-  rcases le_total t 1 with h1 | h1
-  · rw [max_eq_right (by linarith), max_eq_right (by linarith), max_eq_left h0]
-    linarith
-  rcases le_total t 2 with h2 | h2
-  · rw [max_eq_left (by linarith), max_eq_right (by linarith), max_eq_left h0]
-    linarith
-  · rw [max_eq_left (by linarith), max_eq_left (by linarith), max_eq_left h0]
-    linarith
+  refine max_le ?_ (div_nonneg (add_nonneg (le_max_right _ _) (le_max_right _ _)) (by norm_num))
+  linarith [le_max_left (t - 2) 0, le_max_left t 0]
 
 /-- The reverse fails at the threshold `1`: the coin has expected shortfall `1/2` there, and the
 sure payoff has none. -/
