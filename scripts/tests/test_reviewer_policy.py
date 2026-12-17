@@ -623,6 +623,53 @@ class Carryover(unittest.TestCase):
         self.assertEqual(d["roles"][R[8]], ["core_docs", "subject (carryover)"])
         self.assertEqual(sum(1 for x in d["slots"]["core_docs"] if x["login"] == R[8]), 1)
 
+    # A confirmed link on a pull request that was already routed (docs/ReviewerRouter.md,
+    # "Carryover from a design issue": carryover fills an open subject role only).
+    ASKED = [req(R[7], "2026-12-05T00:00:00Z"), req(R[5], "2026-12-05T00:00:01Z"), req(R[6], "2026-12-06T00:00:00Z", actor="boss")]
+
+    def routed(self, holders, pending=(R[7], R[5], R[6])):
+        snap = pr(self.FILES, pending=list(pending), request_events=[e for e in self.ASKED if e["reviewer"] in pending])
+        record = {"routed_once": True, "ever_proposed": [R[7], R[5]], "holders": holders}
+        d = run(snap, links=self.link(), maintainers=["boss"], item_record=record)
+        return d, d["slots"]["subject"], d["slots"]["second_reader"]
+
+    def test_recorded_subject_reviewer_is_not_replaced_by_a_design_reviewer_already_on_the_pr(self):
+        d, subject, second = self.routed({"subject": R[7], "second_reader": R[5]})
+        self.assertEqual((subject["state"], subject["login"], second["login"]), (rp.HELD, R[7], R[5]))
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "subject-slot-already-held"))
+        self.assertEqual((d["additions"], d["rerequests"], d["recorded_dropped"]), ([], [], {}))
+        self.assertEqual(d["extra_engaged"], [R[6]])
+
+    def test_recorded_subject_request_awaiting_retry_is_not_replaced_either(self):
+        d, subject, second = self.routed({"subject": R[7], "second_reader": R[5]}, pending=(R[5], R[6]))
+        self.assertEqual((subject["state"], subject["login"], subject["basis"]), (rp.SELECT, R[7], "recorded"))
+        self.assertEqual((second["login"], d["additions"]), (R[5], [R[7]]))
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "subject-slot-already-held"))
+
+    def test_recorded_roles_are_not_swapped_when_the_design_reviewer_is_the_second_reader(self):
+        d, subject, second = self.routed({"subject": R[7], "second_reader": R[6]}, pending=(R[7], R[6]))
+        self.assertEqual((subject["login"], second["login"]), (R[7], R[6]))
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]), (False, "subject-slot-already-held"))
+        # With the subject role open, the recorded second reader still keeps that role.
+        d, subject, second = self.routed({"second_reader": R[6]}, pending=(R[6],))
+        self.assertEqual((second["state"], second["login"]), (rp.HELD, R[6]))
+        self.assertNotEqual(subject.get("login"), R[6])
+        self.assertEqual((d["carryover"]["applied"], d["carryover"]["reason"]),
+                         (False, "reviewer-holds-the-second-reader-role"))
+        self.assertNotIn(R[6], d["additions"] + d["rerequests"])
+
+    def test_design_reviewer_already_on_an_unrouted_pr_takes_the_subject_role(self):
+        # Nothing is on record, so who holds which role is only read from the requests.
+        snap = pr(self.FILES, pending=[R[7], R[6]], request_events=[self.ASKED[0], self.ASKED[2]])
+        d = run(snap, links=self.link(), maintainers=["boss"])
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["second_reader"]["login"]), (R[6], R[7]))
+        self.assertTrue(d["carryover"]["applied"])
+        # With the second reader role taken as well, the reviewer read as subject stays listed.
+        snap = pr(self.FILES, pending=[R[7], R[5], R[6]], request_events=self.ASKED)
+        d = run(snap, links=self.link(), maintainers=["boss"])
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["second_reader"]["login"]), (R[6], R[5]))
+        self.assertEqual(d["extra_engaged"], [R[7]])
+
 
 class FanOutAndSecondReader(unittest.TestCase):
     def test_core_doc_requests_every_process_reviewer_except_the_author(self):
@@ -1434,6 +1481,24 @@ class ArchitectureRequests(unittest.TestCase):
         # A verdict from before the reopened round does not count for the new one.
         d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=dict(held, rounds={"architecture": "2026-12-11T00:00:00Z"}))
         self.assertNotIn("verdict", arch)
+
+    def test_reopen_does_not_hand_the_role_to_someone_else_who_is_unavailable(self):
+        # R[8] holds the role and has approved; R[3], also in scope, is on the pull request.
+        events = [req(R[8], "2026-12-05T00:00:00Z"), req(R[3], "2026-12-05T00:00:01Z", actor="boss")]
+        snap = pr(self.FILES, arch_evidence=self.CLEAR, pending=[R[3]], request_events=events, reviews=[review(R[8], "APPROVED")])
+        record = {"routed_once": True, "ever_proposed": [R[8]], "holders": {"architecture": R[8]},
+                  "reopened_roles": ["architecture"]}
+        scopes = dict(self.SCOPES, **{R[9]: ["MathEconLib/Auction/"]})
+        d, arch = self.arch(snap, arch_scopes=scopes, item_record=record, availability=avail(unavailable=[R[8], R[3]]))
+        self.assertEqual((arch["state"], arch["login"], arch["reopen"]), (rp.SELECT, R[9], "fill"))
+        self.assertEqual((d["additions"], d["rerequests"], d["recorded_dropped"]), ([R[9]], [], {"architecture": "unavailable"}))
+        # Available, the reviewer already on the pull request takes the role and nobody new is asked.
+        d, arch = self.arch(snap, arch_scopes=scopes, item_record=record, availability=avail(unavailable=[R[8]]))
+        self.assertEqual((arch["state"], arch["login"], d["additions"]), (rp.HELD, R[3], []))
+        # Outside a reopen, someone on the pull request covers the role whatever their availability.
+        fresh = pr(self.FILES, arch_evidence=self.CLEAR, pending=[R[3]], request_events=events[1:])
+        d, arch = self.arch(fresh, arch_scopes=scopes, availability=avail(unavailable=[R[3]]))
+        self.assertEqual((arch["state"], arch["login"]), (rp.HELD, R[3]))
 
     def test_render_names_the_role_and_marks_what_is_clear(self):
         d, _ = self.arch(arch_scopes=self.SCOPES)

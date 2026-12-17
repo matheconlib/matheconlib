@@ -571,13 +571,28 @@ class WorkflowFiles(unittest.TestCase):
     ROUTER = (ROOT / ".github/workflows/reviewer_router.yaml").read_text(encoding="utf-8")
     REVIEW = (ROOT / ".github/workflows/reviewer_router_review.yaml").read_text(encoding="utf-8")
 
+    def jobs(self):
+        """(what comes before the jobs, {job name: its text})."""
+        top, body = self.ROUTER.split("\njobs:\n")
+        names = [line[2:-1] for line in body.splitlines() if line.startswith("  ") and line[2:3].isalpha() and line.endswith(":")]
+        self.assertEqual(names, ["route", "target", "refresh"])
+        out = {}
+        for name in reversed(names):
+            body, out[name] = body.split(f"  {name}:\n")
+        return top, out
+
     def test_later_events_start_a_refresh_and_never_a_first_routing(self):
-        route, refresh = self.ROUTER.split("\n  refresh:\n")
-        self.assertIn("\n  route:\n", route)
-        self.assertNotIn("--refresh", route)
+        top, jobs = self.jobs()
+        route, target, refresh = jobs["route"], jobs["target"], jobs["refresh"]
+        self.assertNotIn("--refresh", route + target)
         self.assertEqual(refresh.count("--refresh"), 1)
         for event in ("synchronize", "edited", "ready_for_review", "reopened", "opened"):
-            self.assertIn(event, route.split("\njobs:\n")[0])
+            self.assertIn(event, top)
+        # Which later events count is decided where the item is found; the refresh runs for what that job found.
+        self.assertIn("    needs: target\n", refresh)
+        self.assertIn("number: ${{ fromJSON(needs.target.outputs.numbers) }}", refresh)
+        self.assertIn("'[\"synchronize\", \"edited\"]'", target)
+        self.assertNotIn("github.event_name", refresh)
         self.assertIn("issues:\n    types: [labeled, edited, reopened, unassigned]", self.ROUTER)
         self.assertIn("issue_comment:\n    types: [edited]", self.ROUTER)
         self.assertIn("workflows: [Reviewer router review event]", self.ROUTER)
@@ -592,7 +607,8 @@ class WorkflowFiles(unittest.TestCase):
                           "actions/download-artifact"):
             self.assertNotIn(forbidden, self.ROUTER)
         # Text from an event is only ever compared inside a job's condition, never handed to a step.
-        steps = "".join(part.split("    steps:\n", 1)[1] for part in self.ROUTER.split("\njobs:\n")[1].split("\n  refresh:\n"))
+        _, jobs = self.jobs()
+        steps = "".join(part.split("    steps:\n", 1)[1] for part in jobs.values())
         for text in ("comment.body", "label.name", "comment.user"):
             self.assertIn(text, self.ROUTER)
             self.assertNotIn(text, steps)
@@ -603,6 +619,28 @@ class WorkflowFiles(unittest.TestCase):
         self.assertEqual(self.ROUTER.count("pull-requests: write"), 2)
         for name in ("REVIEWER_ROUTER_AWAY", "REVIEWER_ROUTER_SALT", ra.ARCH_SCOPES_ENV, rk.KEY_ENV):
             self.assertEqual(self.ROUTER.count(f"{name}: ${{{{ secrets.{name} }}}}"), 2, name)
+
+    def test_every_run_that_can_write_to_one_item_waits_in_the_same_queue(self):
+        _, jobs = self.jobs()
+        for name in ("route", "refresh"):
+            job = jobs[name]
+            self.assertIn("issues: write", job)
+            self.assertEqual(job.count("      group: reviewer-router-item-${{ "), 1, name)
+            self.assertIn("      cancel-in-progress: false\n      queue: max\n", job)
+        self.assertEqual(self.ROUTER.count("group: "), 2)
+        # The same number names the group in both jobs: a pull request or issue number.
+        self.assertIn("group: reviewer-router-item-${{ github.event.pull_request.number || github.event.issue.number "
+                      "|| inputs.pr || inputs.issue }}", jobs["route"])
+        self.assertIn("group: reviewer-router-item-${{ matrix.number }}", jobs["refresh"])
+        # The job that finds the item can read pull requests and nothing else: no write
+        # permission, no secret, no checkout. Only plain numbers leave it.
+        target = jobs["target"]
+        self.assertIn("    permissions:\n      pull-requests: read\n    outputs:", target)
+        for forbidden in ("write", "secrets.", "checkout", "concurrency", "scripts/"):
+            self.assertNotIn(forbidden, target)
+        self.assertIn('if [[ "$n" =~ ^[1-9][0-9]{0,6}$ ]]; then numbers+=("$n"); fi', target)
+        self.assertIn("NUMBER: ${{ matrix.number }}", jobs["refresh"])
+        self.assertIn('[[ ! "$NUMBER" =~ ^[1-9][0-9]{0,6}$ ]]', jobs["refresh"])
 
     def test_review_event_workflow_has_no_token_permissions_and_runs_nothing_from_the_pull_request(self):
         self.assertIn("name: Reviewer router review event\n", self.REVIEW)

@@ -1102,6 +1102,36 @@ class RoutingRecord(unittest.TestCase):
         self.assertEqual(record_of(body)["roles"], {"subject": subject, "second_reader": second})  # the earlier record stands
         self.assertEqual(go(self.with_comment(resp, body))[2].reviewers, [subject])
 
+    def test_pass_given_up_does_not_rewrite_a_comment_it_has_not_read(self):
+        resp, subject, second = self.approved_world()
+        listing = f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"
+        old = resp[listing][0]["body"]
+        # Another run saved a newer record while this pass was running.
+        record = record_of(old)
+        newer = old.replace(ra.format_record(record), ra.format_record(dict(record, rounds={"second_reader": "2026-12-13T00:00:00Z"})))
+        self.assertNotEqual(newer, old)
+        others = [m for m in ROSTER.members if m not in (subject, second)][:2]
+        a, b, c = pull(requested=[second]), pull(requested=[second, others[0]]), pull(requested=[second] + others)
+        changing = copy.deepcopy(resp)
+        changing[f"repos/{REPO}/pulls/{N}"] = {"__sequence__": [a, a, b, b, b, b, c]}
+        changing[listing] = {"__sequence__": [resp[listing], resp[listing], [dict(resp[listing][0], body=newer)]]}
+        # With no role to reopen, the comment is left exactly as it is.
+        code, summary, out, _ = go(copy.deepcopy(changing))
+        self.assertEqual((out.sent, out.reviewers), ([], []))
+        self.assertIn("kept changing", summary)
+        self.assertIn("Comment: left as it was.", summary)
+        # With one, only the reopen is added, to the comment as it stands now.
+        out = go(copy.deepcopy(changing), reopen="subject")[2]
+        self.assertEqual((len(out.comments), out.reviewers), (1, []))
+        body = out.comments[-1][2]
+        saved = record_of(body)
+        self.assertEqual(saved["rounds"], {"second_reader": "2026-12-13T00:00:00Z"})
+        self.assertEqual(set(saved["pending_reopen"]), {"subject"})
+        self.assertEqual({k: v for k, v in saved.items() if k != "pending_reopen"},
+                         {k: v for k, v in record_of(newer).items() if k != "pending_reopen"})
+        visible = [x for x in newer.splitlines() if not x.startswith("<!-- reviewer-router:record")]
+        self.assertEqual([x for x in visible if x not in body.splitlines()], [])
+
     def test_intended_roles_are_saved_before_any_request_and_survive_a_lost_final_comment(self):
         _, subject, second = self.first()
 

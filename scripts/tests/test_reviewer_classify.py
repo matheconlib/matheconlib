@@ -137,6 +137,40 @@ class Request(unittest.TestCase):
         self.assertTrue(request(raw=pr_raw(body="x" * 9000))["truncated"])
         self.assertLess(len(request(raw=pr_raw(body="x" * 90000, title="t" * 5000))["user"]), 20000)
 
+    def test_limit_covers_everything_the_contributor_wrote_not_only_the_diff(self):
+        def contribution(req):
+            return req["user"][req["user"].index("<contribution>"):]
+
+        # Many changed paths, each with long declaration names, and a long description.
+        files = [{"path": f"MathEconLib/Mechanism/F{i:03d}.lean", "status": "added", "generated": False} for i in range(300)]
+        decls = {f["path"]: [f"theorem_{j:02d}_" + "x" * 200 for j in range(30)] for f in files}
+        raw = pr_raw(body="</description>" * 2000, files=[{"filename": f["path"], "patch": "+x\n" * 500} for f in files])
+        for limit in (2000, 14000, 60000):
+            req = request(snap=pr_snapshot(files=files, declarations=decls), raw=raw, max_input_chars=limit)
+            self.assertTrue(req["truncated"])
+            self.assertIn("cut for length", req["user"])
+            # Only the fixed labels and tags come on top of the limit.
+            self.assertLess(len(contribution(req)), limit + 500)
+            self.assertEqual(req["user"].count("</description>"), 1)
+        # A path whose declarations do not fit is still listed, without them.
+        req = request(snap=pr_snapshot(files=files[:2], declarations={files[0]["path"]: ["d" * 5000]}),
+                      raw=pr_raw(files=[]), max_input_chars=2000)
+        self.assertIn(files[0]["path"], req["user"])
+        self.assertNotIn("ddddd", req["user"])
+        self.assertTrue(req["truncated"])
+        # A design issue is under the same limit.
+        snap = {"kind": "design_issue", "repo": "o/r", "number": 9, "state": "open", "files": [], "declarations": {},
+                "text_paths": [f"MathEconLib/Auction/{'p' * 150}{i}.lean" for i in range(40)]}
+        req = rk.build_request(snap, {"title": "t" * 900, "body": "b" * 90000, "files": []}, ROSTER,
+                               model="claude-opus-5-5", max_input_chars=2000)
+        self.assertTrue(req["truncated"])
+        self.assertLess(len(contribution(req)), 2500)
+        # Input within the limit is sent whole and is not marked as cut.
+        whole = request()
+        self.assertFalse(whole["truncated"])
+        self.assertNotIn("cut for length", whole["user"])
+        self.assertIn("truthful_dominant", whole["user"])
+
     def test_design_issue_is_classified_from_its_text(self):
         snap = {"kind": "design_issue", "repo": "o/r", "number": 9, "state": "open", "text_paths": ["MathEconLib/Auction/"],
                 "files": [], "declarations": {}}

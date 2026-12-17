@@ -6,14 +6,21 @@ name: Reviewer router
 # job summary and asks nobody, "live" asks reviewers and keeps one comment, "off"
 # does nothing. Without the roster it does nothing.
 #
-# Two jobs:
+# Jobs:
 #   route    a first routing (a pull request opens ready for review or leaves
 #            draft, a design issue gets the "ready for review" label) or a
 #            maintainer's manual run;
 #   refresh  a later event on an item (a push, an edit to the title or
 #            description, a review, a ticked box on a design issue). It brings the
 #            routing record of an item already routed up to date and never routes
-#            one for the first time.
+#            one for the first time;
+#   target   finds which item a refresh is for (a review event does not carry the
+#            pull request's number), so that the refresh can wait its turn.
+#
+# Every run that can write to one item is in the same concurrency group,
+# "reviewer-router-item-<number>", with "queue: max": runs for one pull request or
+# design issue go one at a time, in the order they were queued, and a waiting run
+# is not cancelled when another arrives. Keep route and refresh in that one group.
 #
 # Every trigger here runs this file and the scripts from the default branch.
 # Never check out, build, or run a pull request's code in this workflow: the
@@ -81,8 +88,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: reviewer-router-route-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || inputs.issue }}
+      group: reviewer-router-item-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || inputs.issue }}
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       pull-requests: write
@@ -128,7 +136,7 @@ jobs:
           # decision file here.
           python3 -I scripts/reviewer_assign.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  refresh:
+  target:
     if: >-
       (github.event_name == 'pull_request_target'
        && contains(fromJSON('["synchronize", "edited"]'), github.event.action)
@@ -140,10 +148,57 @@ jobs:
           && startsWith(github.event.comment.body, '<!-- reviewer-router:'))
       || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request_review')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      kind: ${{ steps.find.outputs.kind }}
+      numbers: ${{ steps.find.outputs.numbers }}
+    steps:
+      - name: Find the item
+        id: find
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          # Where the reviewed pull request comes from. Used only to look its number up.
+          REVIEW_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          REVIEW_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          kind=pr
+          found=()
+          case "$EVENT" in
+            pull_request_target) found=("$PR_NUMBER") ;;
+            issues|issue_comment) kind=issue; found=("$ISSUE_NUMBER") ;;
+            workflow_run)
+              mapfile -t found < <(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+                -f state=open -f head="$REVIEW_OWNER:$REVIEW_BRANCH" --jq '.[:3][].number')
+              ;;
+          esac
+          # Only plain numbers leave this job.
+          numbers=()
+          for n in "${found[@]}"; do
+            if [[ "$n" =~ ^[1-9][0-9]{0,6}$ ]]; then numbers+=("$n"); fi
+          done
+          list=$(IFS=,; echo "${numbers[*]}")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "numbers=[$list]" >> "$GITHUB_OUTPUT"
+
+  refresh:
+    needs: target
+    if: needs.target.outputs.numbers != '' && needs.target.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.target.outputs.numbers) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: reviewer-router-refresh-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.id }}
+      group: reviewer-router-item-${{ matrix.number }}
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       pull-requests: write
@@ -157,30 +212,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-          # Where the reviewed pull request comes from. Used only to look its number up.
-          REVIEW_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
-          REVIEW_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          KIND: ${{ needs.target.outputs.kind }}
+          NUMBER: ${{ matrix.number }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
           REVIEWER_ROUTER_ARCH_SCOPES: ${{ secrets.REVIEWER_ROUTER_ARCH_SCOPES }}
           REVIEWER_ROUTER_CLASSIFIER_KEY: ${{ secrets.REVIEWER_ROUTER_CLASSIFIER_KEY }}
         run: |
-          kind=pr
-          numbers=()
-          case "$EVENT" in
-            pull_request_target) numbers=("$PR_NUMBER") ;;
-            issues|issue_comment) kind=issue; numbers=("$ISSUE_NUMBER") ;;
-            workflow_run)
-              mapfile -t numbers < <(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
-                -f state=open -f head="$REVIEW_OWNER:$REVIEW_BRANCH" --jq '.[:3][].number')
-              ;;
-          esac
-          for n in "${numbers[@]}"; do
-            if [[ ! "$n" =~ ^[1-9][0-9]{0,6}$ ]]; then continue; fi
-            # Public output: the same rule as in the route job applies.
-            python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" "--$kind" "$n" \
-              --repo-dir "$GITHUB_WORKSPACE" --refresh | tee -a "$GITHUB_STEP_SUMMARY"
-          done
+          if [[ ! "$NUMBER" =~ ^[1-9][0-9]{0,6}$ ]] || [[ "$KIND" != pr && "$KIND" != issue ]]; then
+            echo "No pull request or design issue to refresh." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Public output: the same rule as in the route job applies.
+          python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" "--$KIND" "$NUMBER" \
+            --repo-dir "$GITHUB_WORKSPACE" --refresh | tee -a "$GITHUB_STEP_SUMMARY"

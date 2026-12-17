@@ -712,6 +712,23 @@ def record_with_pending(
     return format_record(raw)
 
 
+def add_pending(body: str, decision: dict[str, Any], reopened: list[str], reason: str, now: str) -> str | None:
+    """``body`` as it was found, with the roles an abandoned pass was asked to reopen on its record.
+
+    Nothing else in the comment changes: it may hold a tick or a record that this pass
+    never read. None if there is nothing to add.
+    """
+    earlier = parse_record(body)
+    line = record_with_pending(earlier, decision, reopened, reason, now)
+    if not line or line == earlier["line"]:
+        return None
+    said = [x for x in reopen_lines(decision, (), parse_record(line)["pending_reopen"]) if x not in body]
+    block = "\n".join(([""] + said if said else []) + [line])
+    if earlier["line"]:
+        return body.replace(earlier["line"], block, 1)
+    return body.rstrip("\n") + "\n" + block + "\n"
+
+
 def item_record(
     snap: dict[str, Any], reopen: bool | str | None, routed_before: bool = False, core_docs_group: bool = False,
     unfinished: bool = False, record: dict[str, Any] | None = None,
@@ -983,6 +1000,7 @@ _CARRY = {
     "is-author-or-implementer": "the design's subject reviewer is this PR's author",
     "request-removed-on-this-item": "the request to the design's subject reviewer was removed",
     "subject-slot-already-held": "the subject review already has a reviewer",
+    "reviewer-holds-the-second-reader-role": "the design's subject reviewer already holds the second reader role on this PR",
     "subject-unclear": "the subject is not decided yet",
     "several-linked-design-issues": "the PR names more than one routed design issue",
     "link-not-corroborated": "the PR's author is neither the design issue's author nor its implementer; a maintainer "
@@ -1699,6 +1717,32 @@ def run(
             show_names=show_names, complete=complete, record_line=record_line, reopened=shown, pending=pending,
             mention=mention)[0]
 
+    def abandoned(body: str) -> str:
+        """What a pass that was given up leaves behind; the state of the comment.
+
+        It decided nothing, and the item or the router's comment changed while it ran,
+        so a comment that is there is not rewritten: it may hold a tick, a reviewer line
+        or a record this pass has not read. Only a role this pass was asked to reopen is
+        added to the record of the comment as it stands now, so that the reopen is not
+        lost. Where there is no comment yet, ``body`` is posted to say what happened.
+        """
+        try:
+            there, listed = find_comment(read, repo, number)
+            if there:
+                merged = add_pending(
+                    there[1], decision, roles_reopened, "pull-request-changed" if is_pr else "issue-changed", now,
+                ) if roles_reopened else None
+                if merged is None:
+                    return "left as it was"
+                write.update_comment(there[0], merged)
+                return "updated"
+            if listed:
+                write.create_comment(body)
+                return "posted"
+            return "not posted"
+        except ApiError:
+            return "failed"
+
     comment_state = "not posted"
     counts = ""
     if is_pr:
@@ -1744,7 +1788,9 @@ def run(
             if failed:
                 notes.append("some requests failed; the person may not have access to this repository")
         body = compose(requested, failed)
-        if live_routed:
+        if live_routed and aborted:
+            comment_state = abandoned(body)
+        elif live_routed:
             # Always leave the comment after a live pass. With the finished marker it is the
             # record that this pull request was routed, including when nobody was requested.
             try:
@@ -1773,7 +1819,9 @@ def run(
     else:
         added: list[str] = []
         dropped: list[str] = []
-        if live_routed:
+        if live_routed and aborted:
+            comment_state = abandoned(compose([], [], mention=True))
+        elif live_routed:
             # On a design issue the comment is the request: it mentions each reviewer asked
             # and carries the record, so the plan is saved by the same write that asks.
             # Assignments follow, and a later pass makes any that are missing.
@@ -1799,7 +1847,7 @@ def run(
                     unsaved, additions = True, []
                     if after is not None and issue_notes is not None:
                         after.update(issue_after(issue_notes, decision, [], now))
-            if comment_state != "failed" and not aborted and after is not None:
+            if comment_state != "failed" and after is not None:
                 add, drop = assignment_plan(after, decision, snap)
                 refused: list[str] = []
                 stuck = False

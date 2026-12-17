@@ -147,22 +147,44 @@ def build_request(
     """
     is_pr = snap.get("kind") == "pr"
     parts = ["Subject areas (id, title, paths):", json.dumps(catalogue(roster), indent=1, sort_keys=True), ""]
+    # One budget for everything a contributor wrote: the title, the description, the
+    # listing of paths and declarations, and the diff, as they are sent. What does
+    # not fit is left out and the request says so.
+    budget = max_input_chars
+    truncated = False
+
+    def take(text: str, limit: int | None = None) -> str:
+        """``text`` as sent, cut to what is left of the budget (and to ``limit``)."""
+        nonlocal budget, truncated
+        sent = _data(text)
+        room = budget if limit is None else min(budget, limit)
+        if len(sent) > room:
+            truncated = True
+            sent = sent[:room]
+        budget -= len(sent)
+        return sent
+
     inner = ["Kind: " + ("pull request" if is_pr else "design issue"),
-             _block("title", _data(str(raw.get("title") or "")[:300])),
-             _block("description", _data(str(raw.get("body") or "")[:8000]))]
-    truncated = len(str(raw.get("body") or "")) > 8000
+             _block("title", take(str(raw.get("title") or ""), 300)),
+             _block("description", take(str(raw.get("body") or ""), 8000))]
     if is_pr:
         generated = {f.get("path") for f in snap.get("files") or [] if f.get("generated")}
-        listing = []
-        for f in snap.get("files") or []:
-            if f.get("path") in generated:
-                continue
+        changed = [f for f in snap.get("files") or [] if f.get("path") not in generated]
+        listing: list[str] = []
+        for f in changed[:300]:
             decls = (snap.get("declarations") or {}).get(f.get("path")) or []
-            listing.append({"path": f.get("path"), "status": f.get("status"), "declarations": decls[:30]})
-        inner.append("Changed paths and the declarations on their changed lines:\n"
-                     + _data(json.dumps(listing[:300], indent=1)))
-        truncated = truncated or len(listing) > 300
-        budget = max_input_chars
+            entry = {"path": f.get("path"), "status": f.get("status"), "declarations": decls[:30]}
+            sent = _data(json.dumps(entry, indent=1))
+            if len(sent) + 2 > budget:
+                # Without its declarations a path may still fit; after that the listing stops.
+                truncated = True
+                sent = _data(json.dumps(dict(entry, declarations=[]), indent=1))
+                if len(sent) + 2 > budget:
+                    break
+            budget -= len(sent) + 2
+            listing.append(sent)
+        truncated = truncated or len(listing) < len(changed)
+        inner.append("Changed paths and the declarations on their changed lines:\n[\n" + ",\n".join(listing) + "\n]")
         diffs = []
         for f in raw.get("files") or []:
             path, patch = str(f.get("filename") or ""), f.get("patch")
@@ -170,17 +192,27 @@ def build_request(
                 continue
             piece = patch if len(patch) <= PER_FILE_CHARS else patch[:PER_FILE_CHARS] + "\n[this file's diff is cut here]"
             truncated = truncated or len(patch) > PER_FILE_CHARS
-            if len(piece) > budget:
+            piece = _data(f"--- {path}\n{piece}")
+            if len(piece) + 1 > budget:
                 truncated = True
                 break
-            budget -= len(piece)
-            diffs.append(f"--- {path}\n{piece}")
+            budget -= len(piece) + 1
+            diffs.append(piece)
         if truncated:
-            inner.append("Note: the description or the diff below is cut for length; classify from what is shown.")
-        inner.append(_block("diff", _data("\n".join(diffs))))
+            inner.append("Note: the description, the listing or the diff is cut for length; classify from what is shown.")
+        inner.append(_block("diff", "\n".join(diffs)))
     else:
-        inner.append("Library paths the text names:\n"
-                     + _data(json.dumps(sorted(snap.get("text_paths") or [])[:40], indent=1)))
+        named = []
+        for path in sorted(snap.get("text_paths") or [])[:40]:
+            size = len(_data(json.dumps(path))) + 4
+            if size > budget:
+                truncated = True
+                break
+            budget -= size
+            named.append(path)
+        if truncated:
+            inner.append("Note: the description or the list of paths is cut for length; classify from what is shown.")
+        inner.append("Library paths the text names:\n" + _data(json.dumps(named, indent=1)))
     parts.append(_block("contribution", "\n".join(inner)))
     user = "\n".join(parts)
     schema = answer_schema(roster)

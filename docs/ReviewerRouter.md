@@ -216,8 +216,9 @@ structure of the #569 draft with placeholder logins. It is not a roster.
 
 ## Live routing
 
-`.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py`. It
-has two jobs.
+`.github/workflows/reviewer_router.yaml` runs `scripts/reviewer_assign.py` in
+two jobs, `route` and `refresh`. A third job, `target`, only finds which item
+a refresh is for.
 
 **`route`** routes an item for the first time, or does what a maintainer asks
 in a manual run:
@@ -468,17 +469,33 @@ the role.
 A review event cannot start a job that has secrets directly: for a pull
 request from a fork, `pull_request_review` runs with a read-only token.
 `reviewer_router_review.yaml` therefore does nothing but run and finish, with
-no permissions and no secrets, and its completion starts the `refresh` job
-from the default branch. That job takes only the head branch's name and owner
-from the event, looks the open pull request's number up through the API, and
-runs the refresh for that number.
+no permissions and no secrets, and its completion starts the router
+workflow from the default branch. The `target` job, which can read pull
+requests and has no secrets and no write permission, takes only the head
+branch's name and owner from the event and looks the open pull request's
+number up through the API. The `refresh` job then runs for that number.
 
-The `route` and `refresh` jobs can run at the same time for one item. Each
-pass reads the item and the router's comment again just before it writes and
-starts over if either changed, so a pass never overwrites a record or a tick
-it has not read. A refresh that finds a record marked as "requests are being
-sent" less than 15 minutes old does nothing and leaves the routing run to
-finish; after that it treats the run as stopped and completes it.
+Runs for one item go one at a time. The `route` and `refresh` jobs are in one
+concurrency group per item, `reviewer-router-item-<number>`, with
+`queue: max`: a run waits for the runs queued before it, and a waiting run is
+not cancelled when another arrives (up to 100 can wait). Without `queue: max`
+GitHub keeps only the newest waiting run, which could drop a first routing or
+a maintainer's manual run.
+
+A person can still change the item while a pass runs: tick a box, edit the
+description, remove a request. So each pass also reads the item and the
+router's comment again just before it writes, and starts over if either
+changed. If they changed again on the second try, the pass is given up: it
+requests nobody and does not rewrite a comment that is already there, since
+that comment may hold a tick or a record the pass has not read. If the pass
+was asked to reopen a role, it adds only that to the record of the comment as
+it stands, with a line saying the reopen is still to be carried out. Where
+there is no comment yet, it posts one marked incomplete. The job summary says
+to run the router again.
+
+A refresh that finds a record marked as "requests are being sent" less than
+15 minutes old does nothing; after that it treats the run that saved it as
+stopped and completes it.
 
 If nothing changed, the comment is not edited.
 
@@ -492,8 +509,11 @@ item sends one request to the Anthropic Messages API with:
 - for a pull request, the changed paths with their declarations and the diff;
   for a design issue, the library paths its text names.
 
-The input is cut at `max_input_chars` (60,000 characters by default, roughly
-20,000 tokens at most), and the record says when it was cut. The model returns
+Everything the contributor wrote counts toward one limit, `max_input_chars`
+(60,000 characters by default, roughly 20,000 tokens at most): the title, the
+description, the listing of paths and declarations, and the diff. What does
+not fit is left out, the request says so, and the record says the input was
+cut. The roster's list of areas is sent on top of that. The model returns
 a primary area (or `unclear`, or `none-listed`), one or two cited paths or
 declarations per area, secondary areas with a reason each, architecture
 concerns, and a one-sentence rationale.
@@ -593,9 +613,12 @@ it fails, the comment says the carryover does not apply and why, and a
 maintainer can confirm the link with `carryover_from` in a manual run. A
 confirmed link is kept in the record.
 
-Carryover fills an open subject role. It does not replace a reviewer already
-asked: for that, a maintainer removes the request and runs the workflow with
-`reopen` set to `subject` and `carryover_from` set. The design's reviewer is
+Carryover fills an open subject role. It does not replace a reviewer the
+record names for the subject review, whether their request is on the pull
+request or still to be made again, also when the design's reviewer is already
+on the pull request: for that, a maintainer removes the request and runs the
+workflow with `reopen` set to `subject` and `carryover_from` set. Nor does it
+move a recorded second reader into the subject role. The design's reviewer is
 not carried over when they are away, the author, no longer listed for the
 area, or when the pull request's subject is a different area; the comment
 gives the reason unless it comes from the away list.
@@ -692,12 +715,11 @@ The committed tie-break salt is public, so anyone can reproduce a draw. Set
 ### Reruns
 
 The script treats review requests made by `github-actions[bot]`, and its own
-comment on the item, as its earlier routing. A pass that was abandoned
-because the item kept changing, that could not name people because
-an input was unreadable (the changed-file list or the comment list included),
-or that left a role
-as a pool (a tie with no salt to break it, for one) marks its comment as
-incomplete and does not count, so
+comment on the item, as its earlier routing. Three kinds of pass mark their
+comment as incomplete and do not count: a first pass given up because the item
+kept changing, a pass that could not name people because an input was
+unreadable (the changed-file list or the comment list included), and a pass
+that left a role as a pool (a tie with no salt to break it, for one). So
 running the workflow again routes normally: requests the incomplete pass did
 make stay, and the open roles are filled. On a rerun after a finished pass,
 people already asked or reviewing stay in their recorded roles, removed
@@ -794,6 +816,10 @@ on a test pull request and a test design issue:
 
 - both workflow files: each trigger, the job conditions, and the lookup of a
   pull request's number from a review event, including for a fork;
+- that GitHub accepts `queue: max` in the two jobs' concurrency groups and
+  queues runs for one item (it is in GitHub's documentation; `actionlint`
+  1.7.12 does not know the key yet and reports it). If GitHub rejects the
+  workflow file, no job runs at all;
 - a review request, a comment, an issue assignment, and its removal made with
   the workflow's token;
 - whether an assignment GitHub refuses is reported the way the router

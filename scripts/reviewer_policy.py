@@ -1065,11 +1065,12 @@ def route(
             continue  # asked for architecture only: that request covers no other role
         elif login not in members:
             extra_engaged.append(login)  # on the Architecture list only
-        elif "subject" not in holders and primary and not group_is_subject and login in roster.area(primary).members:
+        elif ("subject" not in holders and "subject" not in retry and primary and not group_is_subject
+              and login in roster.area(primary).members):
             holders["subject"] = login
         elif group_is_subject and login in roster.area(primary).members:
             continue  # accounted for in the fan-out
-        elif "second_reader" not in holders:
+        elif "second_reader" not in holders and "second_reader" not in retry:
             holders["second_reader"] = login
             if primary is None:
                 independence[login] = "unknown"
@@ -1169,16 +1170,33 @@ def route(
     elif link is not None:
         carry = {"applied": False, "reason": "subject-unclear", "design_issue": (link.get("design") or {}).get("issue")}
 
-    if carry_login and carry_login in engaged and not group_is_subject:
-        prior = holders.get("subject")
-        holders["subject"] = carry_login  # the confirmed reviewer is already on the item
-        if holders.get("second_reader") == carry_login:
-            del holders["second_reader"]
-            if prior and prior != carry_login:
-                holders["second_reader"] = prior
-                independence[prior] = "in-area"
     subject_again = again("subject")
     second_again = again("second_reader")
+
+    def on_record(role: str) -> bool:
+        return role in holders and recorded.get(role) == holders[role]
+
+    if carry_login and carry_login in engaged and not group_is_subject:
+        # The confirmed reviewer is already on the item. Carryover fills an open subject
+        # role only: a role an earlier pass recorded, held or awaiting its request, stays
+        # with its reviewer, and a recorded second reader is not moved out of that role.
+        if on_record("second_reader") and holders["second_reader"] == carry_login:
+            if not on_record("subject") and not subject_again:
+                carry = dict(carry, applied=False, reason="reviewer-holds-the-second-reader-role")
+                carry_login = None
+        elif not on_record("subject") and not subject_again:
+            prior = holders.get("subject")
+            holders["subject"] = carry_login
+            if carry_login in extra_engaged:
+                extra_engaged.remove(carry_login)
+            if holders.get("second_reader") == carry_login:
+                del holders["second_reader"]
+            if prior and prior != carry_login:
+                if "second_reader" not in holders and not second_again:
+                    holders["second_reader"] = prior
+                    independence[prior] = "in-area"
+                else:
+                    extra_engaged.append(prior)
     if "subject" in holders:
         subject = held(holders["subject"], "subject")
         if carry_login and holders["subject"] != carry_login:
@@ -1304,8 +1322,13 @@ def route(
     if arch_holder is None and usable:
         # Someone already on the item whose approved scope covers the trigger covers the
         # role: nobody is asked twice. A person with no other role comes first.
+        # After a reopen gave the role up, it does not go to someone else who is marked
+        # unavailable, as for the subject and second reader roles: that request would
+        # only be withheld again.
+        gave_up = role_reopened("architecture")
         on_item = sorted(
-            (m for m in engaged if m in arch_list and covers(m) and m != recorded_arch),
+            (m for m in engaged if m in arch_list and covers(m) and m != recorded_arch
+             and not (gave_up and lookup(m) is False)),
             key=lambda m: (m in holders.values(), first_engaged[m], m),
         )
         if on_item:

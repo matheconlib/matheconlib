@@ -642,6 +642,57 @@ class Recovery(unittest.TestCase):
         self.assertEqual(hub.record["status"]["subject"], "finished")
         self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
 
+    def changing(self, hub):
+        """Responses in which a tick arrives before each of the two looks a pass takes before writing."""
+        subject, second = hub.record["roles"]["subject"], hub.record["roles"]["second_reader"]
+        versions = [copy.deepcopy(hub.comments)]
+        for login in (subject, second):
+            hub.tick(login)
+            versions.append(copy.deepcopy(hub.comments))
+        responses = hub.responses()
+        # Read at the start, changed at the first look; read again, changed at the second look.
+        responses[LISTING] = {"__sequence__": [versions[0], versions[1], versions[1], versions[2]]}
+        return responses, subject, second
+
+    def test_pass_given_up_because_the_checklist_kept_changing_leaves_the_comment_alone(self):
+        hub = Hub()
+        hub.run()
+        responses, subject, second = self.changing(hub)
+        before = hub.body
+        _, summary, sent = hub.run(responses=responses, refresh=True)
+        self.assertEqual(sent, [])
+        self.assertEqual(hub.body, before)
+        self.assertIn("the design issue kept changing while it was being routed, so nobody was requested", summary)
+        self.assertIn("Comment: left as it was.", summary)
+        # The next pass reads both ticks.
+        hub.run(refresh=True)
+        self.assertEqual(hub.record["status"], {"subject": "finished", "second_reader": "finished"})
+
+    def test_reopen_asked_of_a_pass_given_up_is_added_to_the_comment_as_it_stands(self):
+        hub = Hub()
+        hub.run()
+        responses, subject, second = self.changing(hub)
+        before = hub.body
+        _, summary, sent = hub.run(responses=responses, reopen="second_reader")
+        self.assertEqual([(m, "body" in p) for m, _, p in sent], [("PATCH", True)])
+        # Both ticks are still there: only the record and a line about the reopen were added.
+        self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
+        self.assertTrue(hub.line(second).startswith(f"- [x] @{second}"))
+        kept = [x for x in before.splitlines() if not x.startswith("<!-- reviewer-router:record")]
+        self.assertEqual([x for x in kept if x not in hub.body.splitlines()], [])
+        waiting = hub.record["pending_reopen"]
+        self.assertEqual((sorted(waiting), waiting["second_reader"]["reason"]), (["second_reader"], "issue-changed"))
+        self.assertIn("- Reopen not carried out yet: second reader", hub.body)
+        self.assertEqual({k: v for k, v in hub.record.items() if k not in ("pending_reopen",)},
+                         {k: v for k, v in record_of(before).items() if k not in ("pending_reopen",)})
+        self.assertIn("Comment: updated.", summary)
+        # The next pass carries the reopen out: the subject review stays finished and the
+        # second reader is asked for another look.
+        _, _, sent = hub.run(refresh=True)
+        self.assertEqual(hub.record["pending_reopen"], {})
+        self.assertEqual(hub.record["status"]["subject"], "finished")
+        self.assertTrue(hub.line(second).startswith(f"- [ ] @{second}"))
+
     def test_unreadable_timeline_asks_nobody_new_and_removes_no_assignment(self):
         hub = Hub()
         hub.run()
