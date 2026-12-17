@@ -466,6 +466,25 @@ class Live(unittest.TestCase):
         self.assertEqual(go(later)[2].reviewers, [])
         self.assertEqual(len(go(later, reopen=True)[2].reviewers), 2)
 
+    def test_pass_stopped_by_the_request_limit_is_not_finished_and_a_rerun_routes(self):
+        capped = go(world(config=dict(CONFIG, max_new_requests=1)))[2]
+        self.assertEqual(capped.reviewers, [])
+        body = capped.comments[-1][2]
+        self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
+        self.assertIn("the rules asked for 2 requests, above the limit of 1, so nobody was requested", body)
+        self.assertEqual(record_of(body)["roles"], {})
+        # The limit is corrected: an ordinary run routes, without a reopen.
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+        again = go(world(comments=[mine]))[2]
+        self.assertEqual(len(again.reviewers), 2)
+        self.assertTrue(again.comments[-1][2].startswith(ra.MARKER + "\n"))
+        # A capped rerun does not take the finished marker off an earlier finished pass.
+        files = [lean("CONTRIBUTING.md")]
+        group = go(left_by(again, files=files, config=dict(CONFIG, max_new_requests=1)), core_docs_group=True)[2]
+        self.assertEqual(group.reviewers, [])
+        self.assertTrue(group.comments[-1][2].startswith(ra.MARKER + "\n"))
+        self.assertIn("above the limit of 1", group.comments[-1][2])
+
     def test_first_live_pass_always_leaves_its_comment(self):
         w = go(world(files=[lean("MathEconLib/Matching/B.lean")]))[2]
         self.assertEqual(len(w.reviewers), 2)

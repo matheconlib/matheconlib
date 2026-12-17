@@ -372,7 +372,7 @@ the subject slot goes to a maintainer.
 | `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
 | `ledger_window` | How many recent pull requests supply the request history (0 to 50). |
-| `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. |
+| `max_new_requests` | If the rules ask for more requests than this on one pull request, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
 | `tiebreak_salt`, `tiebreak_salt_id` | Key for the recorded tie-break draw. |
 
 The two assumptions that can be accepted:

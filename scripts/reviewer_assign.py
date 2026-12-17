@@ -820,7 +820,8 @@ def run(
             additions = []
             notes.append("the pull request kept changing while it was being routed, so nobody was requested; run the router again")
 
-    if len(additions) > cfg["max_new_requests"]:
+    over_limit = len(additions) > cfg["max_new_requests"]
+    if over_limit:
         notes.append(f"the rules asked for {len(additions)} requests, above the limit of {cfg['max_new_requests']}, so nobody was requested")
         additions = []
 
@@ -882,10 +883,12 @@ def run(
     # because it could not rule out an earlier routing), or a core docs group run on a
     # pull request not routed before, which leaves the other roles to an ordinary run.
     # A request that failed is made again by the next pass, so this one is not finished.
+    # Nor is a pass that requested nobody because the rules asked for more requests than
+    # the configured limit: once the limit is corrected, an ordinary run routes.
     complete = (
         decision.get("status") == rp.ROUTED and not aborted and decision.get("strength") == rp.SELECT
         and not unread and not unnamed and comments_complete and not decision.get("left_for_next_run")
-        and not failed and not unsaved
+        and not failed and not unsaved and not over_limit
     )
     # An incomplete rerun must not erase the record of an earlier finished pass.
     complete = complete or bool(first_marker)
