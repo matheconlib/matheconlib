@@ -20,6 +20,9 @@ What, if anything, does a caller need to change? One example or link is enough.
 ## Labels (optional)
 
 <!--
+If you claim a novel result, economic application, or proof, explain what it
+adds to the closest prior work. Flag any comparison still open.
+
 After opening the PR, post each label command as a standalone comment.
 If the PR includes a novelty claim, use `+novelty-claim` to flag it or
 `-novelty-claim` to remove the label.
