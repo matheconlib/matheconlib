@@ -35,6 +35,12 @@ Changes to the foundational layers — `Mechanism/`, `BidderProblem/`, `GameTheo
 **design issue** before implementation. Sketch the intended definitions and the main
 statements, and get agreement on the shape before writing the proofs.
 
+Use the [Design proposal form](https://github.com/matheconlib/matheconlib/issues/new?template=design-proposal.yml)
+to open a design issue in the browser. The form applies the `design` label
+automatically. When opening an issue through the CLI or API, fill in the
+**Proposal** Markdown in the [design issue template](.github/ISSUE_TEMPLATE/design-proposal.yml)
+and submit it as the issue body.
+
 Apply design-first review when a contribution adds a shared abstraction, adds a
 public representation of an existing concept, or introduces an import between
 layers. This applies to extensions of existing foundations such as `Preferences`
@@ -341,6 +347,11 @@ where to put shared feedback and which PR owns a blocker.
 - PRs touching the core layers get a maintainer review before merge.
 - We recommend getting approval from at least two reviewers before merging.
   Maintainers may make exceptions to this recommendation.
+- After a PR changes, carry forward an earlier approval if the substance of
+  that review still applies. If the revision materially changes something
+  the reviewer assessed, check whether a later review covers the changed
+  material. A maintainer decides whether another review is needed and may
+  ask the original reviewer or another qualified reviewer.
 - Before merging, confirm that the applicable GitHub Actions checks pass on the
   latest PR revision and that review requests have been addressed. Report the
   build, import checks, and any relevant axiom/API-pin checks in the PR description.
@@ -350,6 +361,21 @@ where to put shared feedback and which PR owns a blocker.
   changes that also touch a core layer still need maintainer review.
 - Keep PRs single-purpose and reviewable: one theme per PR, with a short
   description of what is proved and where it sits in the library.
+
+### After receiving a review
+
+1. Reply inline when the reviewer asks a question, when a change needs
+   explanation, or when you propose a different fix or want to defer the
+   feedback. A typo or formatting fix that is clear in the diff needs no reply.
+2. Resolve straightforward fixes once they are in the diff. Give the reviewer
+   another look before resolving if the fix needs judgment, a question remains,
+   or the reviewer asked to verify it. If you’re unsure, ask in the thread.
+   Resolve deferred feedback once the reviewer agrees, and link any follow-up.
+3. When the revision is pushed and ready for another pass, use GitHub’s
+   **Re-request review** control in the **Reviewers** sidebar. Include anyone
+   who requested changes and any prior approver the maintainer asks to review
+   again under the [review guidance](#review). Post one short PR update
+   summarizing what changed and linking any threads that still need a decision.
 
 ### Maintainer merge queue
 
