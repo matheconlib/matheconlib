@@ -60,6 +60,23 @@ theorem Affiliated.update_le {n : ℕ} {f : (Fin n → ℝ) → ℝ} (hf : Affil
   rw [Function.update_sup_update, Function.update_inf_update] at h
   exact h
 
+/-- `Affiliated f ↔ FourFunctionsLE f f f f`. -/
+theorem affiliated_iff_fourFunctionsLE_self {n : ℕ} (f : (Fin n → ℝ) → ℝ) :
+    Affiliated f ↔ FourFunctionsLE f f f f := by
+  constructor
+  · intro h x y
+    exact (h x y).trans_eq (mul_comm _ _)
+  · intro h x y
+    exact (h x y).trans_eq (mul_comm _ _)
+
+private theorem fourFunctionsLE_update {n : ℕ} {f₁ f₂ f₃ f₄ : (Fin n → ℝ) → ℝ}
+    (h : FourFunctionsLE f₁ f₂ f₃ f₄) (j : Fin n) (u v : Fin n → ℝ) :
+    FourFunctionsLE (fun s ↦ f₁ (u[j ↦ s])) (fun s ↦ f₂ (v[j ↦ s]))
+      (fun s ↦ f₃ ((u ⊓ v)[j ↦ s])) (fun s ↦ f₄ ((u ⊔ v)[j ↦ s])) := by
+  intro s s'
+  have hs := h (u[j ↦ s]) (v[j ↦ s'])
+  rwa [Function.update_inf_update, Function.update_sup_update] at hs
+
 /-- The permanent inequality for `Affiliated f` with `0 ≤ f`, in the ordered case
 `s ≤ s'`: writing `a = u ⊔ v` and `b = u ⊓ v`,
 `f (u[j↦s]) * f (v[j↦s']) + f (u[j↦s']) * f (v[j↦s])
@@ -70,31 +87,9 @@ theorem Affiliated.permanent_le_of_le {n : ℕ} {f : (Fin n → ℝ) → ℝ}
     f (u[j ↦ s]) * f (v[j ↦ s'])
         + f (u[j ↦ s']) * f (v[j ↦ s]) ≤ f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s'])
         + f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s]) := by
-  have h1 := hf.update_le j u v s s'
-  have h2 := hf.update_le j u v s' s
-  have h3 := hf.update_le j u v s s
-  have h4 := hf.update_le j u v s' s'
-  rw [sup_of_le_right hss, inf_of_le_left hss] at h1
-  rw [sup_of_le_left hss, inf_of_le_right hss] at h2
-  rw [sup_idem, inf_idem] at h3
-  rw [sup_idem, inf_idem] at h4
-  have hprod : (f (u[j ↦ s]) * f (v[j ↦ s])) * (f (u[j ↦ s']) * f (v[j ↦ s']))
-        ≤ (f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s])) * (f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s'])) :=
-    mul_le_mul h3 h4 (mul_nonneg (hf0 _) (hf0 _)) (mul_nonneg (hf0 _) (hf0 _))
-  have hPQ : (f (u[j ↦ s]) * f (v[j ↦ s'])) * (f (u[j ↦ s']) * f (v[j ↦ s]))
-        ≤ (f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s]))
-          * (f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s'])) := by
-    calc (f (u[j ↦ s]) * f (v[j ↦ s'])) * (f (u[j ↦ s']) * f (v[j ↦ s]))
-        = (f (u[j ↦ s]) * f (v[j ↦ s])) * (f (u[j ↦ s']) * f (v[j ↦ s'])) := by ring
-      _ ≤ (f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s]))
-            * (f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s'])) := hprod
-      _ = (f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s]))
-            * (f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s'])) := by ring
-  have hmain := add_le_add_of_le_of_mul_le
-    (mul_nonneg (hf0 ((u ⊔ v)[j ↦ s'])) (hf0 ((u ⊓ v)[j ↦ s])))
-    (mul_nonneg (hf0 ((u ⊔ v)[j ↦ s])) (hf0 ((u ⊓ v)[j ↦ s'])))
-    h1 h2 hPQ
-  linarith
+  have h := fourFunctionsLE_update ((affiliated_iff_fourFunctionsLE_self f).mp hf) j u v
+  simpa only [mul_comm, add_comm] using
+    h.perm_le_of_le (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) hss
 
 /-- The permanent inequality for `Affiliated f` with `0 ≤ f`, with no ordering of `s`
 and `s'` required (unlike `Affiliated.permanent_le_of_le`, whose hypothesis is
@@ -106,10 +101,9 @@ theorem Affiliated.permanent_le {n : ℕ} {f : (Fin n → ℝ) → ℝ}
     f (u[j ↦ s]) * f (v[j ↦ s'])
         + f (u[j ↦ s']) * f (v[j ↦ s]) ≤ f ((u ⊔ v)[j ↦ s]) * f ((u ⊓ v)[j ↦ s'])
         + f ((u ⊔ v)[j ↦ s']) * f ((u ⊓ v)[j ↦ s]) := by
-  rcases le_total s s' with hss | hss
-  · exact hf.permanent_le_of_le hf0 j u v hss
-  · have h := hf.permanent_le_of_le hf0 j u v hss
-    linarith
+  have h := fourFunctionsLE_update ((affiliated_iff_fourFunctionsLE_self f).mp hf) j u v
+  simpa only [mul_comm, add_comm] using
+    h.perm_le (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) (fun _ ↦ hf0 _) s s'
 
 /-- `marginal μ f j x = ∫ s, f (Function.update x j s) ∂μ`. It is constant in coordinate
 `j`. -/
@@ -122,64 +116,7 @@ theorem marginal_nonneg {n : ℕ} {μ : Measure ℝ} {f : (Fin n → ℝ) → �
     (hf0 : 0 ≤ f) (j : Fin n) : 0 ≤ marginal μ f j :=
   fun _ => integral_nonneg fun _ => hf0 _
 
-/-- If `Affiliated f`, `0 ≤ f` and every `j`-fibre `fun s => f (Function.update x j s)`
-is `μ`-integrable, then `Affiliated (marginal μ f j)`. -/
-theorem marginal_affiliated {n : ℕ} {μ : Measure ℝ} [SigmaFinite μ]
-    {f : (Fin n → ℝ) → ℝ} (hf : Affiliated f) (hf0 : 0 ≤ f) (j : Fin n)
-    (hint : ∀ x : Fin n → ℝ, Integrable (fun s => f (x[j ↦ s])) μ) :
-    Affiliated (marginal μ f j) := by
-  intro u v
-  have hU := hint u
-  have hV := hint v
-  have hA := hint (u ⊔ v)
-  have hB := hint (u ⊓ v)
-  have h1 : Integrable (fun z : ℝ × ℝ => f ((u ⊔ v)[j ↦ z.1])
-      * f ((u ⊓ v)[j ↦ z.2])) (μ.prod μ) := hA.mul_prod hB
-  have h2 : Integrable (fun z : ℝ × ℝ => f ((u ⊓ v)[j ↦ z.1])
-      * f ((u ⊔ v)[j ↦ z.2])) (μ.prod μ) := hB.mul_prod hA
-  have h3 : Integrable (fun z : ℝ × ℝ => f (u[j ↦ z.1])
-      * f (v[j ↦ z.2])) (μ.prod μ) := hU.mul_prod hV
-  have h4 : Integrable (fun z : ℝ × ℝ => f (v[j ↦ z.1])
-      * f (u[j ↦ z.2])) (μ.prod μ) := hV.mul_prod hU
-  have e1 : ∫ z : ℝ × ℝ, f ((u ⊔ v)[j ↦ z.1]) * f ((u ⊓ v)[j ↦ z.2]) ∂(μ.prod μ)
-      = (∫ s, f ((u ⊔ v)[j ↦ s]) ∂μ) * ∫ s, f ((u ⊓ v)[j ↦ s]) ∂μ :=
-    integral_prod_mul (fun s => f ((u ⊔ v)[j ↦ s])) (fun s => f ((u ⊓ v)[j ↦ s]))
-  have e2 : ∫ z : ℝ × ℝ, f ((u ⊓ v)[j ↦ z.1]) * f ((u ⊔ v)[j ↦ z.2]) ∂(μ.prod μ)
-      = (∫ s, f ((u ⊓ v)[j ↦ s]) ∂μ) * ∫ s, f ((u ⊔ v)[j ↦ s]) ∂μ :=
-    integral_prod_mul (fun s => f ((u ⊓ v)[j ↦ s])) (fun s => f ((u ⊔ v)[j ↦ s]))
-  have e3 : ∫ z : ℝ × ℝ, f (u[j ↦ z.1]) * f (v[j ↦ z.2]) ∂(μ.prod μ)
-      = (∫ s, f (u[j ↦ s]) ∂μ) * ∫ s, f (v[j ↦ s]) ∂μ :=
-    integral_prod_mul (fun s => f (u[j ↦ s])) (fun s => f (v[j ↦ s]))
-  have e4 : ∫ z : ℝ × ℝ, f (v[j ↦ z.1]) * f (u[j ↦ z.2]) ∂(μ.prod μ)
-      = (∫ s, f (v[j ↦ s]) ∂μ) * ∫ s, f (u[j ↦ s]) ∂μ :=
-    integral_prod_mul (fun s => f (v[j ↦ s])) (fun s => f (u[j ↦ s]))
-  have hpt : ∀ z : ℝ × ℝ,
-      f (u[j ↦ z.1]) * f (v[j ↦ z.2])
-          + f (v[j ↦ z.1]) * f (u[j ↦ z.2]) ≤ f ((u ⊔ v)[j ↦ z.1]) * f ((u ⊓ v)[j ↦ z.2])
-          + f ((u ⊓ v)[j ↦ z.1]) * f ((u ⊔ v)[j ↦ z.2]) := by
-    intro z
-    have h := hf.permanent_le hf0 j u v z.1 z.2
-    linarith
-  have hmono : ∫ z : ℝ × ℝ, (f (u[j ↦ z.1]) * f (v[j ↦ z.2])
-          + f (v[j ↦ z.1]) * f (u[j ↦ z.2])) ∂(μ.prod μ)
-      ≤ ∫ z : ℝ × ℝ, (f ((u ⊔ v)[j ↦ z.1]) * f ((u ⊓ v)[j ↦ z.2])
-          + f ((u ⊓ v)[j ↦ z.1]) * f ((u ⊔ v)[j ↦ z.2]))
-          ∂(μ.prod μ) :=
-    integral_mono (h3.add h4) (h1.add h2) hpt
-  rw [integral_add h3 h4, integral_add h1 h2, e1, e2, e3, e4] at hmono
-  simp only [marginal, ge_iff_le]
-  linarith
-
 /-! ### The four-functions relation along a list of coordinates -/
-
-/-- `Affiliated f ↔ FourFunctionsLE f f f f`. -/
-theorem affiliated_iff_fourFunctionsLE_self {n : ℕ} (f : (Fin n → ℝ) → ℝ) :
-    Affiliated f ↔ FourFunctionsLE f f f f := by
-  constructor
-  · intro h x y
-    exact (h x y).trans_eq (mul_comm _ _)
-  · intro h x y
-    exact (h x y).trans_eq (mul_comm _ _)
 
 /-- If `FourFunctionsLE f₁ f₂ f₃ f₄`, all four functions are nonnegative and all their
 `j`-fibres `fun s => f_k (Function.update x j s)` are `μ`-integrable, then
@@ -194,15 +131,20 @@ theorem fourFunctionsLE_marginal {n : ℕ} {μ : Measure ℝ} [SigmaFinite μ]
     (k₄ : ∀ x : Fin n → ℝ, Integrable (fun s => f₄ (x[j ↦ s])) μ) :
     FourFunctionsLE (marginal μ f₁ j) (marginal μ f₂ j) (marginal μ f₃ j) (marginal μ f₄ j) := by
   intro u v
-  have hff : FourFunctionsLE (fun s => f₁ (u[j ↦ s])) (fun s => f₂ (v[j ↦ s]))
-      (fun s => f₃ ((u ⊓ v)[j ↦ s]))
-      (fun s => f₄ ((u ⊔ v)[j ↦ s])) := by
-    intro s s'
-    have hs := h (u[j ↦ s]) (v[j ↦ s'])
-    rwa [Function.update_inf_update, Function.update_sup_update] at hs
-  simpa only [marginal] using integral_mul_integral_le_of_fourFunctionsLE hff
+  simpa only [marginal] using integral_mul_integral_le_of_fourFunctionsLE
+    (fourFunctionsLE_update h j u v)
     (fun _ => h₁ _) (fun _ => h₂ _) (fun _ => h₃ _) (fun _ => h₄ _)
     (k₁ u) (k₂ v) (k₃ (u ⊓ v)) (k₄ (u ⊔ v))
+
+/-- If `Affiliated f`, `0 ≤ f` and every `j`-fibre `fun s => f (Function.update x j s)`
+is `μ`-integrable, then `Affiliated (marginal μ f j)`. -/
+theorem marginal_affiliated {n : ℕ} {μ : Measure ℝ} [SigmaFinite μ]
+    {f : (Fin n → ℝ) → ℝ} (hf : Affiliated f) (hf0 : 0 ≤ f) (j : Fin n)
+    (hint : ∀ x : Fin n → ℝ, Integrable (fun s => f (x[j ↦ s])) μ) :
+    Affiliated (marginal μ f j) := by
+  exact (affiliated_iff_fourFunctionsLE_self _).mpr
+    (fourFunctionsLE_marginal ((affiliated_iff_fourFunctionsLE_self f).mp hf)
+      hf0 hf0 hf0 hf0 j hint hint hint hint)
 
 /-- `marginalList μ F l` marginalizes the coordinates listed in `l`, head first:
 `marginalList μ F [] = F` and
