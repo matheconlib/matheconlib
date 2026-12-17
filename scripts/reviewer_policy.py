@@ -971,12 +971,27 @@ def route(
 
     limited = roster.topic_limited
     # A reopened role keeps its reviewer unless that reviewer is marked unavailable.
+    vacated: list[tuple[str, str]] = []
     for role in ("subject", "second_reader"):
         login = holders.get(role)
         if login and role_reopened(role) and lookup(login) is False:
             del holders[role]
             recorded_dropped[role] = "unavailable"
-            extra_engaged.append(login)
+            vacated.append((role, login))
+    # Someone already requested on the item (by a maintainer, say) takes a role given
+    # up this way before anyone new is asked. The other role keeps its reviewer.
+    for role, _ in vacated:
+        for login in list(extra_engaged):
+            if lookup(login) is False:
+                continue
+            if role == "subject" and not (primary and not group_is_subject and login in roster.area(primary).members):
+                continue
+            holders[role] = login
+            extra_engaged.remove(login)
+            if role == "second_reader" and primary is not None:
+                independence[login] = "in-area" if roster.areas_of(login) & material else "outside"
+            break
+    extra_engaged += [login for _, login in vacated]
 
     def open_to(m: str) -> bool:
         return (
@@ -1096,7 +1111,8 @@ def route(
             if m in tomb:
                 fanout.append({"login": m, "state": "SKIP", "reason": "request-removed"})
             elif m in engaged:
-                fanout.append(held(m, "core_docs"))
+                # As the subject review of a confirmed change, the group shares that role's round.
+                fanout.append(held(m, "subject" if group_is_subject else "core_docs"))
             elif not core_docs_group and not (confirmed and m in recorded_core):
                 continue
             elif m in limited:
@@ -1204,17 +1220,10 @@ def route(
     # at all, is left to a maintainer. "reopen" on the slot says what became of it, so
     # that a request held back only for now ("withheld") or that fails stays on record.
     rerequests: list[str] = []
-    for role, slot in (("subject", subject), ("second_reader", second)):
-        if not role_reopened(role):
-            continue
-        login = slot.get("login")
-        explicit = role in reopened or "all" in reopened
-        if slot.get("state") != HELD:
-            slot["reopen"] = "fill"
-        elif not explicit and pending_reopen[role].get("empty"):
-            # The reopen was to fill an empty role, and someone holds it now.
-            slot["reopen"] = "filled"
-        elif not explicit and any(
+
+    def another_look(role: str, login: str, explicit: bool) -> str:
+        """What a reopened role does about a reviewer who holds it."""
+        if not explicit and any(
             e.get("event") == "review_requested" and e.get("reviewer") == login
             and str(e.get("at") or "") >= str(pending_reopen[role].get("at") or "~")
             for e in snap["request_events"]
@@ -1222,20 +1231,49 @@ def route(
             # The request did go out after the reopen was recorded (the pass that sent
             # it could not complete its record). Whatever the reviewer has done since,
             # they are not asked a second time.
-            slot["reopen"] = "sent"
-        elif login in snap["pending"]:
-            slot["reopen"] = "outstanding"
-        elif login in limited:
+            return "sent"
+        if login in snap["pending"]:
+            return "outstanding"
+        if login in limited:
             flags.append("topic-limited-reviewer-not-requested")
-            slot["reopen"] = "topic-limited"
-        elif login not in members:
-            slot["reopen"] = "not-requestable"
-        elif lookup(login) is True and strength == SELECT:
-            rerequests.append(login)
-            slot["rerequest"] = True
-            slot["reopen"] = "rerequest"
+            return "topic-limited"
+        if login not in members:
+            return "not-requestable"
+        if lookup(login) is True and strength == SELECT:
+            if login not in rerequests:
+                rerequests.append(login)
+            return "rerequest"
+        return "withheld"
+
+    for role, slot in (("subject", subject), ("second_reader", second)):
+        if not role_reopened(role):
+            continue
+        explicit = role in reopened or "all" in reopened
+        filling = not explicit and bool(pending_reopen[role].get("empty"))
+        if slot.get("state") == "FILLED_BY_FANOUT":
+            # The group is the subject review here, so the reopen is for each of its
+            # reviewers already on the item. One whose first request is still to be
+            # made is asked by the group's own retry.
+            on_item = [x for x in fanout if x["state"] == HELD]
+            if not on_item:
+                slot["reopen"] = "fill"
+            elif filling:
+                slot["reopen"] = "filled"
+            else:
+                slot["reopen"] = "group"
+                for x in on_item:
+                    x["reopen"] = another_look(role, x["login"], explicit)
+                    if x["reopen"] == "rerequest":
+                        x["rerequest"] = True
+        elif slot.get("state") != HELD:
+            slot["reopen"] = "fill"
+        elif filling:
+            # The reopen was to fill an empty role, and someone holds it now.
+            slot["reopen"] = "filled"
         else:
-            slot["reopen"] = "withheld"
+            slot["reopen"] = another_look(role, slot["login"], explicit)
+            if slot["reopen"] == "rerequest":
+                slot["rerequest"] = True
     # What a scoped run leaves out and an ordinary run then requests: everything on a
     # pull request not routed before, a recorded request that is missing on a routed one.
     left_for_next_run = [

@@ -419,7 +419,13 @@ That run routes the reopened role and no other:
 - if the reviewer has already reviewed, they are asked for another look, and
   their earlier verdict no longer counts for the new round;
 - if the role is empty, or its reviewer is marked away, it is filled by the
-  usual rules. A reviewer with a topic limit is left to a maintainer.
+  usual rules. Someone already requested on the pull request (by a maintainer,
+  say) takes the role before anyone new is asked; the other role keeps its
+  reviewer. A reviewer with a topic limit is left to a maintainer.
+- on a confirmed core docs change the group is the subject review, so
+  reopening `subject` asks each group reviewer already on the pull request for
+  another look, by the same rules. The reopen is done when all of them have
+  been asked.
 
 The new round starts when the request has gone out, or when the outstanding
 request is confirmed. If the reopen cannot be carried out, for a role with a

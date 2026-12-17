@@ -1285,6 +1285,56 @@ class RoutingRecord(unittest.TestCase):
         self.assertIsNone(record_of(text)["core_docs_confirmed_head"])
         self.assertIn(core[-1], go(moved, core_docs_group=True)[2].reviewers)
 
+    def test_reopening_the_subject_of_a_confirmed_core_docs_change_asks_the_group_again(self):
+        core = sorted(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md")]
+        first = go(world(files=files), core_docs_group=True)[2]
+        self.assertEqual(sorted(first.reviewers), core)
+        rest = go(left_by(first, files=files))[2]  # the ordinary run adds the second reader and finishes
+        (second,) = rest.reviewers
+        routed = rest.comments[-1][2]
+        self.assertTrue(routed.startswith(ra.MARKER))
+        asked = [requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in core + [second]]
+        approvals = [gh_review(m, "APPROVED", rid=i + 1) for i, m in enumerate(core)]
+
+        def then(body, pending=(), more=()):
+            mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
+            return world(pr=pull(requested=[second, *pending]), timeline=asked + list(more), reviews=approvals,
+                         comments=[mine], files=files)
+
+        self.assertEqual(go(then(routed))[2].reviewers, [])  # no reopen: nobody is asked
+        again = go(then(routed), reopen="subject")[2]
+        self.assertEqual(sorted(again.reviewers), core)
+        body = again.comments[-1][2]
+        for m in core:
+            self.assertIn(f"asked `{m}` for another look", body)
+        self.assertIn("- Reopened: subject review, at head `1111111`.", body)
+        rec = record_of(body)
+        self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["round_heads"]), ({}, {"subject": NOW}, {"subject": HEAD}))
+        self.assertNotIn("Reopen not carried out", body)
+        # The approvals are from before the reopened round: the group is awaited again, and nobody is asked twice.
+        resent = [requested_event(m, NOW, actor=ra.BOT) for m in core]
+        settled = go(then(body, pending=core, more=resent))[2]
+        self.assertEqual(settled.reviewers, [])
+        self.assertIn(f"awaiting `{core[0]}`", settled.comments[-1][2])
+        self.assertNotIn("approved", settled.comments[-1][2])
+
+        # One request fails: the reopen stays on record and the next ordinary run makes only that request.
+        stuck = go(then(routed), reopen="subject", writes=Writes(fail=[core[0]]))[2]
+        body = stuck.comments[-1][2]
+        self.assertIn(f"could not ask `{core[0]}` for another look, the next run asks again", body)
+        self.assertIn("- Reopen not carried out yet: subject review, reopened at head `1111111` (the request failed). "
+                      "The next run retries it.", body)
+        rec = record_of(body)
+        waiting = {"subject": {"head": HEAD, "reason": "request-failed", "empty": False, "at": NOW}}
+        self.assertEqual((rec["pending_reopen"], rec["rounds"]), (waiting, {}))
+        retry = go(then(body, pending=core[1:], more=resent[1:]))[2]
+        self.assertEqual(retry.reviewers, [core[0]])
+        done = retry.comments[-1][2]
+        rec = record_of(done)
+        self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["round_heads"]), ({}, {"subject": NOW}, {"subject": HEAD}))
+        self.assertEqual(go(then(done, pending=core, more=resent))[2].reviewers, [])
+
     def test_record_is_read_strictly_and_never_names_someone_the_rules_would_not(self):
         good = ra.format_record({"schema": 1, "roles": {"subject": "Fixture-R02", "second_reader": "x y"},
                                  "core_docs": ["fixture-r03", 7, "bad login"], "core_docs_confirmed_head": "yes",

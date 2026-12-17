@@ -408,6 +408,33 @@ def next_record(
             # The request went out on the pass that recorded the reopen: its round starts there.
             rounds[role] = before["at"] or now
             round_heads[role] = before["head"]
+        elif how == "group":
+            # The core docs group is the subject review: the reopen is done once every
+            # group reviewer on the pull request has been asked (or already was).
+            explicit = role in reopened or "all" in reopened
+            fresh = explicit or not before
+            asked_now = [x for x in slots["core_docs"] if x.get("reopen")]
+            undone = [
+                x for x in asked_now
+                if x["reopen"] == "withheld" or (x["reopen"] == "rerequest" and x["login"] not in requested)
+            ]
+            if not undone:
+                # A retry keeps the time the reopen was recorded: a review that answers
+                # a request sent since then belongs to this round.
+                rounds[role] = now if fresh else before["at"] or now
+                round_heads[role] = key.get("head_sha") if fresh else before["head"]
+            else:
+                if any(x["login"] in failed for x in undone):
+                    why = "request-failed"
+                elif any(x["reopen"] == "withheld" for x in undone):
+                    why = str((decision.get("strength_capped_by") or ["not-sent"])[0])
+                else:
+                    why = "not-sent"
+                waiting[role] = {
+                    "head": key.get("head_sha") if fresh else before["head"],
+                    "reason": why if _REASON.fullmatch(why) else "not-sent", "empty": False,
+                    "at": now if fresh else before["at"],
+                }
         elif how == "outstanding" or (how in ("rerequest", "fill") and login in requested):
             rounds[role] = now
             round_heads[role] = key.get("head_sha")
@@ -598,25 +625,29 @@ def public_report(
         "topic-limited": "the reviewer recorded for this role no longer holds it",
     }
 
+    def on_pr(s: dict[str, Any]) -> str:
+        """A reviewer already on the pull request: where they stand, and what a reopen did."""
+        login = s["login"]
+        if s.get("rerequest") and login in failed:
+            attention[0] = True
+            return f"could not ask {who(login)} for another look, the next run asks again; {standing(s)}"
+        if s.get("reopen") == "withheld" or (s.get("rerequest") and live and login not in requested):
+            attention[0] = True
+            return f"{standing(s)}; another look was not requested, the next run asks"
+        if s.get("reopen") == "not-requestable":
+            attention[0] = True
+            return f"{standing(s)}; the router does not request this reviewer, a maintainer can ask for another look"
+        if s.get("rerequest") and login in requested:
+            return f"asked {who(login)} for another look"
+        if s.get("rerequest") and not live and login in planned:
+            return f"would ask {who(login)} for another look"
+        return standing(s)
+
     def slot(label: str, s: dict[str, Any], role: str) -> str:
         st = s.get("state")
         why = f" ({_GONE[dropped[role]]})" if dropped.get(role) in _GONE else ""
         if st == rp.HELD:
-            login = s["login"]
-            if s.get("rerequest") and login in failed:
-                attention[0] = True
-                return f"- {label}: could not ask {who(login)} for another look, the next run asks again; {standing(s)}"
-            if s.get("reopen") == "withheld" or (s.get("rerequest") and live and login not in requested):
-                attention[0] = True
-                return f"- {label}: {standing(s)}; another look was not requested, the next run asks"
-            if s.get("reopen") == "not-requestable":
-                attention[0] = True
-                return f"- {label}: {standing(s)}; the router does not request this reviewer, a maintainer can ask for another look"
-            if s.get("rerequest") and login in requested:
-                return f"- {label}: asked {who(login)} for another look"
-            if s.get("rerequest") and not live and login in planned:
-                return f"- {label}: would ask {who(login)} for another look"
-            return f"- {label}: {standing(s)}"
+            return f"- {label}: {on_pr(s)}"
         if st == rp.SELECT:
             if s["login"] in failed:
                 attention[0] = True
@@ -657,7 +688,7 @@ def public_report(
         parts = []
         for f in fan:
             if f["state"] == rp.HELD:
-                parts.append(standing(f))
+                parts.append(on_pr(f))
             elif f["state"] == rp.SELECT:
                 if f["login"] in failed:
                     attention[0] = True

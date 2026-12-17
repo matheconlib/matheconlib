@@ -795,6 +795,44 @@ class CoreDocsGroup(unittest.TestCase):
         self.assertEqual(d["slots"]["core_docs_group"], self.WAIT)
         self.assertFalse(named(d) & set(ROSTER.area(CORE).members))  # the subject review is covered: nobody else from the area
 
+    def test_reopening_the_subject_of_a_confirmed_change_asks_the_group_again(self):
+        core = list(ROSTER.area(CORE).members)
+        asked = [req(m, "2026-12-05T00:00:00Z") for m in core]
+        approvals = [review(m, "APPROVED", at="2026-12-06T00:00:00Z", rid=i) for i, m in enumerate(core)]
+        record = {"routed_once": True, "ever_proposed": core, "core_docs": core, "core_docs_confirmed_head": HEAD}
+        files = [f("CONTRIBUTING.md")]
+        snap = pr(files, request_events=asked, reviews=approvals)
+
+        def how(d):
+            return {x["login"]: x.get("reopen") for x in d["slots"]["core_docs"]}
+
+        quiet = run(snap, item_record=record)
+        self.assertEqual((quiet["slots"]["subject"], quiet["rerequests"]), ({"state": "FILLED_BY_FANOUT"}, []))
+        d = run(snap, item_record=dict(record, reopened_roles=["subject"]))
+        self.assertEqual(d["slots"]["subject"], {"state": "FILLED_BY_FANOUT", "reopen": "group"})
+        self.assertEqual((d["rerequests"], d["additions"]), (core, []))
+        self.assertEqual(how(d), {m: "rerequest" for m in core})
+        self.assertEqual(run(snap, item_record=dict(record, reopened_roles=["second_reader"]))["rerequests"], [])
+        # A request still outstanding is not repeated.
+        one = pr(files, request_events=asked, reviews=approvals[1:], pending=[core[0]])
+        d = run(one, item_record=dict(record, reopened_roles=["subject"]))
+        self.assertEqual((d["rerequests"], how(d)[core[0]]), (core[1:], "outstanding"))
+        # A reopen left unfinished: the request that went out after it was recorded is not sent again.
+        waiting = dict(record, pending_reopen={"subject": {"empty": False, "at": "2026-12-07T00:00:00Z"}})
+        sent = pr(files, request_events=asked + [req(core[0], "2026-12-07T00:00:01Z")],
+                  reviews=approvals + [review(core[0], "APPROVED", at="2026-12-08T00:00:00Z", rid=99)])
+        d = run(sent, item_record=waiting)
+        self.assertEqual((d["rerequests"], how(d)[core[0]]), (core[1:], "sent"))
+        self.assertEqual(run(sent, item_record=dict(waiting, reopened_roles=["second_reader"]))["rerequests"], [])
+        # A reopen that was to fill the empty role: the group holds it now, and nobody is asked again.
+        empty = dict(record, pending_reopen={"subject": {"empty": True, "at": "2026-12-07T00:00:00Z"}})
+        d = run(snap, item_record=empty)
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("filled", []))
+        # A verdict from before the reopened round no longer counts for the group either.
+        after = run(snap, item_record=dict(record, rounds={"subject": "2026-12-07T00:00:00Z"}))
+        self.assertTrue(all("verdict" not in x for x in after["slots"]["core_docs"]))
+        self.assertTrue(all(x.get("verdict") == "approved" for x in quiet["slots"]["core_docs"]))
+
     def test_group_slot_is_not_triggered_without_a_core_document(self):
         d = group(pr([f("MathEconLib/Auction/X.lean")]))
         self.assertEqual(d["slots"]["core_docs_group"], {"state": "NOT_TRIGGERED"})
@@ -1065,6 +1103,29 @@ class RecordedRoles(unittest.TestCase):
         # Without the reopen the reviewer keeps the role, away or not.
         kept = run(reviewed, item_record=self.RECORD, availability=avail(unavailable=[R[7]]))
         self.assertEqual(kept["slots"]["subject"]["login"], R[7])
+
+    def test_reopened_role_given_up_goes_to_someone_already_requested_before_anyone_new(self):
+        # After the routing a maintainer requested two more people by hand; R[2] reviews Mechanism design.
+        by_hand = self.ASKED + [req(R[8], "2026-12-05T01:00:00Z"), req(R[2], "2026-12-05T02:00:00Z")]
+        snap = pr(self.MECH_FILES, pending=[R[5], R[8], R[2]], request_events=by_hand,
+                  reviews=[review(R[7], "CHANGES_REQUESTED", at="2026-12-06T00:00:00Z")])
+        self.assertEqual(run(snap, item_record=self.RECORD)["extra_engaged"], [R[2], R[8]])
+        d = run(snap, item_record=dict(self.RECORD, reopened_roles=["subject"]), availability=avail(unavailable=[R[7]]))
+        subject, second = d["slots"]["subject"], d["slots"]["second_reader"]
+        self.assertEqual((subject["state"], subject["login"], subject["reopen"]), (rp.HELD, R[2], "outstanding"))
+        self.assertEqual((second["state"], second["login"]), (rp.HELD, R[5]))  # the other role keeps its reviewer
+        self.assertEqual((d["additions"], d["rerequests"]), ([], []))
+        self.assertEqual(d["recorded_dropped"], {"subject": "unavailable"})
+        self.assertEqual(d["extra_engaged"], [R[7], R[8]])
+        # The second reader's role goes to the first of them, whatever their area.
+        d = run(snap, item_record=dict(self.RECORD, reopened_roles=["second_reader"]), availability=avail(unavailable=[R[5]]))
+        self.assertEqual((d["slots"]["second_reader"]["state"], d["slots"]["second_reader"]["login"]), (rp.HELD, R[8]))
+        self.assertEqual((d["slots"]["subject"]["login"], d["additions"]), (R[7], []))
+        # Someone away is passed over, and so is someone outside the area for the subject role.
+        d = run(snap, item_record=dict(self.RECORD, reopened_roles=["subject"]), availability=avail(unavailable=[R[7], R[2]]))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.SELECT)
+        self.assertNotIn(d["slots"]["subject"]["login"], (R[2], R[5], R[7], R[8]))
+        self.assertEqual(d["extra_engaged"], [R[2], R[7], R[8]])
 
     def test_comment_leaves_the_role_awaiting_and_a_verdict_completes_the_round(self):
         def subject(state, **kw):
