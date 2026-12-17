@@ -39,7 +39,9 @@ or `+msc:91B26`.
 
 <!--
 List the checks that ran and their results, including the build, import checks,
-and any relevant axiom or API stability checks. Link related PRs or follow-up issues.
+and any relevant axiom or API stability checks. Link the CI run when available.
+For local checks, say which commit you tested.
+Link related PRs or follow-up issues.
 For a stacked PR, name its base branch and link its parent and any known children.
 For each prerequisite PR, add a checkbox below this comment, such as
 `- [ ] depends on: #123`.
