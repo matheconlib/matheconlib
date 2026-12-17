@@ -9,12 +9,12 @@ jobs:
     if: >-
       github.event.issue.user.id != null &&
       github.event.issue.user.id == github.event.comment.user.id &&
-      (github.event.comment.body == '+novelty-claim' ||
-       github.event.comment.body == '-novelty-claim' ||
-       github.event.comment.body == '-awaiting-author' ||
-       startsWith(github.event.comment.body, '+jel:') ||
-       startsWith(github.event.comment.body, '+arxiv:') ||
-       startsWith(github.event.comment.body, '+msc:'))
+      (contains(github.event.comment.body, '+novelty-claim') ||
+       contains(github.event.comment.body, '-novelty-claim') ||
+       contains(github.event.comment.body, '-awaiting-author') ||
+       contains(github.event.comment.body, '+jel:') ||
+       contains(github.event.comment.body, '+arxiv:') ||
+       contains(github.event.comment.body, '+msc:'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -122,6 +122,7 @@ jobs:
           script: |
             const { issue, comment } = context.payload;
             if (!issue.user || comment.user?.id !== issue.user.id) return;
+            const body = comment.body.trim();
 
             const target = { ...context.repo, issue_number: issue.number };
             const noveltyClaim = {
@@ -134,7 +135,7 @@ jobs:
               ['-novelty-claim', noveltyClaim.name],
               ['-awaiting-author', 'awaiting-author'],
             ]);
-            const labelToRemove = removableLabels.get(comment.body);
+            const labelToRemove = removableLabels.get(body);
             if (labelToRemove) {
               try {
                 await github.rest.issues.removeLabel({ ...target, name: labelToRemove });
@@ -145,10 +146,11 @@ jobs:
             }
 
             let label = noveltyClaim;
-            if (comment.body !== '+novelty-claim') {
-              const command = /^\+(jel|arxiv|msc):([A-Za-z0-9.-]+)$/.exec(comment.body);
+            if (body !== '+novelty-claim') {
+              const command = /^\+(jel|arxiv|msc):([A-Za-z0-9.-]+)$/.exec(body);
               if (!command) return;
-              const [, scheme, code] = command;
+              const [, scheme, rawCode] = command;
+              const code = scheme === 'jel' ? rawCode.toUpperCase() : rawCode;
               const classifications = {
                 jel: {
                   prefix: 'JEL',
