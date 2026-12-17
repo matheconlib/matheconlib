@@ -46,7 +46,7 @@ body:
         We expect new contributions to build on existing MathEconLib infrastructure
         wherever it fits. Name or link the MathEconLib or Mathlib definitions, theorems,
         or interfaces you plan to use or extend. If you propose a new shared abstraction,
-        identify the closest existing API and explain what the new abstraction adds.
+        identify the closest existing API(s) and explain what the new abstraction adds, and what if any interfaces will be needed.
         -->
 
         ## Proposed Lean interface
