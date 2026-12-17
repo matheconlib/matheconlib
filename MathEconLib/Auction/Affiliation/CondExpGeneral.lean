@@ -79,24 +79,20 @@ theorem Affiliated.fourFunctionsLE_slice_mul {n : ℕ} {f g : (Fin n → ℝ) �
     FourFunctionsLE (fun z => g (z[i ↦ t]) * f (z[i ↦ t])) (fun z => f (z[i ↦ t']))
       (fun z => f (z[i ↦ t]))
       (fun z => g (z[i ↦ t']) * f (z[i ↦ t'])) := by
-  intro z w
-  dsimp only
-  have ha : f (z[i ↦ t]) * f (w[i ↦ t']) ≤ f ((z ⊓ w)[i ↦ t]) * f ((z ⊔ w)[i ↦ t']) := by
-    have hs := hf (z[i ↦ t]) (w[i ↦ t'])
-    rw [Function.update_sup_update, Function.update_inf_update, sup_of_le_right ht,
-      inf_of_le_left ht] at hs
-    linarith
-  have hb : g (z[i ↦ t]) ≤ g ((z ⊔ w)[i ↦ t']) := by
-    refine hg fun k => ?_
-    obtain rfl | hk := eq_or_ne k i
-    · simpa using ht
-    · simp only [Function.update_of_ne hk, Pi.sup_apply]
-      exact le_sup_left
-  calc g (z[i ↦ t]) * f (z[i ↦ t]) * f (w[i ↦ t']) = g (z[i ↦ t])
-          * (f (z[i ↦ t]) * f (w[i ↦ t'])) := by ring
-    _ ≤ g ((z ⊔ w)[i ↦ t']) * (f ((z ⊓ w)[i ↦ t]) * f ((z ⊔ w)[i ↦ t'])) :=
-        mul_le_mul hb ha (mul_nonneg (hf0 _) (hf0 _)) (hg0 _)
-    _ = f ((z ⊓ w)[i ↦ t]) * (g ((z ⊔ w)[i ↦ t']) * f ((z ⊔ w)[i ↦ t'])) := by ring
+  have hweight : FourFunctionsLE (fun z ↦ f (z[i ↦ t])) (fun z ↦ f (z[i ↦ t']))
+      (fun z ↦ f (z[i ↦ t])) (fun z ↦ f (z[i ↦ t'])) := by
+    intro z w
+    have hs := hf.update_le i z w t t'
+    rw [sup_of_le_right ht, inf_of_le_left ht] at hs
+    exact hs.trans_eq (mul_comm _ _)
+  refine hweight.mul_left_mul_sup (fun z ↦ hf0 (z[i ↦ t])) (fun z ↦ hf0 (z[i ↦ t']))
+    (fun z ↦ hg0 (z[i ↦ t'])) ?_
+  intro z w _
+  refine hg fun k ↦ ?_
+  obtain rfl | hk := eq_or_ne k i
+  · simpa using ht
+  · simp only [Function.update_of_ne hk, Pi.sup_apply]
+    exact le_sup_left
 
 /-- **Monotone slice averages, continuous case**, in cross-multiplied form along an
 arbitrary list `l` of marginalized coordinates. For `Affiliated f` with `0 ≤ f`,

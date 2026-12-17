@@ -133,4 +133,25 @@ theorem integral_mul_integral_le_of_fourFunctionsLE {μ : Measure ℝ} [SigmaFin
   rw [integral_add j₁ j₂, integral_add j₃ j₄, e₁, e₂, e₃, e₄] at hmono
   linarith
 
+/-- Multiply the first and fourth slots of a four-functions comparison by payoffs.
+The first payoff at `x` must be at most the fourth payoff at `x ⊔ y` whenever the
+two input weights have positive product. -/
+theorem FourFunctionsLE.mul_left_mul_sup {α : Type*} [Lattice α]
+    {f₁ f₂ f₃ f₄ g₁ g₄ : α → ℝ} (h : FourFunctionsLE f₁ f₂ f₃ f₄)
+    (hf₁ : 0 ≤ f₁) (hf₂ : 0 ≤ f₂) (hg₄ : 0 ≤ g₄)
+    (hg : ∀ x y, 0 < f₁ x * f₂ y → g₁ x ≤ g₄ (x ⊔ y)) :
+    FourFunctionsLE (fun x ↦ g₁ x * f₁ x) f₂ f₃ (fun x ↦ g₄ x * f₄ x) := by
+  intro x y
+  have hnonneg := mul_nonneg (hf₁ x) (hf₂ y)
+  have hpayoff : g₁ x * (f₁ x * f₂ y) ≤ g₄ (x ⊔ y) * (f₁ x * f₂ y) := by
+    rcases hnonneg.eq_or_lt' with hzero | hpos
+    · simp [hzero]
+    · exact mul_le_mul_of_nonneg_right (hg x y hpos) hnonneg
+  calc
+    g₁ x * f₁ x * f₂ y = g₁ x * (f₁ x * f₂ y) := mul_assoc _ _ _
+    _ ≤ g₄ (x ⊔ y) * (f₁ x * f₂ y) := hpayoff
+    _ ≤ g₄ (x ⊔ y) * (f₃ (x ⊓ y) * f₄ (x ⊔ y)) :=
+      mul_le_mul_of_nonneg_left (h x y) (hg₄ _)
+    _ = f₃ (x ⊓ y) * (g₄ (x ⊔ y) * f₄ (x ⊔ y)) := mul_left_comm _ _ _
+
 end
