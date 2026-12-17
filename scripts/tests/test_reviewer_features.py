@@ -403,26 +403,39 @@ class Carryover(unittest.TestCase):
     def ordinary(self, author="stranger"):
         return record_of(go(world(pr=pull(author=author)))[2])["roles"]["subject"]
 
-    def test_design_reviewer_is_asked_when_the_issue_and_the_pull_request_are_tied(self):
-        self.assertNotEqual(self.ordinary("outsider"), self.design)  # the rules alone would ask someone else
-        _, summary, w, fake = go(self.joined(world(pr=self.pr())))
+    def test_closing_link_from_the_design_author_is_a_candidate_until_a_maintainer_confirms_it(self):
+        usual = self.ordinary("outsider")
+        self.assertNotEqual(usual, self.design)  # the rules alone would ask someone else
+        # Readying the issue is not confirming that this PR implements it.
+        _, summary, w, _ = go(self.joined(world(pr=self.pr())))
+        record = record_of(w)
+        self.assertEqual((record["roles"]["subject"], record["carryover"]),
+                         (usual, {"issue": 9, "applied": False, "reason": "link-not-confirmed", "set": False}))
+        self.assertNotIn(self.design, w.reviewers)
+        self.assertIn("- Carryover candidate: design issue #9, which this PR's description closes. If this PR implements "
+                      "it, a maintainer can run the router with `carryover_from` set to that issue to ask its subject "
+                      "reviewer.", lines(w))
+        self.assertNotIn(self.hub.issue["title"], summary + w.comments[-1][2])
+        # A maintainer confirms it: the design's subject reviewer is carried over, and who confirmed is recorded.
+        _, summary, w, fake = go(self.joined(world(pr=self.pr())), carryover_from=9, confirmed_by="boss")
         record = record_of(w)
         self.assertEqual(record["roles"]["subject"], self.design)
         self.assertIn(self.design, w.reviewers)
         self.assertIn(f"- Subject review (Mechanism design): awaiting `{self.design}` (carried over from design issue #9)", lines(w))
-        self.assertEqual(record["carryover"], {"issue": 9, "applied": True, "reason": None, "set": False})
-        self.assertNotIn(self.hub.issue["title"], summary + w.comments[-1][2])
-        # Kept afterwards without reading the issue again.
-        _, _, again, fake = go(left_by(w, pr=self.pr(requested=w.reviewers)), refresh=True)
+        self.assertEqual(record["carryover"], {"issue": 9, "applied": True, "reason": None, "set": True, "by": "boss"})
+        # Kept afterwards, with who confirmed it.
+        _, _, again, fake = go(self.joined(left_by(w, pr=self.pr(requested=w.reviewers))), refresh=True)
         self.assertEqual((again.reviewers, record_of(again)["roles"]["subject"]), ([], self.design))
-        self.assertFalse(any(f"/issues/{issues.N}" in c for c in fake.calls))
         self.assertTrue(record_of(again)["carryover"]["applied"])
+        self.assertEqual(record_of(again)["carryover"]["by"], "boss")
 
     def test_implementer_of_the_issue_counts_and_a_reviewer_the_router_assigned_does_not(self):
         hub = issues.Hub(author="someone", assignees=["builder"])
         hub.run()
         design = hub.record["roles"]["subject"]
         _, _, w, _ = go(self.joined(world(pr=self.pr(author="builder")), hub))
+        self.assertEqual(record_of(w)["carryover"], {"issue": 9, "applied": False, "reason": "link-not-confirmed", "set": False})
+        _, _, w, _ = go(self.joined(world(pr=self.pr(author="builder")), hub), carryover_from=9, confirmed_by="boss")
         self.assertEqual(record_of(w)["roles"]["subject"], design)
         # The issue's second reader is assigned too, by the router: that is not implementing it.
         second = hub.record["roles"]["second_reader"]
@@ -446,7 +459,7 @@ class Carryover(unittest.TestCase):
         _, _, w, _ = go(self.joined(world(pr=self.pr(author="stranger", text="no link here"))), carryover_from=9)
         record = record_of(w)
         self.assertEqual((record["roles"]["subject"], record["carryover"]),
-                         (self.design, {"issue": 9, "applied": True, "reason": None, "set": True}))
+                         (self.design, {"issue": 9, "applied": True, "reason": None, "set": True}))  # nobody named locally
         # After an ordinary routing asked someone else: the request is removed, and the role reopened with the link.
         first = go(self.joined(world(pr=self.pr(author="stranger"))))[2]
         usual = record_of(first)["roles"]["subject"]
@@ -479,7 +492,7 @@ class Carryover(unittest.TestCase):
         self.assertFalse(record["carryover"]["applied"])
         self.assertNotIn(self.design, w.reviewers)
         # The subject differs: the design's reviewer is for another area.
-        _, _, w, _ = go(self.joined(world(pr=self.pr(), files=[lean("MathEconLib/GameTheory/A.lean")])))
+        _, _, w, _ = go(self.joined(world(pr=self.pr(), files=[lean("MathEconLib/GameTheory/A.lean")])), carryover_from=9)
         self.assertEqual((record_of(w)["carryover"]["applied"], record_of(w)["carryover"]["reason"]), (False, "topic-no-longer-fits"))
         self.assertIn("- Carryover from design issue #9 does not apply: this PR's subject is not the design's subject.", lines(w))
 
@@ -553,9 +566,10 @@ class CommandLine(unittest.TestCase):
         return status, seen
 
     def test_item_kind_and_options_reach_the_run(self):
-        status, seen = self.call("--pr", "7", "--subject", AUC, "--carryover-from", "9", "--reopen", "architecture")
+        status, seen = self.call("--pr", "7", "--subject", AUC, "--carryover-from", "9", "--reopen", "architecture",
+                                 "--confirmed-by", "Boss")
         self.assertEqual((status, seen["kind"], seen["number"], seen["subject"], seen["carryover_from"], seen["reopen"],
-                          seen["refresh"]), (0, "pr", 7, AUC, 9, "architecture", False))
+                          seen["refresh"], seen["confirmed_by"]), (0, "pr", 7, AUC, 9, "architecture", False, "boss"))
         self.assertIsInstance(seen["write"], ra.GhWrite)
         status, seen = self.call("--issue", "9", "--refresh")
         self.assertEqual((seen["kind"], seen["number"], seen["refresh"], seen["subject"], seen["reopen"]),
@@ -601,9 +615,11 @@ class WorkflowFiles(unittest.TestCase):
         self.assertIn("issue_comment:\n    types: [edited]", self.ROUTER)
         self.assertIn("workflows: [Reviewer router review event]", self.ROUTER)
         # Only a maintainer's manual run can reopen, confirm, set a subject or confirm a link.
-        for option in ("--reopen", "--core-docs-group", "--subject", "--carryover-from"):
+        for option in ('--reopen "', "--reopen-note", "--core-docs-group", "--subject", "--carryover-from", "--confirmed-by"):
             self.assertNotIn(option, refresh)
-            self.assertEqual(route.count(option), 1)
+            self.assertEqual(route.count(option), 1, option)
+        # Who confirms a carryover is the person who started the manual run.
+        self.assertIn("CONFIRMED_BY: ${{ github.event_name == 'workflow_dispatch' && github.triggering_actor || '' }}", route)
 
     def test_privileged_jobs_take_only_numbers_from_the_event(self):
         for forbidden in ("pull_request.head", "pull_request.title", "pull_request.body", "issue.title", "issue.body",

@@ -60,6 +60,10 @@ on:
           - architecture
           - all
         default: none
+      reopen_note:
+        description: With reopen, what the reviewer should look at again (plain text, or a link to a review thread on this repository; at most 200 characters). Shown on the routing comment and kept for that round
+        type: string
+        default: ""
       core_docs_group:
         description: This PR changes policy, key guidance, how people work, or what a template asks for. Request the core docs group
         type: boolean
@@ -69,7 +73,7 @@ on:
         type: string
         default: ""
       carryover_from:
-        description: Design issue this PR implements, to carry its subject reviewer over (only when the router did not find the link itself)
+        description: Design issue this PR implements, to carry its subject reviewer over. Readying the issue does not confirm this; the comment lists a PR's candidates
         type: number
 
 permissions: {}
@@ -108,9 +112,12 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen || 'none' }}
+          REOPEN_NOTE: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen_note || '' }}
           CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
           SUBJECT: ${{ github.event_name == 'workflow_dispatch' && inputs.subject || '' }}
           CARRYOVER_FROM: ${{ github.event_name == 'workflow_dispatch' && inputs.carryover_from || '' }}
+          # Who started a manual run (it needs write access): the maintainer confirming a carryover.
+          CONFIRMED_BY: ${{ github.event_name == 'workflow_dispatch' && github.triggering_actor || '' }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
           REVIEWER_ROUTER_ARCH_SCOPES: ${{ secrets.REVIEWER_ROUTER_ARCH_SCOPES }}
@@ -127,10 +134,19 @@ jobs:
           fi
           args+=(--repo-dir "$GITHUB_WORKSPACE")
           if [ "$DRY_RUN" = "true" ]; then args+=(--mode-cap dry-run); fi
-          case "$REOPEN" in subject|second_reader|architecture|all) args+=(--reopen "$REOPEN") ;; esac
+          case "$REOPEN" in
+            subject|second_reader|architecture|all)
+              args+=(--reopen "$REOPEN")
+              # Checked by the script: plain text, or a link to this repository.
+              if [ -n "$REOPEN_NOTE" ]; then args+=(--reopen-note "$REOPEN_NOTE"); fi
+              ;;
+          esac
           if [ "$CORE_DOCS_GROUP" = "true" ]; then args+=(--core-docs-group); fi
           if [[ "$SUBJECT" =~ ^[a-z0-9-]{1,80}$ ]]; then args+=(--subject "$SUBJECT"); fi
-          if [[ "$CARRYOVER_FROM" =~ $number ]]; then args+=(--carryover-from "$CARRYOVER_FROM"); fi
+          if [[ "$CARRYOVER_FROM" =~ $number ]]; then
+            args+=(--carryover-from "$CARRYOVER_FROM")
+            if [[ "$CONFIRMED_BY" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]]; then args+=(--confirmed-by "$CONFIRMED_BY"); fi
+          fi
           # The summary and this log are public. The script withholds proposed
           # names in a dry run; never add its options that print names or write the
           # decision file here.

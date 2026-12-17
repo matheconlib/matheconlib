@@ -72,6 +72,13 @@ ARCH_SCOPES_ENV = "REVIEWER_ROUTER_ARCH_SCOPES"
 _RECORD = re.compile(r"^<!-- reviewer-router:record (\{[^\n]*\}) -->$", re.M)
 _REASON = re.compile(r"[a-z][a-z0-9:_ -]{0,79}")
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+# A note a maintainer gives with a reopen: what the reviewer should look at again.
+# It is shown on a public comment, so it is plain text with no mentions, markup or
+# HTML, and the only links it may hold are to this repository's pull requests and
+# issues (a review thread, say).
+REOPEN_NOTE_CHARS = 200
+_NOTE_TEXT = re.compile(r"[A-Za-z0-9 .,;:!?()'\"/#&+=%_-]*")
+_URL = re.compile(r"[a-z][a-z0-9+.-]*://\S*", re.I)
 _AREA = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){0,15}")
 # A checklist line of the Reviewers comment on a design issue.
 _CHECK = re.compile(r"^- \[([ xX])\] (@|`)([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)(?![A-Za-z0-9-])", re.M)
@@ -311,14 +318,35 @@ def request_events(timeline: list[Any]) -> list[dict[str, Any]]:
     return out
 
 
+DESIGN_LISTING = "issues?labels=design&state=all&sort=updated&direction=desc&per_page=100"
+
+
+def design_request_events(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(request events, finished reviews) of a design issue, from the router's record on it.
+
+    A design issue has no review requests on GitHub: the comment that mentions a
+    reviewer is the request, and the record keeps when each was made, whose review is
+    finished, and whose request was removed.
+    """
+    events = [{"event": "review_requested", "reviewer": m, "actor": BOT, "at": at} for m, at in rec["requests"].items()]
+    events += [{"event": "review_requested", "reviewer": m, "actor": "", "at": at} for m, at in rec["manual"].items()]
+    events += [{"event": "review_request_removed", "reviewer": m, "actor": m if r["by"] == "self" else "", "at": r["at"]}
+               for m, r in rec["removed"].items()]
+    events.sort(key=lambda e: str(e["at"]))
+    reviews = [{"login": m, "submitted_at": d["at"]} for m, d in rec["done"].items()]
+    return events, reviews
+
+
 def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tuple[dict[str, Any] | None, str | None]:
-    """Request history of the most recently updated pull requests. (None, why) when unreadable.
+    """Request history of the most recently updated pull requests and design issues. (None, why) when unreadable.
 
     The pull requests are the ones updated most recently, not the ones opened most
     recently: a request updates a pull request, so one made today on a pull request
     opened weeks ago still counts, and drafts opened since then do not push it out.
-    Requests made on design issues are in no pull request's timeline, so apart from
-    the item being routed they do not count toward "least recently requested".
+    Requests on design issues count in the same rotation: they are read from the
+    router's record on each of the most recently updated issues labelled `design`
+    (up to ``window`` of them), since a design issue's request is a mention, which
+    no timeline lists as one.
     """
     try:
         recent = api.get(f"repos/{repo}/pulls?state=all&sort=updated&direction=desc&per_page=100")
@@ -340,8 +368,30 @@ def build_ledger(api: Any, repo: str, snap: dict[str, Any], window: int) -> tupl
             return None, f"the request history of pull request {n} could not be read in full"
         items.append({"repo": repo, "kind": "pr", "number": n, "request_events": request_events(timeline),
                       "reviews": review_events(timeline)})
+    try:
+        listed = api.get(f"repos/{repo}/{DESIGN_LISTING}")
+    except ApiError:
+        return None, "the recent design issue list was unreadable"
+    if not isinstance(listed, list):
+        return None, "the recent design issue list was unreadable"
+    issues = [
+        i["number"]
+        for i in listed
+        if isinstance(i, dict) and isinstance(i.get("number"), int) and "pull_request" not in i
+        and not (snap["kind"] != "pr" and i["number"] == snap["number"])
+    ][:window]
+    for n in issues:
+        comments, complete = list_comments(api, repo, n)
+        if not complete:
+            return None, f"the comments of design issue {n} could not be read in full"
+        found = router_comment(comments)
+        rec = parse_record(found[1] if found else None)
+        if rec["kind"] != "design_issue":
+            continue  # never routed
+        events, reviews = design_request_events(rec)
+        items.append({"repo": repo, "kind": "design_issue", "number": n, "request_events": events, "reviews": reviews})
     ledger = rc.public_ledger(items)
-    ledger.update(window=len(numbers))
+    ledger.update(window=len(numbers), design_window=len(issues))
     return ledger, None
 
 
@@ -353,6 +403,29 @@ def availability_from_roster(roster: rp.Roster, away: set[str], now: str) -> dic
         "valid_for_hours": 1,
         "reviewers": {m: {"available": m not in away} for m in sorted(set(roster.members) | set(roster.architecture))},
     }
+
+
+def reopen_note_text(text: Any, repo: str) -> tuple[str | None, str | None]:
+    """(the note as it is kept and shown, or None; why it was not used, or None).
+
+    Spaces are collapsed. A note longer than ``REOPEN_NOTE_CHARS``, with a character
+    outside plain text, or with a link anywhere but this repository's pull requests
+    and issues, is not used, and the reason says why.
+    """
+    if not isinstance(text, str):
+        return None, None
+    note = " ".join(text.split())
+    if not note:
+        return None, None
+    if len(note) > REOPEN_NOTE_CHARS:
+        return None, f"it is longer than {REOPEN_NOTE_CHARS} characters"
+    own = re.compile(rf"https://github\.com/{re.escape(repo)}/(?:pull|issues)/[1-9][0-9]{{0,6}}"
+                     r"(?:/files|/commits)?(?:#[A-Za-z0-9_-]{1,80})?")
+    if any(not own.fullmatch(u.rstrip(".,;:!?)'\"")) for u in _URL.findall(note)):
+        return None, "a link in it is not to a pull request or an issue of this repository"
+    if not _NOTE_TEXT.fullmatch(note):
+        return None, "it has a character other than letters, digits, spaces and plain punctuation"
+    return note, None
 
 
 def reopened_roles(reopen: bool | str | None, core_docs_group: bool = False) -> list[str]:
@@ -376,7 +449,7 @@ def parse_record(body: str | None) -> dict[str, Any]:
     person may still hold a role is the policy's decision, not this function's.
     """
     out: dict[str, Any] = {"holders": {}, "core_docs": [], "core_docs_confirmed_head": None, "rounds": {},
-                           "round_heads": {}, "pending_reopen": {}, "line": None, "kind": None, "subject": None,
+                           "round_heads": {}, "pending_reopen": {}, "reopen_notes": {}, "line": None, "kind": None, "subject": None,
                            "revision": None, "subject_set": None, "classifier": None, "carryover": None,
                            "sending": False, "at": None, "requests": {}, "manual": {}, "done": {}, "removed": {},
                            "assigned": [], "unassignable": [], "ready_by": None}
@@ -419,6 +492,11 @@ def parse_record(body: str | None) -> dict[str, Any]:
                 # can be shown to be later, so the reopen is simply retried.
                 "at": at if isinstance(at, str) and _TIME.fullmatch(at) else None,
             }
+    for role, entry in list(mapping("reopen_notes").items())[:4]:
+        if role in ROLES and isinstance(entry, dict) and isinstance(entry.get("head"), str) and _REV.fullmatch(entry["head"]):
+            note = entry.get("note")
+            if isinstance(note, str) and note and len(note) <= REOPEN_NOTE_CHARS and _NOTE_TEXT.fullmatch(note):
+                out["reopen_notes"][role] = {"note": note, "head": entry["head"]}
     confirmed_at = raw.get("core_docs_confirmed_head")
     if isinstance(confirmed_at, str) and _SHA.fullmatch(confirmed_at):
         out["core_docs_confirmed_head"] = confirmed_at
@@ -448,6 +526,9 @@ def parse_record(body: str | None) -> dict[str, Any]:
         out["carryover"] = {"issue": carry["issue"], "applied": carry.get("applied") is True,
                             "reason": why if isinstance(why, str) and _REASON.fullmatch(why) else None,
                             "set": carry.get("set") is True}
+        by = carry.get("by")
+        if out["carryover"]["set"] and isinstance(by, str) and _LOGIN.fullmatch(by):
+            out["carryover"]["by"] = by.lower()
     # A design issue has no review requests or reviews on GitHub: who was asked, whose
     # review is finished, and whom the router assigned are kept here.
     out["requests"], out["manual"] = times("requests"), times("manual")
@@ -530,6 +611,27 @@ def format_record(record: dict[str, Any]) -> str:
     text = json.dumps(record, sort_keys=True, separators=(",", ":"))
     text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("@", "\\u0040")
     return "<!-- reviewer-router:record " + text + " -->"
+
+
+def reopen_notes_after(
+    earlier: dict[str, Any], decision: dict[str, Any], reopened: list[str], revision: Any,
+) -> dict[str, dict[str, str]]:
+    """What each reopened role's reviewer is to look at again, per role.
+
+    A reopen sets the note of each role it names (a reopen without a note clears it,
+    since the old note was for an earlier round), and leaves the other roles' notes
+    alone. A note is kept while its reopen is retried and through the round it opens.
+    """
+    notes = {r: dict(v) for r, v in earlier["reopen_notes"].items()}
+    note = decision.get("reopen_note")
+    if isinstance(revision, str) and _REV.fullmatch(revision):
+        for role in ROLES:
+            if role in reopened or "all" in reopened:
+                if note:
+                    notes[role] = {"note": note, "head": revision}
+                else:
+                    notes.pop(role, None)
+    return notes
 
 
 def next_record(
@@ -683,6 +785,9 @@ def next_record(
         roles=roles, status=status, triage=triage, core_docs=core, core_docs_confirmed_head=confirmed_head,
         rounds=rounds, round_heads=round_heads, pending_reopen=waiting, failed=sorted(failed), at=now,
     )
+    reopen_notes = reopen_notes_after(earlier, decision, reopened, revision)
+    if reopen_notes:
+        record["reopen_notes"] = reopen_notes
     carry = decision.get("carryover") or {}
     if carry.get("design_issue"):
         record["carryover"] = {"issue": carry["design_issue"], "applied": bool(carry.get("applied")),
@@ -712,6 +817,11 @@ def record_with_pending(
         waiting[role] = {"head": head, "reason": reason, "at": now,
                          "empty": (slots.get(role) or {}).get("state") != rp.HELD}
     raw["pending_reopen"] = waiting
+    notes = reopen_notes_after(earlier, decision, roles, head)
+    if notes:
+        raw["reopen_notes"] = notes
+    else:
+        raw.pop("reopen_notes", None)
     return format_record(raw)
 
 
@@ -725,7 +835,8 @@ def add_pending(body: str, decision: dict[str, Any], reopened: list[str], reason
     line = record_with_pending(earlier, decision, reopened, reason, now)
     if not line or line == earlier["line"]:
         return None
-    said = [x for x in reopen_lines(decision, (), parse_record(line)["pending_reopen"]) if x not in body]
+    after = parse_record(line)
+    said = [x for x in reopen_lines(decision, (), after["pending_reopen"], after["reopen_notes"]) if x not in body]
     block = "\n".join(([""] + said if said else []) + [line])
     if earlier["line"]:
         return body.replace(earlier["line"], block, 1)
@@ -890,17 +1001,21 @@ def routable(snap: dict[str, Any]) -> bool:
 
 
 def design_link(
-    read: Any, repo: str, snap: dict[str, Any], forced: int | None,
+    read: Any, repo: str, snap: dict[str, Any], forced: int | None, confirmed_by: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[str], str | None, dict[str, Any] | None]:
-    """The design issue a pull request implements, when that is confirmed.
+    """The design issue a pull request implements, when a maintainer confirmed that.
 
     Returns (links for the policy, maintainers, the issue's current text digest, a
-    note for the record). A design issue counts when the router routed it (so a
-    maintainer marked it ready for review) and its record names the subject reviewer
-    who was asked. The pull request's description must name it with a closing
-    keyword, and the pull request's author must be the issue's author or one of its
-    implementers: a description alone is the author's word, and must not choose the
-    reviewer. A maintainer can confirm a link directly (``forced``).
+    note for the record). Marking a design issue ready for review and confirming that
+    a pull request implements it are separate decisions, so only the second carries
+    the issue's subject reviewer over: a maintainer runs the router with
+    ``carryover_from`` (``forced``), and ``confirmed_by`` is who did. The issue must
+    be one the router routed, with a recorded subject reviewer who was asked.
+
+    Without that, a routed design issue that the description names with a closing
+    keyword is only a candidate, noted on the comment for a maintainer to confirm.
+    It is "link-not-confirmed" when the pull request's author is the issue's author or
+    one of its implementers, and "link-not-corroborated" otherwise.
     """
     numbers = [forced] if forced else [c.get("issue") for c in (snap.get("link_candidates") or [])[:3]]
     found: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
@@ -930,13 +1045,22 @@ def design_link(
                 uncorroborated = n
                 continue
         found.append((n, rec, issue))
+    if not forced:
+        # Candidates only: a maintainer confirms a link with ``carryover_from``.
+        if len(found) > 1:
+            return None, [], None, note(found[0][0], "several-linked-design-issues")
+        if found:
+            return None, [], None, note(found[0][0], "link-not-confirmed")
+        if uncorroborated:
+            return None, [], None, note(uncorroborated, "link-not-corroborated")
+        return None, [], None, None
     if len(found) == 1:
         n, rec, issue = found[0]
-        by = rec["ready_by"] or "maintainer"
+        by = confirmed_by or "maintainer"  # a local run that names nobody
         link = {"pr": snap["number"], "confirmed_by": by, "confirmed_subject_reviewer": rec["holders"]["subject"],
                 "confirmed_area_id": rec["subject"], "design": {"issue": n, "title_body_sha256": rec["revision"]}}
         return ({"records": [link], "revision": f"{n}:{rec['revision']}"}, [by], issue.get("text_sha256"),
-                {"issue": n, "set": bool(forced)})
+                dict({"issue": n, "set": True}, **({"by": confirmed_by} if confirmed_by else {})))
     if len(found) > 1:
         return None, [], None, note(found[0][0], "several-linked-design-issues")
     if uncorroborated:
@@ -1082,6 +1206,7 @@ def subject_lines(decision: dict[str, Any]) -> list[str]:
 
 def reopen_lines(
     decision: dict[str, Any], reopened: tuple[str, ...] | list[str], pending: dict[str, dict[str, Any]] | None,
+    notes: dict[str, dict[str, str]] | None = None,
 ) -> list[str]:
     key = decision["key"]
     at = f"head `{str(key.get('head_sha'))[:7]}`" if key.get("kind") == "pr" else f"revision `{str(key.get('revision'))[:7]}`"
@@ -1095,6 +1220,11 @@ def reopen_lines(
             f"- Reopen not carried out yet: {names[role]}, reopened at {where} `{entry['head'][:7]}` "
             f"({plain(_PENDING.get(entry['reason'], entry['reason']))}). The next run retries it."
         )
+    where = "head" if key.get("kind") == "pr" else "revision"
+    for role, entry in sorted((notes or {}).items()):
+        if role in names:
+            # Checked when it was given and when the record was read: plain text, no markup.
+            out.append(f"- To look at again ({names[role]}, reopened at {where} `{entry['head'][:7]}`): {entry['note']}")
     return out
 
 
@@ -1208,7 +1338,7 @@ def issue_report(
         )
     if pending:
         attention[0] = True
-    lines += reopen_lines(decision, reopened, pending)
+    lines += reopen_lines(decision, reopened, pending, parse_record(record_line)["reopen_notes"] if record_line else None)
     lines += [f"- Note: {n}" for n in notes]
     lines += [
         "",
@@ -1326,7 +1456,12 @@ def public_report(
         reason = None
     lines.append(line)
     lines += subject_lines(decision)
-    if design and reason:
+    if design and reason == "link-not-confirmed":
+        lines.append(
+            f"- Carryover candidate: design issue #{int(design)}, which this PR's description closes. If this PR "
+            "implements it, a maintainer can run the router with `carryover_from` set to that issue to ask its "
+            "subject reviewer.")
+    elif design and reason:
         # Whether a reviewer is available is private: no reason is given for that.
         why = _CARRY.get(str(reason), "the design's subject reviewer cannot be asked for this PR")
         lines.append(f"- Carryover from design issue #{int(design)} does not apply: {why}.")
@@ -1380,7 +1515,7 @@ def public_report(
     key = decision["key"]
     if pending:
         attention[0] = True
-    lines += reopen_lines(decision, reopened, pending)
+    lines += reopen_lines(decision, reopened, pending, parse_record(record_line)["reopen_notes"] if record_line else None)
     for n in notes:
         lines.append(f"- Note: {n}")
     lines += [
@@ -1440,7 +1575,8 @@ def run(
     mode_cap: str | None = None, reopen: bool | str | None = None, now: str | None = None,
     decision_out: str | None = None,
     show_names: bool = False, core_docs_group: bool = False, refresh: bool = False, subject: str | None = None,
-    carryover_from: int | None = None, classifier: Any = None,
+    carryover_from: int | None = None, classifier: Any = None, confirmed_by: str | None = None,
+    reopen_note: str | None = None,
 ) -> tuple[int, str]:
     """Route one item. Return (exit code, Markdown summary).
 
@@ -1449,7 +1585,9 @@ def run(
     brings the record of an item already routed up to date and never routes one for
     the first time. ``subject`` is an area id a maintainer sets as the primary subject
     ("auto" clears it), ``carryover_from`` a design issue a maintainer confirms this
-    pull request implements, and ``classifier`` a transport to use instead of the
+    pull request implements, ``confirmed_by`` the login of that maintainer (the
+    person who started the run), ``reopen_note`` what the reviewer of a reopened role
+    is to look at again (see ``reopen_note_text``), and ``classifier`` a transport to use instead of the
     Messages API (tests).
     """
     now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1539,6 +1677,12 @@ def run(
     subject_override: str | None = None
     ready_by: str | None = None
     roles_reopened = reopened_roles(reopen, core_docs_group)
+    # What the reviewer of a reopened role is to look at again.
+    note_given, note_problem = reopen_note_text(reopen_note, repo) if roles_reopened else (None, None)
+    if note_problem:
+        standing_notes.append(f"the reopen note was not used: {note_problem}")
+    elif reopen_note and reopen_note.strip() and not roles_reopened:
+        standing_notes.append("the reopen note was not used: no role was reopened")
     for attempt in (1, 2):
         notes = list(standing_notes)
         comments, comments_complete = list_comments(read, repo, number)
@@ -1587,8 +1731,10 @@ def run(
         links, carry_note = None, earlier["carryover"]
         if is_pr and routable(snap):
             forced = carryover_from or (carry_note["issue"] if carry_note and carry_note["set"] else None)
+            # Who confirmed the link: the maintainer running the router now, or the one on record.
+            by = (confirmed_by if carryover_from else (carry_note or {}).get("by")) or None
             if forced or "subject" not in earlier["holders"]:
-                links, maintainers, linked_text, carry_note = design_link(read, repo, snap, forced)
+                links, maintainers, linked_text, carry_note = design_link(read, repo, snap, forced, by)
                 if linked_text:
                     view = dict(view, linked_design_sha256=linked_text)
         # The classifier, when it is switched on. An answer on record is used again
@@ -1631,6 +1777,8 @@ def run(
             accept=cfg["accept"], core_docs_group=core_docs_group, classifier=answer, links=links,
             maintainers=maintainers, arch_scopes=scopes, subject_override=subject_override,
         )
+        if note_given:
+            decision["reopen_note"] = note_given
         moved = decision.get("status") == rp.BLOCKED and decision.get("reason") == "head-moved"
         additions = []
         if decision.get("status") == rp.ROUTED:
@@ -1928,6 +2076,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--subject", help="a maintainer sets the primary subject: an area id of the roster, or auto to clear it")
     p.add_argument("--carryover-from", type=int,
                    help="a maintainer confirms that the pull request implements this design issue")
+    p.add_argument("--reopen-note",
+                   help=f"with --reopen: what to look at again, at most {REOPEN_NOTE_CHARS} characters of plain text "
+                        "or a link to a pull request or issue of this repository (a review thread, say)")
+    p.add_argument("--confirmed-by", help="the maintainer who confirmed --carryover-from (the person who started the run)")
     p.add_argument("--decision-out", help="write the full decision JSON here (contains pools; keep it private)")
     p.add_argument("--show-names", action="store_true",
                    help="print proposed names in a dry run (local use; the workflow never passes this)")
@@ -1939,6 +2091,8 @@ def main(argv: list[str] | None = None) -> int:
         p.error("--carryover-from and --core-docs-group are for pull requests")
     if args.carryover_from is not None and args.carryover_from < 1:
         p.error("invalid --carryover-from")
+    if args.confirmed_by is not None and not _LOGIN.fullmatch(args.confirmed_by):
+        p.error("invalid --confirmed-by")
     kind = "pr" if args.pr is not None else "design_issue"
     status, summary = run(
         args.repo, number, read=GhRead(), write=(GhWrite if kind == "pr" else GhIssueWrite)(args.repo, number),
@@ -1947,6 +2101,7 @@ def main(argv: list[str] | None = None) -> int:
         decision_out=args.decision_out,
         show_names=args.show_names, core_docs_group=args.core_docs_group, refresh=args.refresh,
         subject=args.subject or None, carryover_from=args.carryover_from,
+        confirmed_by=args.confirmed_by.lower() if args.confirmed_by else None, reopen_note=args.reopen_note,
     )
     sys.stdout.write(summary)
     return status

@@ -150,6 +150,12 @@ class Area:
     mirror_prefixes: tuple[str, ...]
     mirror_files: tuple[str, ...]
     limited: tuple[str, ...] = ()  # members listed here with a topic limit
+    # (member, paths) for a topic limit that links the paths it covers.
+    limit_paths: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def limit_of(self, member: str) -> tuple[str, ...]:
+        """The paths a member's topic limit in this area links; empty if none."""
+        return next((paths for m, paths in self.limit_paths if m == member), ())
 
     def matches_primary(self, path: str) -> bool:
         return path in self.primary_files or any(path.startswith(p) for p in self.primary_prefixes)
@@ -194,9 +200,9 @@ class Roster:
     def topic_limited(self) -> frozenset[str]:
         """Logins with a topic limit under any area.
 
-        Whether a change falls inside a reviewer's listed topics is a judgement
-        these rules do not make, so such a reviewer is never named automatically
-        for any role.
+        Such a reviewer is named automatically only as the subject reviewer of a
+        change that their limit clearly covers (``topic_fit``). For every other role,
+        and wherever the fit is unclear, a maintainer decides.
         """
         return frozenset(m for a in self.areas for m in a.limited)
 
@@ -249,9 +255,9 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
     An area with no members is valid and kept.
 
     Text that follows a login, up to the next top-level bullet or heading, is
-    that reviewer's topic limit; a nested list counts as such text. Only its
-    presence is recorded: the text is not kept, and links in it do not add
-    paths to the area.
+    that reviewer's topic limit; a nested list counts as such text. The text is
+    not kept. Links in it do not add paths to the area: they are the paths the
+    limit covers, which ``topic_fit`` reads.
     """
     if status not in ("approved", "draft-fixture", "synthetic"):
         raise RosterError(f"unknown roster status {status!r}")
@@ -281,7 +287,7 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
         if line.startswith("### "):
             last_member = None
             if section == "Subject areas":
-                current = {"title": line[4:].strip(), "members": [], "links": [], "limited": []}
+                current = {"title": line[4:].strip(), "members": [], "links": [], "limited": [], "limit_links": {}}
                 raw_areas.append(current)
             else:
                 current = None
@@ -312,6 +318,10 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
         elif current is not None and section == "Subject areas" and last_member is not None:
             if s and last_member not in current["limited"]:
                 current["limited"].append(last_member)
+            for link in _LINK.findall(line):
+                path = resolve(link)
+                if path and path != doc_path:
+                    current["limit_links"].setdefault(last_member, []).append(path)
         elif current is not None and section == "Subject areas":
             for link in _LINK.findall(line):
                 path = resolve(link)
@@ -335,7 +345,8 @@ def parse_roster_md(text: str, status: str, source: dict[str, Any] | None = None
         else:
             pp, pf, mp, mf = _area_paths(raw["links"])
         areas.append(
-            Area(aid, raw["title"], tuple(raw["members"]), tuple(pp), tuple(pf), tuple(mp), tuple(mf), tuple(raw["limited"]))
+            Area(aid, raw["title"], tuple(raw["members"]), tuple(pp), tuple(pf), tuple(mp), tuple(mf), tuple(raw["limited"]),
+                 tuple((m, tuple(sorted(set(v)))) for m, v in sorted(raw["limit_links"].items())))
         )
     return Roster(status, dict(source or {}), tuple(areas), core_id, tuple(core_paths), tuple(arch), display)
 
@@ -479,6 +490,43 @@ def validate_classifier(c: Any, snap: dict[str, Any], roster: Roster) -> dict[st
         "dropped": sorted(set(dropped)),
         "digest": str(c.get("input_sha256") or "unknown")[:64],
     }
+
+
+def change_paths(snap: dict[str, Any]) -> list[str]:
+    """The paths a change touches: a pull request's changed files (a renamed file under
+    both its paths), or the library paths a design issue's text names."""
+    if snap["kind"] != "pr":
+        return sorted(set(snap.get("text_paths") or []))
+    out: list[str] = []
+    for f in snap["files"]:
+        if f.get("generated"):
+            continue
+        for p in (f.get("path"), f.get("previous_path") if f.get("status") == "renamed" else None):
+            if isinstance(p, str) and p and p not in out:
+                out.append(p)
+    return out
+
+
+def topic_fit(area: Area, member: str, paths: list[str]) -> str:
+    """Whether ``member``'s topic limit in ``area`` covers a change: within | outside | unclear.
+
+    A limit covers the paths it links (a directory link covers everything under it).
+    The change's paths in the area are compared with them: all covered is "within",
+    none is "outside". A limit that links no paths, a change with no path in the area,
+    or one partly covered is "unclear", which a maintainer decides.
+    """
+    covered = area.limit_of(member)
+    if member not in area.limited or not covered:
+        return "unclear"
+
+    def inside(p: str) -> bool:
+        return any(p == c or (c.endswith("/") and (p.startswith(c) or p.rstrip("/") + "/" == c)) for c in covered)
+
+    mine = [p for p in paths if area.matches(p) or area.matches(p.rstrip("/") + "/")]
+    if not mine:
+        return "unclear"
+    hits = [inside(p) for p in mine]
+    return "within" if all(hits) else "outside" if not any(hits) else "unclear"
 
 
 def resolve_subjects(
@@ -1215,11 +1263,15 @@ def route(
                     independence[prior] = "in-area"
                 else:
                     extra_engaged.append(prior)
-    # A reviewer with a topic limit in the subject's area who is not on the item was not
-    # asked. Said on every pass, however the subject role was filled, so that the note
-    # does not come and go between passes while nothing changes.
+    # A reviewer with a topic limit in the subject's area is a candidate for the subject
+    # review when the limit clearly covers the change, and is left out when it clearly
+    # does not. Otherwise (a limit that links no paths, a change partly inside it) a
+    # maintainer decides: such a reviewer who is not on the item is noted on every pass,
+    # however the subject role was filled, so that the note does not come and go.
+    fit = {m: topic_fit(roster.area(primary), m, change_paths(snap)) for m in roster.area(primary).limited} if primary else {}
+    within = {m for m, v in fit.items() if v == "within"}
     passed_over = bool(primary) and not group_is_subject and any(
-        open_to(m) and m in limited for m in roster.area(primary).members)
+        open_to(m) and m in limited and fit.get(m, "unclear") == "unclear" for m in roster.area(primary).members)
     if passed_over:
         flags.append("topic-limited-reviewer-not-requested")
     if "subject" in holders:
@@ -1242,7 +1294,8 @@ def route(
             strength, reasons,
         )
     else:
-        pool = [m for m in roster.area(primary).members if eligible(m) and m != retry.get("second_reader")]
+        pool = [m for m in roster.area(primary).members
+                if (eligible(m) or (m in within and open_to(m))) and m != retry.get("second_reader")]
         if not pool:
             subject = {"state": TRIAGE, "reason": "only-topic-limited-reviewers" if passed_over else "area-exhausted"}
         else:
@@ -1405,7 +1458,10 @@ def route(
     fanout_pool = sum(1 for f in fanout if f["state"] == POOL_ONLY)
     for login in named_new:
         if (login in excluded_always or auto(login) or login not in (members | arch_list) or login in engaged
-                or login in tomb or login in limited):
+                or login in tomb
+                # Someone with a topic limit is named only as the subject reviewer of a change
+                # the limit clearly covers.
+                or (login in limited and not (login == subject.get("login") and login in within))):
             raise AssertionError(f"policy invariant violated for {login}")
     ever = {low(x) for x in record.get("ever_proposed") or []}
     would_add_after_reopen: list[str] = []

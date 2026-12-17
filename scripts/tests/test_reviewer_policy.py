@@ -89,8 +89,12 @@ def group(snap, roster=ROSTER, **kw):
     return run(snap, roster, core_docs_group=True, **kw)
 
 
-def limited_roster(*pairs, indent="  "):
-    """The fixture roster with a topic limit under each (area title, login)."""
+def limited_roster(*pairs, indent="  ", covers=None):
+    """The fixture roster with a topic limit under each (area title, login).
+
+    The limit links ``covers`` (a path relative to the repository root) if given, and
+    otherwise names its topics in words only.
+    """
     out, title, wanted = [], None, set(pairs)
     for line in TEXT.splitlines():
         if line.startswith("## "):
@@ -100,7 +104,8 @@ def limited_roster(*pairs, indent="  "):
         out.append(line)
         if line.startswith("- ") and (title, line[2:].strip()) in wanted:
             wanted.discard((title, line[2:].strip()))
-            out += ["", indent + "Review only some of this area; see [elsewhere](../MathEconLib/Elsewhere/).", ""]
+            text = f"Review only [these topics](../{covers})." if covers else "Review only pricing and bundling topics."
+            out += ["", indent + text, ""]
     assert not wanted, wanted
     return rp.parse_roster_md("\n".join(out) + "\n", "synthetic", {"path": "fixture"})
 
@@ -781,6 +786,45 @@ class TopicLimits(unittest.TestCase):
         d = run(pr([f("MathEconLib/GameTheory/X.lean")]), r)  # listed there without a limit
         self.assertNotIn(R[1], d["slots"]["subject"]["pool"])
         self.assertIn(self.FLAG, d["flags"])
+
+    def test_limit_that_links_paths_decides_eligibility_where_it_is_clear(self):
+        covering = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/")
+        self.assertEqual(covering.area(AUC).limit_of(R[9]), ("MathEconLib/Auction/Pricing/",))
+        self.assertEqual(covering.area(AUC).primary_prefixes, ROSTER.area(AUC).primary_prefixes)  # adds no paths
+        inside = [f("MathEconLib/Auction/Pricing/Reserve.lean")]
+        # Inside the limit: an ordinary candidate for the subject review, with no note.
+        picks = set()
+        for n in range(1, 30):
+            d = run(pr(inside, number=n), covering)
+            self.assertEqual(sorted(d["slots"]["subject"]["pool"]), sorted([R[2], R[9]]))
+            self.assertNotIn(self.FLAG, d["flags"])
+            picks.add(d["slots"]["subject"]["login"])
+            self.assertNotEqual(d["slots"]["second_reader"].get("login"), R[9])  # other roles: still never named
+        self.assertIn(R[9], picks)
+        # Outside it: left out, and nothing for a maintainer to decide.
+        d = run(pr(self.AUCTION), covering)
+        self.assertEqual(d["slots"]["subject"]["pool"], [R[2]])
+        self.assertNotIn(self.FLAG, d["flags"])
+        # Partly inside: unclear, so a maintainer decides, as for a limit in words only.
+        d = run(pr(inside + self.AUCTION), covering)
+        self.assertEqual(d["slots"]["subject"]["pool"], [R[2]])
+        self.assertIn(self.FLAG, d["flags"])
+        # The only reviewers are limited: inside the limit one is named; outside it nobody is eligible.
+        only = limited_roster(("Auctions", R[2]), ("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/")
+        self.assertIn(run(pr(inside), only)["slots"]["subject"]["login"], {R[2], R[9]})
+        self.assertEqual(run(pr(self.AUCTION), only)["slots"]["subject"], {"state": rp.TRIAGE, "reason": "area-exhausted"})
+
+    def test_topic_fit_reads_the_change_in_the_limits_area(self):
+        area = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/").area(AUC)
+        fit = lambda *paths: rp.topic_fit(area, R[9], list(paths))  # noqa: E731
+        self.assertEqual(fit("MathEconLib/Auction/Pricing/A.lean", "README.md"), "within")  # paths elsewhere do not count
+        self.assertEqual(fit("MathEconLib/Auction/A.lean"), "outside")
+        self.assertEqual(fit("MathEconLib/Auction/Pricing/A.lean", "MathEconLib/Auction/A.lean"), "unclear")
+        self.assertEqual(fit("README.md"), "unclear")  # nothing in the area
+        self.assertEqual(fit("MathEconLib/Auction/Pricing"), "within")  # a directory an issue names without its slash
+        self.assertEqual(rp.topic_fit(limited_roster(("Auctions", R[9])).area(AUC), R[9], ["MathEconLib/Auction/A.lean"]),
+                         "unclear")  # a limit in words only
+        self.assertEqual(rp.topic_fit(area, R[2], ["MathEconLib/Auction/A.lean"]), "unclear")  # no limit here at all
 
     def test_limited_reviewer_already_on_the_item_keeps_the_role(self):
         r = limited_roster(("Auctions", R[9]))
@@ -1687,6 +1731,7 @@ class Properties(unittest.TestCase):
         return snap, kw
 
     def test_no_topic_limited_person_is_ever_named(self):
+        # Limits in words only: whether a change is within them is never clear to the rules.
         r = limited_roster(("Auctions", R[9]), ("Game theory", R[1]), ("Core Docs and Contributor Process", R[6]))
         rng = random.Random(20261216)
         routed = 0

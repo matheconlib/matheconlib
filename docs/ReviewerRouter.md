@@ -193,11 +193,13 @@ described under [Live routing](#live-routing). Nothing here counts approvals.
 - **Architecture is requested only for a clear trigger in an approved scope.**
   Everything else about architecture is reported with its evidence and left
   to a maintainer.
-- **A reviewer with a topic limit is never named.** The roster can put a
-  paragraph under a username saying which topics that person reviews. Whether
-  a change falls inside those topics is a judgement the rules do not make, so
-  they never name that person for any role, in any area. The item is flagged
-  so a maintainer can ask them. Someone already on the item keeps their role.
+- **A topic limit decides eligibility only where it is clear.** The roster can
+  put a paragraph under a username saying which topics that person reviews.
+  If that paragraph links the paths it covers, a change clearly inside them
+  makes the person a subject-review candidate, and one clearly outside leaves
+  them out. Anything else, including every limit written in words only, is a
+  judgement the rules do not make: the item is flagged so a maintainer can
+  ask them. Someone already on the item keeps their role.
 - **The core docs group waits for a maintainer.** A change to a core process
   document asks the whole group only when it alters policy, key guidance, how
   people work, or what a template asks for. The rules cannot tell, so the
@@ -261,6 +263,9 @@ anything else or if the committed classifier setting is on.
 - maintainers should read
   [Differences from the routing guidance](#differences-from-the-routing-guidance)
   and decide whether each choice there is what they want;
+- maintainers decide whether to link paths in reviewers' topic limits (see
+  [Topic limits](#topic-limits)); until they do, nobody with a limit is
+  requested automatically;
 - everything under [Not yet run against GitHub](#not-yet-run-against-github)
   should be tried on a test item.
 
@@ -285,12 +290,14 @@ exits.
    default branch at one recorded commit, through the API.
 3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
    was requested or removed.
-4. The request history of the most recently updated pull requests gives
-   the "least recently requested" order. They are the ones updated most
-   recently, not the ones opened most recently, so a request made today on
-   an older pull request counts.
-5. If the description closes a design issue the router routed, the link is
-   checked (see [Carryover](#carryover-from-a-design-issue)). If the
+4. The request history of the most recently updated pull requests and design
+   issues gives the "least recently requested" order, one rotation for both.
+   They are the ones updated most recently, not the ones opened most
+   recently, so a request made today on an older item counts. A design
+   issue's requests are read from the router's record on it.
+5. If a maintainer confirmed that the pull request implements a design issue,
+   that issue's subject reviewer is carried over (see
+   [Carryover](#carryover-from-a-design-issue)). If the
    classifier is on, it is asked for the subject (see
    [The classifier](#the-classifier)).
 6. The rules name people, or hand a slot to a maintainer with the reason.
@@ -398,8 +405,10 @@ rules for both kinds:
   from the core docs group, and the head at which that group was confirmed;
 - where each role stands, and which roles went to a maintainer and why;
 - which requests failed, when a role was last reopened and at which head or
-  revision, and any reopen still to be carried out;
-- for a carryover, the design issue and whether it applied;
+  revision, any reopen still to be carried out, and the note a maintainer
+  gave with a reopen about what to look at again;
+- for a carryover, the design issue, whether it applied, and the maintainer
+  who confirmed it;
 - on a design issue, who was asked and when, lines added by hand, finished
   reviews, deliberate removals, and which assignments the router made.
 
@@ -614,20 +623,22 @@ reviewer is chosen by the same rules.
 
 When a pull request implements a design issue, the reviewer who did the
 subject review of the design is asked for the subject review of the pull
-request, if they are still eligible for it. The link counts when all of this
-holds:
+request, if they are still eligible for it. Marking a design issue ready for
+review and confirming that a pull request implements it are separate
+decisions, so the carryover needs the second one: a maintainer runs the
+workflow by hand with `carryover_from` set to the issue. The router must have
+routed that issue, and its record must name the subject and the subject
+reviewer who was asked. The record keeps the link and who confirmed it (the
+person who started the run, who needs write access to start it), and later
+passes use it.
 
-- the pull request's description names the issue with a closing keyword
-  (`Closes #123`);
-- the router routed that issue, and its record names the subject and the
-  subject reviewer who was asked;
-- the pull request's author is the issue's author or one of its implementers.
-
-The last condition is there because the description is the author's own text:
-without it, an author could choose their reviewer by citing an issue. When
-it fails, the comment says the carryover does not apply and why, and a
-maintainer can confirm the link with `carryover_from` in a manual run. A
-confirmed link is kept in the record.
+Until then a link is only a candidate. When the description names a routed
+design issue with a closing keyword (`Closes #123`) and the pull request's
+author is the issue's author or one of its implementers, the comment says
+"Carryover candidate: design issue #123" and how a maintainer confirms it.
+When the author is neither, the comment says so; a maintainer can still
+confirm the link. Without a confirmation the subject review is filled by the
+usual rules.
 
 Carryover fills an open subject role. It does not replace a reviewer the
 record names for the subject review, whether their request is on the pull
@@ -674,13 +685,28 @@ line asks a maintainer to decide again; the people already asked stay.
 
 ### Topic limits
 
-A reviewer whose roster entry carries a topic limit is never requested by the
-router, as subject reviewer, second reader, architecture reviewer, or group
-member. When such a
-reviewer is listed for the item's area and is not on the item, the comment
-notes on every pass that a listed reviewer with a topic limit was not
-requested, without the name, and a maintainer can ask them. If they are the only eligible reviewers for the area,
-the subject slot goes to a maintainer.
+A topic limit is the text under a reviewer's login in the roster. It decides
+whether that reviewer can be the subject reviewer of a change in that area:
+
+- **Clearly within the limit**: the limit links paths (a directory link
+  covers everything under it), and every path of the change in that area is
+  among them. The reviewer is a candidate for the subject review like anyone
+  else in the area.
+- **Clearly outside it**: the limit links paths and none of the change's
+  paths in that area is among them. The reviewer is left out, and nothing is
+  noted.
+- **Unclear**: the limit is in words only, as all limits in the roster are
+  today, or the change is partly inside it, or it has no path in the area.
+  A maintainer decides. The comment notes on every pass that a listed
+  reviewer with a topic limit was not requested, without the name, and a
+  maintainer can ask them. If they are the only eligible reviewers for the
+  area, the subject slot goes to a maintainer.
+
+So until maintainers add links to a limit, every limit is unclear and the
+router names nobody with one, as before. The links in a limit add no paths to
+the area. A reviewer with a topic limit is never named automatically as
+second reader, architecture reviewer, or core docs group member, and is not
+carried over from a design issue.
 
 ### Configuration
 
@@ -690,7 +716,7 @@ the subject slot goes to a maintainer.
 | --- | --- |
 | `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
-| `ledger_window` | How many of the most recently updated pull requests supply the request history (0 to 50). |
+| `ledger_window` | How many of the most recently updated pull requests, and as many design issues, supply the request history (0 to 50). |
 | `max_new_requests` | If the rules ask for more requests than this on one item, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
 | `tiebreak_salt`, `tiebreak_salt_id` | Key for the recorded tie-break draw. |
 | `classifier` | `enabled` (`false` in the committed setting), `model` (a model id), and `max_input_chars` (2,000 to 400,000). |
@@ -706,15 +732,17 @@ Repository secrets, all optional:
 
 Inputs of a manual run: `pr` or `issue` (one of them), `dry_run` (on by
 default), `reopen` (`subject`, `second_reader`, `architecture`, or `all`),
-`core_docs_group`, `subject`, and `carryover_from`. No automatic trigger can
-set any of them.
+`reopen_note`, `core_docs_group`, `subject`, and `carryover_from`. No
+automatic trigger can set any of them. A run with `carryover_from` records the
+person who started it as the maintainer who confirmed the link.
 
 The two assumptions that can be accepted:
 
 - `availability-roster-default`: everyone on the roster is available unless
   marked away in `REVIEWER_ROUTER_AWAY`.
 - `ledger-public-only`: request history comes from public pull request
-  timelines only. Requests made elsewhere are not seen.
+  timelines and the router's records on design issues only. Requests made
+  elsewhere are not seen.
 
 No other missing input can be accepted. A timeline or request history that
 is unreadable, or cut off at the page cap, always sends the slot to a
@@ -775,6 +803,15 @@ hand; that person is not asked for another look. One case leaves no trace: if
 the item or the routing inputs cannot be read at all, the run writes
 nothing and its summary says to run it again.
 
+With a reopen, a maintainer can say what the reviewer should look at again in
+`reopen_note`: plain text of up to 200 characters, or a link to a review
+thread, pull request or issue of this repository. A note with markup, a
+mention, or a link elsewhere is not used, and the comment says why. The note
+is kept for the roles that run reopened, through retries of the reopen and
+for the round it opens, and the comment shows it under "To look at again". A
+later reopen of the same role replaces it, or clears it if it has no note;
+other roles' notes are not touched.
+
 The comment notes the reopened role and the head or revision it was reopened
 at. To request the core docs group, and nothing else, run the workflow with
 `core_docs_group`. A manual run defaults to a dry run.
@@ -798,13 +835,16 @@ decision for maintainers to confirm or change.
   asks for the group when a change alters policy or guidance. The router
   cannot judge that, so it waits for `core_docs_group` and applies the usual
   subject-review rule in the meantime.
-- **A reviewer with a topic limit is never requested automatically.** The
-  guidance allows it when the review covers one of their topics.
+- **A reviewer with a topic limit is requested automatically only as subject
+  reviewer, and only when the limit links paths that clearly cover the
+  change.** The guidance allows it whenever the review covers one of their
+  topics; a limit in words goes to a maintainer.
 - **Architecture is requested automatically only for the clear triggers
   listed above**, and only with the scopes secret set. Which triggers count as
   clear is the router's reading of "a clear trigger".
-- **Carryover needs the author to be tied to the design issue**, or a
-  maintainer's confirmation. The guidance asks only for a confirmed link.
+- **Carryover needs a maintainer's confirmation in a manual run**, as the
+  guidance asks. Marking the issue ready for review does not confirm the link;
+  a closing keyword only makes the issue a candidate on the comment.
 - **On a design issue, "review finished" is a ticked box.** An issue has no
   Approve or Request changes, so there is one finished state, and a reviewer
   without write access cannot tick their own box. A new comment by a reviewer
@@ -814,11 +854,6 @@ decision for maintainers to confirm or change.
 - **A changed subject never replaces a reviewer who was asked.** The record
   and its evidence are updated; a maintainer decides whether someone else is
   needed.
-- **Requests on design issues do not count toward "least recently
-  requested".** The history is read from pull request timelines; a design
-  issue's requests are in its own record only.
-- **The record has no free text**, so a reopened role is noted with its head
-  or revision but not with what needs another look.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
   the pull request and keep a role if they are on the roster.
 
@@ -842,6 +877,11 @@ on a test pull request and a test design issue:
   expects (an answer without the person among the assignees);
 - whether editing the `Reviewers` comment to mention someone again notifies
   them;
+- a manual run with `carryover_from`, to check that the person who started it
+  is recorded as confirming the link;
+- a manual run with `reopen_note` holding a link to a review thread;
+- that the listing of recent design issues and their comments is read within
+  the API limits as the number of design issues grows;
 - one real classifier call, if the classifier is to be switched on.
 
 ### Checking it

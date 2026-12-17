@@ -93,6 +93,7 @@ def world(pr=None, files=None, timeline=(), reviews=(), config=CONFIG, roster=RO
         f"{base}/commits?per_page=100&page=1": [],
         f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1": list(timeline),
         f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100": [{"number": N}] + [{"number": n} for n in others],
+        f"repos/{REPO}/{ra.DESIGN_LISTING}": [],
         f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1": list(comments),
     }
     for n, tl in others.items():
@@ -985,6 +986,48 @@ class RoutingRecord(unittest.TestCase):
         out[f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"] = [{"id": 91, "user": user(ra.BOT, bot=True), "body": body}]
         return out
 
+    def test_reopen_note_is_kept_with_its_role_through_a_retry_and_the_round(self):
+        resp, subject, second = self.approved_world()
+        thread = f"https://github.com/{REPO}/pull/{N}#discussion_r123"
+        stuck = go(resp, reopen="subject", reopen_note=f"  The payment rule changed;  see {thread}", writes=Writes(fail=[subject]))[2]
+        body = stuck.comments[-1][2]
+        note = {"subject": {"note": f"The payment rule changed; see {thread}", "head": HEAD}}
+        self.assertEqual(record_of(body)["reopen_notes"], note)
+        shown = f"- To look at again (subject review, reopened at head `1111111`): The payment rule changed; see {thread}"
+        self.assertIn(shown, body)
+        # A run for another role, without a note, keeps it; so does the retry that carries the reopen out.
+        other = go(self.with_comment(resp, body), reopen="second_reader")[2].comments[-1][2]
+        self.assertEqual(record_of(other)["reopen_notes"], note)
+        done = go(self.with_comment(resp, other))[2]
+        self.assertEqual(done.reviewers, [subject])
+        self.assertEqual(record_of(done.comments[-1][2])["reopen_notes"], note)
+        self.assertIn(shown, done.comments[-1][2])
+        # And on later passes of that round.
+        later = go(self.with_comment(resp, done.comments[-1][2]), refresh=True)[2]
+        self.assertIn(shown, (later.comments[-1][2] if later.comments else done.comments[-1][2]))
+        # A new reopen of that role replaces it; without a note it clears it.
+        cleared = go(self.with_comment(resp, done.comments[-1][2]), reopen="subject")[2].comments[-1][2]
+        self.assertNotIn("reopen_notes", record_of(cleared))
+        self.assertNotIn("To look at again", cleared)
+
+    def test_reopen_note_that_is_not_plain_text_or_links_elsewhere_is_not_used(self):
+        resp, subject, _ = self.approved_world()
+        for text, why in (
+            ("ping @someone", "it has a character other than letters, digits, spaces and plain punctuation"),
+            ("see <b>this</b>", "it has a character other than letters, digits, spaces and plain punctuation"),
+            ("see https://example.com/x", "a link in it is not to a pull request or an issue of this repository"),
+            ("x" * 201, "it is longer than 200 characters"),
+        ):
+            out = go(resp, reopen="subject", reopen_note=text)[2]
+            body = out.comments[-1][2]
+            self.assertEqual(out.reviewers, [subject], text)  # the reopen itself goes ahead
+            self.assertNotIn("reopen_notes", record_of(body), text)
+            self.assertIn(f"the reopen note was not used: {why}", body, text)
+        self.assertEqual(ra.reopen_note_text("see https://github.com/other/repo/pull/1", REPO)[0], None)
+        # A note on a record that was not written this way is not read back.
+        forged = ra.format_record({"schema": ra.RECORD_SCHEMA, "reopen_notes": {"subject": {"note": "@all", "head": HEAD}}})
+        self.assertEqual(ra.parse_record("<!-- reviewer-router:v1 -->\n" + forged)["reopen_notes"], {})
+
     def test_reopen_whose_request_fails_stays_on_record_and_the_next_run_asks(self):
         resp, subject, second = self.approved_world()
         for writes in (Writes(fail=[subject]), Writes(hang=[subject])):
@@ -1010,6 +1053,31 @@ class RoutingRecord(unittest.TestCase):
             self.assertNotIn("Reopen not carried out", done)
             # Carried out once: the run after that asks nobody.
             self.assertEqual(go(self.with_comment(resp, done))[2].reviewers, [])
+
+    def test_requests_on_design_issues_count_in_the_same_rotation(self):
+        subject = record_of(go(world())[2].comments[-1][2])["roles"]["subject"]
+        # The same reviewer was asked on a design issue since: someone else is now least recently requested.
+        record = ra.format_record({"schema": ra.RECORD_SCHEMA, "kind": "design_issue", "issue": 40,
+                                   "requests": {subject: "2026-12-14T23:00:00Z"}})
+        resp = world()
+        resp[f"repos/{REPO}/{ra.DESIGN_LISTING}"] = [{"number": 40}, {"number": 41, "pull_request": {}}]
+        resp[f"repos/{REPO}/issues/40/comments?per_page=100&page=1"] = [
+            {"id": 7, "user": user(ra.BOT, bot=True), "body": ra.MARKER + "\n" + record}]
+        other = record_of(go(resp)[2].comments[-1][2])["roles"]["subject"]
+        self.assertNotEqual(other, subject)
+        self.assertIn(other, ROSTER.area(MECH).members)
+        ledger, gap = ra.build_ledger(Fake(copy.deepcopy(resp)), REPO, {"kind": "pr", "number": N, "repo": REPO}, 30)
+        self.assertIsNone(gap)
+        self.assertIn({"repo": REPO, "kind": "design_issue", "number": 40, "origin": "public-timeline", "login": subject,
+                       "event": "requested", "at": "2026-12-14T23:00:00Z"}, ledger["events"])
+        self.assertEqual(ledger["design_window"], 1)
+        # A comment that only imitates the record does not count; an unreadable listing names nobody.
+        resp[f"repos/{REPO}/issues/40/comments?per_page=100&page=1"][0]["user"] = user("outsider")
+        self.assertEqual(record_of(go(resp)[2].comments[-1][2])["roles"]["subject"], subject)
+        resp[f"repos/{REPO}/{ra.DESIGN_LISTING}"] = {"__error__": "gh: Server Error (HTTP 502)"}
+        out = go(resp)[2]
+        self.assertEqual(out.reviewers, [])
+        self.assertIn("nobody was named because the recent design issue list was unreadable", out.comments[-1][2])
 
     def test_reopen_withheld_for_unreadable_history_starts_no_round_and_is_taken_up_later(self):
         resp, subject, second = self.approved_world()
@@ -1504,8 +1572,12 @@ class RepositoryFiles(unittest.TestCase):
     def test_reopen_input_is_a_fixed_choice_of_roles(self):
         text = (self.ROOT / ".github/workflows/reviewer_router.yaml").read_text(encoding="utf-8")
         self.assertIn("REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen || 'none' }}", text)
-        self.assertIn('case "$REOPEN" in subject|second_reader|architecture|all) args+=(--reopen "$REOPEN") ;; esac', text)
-        self.assertEqual(text.count("--reopen"), 1)
+        self.assertIn('case "$REOPEN" in\n            subject|second_reader|architecture|all)\n'
+                      '              args+=(--reopen "$REOPEN")', text)
+        self.assertEqual(text.count('--reopen "'), 1)
+        # A note goes only with a reopen, as one argument, and the script checks it.
+        self.assertIn('if [ -n "$REOPEN_NOTE" ]; then args+=(--reopen-note "$REOPEN_NOTE"); fi', text)
+        self.assertEqual(text.count("--reopen-note"), 1)
         for role in ra.REOPEN_CHOICES:
             self.assertIn(f"          - {role}\n", text)
 
