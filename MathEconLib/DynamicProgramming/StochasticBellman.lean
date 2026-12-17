@@ -54,7 +54,7 @@ namespace MathEconLib.DynamicProgramming.StochasticBellman
 variable {S A : Type*} [Fintype S]
 
 /-- Half the L1 distance between two finite transition laws. -/
-def tv (p q : FinDist S) : ℝ := p.tv q
+def tv (p q : FinDist S) : ℝ := (∑ x, |p.pmf x - q.pmf x|) / 2
 
 /-- A finite stochastic decision problem. Discount and mixing assumptions enter later. -/
 structure Model (S A : Type*) [Fintype S] where
@@ -149,7 +149,9 @@ theorem gap_loss (v w : S → ℝ) {d : ℝ}
   have ht := (M.row s a).expect_sub_le_tv_mul_of_span_le (M.row s b)
     (fun i ↦ v i - w i) h
   rw [FinDist.expect_sub, FinDist.expect_sub] at ht
-  unfold gap score tv
+  change gap M β v s a b - gap M β w s a b ≤
+    (β : ℝ) * (M.row s a).tv (M.row s b) * d
+  unfold gap score
   linarith only [mul_le_mul_of_nonneg_left ht β.coe_nonneg]
 
 /- Passing to discount one by iterating the anchored Bellman operator. -/
