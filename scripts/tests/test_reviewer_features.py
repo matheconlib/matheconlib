@@ -392,7 +392,7 @@ class Carryover(unittest.TestCase):
     def joined(self, responses, hub=None):
         """``responses`` plus the design issue of ``hub`` as GitHub serves it."""
         out = dict(responses)
-        for key, value in (hub or self.hub).responses().items():
+        for key, value in (hub or self.hub).responses(live=False).items():
             if f"/issues/{issues.N}" in key or "/collaborators/" in key:
                 out[key] = value
         return out

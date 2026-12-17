@@ -54,14 +54,16 @@ class Hub:
         return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # What the router reads.
-    def responses(self):
+    def responses(self, live=True):
         out = base.world(config=self.config, others=self.others)
         for key in [k for k in out if f"/pulls/{base.N}" in k or f"/issues/{base.N}/" in k]:
             del out[key]
         out[f"repos/{REPO}/pulls?state=all&sort=updated&direction=desc&per_page=100"] = [{"number": n} for n in self.others]
         out[f"repos/{REPO}/issues/{N}"] = self.issue
         out[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"] = self.timeline
-        out[LISTING] = self.comments
+        # The comment list as it is when read, so a read after a write sees the write
+        # (``live``, served by ``run``), or as it is now.
+        out[LISTING] = {"__live__": True} if live else self.comments
         for who, level in self.perms.items():
             level = level if isinstance(level, tuple) else (level, level)
             out[f"repos/{REPO}/collaborators/{who}/permission"] = {"permission": level[0], "role_name": level[1]}
@@ -96,6 +98,15 @@ class Hub:
 
     def run(self, **kw):
         fake = Fake(copy.deepcopy(kw.pop("responses", None) or self.responses()))
+        canned = fake.get
+
+        def get(path):
+            if fake.responses.get(path) == {"__live__": True}:
+                canned(path)  # checks the path and records the call
+                return copy.deepcopy(self.comments)
+            return canned(path)
+
+        fake.get = get
         before = len(self.sent)
         code, summary = ra.run(REPO, N, read=fake, write=ra.GhIssueWrite(REPO, N, runner=self.apply), env=kw.pop("env", {}),
                                now=self.stamp(), kind="design_issue", **kw)
@@ -587,7 +598,7 @@ class Recovery(unittest.TestCase):
             calls.append(argv)
             return hub.apply(argv, input=input, **kw)
 
-        fake = Fake(copy.deepcopy(hub.responses()))
+        fake = Fake(copy.deepcopy(hub.responses(live=False)))
         with self.assertRaises(KeyboardInterrupt):
             ra.run(REPO, N, read=fake, write=ra.GhIssueWrite(REPO, N, runner=dies_after_the_comment), env={},
                    now=hub.stamp(), kind="design_issue")
@@ -650,6 +661,30 @@ class Recovery(unittest.TestCase):
         hub.run(responses=responses, refresh=True)
         self.assertEqual(hub.record["status"]["subject"], "finished")
         self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
+
+    def test_tick_that_arrives_while_an_assignment_is_removed_is_not_overwritten(self):
+        hub = Hub()
+        hub.run()
+        subject, second = hub.record["roles"]["subject"], hub.record["roles"]["second_reader"]
+        hub.tick(subject)
+        apply = hub.apply
+
+        def ticks_during_the_removal(argv, input=None, **kw):
+            done = apply(argv, input=input, **kw)
+            if argv[3] == "DELETE":
+                hub.tick(second)  # after the comment was updated, before the closing update
+            return done
+
+        hub.apply = ticks_during_the_removal
+        _, summary, sent = hub.run(refresh=True)
+        hub.apply = apply
+        self.assertEqual([x for _, x in assignments(sent)], [subject])  # the finished reviewer was unassigned
+        self.assertTrue(hub.line(second).startswith(f"- [x] @{second}"))
+        self.assertIn("Comment: left for the next run (it changed during this one).", summary)
+        # The refresh that the edit queued reads the tick and finishes the second review.
+        hub.run(refresh=True)
+        self.assertEqual(hub.record["status"], {"subject": "finished", "second_reader": "finished"})
+        self.assertTrue(hub.line(second).startswith(f"- [x] @{second}"))
 
     def changing(self, hub):
         """Responses in which a tick arrives before each of the two looks a pass takes before writing."""
