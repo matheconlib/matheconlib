@@ -23,7 +23,8 @@ What, if anything, does a caller need to change? One example or link is enough.
 If you claim a novel result, economic application, or proof, explain what it
 adds to the closest prior work. Flag any comparison still open.
 
-After opening the PR, post each label command as a standalone comment.
+As the PR author, post each command by itself in a new comment on the
+Conversation tab.
 If the PR includes a novelty claim, use `+novelty-claim` to flag it or
 `-novelty-claim` to remove the label.
 Add relevant classifications with commands such as `+jel:D44`, `+arxiv:econ.TH`,
@@ -42,8 +43,9 @@ and any relevant axiom or API stability checks. Link related PRs or follow-up is
 For a stacked PR, name its base branch and link its parent and any known children.
 For each prerequisite PR, add a checkbox below this comment, such as
 `- [ ] depends on: #123`.
-If a reviewer applied `awaiting-author`, use `-awaiting-author` once you’ve
-responded.
+Reply to review questions inline. If the PR has the `awaiting-author` label,
+use `-awaiting-author` once you’ve addressed all requests for your response or
+action.
 -->
 
 ## Suggested reviewers (optional)
