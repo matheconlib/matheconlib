@@ -1881,16 +1881,16 @@ def run(
                     final = compose(requested, [], mention=True)
                     if existing and final.strip() != body.strip():
                         # A reviewer may have ticked a box, or a maintainer edited a line,
-                        # while the assignments were changed. Read the comment again and
-                        # write only if it is still what this pass left; otherwise the
-                        # edit stands, and the refresh it queued updates the comment.
+                        # while the assignments were changed. Read the comment again: if it
+                        # is no longer what this pass left, the edit stands, and the refresh
+                        # that the edit queued updates the comment.
                         left = body if comment_state in ("updated", "posted") else existing[1]
                         try:
                             there = find_comment(read, repo, number)[0]
-                            if there and there[0] == existing[0] and same_comment(there[1], left):
-                                write.update_comment(existing[0], final)
-                            else:
+                            if there and there[0] == existing[0] and not same_comment(there[1], left):
                                 comment_state = "left for the next run (it changed during this one)"
+                            else:
+                                write.update_comment(existing[0], final)
                         except ApiError:
                             comment_state = "failed"
         body = compose(requested, [])
