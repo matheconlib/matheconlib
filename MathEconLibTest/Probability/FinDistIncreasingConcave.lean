@@ -12,7 +12,7 @@ public import MathEconLib
 
 Compile-time pins for `FinDist.IncreasingConcaveLE`, its expected-utility characterization and the
 finite hinge decomposition, reached only through the public root `MathEconLib`. The two lotteries
-live on atom types in independent universes.
+live on atom types in independent universes. The mixture pin also uses an independent index type.
 
 The regression checks the direction of the order. A fair coin on payoffs `0` and `2` is below the
 sure payoff `1`, which has the same mean. The reverse fails at the threshold `1`, where the coin's
@@ -55,6 +55,12 @@ example {s : Set ℝ} {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ) (P : Finset �
       (∀ z ∈ P, φ z = c + a * z + ∑ k ∈ P, w k * max (k - z) 0) ∧
       (MonotoneOn φ P → 0 ≤ a) ∧ (AntitoneOn φ P → a ≤ 0) :=
   hφ.exists_eq_affine_add_sum_hinge P hP
+
+example {ι : Type*} [Fintype ι] (weights : FinDist ι)
+    (left : ι → FinDist α) (x : α → ℝ) (right : ι → FinDist β) (y : β → ℝ)
+    (h : ∀ i, 0 < weights.pmf i → FinDist.IncreasingConcaveLE (left i) x (right i) y) :
+    FinDist.IncreasingConcaveLE (weights.finMixture left) x (weights.finMixture right) y :=
+  FinDist.increasingConcaveLE_finMixture weights left x right y h
 
 end Pins
 
@@ -119,5 +125,24 @@ example :
     norm_num [coinPayoff]
   · rw [FinDist.expect_pure]
     norm_num
+
+/-- The comparison fails at `false`, where the left lottery pays sure `2` and the right
+pays sure `1`. This component has zero mixing weight, so the mixtures are still ordered. -/
+example :
+    let weights : FinDist Bool := FinDist.pure true
+    let left : Bool → FinDist Bool := fun b ↦ if b then FinDist.uniform else FinDist.pure true
+    let right : Bool → FinDist Unit := fun _ ↦ FinDist.pure ()
+    ¬ FinDist.IncreasingConcaveLE (left false) coinPayoff (right false) (fun _ ↦ 1) ∧
+      FinDist.IncreasingConcaveLE (weights.finMixture left) coinPayoff
+        (weights.finMixture right) (fun _ ↦ 1) := by
+  intro weights left right
+  refine ⟨?_, FinDist.increasingConcaveLE_finMixture weights left coinPayoff right (fun _ ↦ 1) ?_⟩
+  · intro h
+    have hmean := h.expect_le
+    norm_num [left, right, coinPayoff, FinDist.expect_pure] at hmean
+  · intro b hb
+    cases b
+    · simp [weights] at hb
+    · simpa [left, right] using coin_le_sure
 
 end MathEconLibTest.FinDistIncreasingConcave
