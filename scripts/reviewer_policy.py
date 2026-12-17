@@ -1470,8 +1470,11 @@ def route(
             if arch_holder in extra_engaged:
                 extra_engaged.remove(arch_holder)
     arch_again = retry.get("architecture")
-    if arch_again and not arch_open(arch_again):
-        recorded_dropped["architecture"] = "topic-limited" if not fits_topic(arch_again) else "unavailable"
+    if arch_again and not (arch_open(arch_again) and covers(arch_again)):
+        # A recorded request is made again only while the reviewer may still be asked and
+        # their approved scope still covers a trigger (scopes can be changed or removed).
+        recorded_dropped["architecture"] = (
+            "topic-limited" if not fits_topic(arch_again) else "unavailable" if not arch_open(arch_again) else "out-of-scope")
         arch_again = None
     if arch_holder:
         arch_slot = held(arch_holder, "architecture")
@@ -1583,6 +1586,10 @@ def route(
                 flags.append("topic-limited-reviewer-not-requested")
             return "topic-limited"
         if login not in members and login not in arch_list:
+            return "not-requestable"
+        if role == "architecture" and not covers(login):
+            # Their approved scope no longer covers a trigger (or scopes were removed):
+            # whether to ask them again is a maintainer's call.
             return "not-requestable"
         if lookup(login) is True and strength == SELECT:
             if login not in rerequests:

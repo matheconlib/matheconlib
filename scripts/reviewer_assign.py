@@ -1161,6 +1161,7 @@ _GONE = {
     # Availability is private (it comes from a secret): give no reason for these.
     "unavailable": "the reviewer recorded for this role no longer holds it",
     "topic-limited": "the reviewer recorded for this role no longer holds it",
+    "out-of-scope": "the reviewer recorded for this role no longer holds it",  # scopes are private too
 }
 _ROLE_NAMES = {"subject": "subject review", "second_reader": "second reader", "architecture": "architecture review",
                "all": "subject review and second reader"}

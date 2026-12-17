@@ -616,6 +616,13 @@ covers all of them comes first. If nobody's does, the reviewer asked covers
 some, the comment cites only those, and each trigger outside their scope is
 listed for a maintainer, who decides whether to ask someone else.
 
+Scopes are checked on every pass. A recorded architecture request that never
+went out is made again, and a reopen asks the reviewer for another look, only
+while their approved scope still covers a trigger. Once the scope is narrowed
+or removed, the comment says the reviewer no longer holds the role (scopes are
+private, so it gives no reason), or that a maintainer can ask them for another
+look.
+
 Approved scopes are private maintainer notes, so they are not in the roster.
 They come from the repository secret `REVIEWER_ROUTER_ARCH_SCOPES`, a JSON
 object from login to a list of paths:

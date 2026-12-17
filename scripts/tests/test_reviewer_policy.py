@@ -1636,6 +1636,24 @@ class ArchitectureRequests(unittest.TestCase):
         d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=dict(held, rounds={"architecture": "2026-12-11T00:00:00Z"}))
         self.assertNotIn("verdict", arch)
 
+    def test_retry_and_another_look_need_a_scope_that_still_covers_the_trigger(self):
+        record = {"routed_once": True, "ever_proposed": [R[8]], "holders": {"architecture": R[8]}}
+        narrowed = dict(self.SCOPES, **{R[8]: ["MathEconLib/Matching/"]})
+        # A recorded request that never went out is not made once the scope is gone or narrowed.
+        for scopes in (narrowed, None):
+            d, arch = self.arch(arch_scopes=scopes, item_record=record)
+            self.assertNotIn(R[8], d["additions"])
+            self.assertEqual(d["recorded_dropped"].get("architecture"), "out-of-scope")
+        # Another look after a reopen: a maintainer decides, nobody is asked.
+        approved = pr(self.FILES, arch_evidence=self.CLEAR, request_events=[req(R[8], "2026-12-05T00:00:00Z")],
+                      reviews=[review(R[8], "APPROVED")])
+        reopened = dict(record, reopened_roles=["architecture"])
+        for scopes in (narrowed, None):
+            d, arch = self.arch(approved, arch_scopes=scopes, item_record=reopened)
+            self.assertEqual((arch["reopen"], d["rerequests"], d["additions"]), ("not-requestable", [], []))
+        d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=reopened)
+        self.assertEqual((arch["reopen"], d["rerequests"]), ("rerequest", [R[8]]))
+
     def test_reopen_does_not_hand_the_role_to_someone_else_who_is_unavailable(self):
         # R[8] holds the role and has approved; R[3], also in scope, is on the pull request.
         events = [req(R[8], "2026-12-05T00:00:00Z"), req(R[3], "2026-12-05T00:00:01Z", actor="boss")]
