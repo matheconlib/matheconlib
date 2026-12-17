@@ -1200,6 +1200,22 @@ class RoutingRecord(unittest.TestCase):
         self.assertEqual(record_of(body)["roles"], {"subject": subject, "second_reader": second})  # the earlier record stands
         self.assertEqual(go(self.with_comment(resp, body))[2].reviewers, [subject])
 
+    def test_reopen_asked_while_the_head_moves_during_every_read_stays_on_record(self):
+        resp, subject, second = self.approved_world()
+        moving = copy.deepcopy(resp)
+        moving[f"repos/{REPO}/pulls/{N}"] = {"__sequence__": [
+            pull(requested=[second]), pull(requested=[second], head="8" * 40),
+            pull(requested=[second]), pull(requested=[second], head="9" * 40)]}
+        out = go(moving, reopen="subject", reopen_note="The payment rule changed.")[2]
+        self.assertEqual(out.reviewers, [])
+        body = out.comments[-1][2]
+        rec = record_of(body)
+        self.assertEqual(set(rec["pending_reopen"]), {"subject"})
+        self.assertEqual(rec["pending_reopen"]["subject"]["reason"], "pull-request-changed")
+        self.assertEqual(rec["reopen_notes"]["subject"]["note"], "The payment rule changed.")
+        self.assertEqual(rec["roles"], {"subject": subject, "second_reader": second})  # the earlier record stands
+        self.assertEqual(go(self.with_comment(resp, body))[2].reviewers, [subject])
+
     def test_pass_given_up_does_not_rewrite_a_comment_it_has_not_read(self):
         resp, subject, second = self.approved_world()
         listing = f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"

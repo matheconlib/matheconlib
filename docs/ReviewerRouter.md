@@ -369,13 +369,17 @@ them in one comment headed **Reviewers**:
 - **A deliberate removal is honoured.** If a person unassigns a reviewer the
   router assigned, or deletes the reviewer's line from the comment, the role
   is open again and that reviewer is not asked again. Nobody replaces them
-  until a maintainer reopens the role.
+  until a maintainer reopens the role. The record keeps when they were asked
+  (and when they finished, if they had), so the request still counts in the
+  rotation.
 - **A maintainer can add a reviewer by hand** by adding a line
   `- [ ] @login` to the comment. The router keeps the line, counts that person
   as already on the issue, gives them an open role if the roster allows it,
   and never assigns or unassigns them.
 - **Assignments of implementers are never touched.** The router removes only
-  assignments it made.
+  assignments it made. Other workflows also act as `github-actions[bot]`, so
+  an assignment by that account counts as the router's only for a reviewer
+  its record asked.
 - **Reopening a role** (`reopen` in a manual run) unticks the reviewer's box
   and marks the line "another look requested". They are assigned again.
   Whether GitHub notifies someone already mentioned in a comment when the
@@ -592,13 +596,19 @@ or renamed public declaration in a design-first path, a renamed module, a
 removed module, or a new top-level layer. Everything else is not clear: a
 changed signature line found by the hunk heuristic (it can also be a line of a
 proof), a change to a stability pin, a concern raised by the classifier, and a
-design-first path named by a design issue.
+design-first path named by a design issue. A declaration's header line that
+changes only after its `:=` (a one-line proof) is not a signature change.
 
 When a pull request has a clear trigger, the router requests one reviewer
 from the roster's Architecture list whose approved scope covers the trigger's
 path: the least recently requested, by the usual rules. The comment names the
 trigger. Someone already on the pull request whose scope covers it holds the
 role instead, and nobody new is asked.
+
+Coverage is decided per trigger. With several triggers, someone whose scope
+covers all of them comes first. If nobody's does, the reviewer asked covers
+some, the comment cites only those, and each trigger outside their scope is
+listed for a maintainer, who decides whether to ask someone else.
 
 Approved scopes are private maintainer notes, so they are not in the roster.
 They come from the repository secret `REVIEWER_ROUTER_ARCH_SCOPES`, a JSON
@@ -792,8 +802,8 @@ The new round starts when the request has gone out, or when the outstanding
 request is confirmed. If the reopen cannot be carried out, for a role with a
 reviewer or an empty one, it stays in the record with the role, the head it
 was reopened at, and the reason: the request failed, the request history could
-not be read, nobody could be named, the item kept changing, or the
-record could not be saved. The comment shows it as "Reopen not carried out
+not be read, nobody could be named, the item kept changing (its head
+moving during every read included), or the record could not be saved. The comment shows it as "Reopen not carried out
 yet", and the next ordinary run retries it. The record also keeps when the
 reopen was asked for: if a request to that reviewer is on the item
 from that time on, the reopen was carried out and is not repeated, whatever

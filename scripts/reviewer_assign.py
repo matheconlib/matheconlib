@@ -330,10 +330,14 @@ def design_request_events(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], li
     """
     events = [{"event": "review_requested", "reviewer": m, "actor": BOT, "at": at} for m, at in rec["requests"].items()]
     events += [{"event": "review_requested", "reviewer": m, "actor": "", "at": at} for m, at in rec["manual"].items()]
+    # A removed reviewer's request and finished review still count as history.
+    events += [{"event": "review_requested", "reviewer": m, "actor": BOT, "at": r["asked"]}
+               for m, r in rec["removed"].items() if r.get("asked")]
     events += [{"event": "review_request_removed", "reviewer": m, "actor": m if r["by"] == "self" else "", "at": r["at"]}
                for m, r in rec["removed"].items()]
     events.sort(key=lambda e: str(e["at"]))
     reviews = [{"login": m, "submitted_at": d["at"]} for m, d in rec["done"].items()]
+    reviews += [{"login": m, "submitted_at": r["done"]} for m, r in rec["removed"].items() if r.get("done")]
     return events, reviews
 
 
@@ -539,6 +543,9 @@ def parse_record(body: str | None) -> dict[str, Any]:
     for who, entry in list(mapping("removed").items())[:100]:
         if login(who) and isinstance(entry, dict) and time(entry.get("at")):
             out["removed"][login(who)] = {"at": entry["at"], "by": "self" if entry.get("by") == "self" else "other"}
+            for k in ("asked", "done"):
+                if time(entry.get(k)):
+                    out["removed"][login(who)][k] = entry[k]
     out["assigned"], out["unassignable"] = logins("assigned"), logins("unassignable")
     out["ready_by"] = login(raw.get("ready_by"))
     return out
@@ -814,8 +821,9 @@ def record_with_pending(
     waiting = {r: dict(v) for r, v in earlier["pending_reopen"].items()}
     slots = decision.get("slots") or {}
     for role in roles:
-        waiting[role] = {"head": head, "reason": reason, "at": now,
-                         "empty": (slots.get(role) or {}).get("state") != rp.HELD}
+        # A pass blocked before it decided anything has no slots: the record says who holds the role.
+        empty = (slots[role].get("state") != rp.HELD) if isinstance(slots.get(role), dict) else not earlier["holders"].get(role)
+        waiting[role] = {"head": head, "reason": reason, "at": now, "empty": empty}
     raw["pending_reopen"] = waiting
     notes = reopen_notes_after(earlier, decision, roles, head)
     if notes:
@@ -911,8 +919,12 @@ def issue_view(
         if e["event"] == "assigned":
             by_bot[e["assignee"]] = e.get("actor") == BOT
     timeline_gap = any(g.get("kind") == "timeline" for g in snap.get("data_gaps") or [])
-    # Without the timeline, who assigned whom is unknown: the record is the fallback.
-    by_router = ({m for m, yes in by_bot.items() if yes} | (set(earlier["assigned"]) if timeline_gap else set())) & set(
+    # The router assigns only reviewers its record asks, and records each assignment it
+    # made; one whose closing update failed is still among the record's requests. Other
+    # workflows also act as the Actions bot, so the bot's name alone does not make an
+    # assignment the router's. Without the timeline, the record is the fallback.
+    ours = set(earlier["assigned"]) | set(earlier["requests"])
+    by_router = (({m for m, yes in by_bot.items() if yes} & ours) | (set(earlier["assigned"]) if timeline_gap else set())) & set(
         snap.get("assignees") or [])
 
     gone: set[str] = set()
@@ -927,6 +939,13 @@ def issue_view(
             removed[login] = {"at": stamp if stamp > asked_at else now, "by": "other"}
         else:
             continue
+        # The request, and the finished review if any, stay in the history for the rotation
+        # ("least recently requested"); the issue itself reads only the removal.
+        if _TIME.fullmatch(asked_at):
+            removed[login]["asked"] = asked_at
+            finished = (done.get(login) or {}).get("at")
+            if isinstance(finished, str) and _TIME.fullmatch(finished):
+                removed[login]["done"] = finished
         gone.add(login)
         for table in (requests, manual, done):
             table.pop(login, None)
@@ -1166,10 +1185,21 @@ def plain(reason: Any) -> str:
     return _PLAIN.get(str(reason), _SAFE.sub("?", str(reason))[:80])
 
 
+def uncovered_lines(arch: dict[str, Any], attention: list[bool]) -> list[str]:
+    """For a maintainer: triggers outside the scope of the architecture reviewer asked."""
+    left = arch.get("uncovered") or []
+    if not left or arch.get("state") not in (rp.SELECT, rp.HELD):
+        return []
+    attention[0] = True
+    return trigger_lines({"triggers": left, "trigger_count": len(left), "reason": "outside-scope"})
+
+
 def trigger_lines(arch: dict[str, Any]) -> list[str]:
     """For a maintainer: the architecture triggers found, each with its evidence."""
     lead = "a maintainer decides whether to ask for a review."
-    if arch.get("reason") == "no-eligible-architecture-reviewer":
+    if arch.get("reason") == "outside-scope":
+        lead = "this is outside the approved scope of the reviewer asked. A maintainer decides whether to ask someone else."
+    elif arch.get("reason") == "no-eligible-architecture-reviewer":
         lead = "no eligible reviewer on the Architecture list has an approved scope for this. A maintainer decides whom to ask."
     out = []
     for t in arch["triggers"][:4]:
@@ -1211,7 +1241,7 @@ def reopen_lines(
     key = decision["key"]
     at = f"head `{str(key.get('head_sha'))[:7]}`" if key.get("kind") == "pr" else f"revision `{str(key.get('revision'))[:7]}`"
     names = dict(_ROLE_NAMES)
-    if (decision["slots"]["architecture"]).get("reopen"):
+    if ((decision.get("slots") or {}).get("architecture") or {}).get("reopen"):
         names["all"] = "subject review, second reader and architecture review"
     out = [f"- Reopened: {names[role]}, at {at}." for role in reopened if role in names]
     for role, entry in sorted((pending or {}).items()):
@@ -1310,6 +1340,8 @@ def issue_report(
         s = slots[role]
         st = s.get("state")
         if role in covered or st == "NONE":
+            if role == "architecture":
+                lines += uncovered_lines(s, attention)
             continue
         if role == "architecture" and st == rp.TRIAGE:
             attention[0] = True
@@ -1503,9 +1535,10 @@ def public_report(
         attention[0] = True
         lines += trigger_lines(arch)
     elif arch.get("state") != "NONE":
-        t = (arch.get("triggers") or [None])[0]
+        t = (arch.get("covered") or arch.get("triggers") or [None])[0]
         lines.append(slot(
             "Architecture review" + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
+        lines += uncovered_lines(arch, attention)
     if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
         attention[0] = True
         lines.append(
@@ -1876,14 +1909,15 @@ def run(
             show_names=show_names, complete=complete, record_line=record_line, reopened=shown, pending=pending,
             mention=mention)[0]
 
-    def abandoned(body: str) -> str:
+    def abandoned(body: str | None) -> str:
         """What a pass that was given up leaves behind; the state of the comment.
 
         It decided nothing, and the item or the router's comment changed while it ran,
         so a comment that is there is not rewritten: it may hold a tick, a reviewer line
         or a record this pass has not read. Only a role this pass was asked to reopen is
         added to the record of the comment as it stands now, so that the reopen is not
-        lost. Where there is no comment yet, ``body`` is posted to say what happened.
+        lost. Where there is no comment yet, ``body`` is posted to say what happened
+        (unless it is None: a pass that decided nothing to route posts nothing new).
         """
         try:
             there, listed = find_comment(read, repo, number)
@@ -1895,12 +1929,16 @@ def run(
                     return "left as it was"
                 write.update_comment(there[0], merged)
                 return "updated"
-            if listed:
+            if listed and body is not None:
                 write.create_comment(body)
                 return "posted"
             return "not posted"
         except ApiError:
             return "failed"
+
+    # The item kept changing between the collector's own reads, so the last decision is
+    # blocked and nothing was routed. A reopen a maintainer asked for is still kept.
+    abandoned_unrouted = mode == "live" and aborted and not live_routed and bool(roles_reopened)
 
     comment_state = "not posted"
     counts = ""
@@ -1947,7 +1985,9 @@ def run(
             if failed:
                 notes.append("some requests failed; the person may not have access to this repository")
         body = compose(requested, failed)
-        if live_routed and aborted:
+        if abandoned_unrouted:
+            comment_state = abandoned(None)
+        elif live_routed and aborted:
             comment_state = abandoned(body)
         elif live_routed:
             # Always leave the comment after a live pass. With the finished marker it is the
@@ -1978,7 +2018,9 @@ def run(
     else:
         added: list[str] = []
         dropped: list[str] = []
-        if live_routed and aborted:
+        if abandoned_unrouted:
+            comment_state = abandoned(None)
+        elif live_routed and aborted:
             comment_state = abandoned(compose([], [], mention=True))
         elif live_routed:
             # On a design issue the comment is the request: it mentions each reviewer asked

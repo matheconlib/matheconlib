@@ -1183,6 +1183,14 @@ def route(
     def eligible(m: str) -> bool:
         return open_to(m) and m not in limited
 
+    # How each reviewer with a topic limit in the subject's area fits this change (see
+    # ``topic_fit``). Only "within" makes them a candidate, and only for the subject review.
+    fit = {m: topic_fit(roster.area(primary), m, change_paths(snap)) for m in roster.area(primary).limited} if primary else {}
+    within = {m for m, v in fit.items() if v == "within"}
+
+    def subject_eligible(m: str) -> bool:
+        return eligible(m) or (m in within and open_to(m))
+
     def held(login: str, role: str | None = None, **extra: Any) -> dict[str, Any]:
         state, verdict = review_status(snap, login, rounds.get(role) if role else None)
         out_slot = {"state": HELD, "login": login, "holder_state": state}
@@ -1195,7 +1203,7 @@ def route(
         login = retry.get(role)
         if not login:
             return None
-        if not eligible(login):
+        if not (subject_eligible(login) if role == "subject" else eligible(login)):
             recorded_dropped[role] = "topic-limited" if login in limited else "unavailable"
             del retry[role]
             return None
@@ -1268,8 +1276,6 @@ def route(
     # does not. Otherwise (a limit that links no paths, a change partly inside it) a
     # maintainer decides: such a reviewer who is not on the item is noted on every pass,
     # however the subject role was filled, so that the note does not come and go.
-    fit = {m: topic_fit(roster.area(primary), m, change_paths(snap)) for m in roster.area(primary).limited} if primary else {}
-    within = {m for m, v in fit.items() if v == "within"}
     passed_over = bool(primary) and not group_is_subject and any(
         open_to(m) and m in limited and fit.get(m, "unclear") == "unclear" for m in roster.area(primary).members)
     if passed_over:
@@ -1295,7 +1301,7 @@ def route(
         )
     else:
         pool = [m for m in roster.area(primary).members
-                if (eligible(m) or (m in within and open_to(m))) and m != retry.get("second_reader")]
+                if subject_eligible(m) and m != retry.get("second_reader")]
         if not pool:
             subject = {"state": TRIAGE, "reason": "only-topic-limited-reviewers" if passed_over else "area-exhausted"}
         else:
@@ -1385,8 +1391,15 @@ def route(
     confirmed_triggers = "architecture" in reopened or ("architecture" in pending_reopen and not reopened)
     usable = [t for t in triggers if t["clear"] or confirmed_triggers]
 
+    def covering(m: str) -> list[dict[str, Any]]:
+        """The usable triggers inside m's approved scope."""
+        return [t for t in usable if scope_covers(scopes.get(m) or (), t["path"])]
+
     def covers(m: str) -> bool:
-        return any(scope_covers(scopes.get(m) or (), t["path"]) for t in usable)
+        return bool(covering(m))
+
+    def partial(m: str) -> bool:
+        return len(covering(m)) < len(usable)
 
     def arch_open(m: str) -> bool:
         return (
@@ -1404,7 +1417,7 @@ def route(
         on_item = sorted(
             (m for m in engaged if m in arch_list and covers(m) and m != recorded_arch
              and not (gave_up and lookup(m) is False)),
-            key=lambda m: (m in holders.values(), first_engaged[m], m),
+            key=lambda m: (partial(m), m in holders.values(), first_engaged[m], m),
         )
         if on_item:
             arch_holder = on_item[0]
@@ -1430,6 +1443,9 @@ def route(
     else:
         taken = chosen | ({second["login"]} if second.get("state") == SELECT else set())
         pool = [m for m in roster.architecture if covers(m) and arch_open(m)]
+        # Someone whose scope covers every trigger comes first. A trigger left outside
+        # the scope of whoever is asked stays with a maintainer (below).
+        pool = [m for m in pool if not partial(m)] or pool
         # Prefer someone not already asked for another role on this pass. If only such
         # people remain, one request covers both roles.
         pool = [m for m in pool if m not in taken] or pool
@@ -1438,6 +1454,13 @@ def route(
         else:
             arch_slot = _cap(pick_least_recently_requested(pool, "architecture", snap, ctx), strength, reasons)
     arch = dict(arch_info, **arch_slot)
+    named = arch.get("login") if arch.get("state") in (SELECT, HELD) else None
+    if named and usable and scopes and named in arch_list:
+        # Coverage is per trigger: the report cites what the reviewer's scope covers, and
+        # each trigger outside it (or not clear) is left for a maintainer.
+        mine = covering(named)
+        arch["covered"] = mine[:12]
+        arch["uncovered"] = [t for t in triggers if t not in mine][:12]
     arch["decided_by"] = "maintainer" if arch["state"] == TRIAGE else None if arch["state"] == "NONE" else "rules"
 
     # One entry per person, with every role they would cover.
@@ -1689,7 +1712,7 @@ def render(decision: dict[str, Any], roster: Roster) -> str:
         for t in arch["triggers"][:4]:
             decl = f" :: {t['declaration']}" if t.get("declaration") else ""
             decl += f" ({t['detail']})" if t.get("detail") else ""
-            kind = "clear" if t.get("clear") else "for a maintainer"
+            kind = "for a maintainer" if not t.get("clear") or t in (arch.get("uncovered") or []) else "clear"
             out.append(f"                            trigger ({kind}): {t['trigger']} at {t['path']}{decl}")
         if arch["trigger_count"] > 4:
             out.append(f"                            ... {arch['trigger_count'] - 4} more trigger(s)")

@@ -166,6 +166,23 @@ def _signature_ends(s: str, depth: int) -> tuple[bool, int]:
     return depth == 0 and s.endswith(" where"), depth
 
 
+def _signature_part(s: str) -> str | None:
+    """A one-line declaration's text up to its top-level `:=`, spacing normalized.
+
+    None where the line has no such `:=` (the signature goes on, or ends in ``where``):
+    then the line is all signature, and any change to it counts.
+    """
+    depth = 0
+    for i, ch in enumerate(s):
+        if ch in _OPEN:
+            depth += 1
+        elif ch in _CLOSE:
+            depth = max(0, depth - 1)
+        elif depth == 0 and s.startswith(":=", i):
+            return " ".join(s[:i].split())
+    return None
+
+
 def signature_edits(patch: str) -> list[str]:
     """Non-private declarations whose signature changed on a line other than the header.
 
@@ -276,14 +293,15 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
             no_patch.append(path)
             continue
         names: dict[str, set[str]] = {}
+        headers: dict[str, dict[str, list[str | None]]] = {"-": {}, "+": {}}
         for sign, text, _ctx in rr.changed_lines(patch):
             s = text.strip()
             m = rr._DECL.match(s)
             if m and m.group("name"):
                 name = rr.clean(m.group("name"), 80)
                 names.setdefault(name, set()).add(sign)
-                if sign == "-" and status == "modified" and _design_first(path) and "private" not in m.group("mods"):
-                    arch.append({"trigger": "shared-api-change", "path": path, "declaration": name})
+                if "private" not in m.group("mods"):
+                    headers[sign].setdefault(name, []).append(_signature_part(s))
                 continue
             im = _IMPORT_TARGET.match(s)
             if im and sign == "+" and layers is not None and layer and not rr.is_generated(f):
@@ -291,6 +309,12 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
                 if target != layer and (layer, target) not in known_edges and "/" in path[len(rp.LIB):]:
                     arch.append({"trigger": "cross-layer-import", "path": path, "detail": f"{layer} -> {target}"})
         if status == "modified" and _design_first(path):
+            # A removed header is a signature change unless the same declaration's header
+            # comes back with the same text before its `:=`: then only the proof changed.
+            for name, parts in headers["-"].items():
+                kept = [x for x in headers["+"].get(name, []) if x is not None]
+                if any(x is None or x not in kept for x in parts):
+                    arch.append({"trigger": "shared-api-change", "path": path, "declaration": name})
             flagged = {a.get("declaration") for a in arch if a["path"] == path and a["trigger"] == "shared-api-change"}
             for name in signature_edits(patch):
                 if name not in flagged:

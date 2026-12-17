@@ -814,6 +814,19 @@ class TopicLimits(unittest.TestCase):
         self.assertIn(run(pr(inside), only)["slots"]["subject"]["login"], {R[2], R[9]})
         self.assertEqual(run(pr(self.AUCTION), only)["slots"]["subject"], {"state": rp.TRIAGE, "reason": "area-exhausted"})
 
+    def test_recorded_subject_within_the_limit_is_asked_again_after_a_failed_request(self):
+        covering = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/")
+        inside = [f("MathEconLib/Auction/Pricing/Reserve.lean")]
+        record = {"routed_once": True, "ever_proposed": [R[9]], "holders": {"subject": R[9]}}
+        d = run(pr(inside), covering, item_record=record)
+        subject = d["slots"]["subject"]
+        self.assertEqual((subject["state"], subject["login"], subject["basis"]), (rp.SELECT, R[9], "recorded"))
+        self.assertIn(R[9], d["additions"])
+        # Outside the limit the recorded reviewer is dropped, as before, and nobody is named for them.
+        d = run(pr(self.AUCTION), covering, item_record=record)
+        self.assertEqual(d["recorded_dropped"].get("subject"), "topic-limited")
+        self.assertNotIn(R[9], named(d))
+
     def test_topic_fit_reads_the_change_in_the_limits_area(self):
         area = limited_roster(("Auctions", R[9]), covers="MathEconLib/Auction/Pricing/").area(AUC)
         fit = lambda *paths: rp.topic_fit(area, R[9], list(paths))  # noqa: E731
@@ -1431,6 +1444,28 @@ class ArchitectureRequests(unittest.TestCase):
             self.assertEqual((trigger, arch["state"], arch["login"]), (trigger, rp.SELECT, R[8]))
         _, arch = self.arch(arch_scopes={R[8]: ["MathEconLib/Auction/Other.lean", "MathEconLib/Auc"]})
         self.assertEqual((arch["state"], arch["reason"]), (rp.TRIAGE, "no-eligible-architecture-reviewer"))
+
+    def test_coverage_is_per_trigger_and_a_trigger_outside_the_scope_stays_with_a_maintainer(self):
+        mech = "MathEconLib/Mechanism/Vcg.lean"
+        both = [{"trigger": "module-removed", "path": self.PATH}, {"trigger": "module-removed", "path": mech}]
+        snap = pr(self.FILES + [f(mech)], arch_evidence=both)
+        # Someone whose scope covers every trigger comes first, even if asked more recently.
+        recent = {"events": [requested(R[3], "2026-12-10T00:00:00Z", number=30)]}
+        _, arch = self.arch(snap, arch_scopes={R[8]: ["MathEconLib/Mechanism/"], R[3]: ["MathEconLib/"]}, ledger=recent)
+        self.assertEqual((arch["state"], arch["login"], arch["uncovered"]), (rp.SELECT, R[3], []))
+        self.assertEqual(len(arch["covered"]), 2)
+        # Nobody covers both: the request cites what the reviewer's scope covers, and the rest
+        # is left for a maintainer.
+        _, arch = self.arch(snap, arch_scopes={R[8]: ["MathEconLib/Mechanism/"]})
+        self.assertEqual((arch["state"], arch["login"]), (rp.SELECT, R[8]))
+        self.assertEqual(([t["path"] for t in arch["covered"]], [t["path"] for t in arch["uncovered"]]), ([mech], [self.PATH]))
+        import reviewer_assign as ra  # the report's wording
+
+        lines = ra.uncovered_lines(arch, attention := [False])
+        self.assertTrue(attention[0])
+        self.assertEqual(len(lines), 1)
+        self.assertIn(f"`{self.PATH}`", lines[0])
+        self.assertIn("outside the approved scope of the reviewer asked", lines[0])
 
     def test_without_scopes_or_without_a_covering_scope_a_maintainer_decides(self):
         for scopes, why in ((None, "architecture-scopes-not-configured"), ({}, "architecture-scopes-not-configured"),

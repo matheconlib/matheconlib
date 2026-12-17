@@ -17,6 +17,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reviewer_assign as ra  # noqa: E402
+import reviewer_collect as rc  # noqa: E402
 import reviewer_policy as rp  # noqa: E402
 import test_reviewer_assign as base  # noqa: E402
 
@@ -287,6 +288,19 @@ class FirstRouting(unittest.TestCase):
         _, _, sent = hub.run()
         self.assertEqual(sorted(x for _, x in assignments(sent)), sorted(hub.record["requests"]))
         self.assertEqual(hub.assignees, sorted(members[1:3]))
+
+    def test_assignment_another_workflow_made_as_the_bot_is_an_implementer(self):
+        members = list(ROSTER.area(MECH).members)
+        hub = Hub(author=members[0])
+        hub.assign(members[1], by=BOT)  # another workflow, before any routing
+        _, _, sent = hub.run()
+        self.assertNotIn(members[1], hub.record["requests"])
+        self.assertNotIn(("DELETE", members[1]), assignments(sent))
+        for login in hub.record["requests"]:
+            hub.tick(login)
+        _, _, sent = hub.run()
+        self.assertNotIn(("DELETE", members[1]), assignments(sent))
+        self.assertEqual(hub.assignees, [members[1]])
 
     def test_path_written_without_the_library_prefix_places_the_issue(self):
         hub = Hub(body="Put the rule in Mechanism/Vcg.lean, next to the payment rule.")
@@ -637,6 +651,26 @@ class Recovery(unittest.TestCase):
         self.assertEqual(sorted(x for _, x in assignments(sent)), sorted(hub.record["requests"]))
         self.assertNotIn("an assignment could not be changed", hub.body)
 
+    def test_assignment_whose_closing_update_failed_is_still_the_routers(self):
+        hub = Hub()
+        apply = hub.apply
+
+        def closing_update_fails(argv, input=None, **kw):
+            if argv[3] == "PATCH" and hub.assignees:
+                raise ra.ApiError("closing update failed")
+            return apply(argv, input=input, **kw)
+
+        hub.apply = closing_update_fails
+        hub.run()
+        hub.apply = apply
+        requested = sorted(hub.record["requests"])
+        self.assertEqual((hub.assignees, hub.record["assigned"]), (requested, []))
+        for login in requested:
+            hub.tick(login)
+        _, _, sent = hub.run()
+        self.assertEqual(sorted(assignments(sent)), [("DELETE", m) for m in requested])
+        self.assertEqual(hub.assignees, [])
+
     def test_issue_that_keeps_changing_is_left_for_another_run(self):
         hub = Hub()
         responses = hub.responses()
@@ -661,6 +695,34 @@ class Recovery(unittest.TestCase):
         hub.run(responses=responses, refresh=True)
         self.assertEqual(hub.record["status"]["subject"], "finished")
         self.assertTrue(hub.line(subject).startswith(f"- [x] @{subject}"))
+
+    def test_deleted_line_keeps_the_request_in_the_rotation_history(self):
+        hub = Hub()
+        hub.run()
+        subject, second = hub.record["roles"]["subject"], hub.record["roles"]["second_reader"]
+        asked_at = hub.record["requests"][subject]
+        hub.tick(subject)
+        hub.run(refresh=True)
+        finished = hub.record["done"][subject]["at"]
+        hub.delete_line(subject)
+        hub.delete_line(second)  # never finished
+        hub.run(refresh=True)
+        removed = hub.record["removed"]
+        self.assertEqual((removed[subject]["asked"], removed[subject]["done"]), (asked_at, finished))
+        self.assertNotIn("done", removed[second])
+        self.assertNotIn(subject, hub.record["requests"])
+        events, reviews = ra.design_request_events(ra.parse_record(hub.body))
+        ledger = rc.public_ledger([{"repo": REPO, "kind": "design_issue", "number": N, "request_events": events,
+                                    "reviews": reviews}])
+        # A finished review still counts as a request; one removed before any review does not.
+        self.assertEqual(rp.last_requested_at(ledger, subject), asked_at)
+        self.assertIsNone(rp.last_requested_at(ledger, second))
+        # On the issue itself the removal stands: neither is asked again, and the comment settles.
+        for _ in range(2):
+            sent = hub.run(refresh=True)[2]
+            self.assertEqual((asked(sent), assignments(sent)), ([], []))
+        self.assertEqual(hub.run(refresh=True)[2], [])
+        self.assertEqual(hub.record["removed"][subject]["asked"], asked_at)
 
     def test_tick_that_arrives_while_an_assignment_is_removed_is_not_overwritten(self):
         hub = Hub()

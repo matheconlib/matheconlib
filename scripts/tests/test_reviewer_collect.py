@@ -102,6 +102,21 @@ class PrSnapshot(unittest.TestCase):
         self.assertEqual(one("MathEconLib/Mechanism/A.lean", quiet), [])
         self.assertEqual(one("MathEconLib/Auction/A.lean", shown), [])  # not a design-first path
 
+    def test_proof_edit_on_the_header_line_is_not_a_signature_change(self):
+        def one(patch):
+            files = [{"filename": "MathEconLib/Mechanism/A.lean", "status": "modified", "additions": 1, "deletions": 1,
+                      "patch": patch}]
+            return rc.build_pr_snapshot(api(files=files, pr=dict(pull(), changed_files=1)), REPO, 7)["arch_evidence"]
+
+        trigger = [{"trigger": "shared-api-change", "path": "MathEconLib/Mechanism/A.lean", "declaration": "t"}]
+        self.assertEqual(one("@@ -3,1 +3,1 @@\n-theorem t : True := by trivial\n+theorem t : True := by simp\n"), [])
+        self.assertEqual(one("@@ -3,1 +3,1 @@\n-theorem t  (a : Nat) : True := by trivial\n+theorem t (a : Nat) :  True := trivial\n"), [])
+        self.assertEqual(one("@@ -3,1 +3,1 @@\n-theorem t : True := by trivial\n+theorem t : 1 = 1 := by simp\n"), trigger)
+        self.assertEqual(one("@@ -3,1 +3,1 @@\n-def t (b : Nat := 0) : Nat := b\n+def t (b : Nat := 1) : Nat := b\n"),
+                         [dict(trigger[0])])  # a default value is part of the signature
+        self.assertEqual(one("@@ -3,2 +3,2 @@\n-theorem t (a : Nat)\n+theorem t (a : Int)\n     : True := trivial\n"), trigger)
+        self.assertEqual(one("@@ -3,1 +3,0 @@\n-theorem t : True := by trivial\n"), trigger)  # removed
+
     def test_deleted_library_module_is_an_architecture_trigger_even_without_a_patch(self):
         files = [
             {"filename": "MathEconLib/Mechanism/Gone.lean", "status": "removed", "additions": 0, "deletions": 900},
