@@ -118,26 +118,9 @@ def rankingToIncomplete (a : Fin m ⊕ Fin n) : Ranking m n a →
 theorem toIncompleteLaw_independentProfile (ν : ∀ a, PMF (Ranking m n a)) :
     toIncompleteLaw (independentProfile ν) =
       IncompleteRankProfile.independentProfile
-        (fun a ↦ (ν a).map (rankingToIncomplete a)) := by
-  apply PMF.toMeasure_injective
-  suffices (toIncompleteLaw (independentProfile ν)).toMeasure.map
-      (IncompleteRankProfile.equivAgentRanks m n) =
-    (IncompleteRankProfile.independentProfile
-      (fun a ↦ (ν a).map (rankingToIncomplete a))).toMeasure.map
-      (IncompleteRankProfile.equivAgentRanks m n) by
-    have h := congrArg (Measure.map (IncompleteRankProfile.equivAgentRanks m n).symm) this
-    simpa [Measure.map_map Measurable.of_discrete Measurable.of_discrete] using h
-  rw [IncompleteRankProfile.independentProfile_map_agentRanks, toIncompleteLaw,
-    ← PMF.toMeasure_map _ _ Measurable.of_discrete,
-    Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-  have hfun : (⇑(IncompleteRankProfile.equivAgentRanks m n) ∘ toIncomplete) =
-      (fun ranks a ↦ rankingToIncomplete a (ranks a)) ∘ equivAgentRanks m n := by
-    funext p a
-    exact toIncomplete_equivAgentRanks p a
-  rw [hfun, ← Measure.map_map Measurable.of_discrete Measurable.of_discrete,
-    independentProfile_map_agentRanks]
-  simp_rw [← PMF.toMeasure_map _ _ Measurable.of_discrete]
-  exact MeasureTheory.Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)
+        (fun a ↦ (ν a).map (rankingToIncomplete a)) :=
+  PMF.map_productOfEquiv (equivAgentRanks m n) (IncompleteRankProfile.equivAgentRanks m n)
+    ν toIncomplete rankingToIncomplete toIncomplete_equivAgentRanks
 
 /-- Mapping any complete joint law preserves expected ranks for every compatible outcome rule.
 This applies to correlated laws as well as the existing independent uniform benchmarks. -/

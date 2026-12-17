@@ -38,6 +38,29 @@ theorem productOfEquiv_map (e : β ≃ (∀ i, α i)) (ν : ∀ i, PMF (α i)) :
     Measure.toPMF_toMeasure, Measure.map_map Measurable.of_discrete Measurable.of_discrete]
   simp
 
+/-- A map that acts coordinatewise on the product representation sends the product law
+to the product of the mapped coordinate laws. -/
+theorem map_productOfEquiv {α' : ι → Type*} {β' : Type*}
+    [∀ i, Countable (α' i)] [∀ i, MeasurableSpace (α' i)]
+    [∀ i, DiscreteMeasurableSpace (α' i)]
+    [MeasurableSpace β'] [DiscreteMeasurableSpace β']
+    (e : β ≃ (∀ i, α i)) (e' : β' ≃ (∀ i, α' i)) (ν : ∀ i, PMF (α i))
+    (f : β → β') (g : ∀ i, α i → α' i) (h : ∀ x i, e' (f x) i = g i (e x i)) :
+    (productOfEquiv e ν).map f = productOfEquiv e' (fun i ↦ (ν i).map (g i)) := by
+  apply PMF.toMeasure_injective
+  refine (show Function.Injective (Measure.map (⇑e')) from
+    (⟨e', Measurable.of_discrete, Measurable.of_discrete⟩ : β' ≃ᵐ
+      (∀ i, α' i)).map_measurableEquiv_injective) ?_
+  rw [← PMF.toMeasure_map f _ Measurable.of_discrete,
+    Measure.map_map Measurable.of_discrete Measurable.of_discrete,
+    show ⇑e' ∘ f = (fun (ranks : ∀ i, α i) i ↦ g i (ranks i)) ∘ e from
+      funext fun x ↦ funext (h x),
+    ← Measure.map_map Measurable.of_discrete Measurable.of_discrete,
+    productOfEquiv_map e, productOfEquiv_map e']
+  simpa only [PMF.toMeasure_map _ _ Measurable.of_discrete] using
+    (Measure.pi_map_pi (μ := fun i ↦ (ν i).toMeasure) (f := g)
+      (fun _ ↦ Measurable.of_discrete.aemeasurable))
+
 /-- The coordinate at `i` has the supplied law `ν i`. -/
 theorem productOfEquiv_map_eval (e : β ≃ (∀ i, α i)) (ν : ∀ i, PMF (α i)) (i : ι) :
     (productOfEquiv e ν).toMeasure.map (fun x ↦ e x i) = (ν i).toMeasure := by
