@@ -140,6 +140,33 @@ example :
   norm_num [hmean, FinDist.expect_pure, FinDist.expect_eq_sum, Fin.sum_univ_two] at *
   linarith
 
+/-! ## Component means -/
+
+example {β : Type*} [Fintype β] (weights : FinDist β) (components : β → FinDist α) :
+    FinDist.IncreasingConcaveLE (weights.finMixture components) f weights
+      (fun b ↦ (components b).expect f) :=
+  FinDist.increasingConcaveLE_finMixture_expect weights components f
+
+example {β : Type*} [Fintype β] (weights : FinDist β) (components : β → FinDist α)
+    (hμ : 0 < (weights.finMixture components).expect f) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+    (weights.finMixture components).lorenz f p ≤ weights.lorenz (fun b ↦ (components b).expect f) p :=
+  FinDist.lorenz_finMixture_le_lorenz_expect weights components f hμ hp
+
+/-- With weights `3/4` and `1/4`, a fair coin on `0, 4` and a sure `4` give a mixture with
+mean `5/2`. Compressing the components to `2` and `4` raises its Lorenz curve. -/
+example :
+    let w := FinDist.mixture ⟨3 / 4, by norm_num, by norm_num⟩ (FinDist.pure true) (FinDist.pure false)
+    let K : Bool → FinDist (Fin 2) := fun b ↦ if b then FinDist.uniform else FinDist.pure 1
+    let x : Fin 2 → ℝ := ![0, 4]
+    ∀ p ∈ Set.Icc (0 : ℝ) 1,
+      (w.finMixture K).lorenz x p ≤ w.lorenz (fun b ↦ (K b).expect x) p := by
+  intro w K x p hp
+  have hm : (w.finMixture K).expect x = 5 / 2 := by
+    simp only [w, FinDist.expect_finMixture, FinDist.expect_mixture, FinDist.expect_pure, K,
+      x, ite_true, Bool.false_eq_true, ite_false, smul_eq_mul]
+    norm_num [FinDist.expect_eq_sum, Fin.sum_univ_two]
+  exact FinDist.lorenz_finMixture_le_lorenz_expect w K x (by rw [hm]; norm_num) hp
+
 /-! ## Sharpness -/
 
 example {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ} (hs : ∀ a ∈ s, f a ≤ t)

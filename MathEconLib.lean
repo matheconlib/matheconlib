@@ -200,6 +200,7 @@ public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.LorenzOrder
 public import MathEconLib.Probability.FinDist.Measure
+public import MathEconLib.Probability.FinDist.MixtureOrder
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex

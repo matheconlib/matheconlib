@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Lorenz
+import MathEconLib.Probability.FinDist.MixtureOrder
 
 /-!
 # Comparing finite Lorenz curves
@@ -23,6 +24,8 @@ to payoffs divided by their means, so the comparison also applies when the origi
 * `FinDist.lorenz_le_iff_expect_convex_normalized_ge`: for positive means, use each lottery's
   own mean to normalize the convex tests.
 * `FinDist.lorenz_le_iff_expect_convex_ge`: at a common positive mean, use the original payoffs.
+* `FinDist.lorenz_finMixture_le_lorenz_expect`: replacing each component by its mean raises
+  the Lorenz curve when the common mean is positive.
 -/
 
 @[expose] public section
@@ -136,5 +139,18 @@ theorem lorenz_le_iff_expect_convex_ge (hx : 0 < d.expect x) (hmean : d.expect x
   rw [← increasingConcaveLE_iff_expect_convex_ge hmean, increasingConcaveLE_iff_bottomMass_le]
   unfold lorenz
   simp only [← hmean, div_le_div_iff_of_pos_right hx]
+
+/-- For a finite mixture with positive mean, the weighted lottery of component means has a
+weakly higher Lorenz curve. Both lotteries have the same mean by `FinDist.expect_finMixture`. -/
+theorem lorenz_finMixture_le_lorenz_expect (weights : FinDist β) (components : β → FinDist α)
+    (x : α → ℝ) (hμ : 0 < (weights.finMixture components).expect x)
+    {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+    (weights.finMixture components).lorenz x p ≤
+      weights.lorenz (fun b ↦ (components b).expect x) p := by
+  have hmean := expect_finMixture weights components x
+  unfold lorenz
+  rw [← hmean, div_le_div_iff_of_pos_right hμ]
+  exact increasingConcaveLE_iff_bottomMass_le.mp
+    (increasingConcaveLE_finMixture_expect weights components x) p hp
 
 end MathEconLib.Probability.FinDist
