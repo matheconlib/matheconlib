@@ -163,6 +163,7 @@ public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Core.Bayesian
 public import MathEconLib.Mechanism.Core.BayesianIC
 public import MathEconLib.Mechanism.Core.BayesianUtility
+public import MathEconLib.Mechanism.Core.CoalitionalDeviation
 public import MathEconLib.Mechanism.Core.Comap
 public import MathEconLib.Mechanism.Core.DeterministicIC
 public import MathEconLib.Mechanism.Core.DeterministicICCompatibility
