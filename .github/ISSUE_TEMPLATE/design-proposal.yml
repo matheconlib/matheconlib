@@ -55,6 +55,8 @@ body:
         Sketch the main definitions and theorem statements. Identify the public API and
         explain any new imports between layers. Name any existing declarations, callers,
         or stability pins the proposal affects, and identify new declarations to pin.
+        For core designs, give one representative downstream theorem that would
+        use the proposed interface and state the assumptions it needs.
         -->
 
         ## Examples and applications (optional)
@@ -62,7 +64,8 @@ body:
         <!--
         If useful, sketch an example and the conclusion it illustrates. If a broader
         result would serve another concrete use, explain how this result would follow.
-        Name any existing result the proposed API could simplify and sketch how.
+        If the proposed API would simplify an existing proof, name one result
+        and sketch how its proof would change.
         -->
 
         ## Prior work and citations
