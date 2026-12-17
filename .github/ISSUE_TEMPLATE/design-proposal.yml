@@ -103,6 +103,8 @@ body:
         such as `+jel:D44` for each code.
 
         You can also add arXiv or MSC codes with `+arxiv:econ.TH` or `+msc:91B26`.
+
+        A 👍 means the command succeeded. A 😕 means the classification code was invalid.
         -->
 
         ## Implementation
