@@ -11,6 +11,7 @@ public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptanceComputab
 public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptanceFixedPoints
 public import MathEconLib.Matching.Classical.Marriage.Distributive
 public import MathEconLib.Matching.Classical.Marriage.FixedPointConvergence
+public import MathEconLib.Matching.Classical.Marriage.GroupStrategyProofness
 public import MathEconLib.Matching.Classical.Marriage.LoneWolf
 public import MathEconLib.Matching.Classical.Marriage.StableOrder
 
@@ -30,6 +31,8 @@ and the distributive stable-matching lattice with its intrinsic ideal representa
 `Marriage.BlockingLemma` proves the blocking lemma and deduces that no matching that
 is individually rational for the women makes every man strictly better off than the
 man-optimal stable matching.
+`Marriage.GroupStrategyProofness` uses the same blocking lemma to rule out a strict gain
+for every member of a nonempty reporting coalition of men.
 `Marriage.DeferredAcceptance` develops the
 direct proposal algorithm; `Marriage.DeferredAcceptanceFixedPoints` relates
 its terminal outputs to the contracts fixed points; and
