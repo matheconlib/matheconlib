@@ -79,8 +79,8 @@ body:
         ## Novelty claims
 
         <!--
-        If you claim a new result, economic application, or proof, what does it add to
-        the closest prior work? Flag any comparison still open.
+        If you claim a novel result, economic application, or proof, please explain what it adds to
+        the closest prior work. Flag any comparison still open.
         If your proposal includes a novelty claim, add the `novelty claim` label after
         opening the issue by posting `+novelty-claim` as a standalone comment. Post
         `-novelty-claim` on its own to remove it.
