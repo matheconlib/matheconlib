@@ -341,6 +341,11 @@ where to put shared feedback and which PR owns a blocker.
 - PRs touching the core layers get a maintainer review before merge.
 - We recommend getting approval from at least two reviewers before merging.
   Maintainers may make exceptions to this recommendation.
+- After a PR changes, carry forward an earlier approval if the substance of
+  that review still applies. If the revision materially changes something
+  the reviewer assessed, check whether a later review covers the changed
+  material. A maintainer decides whether another review is needed and may
+  ask the original reviewer or another qualified reviewer.
 - Before merging, confirm that the applicable GitHub Actions checks pass on the
   latest PR revision and that review requests have been addressed. Report the
   build, import checks, and any relevant axiom/API-pin checks in the PR description.
@@ -350,6 +355,21 @@ where to put shared feedback and which PR owns a blocker.
   changes that also touch a core layer still need maintainer review.
 - Keep PRs single-purpose and reviewable: one theme per PR, with a short
   description of what is proved and where it sits in the library.
+
+### After receiving a review
+
+1. Reply inline when the reviewer asks a question, when a change needs
+   explanation, or when you propose a different fix or want to defer the
+   feedback. A typo or formatting fix that is clear in the diff needs no reply.
+2. Resolve straightforward fixes once they are in the diff. Give the reviewer
+   another look before resolving if the fix needs judgment, a question remains,
+   or the reviewer asked to verify it. If you’re unsure, ask in the thread.
+   Resolve deferred feedback once the reviewer agrees, and link any follow-up.
+3. When the revision is pushed and ready for another pass, use GitHub’s
+   **Re-request review** control in the **Reviewers** sidebar. Include anyone
+   who requested changes and any prior approver the maintainer asks to review
+   again under the [review guidance](#review). Post one short PR update
+   summarizing what changed and linking any threads that still need a decision.
 
 ### Maintainer merge queue
 

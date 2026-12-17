@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Jingyuan Li, Michel Hua. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Jingyuan Li
+Authors: Daniel Lyng, Jingyuan Li, Michel Hua
 -/
 module
 
@@ -64,6 +64,28 @@ lemma probEvent_eq_sum_filter (d : FinDist α) (e : Set α) [DecidablePred (· �
 lemma probEvent_eq_sum_ite (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
     d.probEvent e = ∑ x, if x ∈ e then d x else 0 := by
   rw [probEvent_eq_sum_filter, Finset.sum_filter]
+
+/- Event bounds moved from Michel Hua's Lorenz development (#595), with signatures unchanged. -/
+/-- Event mass is at most one. -/
+theorem probEvent_le_one (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
+    d.probEvent e ≤ 1 := by
+  rw [probEvent_eq_sum_ite, ← d.sum_one]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  split_ifs
+  · exact le_rfl
+  · exact d.nonneg a
+
+/-- Event mass is monotone in the event. -/
+theorem probEvent_mono (d : FinDist α) {e e' : Set α} [DecidablePred (· ∈ e)]
+    [DecidablePred (· ∈ e')] (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
+  rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  by_cases h1 : a ∈ e
+  · simp only [ite_eq_left h1, ite_eq_left (h h1), le_refl]
+  · rw [ite_eq_right h1]
+    split_ifs
+    · exact d.nonneg a
+    · exact le_rfl
 
 /-- The conditional mass of `x` given `e`, equal to `d x / d.probEvent e` when `x ∈ e` and `e` has
 positive probability, and zero otherwise. -/
