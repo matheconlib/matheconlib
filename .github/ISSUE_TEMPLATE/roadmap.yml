@@ -5,8 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        [Existing roadmaps][roadmaps] · [Design principles][design] ·
-        [Contributor guidance][contributing]
+        [Existing roadmaps][roadmaps] · [Design principles][design] · [Contributor guidance][contributing]
 
         [roadmaps]: https://github.com/matheconlib/matheconlib/issues/234
         [design]: https://github.com/matheconlib/matheconlib/blob/main/DESIGN.md#design-principles
