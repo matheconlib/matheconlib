@@ -285,6 +285,30 @@ is voluntary, with no fixed schedule or maximum version lag.
    under the [warning policy](#build-warnings), and confirm applicable CI passes on
    the latest revision before merging.
 
+### Using the Mathlib bump workflow
+
+When the [Mathlib version bump workflow](.github/workflows/mathlib_bump.yml) is
+enabled, leave `target` blank to discover the latest stable Mathlib release, or
+specify a stable tag for a manual run. If the pins already match the target, a
+regular run checks their consistency. Select `probe` to run the compatibility
+checks without publishing, including against the current pin.
+
+- For an automated bump PR, review the target, warnings, and completed checks.
+  If GitHub requests approval, a maintainer selects **Approve
+  workflows to run**. Confirm that the required `build` check passes on the
+  current PR head.
+- If a check fails and the workflow can commit the changed pins, it opens a
+  draft PR. Use the failed step and remaining checks listed in the draft to
+  guide the adaptations. Rerun the checks on the updated branch before marking
+  it ready.
+- For failures before a bump commit or during publication, see the
+  **Mathlib bump automation: failure reports** issue. A later run can open the
+  missing PR for an existing bump branch. If the report identifies a conflict
+  with `main`, resolve it on the bump branch and rerun the checks.
+
+Use the linked run and its `mathlib-bump-logs` artifact for the step logs, pin
+summary, and available audit evidence.
+
 ## API stability pins
 
 `ApiStability.lean` at the repository root pins the exact statements of the
