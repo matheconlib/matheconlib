@@ -40,6 +40,13 @@ jobs:
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
         run: python3 scripts/tests/test_update_imports.py
+      - name: Test reviewer router
+        # Offline: reads are canned and writes go to a recorder.
+        run: |
+          python3 scripts/tests/test_reviewer_router.py
+          python3 scripts/tests/test_reviewer_policy.py
+          python3 scripts/tests/test_reviewer_collect.py
+          python3 scripts/tests/test_reviewer_assign.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
       - name: Test documentation Worker

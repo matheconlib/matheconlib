@@ -901,9 +901,11 @@ def route(
     record = item_record or {}
     reopened = set(record.get("reopened_roles") or [])
 
-    # A reopen that could not be carried out (its request failed or was withheld) is on
-    # record and is taken up again by the next pass that is not scoped to other roles.
-    pending_reopen = {r for r in record.get("pending_reopen") or [] if r in ("subject", "second_reader")}
+    # A reopen that could not be carried out (its request failed or was withheld, or
+    # nobody could be named for an empty role) is on record and is taken up again by
+    # the next pass that is not scoped to other roles.
+    waiting = record.get("pending_reopen") if isinstance(record.get("pending_reopen"), dict) else {}
+    pending_reopen = {r: v if isinstance(v, dict) else {} for r, v in waiting.items() if r in ("subject", "second_reader")}
 
     def role_reopened(role: str) -> bool:
         return role in reopened or "all" in reopened or (role in pending_reopen and not reopened)
@@ -936,15 +938,24 @@ def route(
     primary = subjects["primary"]
     material = set(subjects["material"])
     is_core_primary = primary is not None and primary == roster.core_area_id
+    # A maintainer confirms that a core docs change alters policy or guidance, for the
+    # revision they looked at. The confirmation is on record with that head and holds
+    # for it only: on another head the change that was confirmed may be gone.
+    confirmed = core_docs_group or bool(
+        snap.get("head_sha") and record.get("core_docs_confirmed_head") == snap.get("head_sha")
+    )
+    # Only a confirmed change is the group's to review, and then its requests fill the
+    # subject slot. An incidental edit gets the usual subject review.
+    group_is_subject = is_core_primary and confirmed
 
     for login in sorted(engaged, key=lambda m: (first_engaged[m], m)):
         if login not in members:
             offroster.append(login)
         elif login in holders.values():
             continue
-        elif "subject" not in holders and primary and not is_core_primary and login in roster.area(primary).members:
+        elif "subject" not in holders and primary and not group_is_subject and login in roster.area(primary).members:
             holders["subject"] = login
-        elif is_core_primary and login in roster.area(primary).members:
+        elif group_is_subject and login in roster.area(primary).members:
             continue  # accounted for in the fan-out
         elif "second_reader" not in holders:
             holders["second_reader"] = login
@@ -1026,7 +1037,7 @@ def route(
     elif link is not None:
         carry = {"applied": False, "reason": "subject-unclear", "design_issue": (link.get("design") or {}).get("issue")}
 
-    if carry_login and carry_login in engaged and not is_core_primary:
+    if carry_login and carry_login in engaged and not group_is_subject:
         prior = holders.get("subject")
         holders["subject"] = carry_login  # the confirmed reviewer is already on the item
         if holders.get("second_reader") == carry_login:
@@ -1046,7 +1057,7 @@ def route(
             carry = dict(carry, applied=False, reason="subject-slot-already-held")
     elif primary is None:
         subject = {"state": TRIAGE, "reason": "subject-unclear: " + str(subjects["unclear_reason"])}
-    elif is_core_primary:
+    elif group_is_subject:
         subject = {"state": "FILLED_BY_FANOUT"}
     elif not roster.area(primary).members:
         subject = {"state": TRIAGE, "reason": "area-has-no-reviewers"}
@@ -1069,12 +1080,11 @@ def route(
 
     # Core-process docs fan-out. The full group is asked only when the change alters
     # policy or guidance, which a maintainer confirms; until then only people already
-    # on the item are listed.
+    # on the item are listed. A confirmation on record for this head keeps the group's
+    # line as it was and lets a request that did not go through be made again; it asks
+    # nobody new.
     fanout: list[dict[str, Any]] = []
     core_group: dict[str, Any] = {"state": "NOT_TRIGGERED"}
-    # A confirmation given on an earlier pass is on record. It keeps the group's line as
-    # it was and lets a request that did not go through be made again; it asks nobody new.
-    confirmed = core_docs_group or bool(record.get("core_docs_confirmed"))
     if snap["kind"] == "pr" and subjects["core_hit"] and roster.core_area_id:
         core_group = {"state": "CONFIRMED"} if confirmed else {"state": TRIAGE, "reason": "core-docs-change-unconfirmed"}
         for m in roster.area(roster.core_area_id).members:
@@ -1136,7 +1146,7 @@ def route(
             second = _cap(pick_least_recently_requested(pool, "second_reader", snap, ctx), strength, reasons)
         second["tier"] = tier
     second["pool_sizes"] = shadow
-    if primary and not is_core_primary and not roster.area(primary).members and second.get("state") in (SELECT, POOL_ONLY):
+    if primary and not group_is_subject and not roster.area(primary).members and second.get("state") in (SELECT, POOL_ONLY):
         second["note"] = "not a subject review: the primary area has no listed reviewers"
 
     arch = architecture(snap, subjects)
@@ -1149,7 +1159,7 @@ def route(
     for f in fanout:
         if f["state"] in (SELECT, HELD, POOL_ONLY):
             roles.setdefault(f["login"], []).append("core_docs")
-            if is_core_primary and "subject" not in roles[f["login"]]:
+            if group_is_subject and "subject" not in roles[f["login"]]:
                 roles[f["login"]].append("subject (carryover)" if f["login"] == carry_login else "subject")
     named_new = sorted(
         {s["login"] for s in (subject, second) if s.get("state") == SELECT}
@@ -1195,8 +1205,12 @@ def route(
         if not role_reopened(role):
             continue
         login = slot.get("login")
+        explicit = role in reopened or "all" in reopened
         if slot.get("state") != HELD:
             slot["reopen"] = "fill"
+        elif not explicit and pending_reopen[role].get("empty"):
+            # The reopen was to fill an empty role, and someone holds it now.
+            slot["reopen"] = "filled"
         elif login in snap["pending"]:
             slot["reopen"] = "outstanding"
         elif login in limited:
