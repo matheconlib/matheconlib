@@ -223,6 +223,37 @@ private theorem coe_univ_sdiff (R : Finset (M × W)) :
   simpa only [gsRejectedFinset, gsRejected, Finset.coe_empty] using
     hstep.iterate_right n (∅ : Finset (M × W))
 
+/-- The distinct proposer–receiver pairs proposed through round `n`, including the
+proposals made at the rejection state after `n` updates. -/
+def gsProposedFinset : ℕ → Finset (M × W)
+  | 0 => mkt.gsProposalsFinset ∅
+  | n + 1 => gsProposedFinset n ∪ mkt.gsProposalsFinset (mkt.gsRejectedFinset (n + 1))
+
+/-- By each round, previously proposed pairs have either been rejected or are still proposed. -/
+theorem gsProposedFinset_eq_union (n : ℕ) :
+    mkt.gsProposedFinset n =
+      mkt.gsRejectedFinset n ∪ mkt.gsProposalsFinset (mkt.gsRejectedFinset n) := by
+  induction n with
+  | zero => simp [gsProposedFinset, gsRejectedFinset]
+  | succ n ih =>
+      rw [gsProposedFinset, ih]
+      apply Finset.coe_injective
+      simp only [Finset.coe_union, coe_gsRejectedFinset, coe_gsProposalsFinset, gsRejected_succ]
+      ext p
+      obtain ⟨m, w⟩ := p
+      simp only [Set.mem_union, gsStep, Set.mem_sdiff]
+      constructor
+      · rintro ((hr | hp) | hp)
+        · exact Or.inl (Or.inl hr)
+        · by_cases hh : (m, w) ∈ mkt.gsHeld (mkt.gsRejected n)
+          · exact Or.inr (mkt.gs_held_proposes_next hh)
+          · exact Or.inl (Or.inr ⟨hp, hh⟩)
+        · exact Or.inr hp
+      · rintro ((hr | ⟨hp, _⟩) | hp)
+        · exact Or.inl (Or.inl hr)
+        · exact Or.inl (Or.inr hp)
+        · exact Or.inr hp
+
 /-- Return the held contracts after `n` rejection updates.
 The supplied fuel may stop before stabilization. `galeShapleyFinset`
 uses a bound proved sufficient for a terminal state. -/
@@ -243,6 +274,28 @@ theorem coe_galeShapleyFinset :
     (mkt.galeShapleyFinset : Set (M × W)) =
       mkt.gsHeld (mkt.gsRejected (Fintype.card (M × W))) := by
   exact mkt.coe_galeShapleyFinsetWithFuel _
+
+/-- The distinct pairs proposed by the end of executable deferred acceptance.
+The terminal rejection and holding sets record all such pairs. -/
+def galeShapleyProposalsFinset : Finset (M × W) :=
+  let R := mkt.gsRejectedFinset (Fintype.card (M × W))
+  R ∪ mkt.gsHeldFinset R
+
+/-- The terminal proposal history consists of the terminal rejections and the final matching. -/
+theorem galeShapleyProposalsFinset_eq_union :
+    mkt.galeShapleyProposalsFinset =
+      mkt.gsRejectedFinset (Fintype.card (M × W)) ∪ mkt.galeShapleyFinset :=
+  rfl
+
+/-- Collecting proposals across rounds yields the same pairs as the terminal history. -/
+theorem gsProposedFinset_roundBound :
+    mkt.gsProposedFinset (Fintype.card (M × W)) = mkt.galeShapleyProposalsFinset := by
+  rw [gsProposedFinset_eq_union, galeShapleyProposalsFinset_eq_union]
+  apply Finset.coe_injective
+  simp only [Finset.coe_union, coe_gsRejectedFinset, coe_gsProposalsFinset, coe_galeShapleyFinset]
+  have hterminal : IsFixedPt mkt.gsStep (mkt.gsRejected (Fintype.card (M × W))) :=
+    mkt.galeShapleyRoundBound_terminal
+  rw [mkt.gsHeld_eq_gsProposals_of_terminal hterminal]
 
 /-- A terminal finite state has inverse partner selections. -/
 theorem gs_inverseFinset {R : Finset (M × W)}
@@ -279,6 +332,73 @@ theorem galeShapleyComputable_eq_galeShapley :
     mkt.bestM m (mkt.gsRejected mkt.galeShapleyRoundBound)ᶜ
   simp only [bestMFinset_eq_bestM, coe_univ_sdiff, coe_gsRejectedFinset,
     galeShapleyRoundBound]
+
+omit [Fintype M] [DecidableEq M] [DecidableEq W] in
+private theorem gsProposal_acceptableM {R : Set (M × W)} {m : M} {w : W}
+    (hp : (m, w) ∈ mkt.gsProposals R) : mkt.AcceptableM m w := by
+  let := mkt.prefM m
+  have hbest : some w = mkt.bestM m Rᶜ := hp
+  have hle := mkt.none_le_bestM m Rᶜ
+  rw [← hbest] at hle
+  exact lt_of_le_of_ne hle (by simp)
+
+omit [DecidableEq M] [DecidableEq W] in
+private theorem mem_gsRejected_acceptableM_and_leM {n : ℕ} {m : M} {w : W}
+    (hr : (m, w) ∈ mkt.gsRejected n) :
+    mkt.AcceptableM m w ∧ mkt.leM m (mkt.bestM m (mkt.gsRejected n)ᶜ) (some w) := by
+  let := mkt.prefM m
+  induction n with
+  | zero => simp at hr
+  | succ n ih =>
+      rw [mkt.gsRejected_succ] at hr ⊢
+      have hle : mkt.leM m (mkt.bestM m (mkt.gsStep (mkt.gsRejected n))ᶜ)
+          (mkt.bestM m (mkt.gsRejected n)ᶜ) :=
+        mkt.bestM_mono (fun _ hx hR => hx (mkt.gs_subset_step _ hR))
+      rcases hr with hprev | ⟨hp, _⟩
+      · exact ⟨(ih hprev).1, le_trans hle (ih hprev).2⟩
+      · have hbest : some w = mkt.bestM m (mkt.gsRejected n)ᶜ := hp
+        exact ⟨mkt.gsProposal_acceptableM hp, by rwa [hbest]⟩
+
+/-- A man proposes to exactly the acceptable women he weakly prefers to his final assignment. -/
+theorem mem_galeShapleyProposalsFinset_iff (m : M) (w : W) :
+    (m, w) ∈ mkt.galeShapleyProposalsFinset ↔
+      mkt.AcceptableM m w ∧ mkt.leM m (mkt.galeShapleyComputable m) (some w) := by
+  rw [← gsProposedFinset_roundBound, gsProposedFinset_eq_union,
+    galeShapleyComputable_eq_galeShapley]
+  change (m, w) ∈ (↑_ : Set (M × W)) ↔ _
+  simp only [Finset.coe_union, coe_gsRejectedFinset, coe_gsProposalsFinset, Set.mem_union]
+  let R := mkt.gsRejected mkt.galeShapleyRoundBound
+  let := mkt.prefM m
+  change ((m, w) ∈ R ∨ some w = mkt.bestM m Rᶜ) ↔
+    mkt.AcceptableM m w ∧ mkt.leM m (mkt.bestM m Rᶜ) (some w)
+  constructor
+  · rintro (hr | hp)
+    · exact mkt.mem_gsRejected_acceptableM_and_leM hr
+    · refine ⟨mkt.gsProposal_acceptableM hp, ?_⟩
+      change some w = mkt.bestM m Rᶜ at hp
+      rw [hp]
+      exact le_rfl
+  · rintro ⟨_, hle⟩
+    by_cases hr : (m, w) ∈ R
+    · exact Or.inl hr
+    · exact Or.inr (le_antisymm (mkt.le_bestM_of_mem (mkt.some_mem_menuM.mpr hr)) hle)
+
+open scoped BigOperators in
+/-- The total number of distinct pairs is the sum of the proposers' distinct partner counts. -/
+theorem card_galeShapleyProposalsFinset_eq_sum :
+    mkt.galeShapleyProposalsFinset.card =
+      ∑ m, (partnersMFinset m mkt.galeShapleyProposalsFinset).card := by
+  classical
+  let P := mkt.galeShapleyProposalsFinset
+  calc
+    P.card = ∑ m, (P.filter (fun p ↦ p.1 = m)).card :=
+      Finset.card_eq_sum_card_fiberwise (fun p _ ↦ Finset.mem_univ p.1)
+    _ = _ := by
+      refine Finset.sum_congr rfl fun m _ ↦ ?_
+      symm
+      apply Finset.card_image_of_injOn
+      intro p hp q hq hsnd
+      exact Prod.ext ((Finset.mem_filter.mp hp).2.trans (Finset.mem_filter.mp hq).2.symm) hsnd
 
 /-- The executable algorithm computes the generalized man-optimal endpoint. -/
 theorem galeShapleyComputable_eq_manOptimalMatching :
