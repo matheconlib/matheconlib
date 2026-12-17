@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos
 module
 
 public import MathEconLib.Matching.Contracts.ManyToOne
+public import MathEconLib.Mechanism.Core.CoalitionalDeviation
 
 /-!
 # Proposer-side group strategy-proofness
@@ -173,6 +174,31 @@ def StrategyProofOn [DecidableEq S] (D : Set (SellerPreferenceProfile Φ.seller)
 
 variable {Φ} {D : Set (SellerPreferenceProfile Φ.seller)}
 
+/-- Express the weak incentive condition using admissible coalitional deviations. -/
+theorem weakGroupStrategyProofOn_iff_coalitionalDeviation :
+    Φ.WeakGroupStrategyProofOn D ↔
+      ∀ (P P' : SellerPreferenceProfile Φ.seller) (T : Set S), T.Nonempty →
+        Mechanism.IsCoalitionalDeviationOn D T P P' →
+          ¬ ∀ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
+  constructor
+  · intro h P P' T hT hdev
+    exact h P hdev.1 T hT P' hdev.2.1 hdev.2.2
+  · intro h P hP T hT P' hP' hout
+    exact h P P' T hT ⟨hP, hP', hout⟩
+
+/-- Express the strong incentive condition using admissible coalitional deviations. -/
+theorem strongGroupStrategyProofOn_iff_coalitionalDeviation :
+    Φ.StrongGroupStrategyProofOn D ↔
+      ∀ (P P' : SellerPreferenceProfile Φ.seller) (T : Set S),
+        Mechanism.IsCoalitionalDeviationOn D T P P' →
+          ¬ ((∀ s ∈ T, (P s).le (Φ.assignment P s) (Φ.assignment P' s)) ∧
+            ∃ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s)) := by
+  constructor
+  · intro h P P' T hdev
+    exact h P hdev.1 T P' hdev.2.1 hdev.2.2
+  · intro h P hP T P' hP' hout
+    exact h P P' T ⟨hP, hP', hout⟩
+
 /-- Strong group strategy-proofness implies weak group strategy-proofness. -/
 theorem StrongGroupStrategyProofOn.weakGroupStrategyProofOn
     (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D := by
@@ -190,17 +216,14 @@ theorem strategyProofOn_iff_singleton :
         ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
   constructor
   · intro h P hP s P' hP' hout
-    have hP'eq : P' = Function.update P s (P' s) := by
-      funext t
-      by_cases hts : t = s
-      · subst hts
-        simp
-      · rw [Function.update_of_ne hts, hout t hts]
+    have hdev : Mechanism.IsCoalitionalDeviationOn D {s} P P' := ⟨hP, hP', hout⟩
+    have hP'eq := (Mechanism.isCoalitionalDeviationOn_singleton_iff.mp hdev).2.2
     rw [hP'eq] at hP' ⊢
     exact h P hP s (P' s) hP'
   · intro h P hP s r hr
-    refine h P hP s _ hr fun t ht ↦ ?_
-    exact Function.update_of_ne (Set.mem_singleton_iff.not.mp ht) r P
+    have hdev : Mechanism.IsCoalitionalDeviationOn D {s} P (Function.update P s r) :=
+      Mechanism.isCoalitionalDeviationOn_singleton_iff.mpr ⟨hP, hr, by simp⟩
+    exact h P hP s _ hr hdev.2.2
 
 /-- Weak group strategy-proofness implies strategy-proofness, through singleton coalitions. -/
 theorem WeakGroupStrategyProofOn.strategyProofOn (h : Φ.WeakGroupStrategyProofOn D) :
