@@ -1039,6 +1039,24 @@ class RecordedRoles(unittest.TestCase):
         d = run(pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[ok, gone]), item_record=self.RECORD)
         self.assertNotIn("verdict", d["slots"]["subject"])
 
+    def test_verdict_is_withheld_while_the_review_history_is_incomplete(self):
+        asked = [req(R[7], "2026-12-05T00:00:00Z")]
+        ok = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
+        self.assertEqual(rp.review_status(pr(self.MECH_FILES, request_events=asked, reviews=[ok]), R[7]),
+                         ("current", "approved"))
+        for kind in ("reviews", "timeline"):
+            # A later page could hold a dismissal, a change request or a new request.
+            gaps = [{"kind": kind, "detail": "page 2 unreadable"}]
+            snap = pr(self.MECH_FILES, request_events=asked, reviews=[ok], data_gaps=gaps)
+            self.assertEqual(rp.review_status(snap, R[7]), ("unknown", None), kind)
+            d = run(pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[ok], data_gaps=gaps),
+                    item_record=self.RECORD)
+            self.assertEqual(d["slots"]["subject"]["login"], R[7], kind)  # the reviewer keeps the role
+            self.assertNotIn("verdict", d["slots"]["subject"], kind)
+        # Gaps that say nothing about reviews leave the verdict alone.
+        snap = pr(self.MECH_FILES, request_events=asked, reviews=[ok], data_gaps=[{"kind": "patch", "detail": "x"}])
+        self.assertEqual(rp.review_status(snap, R[7]), ("current", "approved"))
+
     def test_pending_reopen_whose_request_is_on_the_item_is_not_sent_again(self):
         approved = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
         waiting = dict(self.RECORD, pending_reopen={"subject": {"empty": False, "at": "2026-12-10T00:00:00Z"}})

@@ -424,7 +424,11 @@ on every pass.
   when they answer with **Comment** and GitHub clears the request. A request
   that was withdrawn starts nothing. If a reviewer's latest verdict was
   dismissed, the role is awaiting again; an older verdict is not put back in
-  its place. On a design issue the ticked box is the verdict.
+  its place. If the pull request's reviews or timeline could not be read in
+  full, no verdict is shown or recorded: a page that was not read could hold a
+  dismissal, a change request or a new request. The reviewer keeps the role
+  as awaiting, and that pass is incomplete, so the next run reads again. On a
+  design issue the ticked box is the verdict.
 - **A deliberate removal is honoured.** If the request to a recorded reviewer
   was removed, the role is open again and that person is not asked again.
   Nobody replaces them until a maintainer reopens the role.

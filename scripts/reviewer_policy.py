@@ -655,7 +655,14 @@ def review_status(snap: dict[str, Any], login: str, since: str | None = None) ->
     outstanding: no review yet, only Comment reviews, a latest verdict that was
     dismissed, or a request made after the verdict (answered since by nothing, or by
     a Comment).
+
+    On a pull request whose review list or timeline was not read in full, the state is
+    "unknown" and there is no verdict: a review or a request on a page that was not
+    read could withdraw or postdate any verdict seen, so the review counts as
+    outstanding until a later pass reads the whole history.
     """
+    if snap.get("kind") == "pr" and {str(g.get("kind")) for g in snap.get("data_gaps") or []} & {"reviews", "timeline"}:
+        return "unknown", None
     head = snap.get("head_sha")
     # The latest request to this reviewer also starts a round, whether or not it is
     # still pending: a verdict given before it does not answer it. A request that was
