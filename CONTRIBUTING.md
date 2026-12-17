@@ -179,8 +179,9 @@ Lean checks the proof against the formal statement and its hypotheses. The
 library’s proof-integrity checks enforce its axiom policy. Maintainers review
 the formalization, its economic interpretation, its documentation, and its API.
 
-MathEconLib reviewers may offer feedback on novelty claims. A full assessment
-of novelty or literature priority belongs to scholarly peer review.
+Scholarly peer review is a separate process. While MathEconLib reviewers may offer
+feedback on novelty claims, a full assessment of novelty or literature priority
+is generally beyond the scope of MathEconLib review.
 
 ## Copyright headers
 
