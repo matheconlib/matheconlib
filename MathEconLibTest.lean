@@ -131,6 +131,8 @@ import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Compatibility
+import MathEconLibTest.RevealedPreference.Equilibrium
+import MathEconLibTest.RevealedPreference.EquilibriumExamples
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry
 import MathEconLibTest.RevealedPreference.WGARP

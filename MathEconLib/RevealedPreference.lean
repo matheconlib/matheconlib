@@ -9,7 +9,14 @@ public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
+public import MathEconLib.RevealedPreference.Equilibrium
+public import MathEconLib.RevealedPreference.EquilibriumAlternative
+public import MathEconLib.RevealedPreference.EquilibriumAxiom
+public import MathEconLib.RevealedPreference.EquilibriumBounds
+public import MathEconLib.RevealedPreference.EquilibriumElimination
+public import MathEconLib.RevealedPreference.EquilibriumWelfare
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.LocalNonsatiation
 public import MathEconLib.RevealedPreference.WGARP
 
 /-!
@@ -27,6 +34,14 @@ independently of GARP. `GARP` constructs certificates from the revealed-preferen
 `WGARP` reuses finite Afriat on each pair of observations to characterize WGARP by
 continuous, strictly increasing, sign-asymmetric numerical preferences and finite
 coherent coalitional multi-utility. Its choice interface accommodates cyclic preferences.
+`Equilibrium` applies finite Afriat consumer by consumer to latent market-clearing
+allocations, characterizing exchange-equilibrium rationalization by joint certificates.
+`LocalNonsatiation` supplies ordinary utility-maximization necessity and budget exhaustion.
+`EquilibriumElimination` characterizes the same market observations by a finite ordinal
+disjunction of fully eliminated observable inequalities, using the generic mixed
+weak/strict elimination in `ForMathlib.LinearInequalities`. `EquilibriumWelfare`
+retains the certified allocation and proves the classical reciprocal-multiplier
+welfare maximization and Pareto-efficiency implication.
 
 See the leaf modules for hypotheses, sources, and proof provenance, and
 `MathEconLibExamples.RevealedPreference` for checked applications.
