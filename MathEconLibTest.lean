@@ -142,4 +142,5 @@ import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.ValueDistribution.UniformPricingGrid
+import MathEconLibTest.Welfare.CoalitionPreferences
 import MathEconLibTest.Welfare.Pareto
