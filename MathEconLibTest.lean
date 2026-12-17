@@ -88,6 +88,7 @@ import MathEconLibTest.Matching.GroupStrategyProofnessPublicImport
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.Roommates
+import MathEconLibTest.Matching.SellerOptimalMechanism
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
 import MathEconLibTest.Matching.WeakGroupStrategyProofness
