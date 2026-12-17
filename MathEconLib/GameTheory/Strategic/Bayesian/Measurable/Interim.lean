@@ -109,7 +109,7 @@ theorem measurable_lintegral_enorm_deviation (i : I) (s : G.Strategy) :
   let κ : Kernel (Θ i × A i) (OpponentProfile Θ i) :=
     (B.opponents i).comap Prod.fst measurable_fst
   exact Measurable.lintegral_kernel_prod_right' (κ := κ)
-    (G.measurable_interimPayoffActionIntegrand hmeas i s).enorm
+    (G.measurable_interimPayoffActionIntegrand hmeas i s).eNorm
 
 /-- A uniform bound on the player's measurable payoff gives an integrable conditional payoff
 at each own type and action under the selected beliefs. -/
