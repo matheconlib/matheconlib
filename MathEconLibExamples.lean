@@ -5,6 +5,7 @@ Authors: Daniel Lyng, Victor H. Aguiar
 -/
 module
 
+public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
