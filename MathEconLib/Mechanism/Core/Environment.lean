@@ -96,6 +96,17 @@ def comapOutcome {P : Type*} (f : P → O) : QuasilinearEnvironment I Θ P where
 @[simp] theorem value_comapOutcome {P : Type*} (f : P → O) (i : I) (θ : Profile Θ) (p : P) :
     (E.comapOutcome f).value i θ p = E.value i θ (f p) := rfl
 
+/-- Quasilinear utility on physical outcomes and signed transfer vectors. -/
+def consequenceUtility :
+    I → Profile Θ → (O × (I → ℝ)) → ℝ :=
+  fun i θ c ↦ E.value i θ c.1 + c.2 i
+
+/-- Consequence utility adds the agent's received transfer to its true-state valuation. -/
+@[simp] theorem consequenceUtility_apply
+    (i : I) (θ : Profile Θ) (c : O × (I → ℝ)) :
+    E.consequenceUtility i θ c = E.value i θ c.1 + c.2 i :=
+  rfl
+
 /-- Agent `i`'s utility at true type profile `θ` when action profile `a` is played in mechanism
 `M`. The outcome and signed transfer received are determined by `a`; the value of that outcome is
 evaluated at `θ`. -/

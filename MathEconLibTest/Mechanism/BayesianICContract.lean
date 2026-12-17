@@ -8,7 +8,7 @@ module
 public import MathEconLib.Mechanism
 
 /-!
-# Conditional quasilinear BIC contract
+# Conditional Bayesian incentive compatibility contracts
 
 This pin fixes the mathematical content of the named characterization through the public
 mechanism umbrella. An alias between two names for the same predicate cannot detect changes to
@@ -18,7 +18,8 @@ direction, the true profile, and the true-type belief argument on both sides.
 
 @[expose] public noncomputable section
 
-open MeasureTheory MathEconLib.Mechanism MathEconLib.GameTheory.BayesianPrior
+open MeasureTheory MathEconLib.Mechanism MathEconLib.GameTheory
+open MathEconLib.GameTheory.BayesianPrior
 
 namespace MathEconLibTest.BayesianICContract
 
@@ -47,5 +48,37 @@ example (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O)
       (M.inducedBayesianGame E).IsPointwiseInterimBestResponse μ B
         (DirectMechanism.Quasilinear.truthfulStrategy E M) :=
   DirectMechanism.Quasilinear.isBIC_iff_isPointwiseInterimBestResponse E M μ B
+
+example (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O)
+    (μ : Measure (Profile T)) [IsProbabilityMeasure μ] (B : ConditionalBeliefs μ) :
+    DirectMechanism.Quasilinear.IsBIC E M μ B ↔
+      M.IsBIC E.consequenceUtility μ B (fun _ ↦ ⟨id, measurable_id⟩) :=
+  DirectMechanism.Quasilinear.isBIC_iff_mechanism_isBIC E M μ B
+
+variable {A : I → Type*} [∀ i, MeasurableSpace (A i)]
+  (M : MathEconLib.Mechanism I A O) (u : I → Profile T → (O × (I → ℝ)) → ℝ)
+  (μ : Measure (Profile T)) [IsProbabilityMeasure μ] (B : ConditionalBeliefs μ)
+  (s : (M.toBayesianGame u).Strategy)
+
+example : M.IsBIC u μ B s ↔
+    (∀ i t a, Integrable ((M.toBayesianGame u).interimPayoffActionIntegrand i t a s)
+      (B.opponents i t)) ∧
+    (∀ i t a, (M.toBayesianGame u).interimPayoffAction μ B i t a s ≤
+      (M.toBayesianGame u).interimPayoff μ B i t s) :=
+  (M.toBayesianGame u).isPointwiseInterimBestResponse_iff μ B s
+
+example
+    (hex : M.IsExPostICWith (fun i θ c d ↦ u i θ c ≤ u i θ d) (fun i ↦ (s i).1))
+    (hint : ∀ i t a, Integrable
+      ((M.toBayesianGame u).interimPayoffActionIntegrand i t a s) (B.opponents i t)) :
+    M.IsBIC u μ B s :=
+  IsExPostICWith.isBIC M u μ B hex hint
+
+example (h : M.IsBIC u μ B s)
+    (hmeas : ∀ i, Measurable (fun p : Profile A × Profile T ↦
+      (M.toBayesianGame u).payoff i p.1 p.2))
+    (hint : (M.toBayesianGame u).IncumbentPayoffsIntegrable μ s) :
+    (M.toBayesianGame u).IsBNE μ s :=
+  IsBIC.isBNE M u μ B h hmeas hint
 
 end MathEconLibTest.BayesianICContract

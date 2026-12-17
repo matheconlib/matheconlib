@@ -307,6 +307,16 @@ theorem interimPayoffAction_le_of_ae_payoff_le (i : I) (θᵢ : Θ i) (aᵢ : A 
     G.interimPayoffAction μ B i θᵢ aᵢ s ≤ G.interimPayoff μ B i θᵢ s :=
   integral_mono_ae ha hs hle
 
+/-- If all conditional action payoffs are integrable, almost-sure payoff dominance under each
+own type's selected beliefs makes prescribed play a pointwise interim best response. -/
+theorem IsPointwiseInterimBestResponse.of_ae_payoff_le (s : G.Strategy)
+    (hint : ∀ i t a, Integrable (G.interimPayoffActionIntegrand i t a s) (B.opponents i t))
+    (hle : ∀ i t a, G.interimPayoffActionIntegrand i t a s ≤ᵐ[B.opponents i t]
+      G.interimPayoffActionIntegrand i t ((s i).1 t) s) :
+    G.IsPointwiseInterimBestResponse μ B s :=
+  ⟨hint, fun i t a ↦
+    G.interimPayoffAction_le_of_ae_payoff_le μ B i t a s (hint i t a) (hint i t _) (hle i t a)⟩
+
 include hmeas
 
 /-- Interim optimality against all actions on a common conull set for each player implies ex-ante
