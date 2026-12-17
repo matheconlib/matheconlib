@@ -35,6 +35,12 @@ Changes to the foundational layers — `Mechanism/`, `BidderProblem/`, `GameTheo
 **design issue** before implementation. Sketch the intended definitions and the main
 statements, and get agreement on the shape before writing the proofs.
 
+Use the [Design proposal form](https://github.com/matheconlib/matheconlib/issues/new?template=design-proposal.yml)
+to open a design issue in the browser. The form applies the `design` label
+automatically. When opening an issue through the CLI or API, fill in the
+**Proposal** Markdown in the [design issue template](.github/ISSUE_TEMPLATE/design-proposal.yml)
+and submit it as the issue body.
+
 Apply design-first review when a contribution adds a shared abstraction, adds a
 public representation of an existing concept, or introduces an import between
 layers. This applies to extensions of existing foundations such as `Preferences`
