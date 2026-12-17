@@ -12,7 +12,21 @@ public import Mathlib.Probability.CDF
 
 import MathEconLib.ForMathlib.IndepFun
 
-/-! # Auction Environment Typeclasses (Section 3a) -/
+/-!
+# Auction environment typeclasses
+
+Independent and identically distributed private values, bounded types, densities, and
+atomlessness are separate assumptions. `IsSymmetricIPV` collects them when a result uses
+the full bundle; other results can request only the assumptions they need.
+
+## References
+
+Vijay Krishna (2010), *Auction Theory*, 2nd ed., Academic Press, §2.1, pp. 11–12,
+introduces the symmetric independent-private-values model. The classes here separate
+its distributional assumptions and use general declared type bounds; the textbook also
+allows unbounded support, whereas `HasBoundedTypes` specifies finite endpoints.
+See the [auction reference map](../../docs/AuctionReferences.md).
+-/
 
 namespace MathEconLib
 
@@ -41,9 +55,9 @@ class HasBoundedTypes (A : Auction Ω n) : Prop where
 class HasDensity (A : Auction Ω n) : Prop where
   θ_hasPDF : ∀ i, HasPDF (A.θ i) ℙ volume
 
-/-- The type distribution is atomless. -/
+/-- Each bidder's marginal type distribution is atomless. -/
 class HasAtomlessTypes (A : Auction Ω n) : Prop where
-  θ_noAtoms : NullSingletonClass (Measure.map (A.θ 0) ℙ)
+  θ_noAtoms : ∀ i, NullSingletonClass (Measure.map (A.θ i) ℙ)
 
 /-! ### IsSymmetricIPV (convenience bundle) -/
 
@@ -116,7 +130,7 @@ lemma commonCDF_eq [HasIdenticalTypes A] (s : ℝ) :
       exact le_antisymm h hθ.1
     · intro h; exact le_of_eq h
   rw [heq, ← Measure.map_apply (A.θ_measurable 0) (measurableSet_singleton _)]
-  have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms
+  have : NullSingletonClass (Measure.map (A.θ 0) ℙ) := HasAtomlessTypes.θ_noAtoms 0
   exact measure_singleton _
 
 @[simp] lemma commonCDF_highestType

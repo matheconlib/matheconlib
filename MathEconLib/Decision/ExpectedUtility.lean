@@ -178,7 +178,7 @@ theorem exists_eq_mul_add_of_isRepresentedBy (hv : R.IsRepresentedBy fun p => p.
       simp only [FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul, ε, η] at h
       have h1 : (v a - v b) / ((v z - v b) + (v a - v b)) * (w z - w b) =
           (v z - v b) / ((v z - v b) + (v a - v b)) * (w a - w b) := by linarith
-      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_left_inj' hs.ne'] at h1
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_left_inj₀ hs.ne'] at h1
       linear_combination h1
     · have he : 0 < v a - v z := by linarith
       let t : unitInterval := ⟨(v a - v b) / (v a - v z),

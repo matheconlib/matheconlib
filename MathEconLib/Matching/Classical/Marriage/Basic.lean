@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Bo Cowgill
 -/
 module
 
@@ -79,7 +79,7 @@ def BlocksW (μ : M ≃. W) (w : W) (m : M) : Prop :=
 /-- `(m, w)` blocks `μ` if both agents strictly prefer one another to their
 current assignments. -/
 def IsBlockingPair (μ : M ≃. W) (m : M) (w : W) : Prop :=
-  mkt.BlocksM μ m w ∧ mkt.BlocksW μ w m
+  mkt.toPartnerComparisons.Blocks m w (μ m) (μ.symm w)
 
 /-- No blocking pair involves man `m`. -/
 def UnblockedM (μ : M ≃. W) (m : M) : Prop :=
@@ -126,6 +126,24 @@ theorem unblocked_iff_no_blockingPair (μ : M ≃. W) :
     exact h.1
   · intro h
     exact ⟨h, fun w m => h m w⟩
+
+/-- Relabeling both preferences and assignments preserves stability in both directions.
+This transports outcomes; it makes no claim about the intermediate states of an algorithm. -/
+@[simp] theorem isStableMatching_relabel {M' W' : Type*} (μ : M ≃. W)
+    (eM : M ≃ M') (eW : W ≃ W') :
+    (mkt.relabel eM eW).IsStableMatching (μ.relabel eM eW) ↔ mkt.IsStableMatching μ := by
+  simp only [IsStableMatching, IndividuallyRational, IndividuallyRationalM,
+    IndividuallyRationalW, IndividuallyRationalForM, IndividuallyRationalForW,
+    Unblocked, UnblockedM, UnblockedW, IsBlockingPair, PartnerComparisons.Blocks,
+    toPartnerComparisons,
+    relabel_leM, relabel_leW, relabel_ltM, relabel_ltW, PEquiv.relabel_symm,
+    PEquiv.relabel_apply, Option.map_none, Option.map_some, Option.map_map]
+  simp only [Equiv.symm_comp_self, Option.map_id, id_eq]
+  refine and_congr (and_congr ?_ ?_) (and_congr ?_ ?_)
+  · exact eM.symm.forall_congr (by intro; rfl)
+  · exact eW.symm.forall_congr (by intro; rfl)
+  · exact eM.symm.forall₂_congr eW.symm (by intros; rfl)
+  · exact eW.symm.forall₂_congr eM.symm (by intros; rfl)
 
 theorem IsStableMatching.individuallyRationalForM
     {μ : M ≃. W} (h : mkt.IsStableMatching μ) (m : M) :
@@ -177,7 +195,8 @@ theorem IsStableMatching.unblockedW
 
 @[simp] theorem isBlockingPair_symm (μ : M ≃. W) (w : W) (m : M) :
     mkt.symm.IsBlockingPair μ.symm w m ↔ mkt.IsBlockingPair μ m w := by
-  exact and_comm
+  simpa only [IsBlockingPair, toPartnerComparisons_symm, PEquiv.symm_symm] using
+    mkt.toPartnerComparisons.blocks_symm m w (μ m) (μ.symm w)
 
 @[simp] theorem unblockedM_symm (μ : M ≃. W) (w : W) :
     mkt.symm.UnblockedM μ.symm w ↔ mkt.UnblockedW μ w := by
@@ -194,6 +213,31 @@ theorem IsStableMatching.unblockedW
 @[simp] theorem isStableMatching_symm (μ : M ≃. W) :
     mkt.symm.IsStableMatching μ.symm ↔ mkt.IsStableMatching μ := by
   simp only [IsStableMatching, individuallyRational_symm, unblocked_symm]
+
+/-- With no blocking pair and universal mutual acceptability, every man on a finite side no
+larger than the other side is matched. The woman-side statement follows by side exchange. -/
+theorem Unblocked.isSome_of_card_le [Fintype M] [Fintype W] {μ : M ≃. W}
+    (hμ : mkt.Unblocked μ) (hcard : Fintype.card M ≤ Fintype.card W)
+    (hA : mkt.NoUnacceptablePartners)
+    (m : M) : (μ m).isSome := by
+  classical
+  by_contra hm
+  have hm' : μ m = none := Option.not_isSome_iff_eq_none.mp hm
+  have hw (w : W) : (μ.symm w).isSome := by
+    by_contra h
+    have hw' : μ.symm w = none := Option.not_isSome_iff_eq_none.mp h
+    apply hμ.1 m w
+    exact ⟨by simpa [toPartnerComparisons, hm', AcceptableM] using hA.acceptableM m w,
+      by simpa [toPartnerComparisons, hw', AcceptableW] using hA.acceptableW w m⟩
+  exact hm (μ.isSome_of_forall_symm_isSome_of_card_le hcard hw m)
+
+/-- In a finite balanced market where all partners are mutually acceptable,
+every stable matching matches every man. The woman-side statement follows by side exchange. -/
+theorem IsStableMatching.isSome_of_card_eq [Fintype M] [Fintype W] {μ : M ≃. W}
+    (hμ : mkt.IsStableMatching μ) (hcard : Fintype.card M = Fintype.card W)
+    (hA : mkt.NoUnacceptablePartners)
+    (m : M) : (μ m).isSome :=
+  Unblocked.isSome_of_card_le mkt hμ.2 hcard.le hA m
 
 /-- Every man weakly prefers `μ` to `ν`. This is the preference order,
 not the extension order that `PEquiv` already carries. -/
@@ -368,7 +412,7 @@ instance : DecidablePred mkt.IsStableMatching := by
   unfold IndividuallyRationalM IndividuallyRationalW
   unfold IndividuallyRationalForM IndividuallyRationalForW
   unfold Unblocked UnblockedM UnblockedW
-  unfold IsBlockingPair BlocksM BlocksW
+  unfold IsBlockingPair PartnerComparisons.Blocks toPartnerComparisons
   unfold leM leW ltM ltW
   infer_instance
 

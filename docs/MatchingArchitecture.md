@@ -58,7 +58,7 @@ represented feasible bundle retains the existing empty fallback.
 
 ## Module organization
 
-There are ten substantive modules beneath `Choice/`, exported by the public
+There are fourteen substantive modules beneath `Choice/`, exported by the public
 `MathEconLib.Choice` root. General results are in the parent folder. The
 `Matching` subfolder holds constructions and conditions that additionally use
 a map from alternatives to matching partners; it does not require a market.
@@ -74,6 +74,10 @@ a map from alternatives to matching partners; it does not require a market.
 | `Matching.WeakSubstitutability` | Freshness and unilateral/bilateral substitutability |
 | `Matching.Completion` | Completion, substitutable completability, the joint IRC-completion condition and elementary facts |
 | `Matching.Relationships` | Contraction, hull characterizations and completion implications |
+| `Matching.SubstituteEnvelope` | Feasible-menu rejection bound, greatest substitutable completion, and hull–envelope sandwich |
+| `PathIndependentMinorant` | Greatest path-independent minorant on arbitrary alternative types |
+| `Matching.PathIndependentEnvelope` | Greatest consistent substitutable completion and path-independent sandwich |
+| `Matching.CompletionEvidence` | Rejection-evidence characterization and obstruction theorem |
 | `Matching.Preferences` | Feasible-bundle constructors and preference-induced completion results |
 
 The shared predicates are defined once in `Conditions`; matching vocabulary
@@ -104,12 +108,20 @@ The section headings separate these scopes without introducing another module.
 | --- | --- |
 | `Matching.Contracts.ManyToOne` | Seller unit demand, buyer counterparty feasibility, outcome feasibility and construction from seller preferences |
 | `Matching.Contracts.Completion` | Completed markets, stability transfer, stable existence and unilateral-substitutes corollaries |
-| `Matching.Classical.Marriage.Preferences` | Market preference data, acceptability, induced choice functions and finite maximization |
+| `Matching.Classical.Marriage.Preferences` | Market preference data, relabeling, acceptability, induced choice functions and finite maximization |
+| `Matching.Classical.Marriage.RankPreferences` | Deterministic finite rankings, the existing preference adapter, side exchange and ordinal-rank statistics |
 | `Matching.Classical.Marriage.Basic` | Matching, individual rationality, blocking, stability and optimality specifications |
 | `Matching.Classical.Marriage.ToContracts` | Embedding the marriage model into contracts, graph/reconstruction and the preference dictionary |
 | `Matching.Classical.Marriage.Existence` | The stable-matching existence theorem |
 | `Matching.Contracts.FixedPointConvergence` and `Matching.Classical.Marriage.FixedPointConvergence` | General finite convergence and its marriage specialization |
 | `Matching.Classical.Marriage.DeferredAcceptance`, `.DeferredAcceptanceFixedPoints`, `.DeferredAcceptanceComputable` | Proposal algorithm, fixed-point correctness route and executable refinement |
+| `Matching.PartnerComparisons` | Shared comparisons over optional partners and bilateral blocking |
+| `Matching.Continuum.Basic` | Balanced measured populations, matching maps and measures, marginals and side exchange |
+| `Matching.Continuum.Stability` | Pointwise and distributional stability, outside options and the graph-measure stability bridge |
+| `Matching.Continuum.ToClassical` | Agreement with classical stability under an explicit utility representation |
+| `Matching.Classical.Marriage.RankPreferencesDA` | Deterministic short-side DA completeness and rank optimality, without probability |
+| `Matching.Classical.Marriage.RandomPreferences` | Arbitrary joint profile laws, explicit-law expectations and independent individual-law specialization |
+| `Matching.Classical.Marriage.RandomPreferencesUniform` | Independent uniform rankings, their product law, marginals and finite expectation formula |
 
 Marriage preferences and their induced choices belong together. The embedding
 into the contracts model lives in `ToContracts`, with the explicit constructor
@@ -118,6 +130,57 @@ correspondence. `Existence` holds the existence theorem, while `FixedPointConver
 the iteration results previously in `GeneralizedDA`. The embedding module
 depends only on the basic contracts model; existence introduces fixed-point
 theory. Marriage `Preferences` and `Basic` remain independent of Contracts.
+
+`RankPreferences` depends on marriage preference data and Mathlib finite orders and averages;
+it imports neither probability nor DA. Its two population sizes vary independently. Average
+proposer rank includes unmatched agents at the outside-option rank; receiver statistics reuse
+the same definitions after side exchange. Weak preference comparisons connect the statistics
+to existing matching optimality.
+
+`RankPreferencesDA` combines those rankings with the existing executable proposer DA, keeping
+short-side completeness and rank optimality independent of probability. The shared `PEquiv`
+cardinality lemma supports completeness under no blocking pairs and the optional
+`MarriageMarket.NoUnacceptablePartners` condition; balanced stable matchings are a corollary.
+
+`RandomPreferences` accepts any joint `PMF (RankProfile m n)`, including correlated rankings.
+Expected average rank takes the law and outcome rule explicitly, with separate population sizes.
+`independentProfile` specializes to arbitrary independent individual laws, and
+`RandomPreferencesUniform` specializes further to independent uniform rankings. Its product-law
+and expectation formulas use the shared lemmas in `ForMathlib.Uniform`.
+`RankProfile.equivAgentRanks` identifies profiles with one unrestricted family of rankings across
+both populations; the product law gives marginals and Mathlib's `iIndepFun`, including empty and
+unequal populations. Discrete measurable structures stay in the probability layer.
+`Probability.FinDist` also connects its uniform law to the same PMF and finite-average identity.
+
+Sampling preference relations directly, constructing rankings sequentially, and drawing random
+primitives are distinct procedures. The present `RankProfile` API requires strict rankings with
+all partners above `none`; this is a restriction of the representation, not of sampling itself.
+The underlying `MarriageMarket` permits incomplete acceptable lists by placing unacceptable
+partners below `none`, but random laws on those lists need a separate extension. Ties remain
+under [#200](https://github.com/matheconlib/matheconlib/issues/200); a sampling procedure that
+breaks ties must specify that rule. The induced joint laws are the common interface: `PMF.map`
+handles discrete sources, or `Measure.map` and `Measure.toPMF` handle general measurable sources.
+Comparing procedures requires proving equality of those laws rather than assuming equivalence.
+
+`MarriageMarket.relabel` transports optional-partner orders along population equivalences;
+`PEquiv.relabel` composes partial assignments with those equivalences. Identity, composition,
+side exchange, and stability preservation hold without finite-population or acceptability
+restrictions. `MathEconLibExamples.Matching.NamedMarriage` applies this interface to a stable
+DA outcome with named participants. The wrappers compose Mathlib's existing equivalences and
+order lifts. This transports outcomes and does not assert correspondence between algorithm
+execution states. Reverse rank encodings and stable-outcome counting bridges
+remain follow-ups in [#192](https://github.com/matheconlib/matheconlib/issues/192).
+
+The canonical `MathEconLibExamples.Matching.RandomPreferences` example proves the exact `5/4`
+proposer DA expectation and explains the two equally likely first-choice cases. Tests import that
+example; a correlated law with the same individual uniform marginals gives expectation `3/2`.
+Its checked marginals and dependence witness illustrate why the joint law matters. The core
+contains the reusable statistics and laws. These benchmarks concern ordinal
+positions, not cardinal welfare. Proposal bounds,
+asymptotics, and matched-agent imbalance results remain later milestones under
+[#166](https://github.com/matheconlib/matheconlib/issues/166). Weak preferences
+([#200](https://github.com/matheconlib/matheconlib/issues/200)) and relabeling the full contracts
+framework are separate follow-ups.
 
 Use `map` for the choice-function operation along an embedding, and reserve
 “transport” for transferring structure along an equivalence. A specialization
@@ -128,6 +191,63 @@ Public names use `ofOptionLinearOrder` for the optional-partner constructor,
 `DeferredAcceptanceComputable` contains the executable refinement. None of these
 organizational steps removes finiteness assumptions. The many-to-one completion
 reduction below is a separate mathematical extension.
+
+## Two-sided continuum foundations
+
+`Matching.Continuum` is the entry point for [#197](https://github.com/matheconlib/matheconlib/issues/197).
+Both populations have mass one and all agents are matched. `MatchingMap` uses a Mathlib
+measure-preserving measurable equivalence; `MatchingMeasure` records a probability measure on
+matched types with the prescribed marginals; one type’s mass may be split among partners.
+The graph construction connects them and commutes with side exchange. Assignments that agree
+almost everywhere give the same matching measure.
+
+Classical preferences and utilities supply adapters to `PartnerComparisons`, which defines
+bilateral blocking once. This is comparison data, with no choice-correspondence framework.
+The pointwise/classical stability bridge requires the adapters to agree, including outside options.
+
+`PartnerUtilities` records both populations' partner and outside-option utilities.
+`MatchingMap.graphMap` sends `a` to `(a, f a)`; pushing the left population forward along it
+produces the matching measure. Left/right label the populations without assigning proposal or
+buyer/seller roles; both atomic and atomless populations are allowed. `MatchingMeasure.product`
+packages Mathlib's independent product and marginal identities as an optional feasible matching.
+Its stability is a separate question. `PartnerUtilities.symm` exchanges partner utilities and
+outside options along with the population labels.
+
+`PointwiseStable` checks every agent and potential blocking pair. `DistributionallyStable`
+checks individual rationality almost everywhere and blocking under the product of the matching
+measure with itself. A pointwise-stable map gives a stable measure when utilities are measurable.
+The uniform-interval example is in `MathEconLibExamples/Matching/Continuum.lean`.
+
+The atomless-circle regression in `MathEconLibTest/Matching/Continuum/Antipodal.lean` matches each
+point to itself and awards utility one only to its antipode (zero otherwise, outside option −1).
+Every agent has a blocking partner, yet the blocking graph has product measure zero. The test
+also proves that arbitrary full-measure subsets of the two populations still contain a blocking
+pair. Thus product-a.e. stability does not imply pointwise stability after deleting null sets of
+agents. The older finite null-type test establishes only the weaker distinction from pointwise
+stability. Both cases are retained.
+
+### Source comparison and regularity
+
+[Greinecker–Kah (2021), §2](https://onlinelibrary.wiley.com/doi/full/10.3982/ECTA16228)
+define blocking to have zero measure under the matching's self-product. Our `Unblocked`
+uses one oriented cross-pair; exchanging the two couples gives the other orientation, so their
+union is null exactly when ours is null. Their balanced model assumes universal acceptability;
+we additionally check outside options.
+
+Their §2 assumes Polish type spaces, Borel probability populations, acyclic strict preferences,
+and open strict-comparison sets in the corresponding triple products. Jointly continuous
+partner utilities suffice for the preference conditions. Our elementary bridges need only
+measurability, so this layer extends the criterion beyond those hypotheses. The antipodal spike
+utilities are measurable but violate openness: moving a preferred antipode even slightly destroys
+strict improvement. The example therefore does not refute their existence or approximation results.
+
+Their general §3 model further uses Polish contract spaces and a continuous, nonempty,
+compact-valued feasible-contract correspondence. Those hypotheses and the relevant preference
+conditions must be supplied when formalizing Theorem 1 (existence) or Theorem 2 (approximation).
+Neither theorem, nor a converse deleting agent-null sets, is proved here.
+
+Existence, approximation, unmatched mass and the separate admissions-cutoff model in
+[#167](https://github.com/matheconlib/matheconlib/issues/167) remain later work.
 
 ## Many-to-one completion reduction
 
@@ -232,3 +352,10 @@ checks alone are not a successful Lean build.
 
 The edition-specific reference map is in [MatchingReferences.md](MatchingReferences.md).
 The review-to-commit record is in [PR103ReviewChanges.md](PR103ReviewChanges.md).
+
+## Completion follow-on
+
+`Matching.SubstituteEnvelope` extends the existing hull characterization to arbitrary
+substitutable completions. See [SubstitutableCompletionFollowup.md](SubstitutableCompletionFollowup.md)
+for the precise scope, proofs, and remaining finite-certificate and
+law-of-aggregate-demand formalization tasks.

@@ -41,10 +41,10 @@ universe u
 variable {Z : Type u} [Fintype Z] [DecidableEq Z] {p : FinDist Z}
 
 /-- The degenerate lotteries `[z]`. -/
-def degenerate : Set (FinDist Z) := Set.range FinDist.pure
+noncomputable def degenerate : Set (FinDist Z) := Set.range FinDist.pure
 
 /-- The lotteries `α · a ⊕ (1 − α) · b` over two prizes `a`, `b` (which may coincide). -/
-def binary : Set (FinDist Z) :=
+noncomputable def binary : Set (FinDist Z) :=
   Set.range fun x : unitInterval × Z × Z =>
     FinDist.mixture x.1 (FinDist.pure x.2.1) (FinDist.pure x.2.2)
 

@@ -98,7 +98,7 @@ P2 suggests that one should define this basic structure once: _A profile is an e
 
 ```lean
 /-- Profiles evaluated by deviators with specified admissible deviations. -/
-structure EquilibriumProblem (S : Type*) (I : Type*) where
+structure EquilibriumProblem (I : Type*) (S : Type*) where
   /-- Whether the second profile is an admissible deviation from the first. -/
   deviation : I → S → S → Prop
   /-- The deviator's payoff at a profile. -/
@@ -108,8 +108,8 @@ structure EquilibriumProblem (S : Type*) (I : Type*) where
 
 /-- An admissible candidate at which every admissible deviation weakly lowers the deviator's
 payoff. -/
-structure EquilibriumProblem.IsEquilibrium {S I : Type*}
-    (P : EquilibriumProblem S I) (s : S) : Prop where
+structure EquilibriumProblem.IsEquilibrium {I S : Type*}
+    (P : EquilibriumProblem I S) (s : S) : Prop where
   valid : P.valid s
   deviation_le : ∀ i s', P.deviation i s s' → P.value i s' ≤ P.value i s
 ```
