@@ -45,6 +45,11 @@ Link related PRs or follow-up issues.
 For a stacked PR, name its base branch and link its parent and any known children.
 For each prerequisite PR, add a checkbox below this comment, such as
 `- [ ] depends on: #123`.
+
+What downstream work would this PR make possible? Link an issue or discussion
+if one exists. Otherwise, a sentence describing the next step and what it
+depends on is enough.
+
 Reply to review questions inline. If the PR has the `awaiting-author` label,
 use `-awaiting-author` once you’ve addressed all requests for your response or
 action.
