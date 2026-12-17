@@ -158,12 +158,16 @@ what they contributed. Follow the existing guidance for the copyright and
 `Authors` lines. For jointly authored commits, you can also use GitHub’s
 `Co-authored-by` trailer.
 
-If you claim a novel mathematical result, economic application, or proof,
-identify the specific contribution and explain what is new. When citing related
-work, make clear what that work establishes and what your claim adds. For
-example, “The cited theorem assumes finitely many contracts. I demonstrate the
-extension to arbitrary contract types.” If an earlier reference comes to light,
-update the citation and revise or withdraw the novelty claim as appropriate.
+For a new Lean formalization of a known result, cite the source and explain
+what the formalization contributes.
+
+If you claim a novel mathematical result, economic application, or proof, use
+the `novelty claim` label. Identify the specific contribution and explain
+what is new. When citing related work, make clear what that work establishes
+and what your claim adds. For example, “The cited theorem assumes finitely
+many contracts. I demonstrate the extension to arbitrary contract types.” If
+an earlier reference comes to light, update the citation and revise or
+withdraw the novelty claim as appropriate.
 
 **Source discrepancies.** If you find a possible error or missing assumption
 in a cited result, identify the version and the relevant theorem, section, or
