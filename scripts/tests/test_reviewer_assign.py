@@ -932,7 +932,7 @@ class RoutingRecord(unittest.TestCase):
             body = stuck.comments[-1][2]
             self.assertIn(f"could not ask `{subject}` for another look, the next run asks again", body)
             rec = record_of(body)
-            waiting = {"subject": {"head": HEAD, "reason": "request-failed", "empty": False}}
+            waiting = {"subject": {"head": HEAD, "reason": "request-failed", "empty": False, "at": NOW}}
             self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["failed"]), (waiting, {}, [subject]))
             self.assertIn("- Reopen not carried out yet: subject review, reopened at head `1111111` (the request failed). "
                           "The next run retries it.", body)
@@ -962,7 +962,7 @@ class RoutingRecord(unittest.TestCase):
         self.assertIn(f"- Subject review (Mechanism design): `{subject}` approved; another look was not requested, the next run asks", body)
         rec = record_of(body)
         self.assertEqual((rec["pending_reopen"], rec["rounds"]),
-                         ({"subject": {"head": HEAD, "reason": "ledger-missing", "empty": False}}, {}))
+                         ({"subject": {"head": HEAD, "reason": "ledger-missing", "empty": False, "at": NOW}}, {}))
         self.assertIn("- Reopen not carried out yet: subject review, reopened at head `1111111` "
                       "(request history was unreadable). The next run retries it.", body)
         again = go(self.with_comment(resp, body))[2]
@@ -1035,7 +1035,7 @@ class RoutingRecord(unittest.TestCase):
         self.assertIn("- Reopen not carried out yet: subject review, reopened at head `1111111` "
                       "(request history was unreadable). The next run retries it.", body)
         rec = record_of(body)
-        self.assertEqual(rec["pending_reopen"], {"subject": {"head": HEAD, "reason": "ledger-missing", "empty": True}})
+        self.assertEqual(rec["pending_reopen"], {"subject": {"head": HEAD, "reason": "ledger-missing", "empty": True, "at": NOW}})
         self.assertEqual(rec["rounds"], {})
         # History is readable again: an ordinary run fills the role, for that role only, and the reopen is done.
         again = go(self.with_comment(resp, body))[2]
@@ -1048,7 +1048,7 @@ class RoutingRecord(unittest.TestCase):
         moved = self.with_comment(starved, body)
         moved[f"repos/{REPO}/pulls/{N}"] = pull(requested=[second], head="9" * 40)
         still = record_of(go(moved)[2].comments[-1][2])
-        self.assertEqual(still["pending_reopen"], {"subject": {"head": HEAD, "reason": "ledger-missing", "empty": True}})
+        self.assertEqual(still["pending_reopen"], {"subject": {"head": HEAD, "reason": "ledger-missing", "empty": True, "at": NOW}})
         # A run for the other role leaves it waiting. Without the pending reopen a rerun fills nothing.
         other = go(self.with_comment(resp, body), reopen="second_reader")[2]
         self.assertEqual(other.reviewers, [])
@@ -1107,6 +1107,85 @@ class RoutingRecord(unittest.TestCase):
         # Without the saved record the same state looks routed, and the second reader would be skipped.
         self.assertEqual(go(world(pr=pull(requested=[subject]), timeline=asked))[2].reviewers, [])
 
+    def test_opening_post_of_unknown_outcome_never_leads_to_a_second_comment(self):
+        class TimesOutOnPost(Writes):
+            """The first comment POST times out; ``saved`` says whether GitHub stored it anyway."""
+
+            def _run(self, argv, input=None, **kw):
+                payload = json.loads(input)
+                if argv[3] == "POST" and "body" in payload:
+                    self.sent.append((argv[3], argv[4], payload))
+                    raise subprocess.TimeoutExpired(argv, 120)
+                return super()._run(argv, input=input, **kw)
+
+        listing = f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"
+        # Not stored: nothing is posted in its place, and the next run starts from nothing.
+        w = TimesOutOnPost()
+        code, summary, _, _ = go(world(), writes=w)
+        self.assertEqual((w.reviewers, [m for m, _, _ in w.comments]), ([], ["POST"]))
+        self.assertIn("Comment: not completed.", summary)
+        self.assertIn("the routing record could not be saved, so nobody was requested", summary)
+        # Stored after all: this pass finds it and completes that same comment.
+        w = TimesOutOnPost()
+        resp = world()
+        stored = {"id": 91, "user": user(ra.BOT, bot=True), "body": ra.MARKER_INCOMPLETE + "\n**Reviewer routing**\n"}
+        resp[listing] = {"__sequence__": [[], [stored]]}
+        code, summary, _, _ = go(resp, writes=w)
+        self.assertEqual(w.reviewers, [])
+        self.assertEqual([(m, p.rsplit("/", 1)[-1]) for m, p, _ in w.comments], [("POST", "comments"), ("PATCH", "91")])
+        self.assertTrue(w.comments[-1][2].startswith(ra.MARKER_INCOMPLETE))
+
+    def test_reopen_whose_request_went_out_is_not_repeated_when_the_closing_comment_was_lost(self):
+        resp, subject, second = self.approved_world()
+
+        class LosesClosingComment(Writes):
+            def _run(self, argv, input=None, **kw):
+                if "body" in json.loads(input) and any("/comments" in p for _, p, _ in self.sent):
+                    self.sent.append((argv[3], argv[4], json.loads(input)))
+                    return types.SimpleNamespace(returncode=1, stdout="", stderr="gh: Server Error (HTTP 502)")
+                return super()._run(argv, input=input, **kw)
+
+        w = LosesClosingComment()
+        go(resp, reopen="subject", writes=w)
+        self.assertEqual(w.reviewers, [subject])  # the request for another look went out
+        saved = w.comments[0][2]
+        self.assertEqual(record_of(saved)["pending_reopen"]["subject"]["at"], NOW)  # but the saved record still has it pending
+        # Since then the reviewer answered with a new verdict, so GitHub cleared the request.
+        after = self.with_comment(resp, saved)
+        after[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"].append(
+            requested_event(subject, "2026-12-15T00:00:05Z", actor=ra.BOT))
+        after[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"].append(
+            gh_review(subject, "CHANGES_REQUESTED", at="2026-12-15T06:00:00Z", rid=2))
+        again = go(after)[2]
+        self.assertEqual(again.reviewers, [])
+        body = again.comments[-1][2]
+        self.assertIn(f"- Subject review (Mechanism design): `{subject}` requested changes", body)
+        rec = record_of(body)
+        self.assertEqual((rec["pending_reopen"], rec["rounds"], rec["round_heads"]), ({}, {"subject": NOW}, {"subject": HEAD}))
+        # Still waiting on the reviewer: nobody is asked twice either.
+        waiting = self.with_comment(resp, saved)
+        waiting[f"repos/{REPO}/pulls/{N}"] = pull(requested=[second, subject])
+        waiting[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"].append(
+            requested_event(subject, "2026-12-15T00:00:05Z", actor=ra.BOT))
+        self.assertEqual(go(waiting)[2].reviewers, [])
+        # The request never went out: the reopen is retried.
+        self.assertEqual(go(self.with_comment(resp, saved))[2].reviewers, [subject])
+
+    def test_confirmed_group_run_starved_of_request_history_keeps_the_whole_group_on_record(self):
+        core = sorted(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md")]
+        starved = world(files=files, others={3: []})
+        starved[f"repos/{REPO}/issues/3/timeline?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        held = go(starved, core_docs_group=True)[2]
+        self.assertEqual(held.reviewers, [])
+        body = held.comments[-1][2]
+        rec = record_of(body)
+        self.assertEqual((rec["core_docs"], rec["core_docs_confirmed_head"]), (core, HEAD))
+        # History is readable again: an ordinary run on the same head asks the group the maintainer confirmed.
+        again = go(world(files=files, comments=[{"id": 91, "user": user(ra.BOT, bot=True), "body": body}]))[2]
+        self.assertTrue(set(core) <= set(again.reviewers))
+        self.assertNotIn("no core docs reviewer is eligible", again.comments[-1][2])
+
     def test_save_before_a_rerun_request_keeps_the_finished_marker(self):
         w, subject, second = self.first()
         # A finished pass is on record, but the second reader's request is not on the pull request.
@@ -1126,12 +1205,13 @@ class RoutingRecord(unittest.TestCase):
             code, summary, w, _ = go(resp, writes=writes)
             self.assertEqual(w.reviewers, [])
             self.assertIn("the routing record could not be saved, so nobody was requested; run the router again", summary)
-        # The closing comment still goes up when only the save failed, and it is not marked finished.
-        w = go(world(), writes=Writes(fail_saves=True))[2]
+        # With an earlier comment to update, the closing comment still goes up, and it is not marked finished.
+        old = {"id": 91, "user": user(ra.BOT, bot=True), "body": ra.MARKER_INCOMPLETE + "\n**Reviewer routing**\n"}
+        w = go(world(comments=[old]), writes=Writes(fail_saves=True))[2]
+        self.assertEqual(w.reviewers, [])
         body = w.comments[-1][2]
         self.assertTrue(body.startswith(ra.MARKER_INCOMPLETE))
-        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": body}
-        self.assertEqual(len(go(world(comments=[mine]))[2].reviewers), 2)  # the next run routes
+        self.assertEqual(len(go(world(comments=[dict(old, body=body)]))[2].reviewers), 2)  # the next run routes
         # Saved, but GitHub's answer gave no id and the comment cannot be found again: no second comment is posted.
 
         class NoId(Writes):
@@ -1142,7 +1222,7 @@ class RoutingRecord(unittest.TestCase):
 
         code, summary, w, _ = go(world(), writes=NoId())
         self.assertEqual((w.reviewers, len(w.comments)), ([], 1))
-        self.assertIn("Comment: saved, not completed.", summary)
+        self.assertIn("Comment: not completed.", summary)
         mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": w.comments[0][2]}
         self.assertEqual(len(go(world(comments=[mine]))[2].reviewers), 2)  # the next run works from the saved record
         # An explicit reopen that could not be saved before sending is kept for the next run.
@@ -1189,7 +1269,9 @@ class RoutingRecord(unittest.TestCase):
             "second_reader": {"head": HEAD, "reason": "<b>@someone</b>", "empty": "yes"},
             "subject": {"head": "not a sha", "reason": "request-failed"}, "all": {"head": HEAD}, "core_docs": {"head": HEAD}}})
         self.assertEqual(ra.parse_record(listed)["pending_reopen"],
-                         {"second_reader": {"head": HEAD, "reason": "not-sent", "empty": False}})
+                         {"second_reader": {"head": HEAD, "reason": "not-sent", "empty": False, "at": None}})
+        timed = ra.format_record({"schema": 1, "pending_reopen": {"subject": {"head": HEAD, "at": NOW}, "second_reader": {"head": HEAD, "at": "soon"}}})
+        self.assertEqual([v["at"] for v in ra.parse_record(timed)["pending_reopen"].values()], [NOW, None])
         for bad in ("subject", ["subject"], {"subject": "yes"}):
             self.assertEqual(ra.parse_record(ra.format_record({"schema": 1, "pending_reopen": bad}))["pending_reopen"], {})
         for bad in ("", "<!-- reviewer-router:record {not json} -->", "<!-- reviewer-router:record [] -->",

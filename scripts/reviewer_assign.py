@@ -350,10 +350,13 @@ def parse_record(body: str | None) -> dict[str, Any]:
     for role in ROLES:
         entry = mapping("pending_reopen").get(role)
         if isinstance(entry, dict) and isinstance(entry.get("head"), str) and _SHA.fullmatch(entry["head"]):
-            reason = entry.get("reason")
+            reason, at = entry.get("reason"), entry.get("at")
             out["pending_reopen"][role] = {
                 "head": entry["head"], "empty": entry.get("empty") is True,
                 "reason": reason if isinstance(reason, str) and _REASON.fullmatch(reason) else "not-sent",
+                # When the reopen was asked for. Without it nothing on the pull request
+                # can be shown to be later, so the reopen is simply retried.
+                "at": at if isinstance(at, str) and _TIME.fullmatch(at) else None,
             }
     confirmed_at = raw.get("core_docs_confirmed_head")
     if isinstance(confirmed_at, str) and _SHA.fullmatch(confirmed_at):
@@ -397,7 +400,11 @@ def next_record(
         before = earlier["pending_reopen"].get(role)
         if how == "filled":
             continue  # someone holds the role that was to be filled: nothing is pending
-        if how == "outstanding" or (how in ("rerequest", "fill") and login in requested):
+        if how == "sent" and before:
+            # The request went out on the pass that recorded the reopen: its round starts there.
+            rounds[role] = before["at"] or now
+            round_heads[role] = before["head"]
+        elif how == "outstanding" or (how in ("rerequest", "fill") and login in requested):
             rounds[role] = now
             round_heads[role] = key.get("head_sha")
         elif how in ("rerequest", "withheld", "fill"):
@@ -410,9 +417,11 @@ def next_record(
                 why = str((decision.get("strength_capped_by") or ["not-sent"])[0])
             else:
                 why = "not-sent"
+            fresh = explicit or not before
             waiting[role] = {
-                "head": key.get("head_sha") if explicit or not before else before["head"],
+                "head": key.get("head_sha") if fresh else before["head"],
                 "reason": why if _REASON.fullmatch(why) else "not-sent", "empty": how == "fill",
+                "at": now if fresh else before["at"],
             }
             if role in status:
                 status[role] = "awaiting"  # reopened: the earlier verdict is not for this round
@@ -425,11 +434,10 @@ def next_record(
     confirmed_head = earlier["core_docs_confirmed_head"] if earlier["core_docs_confirmed_head"] == key.get("head_sha") else None
     if (slots.get("core_docs_group") or {}).get("state") == "CONFIRMED":
         confirmed_head = key.get("head_sha")
-        listed = {x["login"]: x["state"] for x in slots["core_docs"]}
-        core = sorted(
-            {m for m, st in listed.items() if st == rp.HELD or (st == rp.SELECT and m in sent)}
-            | {m for m in earlier["core_docs"] if listed.get(m) in (rp.SELECT, rp.POOL_ONLY)}
-        )
+        # Everyone the confirmed group run names is recorded, whether the request went
+        # out, failed, or was held back (request history unreadable, say). A later run
+        # on this head makes the ones that are missing.
+        core = sorted(x["login"] for x in slots["core_docs"] if x["state"] in (rp.HELD, rp.SELECT, rp.POOL_ONLY))
     subjects = decision.get("subjects") or {}
     return {
         "schema": RECORD_SCHEMA, "pr": key.get("number"), "head": key.get("head_sha"),
@@ -441,7 +449,9 @@ def next_record(
     }
 
 
-def record_with_pending(earlier: dict[str, Any], decision: dict[str, Any], reopened: list[str], reason: str) -> str | None:
+def record_with_pending(
+    earlier: dict[str, Any], decision: dict[str, Any], reopened: list[str], reason: str, now: str,
+) -> str | None:
     """The earlier record, plus the roles a pass that decided nothing was asked to reopen."""
     roles = [r for r in ROLES if r in reopened or "all" in reopened]
     head = (decision.get("key") or {}).get("head_sha")
@@ -454,7 +464,8 @@ def record_with_pending(earlier: dict[str, Any], decision: dict[str, Any], reope
     waiting = {r: dict(v) for r, v in earlier["pending_reopen"].items()}
     slots = decision.get("slots") or {}
     for role in roles:
-        waiting[role] = {"head": head, "reason": reason, "empty": (slots.get(role) or {}).get("state") != rp.HELD}
+        waiting[role] = {"head": head, "reason": reason, "at": now,
+                         "empty": (slots.get(role) or {}).get("state") != rp.HELD}
     raw["pending_reopen"] = waiting
     return format_record(raw)
 
@@ -479,7 +490,7 @@ def item_record(
             "reopened_roles": reopened_roles(reopen, core_docs_group), "holders": dict(record["holders"]),
             "core_docs": list(record["core_docs"]), "core_docs_confirmed_head": record["core_docs_confirmed_head"],
             "rounds": dict(record["rounds"]),
-            "pending_reopen": {r: {"empty": v["empty"]} for r, v in record["pending_reopen"].items()}}
+            "pending_reopen": {r: {"empty": v["empty"], "at": v["at"]} for r, v in record["pending_reopen"].items()}}
 
 
 def parse_away(text: str | None) -> set[str]:
@@ -835,15 +846,13 @@ def run(
                 write.update_comment(existing[0], opening)
                 existing = (existing[0], opening)
             elif comments_complete:
+                orphaned = True  # until the id is known, the post may or may not be there
                 made = write.create_comment(opening)
                 if made is None:
                     made = (find_comment(read, repo, number)[0] or (None, ""))[0]
                 if made is None:
-                    # Posted, but its id is unknown, so it cannot be completed by this
-                    # pass. It stays as it is and the next pass works from it.
-                    orphaned = True
                     raise ApiError("the saved record could not be found again")
-                existing, created = (made, opening), True
+                existing, created, orphaned = (made, opening), True, False
             else:
                 raise ApiError("the comments could not be read in full")
         except ApiError:
@@ -886,7 +895,7 @@ def run(
         # A pass that requested nobody decided nothing: the earlier record stands as it
         # was, plus any role this pass was asked to reopen, so that the reopen is not lost.
         record_line = record_with_pending(
-            earlier, decision, roles_reopened, "pull-request-changed" if aborted else "record-not-saved")
+            earlier, decision, roles_reopened, "pull-request-changed" if aborted else "record-not-saved", now)
         pending = parse_record(record_line)["pending_reopen"]
     elif live_routed:
         record = next_record(decision, earlier, requested=requested, failed=failed, reopened=roles_reopened, now=now)
@@ -906,7 +915,16 @@ def run(
             elif existing:
                 comment_state = "unchanged"
             elif orphaned:
-                comment_state = "saved, not completed"  # a second comment would shadow the saved record
+                # The opening post failed or gave no id. It may still have been saved (a
+                # timeout after GitHub stored it), and a second comment would shadow it:
+                # complete it if it can be found now, and otherwise post nothing. The
+                # next pass finds whatever is there.
+                found = find_comment(read, repo, number)[0]
+                if found:
+                    write.update_comment(found[0], body)
+                    comment_state = "posted"
+                else:
+                    comment_state = "not completed"
             elif comments_complete:
                 write.create_comment(body)
                 comment_state = "posted"

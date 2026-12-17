@@ -591,8 +591,9 @@ def review_status(snap: dict[str, Any], login: str, since: str | None = None) ->
 
     The verdict is "approved" or "changes_requested" once the reviewer has submitted
     Approve or Request changes in this round, and None while the review is
-    outstanding: no review yet, only Comment reviews, a dismissed review, or a
-    request made after the verdict (answered since by nothing, or by a Comment).
+    outstanding: no review yet, only Comment reviews, a latest verdict that was
+    dismissed, or a request made after the verdict (answered since by nothing, or by
+    a Comment).
     """
     head = snap.get("head_sha")
     # The latest request to this reviewer also starts a round, whether or not it is
@@ -606,15 +607,17 @@ def review_status(snap: dict[str, Any], login: str, since: str | None = None) ->
             asked.pop()
     start = max([str(since or "")] + asked)
     mine = [r for r in snap["reviews"] if r["login"] == login and str(r.get("submitted_at") or "") > start]
-    decisive = [r for r in mine if r.get("state") in ("APPROVED", "CHANGES_REQUESTED")]
-    if decisive:
-        latest = max(decisive, key=lambda r: (str(r.get("submitted_at") or ""), str(r.get("id") or "")))
+    # A dismissed review is a verdict that was withdrawn. If it is the latest one, an
+    # older approval or change request is not put back in its place.
+    settled = [r for r in mine if r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")]
+    if settled:
+        latest = max(settled, key=lambda r: (str(r.get("submitted_at") or ""), str(r.get("id") or "")))
+        if latest["state"] == "DISMISSED":
+            return "unknown", None
         verdict = "approved" if latest["state"] == "APPROVED" else "changes_requested"
         if not head or not latest.get("commit_id"):
             return "unknown", verdict
         return ("current" if latest["commit_id"] == head else "stale"), verdict
-    if any(r.get("state") == "DISMISSED" for r in mine):
-        return "unknown", None
     if mine:
         return "partial", None
     return "pending", None
@@ -1211,6 +1214,15 @@ def route(
         elif not explicit and pending_reopen[role].get("empty"):
             # The reopen was to fill an empty role, and someone holds it now.
             slot["reopen"] = "filled"
+        elif not explicit and any(
+            e.get("event") == "review_requested" and e.get("reviewer") == login
+            and str(e.get("at") or "") >= str(pending_reopen[role].get("at") or "~")
+            for e in snap["request_events"]
+        ):
+            # The request did go out after the reopen was recorded (the pass that sent
+            # it could not complete its record). Whatever the reviewer has done since,
+            # they are not asked a second time.
+            slot["reopen"] = "sent"
         elif login in snap["pending"]:
             slot["reopen"] = "outstanding"
         elif login in limited:

@@ -304,8 +304,10 @@ role is decided by the rules again on every pass.
   made to a reviewer after their verdict, by the router or by hand, starts a
   new round for them: the role is awaiting again until a new verdict, also
   when they answer with **Comment** and GitHub clears the request. A request
-  that was withdrawn starts nothing. The states are as of the last run: a
-  review submitted later shows up at the next run.
+  that was withdrawn starts nothing. If a reviewer's latest verdict was
+  dismissed, the role is awaiting again; an older verdict is not put back in
+  its place. The states are as of the last run: a review submitted later shows
+  up at the next run.
 - **A deliberate removal is honoured.** If the request to a recorded reviewer
   was removed, the role is open again and that person is not asked again.
   Nobody replaces them until a maintainer reopens the role.
@@ -321,7 +323,9 @@ role is decided by the rules again on every pass.
   comment. If the record cannot be saved, nobody is requested. If the pass
   stops half way, or the closing comment cannot be written, the next run
   reads the saved roles, checks which requests are on the pull request, and
-  makes the ones that are missing.
+  makes the ones that are missing. If the first post of the comment fails or
+  times out, the pass does not post a second one: it completes the first if
+  it can find it, and otherwise leaves the next run to find what is there.
 - **The comment gives no reason that comes from the away list.** When a
   recorded reviewer is replaced because they are marked away, the comment
   says only that they no longer hold the role.
@@ -346,8 +350,9 @@ requests fill the subject slot, and the reviewer already asked stays.
 
 The confirmation is for the revision the maintainer looked at. The record
 keeps the head it was given on, and a later run uses it only on that head, to
-make a group request again that did not go through. After new commits the
-group's line asks a maintainer to decide again; the people already asked stay.
+make a group request again that did not go through or was held back (when
+the request history could not be read, say). After new commits the group's
+line asks a maintainer to decide again; the people already asked stay.
 
 ### Topic limits
 
@@ -422,7 +427,10 @@ reviewer or an empty one, it stays in the record with the role, the head it
 was reopened at, and the reason: the request failed, the request history could
 not be read, nobody could be named, the pull request kept changing, or the
 record could not be saved. The comment shows it as "Reopen not carried out
-yet", and the next ordinary run retries it. A reopen to fill an empty role is
+yet", and the next ordinary run retries it. The record also keeps when the
+reopen was asked for: if a request to that reviewer is on the pull request
+from that time on, the reopen was carried out and is not repeated, whatever
+the reviewer has done since. A reopen to fill an empty role is
 done once someone holds the role, including someone a maintainer asked by
 hand; that person is not asked for another look. One case leaves no trace: if
 the pull request or the routing inputs cannot be read at all, the run writes

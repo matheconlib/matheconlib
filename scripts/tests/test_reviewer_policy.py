@@ -900,6 +900,43 @@ class RecordedRoles(unittest.TestCase):
         gone = req(R[7], "2026-12-07T12:00:00Z", event="review_request_removed")
         self.assertEqual(status(asked + [again, gone], [ok]), ("current", "approved"))
 
+    def test_dismissed_latest_verdict_does_not_restore_an_older_one(self):
+        asked = [req(R[7], "2026-12-05T00:00:00Z")]
+        ok = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
+        gone = review(R[7], "DISMISSED", at="2026-12-07T00:00:00Z", rid=2)
+
+        def status(*reviews):
+            return rp.review_status(pr(self.MECH_FILES, request_events=asked, reviews=list(reviews)), R[7])
+
+        self.assertEqual(status(ok, gone), ("unknown", None))
+        self.assertEqual(status(gone), ("unknown", None))
+        self.assertEqual(status(ok, gone, review(R[7], "COMMENTED", at="2026-12-08T00:00:00Z", rid=3)), ("unknown", None))
+        # A verdict after the dismissed one counts; a dismissed older one does not undo a newer verdict.
+        self.assertEqual(status(ok, gone, review(R[7], "APPROVED", at="2026-12-09T00:00:00Z", rid=4)), ("current", "approved"))
+        early = review(R[7], "DISMISSED", at="2026-12-05T12:00:00Z", rid=5)
+        self.assertEqual(status(early, ok), ("current", "approved"))
+        d = run(pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[ok, gone]), item_record=self.RECORD)
+        self.assertNotIn("verdict", d["slots"]["subject"])
+
+    def test_pending_reopen_whose_request_is_on_the_item_is_not_sent_again(self):
+        approved = review(R[7], "APPROVED", at="2026-12-06T00:00:00Z")
+        waiting = dict(self.RECORD, pending_reopen={"subject": {"empty": False, "at": "2026-12-10T00:00:00Z"}})
+        sent = self.ASKED + [req(R[7], "2026-12-10T00:00:07Z", actor="github-actions[bot]")]
+        for pending, reviews in (([R[5], R[7]], [approved]),
+                                 ([R[5]], [approved, review(R[7], "COMMENTED", at="2026-12-11T00:00:00Z", rid=2)]),
+                                 ([R[5]], [approved, review(R[7], "APPROVED", at="2026-12-11T00:00:00Z", rid=2)])):
+            d = run(pr(self.MECH_FILES, pending=pending, request_events=sent, reviews=reviews), item_record=waiting)
+            self.assertEqual((d["rerequests"], d["slots"]["subject"]["reopen"]), ([], "sent"))
+        # No request since the reopen was recorded (or no time on record): it is retried.
+        old = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED, reviews=[approved])
+        self.assertEqual(run(old, item_record=waiting)["rerequests"], [R[7]])
+        untimed = dict(self.RECORD, pending_reopen={"subject": {"empty": False, "at": None}})
+        self.assertEqual(run(pr(self.MECH_FILES, pending=[R[5]], request_events=sent, reviews=[approved]), item_record=untimed)["rerequests"], [R[7]])
+        # An explicit reopen now is a new ask and is carried out.
+        again = run(pr(self.MECH_FILES, pending=[R[5]], request_events=sent, reviews=[approved, review(R[7], "APPROVED", at="2026-12-11T00:00:00Z", rid=2)]),
+                    item_record=dict(waiting, reopened_roles=["subject"]))
+        self.assertEqual(again["rerequests"], [R[7]])
+
     def test_run_scoped_to_one_role_leaves_a_missing_recorded_request_for_an_ordinary_run(self):
         # The second reader's recorded request never reached the pull request.
         snap = pr(self.MECH_FILES, pending=[], request_events=self.ASKED[:1], reviews=[review(R[7], "APPROVED")])
