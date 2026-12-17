@@ -88,7 +88,8 @@ lemma deviations_integrable : game.HasIntegrableInterimDeviations prior beliefs 
   game.hasIntegrableInterimDeviations_of_bdd prior beliefs measurable_payoff truthful payoff_bounded
 
 /-- Truthful action maximizes finite conditional utility almost everywhere. -/
-lemma truthful_interim : game.IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs truthful := by
+lemma truthful_interim :
+    game.IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs truthful := by
   refine ⟨deviations_integrable, fun i ↦ ?_⟩
   apply Filter.Eventually.of_forall
   intro θ a

@@ -35,7 +35,8 @@ variable {I : Type*} {Θ A : I → Type*} [DecidableEq I]
   (G : BayesianGame I Θ A ℝ) (μ : Measure (∀ i, Θ i))
   (B : ConditionalBeliefs μ) (s : G.Strategy)
 
-example : G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s ↔
+/-- Pin all action comparisons to the same conull set through the public import. -/
+theorem guarded_iff_common_conull : G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s ↔
     ∀ i, ∀ᵐ t ∂(marginalType μ i), ∀ a,
       Integrable (G.interimPayoffActionIntegrand i t a s) (B.opponents i t) ∧
         G.interimPayoffAction μ B i t a s ≤ G.interimPayoff μ B i t s :=
@@ -134,7 +135,7 @@ private lemma safe_interim (c : ℝ) :
   simp [BayesianGame.interimPayoff, BayesianGame.interimPayoffAction,
     BayesianGame.interimPayoffActionIntegrand, shiftedGame, safe, incumbent]
 
-/-- Every normalization fails finite conditional coverage because the same rival is nonintegrable. -/
+/-- Every payoff shift leaves the same nonintegrable rival. -/
 private theorem not_guarded (c : ℝ) :
     ¬ (shiftedGame c).IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs (safe c) := by
   intro h
@@ -218,7 +219,7 @@ private lemma integrable_iff_ne (t a : ℝ) :
       exact (integrable_map_measure measurable_id.inv.aestronglyMeasurable
         measurable_opponentType.aemeasurable).mpr hint
     exact (reciprocal_not_integrable h_inv).elim
-  · simp [h, integrable_const]
+  · simp [h]
 
 /-- Every fixed action has an integrable conditional payoff at almost every own type. -/
 private theorem each_action_ae_integrable (a : ℝ) :
@@ -229,7 +230,8 @@ private theorem each_action_ae_integrable (a : ℝ) :
     (measurePreserving_eval (μ := law) false).map_eq
   rw [h_marginal]
   have h_null : uniform {a} = 0 := by
-    rw [PointwiseInterimNonintegrability.uniform, Measure.restrict_apply (measurableSet_singleton _)]
+    rw [PointwiseInterimNonintegrability.uniform,
+      Measure.restrict_apply (measurableSet_singleton _)]
     exact measure_mono_null inter_subset_left (measure_singleton a)
   have h_ae : ∀ᵐ t ∂uniform, t ∉ ({a} : Set ℝ) := ae_iff.mpr (by simpa using h_null)
   filter_upwards [h_ae] with t ht
