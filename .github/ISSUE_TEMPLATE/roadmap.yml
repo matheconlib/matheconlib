@@ -24,6 +24,14 @@ body:
         For any planned applications, say what they would demonstrate.
         -->
 
+        ## Existing work to build on
+
+        <!--
+        What is already in place? Name or link the MathEconLib and Mathlib
+        definitions, theorems, or interfaces this work can use. Link related
+        roadmaps, ongoing work, and key references where applicable.
+        -->
+
         ## Work items and sequence
 
         <!--
@@ -49,14 +57,6 @@ body:
         -->
 
         - [ ] R1 — Name the result or deliverable.
-
-        ## Existing work to build on
-
-        <!--
-        What is already in place? Name or link the MathEconLib and Mathlib
-        definitions, theorems, or interfaces this work can use. Link related
-        roadmaps, ongoing work, and key references where applicable.
-        -->
 
         ## Core re-usable infrastructure planned
 
