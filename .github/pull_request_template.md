@@ -11,6 +11,7 @@
 <!--
 Describe any material departures from the agreed design. Name any changed public
 declarations and explain why the changes are needed.
+Name any API stability pins you added or updated.
 For a move or rename, give the old and new names or module paths, as in
 `Old.name → New.name`. For a deletion, name the declaration and its replacement,
 if any.
