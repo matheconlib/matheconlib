@@ -238,19 +238,14 @@ theorem totalGoodsUtility_strictlyIncreasing (i : Fin 2) :
   intro x z h
   have h0 := h.1 0
   have h1 := h.1 1
-  have hneq : z 0 ≠ x 0 ∨ z 1 ≠ x 1 := by
-    by_contra hn
-    push Not at hn
+  have hstrict : x 0 < z 0 ∨ x 1 < z 1 := by
+    by_contra! hn
     apply h.2
-    ext k
-    fin_cases k <;> simp_all
-  rcases hneq with hneq | hneq
-  · have := lt_of_le_of_ne h0 hneq
-    dsimp [totalGoodsUtility]
-    linarith
-  · have := lt_of_le_of_ne h1 hneq
-    dsimp [totalGoodsUtility]
-    linarith
+    intro k
+    fin_cases k
+    · exact hn.1
+    · exact hn.2
+  rcases hstrict with hstrict | hstrict <;> dsimp [totalGoodsUtility] <;> linarith
 
 /-- Equal sharing maximizes total utility over resources at each observation,
 even though these utilities do not rationalize the observed individual budgets. -/
