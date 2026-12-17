@@ -231,6 +231,17 @@ class Gates(unittest.TestCase):
         r[f"repos/{REPO}/contents/{rp.ROSTER_DOC_PATH}?ref={MAIN}"] = {"__error__": "gh: Server Error (HTTP 502)"}
         self.assert_nothing_written(r, "Could not read the routing inputs")
 
+    def test_branch_name_cannot_end_the_hidden_record_line(self):
+        name = "x-->@someone<!--y"  # a valid git branch name
+        w = go(world(pr=pull(base=name, base_sha="5" * 40)))[2]
+        body = w.comments[-1][2]
+        line = [ln for ln in body.splitlines() if ln.startswith("<!-- reviewer-router:record ")]
+        self.assertEqual(len(line), 1)
+        self.assertEqual((line[0].count("<!--"), line[0].count("-->")), (1, 1))
+        self.assertNotIn("@someone", body.replace(line[0], ""))
+        self.assertEqual(record_of(body)["base"]["ref"], name)
+        self.assertEqual(ra.parse_record(body)["line"], line[0])
+
     def test_draft_or_closed_is_not_routed(self):
         for pr in (pull(draft=True), pull(state="closed")):
             code, summary, w, _ = go(world(pr=pr))

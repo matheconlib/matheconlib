@@ -365,7 +365,11 @@ def parse_record(body: str | None) -> dict[str, Any]:
 
 
 def format_record(record: dict[str, Any]) -> str:
-    return "<!-- reviewer-router:record " + json.dumps(record, sort_keys=True, separators=(",", ":")) + " -->"
+    # A branch name may contain "-->", which would end the hidden line early and
+    # show the rest as comment text. Escaped, it reads back as the same JSON.
+    text = json.dumps(record, sort_keys=True, separators=(",", ":"))
+    text = text.replace("<", "\\u003c").replace(">", "\\u003e")
+    return "<!-- reviewer-router:record " + text + " -->"
 
 
 def next_record(
