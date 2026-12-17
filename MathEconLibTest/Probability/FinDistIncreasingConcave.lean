@@ -23,7 +23,7 @@ sure payoff.
 
 @[expose] public noncomputable section
 
-open MathEconLib.Probability
+open MathEconLib.Probability MathEconLib.Decision
 
 universe uα uβ
 
@@ -49,6 +49,20 @@ example {d : FinDist α} {x : α → ℝ} {e : FinDist β} {y : β → ℝ} :
 example {d : FinDist α} {x : α → ℝ} {e : FinDist β} {y : β → ℝ}
     (h : FinDist.IncreasingConcaveLE d x e y) : d.expect x ≤ e.expect y :=
   h.expect_le
+
+example {d : FinDist α} {x : α → ℝ} {e : FinDist β} {y : β → ℝ} {I : Set ℝ}
+    (hI : Convex ℝ I) (hx : ∀ a, x a ∈ I) (hy : ∀ b, y b ∈ I) :
+    FinDist.IncreasingConcaveLE d x e y ↔
+      ∀ u : ℝ → ℝ, MonotoneOn u I → ConcaveOn ℝ I u →
+        d.expect (u ∘ x) ≤ e.expect (u ∘ y) :=
+  FinDist.increasingConcaveLE_iff_expect_le_on hI hx hy
+
+example {d : FinDist α} {x : α → ℝ} {e : FinDist β} {y : β → ℝ} {I : Set ℝ}
+    {u : ℝ → ℝ} {cx cy : ℝ} (hcx : IsCertaintyEquivalent u I d x cx)
+    (hcy : IsCertaintyEquivalent u I e y cy) (h : FinDist.IncreasingConcaveLE d x e y)
+    (hx : ∀ a, x a ∈ I) (hy : ∀ b, y b ∈ I) (hm : StrictMonoOn u I) (hc : ConcaveOn ℝ I u) :
+    cx ≤ cy :=
+  hcx.le_of_increasingConcaveLE hcy h hx hy hm hc
 
 example {s : Set ℝ} {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ) (P : Finset ℝ) (hP : ↑P ⊆ s) :
     ∃ (a c : ℝ) (w : ℝ → ℝ), (∀ k, 0 ≤ w k) ∧

@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Siyang Liu. All rights reserved.
+Copyright (c) 2026 Siyang Liu, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Siyang Liu
+Authors: Siyang Liu, Bradford Cowgill
 -/
 module
 
 public import MathEconLib.Decision.RiskAversion
+public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import Mathlib.Analysis.Convex.PathConnected
 
 /-!
@@ -37,6 +38,8 @@ no certainty-equivalent or premium function is selected.
 * `MathEconLib.Decision.existsUnique_isRiskPremium`: existence and uniqueness of the risk premium.
 * `MathEconLib.Decision.IsCertaintyEquivalent.le_expect`: under risk aversion and strict
   monotonicity, a certainty equivalent is at most the expected outcome.
+* `MathEconLib.Decision.IsCertaintyEquivalent.le_of_increasingConcaveLE`: increasing concave
+  order lifts to the certainty equivalents for strictly increasing, concave utility.
 * `MathEconLib.Decision.IsRiskPremium.nonneg`: under the same hypotheses, a risk premium is
   nonnegative.
 * `MathEconLib.Decision.LotteryRiskAverse.expect_const_add_le`: a risk-averse utility rejects every
@@ -96,6 +99,19 @@ def IsCertaintyEquivalent (u : ℝ → ℝ) (I : Set ℝ) (d : FinDist α) (x : 
 outcome less `π` is a certainty equivalent, `u (E[x] - π) = E[u(x)]`. -/
 def IsRiskPremium (u : ℝ → ℝ) (I : Set ℝ) (d : FinDist α) (x : α → ℝ) (π : ℝ) : Prop :=
   IsCertaintyEquivalent u I d x (d.expect x - π)
+
+/-! ### Comparison -/
+
+/-- For strictly increasing, concave utility on a convex domain containing both payoff ranges,
+the higher lottery in increasing concave order has a greater or equal certainty equivalent. -/
+theorem IsCertaintyEquivalent.le_of_increasingConcaveLE {β : Type*} [Fintype β]
+    {e : FinDist β} {y : β → ℝ} {cx cy : ℝ} (hcx : IsCertaintyEquivalent u I d x cx)
+    (hcy : IsCertaintyEquivalent u I e y cy) (horder : FinDist.IncreasingConcaveLE d x e y)
+    (hx : ∀ i, x i ∈ I) (hy : ∀ i, y i ∈ I) (hm : StrictMonoOn u I) (hc : ConcaveOn ℝ I u) :
+    cx ≤ cy := by
+  apply (hm.le_iff_le hcx.1 hcy.1).mp
+  rw [hcx.2, hcy.2]
+  exact (FinDist.increasingConcaveLE_iff_expect_le_on hc.1 hx hy).mp horder u hm.monotoneOn hc
 
 /-! ### Conversion between certainty equivalents and risk premia -/
 
