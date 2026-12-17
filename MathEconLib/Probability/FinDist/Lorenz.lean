@@ -51,6 +51,8 @@ stacks over increasing levels. The distribution `stackedDist` attains the stacke
 * `FinDist.bottomMass_le_add`: The stacked bound `B(p₂) ≤ B(p₁) + (p₂ - p₁) * q₂`.
 * `FinDist.bottomMass_le_sum_of_quantiles`: The stacked bound over `n` levels.
 * `FinDist.one_sub_sum_div_le_one_sub_lorenz`: The resulting lower bound on a top share.
+* `FinDist.mul_sub_expect_hinge_le_bottomMass`: The expected-shortfall lower bound at any threshold.
+* `FinDist.exists_bottomMass_cutoff`: A fractional cutoff exists at every mass in `[0, 1]`.
 * `FinDist.bottomMass_cutoff_eq`: The fractional cutoff formula, including mass tied at the cutoff.
 * `FinDist.bottomMass_probEvent_eq`: The bottom mass of a lower set of outcomes.
 * `FinDist.exists_one_sub_lorenz_eq_of_quantiles`: The top-share bound is attained by the
@@ -340,6 +342,54 @@ theorem bottomMass_le_sum_of_quantiles {p q : ℕ → ℝ} (h0 : p 0 = 0) (n : �
       linarith [ih (by omega)]
   exact key n le_rfl
 
+/-- At every threshold `t`, the mass level `p` times `t` minus expected shortfall is a
+lower bound for the bottom mass. The bound is exact at a fractional cutoff. -/
+theorem mul_sub_expect_hinge_le_bottomMass {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (t : ℝ) : p * t - d.expect (fun a ↦ max (t - f a) 0) ≤ d.bottomMass f p := by
+  obtain ⟨v, hv, hB⟩ := d.exists_mem_partialWeights_bottomMass_eq f hp
+  obtain ⟨hv0, hvd, hvs⟩ := mem_partialWeights.1 hv
+  have hkey (a : α) : v a * t ≤ v a * f a + d.pmf a * max (t - f a) 0 := by
+    by_cases h : f a ≤ t
+    · rw [max_eq_left (sub_nonneg.mpr h)]
+      have hm := mul_le_mul_of_nonneg_right (hvd a) (sub_nonneg.mpr h)
+      nlinarith only [hm]
+    · rw [max_eq_right (sub_nonpos.mpr (le_of_not_ge h)), mul_zero, add_zero]
+      exact mul_le_mul_of_nonneg_left (le_of_not_ge h) (hv0 a)
+  have hvsum := Finset.sum_le_sum (fun a (_ : a ∈ Finset.univ) ↦ hkey a)
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, hvs, ← hB] at hvsum
+  rw [expect_eq_sum]
+  simp only [smul_eq_mul]
+  linarith
+
+/-- Every mass level in `[0, 1]` lies between the masses strictly and weakly below some
+payoff threshold. These two masses delimit the fraction that may be taken from a tie. -/
+theorem exists_bottomMass_cutoff {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ t : ℝ, d.probEvent {a | f a < t} ≤ p ∧ p ≤ d.probEvent {a | f a ≤ t} := by
+  classical
+  have : Nonempty α := ⟨d.exists_pmf_pos.choose⟩
+  let reachesMass := Finset.univ.filter (fun a ↦ p ≤ d.probEvent {b | f b ≤ f a})
+  have hReachesMass : reachesMass.Nonempty := by
+    obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image Finset.univ f Finset.univ_nonempty
+    have hEvent : d.probEvent {b | f b ≤ f a} = 1 := by
+      have hall (b : α) : f b ≤ f a := hmax b (Finset.mem_univ b)
+      simp [probEvent_eq_sum_ite, hall]
+    exact ⟨a, Finset.mem_filter.mpr ⟨ha, hEvent ▸ hp.2⟩⟩
+  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image reachesMass f hReachesMass
+  refine ⟨f a, ?_, (Finset.mem_filter.mp ha).2⟩
+  let below := Finset.univ.filter (fun b ↦ f b < f a)
+  by_cases hBelow : below.Nonempty
+  · obtain ⟨b, hb, hmax⟩ := Finset.exists_max_image below f hBelow
+    have hlt : f b < f a := (Finset.mem_filter.mp hb).2
+    have hle : d.probEvent {c | f c < f a} ≤ d.probEvent {c | f c ≤ f b} :=
+      d.probEvent_mono fun c hc ↦ hmax c (Finset.mem_filter.mpr ⟨Finset.mem_univ c, hc⟩)
+    by_contra! hmass
+    have hb' : b ∈ reachesMass :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ b, hmass.le.trans hle⟩
+    exact hlt.not_ge (hmin b hb')
+  · have hnone (b : α) : ¬f b < f a :=
+      fun hb ↦ hBelow ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩⟩
+    simpa [probEvent_eq_sum_ite, hnone] using hp.1
+
 /-- **Fractional cutoff.** When the mass strictly below `t` is at most `p`, and the
 mass weakly below it is at least `p`, the bottom mass is the affine cutoff formula.
 Keep all strictly lower mass and fill the remaining weight from outcomes tied at `t`.
@@ -357,21 +407,9 @@ theorem bottomMass_cutoff_eq {p t : ℝ}
   have hp : p ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨(d.probEvent_nonneg {a | f a < t}).trans hl,
       hu.trans (d.probEvent_le_one {a | f a ≤ t})⟩
-  -- The lower bound applies to every partial weight, including an attained minimizer.
-  obtain ⟨v, hv, hB⟩ := d.exists_mem_partialWeights_bottomMass_eq f hp
-  obtain ⟨hv0, hvd, hvs⟩ := mem_partialWeights.1 hv
-  have hkey (a : α) : v a * t ≤ v a * f a + d.pmf a * max (t - f a) 0 := by
-    by_cases h : f a ≤ t
-    · rw [max_eq_left (sub_nonneg.mpr h)]
-      have hm := mul_le_mul_of_nonneg_right (hvd a) (sub_nonneg.mpr h)
-      nlinarith only [hm]
-    · rw [max_eq_right (sub_nonpos.mpr (le_of_not_ge h)), mul_zero, add_zero]
-      exact mul_le_mul_of_nonneg_left (le_of_not_ge h) (hv0 a)
-  have hvsum := Finset.sum_le_sum (fun a (_ : a ∈ Finset.univ) ↦ hkey a)
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul, hvs, ← hB] at hvsum
+  apply le_antisymm _ (d.mul_sub_expect_hinge_le_bottomMass f hp t)
   rw [expect_eq_sum]
   simp only [smul_eq_mul]
-  apply le_antisymm _ (by linarith)
   -- Interpolate the strict and weak event weights, handling zero tied mass explicitly.
   let lo : α → ℝ := fun a ↦ if f a < t then d.pmf a else 0
   let hi : α → ℝ := fun a ↦ if f a ≤ t then d.pmf a else 0
