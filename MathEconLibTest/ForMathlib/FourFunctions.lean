@@ -33,6 +33,12 @@ example {α : Type*} [DistribLattice α] [DecidableEq α] {f₁ f₂ f₃ f₄ :
     (∑ a ∈ s, f₁ a) * ∑ a ∈ t, f₂ a ≤ (∑ a ∈ s ⊼ t, f₃ a) * ∑ a ∈ s ⊻ t, f₄ a :=
   four_functions_theorem f₁ f₂ f₃ f₄ h₁ h₂ h₃ h₄ h s t
 
+example : ∀ {α : Type*} [Lattice α] {f₁ f₂ f₃ f₄ g₁ g₄ : α → ℝ},
+    FourFunctionsLE f₁ f₂ f₃ f₄ → 0 ≤ f₁ → 0 ≤ f₂ → 0 ≤ g₄ →
+      (∀ x y, 0 < f₁ x * f₂ y → g₁ x ≤ g₄ (x ⊔ y)) →
+      FourFunctionsLE (fun x ↦ g₁ x * f₁ x) f₂ f₃ (fun x ↦ g₄ x * f₄ x) :=
+  @FourFunctionsLE.mul_left_mul_sup
+
 /-! ## Relation to the likelihood-ratio orders -/
 
 example (p q : ℝ → ℝ) : LatticeLikelihoodRatioLE p q ↔ LikelihoodRatioLE p q :=

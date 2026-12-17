@@ -9,6 +9,7 @@ public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import Mathlib.Combinatorics.SetFamily.FourFunctions
 public import Mathlib.Basic.Real.Basic
 
+import MathEconLib.ForMathlib.FourFunctions
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Pi
@@ -43,8 +44,9 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
   classical
   let FA : α → ℝ := fun x ↦ if x ∈ A then f x else 0
   let FB : α → ℝ := fun x ↦ if x ∈ B then f x else 0
-  let GA : α → ℝ := fun x ↦ if x ∈ A then g x * f x else 0
-  let GB : α → ℝ := fun x ↦ if x ∈ B then g x * f x else 0
+  let G : α → ℝ := fun x ↦ if x ∈ A ∪ B then g x else 0
+  let GA : α → ℝ := fun x ↦ G x * FA x
+  let GB : α → ℝ := fun x ↦ G x * FB x
   have hFA : ∀ x, 0 ≤ FA x := by
     intro x
     by_cases hx : x ∈ A
@@ -55,33 +57,36 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
     by_cases hx : x ∈ B
     · simpa [FB, hx] using hf x (Or.inr hx)
     · simp [FB, hx]
-  have hGA : ∀ x, 0 ≤ GA x := by
+  have hG : ∀ x, 0 ≤ G x := by
     intro x
-    by_cases hx : x ∈ A
-    · simpa [GA, hx] using mul_nonneg (hg0 x (Or.inl hx)) (hf x (Or.inl hx))
-    · simp [GA, hx]
-  have hGB : ∀ x, 0 ≤ GB x := by
-    intro x
-    by_cases hx : x ∈ B
-    · simpa [GB, hx] using mul_nonneg (hg0 x (Or.inr hx)) (hf x (Or.inr hx))
-    · simp [GB, hx]
-  have hfour : ∀ a b, GA a * FB b ≤ FA (a ⊓ b) * GB (a ⊔ b) := by
+    by_cases hx : x ∈ A ∪ B
+    · simpa only [G, ite_eq_left hx] using hg0 x (mem_union.mp hx)
+    · simp only [G, ite_eq_right hx, le_refl]
+  have hGA : ∀ x, 0 ≤ GA x := fun x ↦ mul_nonneg (hG x) (hFA x)
+  have hGB : ∀ x, 0 ≤ GB x := fun x ↦ mul_nonneg (hG x) (hFB x)
+  have hweight : FourFunctionsLE FA FB FA FB := by
     intro a b
     by_cases ha : a ∈ A
     · by_cases hb : b ∈ B
       · have hi : a ⊓ b ∈ A := horder.inf_mem ha hb
         have hs : a ⊔ b ∈ B := horder.sup_mem ha hb
-        simp only [GA, FB, FA, GB, ite_eq_left ha, ite_eq_left hb, ite_eq_left hi, ite_eq_left hs]
-        calc
-          g a * f a * f b = g a * (f a * f b) := by ring
-          _ ≤ g (a ⊔ b) * (f (a ⊓ b) * f (a ⊔ b)) :=
-            mul_le_mul (hg (Or.inl ha) (Or.inr hs) le_sup_left) (hmul a ha b hb)
-              (mul_nonneg (hf a (Or.inl ha)) (hf b (Or.inr hb))) (hg0 _ (Or.inr hs))
-          _ = f (a ⊓ b) * (g (a ⊔ b) * f (a ⊔ b)) := by ring
-      · rw [show FB b = 0 by simp [FB, hb], mul_zero]
-        exact mul_nonneg (hFA _) (hGB _)
-    · rw [show GA a = 0 by simp [GA, ha], zero_mul]
-      exact mul_nonneg (hFA _) (hGB _)
+        simpa only [FA, FB, ite_eq_left ha, ite_eq_left hb, ite_eq_left hi, ite_eq_left hs] using
+          hmul a ha b hb
+      · simpa [FB, hb] using mul_nonneg (hFA (a ⊓ b)) (hFB (a ⊔ b))
+    · simpa [FA, ha] using mul_nonneg (hFA (a ⊓ b)) (hFB (a ⊔ b))
+  have hfour : FourFunctionsLE GA FB FA GB := by
+    refine hweight.mul_left_mul_sup hFA hFB hG ?_
+    intro a b hab
+    have ha : a ∈ A := by
+      by_contra hn
+      simp [FA, hn] at hab
+    have hb : b ∈ B := by
+      by_contra hn
+      simp [FB, hn] at hab
+    have hs : a ⊔ b ∈ B := horder.sup_mem ha hb
+    have ha' : a ∈ A ∪ B := mem_union.mpr (Or.inl ha)
+    have hs' : a ⊔ b ∈ A ∪ B := mem_union.mpr (Or.inr hs)
+    simpa only [G, ite_eq_left ha', ite_eq_left hs'] using hg (Or.inl ha) (Or.inr hs) le_sup_left
   have h := four_functions_theorem GA FB FA GB
     (Pi.le_def.mpr hGA) (Pi.le_def.mpr hFB) (Pi.le_def.mpr hFA) (Pi.le_def.mpr hGB)
     hfour A B
@@ -99,13 +104,13 @@ private theorem sum_mul_sum_le_of_strongSetLE_of_nonneg
       (sum_le_sum_of_subset_of_nonneg hs fun x _ _ ↦ hGB x)
       (sum_nonneg fun x _ ↦ hGB x) (sum_nonneg fun x _ ↦ hFA x)
   have hGAeq : ∑ x ∈ A, GA x = ∑ x ∈ A, g x * f x :=
-    sum_congr rfl fun x hx ↦ by simp [GA, hx]
+    sum_congr rfl fun x hx ↦ by simp [GA, G, FA, mem_union, hx]
   have hFBeq : ∑ x ∈ B, FB x = ∑ x ∈ B, f x :=
     sum_congr rfl fun x hx ↦ by simp [FB, hx]
   have hFAeq : ∑ x ∈ A, FA x = ∑ x ∈ A, f x :=
     sum_congr rfl fun x hx ↦ by simp [FA, hx]
   have hGBeq : ∑ x ∈ B, GB x = ∑ x ∈ B, g x * f x :=
-    sum_congr rfl fun x hx ↦ by simp [GB, hx]
+    sum_congr rfl fun x hx ↦ by simp [GB, G, FB, mem_union, hx]
   have h' := h.trans hle
   rw [hGAeq, hFBeq, hFAeq, hGBeq, mul_comm (∑ x ∈ A, f x)] at h'
   exact h'
