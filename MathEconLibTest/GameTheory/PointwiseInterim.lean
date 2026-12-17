@@ -33,14 +33,12 @@ lemma action_integrable (i : Unit) (t a : ℝ) :
     i t a C ?_
   simpa only [Real.norm_eq_abs] using hC
 
-/-- The named comparison result certifies truthful play against every real action at every type. -/
+/-- The payoff comparison certifies truthful play against every real action at every type. -/
 theorem truthful_pointwise : game.IsPointwiseInterimBestResponse prior beliefs truthful :=
-  ⟨action_integrable, fun i t a ↦
-    game.interimPayoffAction_le_of_ae_payoff_le prior beliefs i t a truthful
-      (action_integrable i t a) (action_integrable i t ((truthful i).1 t))
-      (Filter.Eventually.of_forall fun _ ↦ by
-        simpa [BayesianGame.interimPayoffActionIntegrand, game, truthful] using
-          (neg_nonpos.mpr (le_min zero_le_one (sq_nonneg (a - t)))))⟩
+  BayesianGame.IsPointwiseInterimBestResponse.of_ae_payoff_le game prior beliefs truthful
+    action_integrable fun i t a ↦ Filter.Eventually.of_forall fun _ ↦ by
+      simpa [BayesianGame.interimPayoffActionIntegrand, game, truthful] using
+        (neg_nonpos.mpr (le_min zero_le_one (sq_nonneg (a - t))))
 
 /-- The guarded pointwise adapter gives the actual measurable-strategy BNE conclusion. -/
 theorem truthful_isBNE_of_pointwise : game.IsBNE prior truthful :=

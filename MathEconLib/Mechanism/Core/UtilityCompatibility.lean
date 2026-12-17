@@ -26,17 +26,6 @@ universe uI uT uA uO
 
 variable {I : Type uI} {T : I → Type uT} {A : I → Type uA} {O : Type uO}
 
-/-- Quasilinear utility on physical outcomes and signed transfer vectors. -/
-def QuasilinearEnvironment.consequenceUtility (E : QuasilinearEnvironment I T O) :
-    I → Profile T → (O × (I → ℝ)) → ℝ :=
-  fun i θ c ↦ E.value i θ c.1 + c.2 i
-
-/-- Consequence utility adds the agent's received transfer to its true-state valuation. -/
-@[simp] theorem QuasilinearEnvironment.consequenceUtility_apply
-    (E : QuasilinearEnvironment I T O) (i : I) (θ : Profile T) (c : O × (I → ℝ)) :
-    E.consequenceUtility i θ c = E.value i θ c.1 + c.2 i :=
-  rfl
-
 /-- Supplying quasilinear utility recovers the existing fixed-type utility game exactly. -/
 @[simp] theorem toStrategicGame_quasilinear (M : Mechanism I A O)
     (E : QuasilinearEnvironment I T O) (θ : Profile T) :

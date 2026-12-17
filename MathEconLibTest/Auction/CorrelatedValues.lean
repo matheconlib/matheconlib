@@ -243,8 +243,17 @@ lemma square_utility (i : Fin 2) (s r : ℝ) :
       GameTheory.BayesianPrior.insert, Equiv.piSplitAt]
   ring
 
-/-- Quasilinear BIC accepts a correlated model, with a proof over the full report continuum. -/
-theorem square_bic : squareAuction.BIC (diagonalBeliefs squareAuction (fun _ _ ↦ rfl)) := by
+private abbrev squareEnv := Auction.valuationEnvironment 2
+
+private abbrev squareGame := squareAuction.rules.inducedBayesianGame squareEnv
+
+private abbrev squareTruth :=
+  Mechanism.DirectMechanism.Quasilinear.truthfulStrategy squareEnv squareAuction.rules
+
+/-- The squared-disagreement mechanism is truthful over the full report continuum. -/
+private theorem square_full_bic : Mechanism.DirectMechanism.Quasilinear.IsBIC squareEnv
+    squareAuction.rules squareAuction.typeLaw
+    (diagonalBeliefs squareAuction (fun _ _ ↦ rfl)) := by
   refine ⟨?_, ?_⟩
   · intro i s _ r _
     simp only [diagonalBeliefs, Kernel.deterministic_apply]
@@ -256,6 +265,35 @@ theorem square_bic : squareAuction.BIC (diagonalBeliefs squareAuction (fun _ _ �
         (diagonalBeliefs squareAuction (fun _ _ ↦ rfl)) i s s
     rw [square_utility, square_utility]
     nlinarith [sq_nonneg (r - s)]
+
+/-- Full-space BIC supplies the auction's comparisons on its declared intervals. -/
+theorem square_bic : squareAuction.BIC (diagonalBeliefs squareAuction (fun _ _ ↦ rfl)) :=
+  ⟨fun i s _ r _ ↦ square_full_bic.integrable i s (Set.mem_univ _) r (Set.mem_univ _),
+    fun i s _ r _ ↦ square_full_bic.bic i s (Set.mem_univ _) r (Set.mem_univ _)⟩
+
+private lemma square_payoff (i : Fin 2) (a θ : Fin 2 → ℝ) :
+    squareGame.payoff i a θ = -((a 0 - a 1) ^ 2) := by
+  simp [squareGame, squareEnv, squareAuction, Auction.valuationEnvironment,
+    Mechanism.inducedBayesianGame, Mechanism.QuasilinearEnvironment.utility]
+
+/-- Truthful ex-ante equilibrium under the joint law, shared by both belief versions below. -/
+private theorem square_truthful_isBNE : squareGame.IsBNE squareAuction.typeLaw squareTruth := by
+  apply Mechanism.DirectMechanism.Quasilinear.IsBIC.isBNE squareEnv squareAuction.rules
+    squareAuction.typeLaw (diagonalBeliefs squareAuction (fun _ _ ↦ rfl)) square_full_bic
+  · intro i
+    simp only [square_payoff]
+    have h0 : Measurable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) ↦ p.1 0) :=
+      (measurable_pi_apply _).comp measurable_fst
+    have h1 : Measurable (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) ↦ p.1 1) :=
+      (measurable_pi_apply _).comp measurable_fst
+    exact ((h0.sub h1).pow_const 2).neg
+  · intro i
+    change Integrable (fun θ : Fin 2 → ℝ ↦ squareGame.payoff i θ θ) squareAuction.typeLaw
+    apply (integrable_map_measure
+      (by simp only [square_payoff]; fun_prop : AEStronglyMeasurable
+        (fun θ : Fin 2 → ℝ ↦ squareGame.payoff i θ θ) squareAuction.typeLaw)
+      (Measurable.of_eval squareAuction.θ_measurable).aemeasurable).mpr
+    exact Integrable.of_finite
 
 /-- Change the selected opponent value only at the unrealized own type one half. -/
 def nullTypeValue (s : ℝ) : ℝ := if s = 1 / 2 then 0 else s
@@ -323,6 +361,17 @@ theorem square_not_bic_nullTypeBeliefs : ¬ squareAuction.BIC nullTypeBeliefs :=
     squareAuction.conditionalUtility nullTypeBeliefs 0 (1 / 2) (1 / 2) at hh
   rw [nullType_utility, nullType_utility] at hh
   norm_num at hh
+
+/-- The changed belief version breaks full-space generic BIC in the same ex-ante game. -/
+private theorem square_not_mechanism_bic_nullTypeBeliefs :
+    ¬ squareAuction.rules.IsBIC squareEnv.consequenceUtility
+      squareAuction.typeLaw nullTypeBeliefs squareTruth := by
+  intro h
+  have hfull := (Mechanism.DirectMechanism.Quasilinear.isBIC_iff_mechanism_isBIC
+    squareEnv squareAuction.rules squareAuction.typeLaw nullTypeBeliefs).mpr h
+  exact square_not_bic_nullTypeBeliefs
+    ⟨fun i s _ r _ ↦ hfull.integrable i s (Set.mem_univ _) r (Set.mem_univ _),
+      fun i s _ r _ ↦ hfull.bic i s (Set.mem_univ _) r (Set.mem_univ _)⟩
 
 /-- The correlated positive control is outside IPV, although it satisfies quasilinear BIC. -/
 theorem square_not_ipv : ¬ squareAuction.IsIPV := by
