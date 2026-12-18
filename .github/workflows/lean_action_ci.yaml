@@ -109,11 +109,17 @@ jobs:
       - name: Decide whether to build documentation
         id: docs
         env:
-          # Pushes compare with the previous main commit; PRs compare their merge
-          # commit with the base. Manual runs and tag pushes always build documentation.
+          # PRs compare their merge commit with the base. Fork pushes compare
+          # with the previous main commit.
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           REVISION: ${{ steps.revision.outputs.revision }}
         run: |
+          # Production pushes check the publication pointer after entering the docs queue.
+          if [[ $GITHUB_REPOSITORY == matheconlib/matheconlib &&
+                $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           run=true
           status=0
           if [[ $GITHUB_EVENT_NAME != workflow_dispatch && $GITHUB_REF != refs/tags/* ]]; then
@@ -200,26 +206,39 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      # On main, a newer run that builds documentation cancels this one, and only
-      # one publishing job runs at a time, so pruning never races another upload.
-      group: ${{ github.ref == 'refs/heads/main' && needs.build.outputs.docs == 'true' && 'docs-publish-main' || format('docs-{0}', github.run_id) }}
-      cancel-in-progress: true
+      # A queued main job checks the pointer after the current publisher finishes.
+      group: ${{ github.ref == 'refs/heads/main' && 'docs-publish-main' || format('docs-{0}', github.run_id) }}
+      queue: max
     steps:
       - uses: actions/checkout@v5
         with:
           # The commit the build job verified, including any import-list commit.
           ref: ${{ needs.build.outputs.revision }}
+      - name: Compare with published documentation
+        id: published-docs
+        if: github.repository == 'matheconlib/matheconlib' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REVISION: ${{ needs.build.outputs.revision }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bash scripts/check-published-docs.sh "$REVISION"
       - name: Test documentation helpers
+        if: steps.published-docs.outputs.skip != 'true'
         run: python3 -m unittest discover -s scripts/tests -p 'test_*docs.py'
       - name: Test signature extractor
+        if: steps.published-docs.outputs.skip != 'true'
         run: python3 scripts/tests/test_extract_signatures.py
       - name: Restore project build artifacts
+        if: steps.published-docs.outputs.skip != 'true'
         uses: actions/cache/restore@v5
         with:
           # Saved by the build job; on a miss, Lake rebuilds the project.
           path: .lake/build
           key: lake-project-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
       - name: Set up Lean and Mathlib
+        if: steps.published-docs.outputs.skip != 'true'
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
@@ -231,11 +250,13 @@ jobs:
           mk_all-check: false
       - name: Identify documentation cache
         id: doc-cache
+        if: steps.published-docs.outputs.skip != 'true'
         run: |
           # The doc-gen4 tag selected for lean-toolchain, resolved to its current commit.
           python3 -c 'import sys; from pathlib import Path; sys.path.insert(0, "scripts"); import build_docs as d; tag, revision = d.resolve_docgen(d.docgen_release(Path("."))); print("revision=" + revision)' >> "$GITHUB_OUTPUT"
       - name: Restore dependency documentation cache
         id: restore-doc-cache
+        if: steps.published-docs.outputs.skip != 'true'
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/doc-cache
@@ -243,24 +264,28 @@ jobs:
           restore-keys: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-
       - name: Build and export API documentation
         id: build-docs
+        if: steps.published-docs.outputs.skip != 'true'
         env:
           DOCGEN_SRC: github
         run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache" --github-output "$GITHUB_OUTPUT"
       - name: Save dependency documentation cache
-        if: steps.build-docs.outputs.cache_needs_upload != 'false'
+        if: steps.published-docs.outputs.skip != 'true' && steps.build-docs.outputs.cache_needs_upload != 'false'
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/doc-cache
           key: ${{ steps.restore-doc-cache.outputs.cache-primary-key }}
       - name: Extract signature index
+        if: steps.published-docs.outputs.skip != 'true'
         run: python3 scripts/extract_signatures.py --no-build --db "$RUNNER_TEMP/doc-artifacts/api-docs.db" --output "$RUNNER_TEMP/doc-artifacts/doc/signatures" --metadata "$RUNNER_TEMP/doc-artifacts/metadata.json"
       - name: Upload API documentation
+        if: steps.published-docs.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: api-docs
           path: ${{ runner.temp }}/doc-artifacts/doc
           if-no-files-found: error
       - name: Upload documentation database and provenance
+        if: steps.published-docs.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: api-docs-database
@@ -271,17 +296,23 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - name: Upload signature index
+        if: steps.published-docs.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: signature-index
           path: ${{ runner.temp }}/doc-artifacts/doc/signatures
           if-no-files-found: error
       - name: Check signatures against the Lean fixture
+        if: steps.published-docs.outputs.skip != 'true'
         env:
           DOCGEN_SRC: github
         run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache"
       - name: Publish documentation to R2
-        if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
+        if: >-
+          steps.published-docs.outputs.skip != 'true' &&
+          github.repository == 'matheconlib/matheconlib' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+          (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
         env:
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}

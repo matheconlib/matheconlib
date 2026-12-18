@@ -230,9 +230,69 @@ class DocumentationInputsTest(unittest.TestCase):
         return subprocess.run(["bash", str(HELPER.with_name("docs-inputs-changed.sh")), before, after],
                               cwd=self.repo, capture_output=True, text=True).returncode
 
+    @staticmethod
+    def pointer_for(revision):
+        return json.dumps({"revision": revision, "prefix": f"matheconlib/html/{revision}-123-2/"})
+
+    def publication_decision(self, revision, pointer):
+        binary = self.repo / "bin"
+        binary.mkdir(exist_ok=True)
+        aws = binary / "aws"
+        aws.write_text('''#!/usr/bin/env python3
+import os
+from pathlib import Path
+import sys
+
+assert sys.argv[1:-1] == [
+    "s3api", "get-object", "--bucket", "test-bucket", "--key", "matheconlib/html/current.json",
+    "--endpoint-url", "https://example.invalid",
+]
+assert os.environ["AWS_DEFAULT_REGION"] == "auto"
+if "DOCS_TEST_POINTER" not in os.environ:
+    sys.exit(254)
+Path(sys.argv[-1]).write_text(os.environ["DOCS_TEST_POINTER"])
+''')
+        aws.chmod(0o755)
+        output = self.repo / "github-output"
+        output.write_text("")
+        env = dict(os.environ, PATH=str(binary) + os.pathsep + os.environ["PATH"],
+                   R2_BUCKET="test-bucket", R2_ENDPOINT_URL="https://example.invalid",
+                   GITHUB_OUTPUT=str(output))
+        if pointer is None:
+            env.pop("DOCS_TEST_POINTER", None)
+        else:
+            env["DOCS_TEST_POINTER"] = pointer
+        result = subprocess.run(
+            ["bash", str(HELPER.with_name("check-published-docs.sh")), revision],
+            cwd=self.repo, env=env, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return output.read_text().strip()
+
+    def test_unchanged_push_retries_until_docs_are_published(self):
+        self.write("MathEconLib/A.lean", "changed declaration")
+        docs_change = self.commit()
+        self.write("README.md", "unrelated edit")
+        follow_up = self.commit()
+        self.assertEqual(self.changed(docs_change, follow_up), 1)
+
+        self.assertEqual(self.publication_decision(follow_up, self.pointer_for(self.base)), "skip=false")
+        self.assertEqual(self.publication_decision(follow_up, self.pointer_for(docs_change)), "skip=true")
+
+    def test_unusable_publication_pointer_does_not_skip(self):
+        for pointer in [
+            None,
+            "not json",
+            json.dumps({"revision": self.base, "prefix": "matheconlib/html/another-revision/"}),
+            self.pointer_for("f" * 40),
+        ]:
+            with self.subTest(pointer=pointer):
+                self.assertEqual(self.publication_decision(self.base, pointer), "skip=false")
+
     def test_library_sources_pins_and_tooling_are_inputs(self):
         for path in ["MathEconLib/Sub/B.lean", "MathEconLib.lean", "lean-toolchain", "lake-manifest.json",
-                     "scripts/build_docs.py", ".github/workflows/lean_action_ci.yaml"]:
+                     "scripts/build_docs.py", "scripts/check-published-docs.sh",
+                     ".github/workflows/lean_action_ci.yaml"]:
             with self.subTest(path=path):
                 self.write(path, path)
                 self.assertEqual(self.changed(self.base, self.commit()), 0)
