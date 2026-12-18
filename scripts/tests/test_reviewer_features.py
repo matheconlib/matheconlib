@@ -647,7 +647,7 @@ class WorkflowFiles(unittest.TestCase):
 
     def test_privileged_jobs_take_only_numbers_from_the_event(self):
         for forbidden in ("pull_request.head", "pull_request.title", "pull_request.body", "issue.title", "issue.body",
-                          "head_ref", "refs/pull/", "workflow_run.head_sha", "workflow_run.pull_requests",
+                          "head_ref", "refs/pull/", "workflow_run.pull_requests",
                           "actions/download-artifact"):
             self.assertNotIn(forbidden, self.ROUTER)
         # Text from an event is only ever compared inside a job's condition, never handed to a step.
@@ -663,6 +663,16 @@ class WorkflowFiles(unittest.TestCase):
         self.assertEqual(self.ROUTER.count("pull-requests: write"), 2)
         for name in ("REVIEWER_ROUTER_AWAY", "REVIEWER_ROUTER_SALT", ra.ARCH_SCOPES_ENV, rk.KEY_ENV):
             self.assertEqual(self.ROUTER.count(f"{name}: ${{{{ secrets.{name} }}}}"), 2, name)
+
+    def test_review_event_matches_open_pull_requests_by_branch_and_sha(self):
+        # GitHub reports the base repository as the review run's repository on fork PRs.
+        _, jobs = self.jobs()
+        self.assertNotIn("workflow_run.head_repository", self.ROUTER)
+        for field in ("head_branch", "head_sha"):
+            self.assertIn(f"workflow_run.{field}", jobs["target"])
+            self.assertNotIn(f"workflow_run.{field}", jobs["route"] + jobs["refresh"])
+        self.assertIn("states: OPEN, headRefName: $branch", jobs["target"])
+        self.assertIn("select(.headRefOid == $sha) | .number", jobs["target"])
 
     def test_every_run_that_can_write_to_one_item_waits_in_the_same_queue(self):
         _, jobs = self.jobs()

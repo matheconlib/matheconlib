@@ -502,9 +502,10 @@ request from a fork, `pull_request_review` runs with a read-only token.
 `reviewer_router_review.yaml` therefore does nothing but run and finish, with
 no permissions and no secrets, and its completion starts the router
 workflow from the default branch. The `target` job, which can read pull
-requests and has no secrets and no write permission, takes only the head
-branch's name and owner from the event and looks the open pull request's
-number up through the API. The `refresh` job then runs for that number.
+requests and has no secrets and no write permission, finds open pull requests
+whose head branch and commit match the review run. GitHub can report the base
+repository as the run's head repository for a fork. The `refresh` job receives
+only the matching pull request numbers.
 
 Runs for one item go one at a time. The `route` and `refresh` jobs are in one
 concurrency group per item, `reviewer-router-item-<number>`, with

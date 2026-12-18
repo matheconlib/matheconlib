@@ -179,9 +179,10 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-          # Where the reviewed pull request comes from. Used only to look its number up.
-          REVIEW_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          # The run's repository can be the base repository even for a fork PR.
+          # Use the branch and commit only to look up matching open PR numbers.
           REVIEW_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REVIEW_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           kind=pr
           found=()
@@ -189,8 +190,23 @@ jobs:
             pull_request_target) found=("$PR_NUMBER") ;;
             issues|issue_comment) kind=issue; found=("$ISSUE_NUMBER") ;;
             workflow_run)
-              mapfile -t found < <(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
-                -f state=open -f head="$REVIEW_OWNER:$REVIEW_BRANCH" --jq '.[:3][].number')
+              if [[ -n "$REVIEW_BRANCH" && "$REVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                pages=$(gh api graphql --paginate \
+                  -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" \
+                  -f branch="$REVIEW_BRANCH" \
+                  -f 'query=query($owner: String!, $name: String!, $branch: String!, $endCursor: String) {
+                    repository(owner: $owner, name: $name) {
+                      pullRequests(first: 100, states: OPEN, headRefName: $branch, after: $endCursor) {
+                        nodes { number headRefOid }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
+                  }')
+                matches=$(jq -sr --arg sha "$REVIEW_SHA" \
+                  '[.[].data.repository.pullRequests.nodes[] | select(.headRefOid == $sha) | .number][:3][]' \
+                  <<< "$pages")
+                mapfile -t found <<< "$matches"
+              fi
               ;;
           esac
           # Only plain numbers leave this job.
