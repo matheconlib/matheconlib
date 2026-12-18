@@ -74,6 +74,9 @@ lemma marginalD_prior (i s : Bool) : prior.marginalD i s = 1 / 2 := by
 example (i s : Bool) :
     condBelief prior i s = opponentLaw (prior.conditionalOnOrSelf {θ | θ i = s}) i := rfl
 
+/-- The opponent law is the pushforward of the prior along `drop i`. -/
+example (i : Bool) : opponentLaw prior i = prior.map (drop i) := rfl
+
 /-- The fiber of each own type has mass strictly between zero and one. -/
 example (i s : Bool) : 0 < prior.marginalD i s ∧ prior.marginalD i s < 1 := by
   rw [marginalD_prior]
@@ -90,8 +93,7 @@ example (i : Bool) :
         opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i ∧
       opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i (fun _ ↦ true) = 1 := by
   refine ⟨condBelief_of_not_pos (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i false (by simp), ?_⟩
-  change ∑ a, FinDist.pure (fun _ ↦ true : ∀ j, Θ j) (insert i a (fun _ ↦ true)) = 1
-  rw [Fintype.sum_bool]
+  rw [opponentLaw_apply, Fintype.sum_bool]
   have ht : insert (Θ := Θ) i true (fun _ ↦ true) = fun _ ↦ true := by
     funext j
     simp [insert_const_apply]
