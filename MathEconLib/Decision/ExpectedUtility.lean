@@ -205,7 +205,9 @@ theorem exists_eq_mul_add_of_isRepresentedBy (hv : R.IsRepresentedBy fun p => p.
 
 /-- Adaptation of **Proposition 3.2** of Osborne and Rubinstein. On finite `Z`, a complete
 preference that is continuous in mixtures among sure prizes and independent between a sure prize
-and a binary lottery in both comparison orders has an expected utility representation. -/
+and a binary lottery in both comparison orders has an expected utility representation.
+`IsMixtureIndependentOn binary degenerate` carries the weak comparison from the sure prize
+to its binary replacement when transporting their indifference through a common mixture. -/
 theorem hasExpectedUtilityRepresentation_of_isMixtureContinuousOn_of_isMixtureIndependentOn
     [DecidableEq Z] {R : CompletePreference (FinDist Z)}
     (hC : IsMixtureContinuousOn degenerate R.toPreference)
@@ -325,42 +327,3 @@ theorem hasExpectedUtilityRepresentation_iff_isMixtureContinuous_and_isMixtureIn
       (hC.isMixtureContinuousOn _) (hI.isMixtureIndependentOn _ _) (hI.isMixtureIndependentOn _ _)⟩
 
 end MathEconLib.Decision
-
-/-! ### Worked examples -/
-
-section Examples
-
-open MathEconLib.Probability MathEconLib.Decision MathEconLib.Preferences
-
-/-- A lottery paying `3000` with probability `1/4` and `0` otherwise has expected value `750`. -/
-example : (FinDist.mixture ⟨0.25, by norm_num, by norm_num⟩ (FinDist.pure (0 : Fin 2))
-    (FinDist.pure 1)).expect ![(3000 : ℝ), 0] = 750 := by
-  simp [FinDist.expect_mixture, FinDist.expect_pure]
-  norm_num
-
-/-- The Allais paradox, with prizes `4000`, `3000` and `0` indexed by `0`, `1` and `2`:
-`U(L₁) − U(R₁)` is a quarter of `U(L₂) − U(R₂)` for every `v`. -/
-example (v : Fin 3 → ℝ) :
-    (FinDist.mixture ⟨0.2, by norm_num, by norm_num⟩ (FinDist.pure 0) (FinDist.pure 2)).expect v -
-      (FinDist.mixture ⟨0.25, by norm_num, by norm_num⟩ (FinDist.pure 1)
-        (FinDist.pure 2)).expect v =
-    ((FinDist.mixture ⟨0.8, by norm_num, by norm_num⟩ (FinDist.pure 0)
-        (FinDist.pure 2)).expect v - (FinDist.pure 1).expect v) / 4 := by
-  simp only [FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul]
-  ring
-
-example : IsMixtureIndependent (Preference.ofUtility fun p : FinDist (Fin 2) =>
-    p.expect fun z => if z = 0 then (1 : ℝ) else 0) :=
-  isMixtureIndependent_of_isRepresentedBy (Preference.isRepresentedBy_ofUtility _)
-
-/-- `−v` is not a Bernoulli function for the preference of `v`. -/
-example : ¬ (Preference.ofUtility fun p : FinDist (Fin 2) =>
-    p.expect fun z => (z : ℝ)).IsRepresentedBy fun p => p.expect fun z => -1 * (z : ℝ) + 0 := by
-  intro h
-  have := (h (FinDist.pure 0) (FinDist.pure 1)).1 (by
-    simp only [Preference.ofUtility_le_iff, FinDist.expect_pure]
-    norm_num)
-  simp only [FinDist.expect_pure] at this
-  norm_num at this
-
-end Examples
