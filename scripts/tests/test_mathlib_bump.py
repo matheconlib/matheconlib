@@ -371,6 +371,49 @@ class BumpTest(unittest.TestCase):
         self.assertEqual(git(self.repo, "branch", "--show-current"), "main")
         self.assertNotIn("branch", s)
 
+    def test_master_probe_uses_the_resolved_commit_and_its_toolchain(self):
+        upstream = Path(self.env["MATHLIB_URL"])
+        toolchain = "leanprover/lean4:v4.37.0-rc2"
+        write(upstream / "lean-toolchain", toolchain + "\n")
+        git(upstream, "commit", "-qam", "untagged master commit")
+        sha = git(upstream, "rev-parse", "HEAD")
+        base = git(self.repo, "rev-parse", "HEAD")
+
+        proc, s = self.bump("--probe-master")
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(s["result"], "compatible")
+        self.assertEqual(s["probe_ref"], "refs/heads/master")
+        self.assertEqual((s["base"], s["target"], s["target_sha"]), (base, sha, sha))
+        self.assertEqual(s["toolchain"], toolchain)
+        manifest = json.loads((self.repo / "lake-manifest.json").read_text())
+        self.assertEqual(manifest["packages"][0]["inputRev"], sha)
+        self.assertEqual(manifest["packages"][0]["rev"], sha)
+        self.assertTrue(s["passed_steps"].endswith("bic-regressions bic-contract"))
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), base)
+        self.assertNotIn("branch", s)
+        self.assertNotIn("release_date", s)
+        self.assertFalse((self.tmp / "logs/bump.bundle").exists())
+
+    def test_failed_master_probe_keeps_evidence_without_a_commit(self):
+        base = git(self.repo, "rev-parse", "HEAD")
+
+        proc, s = self.bump("--probe-master", fail="lake-build")
+
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual((s["result"], s["failed_step"]), ("failed", "lake-build"))
+        self.assertEqual(s["base"], base)
+        self.assertTrue((self.tmp / "logs/warning-counts.json").exists())
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), base)
+        self.assertNotIn("branch", s)
+        self.assertFalse((self.tmp / "logs/bump.bundle").exists())
+
+    def test_master_probe_rejects_another_target(self):
+        proc, _ = self.bump("--probe-master", "--target", "v4.36.1")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--probe-master selects its own target", proc.stderr)
+        self.assertEqual(self.calls("lake"), [])
+
     # Bump runs
 
     def test_successful_bump_commits_locally_without_publishing(self):
