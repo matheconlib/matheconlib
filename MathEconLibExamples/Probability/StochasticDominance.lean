@@ -147,6 +147,26 @@ theorem not_risky_stochasticLE_pure_one :
   have hle := FinDist.stochasticLE_toMeasure_iff_expect_le.1 h _ monotone_outcome
   linarith [expect_pure_one_lt_expect_risky]
 
+/-! ### Weighted association with signed payoffs
+
+For `low`, the increasing payoffs `shiftedUtility` and `outcome` have means
+−1/2 and 1/2, respectively, and their product has expectation zero. Their
+covariance is therefore 1/4, even though the first payoff can be negative and
+the third outcome has zero probability. -/
+
+/-- Apply the weighted association inequality to the signed payoff and the outcome. -/
+theorem low_expect_mul_ge_mul_expect :
+    low.expect shiftedUtility * low.expect outcome ≤
+      low.expect (fun i ↦ shiftedUtility i * outcome i) :=
+  low.mul_expect_le_expect_mul_of_monotone monotone_shiftedUtility monotone_outcome
+
+/-- The exact covariance gap for the worked lottery is positive. -/
+theorem low_association_gap :
+    low.expect (fun i ↦ shiftedUtility i * outcome i) -
+      low.expect shiftedUtility * low.expect outcome = 1 / 4 := by
+  rw [expect_low_shiftedUtility]
+  norm_num [low, half, FinDist.expect_mixture, FinDist.expect_pure, shiftedUtility, outcome]
+
 /-! ### Likelihood-ratio order: support changes and the strictness of the implication -/
 
 /-- The existing low/high fixture satisfies the cross-product criterion despite changing support. -/
