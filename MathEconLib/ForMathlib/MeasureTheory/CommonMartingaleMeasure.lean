@@ -5,8 +5,8 @@ Authors: Raphael Coelho
 -/
 module
 
+public import MathEconLib.ForMathlib.MeasureTheory.EventIncrements
 public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
-public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -41,13 +41,6 @@ namespace MeasureTheory
 variable {Ω J ι : Type*} {m : MeasurableSpace Ω} {P Q : Measure Ω} [Preorder ι]
     {𝓕 : Filtration ι m} {X : J → ι → Ω → ℝ}
 
-/-- Increments of individual coordinates restricted to events observed before the
-increment. An element of `Lp` represents the payoff up to null sets of `P`. -/
-@[expose] public def Filtration.elementaryIncrements (𝓕 : Filtration ι m)
-    (X : J → ι → Ω → ℝ) (P : Measure Ω) : Set (Lp ℝ ∞ P) :=
-  {g | ∃ (j : J) (s t : ι), s ≤ t ∧ ∃ A : Set Ω, MeasurableSet[𝓕 s] A ∧
-    g =ᵐ[P] A.indicator (fun ω ↦ X j t ω - X j s ω)}
-
 /-- The indicator tests are exactly the set integral identities for martingales.
 Essential bounds are required only date by date and coordinate by coordinate. -/
 public theorem martingale_iff_integral_elementaryIncrements_eq_zero [IsFiniteMeasure Q]
@@ -63,24 +56,20 @@ public theorem martingale_iff_integral_elementaryIncrements_eq_zero [IsFiniteMea
     obtain ⟨C, hC⟩ := hb j t
     exact memLp_top_of_bound (hm j t).aestronglyMeasurable C hC
   constructor
-  · rintro hM g ⟨j, s, t, hst, A, hA, he⟩
-    rw [integral_congr_ae (hQP.ae_eq he), integral_indicator (𝓕.le s _ hA),
-      integral_sub (hi j t).integrableOn (hi j s).integrableOn,
-      (hM j).setIntegral_eq hst hA, sub_self]
-  · intro h j
-    refine ⟨hX j, fun s t hst ↦ ?_⟩
-    refine (ae_eq_condExp_of_forall_setIntegral_eq (𝓕.le s) (hi j t)
-      (fun _ _ _ ↦ (hi j s).integrableOn) ?_ (hX j s).aestronglyMeasurable).symm
-    intro A hA _
+  · intro hM g hg
+    obtain ⟨y, hy, he⟩ := Filtration.mem_elementaryIncrements_iff.mp hg
+    exact (integral_congr_ae (hQP.ae_eq he)).trans
+      (integrable_integral_eq_zero_of_mem_eventIncrements hM hy).2
+  · intro h
+    refine martingale_of_integral_eventIncrements_eq_zero hX hi fun y hy ↦ ?_
+    obtain ⟨j, s, t, hst, A, hA, rfl⟩ := hy
     let y := A.indicator (fun ω ↦ X j t ω - X j s ω)
-    have hy : MemLp y ∞ P := ((hmem j t).sub (hmem j s)).indicator (𝓕.le s _ hA).nullMeasurableSet
-    have he : hy.toLp y =ᵐ[P] y := hy.coeFn_toLp
-    have hz := h _ ⟨j, s, t, hst, A, hA, he⟩
-    rw [integral_congr_ae (hQP.ae_eq he)] at hz
-    unfold y at hz
-    rw [integral_indicator (𝓕.le s _ hA),
-      integral_sub (hi j t).integrableOn (hi j s).integrableOn] at hz
-    exact (sub_eq_zero.mp hz).symm
+    have hLp : MemLp y ∞ P :=
+      ((hmem j t).sub (hmem j s)).indicator (𝓕.le s _ hA).nullMeasurableSet
+    have hg : hLp.toLp y ∈ 𝓕.elementaryIncrements X P :=
+      Filtration.mem_elementaryIncrements_iff.mpr
+        ⟨y, ⟨j, s, t, hst, A, hA, rfl⟩, hLp.coeFn_toLp⟩
+    exact (integral_congr_ae (hQP.ae_eq hLp.coeFn_toLp)).symm.trans (h _ hg)
 
 /-- **No free lunch at arbitrary dates.** An equivalent common martingale law exists
 exactly when the weak-star closure of the downward closure of the increment span

@@ -31,16 +31,6 @@ namespace MeasureTheory
 variable {Ω J ι : Type*} {m : MeasurableSpace Ω} [Preorder ι]
     {𝓕 : Filtration ι m} {X : J → ι → Ω → ℝ} {P : Measure Ω}
 
-/-- The bounded representatives in the separation test are precisely the event
-increments admitting an `L∞` representative. -/
-public theorem Filtration.mem_elementaryIncrements_iff {g : Lp ℝ ∞ P} :
-    g ∈ 𝓕.elementaryIncrements X P ↔ ∃ f ∈ 𝓕.eventIncrements X, g =ᵐ[P] f := by
-  constructor
-  · rintro ⟨j, s, t, hst, A, hA, he⟩
-    exact ⟨_, ⟨j, s, t, hst, A, hA, rfl⟩, he⟩
-  · rintro ⟨_, ⟨j, s, t, hst, A, hA, rfl⟩, he⟩
-    exact ⟨j, s, t, hst, A, hA, he⟩
-
 /-- **Both fundamental theorems for bounded coordinates.** Existence and uniqueness
 together amount to a condition on the weak-star closed cone under `P` and one on the
 trading span under each equivalent martingale law. -/
