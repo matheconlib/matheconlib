@@ -1620,8 +1620,9 @@ def run(
 
     ``kind`` is "pr" or "design_issue"; ``write`` is the write client for that kind.
     ``refresh`` is a pass started by a later event (a push, an edit, a review): it
-    brings the record of an item already routed up to date and never routes one for
-    the first time. ``subject`` is an area id a maintainer sets as the primary subject
+    brings the record of an item already routed up to date. It routes a pull request
+    that has no routing comment yet, and never routes a design issue for the first
+    time. ``subject`` is an area id a maintainer sets as the primary subject
     ("auto" clears it), ``carryover_from`` a design issue a maintainer confirms this
     pull request implements, ``confirmed_by`` the login of that maintainer (the
     person who started the run), ``reopen_note`` what the reviewer of a reopened role
@@ -1741,9 +1742,17 @@ def run(
         existing = found[:2] if found else None
         earlier = parse_record(existing[1] if existing else None)
         if refresh:
-            # A later event keeps the record of a routed item up to date. It never
-            # starts a first routing: that is for the opening or the label.
-            if not existing:
+            # A later event keeps the record of a routed item up to date. On a design
+            # issue it never starts a first routing: that is for the label. A pull
+            # request with no routing comment is routed now, so that one opened before
+            # the router went live, reopened, or taken out of the backlog is not left
+            # out; the usual checks (open, not a draft, not in the backlog) still decide.
+            if not existing and not (is_pr and comments_complete):
+                if is_pr:
+                    return 0, head + (
+                        "The comments could not all be read, so whether this pull request was routed is not known. "
+                        "Nothing was requested.\n"
+                    )
                 return 0, head + f"This {what} has not been routed, so there is nothing to refresh. Nothing was requested.\n"
             if earlier["sending"] and earlier["at"] and 0 <= rp._hours_between(earlier["at"], now) < 0.25:
                 return 0, head + "A routing run is sending requests for this item, so this refresh did nothing.\n"

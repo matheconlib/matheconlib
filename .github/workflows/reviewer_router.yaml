@@ -11,9 +11,10 @@ name: Reviewer router
 #            draft, a design issue gets the "ready for review" label) or a
 #            maintainer's manual run;
 #   refresh  a later event on an item (a reopen, a push, an edit to the title or
-#            description, a review, a ticked box on a design issue). It brings the
-#            routing record of an item already routed up to date and never routes
-#            one for the first time;
+#            description, the "backlog" label coming off a pull request, a review, a
+#            ticked box on a design issue). It brings the routing record of an item
+#            already routed up to date. A pull request with no routing comment yet
+#            is routed then; a design issue never is;
 #   target   finds which item a refresh is for (a review event does not carry the
 #            pull request's number), so that the refresh can wait its turn.
 #
@@ -29,7 +30,7 @@ name: Reviewer router
 
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, synchronize, edited]
+    types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]
   issues:
     types: [labeled, edited, reopened, unassigned]
   issue_comment:
@@ -155,7 +156,8 @@ jobs:
   target:
     if: >-
       (github.event_name == 'pull_request_target'
-       && contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
+       && (contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
+           || (github.event.action == 'unlabeled' && github.event.label.name == 'backlog'))
        && !github.event.pull_request.draft)
       || (github.event_name == 'issues' && github.event.action != 'labeled'
           && contains(github.event.issue.labels.*.name, 'design'))
