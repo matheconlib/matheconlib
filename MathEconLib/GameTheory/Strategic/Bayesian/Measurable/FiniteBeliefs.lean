@@ -8,6 +8,7 @@ module
 
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.ConvexIndependence
 public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.Simplex
@@ -23,11 +24,19 @@ type `conditionalOnOrSelf` returns the prior itself, so the belief is the uncond
 law. The choice at null types does not affect the disintegration identity, so `finDistBeliefs d`
 is a `ConditionalBeliefs` version for the measure of `d`, with an explicit formula at every type.
 
+Convex independence of a finite prior asks that no type's conditional row of the prior be a mixture
+of that player's conditional rows at other types. It is the hypothesis of Crémer and McLean's full
+surplus extraction theorem. It is stated on the rows `θo ↦ d.condProbD i s (insert i s θo)`, which
+the prior determines, rather than on the belief chosen at null types; under positive marginals the
+rows are the conditional beliefs. Under a product prior conditional beliefs do not depend on the own
+type, so convex independence fails as soon as a player has two types of positive probability.
+
 ## Main definitions
 
 * `BayesianPrior.opponentLaw`: the law of opponents' profiles under a finite prior.
 * `BayesianPrior.condBelief`: a player's conditional opponent distribution at an own type.
 * `BayesianPrior.finDistBeliefs`: the conditional-belief version of a finite prior.
+* `BayesianPrior.IsConvexlyIndependent`: Crémer–McLean convex independence of a finite prior.
 
 ## Main statements
 
@@ -39,6 +48,21 @@ is a `ConditionalBeliefs` version for the measure of `d`, with an explicit formu
 * `BayesianPrior.finDistBeliefs_opponents_apply_of_pos`: the kernel formula at positive-marginal
   types.
 * `BayesianPrior.integral_finDistBeliefs`: belief integrals are finite expectations.
+* `BayesianPrior.condBelief_pmf_of_pos`: at positive-marginal types the conditional belief is the
+  prior's conditional row.
+* `BayesianPrior.isConvexlyIndependent_iff_convexIndependent`: the convex-hull form.
+* `BayesianPrior.exists_separating_lottery`: under positive marginals, separating lotteries for
+  each type, by centered separation.
+* `BayesianPrior.condBelief_productD`, `BayesianPrior.not_isConvexlyIndependent_productD`:
+  product priors are not convexly independent once a player has two types of positive
+  probability.
+
+## References
+
+Jacques Crémer and Richard P. McLean (1988), *Full Extraction of the Surplus in Bayesian and
+Dominant Strategy Auctions*, *Econometrica* **56**(6), 1247–1257,
+[JSTOR 1913096](https://www.jstor.org/stable/1913096). Convex independence is their
+condition (CI) for Theorem 2.
 
 ## Implementation notes
 
@@ -46,17 +70,20 @@ is a `ConditionalBeliefs` version for the measure of `d`, with an explicit formu
 `opponentLaw_apply`: an opponent profile gets the mass of the profiles that insert some own type
 into it.
 
-The finite-prior beliefs are adapted from the standalone Crémer–McLean formalization by Arthur
-Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz (Palomar entry
-PALOMAR-2026-10-02-000003 v1, source https://github.com/Arthur742Ramos/cremer-mclean-lean at
-commit `e0578ad`). There the conditional distribution was a real vector that does not sum to one
-at null types. Here it is a `FinDist` at every type. The source is Copyright (c) 2026 Arthur Freitas
-Ramos and is distributed under the BSD 3-Clause License, whose notice is reproduced in
+The finite-prior beliefs and convex independence are adapted from the standalone Crémer–McLean
+formalization by Arthur Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz
+(Palomar entry PALOMAR-2026-10-02-000003 v1, source
+https://github.com/Arthur742Ramos/cremer-mclean-lean at commit `e0578ad`). There the conditional
+distribution was a real vector that does not sum to one at null types, so full support was assumed
+throughout. Here it is a `FinDist` at every type, and the results that use convex independence
+assume only positive marginals. The source is Copyright (c) 2026 Arthur Freitas Ramos and is
+distributed under the BSD 3-Clause License, whose notice is reproduced in
 `licenses/cremer-mclean-lean.txt`.
 
 ## Tags
 
-bayesian games, conditional beliefs, finite priors, disintegration
+bayesian games, conditional beliefs, finite priors, disintegration, convex independence,
+correlated types
 -/
 
 @[expose] public noncomputable section
@@ -207,5 +234,94 @@ theorem integral_finDistBeliefs (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i)
   rw [finDistBeliefs_opponents, FinDist.expect_eq_integral]
 
 end Measurable
+
+/-- Crémer–McLean convex independence: for every player, no conditional row of the prior at a type
+is a mixture of that player's conditional rows at the other types. The rows are
+`θo ↦ d.condProbD i s (insert i s θo)`, so the condition depends only on the prior. Under positive
+marginals they are the conditional beliefs `condBelief d i s` (`condBelief_pmf_of_pos`). -/
+def IsConvexlyIndependent (d : FinDist (∀ j, Θ j)) : Prop :=
+  ∀ i s, ¬ FiniteMixture.IsMixture
+    (fun t : {t : Θ i // t ≠ s} ↦ fun θo ↦ d.condProbD i t (insert i t θo))
+    (fun θo ↦ d.condProbD i s (insert i s θo))
+
+/-- Convex independence of a finite prior is Mathlib's convex independence of every player's
+family of conditional rows. -/
+theorem isConvexlyIndependent_iff_convexIndependent (d : FinDist (∀ j, Θ j)) :
+    IsConvexlyIndependent d ↔
+      ∀ i, ConvexIndependent ℝ (fun s : Θ i ↦ fun θo ↦ d.condProbD i s (insert i s θo)) :=
+  forall_congr' fun i ↦ FiniteMixture.forall_not_isMixture_iff_convexIndependent
+    (fun s : Θ i ↦ fun θo ↦ d.condProbD i s (insert i s θo))
+
+/-- Under positive marginals and convex independence, each own type has a lottery on opponents'
+profiles with zero conditional expectation at that type and positive conditional expectation at
+every other type. It is centered separation with the conditional belief at `s` as the target. -/
+theorem exists_separating_lottery {d : FinDist (∀ j, Θ j)} (hpos : ∀ i s, 0 < d.marginalD i s)
+    (h : IsConvexlyIndependent d) (i : I) (s : Θ i) :
+    ∃ ℓ : OpponentProfile Θ i → ℝ, (condBelief d i s).expect ℓ = 0 ∧
+      ∀ t ≠ s, 0 < (condBelief d i t).expect ℓ := by
+  apply FinDist.exists_separating_lottery (condBelief d i) s
+  simp only [condBelief_pmf_of_pos d i _ (hpos i _)]
+  exact h i s
+
+/-- Two positive-marginal types with the same conditional belief violate convex independence. -/
+theorem not_isConvexlyIndependent_of_condBelief_eq {d : FinDist (∀ j, Θ j)} {i : I}
+    {s t : Θ i} (hst : t ≠ s) (hs : 0 < d.marginalD i s) (ht : 0 < d.marginalD i t)
+    (h : condBelief d i s = condBelief d i t) :
+    ¬ IsConvexlyIndependent d := by
+  intro hci
+  apply hci i s
+  rw [FiniteMixture.isMixture_iff_exists_expect_eq]
+  refine ⟨FinDist.pure ⟨t, hst⟩, ?_⟩
+  rw [FinDist.expect_pure, ← condBelief_pmf_of_pos d i s hs, ← condBelief_pmf_of_pos d i t ht, h]
+
+omit [∀ i, DecidableEq (Θ i)] in
+/-- The mass of a product prior at an inserted profile factors into the own and the opponents'
+masses. -/
+lemma productD_insert (p : ∀ j, FinDist (Θ j)) (i : I) (a : Θ i) (θo : OpponentProfile Θ i) :
+    FinDist.productD p (insert i a θo) = p i a * ∏ j : {j // j ≠ i}, p j (θo j) := by
+  classical
+  change ∏ j, p j (insert i a θo j) = _
+  rw [Fintype.prod_eq_mul_prod_subtype_ne _ i, insert_self]
+  congr 1
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [insert_of_ne _ _ _ j.2]
+
+omit [∀ i, DecidableEq (Θ i)] in
+/-- The opponents' masses under a product prior sum to one. -/
+lemma sum_prod_opponents (p : ∀ j, FinDist (Θ j)) (i : I) :
+    ∑ θo : OpponentProfile Θ i, ∏ j : {j // j ≠ i}, p j (θo j) = 1 :=
+  (Fintype.prod_sum (fun (j : {j // j ≠ i}) (b : Θ j) ↦ p j b)).symm.trans
+    (Finset.prod_eq_one fun j _ ↦ (p j).sum_one)
+
+/-- The marginal of a product prior is the factor. -/
+theorem marginalD_productD (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
+    (FinDist.productD p).marginalD i s = p i s := by
+  rw [marginalD_eq_sum_insert]
+  simp only [productD_insert, ← Finset.mul_sum, sum_prod_opponents, mul_one]
+
+/-- Under a product prior, every own type has the same conditional belief: the product of the
+opponents' distributions, read on opponent profiles. -/
+theorem condBelief_productD (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
+    condBelief (FinDist.productD p) i s = opponentLaw (FinDist.productD p) i := by
+  have hlaw (θo : OpponentProfile Θ i) :
+      opponentLaw (FinDist.productD p) i θo = ∏ j : {j // j ≠ i}, p j (θo j) := by
+    rw [opponentLaw_apply]
+    rw [Finset.sum_congr rfl fun a _ ↦ productD_insert p i a θo, ← Finset.sum_mul]
+    simp only [← FinDist.pmf_eq_coe, (p i).sum_one, one_mul]
+  by_cases hs : 0 < (FinDist.productD p).marginalD i s
+  · apply Subtype.ext
+    funext θo
+    change condBelief _ i s θo = opponentLaw _ i θo
+    rw [condBelief_apply_eq_div _ i s hs, productD_insert, marginalD_productD, hlaw,
+      mul_div_cancel_left₀ _ (marginalD_productD p i s ▸ hs).ne']
+  · exact condBelief_of_not_pos _ i s hs
+
+/-- A product prior is not convexly independent when some player has two distinct types of
+positive probability. -/
+theorem not_isConvexlyIndependent_productD (p : ∀ j, FinDist (Θ j)) {i : I} {s t : Θ i}
+    (hst : t ≠ s) (hs : 0 < p i s) (ht : 0 < p i t) :
+    ¬ IsConvexlyIndependent (FinDist.productD p) :=
+  not_isConvexlyIndependent_of_condBelief_eq hst
+    (by rwa [marginalD_productD]) (by rwa [marginalD_productD])
+    ((condBelief_productD p i s).trans (condBelief_productD p i t).symm)
 
 end MathEconLib.GameTheory.BayesianPrior

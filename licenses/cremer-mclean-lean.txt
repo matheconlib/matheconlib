@@ -1,7 +1,9 @@
 The following notice applies to code adapted from
 https://github.com/Arthur742Ramos/cremer-mclean-lean
 (commit e0578ad905149bb579a2b4fe7930720055497c50) in
-MathEconLib/GameTheory/Strategic/Bayesian/Measurable/FiniteBeliefs.lean.
+MathEconLib/Probability/FinDist/ConvexIndependence.lean,
+MathEconLib/GameTheory/Strategic/Bayesian/Measurable/FiniteBeliefs.lean and
+MathEconLib/Mechanism/FullSurplusExtraction.lean.
 
 BSD 3-Clause License
 
