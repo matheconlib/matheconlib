@@ -5,8 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack.Feasibility
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.FieldSimp
@@ -88,11 +87,6 @@ variable [Fintype ι]
 
 /-- The weighted quadratic cost `∑ k, η k * (v k) ^ 2` of the allocation `v`. -/
 def cost (η v : ι → ℝ) : ℝ := ∑ k, η k * v k ^ 2
-
-/-- An allocation `v` is feasible for caps `c` and target `X` if it is nonnegative, respects
-every cap, and sums to `X`. -/
-def IsFeasible (c : ι → ℝ) (X : ℝ) (v : ι → ℝ) : Prop :=
-  (∀ k, 0 ≤ v k) ∧ (∀ k, v k ≤ c k) ∧ ∑ k, v k = X
 
 /-- An allocation is optimal if it is feasible and no feasible allocation has lower cost. -/
 def IsOptimal (η c : ι → ℝ) (X : ℝ) (v : ι → ℝ) : Prop :=
@@ -194,21 +188,6 @@ theorem exists_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k) 
   obtain ⟨μ, ⟨hμ₀, -⟩, hμ⟩ :=
     intermediate_value_Icc hM hcont.continuousOn ⟨h0.symm ▸ hX₀, hMval.symm ▸ hX⟩
   exact ⟨μ, hμ₀, hμ⟩
-
-/-- **Feasibility.** A feasible allocation exists iff the caps are nonnegative and
-`0 ≤ X ≤ ∑ k, c k`. -/
-theorem exists_isFeasible_iff {c : ι → ℝ} {X : ℝ} :
-    (∃ v, IsFeasible c X v) ↔ (∀ k, 0 ≤ c k) ∧ 0 ≤ X ∧ X ≤ ∑ k, c k := by
-  constructor
-  · rintro ⟨v, hv₀, hvc, hvX⟩
-    refine ⟨fun k ↦ (hv₀ k).trans (hvc k), ?_, ?_⟩
-    · rw [← hvX]
-      exact Finset.sum_nonneg fun k _ ↦ hv₀ k
-    · rw [← hvX]
-      exact Finset.sum_le_sum fun k _ ↦ hvc k
-  · rintro ⟨hc, hX₀, hX⟩
-    obtain ⟨μ, hμ, hμX⟩ := exists_multiplier (η := fun _ ↦ 1) (fun _ ↦ one_pos) hc hX₀ hX
-    exact ⟨_, isFeasible_clipped (fun _ ↦ one_pos) hc hμ hμX⟩
 
 /-- **Characterization.** When a feasible allocation exists, an allocation is optimal iff it is
 the clipped allocation at some multiplier `μ ≥ 0` at which it sums to `X`. -/
