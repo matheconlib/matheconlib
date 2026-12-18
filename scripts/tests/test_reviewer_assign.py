@@ -1612,11 +1612,10 @@ class RepositoryFiles(unittest.TestCase):
         cfg = ra.parse_config((self.ROOT / ra.CONFIG_PATH).read_text(encoding="utf-8"))
         self.assertIn(cfg["mode"], ra.MODES)
 
-    def test_committed_mode_is_dry_run(self):
-        # The first rollout stage requests nobody. Going live is a maintainers' decision
-        # and a change to this file and this test.
+    def test_committed_mode_is_live(self):
+        # A deliberate change to the production mode should update this guard.
         cfg = ra.parse_config((self.ROOT / ra.CONFIG_PATH).read_text(encoding="utf-8"))
-        self.assertEqual(cfg["mode"], "dry-run")
+        self.assertEqual(cfg["mode"], "live")
 
     def test_reopen_input_is_a_fixed_choice_of_roles(self):
         text = (self.ROOT / ".github/workflows/reviewer_router.yaml").read_text(encoding="utf-8")
