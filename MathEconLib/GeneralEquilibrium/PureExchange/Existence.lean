@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
+import MathEconLib.Choice.BudgetExpenditure
 
 /-!
 # Walrasian existence with multivalued household demand
@@ -206,29 +207,41 @@ lemma preference_price_pos_of_full_max
     simpa [v, dot, dotProduct_add, hpk] using hx.2
   exact (hR.strong_mono (x := x) (y := ⟨v, hv.1⟩) hxv).2 (hmax _ hv)
 
+private lemma locallyNonsatiated_of_strong_mono (hL : 0 < L)
+    (R : CompletePreference (Orthant L)) (hR : PreferenceRegularity R) :
+    R.toPreference.IsLocallyNonsatiated := by
+  intro x U hU hx
+  let δ (n : ℕ) : ℝ := 1 - radialWeight n
+  have hδ (n : ℕ) : 0 < δ n := sub_pos.mpr (radialWeight_lt_one n)
+  let zs (n : ℕ) : Orthant L :=
+    ⟨fun k ↦ x.val k + δ n, fun k ↦ add_nonneg (x.property k) (hδ n).le⟩
+  have hδ0 : Tendsto δ atTop (𝓝 0) := by
+    simpa only [δ, sub_self] using
+      (tendsto_const_nhds (x := (1 : ℝ))).sub tendsto_radialWeight
+  have hzs : Tendsto zs atTop (𝓝 x) := by
+    apply tendsto_subtype_rng.mpr
+    apply tendsto_pi_nhds.mpr
+    intro k
+    simpa only [zs, add_zero] using (tendsto_const_nhds (x := x.val k)).add hδ0
+  obtain ⟨n, hn⟩ := (hzs.eventually_mem (hU.mem_nhds hx)).exists
+  have hlt : x.val < (zs n).val := Pi.lt_def.mpr
+    ⟨fun _ ↦ le_add_of_nonneg_right (hδ n).le, ⟨0, hL⟩, lt_add_of_pos_right _ (hδ n)⟩
+  exact ⟨zs n, hn, hR.strong_mono hlt⟩
+
+-- Retain the price simplex hypothesis for callers of this public signature.
+set_option linter.unusedVariables false in
+@[nolint unusedArguments]
 lemma preference_budget_eq_of_full_max (hL : 0 < L)
     (R : CompletePreference (Orthant L)) (hR : PreferenceRegularity R)
     {e p : Bundle L} {x : Orthant L}
     (hp : p ∈ priceSimplex) (hx : x.val ∈ fullBudget e p)
     (hmax : ∀ y : Orthant L, y.val ∈ fullBudget e p → R.le y x) :
     dot p x.val = dot p e := by
-  by_contra hne
-  have hlt : dot p x.val < dot p e := lt_of_le_of_ne hx.2 hne
-  let δ := (dot p e - dot p x.val) / 2
-  have hδ : 0 < δ := by dsimp [δ]; linarith
-  let v : Bundle L := fun k => x.val k + δ
-  have hxv : x.val < v := by
-    apply Pi.lt_def.mpr
-    exact ⟨fun k => by dsimp [v]; linarith, ⟨0, hL⟩, by dsimp [v]; linarith⟩
-  have hcost : dot p v = dot p x.val + δ := by
-    simp only [dot, dotProduct, v, mul_add, Finset.sum_add_distrib,
-      ← Finset.sum_mul, hp.2, one_mul]
-  have hv : v ∈ fullBudget e p := by
-    refine ⟨fun j => (x.property j).trans (le_of_lt hxv j), ?_⟩
-    rw [hcost]
-    dsimp [δ]
-    linarith
-  exact (hR.strong_mono (x := x) (y := ⟨v, hv.1⟩) hxv).2 (hmax _ hv)
+  have hopt : x ∈ demand R e p := (mem_demand R e p x).mpr
+    ⟨hx.2, fun y hy ↦ hmax y ⟨y.property, hy⟩⟩
+  exact Choice.expenditure_eq_income_of_mem_maximizers (x := x)
+    ((continuous_dot p).comp continuous_subtype_val)
+    (locallyNonsatiated_of_strong_mono hL R hR) hopt
 
 /-- A simultaneous capped preference-demand/auctioneer fixed point is an
 unrestricted Walrasian equilibrium with exact market clearing. A household is needed to
