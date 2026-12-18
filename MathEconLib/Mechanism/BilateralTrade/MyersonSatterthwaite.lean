@@ -6,6 +6,7 @@ Authors: Daniel Lyng, Arthur Freitas Ramos
 module
 
 public import MathEconLib.Mechanism.BilateralTrade.Basic
+public import MathEconLib.Mechanism.BilateralTrade.GainsFromTrade
 public import MathEconLib.ValueDistribution.ExpectedPayment
 
 /-!
@@ -93,63 +94,6 @@ lemma integrable_id_of_isSupportedOnInterval {D : ValueDistribution} {a b : ℝ}
   rw [Real.norm_eq_abs]
   exact abs_le_max_abs_abs hx.1 hx.2
 
-/-- The interval integral of the step at `c`, from below `c`. -/
-private lemma intervalIntegral_step {m c v : ℝ} (hmc : m ≤ c) (hmv : m ≤ v) :
-    ∫ t in m..v, (if c ≤ t then (1 : ℝ) else 0) = if c ≤ v then v - c else 0 := by
-  have hmono : Monotone fun t : ℝ ↦ if c ≤ t then (1 : ℝ) else 0 := by
-    intro a b hab
-    by_cases ha : c ≤ a
-    · simp [ha, ha.trans hab]
-    · by_cases hb : c ≤ b <;> simp [ha, hb]
-  by_cases hcv : c ≤ v
-  · rw [ite_eq_left hcv, ← intervalIntegral.integral_add_adjacent_intervals
-      (hmono.intervalIntegrable (a := m) (b := c)) (hmono.intervalIntegrable (a := c) (b := v))]
-    have hne : ∀ᵐ t ∂(volume : Measure ℝ), t ≠ c := by
-      rw [ae_iff]
-      simp [measure_singleton]
-    have h₁ : ∫ t in m..c, (if c ≤ t then (1 : ℝ) else 0) = 0 := by
-      rw [intervalIntegral.integral_congr_ae (g := fun _ ↦ (0 : ℝ)) ?_,
-        intervalIntegral.integral_zero]
-      filter_upwards [hne] with t ht htm
-      rw [uIoc_of_le hmc] at htm
-      simp [not_le.mpr (lt_of_le_of_ne htm.2 ht)]
-    have h₂ : ∫ t in c..v, (if c ≤ t then (1 : ℝ) else 0) = v - c := by
-      rw [intervalIntegral.integral_congr (g := fun _ ↦ (1 : ℝ)) ?_]
-      · simp
-      intro t ht
-      rw [uIcc_of_le hcv] at ht
-      simp [ht.1]
-    rw [h₁, h₂, zero_add]
-  · rw [ite_eq_right hcv, intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) ?_,
-      intervalIntegral.integral_zero]
-    intro t ht
-    rw [uIcc_of_le hmv] at ht
-    simp [not_le.mpr (lt_of_le_of_lt ht.2 (not_le.mp hcv))]
-
-/-- **Expected surplus over a random cost.** For a cost law supported above `m`, the expected
-surplus `E[(v - c)⁺]` of a value `v ≥ m` is the integral of the cost CDF from `m` to `v`. -/
-private lemma integral_posPart_sub {D : ValueDistribution} {m M : ℝ}
-    (hD : D.IsSupportedOnInterval m M) {v : ℝ} (hmv : m ≤ v) :
-    ∫ c, (if c ≤ v then v - c else 0) ∂(D : Measure ℝ) =
-      ∫ t in m..v, cdf (D : Measure ℝ) t := by
-  have hcdf : ∀ t, cdf (D : Measure ℝ) t =
-      ∫ c, (if c ≤ t then (1 : ℝ) else 0) ∂(D : Measure ℝ) := by
-    intro t
-    rw [cdf_eq_real, ← integral_indicator_one measurableSet_Iic]
-    rfl
-  simp_rw [hcdf]
-  have hint : Integrable (Function.uncurry fun (t c : ℝ) ↦ if c ≤ t then (1 : ℝ) else 0)
-      ((volume.restrict (Ioc m v)).prod (D : Measure ℝ)) := by
-    refine Integrable.mono' (integrable_const (1 : ℝ)) ?_ (Filter.Eventually.of_forall fun p ↦ ?_)
-    · exact (Measurable.ite (measurableSet_le measurable_snd measurable_fst) measurable_const
-        measurable_const).aestronglyMeasurable
-    · simp only [Function.uncurry]
-      split_ifs <;> simp
-  rw [intervalIntegral.integral_of_le hmv, integral_integral_swap hint]
-  refine integral_congr_ae ?_
-  filter_upwards [hD] with c hc
-  rw [← intervalIntegral.integral_of_le hmv, intervalIntegral_step hc.1 hmv]
-
 /-- **Expected gains from efficient trade.** For independent value and cost laws supported on
 `[m, M]`, the expected value of trade minus its expected cost, both taken on the event that the
 cost does not exceed the value, is the integral of the cost CDF times the value's closed upper
@@ -183,29 +127,20 @@ theorem integral_mul_cdf_sub_integral_mul_probAtLeast {Db Ds : ValueDistribution
       v * cdf (Ds : Measure ℝ) v - ∫ c, F v c ∂(Ds : Measure ℝ) =
         ∫ t in m..v, cdf (Ds : Measure ℝ) t := by
     filter_upwards [hb] with v hv
-    rw [← integral_posPart_sub hs hv.1]
-    have hval : v * cdf (Ds : Measure ℝ) v =
-        ∫ c, (if c ≤ v then v else 0) ∂(Ds : Measure ℝ) := by
-      have : (fun c : ℝ ↦ if c ≤ v then v else 0) = (Iic v).indicator fun _ ↦ v := by
-        funext c
-        by_cases hcv : c ≤ v <;> simp [hcv]
-      rw [this, integral_indicator_const _ measurableSet_Iic, smul_eq_mul, cdf_eq_real, mul_comm]
-    have hint₁ : Integrable (fun c : ℝ ↦ if c ≤ v then v else 0) (Ds : Measure ℝ) := by
-      refine Integrable.mono' (integrable_const |v|) ?_ (Filter.Eventually.of_forall fun c ↦ ?_)
-      · exact (Measurable.ite measurableSet_Iic measurable_const
-          measurable_const).aestronglyMeasurable
-      · split_ifs <;> simp
-    have hint₂ : Integrable (fun c ↦ F v c) (Ds : Measure ℝ) := by
-      refine Integrable.mono' (integrable_id_of_isSupportedOnInterval hs).abs ?_
-        (Filter.Eventually.of_forall fun c ↦ ?_)
-      · exact (Measurable.ite measurableSet_Iic measurable_id
-          measurable_const).aestronglyMeasurable
-      · simp only [hF]
-        split_ifs <;> simp
-    rw [hval, ← integral_sub hint₁ hint₂]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun c ↦ ?_)
-    simp only [hF]
-    split_ifs <;> ring
+    have hlower : ∀ᵐ c ∂(Ds : Measure ℝ), m ≤ c := by
+      filter_upwards [hs] with c hc using hc.1
+    have hcost : (fun c ↦ F v c) = (Iic v).indicator (fun c ↦ c) := by
+      funext c
+      by_cases hcv : c ≤ v <;> simp [hF, hcv]
+    have hgain : (fun c ↦ max (v - c) 0) = (Iic v).indicator (fun c ↦ v - c) := by
+      funext c
+      by_cases hcv : c ≤ v
+      · simp [hcv]
+      · simp [hcv, max_eq_right (sub_nonpos.mpr (le_of_not_ge hcv))]
+    rw [← firstBestGains_eq_integral_cdf hlower hv.1, firstBestGains, hgain, hcost,
+      integral_indicator measurableSet_Iic, integral_indicator measurableSet_Iic,
+      integral_sub (integrable_const v) (integrable_id_of_isSupportedOnInterval hs).restrict,
+      setIntegral_const, smul_eq_mul, cdf_eq_real, mul_comm]
   have hvalint : Integrable (fun v ↦ v * cdf (Ds : Measure ℝ) v) (Db : Measure ℝ) := by
     refine Integrable.mono' (integrable_id_of_isSupportedOnInterval hb).abs
       (measurable_id.mul (cdf (Ds : Measure ℝ)).mono.measurable).aestronglyMeasurable
