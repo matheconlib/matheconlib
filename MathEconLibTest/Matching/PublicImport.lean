@@ -81,14 +81,15 @@ section BlockingLemma
 
 open MarriageMarket
 
-/-! The two forms of the blocking lemma, reached through the public root. -/
+/-! The blocking lemma needs only women's individual rationality. The second example
+also checks how callers with two-sided individual rationality use it. -/
 
 example {M W : Type} [Fintype M] [Fintype W] (mkt : MarriageMarket M W) {μ ν : M ≃. W}
-    (hμ : mkt.IsManOptimal μ) (hν : mkt.IndividuallyRational ν) {m₀ : M}
+    (hμ : mkt.IsManOptimal μ) (hν : mkt.IndividuallyRationalW ν) {m₀ : M}
     (h₀ : mkt.ltM m₀ (μ m₀) (ν m₀)) :
     ∃ m w, ¬ mkt.ltM m (μ m) (ν m) ∧ (∃ m', mkt.ltM m' (μ m') (ν m') ∧ ν m' = some w) ∧
       mkt.IsBlockingPair ν m w :=
-  IsManOptimal.exists_isBlockingPair_of_ltM mkt hμ hν.2 h₀
+  IsManOptimal.exists_isBlockingPair_of_ltM mkt hμ hν h₀
 
 example {M W : Type} [Fintype M] [Fintype W] (mkt : MarriageMarket M W) {ν : M ≃. W}
     (hν : mkt.IndividuallyRational ν) {m₀ : M} (h₀ : mkt.ltM m₀ (mkt.galeShapley m₀) (ν m₀)) :

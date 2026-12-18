@@ -11,12 +11,14 @@ public import Mathlib.Data.Fin.VecNotation
 /-!
 # The blocking lemma and weak Pareto optimality: applications and limits
 
-Three small marriage markets around `MarriageMarket.IsManOptimal.exists_isBlockingPair_of_ltM`
+Four small marriage markets around `MarriageMarket.IsManOptimal.exists_isBlockingPair_of_ltM`
 and `MarriageMarket.IsManOptimal.not_forall_ltM`.
 
 * `unwilling`: one man and one woman who prefers staying single. Matching them makes the only man
   strictly better off than deferred acceptance and has no blocking pair, so the women's half of
   individual rationality cannot be dropped from either result.
+* `womenOnly`: both women accept their assignments, but one man prefers staying single.
+  The blocking lemma still identifies a blocking pair.
 * `trade`: three men and three women. An individually rational matching makes two men strictly
   better off than deferred acceptance and leaves the third man's partner unchanged, so weak Pareto
   optimality cannot be strengthened to full Pareto efficiency. The third man and the partner the
@@ -110,6 +112,44 @@ theorem paired_not_isBlockingPair : ∀ m w, ¬ market.IsBlockingPair paired m w
   decide
 
 end Unwilling
+
+/-! ## Individual rationality for the women suffices
+
+Write `A, B` and `X, Y` for indices `0, 1` on the two sides. Both men rank X above being
+single above Y. X ranks A above B above being single. Y ranks A above being single above B. -/
+
+namespace WomenOnly
+
+/-- Both men find only X acceptable, and X prefers A to B. -/
+def market : MarriageMarket (Fin 2) (Fin 2) where
+  prefM _ := prefOfList [some 0, none, some 1] (by decide)
+  prefW := ![prefOfList [some 0, some 1, none] (by decide),
+    prefOfList [some 0, none, some 1] (by decide)]
+
+/-- The alternative AY, BX. Both women accept their partners, but A finds Y unacceptable. -/
+def crossed : Fin 2 ≃. Fin 2 := (Equiv.swap (0 : Fin 2) 1).toPEquiv
+
+theorem crossed_individuallyRationalW : market.IndividuallyRationalW crossed := by decide
+
+theorem crossed_not_individuallyRationalM : ¬ market.IndividuallyRationalM crossed := by decide
+
+/-- Deferred acceptance matches A to X and leaves B single. -/
+theorem galeShapley_apply : market.galeShapley 0 = some 0 ∧ market.galeShapley 1 = none := by
+  rw [← market.galeShapleyComputable_eq_galeShapley]
+  decide +kernel
+
+/-- B gains X, so the blocking lemma applies. Its only possible blocking pair is AX. -/
+theorem isBlockingPair_crossed : market.IsBlockingPair crossed 0 0 := by
+  have hB : market.ltM 1 (market.galeShapley 1) (crossed 1) := by
+    rw [galeShapley_apply.2]
+    decide
+  obtain ⟨m, w, -, -, hblock⟩ :=
+    market.exists_isBlockingPair_of_ltM_galeShapley crossed_individuallyRationalW hB
+  have onlyAX : ∀ i j, market.IsBlockingPair crossed i j → i = 0 ∧ j = 0 := by decide
+  obtain ⟨rfl, rfl⟩ := onlyAX m w hblock
+  exact hblock
+
+end WomenOnly
 
 /-! ## Full Pareto efficiency fails
 
