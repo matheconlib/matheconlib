@@ -44,6 +44,20 @@ equilibrium API, with jointly measurable payoffs and integrable truthful
 realized utilities. The reverse implication to pointwise BIC is not asserted:
 an a.e. equilibrium cannot determine incentives or beliefs at null types.
 
+## Almost-everywhere interim best response
+
+Use `BayesianGame.IsAEInterimBestResponseWithIntegrablePayoffs` to certify that
+prescribed play maximizes finite conditional expected utility. Each player has
+one conull set of own types on which every action's conditional payoff is
+integrable and compared. The property is invariant across conditional-belief
+versions under the standard type-space hypotheses.
+
+`BayesianGame.IsAEInterimBestResponse` is the legacy inequality between raw
+Bochner integrals. A nonintegrable payoff can appear as zero in that inequality.
+The guarded comparison treats such an action as a failure of conditional
+integrability if it occurs on the required conull set. A Bayesian Nash
+equilibrium among integrable deviations can still exist in that case.
+
 ## Scalar auctions and IPV
 
 `Auction.BIC B` is the quasilinear mechanism predicate on the auction's stated
