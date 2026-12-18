@@ -41,6 +41,10 @@ automatically. When opening an issue through the CLI or API, fill in the
 **Proposal** Markdown in the [design issue template](.github/ISSUE_TEMPLATE/design-proposal.yml)
 and submit it as the issue body.
 
+When a design proposal is ready for review, add `ready for review` to start
+reviewer routing. If you lack triage access, ask a maintainer to apply the
+label.
+
 Apply design-first review when a contribution adds a shared abstraction, adds a
 public representation of an existing concept, or introduces an import between
 layers. This applies to extensions of existing foundations such as `Preferences`
