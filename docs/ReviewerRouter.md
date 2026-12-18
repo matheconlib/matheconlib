@@ -251,33 +251,20 @@ The script decides with `reviewer_policy.route`. What it does next is set by
 
 ### Rollout
 
-**Stage 1, the committed setting: a path-based dry run.** `mode` is `dry-run`
-and the classifier is off. Each run writes what it would do to the job summary
-of the workflow run. It requests nobody, assigns nobody, and posts no comment,
-and the summary withholds proposed names. Tests fail if the committed mode is
-anything else or if the committed classifier setting is on.
+**Production uses path-based routing.** The committed mode is `live` and the
+classifier is off. GitHub Actions can request PR reviewers, assign design
+reviewers, and maintain one routing comment per item. A maintainer's manual
+run still defaults to dry-run. That mode records the proposed actions in the
+job summary with names withheld, without changing the item.
 
-**Stage 2, requests switched on, is a maintainers' decision** and a change to
-`mode`. Before it:
+The rollout began in dry-run. Before enabling writes, we verified automatic
+routing and review refresh on a private fork PR, plus review requests, comment
+updates, and issue assignment and removal in a private test repository.
 
-- the dry-run summaries should match what maintainers would have done on the
-  same pull requests and design issues;
-- maintainers should read
-  [Differences from the routing guidance](#differences-from-the-routing-guidance)
-  and decide whether each choice there is what they want;
-- maintainers decide whether to link paths in reviewers' topic limits (see
-  [Topic limits](#topic-limits)); until they do, nobody with a limit is
-  requested automatically;
-- everything under [Not yet run against GitHub](#not-yet-run-against-github)
-  should be tried on a test item.
-
-Three parts stay inactive in live mode until maintainers set them up:
-
-| Part | What switches it on |
+| Optional feature | What switches it on |
 | --- | --- |
 | Architecture requests | The repository secret `REVIEWER_ROUTER_ARCH_SCOPES`. Without it every architecture trigger goes to a maintainer. |
 | The classifier | `"enabled": true` under `classifier` in the configuration, and the repository secret `REVIEWER_ROUTER_CLASSIFIER_KEY`. |
-| Design issues | Nothing further. An issue is routed once it has the `design` and `ready for review` labels. No open design issue has `ready for review` today. |
 
 With no `docs/ReviewerExpertise.md` on `main`, no
 `.github/reviewer-router.json`, or `"mode": "off"`, a run prints one line and
@@ -749,7 +736,7 @@ change.
 
 | Key | Meaning |
 | --- | --- |
-| `mode` | `dry-run` (the committed setting) only writes the job summary, with proposed names withheld. `live` requests reviewers and keeps the comment. `off` does nothing. |
+| `mode` | `live` (the committed setting) requests reviewers and keeps the comment. `dry-run` only writes the job summary, with proposed names withheld. `off` does nothing. |
 | `accept` | Assumptions the maintainers accept so that people can be named. Without them every slot goes to a maintainer. |
 | `ledger_window` | How many of the most recently updated pull requests, and as many design issues, supply the request history (0 to 50). |
 | `max_new_requests` | If the rules ask for more requests than this on one item, nobody is requested and a maintainer is told. The pass is left unfinished, so the next run after the limit is corrected routes as usual. |
@@ -896,22 +883,14 @@ decision for maintainers to confirm or change.
 - **`CODEOWNERS` still requests its owners.** Those people count as already on
   the pull request and keep a role if they are on the roster.
 
-### Not yet run against GitHub
+### Additional GitHub checks
 
-Everything above is tested offline, with canned reads and recorded writes. No
-part of it has run against GitHub, because every trigger of the workflow runs
-from the default branch and so cannot run from the pull request that adds it.
-After merge the first runs are dry runs. Before `mode` is set to `live`, try
-on a test pull request and a test design issue:
+The offline suite uses canned reads and recorded writes. The rollout smoke
+tests exercised the workflow token and confirmed that reruns did not duplicate
+a review request, assignment, or comment. Additional checks include:
 
-- both workflow files: each trigger, the job conditions, and the lookup of a
-  pull request's number from a review event, including for a fork;
-- that GitHub accepts `queue: max` in the two jobs' concurrency groups and
-  queues runs for one item (it is in GitHub's documentation; `actionlint`
-  1.7.12 does not know the key yet and reports it). If GitHub rejects the
-  workflow file, no job runs at all;
-- a review request, a comment, an issue assignment, and its removal made with
-  the workflow's token;
+- simultaneous runs on one item to confirm the order of the `queue: max`
+  concurrency group;
 - whether an assignment GitHub refuses is reported the way the router
   expects (an answer without the person among the assignees);
 - whether editing the `Reviewers` comment to mention someone again notifies
