@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Basic
 
 import MathEconLib.ForMathlib.MeasureTheory.ConditionalCentering
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import MathEconLib.ForMathlib.MeasureTheory.PredictableGains
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -89,23 +89,10 @@ theorem step_test (hM : Martingale S 𝓕 Q) (t : ℕ) (θ : Ω → F)
     (fun ω ↦ ⟪θ ω, S (t + 1) ω - S t ω⟫_ℝ) =ᵐ[Q] 0 := by
   refine extend_unit_test (X := S (t + 1) - S t) ?_ θ hm hn
   intro h hh hb hp
-  have hint : Integrable (S (t + 1) - S t) Q := (hM.integrable _).sub (hM.integrable _)
-  have hi : Integrable (fun ω ↦ ⟪h ω, (S (t + 1) - S t) ω⟫_ℝ) Q := by
-    refine Integrable.mono' hint.norm
-      (((hh.mono (𝓕.le t)).aestronglyMeasurable).inner hint.aestronglyMeasurable) ?_
-    filter_upwards with ω
-    exact (norm_inner_le_norm _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (hb ω))
+  obtain ⟨hi, he⟩ := hM.integrable_condExp_inner_sub_eq_zero t.le_succ hh hb
   apply (integral_eq_zero_iff_of_nonneg_ae hp hi).mp
-  have he : Q[S (t + 1) - S t | 𝓕 t] =ᵐ[Q] 0 := by
-    filter_upwards [condExp_sub (hM.integrable (t + 1)) (hM.integrable t) (𝓕 t),
-      hM.2 t (t + 1) t.le_succ] with ω hsub hω
-    rw [hsub, Pi.sub_apply, hω,
-      condExp_of_stronglyMeasurable (𝓕.le t) (hM.1 t) (hM.integrable t), sub_self, Pi.zero_apply]
   rw [← integral_condExp (𝓕.le t)]
-  apply integral_eq_zero_of_ae
-  refine (condExp_bilin_of_stronglyMeasurable_left (innerSL ℝ) hh hi hint).trans ?_
-  filter_upwards [he] with ω hω
-  simp [hω]
+  exact integral_eq_zero_of_ae he
 
 /-- **No arbitrage for predictable holdings under a martingale law.** Holdings at time
 `t` may be unbounded. If the final sum is nonnegative, a negative wealth one step earlier
