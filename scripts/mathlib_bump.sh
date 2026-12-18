@@ -14,6 +14,7 @@
 #   --log-dir DIR     where to write logs and evidence (default: .lake/mathlib-bump)
 #   --probe           compatibility probe: run every step against the target,
 #                     even if it equals the pin; never creates a branch or commit
+#   --probe-master    probe the exact current commit of Mathlib master
 #   --allow-unstable  with --probe only: also accept an RC or an older tag
 #   --no-commit       leave the bump uncommitted on the current branch
 #
@@ -58,6 +59,7 @@ target=""
 branch=""
 log_dir=".lake/mathlib-bump"
 probe=false
+probe_master=false
 allow_unstable=false
 commit=true
 while [ "$#" -gt 0 ]; do
@@ -66,6 +68,7 @@ while [ "$#" -gt 0 ]; do
     --branch) branch="${2:?--branch needs a name}"; shift 2 ;;
     --log-dir) log_dir="${2:?--log-dir needs a directory}"; shift 2 ;;
     --probe) probe=true; commit=false; shift ;;
+    --probe-master) probe=true; probe_master=true; commit=false; shift ;;
     --allow-unstable) allow_unstable=true; shift ;;
     --no-commit) commit=false; shift ;;
     -h|--help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
@@ -74,6 +77,11 @@ while [ "$#" -gt 0 ]; do
 done
 if [ "$allow_unstable" = true ] && [ "$probe" = false ]; then
   echo "--allow-unstable is only accepted with --probe" >&2
+  exit 2
+fi
+
+if [ "$probe_master" = true ] && { [ -n "$target" ] || [ "$allow_unstable" = true ]; }; then
+  echo "--probe-master selects its own target and cannot be combined with --target or --allow-unstable" >&2
   exit 2
 fi
 
@@ -230,38 +238,50 @@ version_lt() {
 }
 
 phase=discover
-tags=$(git ls-remote --tags "$MATHLIB_URL") || fail discover "Cannot list the tags of $MATHLIB_URL"
-stable=$(printf '%s\n' "$tags" | sed -n 's#^.*[[:space:]]refs/tags/##p' \
-  | { grep -E "$STABLE" || true; } | sort -V)
-[ -n "$stable" ] || fail discover "No stable vX.Y.Z tags at $MATHLIB_URL"
-latest=$(printf '%s\n' "$stable" | tail -n 1)
-target="${target:-$latest}"
 current=$(current_rev)
 output current "$current"
-output target "$target"
-output latest_stable "$latest"
-echo "Mathlib pin: $current -> $target (latest stable: $latest)"
+if [ "$probe_master" = true ]; then
+  master_ref=$(git ls-remote --exit-code "$MATHLIB_URL" refs/heads/master) \
+    || fail discover "Cannot resolve Mathlib refs/heads/master at $MATHLIB_URL"
+  target_sha=${master_ref%%$'\t'*}
+  [[ "$target_sha" =~ ^[0-9a-f]{40}$ ]] \
+    || fail discover "Unexpected commit SHA for Mathlib refs/heads/master"
+  target=$target_sha
+  output probe_ref refs/heads/master
+  output target "$target"
+  output target_sha "$target_sha"
+else
+  tags=$(git ls-remote --tags "$MATHLIB_URL") || fail discover "Cannot list the tags of $MATHLIB_URL"
+  stable=$(printf '%s\n' "$tags" | sed -n 's#^.*[[:space:]]refs/tags/##p' \
+    | { grep -E "$STABLE" || true; } | sort -V)
+  [ -n "$stable" ] || fail discover "No stable vX.Y.Z tags at $MATHLIB_URL"
+  latest=$(printf '%s\n' "$stable" | tail -n 1)
+  target="${target:-$latest}"
+  output target "$target"
+  output latest_stable "$latest"
+  echo "Mathlib pin: $current -> $target (latest stable: $latest)"
 
-phase=select-target
-target_sha=$(printf '%s\n' "$tags" | awk -v t="refs/tags/$target" \
-  '$2 == t "^{}" { peeled = $1 } $2 == t { plain = $1 } END { print peeled ? peeled : plain }')
-[ -n "$target_sha" ] || fail select-target "Mathlib has no tag $target"
-output target_sha "$target_sha"
-if [ "$allow_unstable" = false ]; then
-  [[ $target =~ $STABLE ]] \
-    || fail select-target "$target is not a stable vX.Y.Z release; RCs and other tags need --probe --allow-unstable"
-  [[ $current =~ $STABLE ]] \
-    || fail select-target "The current pin $current is not a stable vX.Y.Z release"
-  if version_lt "$target" "$current"; then
-    fail select-target "$target is older than the current pin $current"
+  phase=select-target
+  target_sha=$(printf '%s\n' "$tags" | awk -v t="refs/tags/$target" \
+    '$2 == t "^{}" { peeled = $1 } $2 == t { plain = $1 } END { print peeled ? peeled : plain }')
+  [ -n "$target_sha" ] || fail select-target "Mathlib has no tag $target"
+  output target_sha "$target_sha"
+  if [ "$allow_unstable" = false ]; then
+    [[ $target =~ $STABLE ]] \
+      || fail select-target "$target is not a stable vX.Y.Z release; RCs and other tags need --probe --allow-unstable"
+    [[ $current =~ $STABLE ]] \
+      || fail select-target "The current pin $current is not a stable vX.Y.Z release"
+    if version_lt "$target" "$current"; then
+      fail select-target "$target is older than the current pin $current"
+    fi
   fi
+  skipped=""
+  while read -r tag; do
+    if version_lt "$current" "$tag" && version_lt "$tag" "$target"; then skipped="$skipped $tag"; fi
+  done <<< "$stable"
+  skipped="${skipped# }"
+  output skipped_releases "${skipped:-none}"
 fi
-skipped=""
-while read -r tag; do
-  if version_lt "$current" "$tag" && version_lt "$tag" "$target"; then skipped="$skipped $tag"; fi
-done <<< "$stable"
-skipped="${skipped# }"
-output skipped_releases "${skipped:-none}"
 
 phase=discover
 toolchain=$(curl -fsSL "$MATHLIB_RAW/$target_sha/lean-toolchain" | tr -d '[:space:]') \
@@ -284,13 +304,17 @@ tagged_commit_date() {
   rm -rf "$tmp"
   [ -n "$date" ] && echo "$date (date of the tagged commit; GitHub release lookup failed)"
 }
-release_date=$(curl -fsSL "$MATHLIB_API/releases/tags/$target" \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["published_at"])' 2> /dev/null) \
-  || release_date=$(tagged_commit_date) \
-  || release_date="unknown (GitHub release lookup failed)"
-output release_date "$release_date"
-echo "Mathlib $target is $target_sha, released $release_date; Lean toolchain: $(cat lean-toolchain) -> $toolchain"
-[ -z "$skipped" ] || echo "Stable releases between the pins, not ported separately: $skipped"
+if [ "$probe_master" = true ]; then
+  echo "Mathlib master at $target_sha; Lean toolchain: $(cat lean-toolchain) -> $toolchain"
+else
+  release_date=$(curl -fsSL "$MATHLIB_API/releases/tags/$target" \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin)["published_at"])' 2> /dev/null) \
+    || release_date=$(tagged_commit_date) \
+    || release_date="unknown (GitHub release lookup failed)"
+  output release_date "$release_date"
+  echo "Mathlib $target is $target_sha, released $release_date; Lean toolchain: $(cat lean-toolchain) -> $toolchain"
+  [ -z "$skipped" ] || echo "Stable releases between the pins, not ported separately: $skipped"
+fi
 
 # check_pins REV SHA TOOLCHAIN [package]: the lakefile, manifest and toolchain
 # agree with Mathlib REV at commit SHA; with "package", so does Lake's checkout.

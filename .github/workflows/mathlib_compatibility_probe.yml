@@ -1,0 +1,46 @@
+name: Mathlib compatibility probes
+
+# Advisory weekly builds against latest stable Mathlib and Mathlib master.
+on:
+  schedule:
+    - cron: "43 12 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [stable, master]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check compatibility
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            stable) mode=--probe ;;
+            master) mode=--probe-master ;;
+            *) exit 2 ;;
+          esac
+          bash scripts/mathlib_bump.sh "$mode" --log-dir "$RUNNER_TEMP/mathlib-probe"
+      - name: Save probe logs and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathlib-probe-${{ matrix.target }}
+          path: ${{ runner.temp }}/mathlib-probe
+          if-no-files-found: warn
+          retention-days: 90
