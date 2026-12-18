@@ -68,6 +68,20 @@ example (hμ : 0 < d.expect f) {p q : ℕ → ℝ} (h0 : p 0 = 0) (n : ℕ)
     1 - (∑ i ∈ Finset.range n, (p (i + 1) - p i) * q i) / d.expect f ≤ 1 - d.lorenz f (p n) :=
   d.one_sub_sum_div_le_one_sub_lorenz f hμ h0 n hp hq
 
+/-! ## Fractional cutoff and relocated event bounds -/
+
+example {p t : ℝ} (hl : d.probEvent {a | f a < t} ≤ p)
+    (hu : p ≤ d.probEvent {a | f a ≤ t}) :
+    d.bottomMass f p = p * t - d.expect (fun a ↦ max (t - f a) 0) :=
+  d.bottomMass_cutoff_eq f hl hu
+
+example (e : Set α) [DecidablePred (· ∈ e)] : d.probEvent e ≤ 1 :=
+  d.probEvent_le_one e
+
+example {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')]
+    (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' :=
+  d.probEvent_mono h
+
 /-! ## Sharpness -/
 
 example {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ} (hs : ∀ a ∈ s, f a ≤ t)
