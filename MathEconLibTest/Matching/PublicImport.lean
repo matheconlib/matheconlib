@@ -108,6 +108,21 @@ example (n : ℕ) (excluded : M × W)
         excluded.1 excluded.2 := by
   simpa using mkt.stable_gsMatchingAt_iterate_iff n {excluded} hn
 
+example (R₀ : Set (M × W)) : ∃ n, IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀) :=
+  mkt.gs_exists_terminal_from R₀
+
+example (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀))
+    (hseed : ∀ p ∈ R₀,
+      ¬ mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) p.1 p.2) :
+    mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) ∧
+      (∀ p ∈ R₀, p ∉ mkt.graphOf (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn)) ∧
+      ∀ ν, mkt.IsStableMatching ν → (∀ p ∈ R₀, p ∉ mkt.graphOf ν) →
+        mkt.MenWeaklyPrefer (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) ν :=
+  ⟨(mkt.stable_gsMatchingAt_iterate_iff n R₀ hn).2 hseed,
+    mkt.gsMatchingAt_iterate_avoids_seed n R₀ hn,
+    fun _ hν hR₀ ↦ mkt.menWeaklyPrefer_gsMatchingAt_iterate n R₀ hn hν hR₀⟩
+
 end SeededRejections
 
 section Improvements

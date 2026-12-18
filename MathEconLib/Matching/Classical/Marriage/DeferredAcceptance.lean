@@ -289,15 +289,28 @@ theorem graphOf_gsMatchingAt_eq_held (R : Set (M × W))
   (mkt.graphOf_gsMatchingAt R hR).trans
     (mkt.gsHeld_eq_gsProposals_of_terminal hR).symm
 
+/-- A terminal matching reached from a seed uses no pair in that seed. -/
+theorem gsMatchingAt_iterate_avoids_seed (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀)) :
+    ∀ p ∈ R₀, p ∉ mkt.graphOf (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) := by
+  have hsubset : R₀ ⊆ mkt.gsStep^[n] R₀ :=
+    Function.monotone_iterate_of_id_le mkt.gs_subset_step (Nat.zero_le n) R₀
+  rintro ⟨m, w⟩ hp hmem
+  rw [mkt.graphOf_gsMatchingAt] at hmem
+  exact mkt.gs_proposal_not_rejected hmem (hsubset hp)
+
+/-- A run from any initial rejection history has a terminal round. -/
+theorem gs_exists_terminal_from (R₀ : Set (M × W)) :
+    ∃ n, IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀) := by
+  obtain ⟨n, hn⟩ :=
+    Function.exists_iterate_succ_eq_of_inflationary mkt.gsStep mkt.gs_subset_step R₀
+  exact ⟨n, (Function.iterate_succ_apply' mkt.gsStep n R₀).symm.trans hn⟩
+
 /-- Finitely many pairs imply that some rejection round is terminal. The
 argument only uses inflationarity, not monotonicity of the rejection map. -/
 theorem gs_exists_terminal :
-    ∃ n, IsFixedPt mkt.gsStep (mkt.gsRejected n) := by
-  obtain ⟨n, hn⟩ := Function.exists_iterate_succ_eq_of_inflationary
-    mkt.gsStep mkt.gs_subset_step (∅ : Set (M × W))
-  refine ⟨n, ?_⟩
-  change mkt.gsStep (mkt.gsStep^[n] ∅) = mkt.gsStep^[n] ∅
-  exact (Function.iterate_succ_apply' mkt.gsStep n ∅).symm.trans hn
+    ∃ n, IsFixedPt mkt.gsStep (mkt.gsRejected n) :=
+  mkt.gs_exists_terminal_from ∅
 
 /-- Every blocking pair at a terminal round of a seeded run belongs to the initial history. -/
 theorem gsMatchingAt_blockingPair_mem_seed (n : ℕ) (R₀ : Set (M × W))
@@ -337,12 +350,20 @@ theorem stable_gsMatchingAt (n : ℕ)
     mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsRejected n) hn) :=
   (mkt.stable_gsMatchingAt_iterate_iff n ∅ hn).2 (by simp)
 
+/-- In a seeded terminal round, every man weakly prefers his assignment to his
+assignment in any stable matching that avoids the seed. -/
+theorem menWeaklyPrefer_gsMatchingAt_iterate (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀))
+    {ν : M ≃. W} (hν : mkt.IsStableMatching ν) (hR₀ : ∀ p ∈ R₀, p ∉ mkt.graphOf ν) :
+    mkt.MenWeaklyPrefer (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) ν :=
+  mkt.gs_assignment_le_proposal (mkt.gs_iterate_avoids_stable n hν hR₀)
+
 /-- The classical first-rejection invariant yields man-optimality. -/
 theorem gsMatchingAt_manOptimal (n : ℕ)
     (hn : IsFixedPt mkt.gsStep (mkt.gsRejected n))
     {ν : M ≃. W} (hν : mkt.IsStableMatching ν) (m : M) :
     mkt.leM m (ν m) (mkt.gsMatchingAt (mkt.gsRejected n) hn m) :=
-  mkt.gs_assignment_le_proposal (mkt.gs_rejected_not_mem_stable n hν) m
+  mkt.menWeaklyPrefer_gsMatchingAt_iterate n ∅ hn hν (by simp) m
 
 /-- Intrinsic classical correctness of any reached terminal state. -/
 theorem isManOptimal_gsMatchingAt (n : ℕ)
