@@ -173,6 +173,12 @@ theorem Substitutable.mem_of_subset (hsub : C.Substitutable)
     x ∈ C Y :=
   (substitutable_iff_chernoff.mp hsub) hYZ ⟨hxZ, hxY⟩
 
+/-- Contracting a menu to its chosen alternatives preserves every choice under substitutability. -/
+theorem Substitutable.idempotent (hsub : C.Substitutable) (Y : Set α) :
+    C (C Y) = C Y :=
+  Set.Subset.antisymm (C.choose_subset _) fun _ hx ↦
+    hsub.mem_of_subset (C.choose_subset Y) hx hx
+
 end Substitutability
 
 /-! ## Irrelevance of rejected alternatives
