@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Decision.Lottery
 public import MathEconLib.Preferences.Representation.Basic
+import MathEconLib.Probability.FinDist.ConditionalOn
 
 /-!
 # The independence property

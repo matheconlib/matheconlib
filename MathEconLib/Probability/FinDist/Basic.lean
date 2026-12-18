@@ -37,8 +37,6 @@ positive has support equal to the union of its components' supports.
 * `FinDist.mixture_self`, `FinDist.mixture_one`, `FinDist.mixture_zero`: Degenerate mixtures.
 * `FinDist.mixture_of_coe_eq_one`, `FinDist.mixture_of_coe_eq_zero`: Endpoint identities from
   equalities on the real-valued weight.
-* `FinDist.exists_eq_mixture_pure`: A distribution with `d a < 1` mixes the point mass at `a` with
-  a distribution vanishing at `a`.
 * `FinDist.finMixture_mixture`: Finite mixtures are affine in their weights.
 * `FinDist.finMixture_const`: A finite mixture of copies of one distribution is that distribution.
 * `FinDist.finMixture_congr`: A finite mixture depends only on its positive-weight components.
@@ -313,39 +311,6 @@ lemma mixture_of_coe_eq_zero {t : unitInterval} (h : (t : ℝ) = 0) (d₁ d₂ :
 
 @[simp] lemma mixture_zero (d₁ d₂ : FinDist α) : FinDist.mixture 0 d₁ d₂ = d₂ :=
   mixture_of_coe_eq_zero rfl d₁ d₂
-
-/-- If `d a < 1`, then `d` mixes the point mass at `a`, with weight `d a`, and a distribution `r`
-that vanishes at `a` and wherever `d` does. -/
-lemma exists_eq_mixture_pure [DecidableEq α] (d : FinDist α) (a : α) (ha : d.pmf a < 1) :
-    ∃ r : FinDist α, r.pmf a = 0 ∧ (∀ b, d.pmf b = 0 → r.pmf b = 0) ∧
-      d = FinDist.mixture ⟨d.pmf a, d.nonneg a, ha.le⟩ (FinDist.pure a) r := by
-  have h1 : (0 : ℝ) < 1 - d.pmf a := by linarith
-  let f : α → ℝ := fun b ↦ if b = a then 0 else d.pmf b / (1 - d.pmf a)
-  have hf : ∀ b, f b = (d.pmf b - if b = a then d.pmf a else 0) * (1 - d.pmf a)⁻¹ := by
-    intro b
-    by_cases hb : b = a
-    · simp [f, hb]
-    · simp [f, hb, div_eq_mul_inv]
-  have hsum : ∑ b, f b = 1 := by
-    simp_rw [hf, ← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ,
-      ite_true, d.sum_one]
-    exact mul_inv_cancel₀ h1.ne'
-  let r : FinDist α := ⟨f, fun b ↦ by
-    by_cases hb : b = a
-    · simp [f, hb]
-    · simp only [f, hb, ite_false]
-      exact div_nonneg (d.nonneg b) h1.le, hsum⟩
-  refine ⟨r, show f a = 0 by simp [f],
-    fun b hb ↦ show f b = 0 by simp only [f, hb, zero_div, ite_self], ?_⟩
-  refine FinDist.ext _ _ fun b ↦ ?_
-  rw [mixture_pmf, pure_pmf]
-  change d.pmf b = d.pmf a * (if a = b then 1 else 0) + (1 - d.pmf a) * f b
-  by_cases hb : b = a
-  · subst hb
-    simp [f]
-  · simp only [Ne.symm hb, f, hb, ite_false, mul_zero, zero_add]
-    rw [mul_div_assoc']
-    exact (mul_div_cancel_left₀ (d.pmf b) h1.ne').symm
 
 /-- Finite mixtures are affine in their weights. -/
 lemma finMixture_mixture (t : unitInterval) (w w' : FinDist β) (beliefs : β → FinDist α) :
