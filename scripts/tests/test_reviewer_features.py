@@ -350,7 +350,11 @@ class RequestsWhileTheSubjectIsUnclear(unittest.TestCase):
         resp, _ = self.after(first, [extra], files=None)
         _, _, w, _ = go(resp, refresh=True)
         self.assertEqual(w.reviewers, [])
-        self.assertEqual(record_of(w)["roles"], record_of(first)["roles"])
+        # Both roles keep the reviewers on record, and the comment says so.
+        roles = record_of(first)["roles"]
+        self.assertEqual(record_of(w)["roles"], roles)
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{roles['subject']}`", lines(w))
+        self.assertIn(f"- Second reader: awaiting `{roles['second_reader']}`", lines(w))
         # One line, for the person outside the roles only.
         self.assertEqual([x for x in lines(w) if x.startswith("- Also on this pull request")],
                          [f"- Also on this pull request, outside these roles: awaiting `{extra}`"])
