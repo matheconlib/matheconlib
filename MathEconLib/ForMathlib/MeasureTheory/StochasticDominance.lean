@@ -233,13 +233,13 @@ theorem map {β : Type*} [MeasurableSpace β] [Preorder β] (h : StochasticLE μ
 theorem add {μ₁ μ₂ ν₁ ν₂ : Measure α} (h₁ : StochasticLE μ₁ ν₁) (h₂ : StochasticLE μ₂ ν₂) :
     StochasticLE (μ₁ + μ₂) (ν₁ + ν₂) := by
   intro s hs hup
-  rw [Measure.add_apply, Measure.add_apply]
+  rw [add_apply, add_apply]
   exact add_le_add (h₁ hs hup) (h₂ hs hup)
 
 /-- Stochastic dominance is preserved by scaling both measures by the same constant. -/
 theorem smul (h : StochasticLE μ ν) (c : ℝ≥0∞) : StochasticLE (c • μ) (c • ν) := by
   intro s hs hup
-  rw [Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul]
+  rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul' le_rfl (h hs hup)
 
 /-- A point mass is stochastically below a point mass at a weakly larger outcome. -/
@@ -264,12 +264,12 @@ open ProbabilityTheory Filter Topology
 /-- Open upper tails have weakly larger mass under the dominating measure. -/
 theorem StochasticLE.measure_Ioi_le {μ ν : Measure ℝ} (h : StochasticLE μ ν) (t : ℝ) :
     μ (Ioi t) ≤ ν (Ioi t) :=
-  h measurableSet_Ioi (isUpperSet_Ioi t)
+  h measurableSet_Ioi (IsUpperSet.Ioi t)
 
 /-- Closed upper tails have weakly larger mass under the dominating measure. -/
 theorem StochasticLE.measure_Ici_le {μ ν : Measure ℝ} (h : StochasticLE μ ν) (t : ℝ) :
     μ (Ici t) ≤ ν (Ici t) :=
-  h measurableSet_Ici (isUpperSet_Ici t)
+  h measurableSet_Ici (IsUpperSet.Ici t)
 
 /-- If every open upper ray has at least as much mass under `ν` as under `μ`, then so does the
 whole line. -/
@@ -354,7 +354,7 @@ theorem stochasticLE_iff_forall_cdf_le {μ ν : Measure ℝ} [IsProbabilityMeasu
     StochasticLE μ ν ↔ ∀ t, cdf ν t ≤ cdf μ t := by
   have hcdf : ∀ t, cdf ν t ≤ cdf μ t ↔ ν (Iic t) ≤ μ (Iic t) := fun t => by
     rw [← ofReal_cdf ν, ← ofReal_cdf μ, ENNReal.ofReal_le_ofReal_iff (cdf_nonneg μ t)]
-  refine ⟨fun h t => (hcdf t).2 (h.measure_le_of_isLowerSet measurableSet_Iic (isLowerSet_Iic t)),
+  refine ⟨fun h t => (hcdf t).2 (h.measure_le_of_isLowerSet measurableSet_Iic (IsLowerSet.Iic t)),
     fun h => stochasticLE_iff_forall_measure_Ioi_le.2 fun t => ?_⟩
   rw [← compl_Iic, prob_compl_eq_one_sub measurableSet_Iic,
     prob_compl_eq_one_sub measurableSet_Iic]
@@ -414,7 +414,7 @@ theorem stochasticLE_iff_forall_measure_Iic_le_of_finite {μ ν : Measure β}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     StochasticLE μ ν ↔ ∀ a, ν (Iic a) ≤ μ (Iic a) := by
   refine ⟨fun h a => h.measure_le_of_isLowerSet (Iic a).toFinite.measurableSet
-    (isLowerSet_Iic a), fun h s hs hup => ?_⟩
+    (IsLowerSet.Iic a), fun h s hs hup => ?_⟩
   rcases sᶜ.eq_empty_or_nonempty with hc | hc
   · rw [compl_empty_iff.1 hc, measure_univ, measure_univ]
   obtain ⟨a, ha⟩ := exists_eq_Iic_of_isLowerSet hup.compl hc
