@@ -358,6 +358,69 @@ theorem menWeaklyPrefer_gsMatchingAt_iterate (n : ℕ) (R₀ : Set (M × W))
     mkt.MenWeaklyPrefer (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) ν :=
   mkt.gs_assignment_le_proposal (mkt.gs_iterate_avoids_stable n hν hR₀)
 
+/-- Extend a rejection seed by adding each pair `(m', w)` for which `w` ranks `m'` at or below
+`m`. -/
+def gsRefineSeed (R₀ : Set (M × W)) (m : M) (w : W) : Set (M × W) :=
+  R₀ ∪ {p | p.2 = w ∧ mkt.leW w (some p.1) (some m)}
+
+omit [Fintype M] [Fintype W] in
+private theorem receiver_prefers_compatible_stable
+    {μ ν : M ≃. W} (hν : mkt.IsStableMatching ν) (hdom : mkt.MenWeaklyPrefer μ ν)
+    {m : M} {w : W} (hblock : mkt.IsBlockingPair μ m w) :
+    mkt.ltW w (some m) (ν.symm w) := by
+  let := mkt.prefM m
+  let := mkt.prefW w
+  have hm : mkt.ltM m (ν m) (some w) := lt_of_le_of_lt (hdom m) hblock.1
+  have hw : mkt.leW w (some m) (ν.symm w) :=
+    le_of_not_gt fun hw ↦ hν.2.1 m w ⟨hm, hw⟩
+  apply lt_of_le_of_ne hw
+  intro heq
+  have hpartner : ν m = some w :=
+    mkt.mem_graphOf.mp (mkt.mem_graphOf_symm.mpr heq.symm)
+  change ν m < some w at hm
+  rw [hpartner] at hm
+  exact (lt_irrefl _) hm
+
+/-- At a terminal blocking pair, a stable matching of the original market avoids the refined seed
+exactly when it avoids the initial seed. -/
+theorem gsRefineSeed_avoids_stable_iff (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀)) {m : M} {w : W}
+    (hblock : mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) m w)
+    {ν : M ≃. W} (hν : mkt.IsStableMatching ν) :
+    (∀ p ∈ mkt.gsRefineSeed R₀ m w, p ∉ mkt.graphOf ν) ↔
+      ∀ p ∈ R₀, p ∉ mkt.graphOf ν := by
+  constructor
+  · exact fun h p hp ↦ h p (Or.inl hp)
+  · intro h
+    have hdom := mkt.menWeaklyPrefer_gsMatchingAt_iterate n R₀ hn hν h
+    have hbetter := mkt.receiver_prefers_compatible_stable hν hdom hblock
+    rintro ⟨m', w'⟩ (hp | ⟨(hw' : w' = w), hle⟩) hmem
+    · exact h (m', w') hp hmem
+    · subst w'
+      let := mkt.prefW w
+      change some m' ≤ some m at hle
+      change some m < ν.symm w at hbetter
+      rw [mkt.mem_graphOf_symm.mp hmem] at hbetter
+      exact (not_lt_of_ge hle) hbetter
+
+/-- At a terminal blocking pair with a matched receiver, refinement strictly enlarges the seed
+by adding the receiver's current pair. -/
+theorem ssubset_gsRefineSeed_of_blockingPair (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀)) {m m' : M} {w : W}
+    (hblock : mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) m w)
+    (hpartner : (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn).symm w = some m') :
+    R₀ ⊂ mkt.gsRefineSeed R₀ m w := by
+  apply Set.ssubset_iff_exists.mpr
+  refine ⟨Set.subset_union_left, (m', w), Or.inr ⟨rfl, ?_⟩, ?_⟩
+  · let := mkt.prefW w
+    have hw := hblock.2
+    change (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn).symm w < some m at hw
+    rw [hpartner] at hw
+    exact le_of_lt hw
+  · exact fun hp ↦
+      mkt.gsMatchingAt_iterate_avoids_seed n R₀ hn (m', w) hp
+        (mkt.mem_graphOf_symm.mpr hpartner)
+
 /-- The classical first-rejection invariant yields man-optimality. -/
 theorem gsMatchingAt_manOptimal (n : ℕ)
     (hn : IsFixedPt mkt.gsStep (mkt.gsRejected n))
