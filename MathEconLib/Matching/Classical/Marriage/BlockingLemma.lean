@@ -6,6 +6,7 @@ Authors: Ayan
 module
 
 public import MathEconLib.Matching.Classical.Marriage.DeferredAcceptanceComputable
+public import MathEconLib.Matching.Classical.Marriage.Pareto
 
 /-!
 # The blocking lemma and weak Pareto optimality of the man-optimal stable matching
@@ -29,6 +30,9 @@ optimality among stable matchings does not imply either result.
   acceptance.
 * `MarriageMarket.not_forall_ltM_galeShapleyComputable`: weak Pareto optimality for the executable
   algorithm.
+* `MarriageMarket.IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW` and
+  `MarriageMarket.isWeaklyParetoEfficient_galeShapleyComputable_among_individuallyRationalW`:
+  the corresponding statements in the ordinal welfare API.
 
 ## Hypotheses
 
@@ -358,6 +362,27 @@ theorem not_forall_ltM_galeShapleyComputable [DecidableEq M] [DecidableEq W] [No
     ¬ ∀ m, mkt.ltM m (mkt.galeShapleyComputable m) (ν m) := by
   rw [mkt.galeShapleyComputable_eq_galeShapley]
   exact mkt.not_forall_ltM_galeShapley hν
+
+open Welfare in
+omit [Fintype M] [Fintype W] in
+/-- The man-optimal stable matching is weakly Pareto efficient for the men on the menu of all
+matchings that are individually rational for the women. -/
+theorem IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW
+    [Finite M] [Finite W] [Nonempty M] {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν} μ :=
+  (mkt.isWeaklyParetoEfficient_matchingPreferenceM_iff _ _).2
+    ⟨hμ.1.1.2, fun _ hν ↦ IsManOptimal.not_forall_ltM mkt hμ hν⟩
+
+open Welfare in
+/-- Executable man-proposing deferred acceptance is weakly Pareto efficient for the men on the
+menu of all matchings that are individually rational for the women. -/
+theorem isWeaklyParetoEfficient_galeShapleyComputable_among_individuallyRationalW
+    [DecidableEq M] [DecidableEq W] [Nonempty M] :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν}
+      mkt.galeShapleyComputable := by
+  rw [mkt.galeShapleyComputable_eq_galeShapley]
+  exact IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW mkt
+    mkt.isManOptimal_galeShapley
 
 end MarriageMarket
 
