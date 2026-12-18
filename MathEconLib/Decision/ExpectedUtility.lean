@@ -262,25 +262,10 @@ theorem hasExpectedUtilityRepresentation_of_isMixtureContinuousOn_of_isMixtureIn
     have hrepl := hDB.antisymmRel_finMixture hBD m {a, b} hm (fun z => mixture_mem_binary _ _ _)
       hmT hT
     let U : FinDist Z → ℝ := fun p => p.expect fun z => (tv z : ℝ)
-    have hU : ∀ p, U p ∈ unitInterval := fun p =>
-      Set.mem_Icc.2 ⟨FinDist.expect_nonneg p _ fun z => (tv z).2.1,
-        (FinDist.expect_mono p _ (fun _ => 1) fun z => (tv z).2.2).trans_eq
-          (FinDist.expect_const p 1)⟩
-    have hcomp : ∀ p, FinDist.finMixture p m =
-        FinDist.mixture ⟨U p, hU p⟩ (FinDist.pure a) (FinDist.pure b) := by
-      intro p
-      refine FinDist.ext _ _ fun y => ?_
-      rw [FinDist.finMixture_pmf, FinDist.mixture_pmf]
-      change ∑ s, p.pmf s * (FinDist.mixture (tv s) (FinDist.pure a) (FinDist.pure b)).pmf y =
-        (∑ s, p.pmf s • (tv s : ℝ)) * (FinDist.pure a).pmf y +
-          (1 - ∑ s, p.pmf s • (tv s : ℝ)) * (FinDist.pure b).pmf y
-      simp only [FinDist.mixture_pmf, smul_eq_mul]
-      have e : ∀ s, p.pmf s * ((tv s : ℝ) * (FinDist.pure a).pmf y +
-          (1 - (tv s : ℝ)) * (FinDist.pure b).pmf y) =
-          ((FinDist.pure a).pmf y - (FinDist.pure b).pmf y) * (p.pmf s * (tv s : ℝ)) +
-          (FinDist.pure b).pmf y * p.pmf s := fun _ => by ring
-      simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum, p.sum_one]
-      ring
+    have hU (p : FinDist Z) : U p ∈ unitInterval := p.expect_mem_unitInterval tv
+    have hcomp (p : FinDist Z) : FinDist.finMixture p m =
+        FinDist.mixture ⟨U p, hU p⟩ (FinDist.pure a) (FinDist.pure b) :=
+      p.finMixture_mixture_eq_mixture_expect tv (FinDist.pure a) (FinDist.pure b)
     refine ⟨fun z => (tv z : ℝ), fun p q => ?_⟩
     change p ≼[R] q ↔ U p ≤ U q
     have hp := hrepl p
