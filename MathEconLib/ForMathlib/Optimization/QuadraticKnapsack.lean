@@ -5,8 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack.Feasibility
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
@@ -110,11 +109,6 @@ variable [Fintype ι]
 
 /-- The weighted quadratic cost `∑ k, η k * (v k) ^ 2` of the allocation `v`. -/
 def cost (η v : ι → ℝ) : ℝ := ∑ k, η k * v k ^ 2
-
-/-- An allocation `v` is feasible for caps `c` and target `X` if it is nonnegative, respects
-every cap, and sums to `X`. -/
-def IsFeasible (c : ι → ℝ) (X : ℝ) (v : ι → ℝ) : Prop :=
-  (∀ k, 0 ≤ v k) ∧ (∀ k, v k ≤ c k) ∧ ∑ k, v k = X
 
 /-- An allocation is optimal if it is feasible and minimizes the cost on the feasible set. -/
 def IsOptimal (η c : ι → ℝ) (X : ℝ) (v : ι → ℝ) : Prop :=
@@ -227,21 +221,6 @@ theorem exists_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k) 
     intermediate_value_Icc hM hcont.continuousOn ⟨h0.symm ▸ hX₀, hMval.symm ▸ hX⟩
   exact ⟨μ, hμ₀, hμ⟩
 
-/-- **Feasibility.** A feasible allocation exists iff the caps are nonnegative and
-`0 ≤ X ≤ ∑ k, c k`. -/
-theorem exists_isFeasible_iff {c : ι → ℝ} {X : ℝ} :
-    (∃ v, IsFeasible c X v) ↔ (∀ k, 0 ≤ c k) ∧ 0 ≤ X ∧ X ≤ ∑ k, c k := by
-  constructor
-  · rintro ⟨v, hv₀, hvc, hvX⟩
-    refine ⟨fun k ↦ (hv₀ k).trans (hvc k), ?_, ?_⟩
-    · rw [← hvX]
-      exact Finset.sum_nonneg fun k _ ↦ hv₀ k
-    · rw [← hvX]
-      exact Finset.sum_le_sum fun k _ ↦ hvc k
-  · rintro ⟨hc, hX₀, hX⟩
-    obtain ⟨μ, hμ, hμX⟩ := exists_multiplier (η := fun _ ↦ 1) (fun _ ↦ one_pos) hc hX₀ hX
-    exact ⟨_, isFeasible_clipped (fun _ ↦ one_pos) hc hμ hμX⟩
-
 /-- With positive weights and nonnegative caps, an allocation is optimal iff it is clipped
 at some `μ ≥ 0` and meets the target. Feasibility then implies the bounds on the target. -/
 theorem isOptimal_iff {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
@@ -270,21 +249,6 @@ theorem existsUnique_isOptimal {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < �
   by_contra hne
   have hlt := cost_clipped_lt hη hw.1.2.1 (hw.1.2.2.trans hμX.symm) hne
   have hle := hw.cost_le (isFeasible_clipped hη hc hμ hμX)
-  linarith
-
-/-- Every feasible allocation at target zero is zero. -/
-theorem IsFeasible.eq_zero {c v : ι → ℝ} (hv : IsFeasible c 0 v) : v = 0 := by
-  funext k
-  have h := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hv.1 j).mp hv.2.2 k (Finset.mem_univ k)
-  simpa using h
-
-/-- Every feasible allocation at total capacity equals the vector of caps. -/
-theorem IsFeasible.eq_cap {c v : ι → ℝ} (hv : IsFeasible c (∑ k, c k) v) : v = c := by
-  funext k
-  have hsum : ∑ j, (c j - v j) = 0 := by
-    rw [Finset.sum_sub_distrib, hv.2.2, sub_self]
-  have h := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sub_nonneg.mpr (hv.2.1 j)).mp hsum k
-    (Finset.mem_univ k)
   linarith
 
 /-- With positive weights and nonnegative caps, multiplier zero certifies the zero allocation
