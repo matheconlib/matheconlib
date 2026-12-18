@@ -269,8 +269,11 @@ All verification requirements above still apply.
 
 ## Lean and Mathlib upgrades
 
-The pins on `main` define the supported Lean/Mathlib combination. Upgrade work
-is voluntary, with no fixed schedule or maximum version lag.
+The pins on `main` define the supported Lean/Mathlib combination. The Mathlib
+bump workflow checks for new stable Mathlib releases daily. The target is to
+open or update a bump PR within seven calendar days of release, as a draft if
+adaptations are still underway. Acknowledge and triage failures within two
+business days. The merge target is fourteen calendar days, subject to review.
 
 1. Open a focused PR stating the current and proposed versions and the reason
    for upgrading. Use the Lean version required by the chosen Mathlib revision.
@@ -307,7 +310,10 @@ checks without publishing, including against the current pin.
   with `main`, resolve it on the bump branch and rerun the checks.
 
 Use the linked run and its `mathlib-bump-logs` artifact for the step logs, pin
-summary, and available audit evidence.
+summary, and available audit evidence. For the first upstream run that opens a
+bump PR, record the PR's exact head SHA, the workflow approval if required, and
+the required `build` result on that head in the
+[rollout checklist](https://github.com/matheconlib/matheconlib/issues/269#issuecomment-7794581051).
 
 ## API stability pins
 
