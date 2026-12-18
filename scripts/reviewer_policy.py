@@ -982,6 +982,31 @@ def _banner(roster: Roster) -> str | None:
     return {"draft-fixture": "FIXTURE: NOT APPROVED", "synthetic": "SYNTHETIC ROSTER"}.get(roster.status)
 
 
+def subject_from_requests(
+    snap: dict[str, Any], roster: Roster, material: Iterable[str], engaged: set[str], requesters: set[str],
+) -> str | None:
+    """The subject a maintainer chose by requesting a reviewer, when the paths leave it unclear.
+
+    The first listed reviewer, still requested or engaged on the item, whom a person in
+    ``requesters`` asked, and who is listed for exactly one of the item's areas, sets
+    the subject to that area. Nobody else counts: the author, automation, and a
+    reviewer listed for several of the areas (the choice would be a guess). The
+    choice lasts while that request stands; a maintainer's ``subject`` overrides it.
+    """
+    areas = set(material) - {roster.core_area_id}
+    seen: set[str] = set()
+    for e in snap["request_events"]:
+        who = e.get("reviewer") or ""
+        if (e.get("event") != "review_requested" or who in seen or who not in engaged
+                or e.get("actor") not in requesters or e.get("actor") == who):
+            continue
+        seen.add(who)
+        mine = roster.areas_of(who) & areas
+        if len(mine) == 1:
+            return next(iter(mine))
+    return None
+
+
 def route(
     snapshot: dict[str, Any],
     roster: Roster,
@@ -1002,6 +1027,7 @@ def route(
     core_docs_group: bool = False,
     arch_scopes: dict[str, Iterable[str]] | None = None,
     subject_override: str | None = None,
+    requesters: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """Decide the review slots for one item.
 
@@ -1012,7 +1038,10 @@ def route(
     ``arch_scopes`` maps an Architecture-list reviewer to the paths maintainers
     approved them to cover (a directory ends in ``/``). Without it nobody is named
     for the architecture role. ``subject_override`` is the area id a maintainer set
-    as the primary subject.
+    as the primary subject. ``requesters`` are people who requested reviewers on the
+    pull request and may label it (triage access or above): when its paths leave the
+    subject unclear, a listed reviewer one of them requested sets it (see
+    ``subject_from_requests``).
     """
     snap = normalize_snapshot(snapshot)
     accepted = {str(a) for a in accept or []}
@@ -1078,7 +1107,6 @@ def route(
     strength = SELECT if not reasons else POOL_ONLY
 
     subjects = resolve_subjects(snap, roster, classifier, subject_override)
-    flags += subjects.pop("flags")
     members = set(roster.members)
     arch_list = set(roster.architecture)
     automation = set(snap["automation"])
@@ -1090,6 +1118,17 @@ def route(
     first_engaged = {m: at for m, at in engaged_people(snap, ledger).items() if not auto(m) and m not in excluded_always}
     tomb = tombstoned(snap, ledger)
     engaged = set(first_engaged) - set(tomb)
+    if snap["kind"] == "pr" and subjects["primary"] is None and subject_override is None:
+        # Someone who already holds a role on record is not a choice of subject reviewer.
+        holding = {low(v) for v in ((item_record or {}).get("holders") or {}).values() if isinstance(v, str)}
+        chosen = subject_from_requests(
+            snap, roster, subjects["material"], engaged - holding, {low(r) for r in requesters or []})
+        if chosen is not None:
+            subjects = resolve_subjects(snap, roster, classifier, chosen)
+            subjects["source"] = "maintainer-request"
+            subjects["flags"] = [x for x in subjects["flags"] if x != "subject-set-by-maintainer"] + [
+                "subject-from-maintainer-request"]
+    flags += subjects.pop("flags")
     record = item_record or {}
     reopened = set(record.get("reopened_roles") or [])
 

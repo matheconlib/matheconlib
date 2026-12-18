@@ -688,6 +688,17 @@ choice is kept in the record for later passes. `subject` set to `auto` hands
 the subject back to the rules. A reviewer who was already asked is not
 replaced.
 
+On a pull request a maintainer can also choose by requesting a reviewer
+directly. When the paths leave the subject unclear, the router looks at review
+requests made by someone with triage access or above (checked through the API),
+other than the reviewer themselves and the router. The first such request for
+a listed reviewer who is on the pull request, is listed for exactly one of its
+areas, and holds no other role on record sets the subject to that area, and
+that reviewer takes the subject role. The comment says "Subject: from the
+reviewer a maintainer requested." Nothing is kept in the record: if the
+request is removed, the subject is unclear again. A reviewer listed for several
+of the areas decides nothing, and a subject set with `subject` wins.
+
 ### Core process documents
 
 When a pull request changes a document listed under Core Docs and Contributor

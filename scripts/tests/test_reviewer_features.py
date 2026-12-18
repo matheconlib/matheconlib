@@ -280,6 +280,69 @@ class SubjectSetByAMaintainer(unittest.TestCase):
         self.assertEqual((w.reviewers, record_of(w)["roles"], record_of(w)["subject"]), ([], roles, AUC))
 
 
+class SubjectFromAMaintainersRequest(unittest.TestCase):
+    """The paths leave the subject unclear, and a maintainer requests a reviewer directly."""
+
+    MAINT = "a-maintainer"
+
+    def asked(self, reviewer, by=MAINT, at="2026-12-14T01:00:00Z", access="write", **kw):
+        resp = world(pr=pull(requested=[reviewer]), files=TWO, timeline=[base.requested_event(reviewer, at, actor=by)], **kw)
+        resp[f"repos/{REPO}/collaborators/{by}/permission"] = {"permission": access, "role_name": access}
+        return resp
+
+    def test_a_reviewer_from_one_of_the_areas_sets_the_subject(self):
+        # R[6] is listed for Mechanism design and not for Auctions.
+        _, summary, w, _ = go(self.asked(R[6]))
+        record = record_of(w)
+        self.assertEqual((record["subject"], record["roles"]["subject"]), (MECH, R[6]))
+        self.assertEqual(record["classification"]["source"], "maintainer-request")
+        self.assertIsNone(record.get("subject_set"))  # not kept once the request goes
+        self.assertNotIn(R[6], w.reviewers)  # already asked: nobody asks them twice
+        self.assertIn("- Subject: from the reviewer a maintainer requested.", lines(w))
+        self.assertNotIn("needs a maintainer", w.body.split("- Second reader")[0])
+        # The second reader is filled by the usual rules now that the subject is known.
+        self.assertEqual(w.reviewers, [record["roles"]["second_reader"]])
+
+    def test_only_a_request_by_someone_with_triage_access_counts(self):
+        for access in ("read", "none"):
+            _, _, w, _ = go(self.asked(R[6], access=access))
+            self.assertIsNone(record_of(w)["subject"], access)
+        broken = self.asked(R[6])
+        broken[f"repos/{REPO}/collaborators/{self.MAINT}/permission"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        _, summary, w, _ = go(broken)
+        self.assertIsNone(record_of(w)["subject"])
+        self.assertIn("who requested reviewers could not be checked", summary)
+
+    def test_a_reviewer_listed_for_several_of_the_areas_decides_nothing(self):
+        # R[2] is listed for both Mechanism design and Auctions.
+        _, _, w, _ = go(self.asked(R[2]))
+        self.assertIsNone(record_of(w)["subject"])
+        self.assertEqual(w.reviewers, [])
+
+    def test_self_requests_and_requests_by_the_router_decide_nothing(self):
+        for by in (R[6], ra.BOT):
+            resp = self.asked(R[6], by=by)
+            _, _, w, _ = go(resp)
+            self.assertIsNone(record_of(w)["subject"], by)
+
+    def test_a_removed_request_no_longer_sets_the_subject(self):
+        resp = self.asked(R[6])
+        resp[f"repos/{REPO}/pulls/{N}"] = pull(requested=[])
+        resp[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"].append(
+            base.requested_event(R[6], "2026-12-14T02:00:00Z", actor=self.MAINT, event="review_request_removed"))
+        _, _, w, _ = go(resp)
+        self.assertIsNone(record_of(w)["subject"])
+
+    def test_a_subject_set_by_a_maintainer_wins_and_a_clear_subject_is_left_alone(self):
+        _, _, w, calls = go(self.asked(R[6]), subject=AUC)
+        self.assertEqual((record_of(w)["subject"], record_of(w)["classification"]["source"]), (AUC, "maintainer"))
+        # Paths in one area: nobody's access is even checked.
+        one = world(pr=pull(requested=[R[6]]), timeline=[base.requested_event(R[6], "2026-12-14T01:00:00Z", actor=self.MAINT)])
+        _, _, w, fake = go(one)
+        self.assertEqual(record_of(w)["classification"]["source"], "paths")
+        self.assertFalse([c for c in fake.calls if "/collaborators/" in c])
+
+
 class Refresh(unittest.TestCase):
     def test_refresh_routes_a_pull_request_with_no_routing_comment(self):
         # Opened before the router went live, reopened, or taken out of the backlog:

@@ -1225,6 +1225,8 @@ def subject_lines(decision: dict[str, Any]) -> list[str]:
     subjects = decision.get("subjects") or {}
     if subjects.get("source") == "maintainer":
         return ["- Subject: set by a maintainer."]
+    if subjects.get("source") == "maintainer-request":
+        return ["- Subject: from the reviewer a maintainer requested."]
     if subjects.get("source") != "classifier":
         return []
     cited = [
@@ -1567,6 +1569,18 @@ def public_report(
     return "\n".join(lines) + "\n", attention[0]
 
 
+# How many people who requested reviewers on one pull request are checked for access.
+MAX_REQUESTERS = 5
+
+
+def can_triage(read: Any, repo: str, login: str) -> bool:
+    """Whether ``login`` may label and request reviewers: triage access or above."""
+    level = read.get(f"repos/{repo}/collaborators/{login}/permission")
+    return isinstance(level, dict) and (
+        level.get("permission") in ("admin", "write") or level.get("role_name") in ("maintain", "triage")
+    )
+
+
 def list_comments(api: Any, repo: str, number: int) -> tuple[list[dict[str, Any]], bool]:
     """(the comments on an item, whether the listing was complete)."""
     items, gap = rr.get_paged(api, f"repos/{repo}/issues/{number}/comments", 5)
@@ -1768,16 +1782,31 @@ def run(
                 maintainers = [marker]  # checked when the record was written
             elif marker and _LOGIN.fullmatch(marker) and routable(snap):
                 try:
-                    level = read.get(f"repos/{repo}/collaborators/{marker}/permission")
-                    # Anyone GitHub lets label issues: triage access or above. The check
-                    # is for a label applied through an app or a workflow.
-                    if isinstance(level, dict) and (
-                        level.get("permission") in ("admin", "write") or level.get("role_name") in ("maintain", "triage")
-                    ):
+                    # The check is for a label applied through an app or a workflow.
+                    if can_triage(read, repo, marker):
                         maintainers = [marker]
                 except ApiError:
                     notes.append("who set the `ready for review` label could not be checked")
             ready_by = maintainers[0] if maintainers else None
+        requesters: list[str] = []
+        subject_pending = subject != "auto" and bool(subject or earlier["subject_set"])
+        if is_pr and routable(snap) and not subject_pending:
+            # When the paths leave the subject unclear, a reviewer that a maintainer
+            # requested sets it. Who requested is checked here; the policy decides the rest.
+            unclear = rp.resolve_subjects(rp.normalize_snapshot(snap), roster)["primary"] is None
+            asked = sorted({
+                str(e.get("actor") or "") for e in snap.get("request_events") or []
+                if e.get("event") == "review_requested"
+            } - {"", BOT}) if unclear else []
+            for login in asked[:MAX_REQUESTERS]:
+                if not _LOGIN.fullmatch(login) or rp.is_automation_login(login):
+                    continue
+                try:
+                    if can_triage(read, repo, login):
+                        requesters.append(login)
+                except ApiError:
+                    notes.append("who requested reviewers could not be checked, so their requests do not set the subject")
+                    break
         # A stacked pull request is routed against its own base branch: the changed
         # files GitHub lists are already the diff against that base. The roster and
         # the configuration always come from the default branch.
@@ -1835,7 +1864,7 @@ def run(
             tiebreak_salt=salt, tiebreak_salt_id=salt_id if salt else None,
             item_record=before,
             accept=cfg["accept"], core_docs_group=core_docs_group, classifier=answer, links=links,
-            maintainers=maintainers, arch_scopes=scopes, subject_override=subject_override,
+            maintainers=maintainers, arch_scopes=scopes, subject_override=subject_override, requesters=requesters,
         )
         if note_given:
             decision["reopen_note"] = note_given
