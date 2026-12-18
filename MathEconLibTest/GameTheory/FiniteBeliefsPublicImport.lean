@@ -90,7 +90,7 @@ example (i : Bool) :
         opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i ∧
       opponentLaw (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i (fun _ ↦ true) = 1 := by
   refine ⟨condBelief_of_not_pos (FinDist.pure (fun _ ↦ true : ∀ j, Θ j)) i false (by simp), ?_⟩
-  change ∑ a, FinDist.pure (fun _ ↦ true : ∀ j, Θ j) (insert i a (fun _ ↦ true)) = 1
+  rw [opponentLaw_apply]
   rw [Fintype.sum_bool]
   have ht : insert (Θ := Θ) i true (fun _ ↦ true) = fun _ ↦ true := by
     funext j
