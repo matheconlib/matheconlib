@@ -493,18 +493,20 @@ review.
 
 ### Refresh
 
-A refresh pass is an ordinary pass with three limits: it does nothing on an
-item that has no router comment yet, it reopens nothing, and it carries no
-maintainer option. On an item that was routed it:
+A refresh can route an eligible pull request for the first time after reading
+all its comments and finding no router comment. A design issue gets its first
+routing from a label event or a maintainer's manual run.
 
-- reassesses the subject, its evidence, and the architecture triggers for the
-  new head, base, title, or description, and records them;
-- records verdicts as reviews arrive;
-- keeps every recorded reviewer, honours removals, and adds nobody to a role
-  that a finished pass left open;
-- finishes what an earlier pass saved and did not complete: a recorded request
-  that is not on the pull request, an assignment that is missing, a reopen
-  still to be carried out.
+For an item with a routing record, a refresh uses the existing review rounds
+and the maintainer options saved in the record.
+
+- Reassesses and records the subject, its evidence, and the architecture
+  triggers for the new head, base, title, or description.
+- Records verdicts as reviews arrive.
+- Keeps recorded reviewers, honours removals, and leaves open any role that
+  a finished pass left open.
+- Finishes work saved by an earlier pass, such as a missing review request or
+  assignment, or a pending reopen.
 
 A changed subject does not replace a reviewer who was already asked. If the
 new subject needs someone else, a maintainer removes the request and reopens
