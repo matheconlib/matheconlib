@@ -269,8 +269,11 @@ All verification requirements above still apply.
 
 ## Lean and Mathlib upgrades
 
-The pins on `main` define the supported Lean/Mathlib combination. Upgrade work
-is voluntary, with no fixed schedule or maximum version lag.
+The pins on `main` define the supported Lean/Mathlib combination. The Mathlib
+bump workflow checks for new stable Mathlib releases daily. The target is to
+open or update a bump PR within seven calendar days of release, as a draft if
+adaptations are still underway. Acknowledge and triage failures within two
+business days. The merge target is fourteen calendar days, subject to review.
 
 1. Open a focused PR stating the current and proposed versions and the reason
    for upgrading. Use the Lean version required by the chosen Mathlib revision.
@@ -284,6 +287,33 @@ is voluntary, with no fixed schedule or maximum version lag.
    targets. Record the tested commit and results in the PR, review any new warnings
    under the [warning policy](#build-warnings), and confirm applicable CI passes on
    the latest revision before merging.
+
+### Using the Mathlib bump workflow
+
+When the [Mathlib version bump workflow](.github/workflows/mathlib_bump.yml) is
+enabled, leave `target` blank to discover the latest stable Mathlib release, or
+specify a stable tag for a manual run. If the pins already match the target, a
+regular run checks their consistency. Select `probe` to run the compatibility
+checks without publishing, including against the current pin.
+
+- For an automated bump PR, review the target, warnings, and completed checks.
+  If GitHub requests approval, a maintainer selects **Approve
+  workflows to run**. Confirm that the required `build` check passes on the
+  current PR head.
+- If a check fails and the workflow can commit the changed pins, it opens a
+  draft PR. Use the failed step and remaining checks listed in the draft to
+  guide the adaptations. Rerun the checks on the updated branch before marking
+  it ready.
+- For failures before a bump commit or during publication, see the
+  **Mathlib bump automation: failure reports** issue. A later run can open the
+  missing PR for an existing bump branch. If the report identifies a conflict
+  with `main`, resolve it on the bump branch and rerun the checks.
+
+Use the linked run and its `mathlib-bump-logs` artifact for the step logs, pin
+summary, and available audit evidence. For the first upstream run that opens a
+bump PR, record the PR's exact head SHA, the workflow approval if required, and
+the required `build` result on that head in the
+[rollout checklist](https://github.com/matheconlib/matheconlib/issues/269#issuecomment-7794581051).
 
 ## API stability pins
 
