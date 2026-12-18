@@ -87,8 +87,11 @@ theorem linear_eq_dotProduct {n : ℕ} (f : (Fin n → ℝ) →ₗ[ℝ] ℝ) (z 
 
 /-- A finite-dimensional linear system with a separate strictness flag per row. -/
 structure System (n : ℕ) (R : Type*) where
+  /-- The variable coefficients in each row. -/
   coeff : R → Fin n → ℝ
+  /-- The bound on the linear expression in each row. -/
   rhs : R → ℝ
+  /-- Whether each row's inequality is strict. -/
   strict : R → Bool
 
 variable {n : ℕ} {R : Type*}
