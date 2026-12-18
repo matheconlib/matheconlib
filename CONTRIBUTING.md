@@ -61,6 +61,39 @@ requesting a refactor or downstream port.
 Leaf contributions — new theorems in existing chapters, documentation, applications
 built on the existing layers — can go straight to a PR.
 
+## Roadmaps
+
+Use the [Roadmap form](https://github.com/matheconlib/matheconlib/issues/new?template=roadmap.yml)
+to plan a set of related contributions. The browser form applies the `roadmap`
+label automatically. When opening a roadmap through the CLI or API, fill in
+the **Roadmap** field from the [roadmap template](.github/ISSUE_TEMPLATE/roadmap.yml)
+and submit the completed Markdown as the issue body.
+
+Briefly describe the results you plan to cover and the literature they draw on.
+Break the work into numbered items, suggest where to start, and record
+dependencies. Aim for one PR per near-term item. Contributors can implement
+roadmap items in a different order from the numbered list.
+
+Where practical, use early items to develop the shared definitions,
+infrastructure, and results that later applications can build on. Use each
+item's dependencies to decide when it can start. Independent items can proceed
+in any order or in parallel.
+
+Follow the
+[design principles](DESIGN.md#design-principles) and, for economic models, the
+[modeling guidelines](DESIGN.md#design-principles-for-economic-models).
+Indicate which items you plan to implement yourself and which are open to
+other contributors.
+
+When an item needs design agreement, open or link a focused design issue.
+Link each design issue and implementation PR back to its numbered roadmap item.
+
+Roadmap review is optional. Authors are welcome to request feedback at any
+stage. As implementation progresses, mark completed items and revise or add
+items as the plan develops. Once your roadmap is ready to share, post a link in
+a comment on the
+[MathEconLib roadmap index](https://github.com/matheconlib/matheconlib/issues/234).
+
 ## ForMathlib and upstream contributions
 
 `ForMathlib/` contains general mathematical definitions and results needed by

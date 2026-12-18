@@ -25,3 +25,13 @@ the label, ask a maintainer to add it.
 When the user asks you to mark a design proposal ready for review, apply
 `ready for review` to start reviewer routing. If your GitHub account lacks
 triage access, ask a maintainer to apply the label.
+
+## Roadmap issues
+
+When drafting or opening a roadmap issue, start from the Markdown in the
+**Roadmap** field of `.github/ISSUE_TEMPLATE/roadmap.yml` and fill in the
+applicable sections. Pass the completed Markdown to `gh issue create` with
+`--body-file`, or submit it as the issue body through the GitHub API.
+
+Apply the `roadmap` label if you have permission. If the issue opens without
+the label, ask a maintainer to add it.
