@@ -374,6 +374,95 @@ class RequestsWhileTheSubjectIsUnclear(unittest.TestCase):
         self.assertFalse([x for x in lines(gone) if x.startswith("- Also on this pull request")])
 
 
+class RefreshReviewRequests(unittest.TestCase):
+    PR = f"repos/{REPO}/pulls/{N}"
+    COMMENTS = f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"
+    TIMELINE = f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"
+
+    def test_add_and_remove_an_extra_request_by_editing_only_the_existing_comment(self):
+        first = go(world())[2]
+        extra = "outside-reviewer"
+        after = left_by(first, pr=pull(requested=[*first.reviewers, extra]))
+        after[self.TIMELINE].append(base.requested_event(extra, "2026-12-14T02:00:00Z", actor="maintainer"))
+        code, _, added, read = go(after, refresh_requests=True)
+        self.assertEqual(code, 0)
+        line = f"{ra.OTHER_PR_REVIEWERS}awaiting `{extra}`"
+        self.assertIn(line, lines(added))
+        self.assertEqual(added.body.replace(line + "\n", ""), first.body)
+        self.assertEqual(added.sent, [("PATCH", f"repos/{REPO}/issues/comments/91", {"body": added.body})])
+        self.assertFalse(any("/files?" in call or "/commits?" in call or "/pulls?" in call for call in read.calls))
+
+        after[self.COMMENTS][0]["body"] = added.body
+        self.assertEqual(go(after, refresh_requests=True)[2].sent, [])
+        after[self.PR] = pull(requested=first.reviewers)
+        after[self.TIMELINE].append(
+            base.requested_event(extra, "2026-12-14T03:00:00Z", actor="maintainer", event="review_request_removed"))
+        _, _, removed, _ = go(after, refresh_requests=True)
+        self.assertEqual(removed.sent, [("PATCH", f"repos/{REPO}/issues/comments/91", {"body": first.body})])
+
+    def test_a_pending_reopen_does_not_trigger_requests(self):
+        first = go(world())[2]
+        roles = record_of(first)["roles"]
+        subject, second = roles["subject"], roles["second_reader"]
+        after = left_by(first, pr=pull(requested=[second]))
+        after[self.TIMELINE].append(
+            base.requested_event(subject, "2026-12-14T02:00:00Z", actor="maintainer", event="review_request_removed"))
+        removed = go(after, refresh=True)[2]
+        after[self.COMMENTS][0]["body"] = removed.body
+        stalled = go(after, reopen="subject", writes=Writes(fail=ROSTER.members))[2]
+        self.assertTrue(record_of(stalled)["pending_reopen"]["subject"]["empty"])
+        after[self.COMMENTS][0]["body"] = stalled.body
+
+        extra = "outside-reviewer"
+        after[self.PR] = pull(requested=[second, extra])
+        after[self.TIMELINE].append(base.requested_event(extra, "2026-12-14T03:00:00Z", actor="maintainer"))
+        self.assertTrue(go(after, refresh=True)[2].reviewers)
+        code, _, live, _ = go(after, refresh_requests=True)
+        self.assertEqual(code, 0)
+        line = f"{ra.OTHER_PR_REVIEWERS}awaiting `{extra}`"
+        self.assertEqual(live.sent, [("PATCH", f"repos/{REPO}/issues/comments/91", {"body": live.body})])
+        self.assertEqual(live.body.replace(line + "\n", ""), stalled.body)
+        code, summary, dry, _ = go(after, refresh_requests=True, mode_cap="dry-run")
+        self.assertEqual((code, dry.sent), (0, []))
+        self.assertIn("would update the extra reviewers (1)", summary)
+        self.assertNotIn(extra, summary)
+        self.assertEqual(go(after, refresh_requests=True, mode_cap="off")[2].sent, [])
+
+    def test_leaves_unrouted_ineligible_or_changed_items_alone(self):
+        self.assertEqual(go(world(), refresh_requests=True)[2].sent, [])
+        first = go(world())[2]
+        for changes in ({"draft": True}, {"state": "closed"}, {"labels": [{"name": "backlog"}]},
+                        {"head": {"sha": "3" * 40}}, {"requested_reviewers": None}):
+            after = left_by(first)
+            after[self.PR].update(changes)
+            self.assertEqual(go(after, refresh_requests=True)[2].sent, [], changes)
+        after = left_by(first)
+        after[self.PR] = {"__sequence__": [after[self.PR], pull(requested=[*first.reviewers, R[10]])]}
+        self.assertEqual(go(after, refresh_requests=True)[2].sent, [])
+        after = left_by(first, pr=pull(requested=[*first.reviewers, "outside-reviewer"]))
+        initial = after[self.COMMENTS]
+        edited = [dict(initial[0], body=first.body + "\nA maintainer's edit.\n")]
+        after[self.COMMENTS] = {"__sequence__": [initial, edited]}
+        self.assertEqual(go(after, refresh_requests=True)[2].sent, [])
+
+    def test_preserves_a_visible_core_docs_reviewer_and_a_completed_review(self):
+        files = [lean("MathEconLib/Mechanism/A.lean"), lean("CONTRIBUTING.md")]
+        first = go(world(files=files))[2]
+        core = sorted(set(ROSTER.area(CORE).members) - set(first.reviewers))[0]
+        after = left_by(first, files=files, pr=pull(requested=[*first.reviewers, core]))
+        after[self.TIMELINE].append(base.requested_event(core, "2026-12-14T02:00:00Z", actor="maintainer"))
+        recorded = go(after, refresh=True)[2]
+        self.assertFalse(record_of(recorded)["core_docs"])
+        self.assertTrue(any(line.startswith("- Core docs:") and core in line for line in lines(recorded)))
+
+        after[self.COMMENTS][0]["body"] = recorded.body
+        after[f"{self.PR}/reviews?per_page=100&page=1"] = [approval("outside-reviewer")]
+        _, _, refreshed, _ = go(after, refresh_requests=True)
+        self.assertEqual(refreshed.reviewers, [])
+        self.assertIn(f"{ra.OTHER_PR_REVIEWERS}`outside-reviewer` approved", lines(refreshed))
+        self.assertEqual(record_of(refreshed), record_of(recorded))
+
+
 class Refresh(unittest.TestCase):
     def test_refresh_routes_a_pull_request_with_no_routing_comment(self):
         # Opened before the router went live, reopened, or taken out of the backlog:
@@ -744,7 +833,7 @@ class WorkflowFiles(unittest.TestCase):
         """(what comes before the jobs, {job name: its text})."""
         top, body = self.ROUTER.split("\njobs:\n")
         names = [line[2:-1] for line in body.splitlines() if line.startswith("  ") and line[2:3].isalpha() and line.endswith(":")]
-        self.assertEqual(names, ["route", "target", "refresh"])
+        self.assertEqual(names, ["route", "target", "refresh", "refresh_review_requests"])
         out = {}
         for name in reversed(names):
             body, out[name] = body.split(f"  {name}:\n")
@@ -765,7 +854,8 @@ class WorkflowFiles(unittest.TestCase):
         self.assertIn("'[\"reopened\", \"synchronize\", \"edited\"]'", target)
         # Taking the backlog label off a pull request starts a refresh, which routes it.
         self.assertIn("(github.event.action == 'unlabeled' && github.event.label.name == 'backlog')", target)
-        self.assertIn("types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]", top)
+        self.assertIn("types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled, "
+                      "review_requested, review_request_removed]", top)
         self.assertNotIn("github.event_name", refresh)
         self.assertIn("issues:\n    types: [labeled, edited, reopened, unassigned]", self.ROUTER)
         self.assertIn("issue_comment:\n    types: [edited]", self.ROUTER)
@@ -788,13 +878,27 @@ class WorkflowFiles(unittest.TestCase):
         for text in ("comment.body", "label.name", "comment.user"):
             self.assertIn(text, self.ROUTER)
             self.assertNotIn(text, steps)
-        self.assertEqual(self.ROUTER.count("persist-credentials: false"), 2)
+        self.assertEqual(self.ROUTER.count("persist-credentials: false"), 3)
         self.assertIn("permissions: {}", self.ROUTER)
         self.assertNotIn("contents: write", self.ROUTER)
-        self.assertEqual(self.ROUTER.count("issues: write"), 2)
+        self.assertEqual(self.ROUTER.count("issues: write"), 3)
         self.assertEqual(self.ROUTER.count("pull-requests: write"), 2)
         for name in ("REVIEWER_ROUTER_AWAY", "REVIEWER_ROUTER_SALT", ra.ARCH_SCOPES_ENV, rk.KEY_ENV):
             self.assertEqual(self.ROUTER.count(f"{name}: ${{{{ secrets.{name} }}}}"), 2, name)
+
+    def test_manual_review_requests_only_run_the_comment_update(self):
+        _, jobs = self.jobs()
+        for event in ('"review_requested"', '"review_request_removed"'):
+            self.assertNotIn(event, jobs["route"] + jobs["target"])
+            self.assertIn(event, jobs["refresh_review_requests"])
+        refresh = jobs["refresh_review_requests"]
+        self.assertIn("github.event.sender.type == 'User'", refresh)
+        self.assertIn("ref: ${{ github.event.repository.default_branch }}", refresh)
+        self.assertIn("PR_NUMBER: ${{ github.event.pull_request.number }}", refresh)
+        self.assertIn("--refresh-review-requests", refresh)
+        self.assertIn("pull-requests: read", refresh)
+        self.assertNotIn("pull-requests: write", refresh)
+        self.assertNotIn("secrets.", refresh)
 
     def test_review_event_matches_open_pull_requests_by_branch_and_sha(self):
         # GitHub reports the base repository as the review run's repository on fork PRs.
@@ -808,16 +912,17 @@ class WorkflowFiles(unittest.TestCase):
 
     def test_every_run_that_can_write_to_one_item_waits_in_the_same_queue(self):
         _, jobs = self.jobs()
-        for name in ("route", "refresh"):
+        for name in ("route", "refresh", "refresh_review_requests"):
             job = jobs[name]
             self.assertIn("issues: write", job)
             self.assertEqual(job.count("      group: reviewer-router-item-${{ "), 1, name)
             self.assertIn("      cancel-in-progress: false\n      queue: max\n", job)
-        self.assertEqual(self.ROUTER.count("group: "), 2)
-        # The same number names the group in both jobs: a pull request or issue number.
+        self.assertEqual(self.ROUTER.count("group: "), 3)
+        # Every writer uses the same group for the same pull request or issue number.
         self.assertIn("group: reviewer-router-item-${{ github.event.pull_request.number || github.event.issue.number "
                       "|| inputs.pr || inputs.issue }}", jobs["route"])
         self.assertIn("group: reviewer-router-item-${{ matrix.number }}", jobs["refresh"])
+        self.assertIn("group: reviewer-router-item-${{ github.event.pull_request.number }}", jobs["refresh_review_requests"])
         # The job that finds the item can read pull requests and nothing else: no write
         # permission, no secret, no checkout. Only plain numbers leave it.
         target = jobs["target"]

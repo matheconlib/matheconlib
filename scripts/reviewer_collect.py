@@ -341,12 +341,13 @@ def label_names(item: dict[str, Any]) -> list[str]:
 
 def build_pr_snapshot(
     api: Any, repo: str, number: int, *, codeowners: list[tuple[str, list[str]]] | None = None,
-    layers: dict[str, Any] | None = None, raw: dict[str, Any] | None = None,
+    layers: dict[str, Any] | None = None, raw: dict[str, Any] | None = None, reviews_only: bool = False,
 ) -> dict[str, Any]:
     """The snapshot of one pull request.
 
     ``raw``, when given, receives the title, the description and the changed files
     with their patches, for a classifier. None of that text enters the snapshot.
+    ``reviews_only`` skips the changed-file and commit reads for a comment-only refresh.
     """
     base = f"repos/{repo}/pulls/{number}"
     snap: dict[str, Any] = {"schema": "item-snapshot/v1", "repo": repo, "kind": "pr", "number": number, "state": "unknown",
@@ -358,9 +359,9 @@ def build_pr_snapshot(
     except ApiError as err:
         snap["data_gaps"].append(_gap("item", err))
         return snap
-    files, files_gap = rr.get_paged(api, base + "/files", MAX_PAGES["files"])
+    files, files_gap = ([], None) if reviews_only else rr.get_paged(api, base + "/files", MAX_PAGES["files"])
     reviews, reviews_gap = rr.get_paged(api, base + "/reviews", MAX_PAGES["reviews"])
-    commits, commits_gap = rr.get_paged(api, base + "/commits", MAX_PAGES["commits"])
+    commits, commits_gap = ([], None) if reviews_only else rr.get_paged(api, base + "/commits", MAX_PAGES["commits"])
     timeline, timeline_gap = rr.get_paged(api, f"repos/{repo}/issues/{number}/timeline", MAX_PAGES["timeline"])
     gaps: list[dict[str, str]] = []
     try:
@@ -386,7 +387,7 @@ def build_pr_snapshot(
     files = [x for x in files if isinstance(x, dict)]
     if files_gap:
         gaps.append(_gap("files", files_gap))
-    elif isinstance(pr.get("changed_files"), int) and pr["changed_files"] > len(files):
+    elif not reviews_only and isinstance(pr.get("changed_files"), int) and pr["changed_files"] > len(files):
         gaps.append(_gap("files", f"API listed {len(files)} of {pr['changed_files']} files"))
     if reviews_gap:
         gaps.append(_gap("reviews", reviews_gap))
