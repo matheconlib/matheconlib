@@ -17,8 +17,8 @@ With finitely many agents, finite type spaces and a finite prior whose type marg
 and whose rows are convexly independent, every outcome rule can be paired with transfers that
 make it Bayesian incentive compatible, leave every type zero interim utility, and collect the
 whole expected value of the selected outcome as revenue. Choosing an outcome rule that maximizes
-total value on a feasible set gives Crémer and McLean's theorem: the seller extracts the full
-expected surplus.
+total value on a feasible set gives the sufficient direction of Crémer and McLean's Theorem 2:
+the seller extracts the full expected surplus.
 
 The transfers have two parts. The base part charges each agent its value of the selected outcome
 at the reported profile, so truthful utility is zero at every profile. The lottery part charges
@@ -69,8 +69,9 @@ at null types enters the hypothesis. The lottery comes from the centered-separat
 
 Jacques Crémer and Richard P. McLean (1988), *Full Extraction of the Surplus in Bayesian and
 Dominant Strategy Auctions*, *Econometrica* **56**(6), 1247–1257,
-[JSTOR 1913096](https://www.jstor.org/stable/1913096). The Bayesian statement corresponds to their
-Theorem 2; the dominant-strategy version is not formalized.
+[JSTOR 1913096](https://www.jstor.org/stable/1913096). The Bayesian statement here is the
+sufficient direction of their Theorem 2: convex independence implies full extraction. The converse
+direction and the dominant-strategy version are not formalized.
 
 ## Implementation notes
 
@@ -260,12 +261,12 @@ theorem revenue_chargeReportedValue (E : QuasilinearEnvironment I Θ O) (f : Pro
   simp [chargeReportedValue, QuasilinearEnvironment.totalValue]
 
 /-- A bound on every value of every selected outcome, over all true and reported profiles. -/
-def valueBound (E : QuasilinearEnvironment I Θ O) (f : Profile Θ → O) : ℝ :=
+private def valueBound (E : QuasilinearEnvironment I Θ O) (f : Profile Θ → O) : ℝ :=
   ∑ i, ∑ θ, ∑ r, |E.value i θ (f r)|
 
 omit [∀ i, DecidableEq (Θ i)] in
 /-- Every value of a selected outcome is bounded by `valueBound`. -/
-theorem abs_value_le_valueBound (E : QuasilinearEnvironment I Θ O) (f : Profile Θ → O)
+private theorem abs_value_le_valueBound (E : QuasilinearEnvironment I Θ O) (f : Profile Θ → O)
     (i : I) (θ r : Profile Θ) : |E.value i θ (f r)| ≤ valueBound E f := by
   unfold valueBound
   calc |E.value i θ (f r)| ≤ ∑ r', |E.value i θ (f r')| :=

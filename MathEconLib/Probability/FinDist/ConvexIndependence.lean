@@ -94,12 +94,11 @@ theorem not_isMixture_iff_exists_centered (β : T → FinDist J) (p : FinDist J)
       exact hσ t
   · rintro ⟨ℓ, hp, hβ⟩ ⟨μ, hμ⟩
     obtain ⟨t, ht⟩ := μ.exists_pmf_pos
+    have hp : p = FinDist.finMixture μ β :=
+      FinDist.ext _ _ fun u ↦ by rw [hμ u, FinDist.finMixture_pmf]
     have hsum : p.expect ℓ = ∑ t, μ.pmf t * (β t).expect ℓ := by
-      simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun u _ ↦ ?_
-      rw [hμ u, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun t _ ↦ by ring
+      rw [hp, FinDist.expect_finMixture, FinDist.expect_eq_sum]
+      simp only [smul_eq_mul]
     have hpos : 0 < ∑ t, μ.pmf t * (β t).expect ℓ :=
       lt_of_lt_of_le (mul_pos ht (hβ t))
         (Finset.single_le_sum (f := fun t ↦ μ.pmf t * (β t).expect ℓ)

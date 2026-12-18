@@ -305,7 +305,7 @@ theorem condBelief_productD (p : ∀ j, FinDist (Θ j)) (i : I) (s : Θ i) :
     condBelief (FinDist.productD p) i s = opponentLaw (FinDist.productD p) i := by
   have hlaw (θo : OpponentProfile Θ i) :
       opponentLaw (FinDist.productD p) i θo = ∏ j : {j // j ≠ i}, p j (θo j) := by
-    change ∑ a, FinDist.productD p (insert i a θo) = _
+    rw [opponentLaw_apply]
     rw [Finset.sum_congr rfl fun a _ ↦ productD_insert p i a θo, ← Finset.sum_mul]
     simp only [← FinDist.pmf_eq_coe, (p i).sum_one, one_mul]
   by_cases hs : 0 < (FinDist.productD p).marginalD i s
