@@ -136,6 +136,13 @@ example {L : ℕ} {I : Type*} [Fintype I]
       MaximalFor (fun y => y ∈ resourceFeasibleSet w) (fun y i => u i (y i)) x :=
   paretoEfficient_iff_maximalFor w u x
 
+example {L : ℕ} {I : Type*} [Fintype I]
+    (w : Bundle L) (u : I → Utility L) (x : I → Bundle L) :
+    ParetoEfficient w u x ↔
+      Welfare.IsParetoEfficient (fun i ↦ Preferences.Preference.ofUtility (fun y ↦ u i (y i)))
+        (resourceFeasibleSet w) x :=
+  paretoEfficient_iff_isParetoEfficient w u x
+
 example {L : ℕ} {T : Type*} [Fintype T] (p q : T → Bundle L) :
     GraphGARP p q ↔ ∃ r : ObservationRanks T, RankCompatible p q (fun t => (r t).val) :=
   graphGARP_iff_exists_observationRanks p q

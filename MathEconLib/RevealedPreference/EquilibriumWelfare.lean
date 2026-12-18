@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.RevealedPreference.EquilibriumElimination
+public import MathEconLib.Welfare.WeightedWelfare
 
 /-!
 # Welfare consequences of finite revealed equilibrium
@@ -38,6 +39,8 @@ open scoped BigOperators
 
 namespace MathEconLib.RevealedPreference.Equilibrium
 
+open Preferences
+
 variable {L : ℕ} {I T : Type*}
 
 /-- Nonnegative household allocations using at most the available resources. -/
@@ -48,7 +51,7 @@ def resourceFeasibleSet [Fintype I] (w : Bundle L) : Set (I → Bundle L) :=
 positivity is imposed by theorems needing it, not by this definition. -/
 def weightedWelfare [Fintype I] (u : I → Utility L) (α : I → ℝ)
     (x : I → Bundle L) : ℝ :=
-  ∑ i, α i * u i (x i)
+  Welfare.weightedWelfare (fun i y ↦ u i (y i)) α x
 
 /-- A resource-feasible allocation admitting no feasible weak improvement for all
 households with a strict improvement for at least one household. -/
@@ -58,20 +61,26 @@ def ParetoEfficient [Fintype I] (w : Bundle L) (u : I → Utility L)
     ∀ y ∈ resourceFeasibleSet w, (∀ i, u i (x i) ≤ u i (y i)) →
       ¬ ∃ i, u i (x i) < u i (y i)
 
+/-- The resource-feasible predicate agrees with ordinal Pareto efficiency for the preferences
+induced by each household's utility on its own consumption. -/
+theorem paretoEfficient_iff_isParetoEfficient [Fintype I]
+    (w : Bundle L) (u : I → Utility L) (x : I → Bundle L) :
+    ParetoEfficient w u x ↔
+      Welfare.IsParetoEfficient (fun i ↦ Preference.ofUtility (fun y ↦ u i (y i)))
+        (resourceFeasibleSet w) x := by
+  simp only [ParetoEfficient, Welfare.isParetoEfficient_iff, Welfare.ParetoImprovement,
+    Welfare.unanimousPreference_le_iff, Preference.ofUtility_le_iff, Preference.ofUtility_lt_iff,
+    not_and]
+
 /-- Pareto efficiency is maximality of the pointwise utility profile on the
 resource-feasible allocations. Both predicates include feasibility of `x`. -/
 theorem paretoEfficient_iff_maximalFor [Fintype I]
     (w : Bundle L) (u : I → Utility L) (x : I → Bundle L) :
     ParetoEfficient w u x ↔
-      MaximalFor (fun y => y ∈ resourceFeasibleSet w) (fun y i => u i (y i)) x := by
-  constructor
-  · rintro ⟨hx, h⟩
-    refine ⟨hx, fun y hy hweak i => ?_⟩
-    exact le_of_not_gt (fun hi => h y hy hweak ⟨i, hi⟩)
-  · rintro ⟨hx, h⟩
-    refine ⟨hx, fun y hy hweak hstrict => ?_⟩
-    obtain ⟨i, hi⟩ := hstrict
-    exact (not_lt_of_ge (h hy hweak i)) hi
+      MaximalFor (fun y => y ∈ resourceFeasibleSet w) (fun y i => u i (y i)) x :=
+  (paretoEfficient_iff_isParetoEfficient w u x).trans
+    (Welfare.isParetoEfficient_iff_maximalFor
+      (fun i ↦ Preference.isRepresentedBy_ofUtility (fun y : I → Bundle L ↦ u i (y i))))
 
 /-- Clearing and nonnegative consumption imply resource feasibility. -/
 theorem AllocationFeasible.mem_resourceFeasibleSet [Fintype I]
@@ -101,7 +110,7 @@ theorem isMaxOn_weightedWelfare_of_support [Fintype I]
     intro k _hk
     exact mul_le_mul_of_nonneg_left (hy.2 k) (hp k)
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, hdot_sum, hclearing] at hsum
-  dsimp [weightedWelfare]
+  dsimp [weightedWelfare, Welfare.weightedWelfare]
   linarith
 
 /-- Strictly positive welfare weights rule out every Pareto improvement.
@@ -110,16 +119,9 @@ theorem paretoEfficient_of_isMaxOn_weightedWelfare [Fintype I]
     (w : Bundle L) (u : I → Utility L) (α : I → ℝ) (x : I → Bundle L)
     (hα : ∀ i, 0 < α i) (hx : x ∈ resourceFeasibleSet w)
     (hmax : IsMaxOn (weightedWelfare u α) (resourceFeasibleSet w) x) :
-    ParetoEfficient w u x := by
-  refine ⟨hx, ?_⟩
-  intro y hy hweak hstrict
-  obtain ⟨j, hj⟩ := hstrict
-  have hlt : weightedWelfare u α x < weightedWelfare u α y := by
-    apply Finset.sum_lt_sum
-    · intro i _hi
-      exact mul_le_mul_of_nonneg_left (hweak i) (hα i).le
-    · exact ⟨j, Finset.mem_univ j, mul_lt_mul_of_pos_left hj (hα j)⟩
-  exact (not_lt_of_ge (isMaxOn_iff.mp hmax y hy)) hlt
+    ParetoEfficient w u x :=
+  (paretoEfficient_iff_isParetoEfficient w u x).mpr
+    (Welfare.isParetoEfficient_of_isMaxOn_weightedWelfare hα hx hmax)
 
 /-- A positive Afriat multiplier at the chosen observation scales its supporting
 plane to the observed price. Multipliers at other observations need not be positive. -/
