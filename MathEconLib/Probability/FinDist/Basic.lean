@@ -35,10 +35,13 @@ positive has support equal to the union of its components' supports.
 * `FinDist.finMixture_pure_left`, `FinDist.finMixture_pure_right`: Point-mass identities.
 * `FinDist.finMixture_assoc`: Composition of successive finite mixtures.
 * `FinDist.mixture_self`, `FinDist.mixture_one`, `FinDist.mixture_zero`: Degenerate mixtures.
+* `FinDist.mixture_of_coe_eq_one`, `FinDist.mixture_of_coe_eq_zero`: Endpoint identities from
+  equalities on the real-valued weight.
 * `FinDist.exists_eq_mixture_pure`: A distribution with `d a < 1` mixes the point mass at `a` with
   a distribution vanishing at `a`.
 * `FinDist.finMixture_mixture`: Finite mixtures are affine in their weights.
 * `FinDist.finMixture_const`: A finite mixture of copies of one distribution is that distribution.
+* `FinDist.finMixture_congr`: A finite mixture depends only on its positive-weight components.
 
 ## Tags
 

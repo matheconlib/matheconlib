@@ -22,8 +22,8 @@ the compound lottery `α · p ⊕ (1 − α) · q`.
 ## Main statements
 
 * `degenerate_subset_binary`: every degenerate lottery is binary.
-* `exists_mixture_pure_eq_mixture`: for `β < α`, two binary lotteries over the same prizes are
-  mixtures, with probability `α − β`, of `[a]` and `[b]` with one common lottery.
+* `exists_mixture_pure_eq_mixture`: when `β < α` and `α − β < 1`, two binary lotteries over the
+  same prizes are mixtures, with probability `α − β`, of `[a]` and `[b]` with one common lottery.
 
 ## References
 
@@ -68,8 +68,8 @@ theorem degenerate_subset_binary : (degenerate : Set (FinDist Z)) ⊆ binary := 
   rintro _ ⟨z, rfl⟩
   exact ⟨(1, z, z), FinDist.mixture_one _ _⟩
 
-/-- For `β < α`, `α · a ⊕ (1 − α) · b` and `β · a ⊕ (1 − β) · b` mix `[a]` and `[b]`, with
-probability `α − β`, with one common lottery. -/
+/-- When `β < α` and `α − β < 1`, the lotteries `α · a ⊕ (1 − α) · b` and
+`β · a ⊕ (1 − β) · b` mix `[a]` and `[b]`, with probability `α − β`, with one common lottery. -/
 theorem exists_mixture_pure_eq_mixture (a b : Z) {α β : unitInterval} (hβα : (β : ℝ) < α)
     (hα : (α : ℝ) - β < 1) :
     ∃ (t β' : unitInterval), (t : ℝ) = α - β ∧

@@ -124,18 +124,13 @@ theorem HasExpectedUtilityRepresentation.isMixtureContinuous
 /-- If `v` is a Bernoulli function for `R`, so is `a v + b` for `a > 0`. -/
 theorem isRepresentedBy_expect_mul_add (h : R.IsRepresentedBy fun p => p.expect v) {a : ℝ}
     (ha : 0 < a) (b : ℝ) : R.IsRepresentedBy fun p => p.expect fun z => a * v z + b := by
-  have key : ∀ p : FinDist Z, p.expect (fun z => a * v z + b) = a * p.expect v + b := by
-    intro p
-    have e : ∀ z, p.pmf z * (a * v z + b) = a * (p.pmf z * v z) + b * p.pmf z := fun _ => by
-      ring
-    simp only [FinDist.expect_eq_sum, smul_eq_mul, e, Finset.sum_add_distrib, ← Finset.mul_sum,
-      p.sum_one, mul_one]
   have hf : StrictMono fun t : ℝ => a * t + b := fun s t hst => by
     dsimp only
     linarith [mul_lt_mul_of_pos_left hst ha]
   convert h.comp_strictMono hf using 1
   funext p
-  exact key p
+  change p.expect (a • v + (fun _ ↦ b)) = a * p.expect v + b
+  rw [FinDist.expect_add, FinDist.expect_smul, FinDist.expect_const, smul_eq_mul]
 
 /-- Two Bernoulli functions for one preference satisfy `w = a v + b` for some `a > 0` and `b`. -/
 theorem exists_eq_mul_add_of_isRepresentedBy (hv : R.IsRepresentedBy fun p => p.expect v)
