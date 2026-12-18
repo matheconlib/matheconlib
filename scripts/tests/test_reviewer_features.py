@@ -281,11 +281,27 @@ class SubjectSetByAMaintainer(unittest.TestCase):
 
 
 class Refresh(unittest.TestCase):
-    def test_refresh_never_routes_for_the_first_time(self):
-        for kw in ({}, {"reopen": "all"}, {"core_docs_group": True}):
-            code, summary, w, _ = go(world(), refresh=True, **kw)
+    def test_refresh_routes_a_pull_request_with_no_routing_comment(self):
+        # Opened before the router went live, reopened, or taken out of the backlog:
+        # the next event routes it, exactly as the opening would have.
+        _, _, first, _ = go(world())
+        _, summary, w, _ = go(world(), refresh=True)
+        self.assertEqual(w.reviewers, first.reviewers)
+        self.assertEqual(record_of(w)["roles"], record_of(first)["roles"])
+        self.assertIn("Comment: posted.", summary)
+        # The usual checks still decide: a draft or a backlog item is not routed.
+        for change in ({"draft": True}, {"labels": [{"name": "backlog"}]}):
+            later = world()
+            later[f"repos/{REPO}/pulls/{N}"] = dict(later[f"repos/{REPO}/pulls/{N}"], **change)
+            code, _, w, _ = go(later, refresh=True)
             self.assertEqual((code, w.sent), (0, []))
-            self.assertIn("This pull request has not been routed, so there is nothing to refresh.", summary)
+
+    def test_refresh_routes_nothing_when_the_comments_cannot_all_be_read(self):
+        partial = world()
+        partial[f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"] = {"__error__": "gh: Server Error (HTTP 500)"}
+        code, summary, w, _ = go(partial, refresh=True)
+        self.assertEqual((code, w.sent), (0, []))
+        self.assertIn("whether this pull request was routed is not known", summary)
 
     def test_push_and_review_update_the_record_and_keep_the_reviewers(self):
         first = go(world())[2]
@@ -621,7 +637,7 @@ class WorkflowFiles(unittest.TestCase):
             body, out[name] = body.split(f"  {name}:\n")
         return top, out
 
-    def test_later_events_start_a_refresh_and_never_a_first_routing(self):
+    def test_later_events_start_a_refresh(self):
         top, jobs = self.jobs()
         route, target, refresh = jobs["route"], jobs["target"], jobs["refresh"]
         self.assertNotIn("--refresh", route + target)
@@ -634,6 +650,9 @@ class WorkflowFiles(unittest.TestCase):
         self.assertIn("'[\"opened\", \"ready_for_review\"]'", route)
         self.assertNotIn('"reopened"', route)
         self.assertIn("'[\"reopened\", \"synchronize\", \"edited\"]'", target)
+        # Taking the backlog label off a pull request starts a refresh, which routes it.
+        self.assertIn("(github.event.action == 'unlabeled' && github.event.label.name == 'backlog')", target)
+        self.assertIn("types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]", top)
         self.assertNotIn("github.event_name", refresh)
         self.assertIn("issues:\n    types: [labeled, edited, reopened, unassigned]", self.ROUTER)
         self.assertIn("issue_comment:\n    types: [edited]", self.ROUTER)

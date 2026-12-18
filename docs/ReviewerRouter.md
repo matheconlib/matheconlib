@@ -227,19 +227,25 @@ a refresh is for.
 **`route`** routes an item for the first time, or does what a maintainer asks
 in a manual run:
 
-- a pull request is opened, reopened, or marked ready for review (drafts are
-  skipped);
+- a pull request is opened or marked ready for review (drafts are skipped);
 - a design issue has both the `design` and the `ready for review` label after
   one of them is added;
 - a maintainer runs the workflow by hand for one pull request or one design
   issue.
 
 **`refresh`** brings the record of an item that was already routed up to date.
-It never routes an item for the first time, never reopens a role, and adds
-nobody to a role that a finished pass left open:
+It never reopens a role, and adds nobody to a role that a finished pass left
+open. It never routes a design issue for the first time. A pull request with no
+routing comment yet is routed by its next refresh, by the same checks as an
+opening (open, not a draft, not in the backlog). That covers a pull request
+opened before the router went live or during a dry run (a dry run writes no
+comment), one that is reopened, and one taken out of the backlog. When the
+comments cannot all be read, the refresh does nothing, so that it never posts
+a second comment. A refresh runs when:
 
-- new commits are pushed to a pull request, or its title, description, or
-  base branch is edited;
+- a pull request is reopened, new commits are pushed to it, its title,
+  description, or base branch is edited, or the `backlog` label is removed
+  from it;
 - a review is submitted or dismissed (through
   `.github/workflows/reviewer_router_review.yaml`, see
   [Refresh](#refresh));
@@ -287,7 +293,13 @@ exits.
 
 1. Every trigger runs the workflow file and the scripts from the default
    branch. The workflow never checks out, builds, or runs the pull request's
-   code.
+   code. Pull request events reach it through `pull_request_target`, which
+   GitHub blocks by default in public repositories since December 2, 2026.
+   The router needs a repository Actions policy (Settings, Actions, Policies)
+   that allows `pull_request_target` for
+   `.github/workflows/reviewer_router.yaml`. Without it every pull request
+   event ends in a startup failure, before any job runs, as on #780 and #814
+   before the policy was added.
 2. The script reads the configuration, the roster, and `CODEOWNERS` from the
    default branch at one recorded commit, through the API.
 3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
@@ -320,7 +332,8 @@ exits.
    requests nobody: the comment is the record that the pull request was routed.
 
 A PR that reopens refreshes its existing routing record and keeps its review
-rounds. A PR with the `backlog` label is skipped on every pass.
+rounds; one that was never routed is routed then. A PR with the `backlog` label
+is skipped on every pass, and routed when the label comes off.
 
 A stacked pull request is routed against its own base branch: its changed
 files are the diff against that base, and the record keeps the base branch
