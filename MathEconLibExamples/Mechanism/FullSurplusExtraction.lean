@@ -1,8 +1,8 @@
 /-
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill
 -/
 module
 
@@ -25,11 +25,11 @@ The public theorem `exists_fullSurplusExtraction_optionalSale` gives an efficien
 incentive compatible mechanism with zero interim utility and expected revenue `7 / 8`.
 
 The explicit mechanism charges each bidder its reported value of the efficient outcome plus `K`
-times the lottery `1[report ≠ opponent type] - 1 / 4`. The lottery at a report has mean zero under
-the belief of the reported type and mean one half under the belief of the other type, so it costs
-nothing in expectation after a truthful report and one half after a misreport. With `K = 2` the
-mechanism is Bayesian incentive compatible; with `K = 1`, bidder 0 of type 1 gains `1 / 4` by
-reporting type 0.
+times the lottery `1[report ≠ opponent type] - 1 / 4`. The unscaled charge has mean zero after a
+truthful report and one half after a misreport. The mechanism is Bayesian incentive compatible
+exactly when `K ≥ 3 / 2`. The largest base interim gain is `3 / 4`, from bidder 0 of type 1
+reporting type 0, and the expected charge from each misreport is `K / 2`. At `K = 1` this bidder
+gains exactly `1 / 4`.
 
 Two checks on the hypotheses: under a product prior a bidder with two positive-mass types has two
 equal conditional rows, so convex independence fails; and the diagonal prior `agreePrior 1` has
@@ -260,9 +260,37 @@ theorem utility_baseMechanism_le (i s r : Bool) (θo : OpponentProfile Θ i) :
     QuasilinearEnvironment.optionalSale, efficient, value, insert_const_apply]
   cases i <;> cases s <;> cases r <;> cases b <;> norm_num
 
+/-- Bidder 0's base interim utility is its gain on sale times the sale probability.
+Bidder 1 has zero utility under every report. -/
+private theorem interimUtility_baseMechanism (i s r : Bool) :
+    interimUtility env baseMechanism prior.toMeasure (finDistBeliefs prior) i s r =
+      if i then 0
+      else (if s then 3 / 4 else 1 / 4) * ((if s then 1 else 0) - (if r then 1 else 0)) := by
+  rw [interimUtility_finDistBeliefs, expect_condBelief_agreePrior]
+  simp only [QuasilinearEnvironment.utility, chargeReportedValue,
+    QuasilinearEnvironment.optionalSale, efficient, value, insert_const_apply]
+  cases i <;> cases s <;> cases r <;> norm_num
+
 /-- The explicit mechanism: the base mechanism with the charges scaled by `K`. -/
 abbrev lotteryMechanism (K : ℝ) : DirectMechanism Bool Θ (Option Bool) :=
   withLotteries baseMechanism K charge
+
+/-- The explicit mechanism is Bayesian incentive compatible exactly when the scale is at least
+`3 / 2`, enough to offset the largest base interim gain of `3 / 4`. -/
+theorem isBIC_lotteryMechanism_iff (K : ℝ) :
+    IsBIC env (lotteryMechanism K) prior.toMeasure (finDistBeliefs prior) ↔ 3 / 2 ≤ K := by
+  rw [lotteryMechanism, isBIC_withLotteries_iff expect_charge_self]
+  constructor
+  · intro h
+    have hgain := h false true false (by decide)
+    norm_num [interimUtility_baseMechanism, expect_charge] at hgain
+    linarith
+  · intro hK i s r hsr
+    rw [expect_charge, if_neg hsr]
+    calc
+      _ ≤ (3 / 4 : ℝ) := by
+        cases i <;> cases s <;> cases r <;> norm_num [interimUtility_baseMechanism]
+      _ ≤ _ := by linarith
 
 /-- At scale 2, gain bound one against margin one half, the explicit mechanism is Bayesian
 incentive compatible. -/
@@ -290,10 +318,7 @@ save one on the three-quarter event that bidder 1's type is 1, and pays one half
 theorem interimUtility_lotteryMechanism_one_deviation :
     interimUtility env (lotteryMechanism 1) prior.toMeasure (finDistBeliefs prior)
       false true false = 1 / 4 := by
-  rw [interimUtility_withLotteries, interimUtility_finDistBeliefs, expect_charge,
-    expect_condBelief_agreePrior]
-  simp only [QuasilinearEnvironment.utility, chargeReportedValue,
-    QuasilinearEnvironment.optionalSale, efficient, value, insert_const_apply]
+  rw [interimUtility_withLotteries, interimUtility_baseMechanism, expect_charge]
   norm_num
 
 /-- So scale 1 is too small: the explicit mechanism is not Bayesian incentive compatible. -/
