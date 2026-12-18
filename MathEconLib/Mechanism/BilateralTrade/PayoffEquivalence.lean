@@ -24,7 +24,7 @@ namespace MathEconLib.BilateralTrade
 
 /-- Expected efficient gains from trade conditional on the buyer's value. -/
 def Environment.buyerWelfare (E : Environment) (v : ℝ) : ℝ :=
-  ∫ c, max (v - c) 0 ∂(E.sellerLaw : Measure ℝ)
+  firstBestGains E.sellerLaw v
 
 /-- Expected efficient gains from trade conditional on the seller's cost. -/
 def Environment.sellerWelfare (E : Environment) (c : ℝ) : ℝ :=
@@ -58,8 +58,7 @@ private theorem weighted_gain_le (a : ℝ) {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1
 
 private theorem integrable_buyerWelfare (E : Environment) (v : ℝ) :
     Integrable (fun c ↦ max (v - c) 0) (E.sellerLaw : Measure ℝ) :=
-  ((integrable_const v).sub (integrable_id_of_isSupportedOnInterval E.seller_supported)).sup
-    (integrable_const 0)
+  integrable_firstBestGains_integrand (Filter.Eventually.mono E.seller_supported fun _ hc ↦ hc.1) v
 
 private theorem integrable_sellerWelfare (E : Environment) (c : ℝ) :
     Integrable (fun v ↦ max (v - c) 0) (E.buyerLaw : Measure ℝ) :=
