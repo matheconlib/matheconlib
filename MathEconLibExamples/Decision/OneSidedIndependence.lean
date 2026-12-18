@@ -10,7 +10,6 @@ import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 /-!
 # One-sided mixture independence does not imply expected utility
@@ -31,7 +30,8 @@ namespace MathEconLib.Decision.OneSidedIndependence
 
 open MathEconLib.Probability MathEconLib.Preferences
 
-private noncomputable def meanPayoff (p : FinDist (Fin 3)) : ℝ := p.pmf 1 + 2 * p.pmf 2
+private noncomputable def meanPayoff (p : FinDist (Fin 3)) : ℝ :=
+  p.expect fun z ↦ (z.val : ℝ)
 
 private noncomputable def tieBreak (p : FinDist (Fin 3)) : ℝ :=
   if meanPayoff p = 1 then 0 else p.pmf 1
@@ -48,15 +48,18 @@ private theorem le_iff (p q : FinDist (Fin 3)) :
 
 private theorem meanPayoff_mixture (t : unitInterval) (p r : FinDist (Fin 3)) :
     meanPayoff (FinDist.mixture t p r) = (t : ℝ) * meanPayoff p + (1 - (t : ℝ)) * meanPayoff r := by
-  simp only [meanPayoff, FinDist.mixture_pmf]
-  ring
+  simp only [meanPayoff, FinDist.expect_mixture, smul_eq_mul]
+
+private theorem meanPayoff_eq (p : FinDist (Fin 3)) : meanPayoff p = p 1 + 2 * p 2 := by
+  rw [meanPayoff, FinDist.expect_eq_sum, Fin.sum_univ_three]
+  norm_num [smul_eq_mul, mul_comm]
 
 private theorem eq_pure_zero_of_meanPayoff {p : FinDist (Fin 3)} (hp : meanPayoff p = 0) :
     p = FinDist.pure 0 := by
   have hs := p.sum_one
   rw [Fin.sum_univ_three] at hs
   change p 0 + p 1 + p 2 = 1 at hs
-  change p 1 + 2 * p 2 = 0 at hp
+  rw [meanPayoff_eq] at hp
   apply FinDist.eq_pure_of_pmf_eq_one
   change p 0 = 1
   have hnon0 : 0 ≤ p 0 := p.nonneg 0
@@ -69,7 +72,7 @@ private theorem eq_pure_two_of_meanPayoff {p : FinDist (Fin 3)} (hp : meanPayoff
   have hs := p.sum_one
   rw [Fin.sum_univ_three] at hs
   change p 0 + p 1 + p 2 = 1 at hs
-  change p 1 + 2 * p 2 = 2 at hp
+  rw [meanPayoff_eq] at hp
   apply FinDist.eq_pure_of_pmf_eq_one
   change p 2 = 1
   have hnon0 : 0 ≤ p 0 := p.nonneg 0
@@ -78,13 +81,13 @@ private theorem eq_pure_two_of_meanPayoff {p : FinDist (Fin 3)} (hp : meanPayoff
   linarith
 
 private theorem meanPayoff_pure_zero :
-    meanPayoff (FinDist.pure (0 : Fin 3)) = 0 := by norm_num [meanPayoff, FinDist.pure_pmf]
+    meanPayoff (FinDist.pure (0 : Fin 3)) = 0 := by norm_num [meanPayoff, FinDist.expect_pure]
 
 private theorem meanPayoff_pure_one :
-    meanPayoff (FinDist.pure (1 : Fin 3)) = 1 := by norm_num [meanPayoff, FinDist.pure_pmf]
+    meanPayoff (FinDist.pure (1 : Fin 3)) = 1 := by norm_num [meanPayoff, FinDist.expect_pure]
 
 private theorem meanPayoff_pure_two :
-    meanPayoff (FinDist.pure (2 : Fin 3)) = 2 := by norm_num [meanPayoff, FinDist.pure_pmf]
+    meanPayoff (FinDist.pure (2 : Fin 3)) = 2 := by norm_num [meanPayoff, FinDist.expect_pure]
 
 private theorem le_same_mean {p q : FinDist (Fin 3)} (h : meanPayoff p = meanPayoff q)
     (hle : p.pmf 1 ≤ q.pmf 1) : p ≼[ranking] q := by
