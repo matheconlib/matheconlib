@@ -265,6 +265,27 @@ class Gates(unittest.TestCase):
             self.assertEqual((code, w.sent), (0, []))
             self.assertIn("Not routed", summary)
 
+    def test_backlog_pull_never_writes(self):
+        backlog = dict(pull(), labels=[{"name": "backlog"}])
+        initial = go(world())[2]
+        for reopen, refresh in ((None, False), ("subject", False), (None, True)):
+            with self.subTest(reopen=reopen, refresh=refresh):
+                responses = left_by(initial) if refresh or reopen else world()
+                responses[f"repos/{REPO}/pulls/{N}"] = backlog
+                code, summary, writes, _ = go(responses, reopen=reopen, refresh=refresh)
+                self.assertEqual((code, writes.sent), (0, []))
+                self.assertIn("Not routed: the pull request is in the backlog.", summary)
+
+    def test_backlog_label_added_before_writing_discards_the_routing_plan(self):
+        responses = world()
+        path = f"repos/{REPO}/pulls/{N}"
+        open_pull = responses[path]
+        backlog = dict(open_pull, labels=[{"name": "backlog"}])
+        responses[path] = {"__sequence__": [open_pull, open_pull, backlog]}
+        code, summary, writes, _ = go(responses)
+        self.assertEqual((code, writes.sent), (0, []))
+        self.assertIn("Not routed: the pull request is in the backlog.", summary)
+
     def test_stacked_pull_request_is_routed_against_its_own_base(self):
         stacked = pull(base="feature/parent", base_sha="5" * 40)
         code, summary, w, fake = go(world(pr=stacked))

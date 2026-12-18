@@ -10,7 +10,7 @@ name: Reviewer router
 #   route    a first routing (a pull request opens ready for review or leaves
 #            draft, a design issue gets the "ready for review" label) or a
 #            maintainer's manual run;
-#   refresh  a later event on an item (a push, an edit to the title or
+#   refresh  a later event on an item (a reopen, a push, an edit to the title or
 #            description, a review, a ticked box on a design issue). It brings the
 #            routing record of an item already routed up to date and never routes
 #            one for the first time;
@@ -83,7 +83,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request_target'
-          && contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action)
+          && contains(fromJSON('["opened", "ready_for_review"]'), github.event.action)
           && !github.event.pull_request.draft)
       || (github.event_name == 'issues' && github.event.action == 'labeled'
           && contains(fromJSON('["design", "ready for review"]'), github.event.label.name)
@@ -155,7 +155,7 @@ jobs:
   target:
     if: >-
       (github.event_name == 'pull_request_target'
-       && contains(fromJSON('["synchronize", "edited"]'), github.event.action)
+       && contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
        && !github.event.pull_request.draft)
       || (github.event_name == 'issues' && github.event.action != 'labeled'
           && contains(github.event.issue.labels.*.name, 'design'))

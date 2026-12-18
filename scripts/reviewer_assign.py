@@ -1013,10 +1013,12 @@ def routable(snap: dict[str, Any]) -> bool:
     gaps = {g.get("kind") for g in snap.get("data_gaps") or []}
     if gaps & {"item", "head-moved"} or snap.get("state") != "open":
         return False
+    labels = set(snap.get("labels") or [])
+    if rp.BACKLOG_LABEL in labels:
+        return False
     if snap.get("kind") == "pr":
         return not snap.get("draft")
-    labels = set(snap.get("labels") or [])
-    return rp.DESIGN_LABEL in labels and rp.READY_LABEL in labels and rp.BACKLOG_LABEL not in labels
+    return rp.DESIGN_LABEL in labels and rp.READY_LABEL in labels
 
 
 def design_link(
@@ -1121,11 +1123,12 @@ _PLAIN = {
     "no-eligible-architecture-reviewer": "no eligible Architecture-list reviewer has an approved scope for this",
     "not-a-design-issue": "the issue does not have the `design` label",
     "not-marked-ready-for-review": "the issue does not have the `ready for review` label",
-    "backlog": "the issue is in the backlog",
+    "backlog": "the pull request is in the backlog",
     "ready-label-not-set-by-a-maintainer": "the `ready for review` label was not set by a person with triage access or above",
 }
 # The same reasons, worded for a design issue, which has text and no changed paths.
 _ISSUE_PLAIN = {
+    "backlog": "the issue is in the backlog",
     "subject-unclear: no-paths-no-classifier":
         "the issue text names no library path; a maintainer can set the subject with `subject`",
     "subject-unclear: no-mapped-area":
@@ -1276,7 +1279,8 @@ def issue_report(
     attention = [bool(notes)]
     lines = [MARKER if complete else MARKER_INCOMPLETE, "**Reviewers**" + ("" if live else " (dry run: nobody was asked)"), ""]
     if decision.get("status") != rp.ROUTED:
-        lines.append(f"Not routed: {plain(decision.get('reason'))}.")
+        reason = decision.get("reason")
+        lines.append(f"Not routed: {_ISSUE_PLAIN.get(str(reason)) or plain(reason)}.")
         lines += [f"- Note: {n}" for n in notes]
         return "\n".join(lines) + "\n", attention[0]
     slots, subjects, key = decision["slots"], decision["subjects"], decision["key"]
@@ -1834,8 +1838,8 @@ def run(
             additions += [m for m in decision.get("rerequests") or [] if m not in additions]
         if not moved and decision.get("status") == rp.ROUTED and mode == "live":
             # Read the item again just before writing anything. Any difference from the
-            # snapshot the decision used (head, base, state, pending requests, request
-            # and removal events, reviews, files; on an issue the text, labels and
+            # snapshot the decision used (head, base, state, labels, pending requests,
+            # request and removal events, reviews, files; on an issue its text and
             # assignees) discards the decision. So does a change to the router's own
             # comment, which holds the record and, on an issue, the ticks: another run
             # may have written it since this one read it.

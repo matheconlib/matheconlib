@@ -319,6 +319,9 @@ exits.
    from the pull request. A live pass always leaves this comment, also when it
    requests nobody: the comment is the record that the pull request was routed.
 
+A PR that reopens refreshes its existing routing record and keeps its review
+rounds. A PR with the `backlog` label is skipped on every pass.
+
 A stacked pull request is routed against its own base branch: its changed
 files are the diff against that base, and the record keeps the base branch
 and SHA. The roster and the configuration always come from `main`.
@@ -727,8 +730,9 @@ architecture review and the core docs group. One check decides all of them:
   reviewer with a topic limit was not requested, without the name, and a
   maintainer can ask them. If they are the only eligible reviewers for the
   area, the subject slot goes to a maintainer. A carryover the check does not
-  clear is not applied, and a reopened role whose reviewer it does not clear
-  is left to a maintainer.
+  clear is not applied. When a role needs a fresh request and its earlier
+  reviewer no longer qualifies, the usual selection rules look for a clearly
+  eligible replacement. An unfilled role goes to a maintainer.
 
 So until maintainers add links to a limit, every limit is unclear and the
 router names nobody with one, as before. The links in a limit add no paths to
@@ -808,11 +812,12 @@ if it has a reviewer). That run routes the reopened role and no other:
 - if a request to its reviewer is still outstanding, nothing is sent;
 - if the reviewer has already reviewed, they are asked for another look, and
   their earlier verdict no longer counts for the new round;
-- if the role is empty, or its reviewer is marked away, it is filled by the
+- if the role is empty, its reviewer is marked away, or a fresh request would
+  fall outside the reviewer's eligible topics or architecture scope, it is filled by the
   usual rules. Someone already requested on the item (by a maintainer,
   say) takes the role before anyone new is asked; the other roles keep their
-  reviewers. A reviewer with a topic limit is asked only where the limit
-  clearly covers the change; otherwise a maintainer decides.
+  reviewers. The replacement must meet that role's eligibility checks.
+  If nobody qualifies, a maintainer decides.
 - on a confirmed core docs change the group is the subject review, so
   reopening `subject` asks every group reviewer on the pull request for
   another look, by the same rules, also when one of them was asked for the

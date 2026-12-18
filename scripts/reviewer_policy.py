@@ -1046,18 +1046,17 @@ def route(
         return stop(NOT_ROUTED, "closed-or-merged")
     if snap["kind"] == "pr" and snap.get("draft") and not replay:
         return stop(NOT_ROUTED, "draft")
+    labels = set(snap["labels"])
+    if BACKLOG_LABEL in labels and not replay:
+        return stop(NOT_ROUTED, "backlog")
     flags: list[str] = []
     if snap["kind"] == "design_issue":
-        # A design issue is routed once a maintainer marks it ready for review. Drafts
-        # (no such label) and backlog items get no requests and no assignments.
-        labels = set(snap["labels"])
+        # A design issue is routed once a maintainer marks it ready for review.
         if not replay:
             if DESIGN_LABEL not in labels:
                 return stop(NOT_ROUTED, "not-a-design-issue")
             if READY_LABEL not in labels:
                 return stop(NOT_ROUTED, "not-marked-ready-for-review")
-            if BACKLOG_LABEL in labels:
-                return stop(NOT_ROUTED, "backlog")
         marked_by = low(snap.get("ready_marked_by") or "")
         if not (marked_by and marked_by in maintainer_set):
             if not assume_design_marked:
@@ -1102,6 +1101,36 @@ def route(
 
     def role_reopened(role: str) -> bool:
         return role in reopened or "all" in reopened or (role in pending_reopen and not reopened)
+
+    def reopen_request_sent(role: str, login: str) -> bool:
+        saved = pending_reopen.get(role)
+        return bool(saved and not reopened and any(
+            e.get("event") == "review_requested" and e.get("reviewer") == login
+            and str(e.get("at") or "") >= str(saved.get("at") or "~")
+            for e in snap["request_events"]
+        ))
+
+    def can_replace(role: str, login: str) -> bool:
+        return role_reopened(role) and not reopen_request_sent(role, login)
+
+    # Someone with a topic limit may be requested only where it clearly covers the change.
+    limited = roster.topic_limited
+    paths_changed = change_paths(snap)
+    fits: dict[str, str] = {}
+
+    def fit_of(m: str) -> str:
+        if m not in fits:
+            fits[m] = limit_fit(roster, m, paths_changed) if m in limited else "free"
+        return fits[m]
+
+    def fits_topic(m: str) -> bool:
+        return fit_of(m) in ("free", "within")
+
+    def unclear(m: str) -> bool:
+        return fit_of(m) == "unclear"
+
+    def eligible_replacement(m: str) -> bool:
+        return lookup(m) is True and fits_topic(m)
 
     # The reviewer recorded for each role by an earlier pass stays in that role. One
     # whose request was removed, who left the roster or who became the author gives
@@ -1164,11 +1193,13 @@ def route(
         elif login not in members:
             extra_engaged.append(login)  # on the Architecture list only
         elif ("subject" not in holders and "subject" not in retry and primary and not group_is_subject
-              and login in roster.area(primary).members):
+              and login in roster.area(primary).members
+              and (not role_reopened("subject") or eligible_replacement(login))):
             holders["subject"] = login
         elif group_is_subject and login in roster.area(primary).members:
             continue  # accounted for in the fan-out
-        elif "second_reader" not in holders and "second_reader" not in retry:
+        elif ("second_reader" not in holders and "second_reader" not in retry
+              and (not role_reopened("second_reader") or eligible_replacement(login))):
             holders["second_reader"] = login
             if primary is None:
                 independence[login] = "unknown"
@@ -1177,20 +1208,31 @@ def route(
         else:
             extra_engaged.append(login)
 
-    limited = roster.topic_limited
-    # A reopened role keeps its reviewer unless that reviewer is marked unavailable.
+    # A completed request needs a new eligible reviewer if its holder is now away
+    # or their topic limit prevents asking them again. A new topic limit does
+    # not invalidate an outstanding request, and the core docs group handles
+    # its own fan-out.
     vacated: list[tuple[str, str]] = []
     for role in ("subject", "second_reader"):
         login = holders.get(role)
-        if login and role_reopened(role) and lookup(login) is False:
-            del holders[role]
-            recorded_dropped[role] = "unavailable"
-            vacated.append((role, login))
+        if not login or not can_replace(role, login):
+            continue
+        if lookup(login) is False:
+            why = "unavailable"
+        elif login not in snap["pending"] and not fits_topic(login) and not (role == "subject" and group_is_subject):
+            why = "topic-limited"
+            if unclear(login):
+                flags.append("topic-limited-reviewer-not-requested")
+        else:
+            continue
+        del holders[role]
+        recorded_dropped[role] = why
+        vacated.append((role, login))
     # Someone already requested on the item (by a maintainer, say) takes a role given
     # up this way before anyone new is asked. The other role keeps its reviewer.
     for role, _ in vacated:
         for login in list(extra_engaged):
-            if lookup(login) is False:
+            if login not in members or not eligible_replacement(login):
                 continue
             if role == "subject" and not (primary and not group_is_subject and login in roster.area(primary).members):
                 continue
@@ -1200,34 +1242,11 @@ def route(
                 independence[login] = "in-area" if roster.areas_of(login) & material else "outside"
             break
     extra_engaged += [login for _, login in vacated]
-    if arch_holder and role_reopened("architecture") and lookup(arch_holder) is False:
-        recorded_dropped["architecture"] = "unavailable"
-        if arch_holder not in holders.values():
-            extra_engaged.append(arch_holder)
-        arch_holder = None
-
     def open_to(m: str) -> bool:
         return (
             m in members and not auto(m) and m not in excluded_always and m not in engaged
             and m not in tomb and lookup(m) is True
         )
-
-    # How each reviewer's topic limits fit this change (``limit_fit``). The same check
-    # decides every role: someone with a limit is a candidate only where it clearly
-    # covers the change, and a maintainer decides where that is unclear.
-    paths_changed = change_paths(snap)
-    fits: dict[str, str] = {}
-
-    def fit_of(m: str) -> str:
-        if m not in fits:
-            fits[m] = limit_fit(roster, m, paths_changed) if m in limited else "free"
-        return fits[m]
-
-    def fits_topic(m: str) -> bool:
-        return fit_of(m) in ("free", "within")
-
-    def unclear(m: str) -> bool:
-        return fit_of(m) == "unclear"
 
     def eligible(m: str) -> bool:
         return open_to(m) and fits_topic(m)
@@ -1268,15 +1287,16 @@ def route(
     if link is not None and primary is not None:
         r = low(link.get("confirmed_subject_reviewer") or "")
         design = link.get("design") or {}
+        needs_eligibility = r not in engaged or ("subject", r) in vacated
         checks = (
             (link.get("confirmed_area_id") != primary, "topic-no-longer-fits"),
             (r not in roster.area(primary).members, "not-on-roster-for-area"),
             (r in excluded_always, "is-author-or-implementer"),
             (auto(r), "automation"),
             (r in tomb, "request-removed-on-this-item"),
-            (r not in engaged and fit_of(r) == "outside", "topic-limited"),
-            (r not in engaged and unclear(r), "topic-limit-unclear"),
-            (r not in engaged and lookup(r) is not True, "unavailable-or-unknown"),
+            (needs_eligibility and fit_of(r) == "outside", "topic-limited"),
+            (needs_eligibility and unclear(r), "topic-limit-unclear"),
+            (needs_eligibility and lookup(r) is not True, "unavailable-or-unknown"),
         )
         why = next((msg for cond, msg in checks if cond), None)
         if why == "topic-limit-unclear" and lookup(r) is True:
@@ -1450,8 +1470,25 @@ def route(
     def arch_open(m: str) -> bool:
         return (
             m in arch_list and not auto(m) and m not in excluded_always and m not in engaged and m not in tomb
-            and lookup(m) is True and fits_topic(m)
+            and eligible_replacement(m)
         )
+
+    if arch_holder and can_replace("architecture", arch_holder):
+        why = None
+        if lookup(arch_holder) is False:
+            why = "unavailable"
+        elif arch_holder not in snap["pending"]:
+            if not fits_topic(arch_holder):
+                why = "topic-limited"
+                if unclear(arch_holder):
+                    flags.append("topic-limited-reviewer-not-requested")
+            elif not covers(arch_holder):
+                why = "out-of-scope"
+        if why is not None:
+            recorded_dropped["architecture"] = why
+            if arch_holder not in holders.values():
+                extra_engaged.append(arch_holder)
+            arch_holder = None
 
     if arch_holder is None and usable:
         # Someone already on the item whose approved scope covers the trigger covers the
@@ -1462,7 +1499,7 @@ def route(
         gave_up = role_reopened("architecture")
         on_item = sorted(
             (m for m in engaged if m in arch_list and covers(m) and m != recorded_arch
-             and not (gave_up and lookup(m) is False)),
+             and (not gave_up or eligible_replacement(m))),
             key=lambda m: (partial(m), m in holders.values(), first_engaged[m], m),
         )
         if on_item:
@@ -1568,13 +1605,9 @@ def route(
     # that a request held back only for now ("withheld") or that fails stays on record.
     rerequests: list[str] = []
 
-    def another_look(role: str, login: str, explicit: bool) -> str:
+    def another_look(role: str, login: str) -> str:
         """What a reopened role does about a reviewer who holds it."""
-        if not explicit and any(
-            e.get("event") == "review_requested" and e.get("reviewer") == login
-            and str(e.get("at") or "") >= str(pending_reopen[role].get("at") or "~")
-            for e in snap["request_events"]
-        ):
+        if reopen_request_sent(role, login):
             # The request did go out after the reopen was recorded (the pass that sent
             # it could not complete its record). Whatever the reviewer has done since,
             # they are not asked a second time.
@@ -1621,14 +1654,14 @@ def route(
             else:
                 slot["reopen"] = "group"
                 for x in group:
-                    x["reopen"] = another_look(role, x["login"], explicit)
+                    x["reopen"] = another_look(role, x["login"])
                     if x["reopen"] == "rerequest":
                         x["rerequest"] = True
                 if slot.get("state") == HELD:
                     mine = next((x for x in group if x["login"] == slot["login"]), None)
                     if mine is None:
                         # The recorded reviewer is not in the group: asked like the rest.
-                        slot["reopen_self"] = another_look(role, slot["login"], explicit)
+                        slot["reopen_self"] = another_look(role, slot["login"])
                         slot["rerequest"] = slot["reopen_self"] == "rerequest"
                     elif mine.get("rerequest"):
                         slot["rerequest"] = True
@@ -1638,7 +1671,7 @@ def route(
             # The reopen was to fill an empty role, and someone holds it now.
             slot["reopen"] = "filled"
         else:
-            slot["reopen"] = another_look(role, slot["login"], explicit)
+            slot["reopen"] = another_look(role, slot["login"])
             if slot["reopen"] == "rerequest":
                 slot["rerequest"] = True
     # What a scoped run leaves out and an ordinary run then requests: everything on a
