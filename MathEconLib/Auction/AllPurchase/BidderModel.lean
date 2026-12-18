@@ -24,16 +24,17 @@ purchases and charging gross expenditure. Its `AllPurchaseSpec.environment spec.
 value. The schedule and its regularity belong to this valuation-aware auxiliary model; they are
 absent from the monetary `AllPurchaseSpec`.
 `utility_toMechanism` proves that this mechanism and environment reproduce every bidder utility
-of the auxiliary scalar model, including at deviations. This is a pointwise identity; an interim
-incentive connection requires a separate construction. No action-domain restriction is imposed.
+of the auxiliary scalar model at every action profile, including deviations. The conditional
+incentive adapter in `MathEconLib.Auction.AllPurchase.Interim` uses the monetary mechanism,
+its resale valuations, and the selected conditional beliefs.
 
 `AllPurchaseBidderModel` packages this scalar model without a coercion to `Auction`. Use
 `expectedSellerRevenue β` for actual receipts and `expectedNetCost β` for bidder net costs.
 Both require an explicit strategy. Access to the raw auction and its misleading revenue name
 requires the deliberate `toNetCostAuction` projection.
 
-This scalar adapter is an interim compatibility layer; the shared-analysis design is tracked in
-[#272](https://github.com/matheconlib/matheconlib/issues/272).
+The scalar net-cost auction supports the fixed marginal menu. The shared-analysis design is
+tracked in [#272](https://github.com/matheconlib/matheconlib/issues/272).
 
 ## Main definitions
 
@@ -146,7 +147,7 @@ namespace MathEconLib
 
 open MeasureTheory ProbabilityTheory Mechanism.Auctions
 
-/-- An interim all-purchase adapter with an explicit projection to the auxiliary net-cost auction.
+/-- An all-purchase model with an explicit projection to the auxiliary net-cost auction.
 There is no coercion to `Auction`: seller receipts and bidder net costs have distinct APIs. -/
 structure AllPurchaseBidderModel (Ω : Type) [MeasureSpace Ω]
     [IsProbabilityMeasure (ℙ : Measure Ω)] (n : ℕ) where
