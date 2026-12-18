@@ -313,7 +313,10 @@ exits.
 7. In `dry-run` mode the script stops here and prints its report. In `live`
    mode it sends one review request per named person and posts or updates one
    comment listing who was asked in which role, where each review stands, and
-   what needs a maintainer. The comment names people in code formatting,
+   what needs a maintainer. Anyone else on the pull request who holds no role
+   (asked by hand or through `CODEOWNERS`, or a reviewer who was not asked) is
+   listed under "Also on this pull request, outside these roles", with their
+   open request or verdict. The comment names people in code formatting,
    without `@`. It lists no pools and no availability, and it contains no text
    from the pull request. A live pass always leaves this comment, also when it
    requests nobody: the comment is the record that the pull request was routed.
@@ -431,9 +434,12 @@ on every pass.
 - **The recorded reviewer keeps the role.** A later pass takes the role
   holders from the record, so two reviewers do not swap roles when the
   subject changes. Someone asked by hand or through `CODEOWNERS` takes a role
-  that is still open. If the second reader who keeps the role is also listed
-  for the subject's area, the comment says that it is not an independent read,
-  so that a maintainer can ask someone from outside it.
+  that is still open, once the subject is known. While the subject of a pull
+  request is unclear, such a request fills no role, since it may be for a
+  second read or for one part of the change. If the second reader who keeps
+  the role is also listed for the subject's area, the comment says that it is
+  not an independent read, so that a maintainer can ask someone from outside
+  it.
 - **Comment leaves the role awaiting; Approve and Request changes complete
   it.** The comment shows "awaiting" for a reviewer with no review or only
   **Comment** reviews, also after GitHub has cleared the request, and
@@ -688,16 +694,15 @@ choice is kept in the record for later passes. `subject` set to `auto` hands
 the subject back to the rules. A reviewer who was already asked is not
 replaced.
 
-On a pull request a maintainer can also choose by requesting a reviewer
-directly. When the paths leave the subject unclear, the router looks at review
-requests made by someone with triage access or above (checked through the API),
-other than the reviewer themselves and the router. The first such request for
-a listed reviewer who is on the pull request, is listed for exactly one of its
-areas, and holds no other role on record sets the subject to that area, and
-that reviewer takes the subject role. The comment says "Subject: from the
-reviewer a maintainer requested." Nothing is kept in the record: if the
-request is removed, the subject is unclear again. A reviewer listed for several
-of the areas decides nothing, and a subject set with `subject` wins.
+The router never infers the subject from a request someone made by hand: it
+stays with a maintainer until they set it. Setting it reuses an open request.
+Someone already asked who is listed for that area and holds no role takes the
+subject review, someone else already asked takes an open second reader role,
+and the router asks only for a role still empty. For example, if a maintainer
+has asked a Mechanism design reviewer on a pull request that also changes
+Auctions, running the workflow with `subject` set to `mechanism-design` makes
+that reviewer the subject reviewer without asking them again, and asks only
+for a second reader.
 
 ### Core process documents
 
