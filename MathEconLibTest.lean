@@ -66,6 +66,8 @@ import MathEconLibTest.GameTheory.MeasurableBayesian
 import MathEconLibTest.GameTheory.Minimax
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.OrderedPayoffs
+import MathEconLibTest.GameTheory.PointwiseInterim
+import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Strategic
@@ -125,6 +127,7 @@ import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistKernelCompatibility
 import MathEconLibTest.Probability.FinDistLorenz
+import MathEconLibTest.Probability.FinDistMapPublicImport
 import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility

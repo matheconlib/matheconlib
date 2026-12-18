@@ -160,7 +160,7 @@ Related proposals cover
 [original and unpublished research contributions](https://github.com/matheconlib/matheconlib/pull/430/files),
 [adapting work from other Lean libraries](https://github.com/matheconlib/matheconlib/pull/460/files),
 and templates for
-[design issues](https://github.com/matheconlib/matheconlib/pull/584/files),
+[design issues](../.github/ISSUE_TEMPLATE/design-proposal.yml),
 [pull requests](https://github.com/matheconlib/matheconlib/pull/585/files), and
 [roadmaps](https://github.com/matheconlib/matheconlib/pull/587/files).
 

@@ -9,6 +9,7 @@ public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.Map
 public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
 /-!
@@ -30,6 +31,8 @@ function. Finite expectations agree with Bochner integrals on discrete measurabl
   preserves it.
 * `FinDist.ofPMF_toPMF`, `FinDist.toPMF_injective`: The reverse conversion and injectivity.
 * `FinDist.toPMF_pure`, `FinDist.toPMF_finMixture`: Agreement with `PMF.pure` and `PMF.bind`.
+* `FinDist.toPMF_map`, `FinDist.toMeasure_map`: Pushforwards agree with `PMF.map` and, for
+  measurable functions, with `Measure.map`.
 * `FinDist.toMeasure_apply`, `FinDist.toMeasure_real_apply`: On a measurable event, the induced
   measure is the event probability `probEvent`.
 * `FinDist.toMeasure_conditionalOn`: On a measurable event of positive probability, conditioning
@@ -129,6 +132,14 @@ lemma toPMF_finMixture {α β : Type*} [Fintype α] [Fintype β]
   rw [uniform_pmf, ENNReal.ofReal_inv_of_pos (Nat.cast_pos.mpr Fintype.card_pos)]
   simp
 
+/-- The finite pushforward agrees with Mathlib's `PMF.map`. No measurable-space assumptions are
+needed on either finite type. -/
+lemma toPMF_map {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β] (d : FinDist α)
+    (f : α → β) : (d.map f).toPMF = d.toPMF.map f := by
+  rw [map, toPMF_finMixture]
+  simp_rw [toPMF_pure]
+  rfl
+
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
 
 /-- The probability measure assigning each measurable event its total probability mass. -/
@@ -195,5 +206,12 @@ lemma expect_eq_integral [MeasurableSingletonClass α] {V : Type*} [NormedAddCom
   ext a
   congr 1
   exact (ENNReal.toReal_ofReal (d.nonneg a)).symm
+
+/-- For a measurable function, the measure of the finite pushforward is the pushforward of the
+measure. -/
+theorem toMeasure_map {β : Type*} [Fintype β] [DecidableEq β] [MeasurableSpace β]
+    (d : FinDist α) {f : α → β} (hf : Measurable f) :
+    (d.map f).toMeasure = d.toMeasure.map f := by
+  rw [toMeasure, toMeasure, toPMF_map, PMF.toMeasure_map _ _ hf]
 
 end MathEconLib.Probability.FinDist
