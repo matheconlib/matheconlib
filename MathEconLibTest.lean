@@ -101,6 +101,7 @@ import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
+import MathEconLibTest.Mechanism.BilateralPayoffEquivalencePublicImport
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
@@ -112,6 +113,7 @@ import MathEconLibTest.Mechanism.GainsFromTradePublicImport
 import MathEconLibTest.Mechanism.Games
 import MathEconLibTest.Mechanism.Groves
 import MathEconLibTest.Mechanism.GrovesPublicImport
+import MathEconLibTest.Mechanism.MyersonSatterthwaitePublicImport
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
