@@ -11,9 +11,8 @@ import MathEconLib
 /-!
 # Finite pushforwards through the public import
 
-This client imports only the public `MathEconLib` umbrella. It pins `FinDist.map`, the fiber-mass
-formula `FinDist.map_apply`, `FinDist.expect_map` and the measure compatibility
-`FinDist.toMeasure_map`.
+This client imports only the public `MathEconLib` umbrella. It pins the finite pushforward API,
+including identity, composition, coordinate marginals, and the PMF and measure conversions.
 
 The example sends three outcomes with masses `1/2`, `1/3` and `1/6` to `Fin 3` along a
 many-to-one map. The first two outcomes share the fiber over `0`, so it gets `5/6`. The third goes
@@ -26,7 +25,7 @@ set_option linter.privateModule false
 
 open MeasureTheory MathEconLib.Probability
 
-universe u v
+universe u v w
 
 namespace MathEconLibTest.FinDistMap
 
@@ -49,6 +48,23 @@ example : ∀ {α : Type u} [Fintype α] [MeasurableSpace α] {β : Type v} [Fin
     [MeasurableSpace β] (d : FinDist α) {f : α → β}, Measurable f →
     (d.map f).toMeasure = d.toMeasure.map f :=
   @FinDist.toMeasure_map
+
+example : ∀ {α : Type u} [Fintype α] [DecidableEq α] (d : FinDist α), d.map id = d :=
+  @FinDist.map_id
+
+example : ∀ {α : Type u} {β : Type v} [Fintype α] [Fintype β] [DecidableEq β]
+    {γ : Type w} [Fintype γ] [DecidableEq γ] (d : FinDist α) (f : α → β) (g : β → γ),
+    (d.map f).map g = d.map (g ∘ f) :=
+  @FinDist.map_comp
+
+example : ∀ {ι : Type u} [Fintype ι] [DecidableEq ι] {β : ι → Type v}
+    [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] (d : FinDist (∀ i, β i)) (i : ι) (b : β i),
+    d.marginalD i b = d.map (fun θ ↦ θ i) b :=
+  @FinDist.marginalD_eq_map_apply
+
+example : ∀ {α : Type u} {β : Type v} [Fintype α] [Fintype β] [DecidableEq β]
+    (d : FinDist α) (f : α → β), (d.map f).toPMF = d.toPMF.map f :=
+  @FinDist.toPMF_map
 
 /-! ## A many-to-one map -/
 

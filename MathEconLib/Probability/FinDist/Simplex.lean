@@ -6,6 +6,7 @@ Authors: Daniel Lyng
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.Map
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -22,6 +23,7 @@ coordinate has zero probability.
 
 ## Main statements
 
+* `FinDist.marginalD_eq_map_apply`: The coordinate marginal is the mass of the projected law.
 * `FinDist.marginalD_sum_one`: Coordinate marginals sum to one.
 * `FinDist.condProbD_sum_one_of_pos`: Positive-marginal conditionals sum to one.
 * `FinDist.marginalD_mul_condProbD`: Conditional masses recover joint masses.
@@ -56,6 +58,11 @@ noncomputable def productD (d : ∀ i, FinDist (β i)) : FinDist (∀ i, β i) :
 noncomputable def marginalD (d : FinDist (∀ i, β i)) (i : ι) (b : β i) : ℝ :=
   ∑ x ∈ Finset.univ.filter (fun x : (∀ i, β i) => x i = b), d x
 
+/-- The coordinate marginal is the mass of the law pushed forward along that coordinate. -/
+lemma marginalD_eq_map_apply (d : FinDist (∀ i, β i)) (i : ι) (b : β i) :
+    d.marginalD i b = d.map (fun θ ↦ θ i) b :=
+  (map_apply d (fun θ ↦ θ i) b).symm
+
 /-- The coordinate marginal is nonnegative. -/
 lemma marginalD_nonneg (d : FinDist (∀ i, β i)) (i : ι) (b : β i) :
     0 ≤ marginalD d i b :=
@@ -64,9 +71,8 @@ lemma marginalD_nonneg (d : FinDist (∀ i, β i)) (i : ι) (b : β i) :
 /-- The coordinate marginals at coordinate `i` sum to one. -/
 lemma marginalD_sum_one (d : FinDist (∀ i, β i)) (i : ι) :
     ∑ b : β i, marginalD d i b = 1 := by
-  simp_rw [marginalD]
-  rw [Finset.sum_fiberwise Finset.univ (fun x : (∀ i, β i) => x i) (fun x => d x)]
-  exact d.sum_one
+  simp_rw [marginalD_eq_map_apply]
+  exact (d.map (fun θ ↦ θ i)).sum_one
 
 /-- The probability of a coordinate fiber `{y | y i = b}` is the coordinate marginal. -/
 lemma probEvent_coordFiber (d : FinDist (∀ i, β i)) (i : ι) (b : β i) :
