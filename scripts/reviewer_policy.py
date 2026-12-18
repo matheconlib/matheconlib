@@ -1689,9 +1689,10 @@ def route(
 
     # People on the item who hold no role (asked by hand, through CODEOWNERS, or a
     # reviewer who came by), with where their review stands: shown in the comment so
-    # that a maintainer sees every open request and every verdict.
+    # that a maintainer sees every open request and every verdict. Someone in the
+    # core docs fan-out holds a role there, and is listed under it only.
     others: list[dict[str, Any]] = []
-    for login in sorted(set(extra_engaged) | set(offroster)):
+    for login in sorted((set(extra_engaged) | set(offroster)) - roles.keys()):
         state, verdict = review_status(snap, login, None)
         others.append(dict({"login": login, "holder_state": state}, **({"verdict": verdict} if verdict else {})))
     needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")

@@ -653,6 +653,25 @@ class CoreDocsGroupAfterAnOrdinaryRun(unittest.TestCase):
         for m in core:
             self.assertIn(f"asked `{m}` for another look", again.comments[-1][2])
 
+    def test_a_group_reviewer_asked_by_hand_is_listed_once(self):
+        # A core process document and a Lean file. A maintainer has asked one group member
+        # directly; the group is then confirmed.
+        core = sorted(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md"), lean("MathEconLib/Mechanism/A.lean")]
+        first = go(world(files=files))[2]
+        by_hand = next(m for m in core if m not in first.reviewers)
+        asked = [base.requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in first.reviewers]
+        asked.append(base.requested_event(by_hand, "2026-12-14T02:00:00Z", actor="a-maintainer"))
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": first.comments[-1][2]}
+        resp = world(pr=pull(requested=first.reviewers + [by_hand]), timeline=asked, comments=[mine], files=files)
+        group = go(resp, core_docs_group=True)[2]
+        self.assertNotIn(by_hand, group.reviewers)  # already asked
+        body = group.comments[-1][2]
+        core_line = next(x for x in lines(group) if x.startswith("- Core docs:"))
+        self.assertIn(f"`{by_hand}`", core_line)
+        self.assertEqual(ra._RECORD.sub("", body).count(f"`{by_hand}`"), 1)
+        self.assertFalse([x for x in lines(group) if x.startswith("- Also on this pull request")])
+
 
 class Records(unittest.TestCase):
     def test_new_fields_are_read_back_strictly(self):
