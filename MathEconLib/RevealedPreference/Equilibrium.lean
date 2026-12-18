@@ -50,8 +50,11 @@ namespace MathEconLib.RevealedPreference.Equilibrium
 /-- Observed exchange-market data; individual consumption is not observed.
 Sign restrictions and accounting consistency are separate properties. -/
 structure MarketData (L : ℕ) (I T : Type*) where
+  /-- The observed commodity price vector at each observation. -/
   price : T → Bundle L
+  /-- Each household's observed income at each observation. -/
   income : I → T → ℝ
+  /-- The aggregate resources available at each observation. -/
   resources : T → Bundle L
 
 variable {L : ℕ} {I T : Type*}
@@ -185,7 +188,11 @@ theorem utilityMaximizes_iff_forall_utilityRationalizes [Fintype I] (D : MarketD
     exact ⟨hy, by simpa [expenditure, consumerDataset, hx.budget i t] using hbudget⟩
 
 /-- Compatibility name for the former unqualified dataset bridge. -/
-abbrev utilityMaximizes_iff := @utilityMaximizes_iff_forall_utilityRationalizes
+theorem utilityMaximizes_iff [Fintype I] (D : MarketData L I T)
+    (hp : ∀ t k, 0 < D.price t k) (x : I → T → Bundle L)
+    (hx : AllocationFeasible D x) (u : I → Utility L) :
+    UtilityMaximizes D x u ↔ ∀ i, UtilityRationalizes (consumerDataset D hp x hx i) (u i) :=
+  utilityMaximizes_iff_forall_utilityRationalizes D hp x hx u
 
 /-- Joint GARP and joint Afriat feasibility are equivalent, even for empty data
 and without positivity assumptions on observed prices. -/
