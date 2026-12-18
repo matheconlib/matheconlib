@@ -39,29 +39,31 @@ namespace MeasureTheory
 open scoped InnerProductSpace
 
 variable {Ω F : Type*} {m : MeasurableSpace Ω} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [CompleteSpace F] {𝓕 : Filtration ℕ m} {P : Measure Ω} [IsProbabilityMeasure P]
-    {S : ℕ → Ω → F}
+    {𝓕 : Filtration ℕ m} {P : Measure Ω} {S : ℕ → Ω → F}
 
-/-- A bounded position chosen just before a martingale increment earns an integrable
-gain with zero conditional mean. -/
-theorem fair_step (hM : Martingale S 𝓕 P) {t : ℕ} {h : Ω → F}
-    (hh : StronglyMeasurable[𝓕 t] h) (hb : ∀ ω, ‖h ω‖ ≤ 1) :
-    Integrable (fun ω ↦ ⟪h ω, S (t + 1) ω - S t ω⟫_ℝ) P ∧
-    P[fun ω ↦ ⟪h ω, S (t + 1) ω - S t ω⟫_ℝ | 𝓕 t] =ᵐ[P] 0 := by
-  have hint : Integrable (S (t + 1) - S t) P := (hM.integrable _).sub (hM.integrable _)
-  have hi : Integrable (fun ω ↦ ⟪h ω, (S (t + 1) - S t) ω⟫_ℝ) P := by
-    refine Integrable.mono' hint.norm
-      (((hh.mono (𝓕.le t)).aestronglyMeasurable).inner hint.aestronglyMeasurable) ?_
+/-- A bounded position chosen at date `s` earns an integrable gain from `s` to `t`
+with zero conditional mean given the information at `s`. -/
+public theorem Martingale.integrable_condExp_inner_sub_eq_zero [CompleteSpace F] [IsFiniteMeasure P]
+    (hM : Martingale S 𝓕 P) {s t : ℕ} (hst : s ≤ t) {h : Ω → F}
+    (hh : StronglyMeasurable[𝓕 s] h) {C : ℝ} (hb : ∀ ω, ‖h ω‖ ≤ C) :
+    Integrable (fun ω ↦ ⟪h ω, S t ω - S s ω⟫_ℝ) P ∧
+    P[fun ω ↦ ⟪h ω, S t ω - S s ω⟫_ℝ | 𝓕 s] =ᵐ[P] 0 := by
+  have hint : Integrable (S t - S s) P := (hM.integrable _).sub (hM.integrable _)
+  have hi : Integrable (fun ω ↦ ⟪h ω, (S t - S s) ω⟫_ℝ) P := by
+    refine Integrable.mono' (hint.norm.const_mul C)
+      (((hh.mono (𝓕.le s)).aestronglyMeasurable).inner hint.aestronglyMeasurable) ?_
     filter_upwards with ω
-    exact (norm_inner_le_norm _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (hb ω))
-  have he : P[S (t + 1) - S t | 𝓕 t] =ᵐ[P] 0 := by
-    filter_upwards [condExp_sub (hM.integrable (t + 1)) (hM.integrable t) (𝓕 t),
-      hM.condExp_ae_eq t.le_succ] with ω hs hω
+    exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hb ω) (norm_nonneg _))
+  have he : P[S t - S s | 𝓕 s] =ᵐ[P] 0 := by
+    filter_upwards [condExp_sub (hM.integrable t) (hM.integrable s) (𝓕 s),
+      hM.condExp_ae_eq hst] with ω hs hω
     rw [hs, Pi.sub_apply, hω,
-      condExp_of_stronglyMeasurable (𝓕.le t) (hM.1 t) (hM.integrable t), sub_self, Pi.zero_apply]
+      condExp_of_stronglyMeasurable (𝓕.le s) (hM.1 s) (hM.integrable s), sub_self, Pi.zero_apply]
   refine ⟨hi, (condExp_bilin_of_stronglyMeasurable_left (innerSL ℝ) hh hi hint).trans ?_⟩
   filter_upwards [he] with ω hω
   simp [hω]
+
+variable [CompleteSpace F] [IsProbabilityMeasure P]
 
 /-- If the wealth after the trade is integrable, its conditional expectation is the
 wealth before the trade. The position and the earlier wealth may be unbounded. -/
@@ -85,7 +87,7 @@ public theorem Martingale.condExp_add_inner_sub (hM : Martingale S 𝓕 P) {t : 
   have hbh (ω) : ‖a ω • h ω‖ ≤ 1 := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (ha ω)]
     exact (inv_mul_le_iff₀ (by positivity : 0 < 1 + ‖h ω‖)).mpr (by linarith)
-  obtain ⟨hiG, heG⟩ := fair_step hM (t := t) (h := fun ω ↦ a ω • h ω) (hm.smul hh) hbh
+  obtain ⟨hiG, heG⟩ := hM.integrable_condExp_inner_sub_eq_zero t.le_succ (hm.smul hh) hbh
   change Integrable G P at hiG
   have hdecomp : a * V = a * W + G := by
     ext ω
