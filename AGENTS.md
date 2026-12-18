@@ -21,3 +21,7 @@ with `--body-file`, or submit it as the issue body through the GitHub API.
 
 Apply the `design` label if you have permission. If the issue opens without
 the label, ask a maintainer to add it.
+
+When the user asks you to mark a design proposal ready for review, apply
+`ready for review` to start reviewer routing. If your GitHub account lacks
+triage access, ask a maintainer to apply the label.

@@ -1,0 +1,10 @@
+{
+  "schema": "reviewer-router-config/v1",
+  "mode": "live",
+  "accept": ["availability-roster-default", "ledger-public-only"],
+  "ledger_window": 30,
+  "max_new_requests": 8,
+  "tiebreak_salt_id": "2026-12",
+  "tiebreak_salt": "matheconlib-reviewer-router-2026-12",
+  "classifier": {"enabled": false, "model": "claude-opus-5-5", "max_input_chars": 60000}
+}
