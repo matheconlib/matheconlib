@@ -92,14 +92,9 @@ public lemma exitFamily_properties (ha : ∀ j, StronglyAdapted 𝓕 (S j))
     ∀ k, ∃ C : ℝ, ∀ t ω, ‖exitFamily S k t ω‖ ≤ C := by
   let σ (j : J) (n : ℕ) := hittingAfter (S j) {x | n ≤ ‖x‖} ⊥
   refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨j, n⟩
-    have ht : IsStoppingTime 𝓕 (σ j n) :=
-      (ha j).isStoppingTime_hittingAfter_norm (hc j) n
-    unfold exitFamily stoppedFamily
-    rw [stoppedProcess_indicator_comm']
-    exact fun t ↦ ((ha j).stoppedProcess_of_rightContinuous
-      (fun ω _ ↦ (hc j ω).continuousWithinAt) ht t).indicator
-        (𝓕.mono bot_le _ (ht.measurableSet_gt ⊥))
+  · exact stronglyAdapted_stoppedFamily (τ := σ) ha
+      (fun j ω _ ↦ (hc j ω).continuousWithinAt)
+      (fun j n ↦ (ha j).isStoppingTime_hittingAfter_norm (hc j) n)
   · rintro ⟨j, n⟩ ω
     unfold exitFamily stoppedFamily
     apply continuous_stoppedProcess
