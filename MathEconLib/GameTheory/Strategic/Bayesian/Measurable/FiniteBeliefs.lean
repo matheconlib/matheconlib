@@ -8,6 +8,7 @@ module
 
 public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.Simplex
 
@@ -41,8 +42,9 @@ is a `ConditionalBeliefs` version for the measure of `d`, with an explicit formu
 
 ## Implementation notes
 
-`FinDist` has no general pushforward, so `opponentLaw` writes the law of `drop i` directly: an
-opponent profile gets the mass of the profiles that insert some own type into it.
+`opponentLaw` is the pushforward `FinDist.map` along `drop i`. Proofs use its point-mass formula
+`opponentLaw_apply`: an opponent profile gets the mass of the profiles that insert some own type
+into it.
 
 The finite-prior beliefs are adapted from the standalone Crémer–McLean formalization by Arthur
 Freitas Ramos, David Barros Hulak and Ruy Jose Guerra Barretto de Queiroz (Palomar entry
@@ -82,18 +84,15 @@ lemma marginalD_eq_sum_insert (d : FinDist (∀ j, Θ j)) (i : I) (s : Θ i) :
   rw [Finset.sum_eq_single s (fun a _ has ↦ by simp [has]) (by simp)]
   simp
 
-/-- The law of opponents' profiles under a finite prior, the pushforward of `d` along `drop i`:
-an opponent profile gets the mass of the profiles that insert some own type into it. -/
+/-- The law of opponents' profiles under a finite prior: the pushforward of `d` along `drop i`. -/
 def opponentLaw (d : FinDist (∀ j, Θ j)) (i : I) : FinDist (OpponentProfile Θ i) :=
-  ⟨fun θo ↦ ∑ s, d (insert i s θo),
-    fun _ ↦ Finset.sum_nonneg fun _ _ ↦ d.nonneg _, by
-      rw [Finset.sum_comm, ← sum_eq_sum_insert i (fun θ ↦ d θ)]
-      exact d.sum_one⟩
+  d.map (drop i)
 
-omit [∀ i, DecidableEq (Θ i)] in
 /-- The opponent law gives an opponent profile the prior mass summed over own types. -/
 lemma opponentLaw_apply (d : FinDist (∀ j, Θ j)) (i : I) (θo : OpponentProfile Θ i) :
-    opponentLaw d i θo = ∑ s, d (insert i s θo) := rfl
+    opponentLaw d i θo = ∑ s, d (insert i s θo) := by
+  rw [opponentLaw, FinDist.map_apply, Finset.sum_filter, sum_eq_sum_insert i]
+  simp [drop_insert]
 
 /-- Player `i`'s conditional distribution of opponents' profiles at own type `s`: the prior
 conditioned on `i`'s type being `s` by `FinDist.conditionalOnOrSelf`, read on opponents' profiles
