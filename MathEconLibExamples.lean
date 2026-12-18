@@ -43,6 +43,7 @@ public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
+public import MathEconLibExamples.Optimization.ConstrainedEqualAwards
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
