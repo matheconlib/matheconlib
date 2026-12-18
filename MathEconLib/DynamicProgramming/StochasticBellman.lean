@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.Probability.FinDist.Expect
+import MathEconLib.ForMathlib.Order.LipschitzSupremum
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
@@ -110,25 +111,27 @@ theorem attained (v : S → ℝ) (s : S) :
   obtain ⟨a, ha, hm⟩ := Finset.exists_max_image _ (score M β v s) (M.available s)
   exact ⟨a, ha, le_antisymm (Finset.sup'_le _ _ hm) (score_le_bellman M β v s ha)⟩
 
-private theorem bellman_sub_le (v w : S → ℝ) (s : S) :
-    bellman M β v s - bellman M β w s ≤ (β : ℝ) * ‖v - w‖ := by
-  obtain ⟨a, ha, he⟩ := attained M β v s
-  have hh := (M.row s a).abs_expect_sub_le_of_forall v w (C := ‖v - w‖)
-    (fun i => by simpa only [Pi.sub_apply, Real.norm_eq_abs] using norm_le_pi_norm (v - w) i)
-  have h := mul_le_mul_of_nonneg_left ((le_abs_self _).trans hh) β.coe_nonneg
-  have hl := score_le_bellman M β w s ha
-  unfold score at he hl
-  linarith only [h, he, hl]
+private theorem bellman_eq_sSup (v : S → ℝ) (s : S) :
+    bellman M β v s = sSup (score M β v s '' (↑(M.menu s) : Set A)) := by
+  symm
+  apply IsGreatest.csSup_eq
+  obtain ⟨a, ha, heq⟩ := attained M β v s
+  refine ⟨⟨a, ha, heq.symm⟩, ?_⟩
+  rintro _ ⟨b, hb, rfl⟩
+  exact score_le_bellman M β v s hb
 
 theorem contracts (hβ : β < 1) : ContractingWith β (bellman M β) := by
-  refine ⟨hβ, LipschitzWith.of_dist_le_mul fun v w => ?_⟩
+  refine ⟨hβ, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm, pi_norm_le_iff_of_nonneg
     (mul_nonneg β.coe_nonneg (norm_nonneg _))]
   intro s
-  rw [Pi.sub_apply, Real.norm_eq_abs, abs_le]
-  have h := bellman_sub_le M β w v s
-  rw [norm_sub_rev w v] at h
-  exact ⟨by linarith, bellman_sub_le M β v w s⟩
+  rw [Pi.sub_apply, Real.norm_eq_abs, bellman_eq_sSup, bellman_eq_sSup]
+  refine abs_sSup_image_sub_le _ (M.available s) _ _ _ ?_
+  intro a _
+  have h := (M.row s a).abs_expect_sub_le_of_forall v w (C := ‖v - w‖)
+    (fun i ↦ by simpa only [Pi.sub_apply, Real.norm_eq_abs] using norm_le_pi_norm (v - w) i)
+  simpa only [score, add_sub_add_left_eq_sub, ← mul_sub, abs_mul,
+    abs_of_nonneg β.coe_nonneg] using mul_le_mul_of_nonneg_left h β.coe_nonneg
 
 /-- The discounted fixed point for a discount strictly below one. -/
 def valueFunction (hβ : β < 1) : S → ℝ :=
