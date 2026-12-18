@@ -37,14 +37,14 @@ is the one in `Locally`, excluding paths already stopped at the initial date. -/
     (τ : J → ℕ → Ω → WithTop ι) (k : J × ℕ) : ι → Ω → ℝ :=
   stoppedProcess (fun u ↦ {ω | ⊥ < τ k.1 k.2 ω}.indicator (S k.1 u)) (τ k.1 k.2)
 
-omit [IsProbabilityMeasure P] in
-/-- Strong adaptation of every stopped coordinate. -/
+/-- A strongly adapted process with right-continuous paths remains strongly adapted
+at each stopped coordinate, using the time-zero indicator from `Locally`. -/
 public theorem stronglyAdapted_stoppedFamily
     (ha : ∀ j, StronglyAdapted 𝓕 (S j))
     (hc : ∀ j ω s, ContinuousWithinAt (fun u ↦ S j u ω) (Ici s) s)
-    (hτ : ∀ j, IsLocalizingSequence 𝓕 (τ j) P) (k : J × ℕ) :
+    (hτ : ∀ j n, IsStoppingTime 𝓕 (τ j n)) (k : J × ℕ) :
     StronglyAdapted 𝓕 (stoppedFamily S τ k) := by
-  have h := (hτ k.1).isStoppingTime k.2
+  have h := hτ k.1 k.2
   unfold stoppedFamily
   rw [stoppedProcess_indicator_comm']
   exact fun t ↦ ((ha k.1).stoppedProcess_of_rightContinuous (hc k.1) h t).indicator
@@ -64,7 +64,7 @@ public theorem locally_martingale_iff_martingale_stoppedFamily
     (∀ j, Locally (fun Y ↦ Martingale Y 𝓕 Q) 𝓕 (S j) Q) ↔
       ∀ k, Martingale (stoppedFamily S τ k) 𝓕 Q := by
   let Z := stoppedFamily S τ
-  have hz := stronglyAdapted_stoppedFamily ha hc hτ
+  have hz := stronglyAdapted_stoppedFamily ha hc (fun j ↦ (hτ j).isStoppingTime)
   constructor
   · intro hm k
     have hloc : Locally (fun Y ↦ Martingale Y 𝓕 Q ∧
@@ -99,7 +99,7 @@ public theorem exists_equivalent_local_martingale_iff_stopped_weakStarClosure
     ∀ f : Lp ℝ ∞ P, 0 ≤ f → f ∈ Lp.weakStarClosure
       {x | ∃ g ∈ Submodule.span ℝ (𝓕.elementaryIncrements Z P), x ≤ g} → f = 0 := by
   let Z := stoppedFamily S τ
-  have hz := stronglyAdapted_stoppedFamily ha hc hτ
+  have hz := stronglyAdapted_stoppedFamily ha hc (fun j ↦ (hτ j).isStoppingTime)
   have hZ (k : J × ℕ) (t) : ∃ C : ℝ, ∀ᵐ ω ∂P, ‖Z k t ω‖ ≤ C := by
     obtain ⟨C, hC⟩ := hb k.1 k.2 t
     exact ⟨C, hC.mono fun _ hω ↦ hω t le_rfl⟩

@@ -82,7 +82,7 @@ public theorem existsUnique_equivalent_local_martingale_iff_stopped
     ∀ (Q : Measure Ω) (_ : IsProbabilityMeasure Q), Q ≪ P → P ≪ Q →
       (∀ j, Locally (fun Y ↦ Martingale Y 𝓕 Q) 𝓕 (S j) Q) →
         Dense (𝓕.tradingSpan (stoppedFamily S τ) Q : Set (Lp ℝ 1 Q)) := by
-  have hz := stronglyAdapted_stoppedFamily ha hc hτ
+  have hz := stronglyAdapted_stoppedFamily ha hc (fun j ↦ (hτ j).isStoppingTime)
   have hZ (k : J × ℕ) (t) : ∃ C : ℝ, ∀ᵐ ω ∂P, ‖stoppedFamily S τ k t ω‖ ≤ C := by
     obtain ⟨C, hC⟩ := hb k.1 k.2 t
     exact ⟨C, hC.mono fun _ hω ↦ hω t le_rfl⟩
