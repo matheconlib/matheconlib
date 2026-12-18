@@ -151,7 +151,9 @@ a stable link. For ported Lean code, record its source and preserve author credi
 
 ## Copyright headers
 
-Every Lean file starts with the Mathlib-style header below; CI checks it. Add your name to the copyright and `Authors` lines of a file you contribute to substantially.
+Use the Mathlib-style header below for ordinary contributions. CI checks it.
+Add your name to the copyright and `Authors` lines of a file you contribute to
+substantially.
 
 ```lean
 /-
@@ -160,6 +162,41 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Your Name
 -/
 ```
+
+### U.S. Government work
+
+For U.S. Government work prepared as part of official duties and covered by
+17 U.S.C. § 105, use this header with your name on the `Authors` line.
+
+```lean
+/-
+U.S. Government work. No U.S. copyright under 17 U.S.C. § 105.
+See LICENSE for the repository's Apache 2.0 license.
+Authors: Your Name
+-/
+```
+
+In files using this notice, place the setting below immediately after the
+imports and before the module docstring. It disables Mathlib's header linter
+for that file. CI checks the notice with `scripts/check-headers.sh`.
+
+```lean
+-- The repository header checker validates the official-duty notice.
+set_option linter.style.header false
+```
+
+For a file that contains both U.S. Government work covered by 17 U.S.C. § 105
+and Apache-licensed material, use the standard header for the Apache-licensed
+material. Preserve existing copyright notices and author credit. In the module
+docstring, identify the Government contribution by author and link to the
+relevant changes or declarations at a pinned commit. If switching from the
+Government-only header, remove `set_option linter.style.header false`.
+
+Suggested module docstring wording:
+
+> The U.S. Government contribution by [name], identified in [commit-pinned link],
+> is not protected by U.S. copyright under 17 U.S.C. § 105. The file’s copyright
+> and Apache 2.0 notices apply to the Apache-licensed material.
 
 ## Public API
 
