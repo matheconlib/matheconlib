@@ -77,6 +77,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.ClaimPriceBounds
 public import MathEconLib.ForMathlib.MeasureTheory.CommonMartingaleMeasure
 public import MathEconLib.ForMathlib.MeasureTheory.ContinuousExitTimes
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentLocalMartingale
+public import MathEconLib.ForMathlib.MeasureTheory.EventIncrements
 public import MathEconLib.ForMathlib.MeasureTheory.FatouClosure
 public import MathEconLib.ForMathlib.MeasureTheory.FatouMartingale
 public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
