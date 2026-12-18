@@ -333,6 +333,7 @@ class ReadinessRace(unittest.TestCase):
         self.assertTrue(self.moved(draft=True))
         self.assertTrue(self.moved(state="closed"))
         self.assertTrue(self.moved(state="closed", merged_at="2026-12-02T00:00:00Z"))
+        self.assertTrue(self.moved(labels=[{"name": "backlog"}]))
         self.assertTrue(self.moved(requested_reviewers=[user("bob")]))
 
     def test_such_a_snapshot_is_never_routed(self):

@@ -1246,7 +1246,9 @@ class RecordedRoles(unittest.TestCase):
         self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"], len(d["additions"])), ("fill", [], 1))
         topic = limited_roster((ROSTER.area(MECH).title, R[7]))
         d = run(snap, topic, item_record=dict(self.RECORD, reopened_roles=["subject"]))
-        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("topic-limited", []))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("fill", []))
+        self.assertEqual(d["additions"], [d["slots"]["subject"]["login"]])
+        self.assertNotIn(R[7], d["additions"])
         self.assertIn("topic-limited-reviewer-not-requested", d["flags"])  # a limit in words only: a maintainer decides
         # The same topic check as for a fresh request: a limit that clearly covers the change is asked again.
         covering = limited_roster((ROSTER.area(MECH).title, R[7]), covers="MathEconLib/Mechanism/")
@@ -1254,7 +1256,24 @@ class RecordedRoles(unittest.TestCase):
         self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("rerequest", [R[7]]))
         elsewhere = limited_roster((ROSTER.area(MECH).title, R[7]), covers="MathEconLib/Mechanism/Other/")
         d = run(snap, elsewhere, item_record=dict(self.RECORD, reopened_roles=["subject"]))
-        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("topic-limited", []))
+        self.assertEqual((d["slots"]["subject"]["reopen"], d["rerequests"]), ("fill", []))
+        self.assertEqual(d["additions"], [d["slots"]["subject"]["login"]])
+        self.assertNotIn(R[7], d["additions"])
+
+    def test_reopened_role_requires_a_clearly_eligible_replacement(self):
+        topic = limited_roster((ROSTER.area(MECH).title, R[7]))
+        snap = pr(self.MECH_FILES, pending=[R[5]], request_events=self.ASKED,
+                  reviews=[review(R[7], "APPROVED")])
+        others = [m for m in topic.area(MECH).members if m != R[7]]
+        reopened = dict(self.RECORD, reopened_roles=["subject"])
+        d = run(snap, topic, item_record=reopened, availability=avail(unavailable=others))
+        self.assertEqual(d["slots"]["subject"]["state"], rp.TRIAGE)
+        self.assertEqual((d["additions"], d["rerequests"], d["slots"]["second_reader"]["login"]), ([], [], R[5]))
+        # A request that is still on the PR already covers the reopened role.
+        pending = dict(snap, pending=[R[5], R[7]], reviews=[])
+        d = run(pending, topic, item_record=reopened)
+        self.assertEqual((d["slots"]["subject"]["login"], d["slots"]["subject"]["reopen"]), (R[7], "outstanding"))
+        self.assertEqual((d["additions"], d["rerequests"]), ([], []))
 
     def test_removed_request_gives_the_role_up_and_only_a_reopen_of_that_role_refills_it(self):
         events = self.ASKED + [req(R[7], "2026-12-06T00:00:00Z", actor=R[7], event="review_request_removed")]
@@ -1644,13 +1663,16 @@ class ArchitectureRequests(unittest.TestCase):
             d, arch = self.arch(arch_scopes=scopes, item_record=record)
             self.assertNotIn(R[8], d["additions"])
             self.assertEqual(d["recorded_dropped"].get("architecture"), "out-of-scope")
-        # Another look after a reopen: a maintainer decides, nobody is asked.
+        # A reopen fills the role through ordinary scoped selection if someone else fits.
         approved = pr(self.FILES, arch_evidence=self.CLEAR, request_events=[req(R[8], "2026-12-05T00:00:00Z")],
                       reviews=[review(R[8], "APPROVED")])
         reopened = dict(record, reopened_roles=["architecture"])
-        for scopes in (narrowed, None):
-            d, arch = self.arch(approved, arch_scopes=scopes, item_record=reopened)
-            self.assertEqual((arch["reopen"], d["rerequests"], d["additions"]), ("not-requestable", [], []))
+        d, arch = self.arch(approved, arch_scopes=narrowed, item_record=reopened)
+        self.assertEqual((arch["state"], arch["login"], arch["reopen"]), (rp.SELECT, R[3], "fill"))
+        self.assertEqual((d["rerequests"], d["additions"]), ([], [R[3]]))
+        d, arch = self.arch(approved, arch_scopes=None, item_record=reopened)
+        self.assertEqual((arch["state"], arch["reason"]), (rp.TRIAGE, "architecture-scopes-not-configured"))
+        self.assertEqual((d["rerequests"], d["additions"]), ([], []))
         d, arch = self.arch(approved, arch_scopes=self.SCOPES, item_record=reopened)
         self.assertEqual((arch["reopen"], d["rerequests"]), ("rerequest", [R[8]]))
 

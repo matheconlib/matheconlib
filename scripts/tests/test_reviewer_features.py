@@ -319,6 +319,28 @@ class Refresh(unittest.TestCase):
         self.assertEqual(record_of(w)["status"], {"subject": "awaiting", "second_reader": "changes_requested"})
         self.assertEqual(w.reviewers, [])
 
+    def test_reopened_pull_refresh_preserves_existing_round_and_verdict(self):
+        first = go(world())[2]
+        roles = record_of(first)["roles"]
+        subject, second = roles["subject"], roles["second_reader"]
+        routed = left_by(first)
+        # Start a subject round explicitly while its original request is still pending.
+        reopened = go(routed, reopen="subject")[2]
+        before = record_of(reopened)
+        self.assertTrue(before["rounds"].get("subject"))
+        routed[f"repos/{REPO}/issues/{N}/comments?per_page=100&page=1"] = [
+            {"id": 91, "user": user(ra.BOT, bot=True), "body": reopened.comments[-1][2]}
+        ]
+        routed[f"repos/{REPO}/pulls/{N}"] = pull(requested=[second])
+        routed[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"] = [
+            approval(subject, at="2026-12-16T08:00:00Z")
+        ]
+        _, _, writes, _ = go(routed, refresh=True, now="2026-12-16T09:00:00Z")
+        after = record_of(writes)
+        self.assertEqual((writes.reviewers, after["roles"]), ([], roles))
+        self.assertEqual((after["rounds"], after["round_heads"]), (before["rounds"], before["round_heads"]))
+        self.assertEqual(after["status"], {"subject": "approved", "second_reader": "awaiting"})
+
     def test_removed_request_is_honoured_and_the_role_is_not_refilled(self):
         first = go(world())[2]
         subject = record_of(first)["roles"]["subject"]
@@ -609,7 +631,9 @@ class WorkflowFiles(unittest.TestCase):
         # Which later events count is decided where the item is found; the refresh runs for what that job found.
         self.assertIn("    needs: target\n", refresh)
         self.assertIn("number: ${{ fromJSON(needs.target.outputs.numbers) }}", refresh)
-        self.assertIn("'[\"synchronize\", \"edited\"]'", target)
+        self.assertIn("'[\"opened\", \"ready_for_review\"]'", route)
+        self.assertNotIn('"reopened"', route)
+        self.assertIn("'[\"reopened\", \"synchronize\", \"edited\"]'", target)
         self.assertNotIn("github.event_name", refresh)
         self.assertIn("issues:\n    types: [labeled, edited, reopened, unassigned]", self.ROUTER)
         self.assertIn("issue_comment:\n    types: [edited]", self.ROUTER)
@@ -623,7 +647,7 @@ class WorkflowFiles(unittest.TestCase):
 
     def test_privileged_jobs_take_only_numbers_from_the_event(self):
         for forbidden in ("pull_request.head", "pull_request.title", "pull_request.body", "issue.title", "issue.body",
-                          "head_ref", "refs/pull/", "workflow_run.head_sha", "workflow_run.pull_requests",
+                          "head_ref", "refs/pull/", "workflow_run.pull_requests",
                           "actions/download-artifact"):
             self.assertNotIn(forbidden, self.ROUTER)
         # Text from an event is only ever compared inside a job's condition, never handed to a step.
@@ -639,6 +663,16 @@ class WorkflowFiles(unittest.TestCase):
         self.assertEqual(self.ROUTER.count("pull-requests: write"), 2)
         for name in ("REVIEWER_ROUTER_AWAY", "REVIEWER_ROUTER_SALT", ra.ARCH_SCOPES_ENV, rk.KEY_ENV):
             self.assertEqual(self.ROUTER.count(f"{name}: ${{{{ secrets.{name} }}}}"), 2, name)
+
+    def test_review_event_matches_open_pull_requests_by_branch_and_sha(self):
+        # GitHub reports the base repository as the review run's repository on fork PRs.
+        _, jobs = self.jobs()
+        self.assertNotIn("workflow_run.head_repository", self.ROUTER)
+        for field in ("head_branch", "head_sha"):
+            self.assertIn(f"workflow_run.{field}", jobs["target"])
+            self.assertNotIn(f"workflow_run.{field}", jobs["route"] + jobs["refresh"])
+        self.assertIn("states: OPEN, headRefName: $branch", jobs["target"])
+        self.assertIn("select(.headRefOid == $sha) | .number", jobs["target"])
 
     def test_every_run_that_can_write_to_one_item_waits_in_the_same_queue(self):
         _, jobs = self.jobs()

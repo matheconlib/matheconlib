@@ -335,6 +335,10 @@ def scan_files(files: list[dict[str, Any]], layers: dict[str, Any] | None) -> tu
 _KEYWORD = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|implements?)\s+(?:rank\s+\d+\s+of\s+)?#(\d{1,6})\b")
 
 
+def label_names(item: dict[str, Any]) -> list[str]:
+    return sorted(rr.clean(label.get("name"), 40) for label in (item.get("labels") or []) if isinstance(label, dict))
+
+
 def build_pr_snapshot(
     api: Any, repo: str, number: int, *, codeowners: list[tuple[str, list[str]]] | None = None,
     layers: dict[str, Any] | None = None, raw: dict[str, Any] | None = None,
@@ -373,11 +377,12 @@ def build_pr_snapshot(
             # Readiness and pending requests too: a pull request that became a draft, closed,
             # merged, or gained or lost a request during the read must not be routed as it was.
             p.get("state"), bool(p.get("draft")), bool(p.get("merged_at")),
+            tuple(label_names(p)),
             tuple(sorted(x for x in (_login(u) for u in p.get("requested_reviewers") or []) if x)),
         )
 
     if again is not None and ident(again) != ident(pr):
-        gaps.append(_gap("head-moved", "head, base, description, state, or pending requests changed during the read"))
+        gaps.append(_gap("head-moved", "head, base, description, state, labels, or pending requests changed during the read"))
     files = [x for x in files if isinstance(x, dict)]
     if files_gap:
         gaps.append(_gap("files", files_gap))
@@ -450,6 +455,7 @@ def build_pr_snapshot(
     snap.update(
         state="merged" if pr.get("merged_at") else str(pr.get("state")),
         draft=bool(pr.get("draft")),
+        labels=label_names(pr),
         author=author,
         implementers=[],
         co_committers=co_committers,
@@ -520,15 +526,12 @@ def build_issue_snapshot(
     timeline, timeline_gap = rr.get_paged(api, base + "/timeline", MAX_PAGES["timeline"])
     gaps = [_gap("timeline", timeline_gap)] if timeline_gap else []
 
-    def names(obj: Any) -> list[str]:
-        return sorted(rr.clean(x.get("name"), 40) for x in (obj.get("labels") or []) if isinstance(x, dict))
-
     def assigned(obj: Any) -> list[str]:
         return sorted({x for x in (_login(u) for u in obj.get("assignees") or []) if x})
 
     def ident(obj: Any) -> tuple[Any, ...]:
         obj = obj if isinstance(obj, dict) else {}
-        return (rp.canonical_text_sha256(obj.get("title"), obj.get("body")), obj.get("state"), tuple(names(obj)),
+        return (rp.canonical_text_sha256(obj.get("title"), obj.get("body")), obj.get("state"), tuple(label_names(obj)),
                 tuple(assigned(obj)))
 
     try:
@@ -545,7 +548,7 @@ def build_issue_snapshot(
             automation.add(login)
         return login
 
-    labels = names(issue)
+    labels = label_names(issue)
     marked_by: dict[str, str | None] = {}
     assignments = []
     for e in timeline:
