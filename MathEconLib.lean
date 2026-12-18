@@ -72,8 +72,15 @@ public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.CommonMartingaleMeasure
+public import MathEconLib.ForMathlib.MeasureTheory.ContinuousExitTimes
+public import MathEconLib.ForMathlib.MeasureTheory.EquivalentLocalMartingale
+public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
+public import MathEconLib.ForMathlib.MeasureTheory.PositiveSubspace
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
+public import MathEconLib.ForMathlib.MeasureTheory.StoppingRightContinuous
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
+public import MathEconLib.ForMathlib.MeasureTheory.WeakStarConvergence
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
