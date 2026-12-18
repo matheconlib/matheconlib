@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Sven Benson. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Benson, Arthur Freitas Ramos. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Sven Benson
+Authors: Daniel Lyng, Sven Benson, Arthur Freitas Ramos
 -/
 module
 
@@ -27,6 +27,7 @@ positive has support equal to the union of its components' supports.
 * `FinDist.uniform`: The uniform distribution on a nonempty finite type.
 * `FinDist.mixture`: Convex combination of two distributions.
 * `FinDist.finMixture`: Finite mixture indexed by a finite type.
+* `FinDist.jointLaw`: Joint distribution from weights and conditional rows.
 
 ## Main statements
 
@@ -279,6 +280,45 @@ lemma finMixture_assoc {γ : Type*} [Fintype γ] (weights : FinDist γ)
   intro a
   simp only [finMixture_pmf, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
+
+section JointLaw
+
+variable {Ω S : Type*} [Fintype Ω] [Fintype S]
+
+/-- The joint law of the state and the signal: draw the state from `prior`, then the signal from
+its row of `π`. -/
+noncomputable def jointLaw (prior : FinDist Ω) (π : Ω → FinDist S) : FinDist (Ω × S) :=
+  ⟨fun x ↦ prior.pmf x.1 * (π x.1).pmf x.2,
+    fun x ↦ mul_nonneg (prior.nonneg _) ((π _).nonneg _), by
+      simp only [Fintype.sum_prod_type, ← Finset.mul_sum, FinDist.sum_one, mul_one]⟩
+
+/-- Mass of a state and a signal under the joint law. -/
+@[simp] lemma jointLaw_apply (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
+    jointLaw prior π x = prior x.1 * π x.1 x.2 := rfl
+
+/-- The probability mass function of the joint law. -/
+lemma jointLaw_pmf (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
+    (jointLaw prior π).pmf x = prior.pmf x.1 * (π x.1).pmf x.2 := rfl
+
+/-- Summing the joint mass over the second coordinate recovers the first-coordinate mass. -/
+lemma sum_jointLaw_fst (w : FinDist Ω) (k : Ω → FinDist S) (x : Ω) :
+    ∑ y, jointLaw w k (x, y) = w x := by
+  simp only [← pmf_eq_coe, jointLaw_pmf, ← Finset.mul_sum, sum_one, mul_one]
+
+/-- Summing the joint mass over the first coordinate gives the finite mixture of the rows. -/
+lemma sum_jointLaw_snd (w : FinDist Ω) (k : Ω → FinDist S) (y : S) :
+    ∑ x, jointLaw w k (x, y) = finMixture w k y := rfl
+
+/-- Changing a conditional row of zero weight leaves the joint distribution unchanged. -/
+lemma jointLaw_congr_on_support {w : FinDist Ω} {k k' : Ω → FinDist S}
+    (h : ∀ x, 0 < w x → k x = k' x) : jointLaw w k = jointLaw w k' := by
+  apply FinDist.ext
+  intro xy
+  rcases eq_or_lt_of_le (w.nonneg xy.1) with hzero | hpos
+  · simp only [jointLaw_pmf, ← hzero, zero_mul]
+  · simp only [jointLaw_pmf, h xy.1 hpos]
+
+end JointLaw
 
 end FinDist
 

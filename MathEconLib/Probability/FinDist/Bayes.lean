@@ -25,7 +25,6 @@ vanish, so the likelihood row there is irrelevant.
 
 ## Main definitions
 
-* `FinDist.jointLaw`: The joint law of the state and the signal.
 * `FinDist.signalLaw`: The marginal law of the signal.
 * `FinDist.posterior`: Bayes' rule on a signal of positive probability.
 * `FinDist.IsSplitting`: A mixture of beliefs averages back to the prior.
@@ -71,21 +70,6 @@ variable {Ω S : Type*} [Fintype Ω] [Fintype S]
 
 /-! ## Joint and signal laws -/
 
-/-- The joint law of the state and the signal: draw the state from `prior`, then the signal from
-its row of `π`. -/
-def jointLaw (prior : FinDist Ω) (π : Ω → FinDist S) : FinDist (Ω × S) :=
-  ⟨fun x ↦ prior.pmf x.1 * (π x.1).pmf x.2,
-    fun x ↦ mul_nonneg (prior.nonneg _) ((π _).nonneg _), by
-      simp only [Fintype.sum_prod_type, ← Finset.mul_sum, FinDist.sum_one, mul_one]⟩
-
-/-- Mass of a state and a signal under the joint law. -/
-@[simp] lemma jointLaw_apply (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
-    jointLaw prior π x = prior x.1 * π x.1 x.2 := rfl
-
-/-- The probability mass function of the joint law. -/
-lemma jointLaw_pmf (prior : FinDist Ω) (π : Ω → FinDist S) (x : Ω × S) :
-    (jointLaw prior π).pmf x = prior.pmf x.1 * (π x.1).pmf x.2 := rfl
-
 /-- The marginal law of the signal, the prior mixture of the likelihood rows. -/
 def signalLaw (prior : FinDist Ω) (π : Ω → FinDist S) : FinDist S :=
   finMixture prior π
@@ -97,10 +81,9 @@ lemma signalLaw_pmf (prior : FinDist Ω) (π : Ω → FinDist S) (s : S) :
 /-- The probability of a signal is the joint mass of the event that it is sent. -/
 lemma probEvent_jointLaw_snd [DecidableEq S] (prior : FinDist Ω) (π : Ω → FinDist S) (s : S) :
     (jointLaw prior π).probEvent {x | x.2 = s} = (signalLaw prior π).pmf s := by
-  rw [probEvent_eq_sum_ite, Fintype.sum_prod_type, signalLaw_pmf]
+  rw [probEvent_eq_sum_ite, Fintype.sum_prod_type, signalLaw, pmf_eq_coe, ← sum_jointLaw_snd]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   simp only [Set.mem_ofPred_eq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  rfl
 
 /-- A signal that is never sent has zero joint mass with every state. -/
 lemma prior_mul_eq_zero_of_signalLaw_eq_zero {prior : FinDist Ω} {π : Ω → FinDist S} {s : S}
