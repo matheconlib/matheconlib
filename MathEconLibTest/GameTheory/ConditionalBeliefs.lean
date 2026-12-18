@@ -5,7 +5,7 @@ Authors: Daniel Lyng
 -/
 module
 
-public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.Beliefs
+public import MathEconLib.GameTheory.Strategic.Bayesian.Measurable.FiniteBeliefs
 
 /-!
 # Conditional-belief versions on binary type spaces
@@ -34,7 +34,7 @@ conditional beliefs, correlation, null types, disintegration
 
 @[expose] public noncomputable section
 
-open MeasureTheory ProbabilityTheory MathEconLib.GameTheory.BayesianPrior
+open MeasureTheory ProbabilityTheory MathEconLib.GameTheory.BayesianPrior MathEconLib.Probability
 
 open scoped ENNReal
 
@@ -120,39 +120,48 @@ lemma isIndependentOfOpponents_nullPrior : IsIndependentOfOpponents nullPrior :=
 example (i : Bool) : (independentBeliefs isIndependentOfOpponents_nullPrior).opponents i true =
     nullPrior.map (drop i) := rfl
 
+/-- The uniform mixture of the two constant binary profiles. -/
+def correlatedPriorFinDist : FinDist (Bool → Bool) :=
+  (FinDist.uniform (α := Bool)).map profile
+
 /-- The perfectly correlated common prior gives equal mass to the two constant profiles. -/
-def correlatedPrior : Measure (Bool → Bool) :=
-  (1 / 2 : ℝ≥0∞) • Measure.dirac (profile false) +
-    (1 / 2 : ℝ≥0∞) • Measure.dirac (profile true)
+def correlatedPrior : Measure (Bool → Bool) := correlatedPriorFinDist.toMeasure
 
 /-- The equal mixture of the two constant profiles has total mass one. -/
-instance : IsProbabilityMeasure correlatedPrior := ⟨by
-  norm_num [correlatedPrior]
-  rw [← two_mul, ENNReal.mul_inv_cancel (by norm_num) (by norm_num)]⟩
+instance : IsProbabilityMeasure correlatedPrior :=
+  inferInstanceAs (IsProbabilityMeasure correlatedPriorFinDist.toMeasure)
 
-/-- The conditional opponent kernel recovers the corresponding constant-type joint law. -/
-lemma matching_disintegrates_dirac (i t : Bool) :
-    (Measure.dirac t).compProd (Kernel.deterministic (opponents i) (measurable_of_countable _)) =
-      Measure.dirac (t, opponents i t) := by
-  ext s hs
-  rw [Measure.dirac_compProd_apply hs]
-  simp only [Kernel.deterministic_apply, Measure.dirac_apply]
-  rfl
+private lemma correlatedPriorFinDist_apply (θ : Bool → Bool) :
+    correlatedPriorFinDist θ =
+      (if profile false = θ then 1 / 2 else 0) + (if profile true = θ then 1 / 2 else 0) := by
+  rw [correlatedPriorFinDist, FinDist.map_apply, Finset.sum_filter, Fintype.sum_bool]
+  simp [FinDist.uniform_apply, add_comm]
+
+private lemma correlatedPrior_eq_dirac_mixture :
+    correlatedPrior = (1 / 2 : ℝ≥0∞) • Measure.dirac (profile false) +
+      (1 / 2 : ℝ≥0∞) • Measure.dirac (profile true) := by
+  apply Measure.ext_of_singleton
+  intro θ
+  rw [correlatedPrior, FinDist.toMeasure_singleton, correlatedPriorFinDist_apply]
+  have hnonneg (t : Bool) : 0 ≤ (if profile t = θ then (1 / 2 : ℝ) else 0) := by
+    split <;> norm_num
+  rw [ENNReal.ofReal_add (hnonneg false) (hnonneg true)]
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    Measure.dirac_apply' _ (measurableSet_singleton θ), Set.indicator_apply, Set.mem_singleton_iff]
+  simp [apply_ite ENNReal.ofReal, one_div, mul_ite]
 
 /-- Perfect correlation means an opponent's type equals the player's observed type. -/
-def correlatedBeliefs : ConditionalBeliefs correlatedPrior where
-  opponents i := Kernel.deterministic (opponents i) (measurable_of_countable _)
-  isMarkov _ := inferInstance
-  disintegrates i := by
-    simp only [marginalType, correlatedPrior,
-      Measure.map_add _ _ (measurable_pi_apply i),
-      Measure.map_add _ _ ((measurable_pi_apply i).prodMk (measurable_drop i)),
-      Measure.map_smul _ (measurable_pi_apply i).aemeasurable,
-      Measure.map_smul _ ((measurable_pi_apply i).prodMk (measurable_drop i)).aemeasurable,
-      Measure.map_dirac' (measurable_pi_apply i),
-      Measure.map_dirac' ((measurable_pi_apply i).prodMk (measurable_drop i)), profile,
-      Measure.compProd_add_left, Measure.compProd_smul_left, matching_disintegrates_dirac]
-    rfl
+def correlatedBeliefs : ConditionalBeliefs correlatedPrior := finDistBeliefs correlatedPriorFinDist
+
+private lemma marginalD_correlatedPriorFinDist :
+    correlatedPriorFinDist.marginalD false true = 1 / 2 := by
+  have hm : ENNReal.ofReal (correlatedPriorFinDist.marginalD false true) = 1 / 2 := by
+    rw [← marginalType_toMeasure_singleton, ← correlatedPrior, correlatedPrior_eq_dirac_mixture]
+    norm_num [marginalType, profile, Measure.map_add _ _ (measurable_pi_apply false),
+      Measure.map_smul _ (measurable_pi_apply false).aemeasurable,
+      Measure.map_dirac' (measurable_pi_apply false), smul_apply, smul_eq_mul]
+  simpa [ENNReal.toReal_ofReal (correlatedPriorFinDist.marginalD_nonneg false true)] using
+    congrArg ENNReal.toReal hm
 
 /-- Given type true, the opponent is true with certainty; unconditionally that type has mass
 half. -/
@@ -163,8 +172,17 @@ example : correlatedBeliefs.opponents false true {opponents false true} = 1 ∧
     have hv := congrFun h ⟨true, by decide⟩
     exact Bool.noConfusion hv
   constructor
-  · simp [correlatedBeliefs, Kernel.deterministic_apply]
-  · simp only [correlatedPrior, Measure.map_add _ _ (measurable_drop false),
+  · have hp : 0 < correlatedPriorFinDist.marginalD false true := by
+      rw [marginalD_correlatedPriorFinDist]
+      norm_num
+    rw [correlatedBeliefs, finDistBeliefs_opponents_apply_of_pos _ _ _ hp,
+      FinDist.condProbD_eq_of_pos _ _ _ (insert_self _ _ _) hp,
+      marginalD_correlatedPriorFinDist]
+    have hinsert : insert false true (opponents false true) = profile true := by
+      funext j
+      cases j <;> simp [profile, opponents, insert_of_ne]
+    norm_num [hinsert, correlatedPriorFinDist_apply, profile, funext_iff]
+  · simp only [correlatedPrior_eq_dirac_mixture, Measure.map_add _ _ (measurable_drop false),
       Measure.map_smul _ (measurable_drop false).aemeasurable,
       Measure.map_dirac' (measurable_drop false), add_apply, smul_apply,
       smul_eq_mul]
