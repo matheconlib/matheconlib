@@ -27,6 +27,14 @@ example : Unwilling.market.IndividuallyRationalM Unwilling.paired ∧
     ∀ m, Unwilling.market.ltM m (Unwilling.market.galeShapley m) (Unwilling.paired m) :=
   ⟨Unwilling.paired_individuallyRationalM, Unwilling.forall_ltM_galeShapley_paired⟩
 
+/-! Both conclusions apply to AY, BX even though A prefers being single to Y. -/
+
+open WomenOnly in
+example : ¬ market.IndividuallyRationalM crossed ∧ market.IsBlockingPair crossed 0 0 ∧
+    ¬ ∀ m, market.ltM m (market.galeShapley m) (crossed m) :=
+  ⟨crossed_not_individuallyRationalM, isBlockingPair_crossed,
+    market.not_forall_ltM_galeShapley crossed_individuallyRationalW⟩
+
 /-! Full Pareto efficiency for men fails. -/
 
 example : Trade.market.IndividuallyRational Trade.traded ∧

@@ -84,9 +84,9 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
-* Three small marriage markets apply the blocking lemma and weak Pareto optimality of the
-  man-optimal stable matching and show that their hypotheses and conclusions cannot be
-  strengthened.
+* Small marriage markets apply the blocking lemma and weak Pareto optimality of the man-optimal
+  stable matching. In one 2×2 market the alternative is individually rational only for the women
+  and has exactly one blocking pair.
 
 ## Tags
 
