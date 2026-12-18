@@ -15,13 +15,15 @@ name: Reviewer router
 #            ticked box on a design issue). It brings the routing record of an item
 #            already routed up to date. A pull request with no routing comment yet
 #            is routed then; a design issue never is;
+#   refresh_review_requests  updates the extra-reviewer line in an existing
+#            PR comment after a manual request is added or removed;
 #   target   finds which item a refresh is for (a review event does not carry the
 #            pull request's number), so that the refresh can wait its turn.
 #
 # Every run that can write to one item is in the same concurrency group,
 # "reviewer-router-item-<number>", with "queue: max": runs for one pull request or
 # design issue go one at a time, in the order they were queued, and a waiting run
-# is not cancelled when another arrives. Keep route and refresh in that one group.
+# is not cancelled when another arrives. Keep all three write jobs in that one group.
 #
 # Every trigger here runs this file and the scripts from the default branch.
 # Never check out, build, or run a pull request's code in this workflow: the
@@ -30,7 +32,7 @@ name: Reviewer router
 
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]
+    types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled, review_requested, review_request_removed]
   issues:
     types: [labeled, edited, reopened, unassigned]
   issue_comment:
@@ -260,3 +262,34 @@ jobs:
           # Public output: the same rule as in the route job applies.
           python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" "--$KIND" "$NUMBER" \
             --repo-dir "$GITHUB_WORKSPACE" --refresh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  refresh_review_requests:
+    if: >-
+      github.event_name == 'pull_request_target'
+      && contains(fromJSON('["review_requested", "review_request_removed"]'), github.event.action)
+      && github.event.sender.type == 'User'
+      && !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'backlog')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: reviewer-router-item-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Refresh extra reviewers in the routing comment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" \
+            --refresh-review-requests | tee -a "$GITHUB_STEP_SUMMARY"

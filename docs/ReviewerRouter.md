@@ -486,6 +486,15 @@ review.
 
 ### Refresh
 
+Adding or removing a GitHub review request by hand updates the extra reviewers
+in a previously routed pull request's comment. The workflow reads the latest
+request list after entering the pull request's usual concurrency group.
+This pass keeps the recorded subject, roles, and review rounds and writes
+only the extra-reviewers line when it changes. A regular refresh handles
+status changes for reviewers in named roles. Requests sent by the router
+itself bypass this pass. In dry-run mode the job summary reports whether
+the comment would change.
+
 A refresh can route an eligible pull request for the first time after reading
 all its comments and finding no router comment. A design issue gets its first
 routing from a label event or a maintainer's manual run.
