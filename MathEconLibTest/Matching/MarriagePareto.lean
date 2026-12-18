@@ -51,6 +51,15 @@ example {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
     IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   hμ.isParetoEfficient_among_stable
 
+example [Finite M] [Finite W] [Nonempty M] {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν} μ :=
+  MarriageMarket.IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW mkt hμ
+
+example [Fintype M] [Fintype W] [DecidableEq M] [DecidableEq W] [Nonempty M] :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν}
+      mkt.galeShapleyComputable :=
+  mkt.isWeaklyParetoEfficient_galeShapleyComputable_among_individuallyRationalW
+
 open MathEconLibExamples.Matching.UnbalancedMarriage
 
 -- Man 2 is single in the diagonal matching and prefers his partner in withThirdMan.
