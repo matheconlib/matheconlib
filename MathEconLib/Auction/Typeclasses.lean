@@ -160,38 +160,25 @@ economic uses should establish integrability. -/
 noncomputable def expectedRevenue : ℝ :=
   𝔼[fun ω => A.rules.revenue (A.θ · ω)]
 
+open GameTheory.BayesianPrior in
 omit [NeZero n] in
 /-- A bidder's type is independent of the profile with its own coordinate replaced by zero. -/
 private lemma indepFun_type_update [A.HasIndependentTypes] (i : Fin n) :
     IndepFun (A.θ i) (fun ω => Function.update (A.θ · ω) i 0) ℙ := by
-  classical
-  let S : Finset (Fin n) := {i}
-  let T : Finset (Fin n) := Finset.univ.erase i
-  have hST : Disjoint S T := by simp [S, T]
-  have h := iIndepFun.indepFun_finset S T hST
-    (HasIndependentTypes.θ_indep (A := A)) A.θ_measurable
-  let f : (S → ℝ) → ℝ := fun x => x ⟨i, by simp [S]⟩
-  let g : (T → ℝ) → (Fin n → ℝ) :=
-    fun x j => if hj : j = i then 0 else x ⟨j, by simp [T, hj]⟩
-  have hf : Measurable f := measurable_pi_apply _
-  have hg : Measurable g := by
-    apply Measurable.of_eval
-    intro j
-    by_cases hj : j = i
-    · simp only [g, dite_eq_left hj]
-      exact measurable_const
-    · simp only [g, dite_eq_right hj]
-      exact measurable_pi_apply _
-  have hc := h.comp hf hg
-  have hleft : (f ∘ fun (ω : Ω) (j : S) ↦ A.θ j ω) = A.θ i := rfl
-  have hright : (g ∘ fun (ω : Ω) (j : T) ↦ A.θ j ω) =
-      (fun ω ↦ Function.update (A.θ · ω) i 0) := by
-    funext ω j
-    by_cases hj : j = i
-    · subst j; simp [g]
-    · simp [g, hj]
-  rw [hleft, hright] at hc
-  exact hc
+  have hprofile : Measurable (fun ω (j : Fin n) ↦ A.θ j ω) :=
+    Measurable.of_eval A.θ_measurable
+  have hdrop := measurable_drop (Θ := fun _ : Fin n ↦ ℝ) i
+  have hmap := (A.independentOfOpponents i).map_prod_eq_prod_map_map
+    (measurable_pi_apply i).aemeasurable hdrop.aemeasurable
+  rw [typeLaw, Measure.map_map ((measurable_pi_apply i).prodMk hdrop) hprofile,
+    Measure.map_map (measurable_pi_apply i) hprofile, Measure.map_map hdrop hprofile] at hmap
+  have hind : IndepFun (A.θ i) (fun ω ↦ drop i (A.θ · ω)) ℙ :=
+    (indepFun_iff_map_prod_eq_prod_map_map (A.θ_measurable i).aemeasurable
+      (hdrop.comp hprofile).aemeasurable).2 hmap
+  have hinsert : Measurable (insert (Θ := fun _ : Fin n ↦ ℝ) i 0) :=
+    (measurable_insert i).comp (measurable_const.prodMk measurable_id)
+  simpa only [Function.comp_def, id_eq, insert_drop_eq_update] using
+    hind.comp measurable_id hinsert
 
 omit [NeZero n] in
 /-- Under independent types, a measurable, integrable realized payment has the same expectation as
