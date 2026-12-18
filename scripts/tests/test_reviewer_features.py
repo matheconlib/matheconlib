@@ -331,7 +331,11 @@ class RequestsWhileTheSubjectIsUnclear(unittest.TestCase):
         self.assertEqual((again.reviewers, again.comments), ([], []))
         _, _, dry, _ = go(resp, refresh=True, mode_cap="dry-run")
         self.assertEqual(record_of(dry)["roles"], record["roles"])
-        self.assertEqual(record_of(dry)["subject"], MECH)
+        self.assertEqual((record_of(dry)["subject"], record_of(dry)["subject_set"]), (MECH, MECH))
+        # The comment the refresh would write keeps the area with the subject reviewer.
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{R[6]}`", lines(dry))
+        self.assertIn("- Subject: set by a maintainer.", lines(dry))
+        self.assertEqual(lines(dry), lines(w))
 
     def test_a_request_outside_the_area_set_becomes_the_second_reader(self):
         # R[9] is listed for Auctions, not for Mechanism design.
