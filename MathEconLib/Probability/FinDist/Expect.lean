@@ -29,6 +29,7 @@ expectation.
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.expect_jointLaw`: Iterated expectation under a joint law.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
@@ -120,6 +121,12 @@ lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
       weights.expect (fun b ↦ (beliefs b).expect f) := by
   simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
   exact Finset.sum_comm
+
+/-- Integrate against the joint law by averaging each row, then averaging over the weights. -/
+lemma expect_jointLaw {β : Type*} [Fintype β] (w : FinDist α) (k : α → FinDist β)
+    (f : α × β → V) :
+    (jointLaw w k).expect f = w.expect fun x ↦ (k x).expect fun y ↦ f (x, y) := by
+  simp only [expect_eq_sum, Fintype.sum_prod_type, jointLaw_pmf, Finset.smul_sum, mul_smul]
 
 section Ordered
 
