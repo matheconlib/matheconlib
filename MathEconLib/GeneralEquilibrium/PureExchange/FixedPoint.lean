@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.ForMathlib.Kakutani
+import MathEconLib.Choice.MaximizersTopology
 
 /-!
 # A simultaneous capped-demand and price-response fixed point
@@ -97,17 +98,14 @@ lemma auctionDemand_mem_of_tendsto
     {zs ps : A → Bundle L} {z p : Bundle L}
     (hz : Tendsto zs l (𝓝 z)) (hp : Tendsto ps l (𝓝 p))
     (hmem : ∀ᶠ n in l, ps n ∈ auctionDemand (zs n)) : p ∈ auctionDemand z := by
-  refine ⟨isCompact_priceSimplex.isClosed.mem_of_tendsto hp
-    (hmem.mono fun _ hn => hn.1), ?_⟩
-  intro q hq
-  exact le_of_tendsto_of_tendsto (tendsto_dot tendsto_const_nhds hz)
-    (tendsto_dot hp hz) (hmem.mono fun _ hn => hn.2 hq)
+  have hclosed := Choice.isClosed_graph_maximizers_ofUtility isCompact_priceSimplex.isClosed
+    (continuous_snd.dotProduct continuous_fst :
+      Continuous fun a : Bundle L × Bundle L ↦ dot a.2 a.1)
+  exact hclosed.mem_of_tendsto (hz.prodMk_nhds hp) hmem
 
-lemma isCompact_auctionDemand (z : Bundle L) : IsCompact (auctionDemand z) := by
-  apply isCompact_priceSimplex.of_isClosed_subset _ (fun _ (h : _ ∈ auctionDemand z) => h.1)
-  apply IsSeqClosed.isClosed
-  intro ps p hmem hp
-  exact auctionDemand_mem_of_tendsto tendsto_const_nhds hp (Eventually.of_forall hmem)
+lemma isCompact_auctionDemand (z : Bundle L) : IsCompact (auctionDemand z) :=
+  Choice.isCompact_maximizers_ofUtility isCompact_priceSimplex
+    (continuous_id.dotProduct continuous_const).continuousOn
 
 lemma convex_auctionDemand (z : Bundle L) : Convex ℝ (auctionDemand z) := by
   intro p hp q hq a b ha hb hab
