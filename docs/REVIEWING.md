@@ -44,7 +44,11 @@ material departures and check whether they were agreed to.
    useful elsewhere. Check whether restrictions on dimension, finiteness, or
    connectedness belong in shared definitions, in theorem hypotheses, or in
    the scope of a particular model. Distinguish a broader interface from a
-   broader theorem. When asking for a change, identify another use or a shared
+   broader theorem. When a shared definition or theorem uses scalars or fixes
+   the dimension, identify where that restriction first matters. If the
+   proposed interface supports multiple dimensions, check a representative use
+   that exercises that scope, such as a two-good model whose payoff depends on
+   both goods. When asking for a change, identify another use or a shared
    result, explain how it fits, and say what the author can complete in this
    contribution. Raise choices about shared definitions and interfaces during
    [design review](../CONTRIBUTING.md#design-first-for-core-layers) when the
