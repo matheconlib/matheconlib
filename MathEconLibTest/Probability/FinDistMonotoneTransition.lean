@@ -34,6 +34,24 @@ example {ι α : Type*} [Fintype ι] [Fintype α] [MeasurableSpace α] [Preorder
     StochasticLE (FinDist.finMixture d P).toMeasure (FinDist.finMixture d Q).toMeasure :=
   FinDist.stochasticLE_toMeasure_finMixture d h
 
+/-- A disagreement at a state with zero probability leaves the two mixtures ordered. -/
+example :
+    StochasticLE
+      (FinDist.finMixture (FinDist.pure (0 : Fin 2)) FinDist.pure).toMeasure
+      (FinDist.finMixture (FinDist.pure (0 : Fin 2))
+        (fun _ ↦ FinDist.pure (0 : Fin 2))).toMeasure ∧
+    ¬ StochasticLE (FinDist.pure (1 : Fin 2)).toMeasure (FinDist.pure 0).toMeasure := by
+  constructor
+  · apply FinDist.stochasticLE_toMeasure_finMixture_of_pos
+    intro i hi
+    have hi0 : i = 0 := by
+      by_contra h
+      simp [Ne.symm h] at hi
+    subst i
+    exact StochasticLE.refl _
+  · rw [FinDist.stochasticLE_toMeasure_pure_iff]
+    decide
+
 -- Pin the heterogeneous source/destination theorem separately from the same-state iteration.
 example {ι α : Type*} [Fintype ι] [MeasurableSpace ι] [Preorder ι]
     [MeasurableSingletonClass ι] [Fintype α] [MeasurableSpace α] [Preorder α]
