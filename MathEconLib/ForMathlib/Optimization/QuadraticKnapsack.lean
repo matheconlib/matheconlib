@@ -79,7 +79,7 @@ open Finset
 variable {ι : Type*}
 
 /-- The clipped allocation at multiplier `μ`: each coordinate takes `μ / η k`, the amount at which
-its marginal cost `η k * v k` equals `μ`, clipped at its cap `c k`. -/
+its half-marginal cost `η k * v k` equals `μ`, clipped at its cap `c k`. -/
 def clipped (η c : ι → ℝ) (μ : ℝ) : ι → ℝ := fun k ↦ min (c k) (μ / η k)
 
 theorem clipped_apply (η c : ι → ℝ) (μ : ℝ) (k : ι) :
