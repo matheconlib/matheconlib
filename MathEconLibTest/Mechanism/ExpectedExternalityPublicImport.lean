@@ -54,6 +54,57 @@ example : Mechanism.IsBudgetBalanced (agv E μ f) := isBudgetBalanced_agv E μ f
 example (hI : Fintype.card I = 1) (i : I) (r : Profile T) : (agv E μ f).transfer i r = 0 :=
   transfer_agv_eq_zero_of_card_eq_one E μ f hI i r
 
+section Guarded
+
+variable [IsProbabilityMeasure μ] (D : ∀ i, Set (T i))
+
+example (hint : ExpectedGrovesIntegrableOn E μ f D) (i : I) (s : T i) (hs : s ∈ D i) (r : T i)
+    (hr : r ∈ D i) :
+    Integrable (fun θo ↦ E.value i (insert i s θo) (f (insert i r θo))) (μ.map (drop i)) ∧
+      Integrable (fun θo ↦ E.welfareExcl i (insert i r θo) (f (insert i r θo)))
+        (μ.map (drop i)) :=
+  ⟨hint.value i s hs r hr, hint.welfareExcl i r hr⟩
+
+example [∀ i, Finite (T i)] [∀ i, MeasurableSingletonClass (T i)] :
+    ExpectedGrovesIntegrableOn E μ f D :=
+  ExpectedGrovesIntegrableOn.of_finite E μ f D
+
+example (B : ConditionalBeliefs μ) (hpriv : E.IsPrivateValues) (i : I) (s r : T i)
+    (hB : B.opponents i s = μ.map (drop i))
+    (hv : Integrable (fun θo ↦ E.value i (insert i s θo) (f (insert i r θo))) (μ.map (drop i)))
+    (hw : Integrable (fun θo ↦ E.welfareExcl i (insert i r θo) (f (insert i r θo)))
+      (μ.map (drop i)))
+    (hh : Integrable (h i) (μ.map (drop i))) :
+    interimUtility E (expectedGroves E μ f h) μ B i s r =
+      (∫ θo, E.totalValue (insert i s θo) (f (insert i r θo)) ∂(μ.map (drop i))) -
+        ∫ θo, h i θo ∂(μ.map (drop i)) :=
+  interimUtility_expectedGroves_of_integrable E μ f B hpriv h i s r hB hv hw hh
+
+example (B : ConditionalBeliefs μ) (hpriv : E.IsPrivateValues)
+    (hB : ∀ i, ∀ s ∈ D i, B.opponents i s = μ.map (drop i))
+    (hint : ExpectedGrovesIntegrableOn E μ f D) (hh : ∀ i, Integrable (h i) (μ.map (drop i)))
+    (hmax : DirectMechanism.IsTotalValueMaximizingOn E (expectedGroves E μ f h) F) :
+    IsBICOn E (expectedGroves E μ f h) μ B D :=
+  isBICOn_expectedGroves E μ f B hpriv h D hB hint hh F hmax
+
+example (hind : IsIndependentOfOpponents μ) (j : I)
+    (hW : Integrable (fun θ ↦ E.welfareExcl j θ (f θ)) μ) :
+    Integrable (expectedExternality E μ f j) (μ.map (fun θ ↦ θ j)) :=
+  integrable_expectedExternality E μ f hind j hW
+
+example (hrec : ∀ j, Integrable (expectedExternality E μ f j) (μ.map (fun θ ↦ θ j))) (i : I) :
+    Integrable (agvRebate E μ f i) (μ.map (drop i)) :=
+  integrable_agvRebate E μ f hrec i
+
+example (hind : IsIndependentOfOpponents μ) (hpriv : E.IsPrivateValues)
+    (hint : ExpectedGrovesIntegrableOn E μ f D)
+    (hW : ∀ j, Integrable (fun θ ↦ E.welfareExcl j θ (f θ)) μ)
+    (hmax : DirectMechanism.IsTotalValueMaximizingOn E (agv E μ f) F) :
+    IsBICOn E (agv E μ f) μ (independentBeliefs hind) D :=
+  isBICOn_agv E μ f hind hpriv D hint hW F hmax
+
+end Guarded
+
 section Finite
 
 variable [∀ i, Finite (T i)] [∀ i, MeasurableSingletonClass (T i)] [IsProbabilityMeasure μ]
