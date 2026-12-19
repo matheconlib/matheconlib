@@ -26,6 +26,7 @@ type under every opponent-belief version.
 * Two versions of conditional beliefs can disagree at a type of marginal probability zero.
 * Under perfect correlation, conditional opponent beliefs differ from the unconditional law.
 * `isIndependentOfOpponents_nullPrior`: degenerate own and opponent types are independent.
+* A product prior has independent own and opponent types.
 
 ## Tags
 
@@ -171,5 +172,10 @@ example : correlatedBeliefs.opponents false true {opponents false true} = 1 ∧
     change (1 / 2 : ℝ≥0∞) * (Measure.dirac (opponents false false)) {opponents false true} +
       (1 / 2 : ℝ≥0∞) * (Measure.dirac (opponents false true)) {opponents false true} = 1 / 2
     simp [hn]
+
+/-- A product prior makes each type independent of the opponent profile. -/
+example (ν : Bool → Measure Bool) [∀ i, IsProbabilityMeasure (ν i)] :
+    IsIndependentOfOpponents (Measure.pi ν) :=
+  isIndependentOfOpponents_pi ν
 
 end MathEconLibTest.ConditionalBeliefs
