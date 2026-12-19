@@ -6,6 +6,7 @@ Authors: Ruiz Chen, Scott Duke Kominers, Daniel Lyng, Jujian Zhang, Bo Cowgill
 -/
 module
 
+public import MathEconLib.Mechanism.AffineMaximizer
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 public import MathEconLib.Mechanism.Choice
@@ -20,6 +21,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Mechanism.Roberts
 
 /-!
 # Mechanisms, incentives, and induced games
@@ -72,6 +74,11 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
   under private values, DSIC transfers exist exactly when every agent's slice is cyclically
   monotone.
+* `DirectMechanism.Quasilinear.isDSIC_affineGroves`: Weighted Groves transfers implement a rule on
+  the unrestricted quasilinear domain when its maximizing weights are strictly positive and its
+  offsets are own-report invariant.
+* `DirectMechanism.Quasilinear.isAffineMaximizer_of_isDSIC`: Roberts' theorem: with at least three
+  outcomes, every onto DSIC rule on the unrestricted quasilinear domain is an affine maximizer.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
