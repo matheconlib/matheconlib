@@ -1,0 +1,262 @@
+name: Reviewer router
+
+# Routes pull requests and design issues by the rules in docs/ReviewerRouting.md,
+# using the roster in docs/ReviewerExpertise.md on the default branch. What it
+# does is set by "mode" in .github/reviewer-router.json: "dry-run" reports in the
+# job summary and asks nobody, "live" asks reviewers and keeps one comment, "off"
+# does nothing. Without the roster it does nothing.
+#
+# Jobs:
+#   route    a first routing (a pull request opens ready for review or leaves
+#            draft, a design issue gets the "ready for review" label) or a
+#            maintainer's manual run;
+#   refresh  a later event on an item (a reopen, a push, an edit to the title or
+#            description, the "backlog" label coming off a pull request, a review, a
+#            ticked box on a design issue). It brings the routing record of an item
+#            already routed up to date. A pull request with no routing comment yet
+#            is routed then; a design issue never is;
+#   target   finds which item a refresh is for (a review event does not carry the
+#            pull request's number), so that the refresh can wait its turn.
+#
+# Every run that can write to one item is in the same concurrency group,
+# "reviewer-router-item-<number>", with "queue: max": runs for one pull request or
+# design issue go one at a time, in the order they were queued, and a waiting run
+# is not cancelled when another arrives. Keep route and refresh in that one group.
+#
+# Every trigger here runs this file and the scripts from the default branch.
+# Never check out, build, or run a pull request's code in this workflow: the
+# jobs can request reviewers, assign issues, and comment. Values taken from an
+# event reach the script only through environment variables.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]
+  issues:
+    types: [labeled, edited, reopened, unassigned]
+  issue_comment:
+    types: [edited]
+  workflow_run:
+    # .github/workflows/reviewer_router_review.yaml: a review was submitted or dismissed.
+    workflows: [Reviewer router review event]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to route (leave empty when routing a design issue)
+        type: number
+      issue:
+        description: Design issue number to route (leave empty when routing a pull request)
+        type: number
+      dry_run:
+        description: Report only; ask nobody and post nothing
+        type: boolean
+        default: true
+      reopen:
+        description: After a substantive change, reopen one review role. Its reviewer is asked for another look, or the role is filled if it is empty. Reopening architecture also confirms the triggers reported
+        type: choice
+        options:
+          - none
+          - subject
+          - second_reader
+          - architecture
+          - all
+        default: none
+      reopen_note:
+        description: Required with reopen. What the reviewer should look at again (plain text, or a link to a review thread on this repository; at most 200 characters). Without a valid note the reopen is not carried out. Shown on the routing comment and kept for that round
+        type: string
+        default: ""
+      core_docs_group:
+        description: This PR changes policy, key guidance, how people work, or what a template asks for. Request the core docs group
+        type: boolean
+        default: false
+      subject:
+        description: Set the primary subject to this area id from the roster, when it is unclear or wrong ("auto" clears it)
+        type: string
+        default: ""
+      carryover_from:
+        description: Design issue this PR implements, to carry its subject reviewer over. Readying the issue does not confirm this; the comment lists a PR's candidates
+        type: number
+
+permissions: {}
+
+jobs:
+  route:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request_target'
+          && contains(fromJSON('["opened", "ready_for_review"]'), github.event.action)
+          && !github.event.pull_request.draft)
+      || (github.event_name == 'issues' && github.event.action == 'labeled'
+          && contains(fromJSON('["design", "ready for review"]'), github.event.label.name)
+          && contains(github.event.issue.labels.*.name, 'design')
+          && contains(github.event.issue.labels.*.name, 'ready for review'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: reviewer-router-item-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || inputs.issue }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Route the item
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          REOPEN: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen || 'none' }}
+          REOPEN_NOTE: ${{ github.event_name == 'workflow_dispatch' && inputs.reopen_note || '' }}
+          CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
+          SUBJECT: ${{ github.event_name == 'workflow_dispatch' && inputs.subject || '' }}
+          CARRYOVER_FROM: ${{ github.event_name == 'workflow_dispatch' && inputs.carryover_from || '' }}
+          # Who started a manual run (it needs write access): the maintainer confirming a carryover.
+          CONFIRMED_BY: ${{ github.event_name == 'workflow_dispatch' && github.triggering_actor || '' }}
+          REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
+          REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
+          REVIEWER_ROUTER_ARCH_SCOPES: ${{ secrets.REVIEWER_ROUTER_ARCH_SCOPES }}
+          REVIEWER_ROUTER_CLASSIFIER_KEY: ${{ secrets.REVIEWER_ROUTER_CLASSIFIER_KEY }}
+        run: |
+          number='^[1-9][0-9]{0,6}$'
+          if [[ "$ISSUE_NUMBER" =~ $number ]] && [[ ! "$PR_NUMBER" =~ $number ]]; then
+            args=(--repo "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER")
+          elif [[ "$PR_NUMBER" =~ $number ]] && [[ ! "$ISSUE_NUMBER" =~ $number ]]; then
+            args=(--repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER")
+          else
+            echo "Give one pull request number or one design issue number." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          args+=(--repo-dir "$GITHUB_WORKSPACE")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--mode-cap dry-run); fi
+          case "$REOPEN" in
+            subject|second_reader|architecture|all)
+              args+=(--reopen "$REOPEN")
+              # Checked by the script: plain text, or a link to this repository.
+              if [ -n "$REOPEN_NOTE" ]; then args+=(--reopen-note "$REOPEN_NOTE"); fi
+              ;;
+          esac
+          if [ "$CORE_DOCS_GROUP" = "true" ]; then args+=(--core-docs-group); fi
+          if [[ "$SUBJECT" =~ ^[a-z0-9-]{1,80}$ ]]; then args+=(--subject "$SUBJECT"); fi
+          if [[ "$CARRYOVER_FROM" =~ $number ]]; then
+            args+=(--carryover-from "$CARRYOVER_FROM")
+            if [[ "$CONFIRMED_BY" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]]; then args+=(--confirmed-by "$CONFIRMED_BY"); fi
+          fi
+          # The summary and this log are public. The script withholds proposed
+          # names in a dry run; never add its options that print names or write the
+          # decision file here.
+          python3 -I scripts/reviewer_assign.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  target:
+    if: >-
+      (github.event_name == 'pull_request_target'
+       && (contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
+           || (github.event.action == 'unlabeled' && github.event.label.name == 'backlog'))
+       && !github.event.pull_request.draft)
+      || (github.event_name == 'issues' && github.event.action != 'labeled'
+          && contains(github.event.issue.labels.*.name, 'design'))
+      || (github.event_name == 'issue_comment' && !github.event.issue.pull_request
+          && github.event.comment.user.login == 'github-actions[bot]'
+          && startsWith(github.event.comment.body, '<!-- reviewer-router:'))
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request_review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      kind: ${{ steps.find.outputs.kind }}
+      numbers: ${{ steps.find.outputs.numbers }}
+    steps:
+      - name: Find the item
+        id: find
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          # The run's repository can be the base repository even for a fork PR.
+          # Use the branch and commit only to look up matching open PR numbers.
+          REVIEW_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REVIEW_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          kind=pr
+          found=()
+          case "$EVENT" in
+            pull_request_target) found=("$PR_NUMBER") ;;
+            issues|issue_comment) kind=issue; found=("$ISSUE_NUMBER") ;;
+            workflow_run)
+              if [[ -n "$REVIEW_BRANCH" && "$REVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                pages=$(gh api graphql --paginate \
+                  -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" \
+                  -f branch="$REVIEW_BRANCH" \
+                  -f 'query=query($owner: String!, $name: String!, $branch: String!, $endCursor: String) {
+                    repository(owner: $owner, name: $name) {
+                      pullRequests(first: 100, states: OPEN, headRefName: $branch, after: $endCursor) {
+                        nodes { number headRefOid }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
+                  }')
+                matches=$(jq -sr --arg sha "$REVIEW_SHA" \
+                  '[.[].data.repository.pullRequests.nodes[] | select(.headRefOid == $sha) | .number][:3][]' \
+                  <<< "$pages")
+                mapfile -t found <<< "$matches"
+              fi
+              ;;
+          esac
+          # Only plain numbers leave this job.
+          numbers=()
+          for n in "${found[@]}"; do
+            if [[ "$n" =~ ^[1-9][0-9]{0,6}$ ]]; then numbers+=("$n"); fi
+          done
+          list=$(IFS=,; echo "${numbers[*]}")
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "numbers=[$list]" >> "$GITHUB_OUTPUT"
+
+  refresh:
+    needs: target
+    if: needs.target.outputs.numbers != '' && needs.target.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.target.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: reviewer-router-item-${{ matrix.number }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Refresh the routing record
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ needs.target.outputs.kind }}
+          NUMBER: ${{ matrix.number }}
+          REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
+          REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
+          REVIEWER_ROUTER_ARCH_SCOPES: ${{ secrets.REVIEWER_ROUTER_ARCH_SCOPES }}
+          REVIEWER_ROUTER_CLASSIFIER_KEY: ${{ secrets.REVIEWER_ROUTER_CLASSIFIER_KEY }}
+        run: |
+          if [[ ! "$NUMBER" =~ ^[1-9][0-9]{0,6}$ ]] || [[ "$KIND" != pr && "$KIND" != issue ]]; then
+            echo "No pull request or design issue to refresh." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Public output: the same rule as in the route job applies.
+          python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" "--$KIND" "$NUMBER" \
+            --repo-dir "$GITHUB_WORKSPACE" --refresh | tee -a "$GITHUB_STEP_SUMMARY"
