@@ -57,6 +57,10 @@ public import MathEconLib.Competition.Permits
 public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.Decision.CertaintyEquivalent
+public import MathEconLib.Decision.Continuity
+public import MathEconLib.Decision.ExpectedUtility
+public import MathEconLib.Decision.Independence
+public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
@@ -77,6 +81,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
+public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 public import MathEconLib.ForMathlib.Order.LipschitzSupremum
 public import MathEconLib.ForMathlib.Order.Refinement
 public import MathEconLib.ForMathlib.Order.StrongSetOrder
@@ -197,6 +202,7 @@ public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Gini
 public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
+public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture

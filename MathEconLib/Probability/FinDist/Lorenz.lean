@@ -20,8 +20,10 @@ Let `d : FinDist α` and `f : α → ℝ`. A *partial weight* of total mass `p` 
 split an atom at a cutoff and share the mass among tied outcomes. The *bottom mass*
 `d.bottomMass f p` is the least `∑ a, w a * f a` over partial weights of mass `p`: the part of the
 total of `f` carried by the lowest `p` of the probability mass. The *Lorenz curve* divides it by
-the mean, `d.lorenz f p = d.bottomMass f p / d.expect f`, and `1 - d.lorenz f p` is the share of
-the total held by the top `1 - p` of the mass.
+the mean, `d.lorenz f p = d.bottomMass f p / d.expect f`. For `0 ≤ p ≤ 1` and
+`0 < d.expect f`, the share of the total held by the top `1 - p` of the mass is
+`1 - d.lorenz f p`. At zero mean, Lean evaluates the quotient to zero. The economic share
+is undefined in that case.
 
 The infimum is attained, since the partial weights form a compact set. The bottom mass vanishes at
 `0`, equals the mean at `1`, lies below `p` times the mean, and is convex in `p`; for `f ≥ 0` it is
@@ -89,7 +91,10 @@ generalized Lorenz curve. -/
 noncomputable def bottomMass (p : ℝ) : ℝ :=
   ⨅ w : d.partialWeights p, ∑ a, (w : α → ℝ) a * f a
 
-/-- The Lorenz curve: the bottom mass at level `p` divided by the mean of `f`. -/
+/-- The Lorenz curve, defined as bottom mass at level `p` divided by the mean of `f`.
+For `0 ≤ p ≤ 1` and `0 < d.expect f`, `1 - d.lorenz f p` is the share of the total
+held by the top `1 - p` of the mass. At zero mean, Lean evaluates the quotient to zero.
+The economic share is undefined in that case. -/
 noncomputable def lorenz (p : ℝ) : ℝ :=
   d.bottomMass f p / d.expect f
 
