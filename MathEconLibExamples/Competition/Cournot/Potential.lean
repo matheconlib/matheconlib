@@ -6,8 +6,8 @@ Authors: Arthur Freitas Ramos
 module
 
 public import MathEconLib.Competition.Cournot.Linear
-public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.GameTheory.Strategic.Potential
+import MathEconLib.ForMathlib.FinsetUpdate
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith

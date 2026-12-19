@@ -218,8 +218,8 @@ theorem pathGain_eq (hφ : G.IsExactPotential φ) (a : ∀ i, A i) (γ : Deviati
     have := hφ a m.1 m.2
     linarith
 
-/-- Monderer and Shapley (1996), Lemma 2.7: exact potentials are unique up to an additive
-constant. -/
+/-- Monderer and Shapley (1996), Lemma 2.7: with finitely many players, exact potentials are
+unique up to an additive constant. -/
 theorem exists_const_eq [Finite ι] (hφ : G.IsExactPotential φ) {ψ : (∀ i, A i) → ℝ}
     (hψ : G.IsExactPotential ψ) : ∃ c : ℝ, ∀ a, φ a = ψ a + c := by
   rcases isEmpty_or_nonempty (∀ i, A i) with h | ⟨⟨base⟩⟩
