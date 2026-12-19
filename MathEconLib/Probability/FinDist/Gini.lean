@@ -32,6 +32,7 @@ in closed form (`integral_bottomMass`).
 * `FinDist.bottomMass_eq_sum_ramp`: The bottom mass on `[0, 1]` as a sum of ramps.
 * `FinDist.integral_bottomMass`: The area under the bottom mass.
 * `FinDist.gini_eq_sum_abs`: The pairwise form of the Gini coefficient.
+* `FinDist.gini_smul_of_pos`: Positive rescaling leaves the Gini coefficient unchanged.
 
 ## Tags
 
@@ -265,5 +266,23 @@ theorem gini_eq_sum_abs (hμ : d.expect f ≠ 0) :
   rw [gini, hI, hD]
   field_simp
   ring
+
+/-- Multiplying every payoff by the same positive constant leaves the Gini coefficient unchanged.
+This includes the zero-mean case, where both coefficients are `1`. -/
+theorem gini_smul_of_pos {c : ℝ} (hc : 0 < c) : d.gini (c • f) = d.gini f := by
+  have hmean : d.expect (c • f) = c * d.expect f := by
+    rw [expect_smul, smul_eq_mul]
+  by_cases hμ : d.expect f = 0
+  · simp [gini, lorenz, hmean, hμ]
+  · have hscaled : d.expect (c • f) ≠ 0 := hmean ▸ mul_ne_zero hc.ne' hμ
+    rw [d.gini_eq_sum_abs (c • f) hscaled, d.gini_eq_sum_abs f hμ, hmean]
+    have hnum : (∑ a, ∑ b, d a * d b * |(c • f) a - (c • f) b|) =
+        c * ∑ a, ∑ b, d a * d b * |f a - f b| := by
+      simp only [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+      simp only [Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul, abs_of_pos hc]
+      ring
+    rw [hnum]
+    field_simp [hc.ne', hμ]
 
 end MathEconLib.Probability.FinDist
