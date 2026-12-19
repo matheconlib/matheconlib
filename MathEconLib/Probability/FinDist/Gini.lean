@@ -46,7 +46,11 @@ namespace MathEconLib.Probability.FinDist
 
 variable {α : Type*} [Fintype α] (d : FinDist α) (f : α → ℝ)
 
-/-- The Gini coefficient: one minus twice the area under the Lorenz curve on `[0, 1]`. -/
+/-- The Gini coefficient: one minus twice the area under the Lorenz curve on `[0, 1]`.
+
+The usual reading as a measure of relative inequality assumes nonnegative payoffs and a positive
+mean. At zero mean the Lorenz curve is identically zero and this definition returns `1`, the
+all-zero distribution included. -/
 noncomputable def gini : ℝ :=
   1 - 2 * ∫ p in (0 : ℝ)..1, d.lorenz f p
 
@@ -62,19 +66,11 @@ theorem probEvent_le_eq_add (x : ℝ) :
   · simp [h]
   · simp [h.not_ge, lt_asymm h, h.ne']
 
-/-- An outcome's weight is at most the mass tied with its value. -/
-theorem pmf_le_probEvent_eq (a : α) : d a ≤ d.probEvent {b | f b = f a} := by
-  rw [probEvent_eq_sum_ite]
-  have h := Finset.single_le_sum (f := fun b ↦ if b ∈ {b | f b = f a} then d b else 0)
-    (fun b _ ↦ by
-      split_ifs
-      · exact d.nonneg b
-      · exact le_rfl) (Finset.mem_univ a)
-  simpa using h
-
 /-- **The bottom mass as a sum of ramps.** On `[0, 1]`, outcome `a` contributes `d a * f a`
-times a ramp rising from `0` at the mass strictly below `f a` to `1` at the mass weakly below it.
-Outcomes tied at a value enter together, each in proportion to its weight. -/
+times a ramp rising from `0` at the mass strictly below `f a` to `1` at the mass weakly below it,
+when the value `f a` has positive total mass. If that mass is zero, the two endpoints coincide and
+the contribution is zero. Outcomes tied at a value enter together, each in proportion to its
+weight. -/
 theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     d.bottomMass f p = ∑ a, d a * f a *
       ((max (p - d.probEvent {b | f b < f a}) 0 - max (p - d.probEvent {b | f b ≤ f a}) 0) /
@@ -105,7 +101,7 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
       rw [h1, h2, h3, ite_eq_left h, ite_eq_right h.ne, add_zero]
       by_cases hM : d.probEvent {b | f b = f a} = 0
       · have hd : d a = 0 :=
-          le_antisymm (hM ▸ d.pmf_le_probEvent_eq f a) (d.nonneg a)
+          le_antisymm (hM ▸ d.pmf_le_probEvent {b | f b = f a} rfl) (d.nonneg a)
         simp [hd]
       · rw [div_self hM, mul_one]
     · subst h
@@ -155,7 +151,7 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
   ring
 
 /-- The area under the hinge `x ↦ max (x - c) 0` on `[0, 1]`, for `c ∈ [0, 1]`. -/
-theorem integral_max_sub_zero {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1) :
+private theorem integral_max_sub_zero {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1) :
     ∫ x in (0 : ℝ)..1, max (x - c) 0 = (1 - c) ^ 2 / 2 := by
   have hcont : Continuous fun x : ℝ ↦ max (x - c) 0 :=
     (continuous_id'.sub continuous_const).max continuous_const
@@ -203,7 +199,7 @@ theorem integral_bottomMass :
     intervalIntegral.integral_sub ((hc _).intervalIntegrable _ _) ((hc _).intervalIntegrable _ _),
     integral_max_sub_zero hL0 (hLU.trans hU1), integral_max_sub_zero (hL0.trans hLU) hU1]
   by_cases hM : d.probEvent {b | f b = f a} = 0
-  · have hd : d a = 0 := le_antisymm (hM ▸ d.pmf_le_probEvent_eq f a) (d.nonneg a)
+  · have hd : d a = 0 := le_antisymm (hM ▸ d.pmf_le_probEvent {b | f b = f a} rfl) (d.nonneg a)
     simp [hd]
   · rw [hsa]
     field_simp
