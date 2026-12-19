@@ -12,6 +12,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.JointCaps
