@@ -94,4 +94,28 @@ example : ∀ {X : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram X I
       (P.mapObjective φ).IsKKTPoint (d • lam) (d • mu) x :=
   @ConstrainedProgram.IsKKTPoint.mapObjective
 
+/-! ## Optimization — KKT with linear constraints (MM2, #869) -/
+
+/-- Farkas' lemma for finitely many linear functionals, with equality constraints. -/
+example : ∀ {V : Type u} {ι : Type v} {κ : Type w} [AddCommGroup V] [Module ℝ V] [Fintype κ]
+    (s : Finset ι) (a : ι → Module.Dual ℝ V) (e : κ → Module.Dual ℝ V) (f : Module.Dual ℝ V),
+    (∀ v, (∀ i ∈ s, 0 ≤ a i v) → (∀ j, e j v = 0) → 0 ≤ f v) →
+      ∃ c : ι → ℝ, ∃ d : κ → ℝ, (∀ i, 0 ≤ c i) ∧ f = ∑ i ∈ s, c i • a i + ∑ j, d j • e j :=
+  @Module.Dual.exists_nonneg_sum_add_sum_eq_of_forall_nonneg
+
+-- Affine constraints: every constraint is a continuous linear functional plus a constant.
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (P : ConstrainedProgram X I J),
+    P.HasAffineConstraints ↔
+      (∀ i, ∃ (a : StrongDual ℝ X) (b : ℝ), ∀ x, P.ineq i x = a x + b) ∧
+        ∀ j, ∃ (a : StrongDual ℝ X) (b : ℝ), ∀ x, P.eq j x = a x + b :=
+  fun _ ↦ Iff.rfl
+
+/-- KKT necessity with affine constraints, at every local solution with a derivative. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} [Fintype I] [Fintype J], P.HasAffineConstraints →
+      ∀ {x : X}, P.IsLocalSolution x → ∀ {f' : StrongDual ℝ X}, HasFDerivAt P.objective f' x →
+        ∃ lam mu, P.IsKKTPoint lam mu x :=
+  @ConstrainedProgram.IsLocalSolution.exists_isKKTPoint_of_affine
+
 end MathEconLibTest.Optimization.Compatibility
