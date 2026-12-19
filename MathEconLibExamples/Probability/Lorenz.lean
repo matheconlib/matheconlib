@@ -323,4 +323,25 @@ theorem unequalCutoff_gini : unequalCutoffLaw.gini unequalCutoffValue = 3 / 4 :=
   simp only [Fin.sum_univ_two]
   norm_num [unequalCutoffValue, h₀, h₁]
 
+/-- Giving both outcomes the mean payoff raises the Lorenz curve, so the Gini coefficient is at
+most the original `3 / 4`. -/
+theorem equalized_gini_le_unequalCutoff : unequalCutoffLaw.gini (fun _ ↦ 1) ≤ 3 / 4 := by
+  rw [← unequalCutoff_gini]
+  refine unequalCutoffLaw.gini_le_of_lorenz_ge (fun _ ↦ 1) unequalCutoffLaw unequalCutoffValue
+    (fun _ ↦ zero_le_one) ?_ ?_
+  · intro a
+    unfold unequalCutoffValue
+    split_ifs <;> norm_num
+  · intro p hp
+    have hl : unequalCutoffLaw.probEvent {a : Fin 2 | (1 : ℝ) < 1} ≤ p := by
+      simpa [probEvent_eq_sum_ite] using hp.1
+    have hu : p ≤ unequalCutoffLaw.probEvent {a : Fin 2 | (1 : ℝ) ≤ 1} := by
+      simpa [probEvent_eq_sum_ite, unequalCutoffLaw.sum_one] using hp.2
+    calc
+      unequalCutoffLaw.lorenz unequalCutoffValue p ≤ p :=
+        unequalCutoffLaw.lorenz_le_self unequalCutoffValue (by rw [unequalCutoff_mean]; norm_num) hp
+      _ = unequalCutoffLaw.lorenz (fun _ ↦ 1) p := by
+        rw [FinDist.lorenz, unequalCutoffLaw.bottomMass_cutoff_eq (fun _ ↦ 1) hl hu]
+        simp [FinDist.expect_const]
+
 end MathEconLib.Probability.LorenzExamples
