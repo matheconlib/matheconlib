@@ -1,0 +1,119 @@
+/-
+Copyright (c) 2026 Michel Hua. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michel Hua
+-/
+module
+
+public import MathEconLib.Taxation.Brackets
+
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
+
+/-!
+# A three-bracket schedule
+
+`threeBrackets` has thresholds `1` and `3` and marginal rates `0`, `1/5` and `2/5`. A couple with
+incomes `1/2` and `7/2` pays `3/5` when taxed separately; equal sharing, `2` each, gives `2/5`, and
+taxing the combined income `4` once gives `4/5`, so both splitting inequalities are strict
+(`threeBrackets_equal_split_lt`, `threeBrackets_split_lt_joint`). The general statements are weak
+inequalities: with a flat rate (`flatBrackets`, no threshold) every split pays the same
+(`flatBrackets_tax_add`). At the threshold `3` the left and right marginal rates differ: the unit
+below it is taxed `1/5`, the unit above it `2/5`. The rates are below `1`, so net income is
+strictly increasing (`strictMono_netIncome_threeBrackets`).
+-/
+
+@[expose] public noncomputable section
+
+namespace MathEconLibExamples.Taxation.Brackets
+
+open Set MathEconLib.Taxation
+
+/-- Thresholds `1, 3`; rates `0, 1/5, 2/5`. -/
+def threeBrackets : Brackets 2 where
+  threshold := ![1, 3]
+  rate := ![0, 1 / 5, 2 / 5]
+  threshold_pos j := by fin_cases j <;> norm_num
+  threshold_strictMono := Fin.strictMono_iff_lt_succ.2 fun i ↦ by fin_cases i; norm_num
+
+theorem threeBrackets_tax (x : ℝ) :
+    threeBrackets.tax x = 1 / 5 * max (x - 1) 0 + 1 / 5 * max (x - 3) 0 := by
+  norm_num [Brackets.tax, threeBrackets, Fin.sum_univ_two]
+
+theorem monotone_threeBrackets_rate : Monotone threeBrackets.rate :=
+  Fin.monotone_iff_le_succ.2 fun i ↦ by fin_cases i <;> norm_num [threeBrackets]
+
+theorem threeBrackets_tax_zero : threeBrackets.tax 0 = 0 :=
+  threeBrackets.tax_zero
+
+theorem threeBrackets_tax_half : threeBrackets.tax (1 / 2) = 0 := by
+  rw [threeBrackets_tax]; norm_num [max_def]
+
+theorem threeBrackets_tax_seven_halves : threeBrackets.tax (7 / 2) = 3 / 5 := by
+  rw [threeBrackets_tax]; norm_num [max_def]
+
+theorem threeBrackets_tax_two : threeBrackets.tax 2 = 1 / 5 := by
+  rw [threeBrackets_tax]; norm_num [max_def]
+
+theorem threeBrackets_tax_three : threeBrackets.tax 3 = 2 / 5 := by
+  rw [threeBrackets_tax]; norm_num [max_def]
+
+theorem threeBrackets_tax_four : threeBrackets.tax 4 = 4 / 5 := by
+  rw [threeBrackets_tax]; norm_num [max_def]
+
+/-- Between the thresholds `1` and `3`, tax rises at exactly the middle rate `1/5`. -/
+theorem threeBrackets_tax_sub_tax_middle {x y : ℝ} (h1 : 1 ≤ x) (hxy : x ≤ y) (h3 : y ≤ 3) :
+    threeBrackets.tax y - threeBrackets.tax x = 1 / 5 * (y - x) := by
+  rw [threeBrackets.tax_sub_tax_eq_rate_mul 1 hxy
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets])
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets])]
+  norm_num [threeBrackets]
+
+/-- At the threshold `3`, the unit below is taxed `1/5` and the unit above `2/5`. -/
+theorem threeBrackets_threshold_increments :
+    threeBrackets.tax 3 - threeBrackets.tax 2 = 1 / 5 ∧
+      threeBrackets.tax 4 - threeBrackets.tax 3 = 2 / 5 := by
+  norm_num [threeBrackets_tax_two, threeBrackets_tax_three, threeBrackets_tax_four]
+
+/-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
+theorem threeBrackets_equal_split_lt :
+    2 * threeBrackets.tax ((1 / 2 + 7 / 2) / 2) <
+      threeBrackets.tax (1 / 2) + threeBrackets.tax (7 / 2) := by
+  rw [show ((1 : ℝ) / 2 + 7 / 2) / 2 = 2 by norm_num, threeBrackets_tax_two,
+    threeBrackets_tax_half, threeBrackets_tax_seven_halves]
+  norm_num
+
+/-- The unequal split pays strictly less than taxing the combined income once. -/
+theorem threeBrackets_split_lt_joint :
+    threeBrackets.tax (1 / 2) + threeBrackets.tax (7 / 2) < threeBrackets.tax (1 / 2 + 7 / 2) := by
+  rw [show (1 : ℝ) / 2 + 7 / 2 = 4 by norm_num, threeBrackets_tax_four,
+    threeBrackets_tax_half, threeBrackets_tax_seven_halves]
+  norm_num
+
+/-- The general splitting theorems, applied to the schedule. -/
+theorem threeBrackets_splitting {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    2 * threeBrackets.tax ((a + b) / 2) ≤ threeBrackets.tax a + threeBrackets.tax b ∧
+      threeBrackets.tax a + threeBrackets.tax b ≤ threeBrackets.tax (a + b) :=
+  ⟨two_mul_tax_half_le (threeBrackets.convexOn_tax monotone_threeBrackets_rate) ha hb,
+    tax_add_tax_le (monotoneOn_averageRate (threeBrackets.convexOn_tax
+      monotone_threeBrackets_rate) threeBrackets.tax_zero) threeBrackets.tax_zero ha hb⟩
+
+theorem strictMono_netIncome_threeBrackets : StrictMono (netIncome threeBrackets.tax) :=
+  threeBrackets.strictMono_netIncome fun j ↦ by fin_cases j <;> norm_num [threeBrackets]
+
+/-- A flat rate `1/5`: no threshold. -/
+def flatBrackets : Brackets 0 where
+  threshold := Fin.elim0
+  rate _ := 1 / 5
+  threshold_pos j := j.elim0
+  threshold_strictMono a := a.elim0
+
+theorem flatBrackets_tax (x : ℝ) : flatBrackets.tax x = 1 / 5 * x := by
+  simp [Brackets.tax, flatBrackets]
+
+/-- Under a flat rate, every split pays the same. -/
+theorem flatBrackets_tax_add (a b : ℝ) :
+    flatBrackets.tax a + flatBrackets.tax b = flatBrackets.tax (a + b) := by
+  simp only [flatBrackets_tax]; ring
+
+end MathEconLibExamples.Taxation.Brackets
