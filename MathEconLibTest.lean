@@ -123,6 +123,7 @@ import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistGini
+import MathEconLibTest.Probability.FinDistIncreasingConcave
 import MathEconLibTest.Probability.FinDistKernelCompatibility
 import MathEconLibTest.Probability.FinDistLorenz
 import MathEconLibTest.Probability.FinDistMixtureComposition

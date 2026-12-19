@@ -90,6 +90,56 @@ example {e e' : Set α} [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')]
     (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' :=
   d.probEvent_mono h
 
+/-! ## Lorenz and convex order -/
+
+section Order
+
+variable {β : Type*} [Fintype β] (e : FinDist β) (g : β → ℝ)
+
+example {ι V : Type*} [AddCommMonoid V] [Module ℝ V] (s : Finset ι) (x : ι → α → V) :
+    d.expect (fun a ↦ ∑ i ∈ s, x i a) = ∑ i ∈ s, d.expect (x i) :=
+  d.expect_finset_sum s x
+
+example :
+    FinDist.IncreasingConcaveLE d f e g ↔
+      ∀ p ∈ Set.Icc (0 : ℝ) 1, d.bottomMass f p ≤ e.bottomMass g p :=
+  FinDist.increasingConcaveLE_iff_bottomMass_le
+
+example (hm : d.expect f = e.expect g) :
+    FinDist.IncreasingConcaveLE d f e g ↔
+      ∀ φ : ℝ → ℝ, ConvexOn ℝ Set.univ φ → e.expect (φ ∘ g) ≤ d.expect (φ ∘ f) :=
+  FinDist.increasingConcaveLE_iff_expect_convex_ge hm
+
+example (hμ : 0 < d.expect f) (hm : d.expect f = e.expect g) :
+    (∀ p ∈ Set.Icc (0 : ℝ) 1, d.lorenz f p ≤ e.lorenz g p) ↔
+      ∀ φ : ℝ → ℝ, ConvexOn ℝ Set.univ φ → e.expect (φ ∘ g) ≤ d.expect (φ ∘ f) :=
+  FinDist.lorenz_le_iff_expect_convex_ge hμ hm
+
+example (hf : 0 < d.expect f) (hg : 0 < e.expect g) :
+    (∀ p ∈ Set.Icc (0 : ℝ) 1, d.lorenz f p ≤ e.lorenz g p) ↔
+      ∀ φ : ℝ → ℝ, ConvexOn ℝ Set.univ φ →
+        e.expect (fun b ↦ φ (g b / e.expect g)) ≤ d.expect (fun a ↦ φ (f a / d.expect f)) :=
+  FinDist.lorenz_le_iff_expect_convex_normalized_ge hf hg
+
+end Order
+
+/-- The comparison normalizes a fair coin on `0` and `4` and the sure payoff `1` by their
+respective means, `2` and `1`, before applying convexity. -/
+example :
+    ∀ p ∈ Set.Icc (0 : ℝ) 1,
+      (FinDist.uniform : FinDist (Fin 2)).lorenz (![0, 4] : Fin 2 → ℝ) p ≤
+        (FinDist.pure ()).lorenz (fun _ ↦ 1) p := by
+  have hmean : (FinDist.uniform : FinDist (Fin 2)).expect (![0, 4] : Fin 2 → ℝ) = 2 := by
+    norm_num [FinDist.expect_eq_sum, Fin.sum_univ_two]
+  refine (FinDist.lorenz_le_iff_expect_convex_normalized_ge (by rw [hmean]; norm_num)
+    (by rw [FinDist.expect_pure]; norm_num)).mpr ?_
+  intro φ hφ
+  have hmid := hφ.2 (Set.mem_univ (0 : ℝ)) (Set.mem_univ (2 : ℝ))
+    (show (0 : ℝ) ≤ 1 / 2 by norm_num) (show (0 : ℝ) ≤ 1 / 2 by norm_num)
+    (show (1 / 2 + 1 / 2 : ℝ) = 1 by norm_num)
+  norm_num [hmean, FinDist.expect_pure, FinDist.expect_eq_sum, Fin.sum_univ_two] at *
+  linarith
+
 /-! ## Sharpness -/
 
 example {s : Set α} [DecidablePred (· ∈ s)] {t : ℝ} (hs : ∀ a ∈ s, f a ≤ t)
