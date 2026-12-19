@@ -118,4 +118,20 @@ example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [Nor
         ∃ lam mu, P.IsKKTPoint lam mu x :=
   @ConstrainedProgram.IsLocalSolution.exists_isKKTPoint_of_affine
 
+-- Reduced KKT conditions with nonnegativity multipliers eliminated: equivalent to full KKT for
+-- `P.withNonneg`.
+example : ∀ {N : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram (N → ℝ) I J)
+    [Fintype N] [Fintype I] [Fintype J] [DecidableEq N] {lam : I → ℝ} {mu : J → ℝ}
+    {x : N → ℝ},
+    (∃ nu, P.withNonneg.IsKKTPoint (Sum.elim lam nu) mu x) ↔ P.IsKKTPointNonneg lam mu x :=
+  @ConstrainedProgram.exists_isKKTPoint_withNonneg_iff
+
+/-- KKT necessity with affine constraints and nonnegativity constraints dropped. -/
+example : ∀ {N : Type u} {I : Type v} {J : Type w} [Fintype N] [Fintype I] [Fintype J]
+    [DecidableEq N] {P : ConstrainedProgram (N → ℝ) I J}, P.HasAffineConstraints →
+      ∀ {x : N → ℝ}, P.withNonneg.IsLocalSolution x →
+        ∀ {f' : StrongDual ℝ (N → ℝ)}, HasFDerivAt P.objective f' x →
+          ∃ lam mu, P.IsKKTPointNonneg lam mu x :=
+  @ConstrainedProgram.IsLocalSolution.isKKTPointNonneg_of_affine
+
 end MathEconLibTest.Optimization.Compatibility
