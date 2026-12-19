@@ -8,6 +8,7 @@ module
 public import MathEconLib.Probability.FinDist.Basic
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Monovary
+import Mathlib.Tactic.Ring
 
 /-!
 # Expectations for finite distributions
@@ -32,6 +33,8 @@ expectation.
 * `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.finMixture_mixture_eq_mixture_expect`: Averaging mixtures of the same two
+  distributions averages their mixing weights.
 * `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
@@ -170,6 +173,31 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
 end Ordered
 
 end Module
+
+/-- The expectation of weights in the unit interval lies in the unit interval. -/
+lemma expect_mem_unitInterval (d : FinDist α) (t : α → unitInterval) :
+    d.expect (fun a ↦ (t a : ℝ)) ∈ unitInterval :=
+  Set.mem_Icc.2 ⟨d.expect_nonneg _ fun a ↦ (t a).2.1,
+    (d.expect_mono _ (fun _ ↦ 1) fun a ↦ (t a).2.2).trans_eq (d.expect_const 1)⟩
+
+/-- A finite mixture of binary mixtures of the same two distributions is the binary mixture
+with the expected weight. -/
+lemma finMixture_mixture_eq_mixture_expect {β : Type*} [Fintype β]
+    (weights : FinDist β) (t : β → unitInterval) (p q : FinDist α) :
+    finMixture weights (fun b ↦ mixture (t b) p q) =
+      mixture ⟨weights.expect (fun b ↦ (t b : ℝ)), weights.expect_mem_unitInterval t⟩ p q := by
+  refine FinDist.ext _ _ fun a ↦ ?_
+  rw [finMixture_pmf, mixture_pmf]
+  change weights.expect (fun b ↦ (mixture (t b) p q).pmf a) =
+    weights.expect (fun b ↦ (t b : ℝ)) * p.pmf a +
+      (1 - weights.expect (fun b ↦ (t b : ℝ))) * q.pmf a
+  have h : (fun b ↦ (mixture (t b) p q).pmf a) =
+      (p.pmf a - q.pmf a) • (fun b ↦ (t b : ℝ)) + (fun _ ↦ q.pmf a) := by
+    funext b
+    simp only [mixture_pmf, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
+    ring
+  rw [h, expect_add, expect_smul, expect_const, smul_eq_mul]
+  ring
 
 section Group
 
