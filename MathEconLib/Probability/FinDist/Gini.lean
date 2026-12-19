@@ -56,7 +56,7 @@ theorem probEvent_le_eq_add (x : ℝ) :
   rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite, probEvent_eq_sum_ite,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
-  simp only [Set.mem_setOf_eq]
+  simp only [Set.mem_ofPred_eq]
   rcases lt_trichotomy (f b) x with h | h | h
   · simp [h, h.le, h.ne]
   · simp [h]
@@ -67,7 +67,6 @@ theorem pmf_le_probEvent_eq (a : α) : d a ≤ d.probEvent {b | f b = f a} := by
   rw [probEvent_eq_sum_ite]
   have h := Finset.single_le_sum (f := fun b ↦ if b ∈ {b | f b = f a} then d b else 0)
     (fun b _ ↦ by
-      dsimp only
       split_ifs
       · exact d.nonneg b
       · exact le_rfl) (Finset.mem_univ a)
@@ -90,18 +89,20 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
         (if f a = t then d a * (t * ((p - d.probEvent {b | f b < t}) /
           d.probEvent {b | f b = t})) else 0) := by
     have hLU : d.probEvent {b | f b < f a} ≤ d.probEvent {b | f b ≤ f a} :=
-      d.probEvent_mono fun b hb ↦ le_of_lt hb
+      d.probEvent_mono fun b hb ↦ by
+        rw [Set.mem_ofPred_eq] at hb ⊢; exact le_of_lt hb
     have hsa := d.probEvent_le_eq_add f (f a)
     rcases lt_trichotomy (f a) t with h | h | h
     · have hU : d.probEvent {b | f b ≤ f a} ≤ p :=
-        (d.probEvent_mono fun b hb ↦ lt_of_le_of_lt hb h).trans hl
+        (d.probEvent_mono fun b hb ↦ by
+        rw [Set.mem_ofPred_eq] at hb ⊢; exact lt_of_le_of_lt hb h).trans hl
       have h1 : max (p - d.probEvent {b | f b < f a}) 0 = p - d.probEvent {b | f b < f a} :=
         max_eq_left (by linarith)
       have h2 : max (p - d.probEvent {b | f b ≤ f a}) 0 = p - d.probEvent {b | f b ≤ f a} :=
         max_eq_left (by linarith)
       have h3 : p - d.probEvent {b | f b < f a} - (p - d.probEvent {b | f b ≤ f a}) =
           d.probEvent {b | f b = f a} := by linarith
-      rw [h1, h2, h3, if_pos h, if_neg h.ne, add_zero]
+      rw [h1, h2, h3, ite_eq_left h, ite_eq_right h.ne, add_zero]
       by_cases hM : d.probEvent {b | f b = f a} = 0
       · have hd : d a = 0 :=
           le_antisymm (hM ▸ d.pmf_le_probEvent_eq f a) (d.nonneg a)
@@ -112,13 +113,14 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
         max_eq_left (by linarith)
       have h2 : max (p - d.probEvent {b | f b ≤ f a}) 0 = 0 :=
         max_eq_right (by linarith)
-      rw [h1, h2, if_neg (lt_irrefl _), if_pos rfl, zero_add]
+      rw [h1, h2, ite_eq_right (lt_irrefl _), ite_eq_left rfl, zero_add]
       ring
     · have hL : p ≤ d.probEvent {b | f b < f a} :=
-        hu.trans (d.probEvent_mono fun b hb ↦ lt_of_le_of_lt hb h)
+        hu.trans (d.probEvent_mono fun b hb ↦ by
+        rw [Set.mem_ofPred_eq] at hb ⊢; exact lt_of_le_of_lt hb h)
       have h1 : max (p - d.probEvent {b | f b < f a}) 0 = 0 := max_eq_right (by linarith)
       have h2 : max (p - d.probEvent {b | f b ≤ f a}) 0 = 0 := max_eq_right (by linarith)
-      rw [h1, h2, if_neg (lt_asymm h), if_neg h.ne']
+      rw [h1, h2, ite_eq_right (lt_asymm h), ite_eq_right h.ne']
       simp
   rw [Finset.sum_congr rfl fun a _ ↦ hterm a, Finset.sum_add_distrib]
   have htie : (∑ a, if f a = t then d a * (t * ((p - d.probEvent {b | f b < t}) /
@@ -128,7 +130,11 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
           (t * ((p - d.probEvent {b | f b < t}) / d.probEvent {b | f b = t})) := by
       conv_rhs => rw [probEvent_eq_sum_ite, Finset.sum_mul]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      by_cases h : f a = t <;> simp [h]
+      simp only [Set.mem_ofPred_eq]
+      by_cases h : f a = t
+      · rw [ite_eq_left h, ite_eq_left h]
+        ring
+      · rw [ite_eq_right h, ite_eq_right h, zero_mul]
     rw [hsum]
     by_cases hz : d.probEvent {b | f b = t} = 0
     · have : p - d.probEvent {b | f b < t} = 0 := by linarith
@@ -141,7 +147,7 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     by_cases h : f a < t
     · have hm : max (t - f a) 0 = t - f a := max_eq_left (by linarith)
-      simp only [Set.mem_setOf_eq, if_pos h, hm, smul_eq_mul, pmf_eq_coe]
+      simp only [Set.mem_ofPred_eq, ite_eq_left h, hm, smul_eq_mul, pmf_eq_coe]
       ring
     · have hm : max (t - f a) 0 = 0 := max_eq_right (by linarith [not_lt.1 h])
       simp [h, hm]
@@ -181,13 +187,14 @@ theorem integral_bottomMass :
       exact d.bottomMass_eq_sum_ramp f hp]
   have hc (c : ℝ) : Continuous fun x : ℝ ↦ max (x - c) 0 :=
     (continuous_id'.sub continuous_const).max continuous_const
-  rw [intervalIntegral.integral_finset_sum fun a _ ↦
+  rw [intervalIntegral.integral_finsetSum fun a _ ↦
     (continuous_const.mul (((hc _).sub (hc _)).div_const _)).intervalIntegrable _ _]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   have hL0 := d.probEvent_nonneg {b | f b < f a}
   have hU1 := d.probEvent_le_one {b | f b ≤ f a}
   have hLU : d.probEvent {b | f b < f a} ≤ d.probEvent {b | f b ≤ f a} :=
-    d.probEvent_mono fun b hb ↦ le_of_lt hb
+    d.probEvent_mono fun b hb ↦ by
+        rw [Set.mem_ofPred_eq] at hb ⊢; exact le_of_lt hb
   have hsa := d.probEvent_le_eq_add f (f a)
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_div,
     intervalIntegral.integral_sub ((hc _).intervalIntegrable _ _) ((hc _).intervalIntegrable _ _),
@@ -214,10 +221,12 @@ theorem gini_eq_sum_abs (hμ : d.expect f ≠ 0) :
     have hs : ∑ b, d b = 1 := d.sum_one
     have hL : d.probEvent {b | f b < f a} = ∑ b, d b * (if f b < f a then 1 else 0) := by
       rw [probEvent_eq_sum_ite]
-      exact Finset.sum_congr rfl fun b _ ↦ by by_cases hb : f b < f a <;> simp [hb]
+      exact Finset.sum_congr rfl fun b _ ↦ by
+        by_cases hb : f b < f a <;> simp [Set.mem_ofPred_eq, hb]
     have hU : d.probEvent {b | f b ≤ f a} = ∑ b, d b * (if f b ≤ f a then 1 else 0) := by
       rw [probEvent_eq_sum_ite]
-      exact Finset.sum_congr rfl fun b _ ↦ by by_cases hb : f b ≤ f a <;> simp [hb]
+      exact Finset.sum_congr rfl fun b _ ↦ by
+        by_cases hb : f b ≤ f a <;> simp [Set.mem_ofPred_eq, hb]
     have hexp : ∑ b, h a b = d a * f a * (2 * ∑ b, d b * (if f b < f a then 1 else 0) +
         2 * ∑ b, d b * (if f b ≤ f a then 1 else 0) - 2 * ∑ b, d b) := by
       simp only [h, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
@@ -227,12 +236,12 @@ theorem gini_eq_sum_abs (hμ : d.expect f ≠ 0) :
   have hpair (a b : α) : h a b + h b a = 2 * (d a * d b * |f a - f b|) := by
     simp only [h]
     rcases lt_trichotomy (f a) (f b) with hab | hab | hab
-    · rw [if_neg (lt_asymm hab), if_neg hab.not_ge, if_pos hab, if_pos hab.le,
+    · rw [ite_eq_right (lt_asymm hab), ite_eq_right hab.not_ge, ite_eq_left hab, ite_eq_left hab.le,
         abs_of_neg (sub_neg.2 hab)]
       ring
     · rw [hab]
       simp
-    · rw [if_pos hab, if_pos hab.le, if_neg (lt_asymm hab), if_neg hab.not_ge,
+    · rw [ite_eq_left hab, ite_eq_left hab.le, ite_eq_right (lt_asymm hab), ite_eq_right hab.not_ge,
         abs_of_pos (sub_pos.2 hab)]
       ring
   have hswap : (∑ a, ∑ b, h b a) = ∑ a, ∑ b, h a b := Finset.sum_comm
