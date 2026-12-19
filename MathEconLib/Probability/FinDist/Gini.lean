@@ -32,6 +32,7 @@ in closed form (`integral_bottomMass`).
 * `FinDist.bottomMass_eq_sum_ramp`: The bottom mass on `[0, 1]` as a sum of ramps.
 * `FinDist.integral_bottomMass`: The area under the bottom mass.
 * `FinDist.gini_eq_sum_abs`: The pairwise form of the Gini coefficient.
+* `FinDist.gini_le_of_lorenz_ge`: A higher Lorenz curve gives a weakly smaller Gini coefficient.
 
 ## Tags
 
@@ -49,6 +50,21 @@ variable {α : Type*} [Fintype α] (d : FinDist α) (f : α → ℝ)
 /-- The Gini coefficient: one minus twice the area under the Lorenz curve on `[0, 1]`. -/
 noncomputable def gini : ℝ :=
   1 - 2 * ∫ p in (0 : ℝ)..1, d.lorenz f p
+
+/-- If two nonnegative payoff laws have pointwise ordered Lorenz curves on `[0, 1]`, the law
+with the higher curve has a weakly smaller Gini coefficient. -/
+theorem gini_le_of_lorenz_ge {β : Type*} [Fintype β] (e : FinDist β) (g : β → ℝ)
+    (hf : ∀ a, 0 ≤ f a) (hg : ∀ b, 0 ≤ g b)
+    (h : ∀ p ∈ Set.Icc (0 : ℝ) 1, e.lorenz g p ≤ d.lorenz f p) :
+    d.gini f ≤ e.gini g := by
+  have hint_f : IntervalIntegrable (d.lorenz f) MeasureTheory.volume 0 1 := by
+    apply MonotoneOn.intervalIntegrable
+    simpa only [Set.uIcc_of_le zero_le_one] using d.monotoneOn_lorenz f hf
+  have hint_g : IntervalIntegrable (e.lorenz g) MeasureTheory.volume 0 1 := by
+    apply MonotoneOn.intervalIntegrable
+    simpa only [Set.uIcc_of_le zero_le_one] using e.monotoneOn_lorenz g hg
+  unfold gini
+  linarith [intervalIntegral.integral_mono_on zero_le_one hint_g hint_f h]
 
 /-- The mass weakly below `x` splits into the mass strictly below it and the mass at it. -/
 theorem probEvent_le_eq_add (x : ℝ) :
