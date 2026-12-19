@@ -1025,4 +1025,48 @@ example : ∀ {N : Type u} {I : Type v} {J : Type w} [Fintype N] [Fintype I] [Fi
           ∃ lam mu, P.IsKKTPointNonneg lam mu x :=
   @ConstrainedProgram.IsLocalSolution.isKKTPointNonneg_of_affine
 
+/-! ## Optimization — nonlinear KKT and constraint qualifications (MM3, #869) -/
+
+/-- KKT theorem under the Guignard constraint qualification. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} [Fintype I] [Fintype J] {x : X}, P.IsLocalSolution x →
+      DifferentiableAt ℝ P.objective x → (∀ i, DifferentiableAt ℝ (P.ineq i) x) →
+        (∀ j, DifferentiableAt ℝ (P.eq j) x) → P.GuignardCQ x →
+          ∃ lam mu, P.IsKKTPoint lam mu x :=
+  @ConstrainedProgram.IsLocalSolution.exists_isKKTPoint_of_guignardCQ
+
+/-- The tangent cone lies in the linearizing cone. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} {x : X}, x ∈ P.feasible →
+      (∀ i ∈ P.active x, DifferentiableAt ℝ (P.ineq i) x) →
+        (∀ j, DifferentiableAt ℝ (P.eq j) x) →
+          posTangentConeAt P.feasible x ⊆ P.linearizingCone x :=
+  @ConstrainedProgram.posTangentConeAt_subset_linearizingCone
+
+/-- MFCQ implies Abadie, by the implicit function theorem. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} [CompleteSpace X] [Finite I] [Finite J] {x : X},
+      x ∈ P.feasible → (∀ i, DifferentiableAt ℝ (P.ineq i) x) →
+        (∀ j, ContDiffAt ℝ 1 (P.eq j) x) → P.MangasarianFromovitzCQ x → P.AbadieCQ x :=
+  @ConstrainedProgram.abadieCQ_of_mangasarianFromovitzCQ
+
+/-- LICQ implies MFCQ. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} [Finite I] [Finite J] {x : X},
+      P.LinearIndependenceCQ x → P.MangasarianFromovitzCQ x :=
+  @ConstrainedProgram.mangasarianFromovitzCQ_of_linearIndependenceCQ
+
+/-- Slater implies MFCQ. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} {x : X}, x ∈ P.feasible →
+      (∀ i ∈ P.active x, DifferentiableAt ℝ (P.ineq i) x) → P.SlaterCQ →
+        P.MangasarianFromovitzCQ x :=
+  @ConstrainedProgram.mangasarianFromovitzCQ_of_slaterCQ
+
+/-- Affine constraints satisfy Abadie. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {P : ConstrainedProgram X I J} [Finite I], P.HasAffineConstraints →
+      ∀ {x : X}, x ∈ P.feasible → P.AbadieCQ x :=
+  @ConstrainedProgram.abadieCQ_of_hasAffineConstraints
+
 end Optimization

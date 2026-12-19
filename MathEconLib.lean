@@ -192,6 +192,7 @@ public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
+public import MathEconLib.Optimization.ConstraintQualifications
 public import MathEconLib.Optimization.LinearConstraints
 public import MathEconLib.Optimization.NonnegativeVariables
 public import MathEconLib.Preferences
