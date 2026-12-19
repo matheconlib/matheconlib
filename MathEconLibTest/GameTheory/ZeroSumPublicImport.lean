@@ -106,8 +106,7 @@ variable [PartialOrder V] [IsOrderedAddMonoid V]
 inequalities for integrated payoffs. -/
 example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.MixedStrategy A}
-    (hint : ∀ i τ, Integrable (G.payoff i)
-      (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j)))))
+    (hint : G.MixedDeviationsIntegrable σ)
     (hσ : G.IsMixedNash σ) :
     (∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ) ∧
@@ -119,8 +118,7 @@ example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
 Nash equilibrium of a zero-sum game. -/
 example (G : StrategicGame (Fin 2) A V) (hG : G.payoff 1 = -G.payoff 0)
     {σ : StrategicGame.MixedStrategy A}
-    (hint : ∀ i τ, Integrable (G.payoff i)
-      (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j)))))
+    (hint : G.MixedDeviationsIntegrable σ)
     (h₀ : ∀ τ : ProbabilityMeasure (A 0),
       G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ)
     (h₁ : ∀ τ : ProbabilityMeasure (A 1),

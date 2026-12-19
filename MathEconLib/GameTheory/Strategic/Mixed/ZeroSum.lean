@@ -15,8 +15,8 @@ Expected payoffs inherit the zero-sum property, because expectation commutes wit
 pure equivalence between Nash equilibria and saddle points of player 0's payoff therefore applies
 to both mixed extensions. For finite weights, every unilateral replacement is admissible. For
 probability measures, mixed Nash equilibrium only compares deviations with integrable payoffs, so
-the equivalence assumes integrability under every unilateral replacement, as in
-`StrategicGame.isMixedNash_iff_isNash_of_integrable`.
+the equivalence assumes `StrategicGame.MixedDeviationsIntegrable`, integrability under every
+unilateral replacement, as in `StrategicGame.isMixedNash_iff_isNash_of_integrable`.
 
 ## Main statements
 
@@ -83,13 +83,12 @@ lemma mixedExtension_payoff_one_eq_neg_of_zeroSum [NormedAddCommGroup V] [Normed
   simp only [mixedExtension, hG, Pi.neg_apply, integral_neg]
 
 /-- In a zero-sum two-player game whose payoffs are integrable under every unilateral replacement
-of the incumbent action laws, mixed Nash equilibrium is equivalent to the two saddle inequalities
-for player 0's integrated payoff. -/
+of the incumbent action laws (`MixedDeviationsIntegrable`), mixed Nash equilibrium is equivalent
+to the two saddle inequalities for player 0's integrated payoff. -/
 theorem isMixedNash_iff_saddle_of_zeroSum [NormedAddCommGroup V] [NormedSpace ℝ V]
     [CompleteSpace V] [PartialOrder V] [IsOrderedAddMonoid V] (G : StrategicGame (Fin 2) A V)
     (hG : G.payoff 1 = -G.payoff 0) (σ : MixedStrategy A)
-    (hint : ∀ i τ, Integrable (G.payoff i)
-      (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j))))) :
+    (hint : G.MixedDeviationsIntegrable σ) :
     G.IsMixedNash σ ↔
       (∀ τ : ProbabilityMeasure (A 0),
         G.mixedExtension.payoff 0 (Function.update σ 0 τ) ≤ G.mixedExtension.payoff 0 σ) ∧
