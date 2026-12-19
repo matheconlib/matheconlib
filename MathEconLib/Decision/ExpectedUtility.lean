@@ -27,8 +27,7 @@ representation* when some `v` gives `p ≼[R] q ↔ p.expect v ≤ q.expect v` f
 ## Main statements
 
 * `isMixtureIndependent_of_isRepresentedBy`, `isMixtureContinuous_of_isRepresentedBy`:
-  **Proposition 3.1**, an expected utility representation gives independence and continuity on
-  all lotteries.
+  All-lottery forms of **Proposition 3.1** for mixture independence and mixture continuity.
 * `exists_eq_mul_add_of_isRepresentedBy`, `isRepresentedBy_expect_mul_add`: Bernoulli functions
   are unique up to positive affine maps `w = a v + b`, `a > 0`.
 * `hasExpectedUtilityRepresentation_of_isMixtureContinuousOn_of_isMixtureIndependentOn`:
@@ -55,7 +54,8 @@ preference is then constant, by uniqueness.
 
 ## References
 
-* M. J. Osborne, A. Rubinstein, *Models in Microeconomic Theory* (2023), Section 3.3
+* M. J. Osborne, A. Rubinstein, *Models in Microeconomic Theory* (2023), Section 3.3.
+  [Chapter DOI](https://doi.org/10.11647/obp.0361.03).
 * J. von Neumann, O. Morgenstern, *Theory of Games and Economic Behavior*, 2nd ed. (1947)
 -/
 
@@ -79,7 +79,7 @@ theorem hasExpectedUtilityRepresentation_iff :
 
 /-! ### Expected utility implies independence and continuity -/
 
-/-- **Proposition 3.1**: a preference with an expected utility representation is independent. -/
+/-- All-lottery form of **Proposition 3.1** for mixture independence. -/
 theorem isMixtureIndependent_of_isRepresentedBy (h : R.IsRepresentedBy fun p => p.expect v) :
     IsMixtureIndependent R := by
   rw [isMixtureIndependent_iff]
@@ -90,8 +90,7 @@ theorem isMixtureIndependent_of_isRepresentedBy (h : R.IsRepresentedBy fun p => 
   · intro hle; nlinarith
   · intro hle; exact le_of_mul_le_mul_left (by linarith) hα
 
-/-- **Proposition 3.1**: a preference with an expected utility representation is continuous in
-mixtures. -/
+/-- All-lottery form of **Proposition 3.1** for mixture continuity. -/
 theorem isMixtureContinuous_of_isRepresentedBy (h : R.IsRepresentedBy fun p => p.expect v) :
     IsMixtureContinuous R := by
   rw [isMixtureContinuous_iff]
