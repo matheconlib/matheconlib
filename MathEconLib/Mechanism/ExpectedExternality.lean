@@ -327,7 +327,7 @@ theorem integrable_expectedExternality [IsProbabilityMeasure μ]
   exact Integrable.integral_prod_left hF
 
 /-- Integrable receipts make the AGV rebate integrable under each opponent law. -/
-theorem integrable_agvRebate [IsProbabilityMeasure μ]
+theorem integrable_agvRebate
     (hrec : ∀ j, Integrable (expectedExternality E μ f j) (μ.map (fun θ ↦ θ j))) (i : I) :
     Integrable (agvRebate E μ f i) (μ.map (drop i)) := by
   have hsum : Integrable (fun θo : OpponentProfile T i ↦
