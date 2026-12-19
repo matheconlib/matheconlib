@@ -898,3 +898,36 @@ example : ∀ {I : Type u} {X : Type v} {R : I → Preference X} {F : Set X} {x 
   @isParetoEfficient_of_mem_maximizers
 
 end OrdinalWelfare
+
+/-! ## Nonnegative matrices — Perron–Frobenius (MM7, #869) -/
+
+section PerronFrobenius
+
+open Matrix
+
+/-- The Perron–Frobenius theorem for irreducible nonnegative matrices. -/
+example : ∀ {n : Type u} [Fintype n] [DecidableEq n] {A : Matrix n n ℝ} [Nonempty n],
+    A.IsIrreducible →
+      ∃ r : ℝ, ∃ x y : n → ℝ, 0 < r ∧ (∀ i, 0 < x i) ∧ (∀ i, 0 < y i) ∧
+        A *ᵥ x = r • x ∧ y ᵥ* A = r • y ∧
+        spectralRadius ℂ (A.map Complex.ofReal) = ENNReal.ofReal r ∧
+        (r : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
+        (∀ v : n → ℂ, A.map Complex.ofReal *ᵥ v = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (x i : ℂ)) ∧
+        (∀ v : n → ℂ, v ᵥ* A.map Complex.ofReal = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (y i : ℂ)) :=
+  @Matrix.IsIrreducible.perron_frobenius
+
+/-- A nonnegative nonzero eigenvector of an irreducible matrix belongs to the spectral radius. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n], A.IsIrreducible →
+    ∀ {v : n → ℝ}, (∀ i, 0 ≤ v i) → v ≠ 0 → ∀ {s : ℝ}, A *ᵥ v = s • v →
+      ENNReal.ofReal s = spectralRadius ℂ (A.map Complex.ofReal) :=
+  @Matrix.IsIrreducible.ofReal_eq_spectralRadius_of_nonneg_mulVec_eq_smul
+
+/-- Monotonicity of the spectral radius: `|A| ≤ B` with `B` irreducible gives `ρ(A) ≤ ρ(B)`. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n] {B : Matrix n n ℝ},
+    B.IsIrreducible → (∀ i j, |A i j| ≤ B i j) →
+      spectralRadius ℂ (A.map Complex.ofReal) ≤ spectralRadius ℂ (B.map Complex.ofReal) :=
+  @Matrix.IsIrreducible.spectralRadius_le_of_abs_le
+
+end PerronFrobenius
