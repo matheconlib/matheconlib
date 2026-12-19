@@ -51,6 +51,7 @@ import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
+import MathEconLibTest.ForMathlib.Topology.Hemicontinuity
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.BestResponseEncoding
