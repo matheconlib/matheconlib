@@ -134,7 +134,6 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
       simp only [Set.mem_ofPred_eq]
       by_cases h : f a = t
       · rw [ite_eq_left h, ite_eq_left h]
-        ring
       · rw [ite_eq_right h, ite_eq_right h, zero_mul]
     rw [hsum]
     by_cases hz : d.probEvent {b | f b = t} = 0
