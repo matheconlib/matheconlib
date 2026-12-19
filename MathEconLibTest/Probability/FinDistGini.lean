@@ -10,8 +10,8 @@ import MathEconLib
 /-!
 # The Gini coefficient of a finite distribution: API pins
 
-This client imports only the public `MathEconLib` umbrella. The pins fix the statements proposed
-in #590: the ramp form of the bottom mass, its area, and the pairwise form of the Gini coefficient.
+This client imports only the public `MathEconLib` umbrella. It pins the bottom-mass ramp and area,
+the pairwise form of the Gini coefficient, and invariance under positive scaling.
 The unequal-weight example lives in `MathEconLibExamples/Probability/Lorenz.lean`.
 -/
 
@@ -36,5 +36,8 @@ example : ∫ p in (0 : ℝ)..1, d.bottomMass f p = ∑ a, d a * f a *
 example (hμ : d.expect f ≠ 0) :
     d.gini f = (∑ a, ∑ b, d a * d b * |f a - f b|) / (2 * d.expect f) :=
   d.gini_eq_sum_abs f hμ
+
+example {c : ℝ} (hc : 0 < c) : d.gini (c • f) = d.gini f :=
+  d.gini_smul_of_pos f hc
 
 end MathEconLibTest.FinDistGini

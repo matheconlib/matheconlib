@@ -323,4 +323,16 @@ theorem unequalCutoff_gini : unequalCutoffLaw.gini unequalCutoffValue = 3 / 4 :=
   simp only [Fin.sum_univ_two]
   norm_num [unequalCutoffValue, h₀, h₁]
 
+/-- A proportional tax of one quarter leaves the Gini coefficient at `3 / 4` for the
+unequal-weight example. Every taxpayer retains three quarters of their income. -/
+theorem unequalCutoff_flatTax_gini :
+    unequalCutoffLaw.gini (fun a ↦ unequalCutoffValue a - (1 / 4) * unequalCutoffValue a) =
+      3 / 4 := by
+  have hnet : (fun a ↦ unequalCutoffValue a - (1 / 4) * unequalCutoffValue a) =
+      (3 / 4 : ℝ) • unequalCutoffValue := by
+    funext a
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [hnet, unequalCutoffLaw.gini_smul_of_pos unequalCutoffValue (by norm_num), unequalCutoff_gini]
+
 end MathEconLib.Probability.LorenzExamples
