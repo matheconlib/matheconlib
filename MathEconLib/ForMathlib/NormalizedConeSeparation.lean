@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Victor H. Aguiar
 -/
 module
 
 public import Mathlib.Analysis.Convex.Cone.Closure
-public import Mathlib.Analysis.LocallyConvex.Separation
+public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import Mathlib.Tactic.Linarith
 
@@ -15,6 +15,8 @@ import Mathlib.Tactic.Linarith
 -/
 
 public section
+
+namespace MathEconLib
 
 open Set
 
@@ -45,21 +47,12 @@ theorem exists_normalized_support_iff_notMem_closedCone {E : Type*}
     have h : q u ≤ 0 := closure_minimal hcone hclosed hmem
     linarith
   · intro hout
-    let C := (PointedCone.hull ℝ Δ).closure
-    have hc : IsClosed (C : Set E) := isClosed_closure
-    obtain ⟨f, a, hf, hu⟩ := geometric_hahn_banach_closed_point C.convex hc hout
-    have ha : 0 < a := by simpa using hf 0 C.zero_mem
-    have hfu : 0 < f u := ha.trans hu
-    refine ⟨(f u)⁻¹ • f, by simp [hfu.ne'], ?_⟩
+    let C : ProperCone ℝ E := ⟨(PointedCone.hull ℝ Δ).closure, isClosed_closure⟩
+    obtain ⟨f, hf, hu⟩ := C.hyperplane_separation_point (x₀ := u) hout
+    refine ⟨(f u)⁻¹ • f, by simp [hu.ne], ?_⟩
     intro d hd
-    apply mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.mpr hfu.le)
-    by_contra! hpos
-    change 0 < f d at hpos
     have hdC : d ∈ C := subset_closure (PointedCone.subset_hull hd)
-    have hscaled := hf _ (PointedCone.smul_mem C (div_nonneg ha.le hpos.le) hdC)
-    change f ((a / f d) • d) < a at hscaled
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hpos.ne'] at hscaled
-    exact (lt_irrefl _ hscaled)
+    exact mul_nonpos_of_nonpos_of_nonneg (inv_nonpos.mpr hu.le) (hf d hdC)
 
 /-- A continuous linear price covers every prescribed money increment exactly when the closed
 convex cone of joint increments excludes one unit of money at zero commodity increment. -/
@@ -83,3 +76,5 @@ theorem exists_continuousLinearMap_majorant_iff_unit_notMem_closedCone {E : Type
     rw [heq, map_add, map_smul, hf, smul_eq_mul, mul_one] at h
     change b ≤ -f (x, 0)
     linarith
+
+end MathEconLib

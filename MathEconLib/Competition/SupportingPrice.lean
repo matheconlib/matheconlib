@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Michel Hua. All rights reserved.
+Copyright (c) 2026 Michel Hua, Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Michel Hua
+Authors: Michel Hua, Victor H. Aguiar
 -/
 module
 
@@ -70,8 +70,11 @@ variable [Fintype I]
 /-- The aggregate of a profile. -/
 def aggregate (a : (i : I) → A i) : E := ∑ i, P.contribution i (a i)
 
+/-- Total private benefit of a profile, before damage. -/
+def totalBenefit (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i)
+
 /-- Welfare: total private benefit minus the damage of the aggregate. -/
-def welfare (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i) - P.damage (P.aggregate a)
+def welfare (a : (i : I) → A i) : ℝ := P.totalBenefit a - P.damage (P.aggregate a)
 
 /-- Welfare-maximizing profiles: feasible profiles with the greatest welfare. -/
 def welfareMaximizers : Set ((i : I) → A i) :=
@@ -105,26 +108,41 @@ theorem IsPriceResponse.isMaxOn {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
     IsMaxOn (fun x ↦ P.benefit i x - p (P.contribution i x)) (P.feasible i) (a i) :=
   (isPriceResponse_iff.1 h i).2
 
+/-- The pointwise comparison behind the supporting-price theorem: a feasible profile `a'` has no
+more welfare than a response `a` to the price `p` as soon as the damage lies above
+`D (aggregate a) + p (· - aggregate a)` at the aggregate of `a'`. -/
+theorem welfare_le_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a a' : (i : I) → A i}
+    (h : P.IsPriceResponse p a) (ha' : a' ∈ P.feasibleProfiles)
+    (hs : P.damage (P.aggregate a) + p (P.aggregate a' - P.aggregate a) ≤
+      P.damage (P.aggregate a')) :
+    P.welfare a' ≤ P.welfare a := by
+  -- Restrict comparisons to the aggregates on which this charge supports damage.
+  -- For a binding cap the combined charge may fail to support damage elsewhere.
+  let S := {z | P.damage (P.aggregate a) + p (z - P.aggregate a) ≤ P.damage z}
+  let F := P.feasibleProfiles ∩ P.aggregate ⁻¹' S
+  have hB : IsMaxOn (fun b ↦ P.totalBenefit b - p (P.aggregate b)) F a := by
+    intro b hb
+    change P.totalBenefit b - p (P.aggregate b) ≤ P.totalBenefit a - p (P.aggregate a)
+    simpa only [totalBenefit, aggregate, map_sum, sum_sub_distrib] using
+      Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (hb.1 i)
+  have hD : IsMinOn (fun z ↦ P.damage z - p z) S (P.aggregate a) := by
+    intro z hz
+    change P.damage (P.aggregate a) + p (z - P.aggregate a) ≤ P.damage z at hz
+    rw [map_sub] at hz
+    change P.damage (P.aggregate a) - p (P.aggregate a) ≤ P.damage z - p z
+    linarith
+  have hmaps : Set.MapsTo P.aggregate F S := fun _ hb ↦ hb.2
+  exact Welfare.isMaxOn_welfare_of_schedule_support hmaps hB hD (show a' ∈ F from ⟨ha', hs⟩)
+
 /-- **Supporting-price theorem.** Responses to a price that supports the damage at their aggregate,
 on a set containing every attainable aggregate, maximize welfare over feasible profiles. -/
 theorem mem_welfareMaximizers_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a : (i : I) → A i}
     {S : Set E} (h : P.IsPriceResponse p a)
     (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
     (hs : SupportsOn S P.damage p (P.aggregate a)) :
-    a ∈ P.welfareMaximizers := by
-  refine mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, ?_⟩
-  apply Welfare.isMaxOn_welfare_of_schedule_support (aggregate := P.aggregate)
-    (benefit := fun x ↦ ∑ i, P.benefit i (x i)) (schedule := p) (hS · ·)
-  · intro b hb
-    change (∑ i, P.benefit i (b i)) - p (P.aggregate b) ≤
-      (∑ i, P.benefit i (a i)) - p (P.aggregate a)
-    simpa only [aggregate, map_sum, sum_sub_distrib] using
-      Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (hb i)
-  · intro z hz
-    have hd := hs z hz
-    rw [map_sub] at hd
-    change P.damage (P.aggregate a) - p (P.aggregate a) ≤ P.damage z - p z
-    linarith
+    a ∈ P.welfareMaximizers :=
+  mem_welfareMaximizers_iff.2 ⟨h.mem_feasible, fun a' ha' ↦
+    welfare_le_of_isPriceResponse h ha' (hs _ (hS a' ha'))⟩
 
 end Problem
 

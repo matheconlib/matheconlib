@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: MathEconLib contributors
+Authors: Victor H. Aguiar
 -/
 module
 
@@ -18,7 +18,7 @@ import Mathlib.Tactic.Linarith
 namespace MathEconLib.Competition
 
 open MathEconLib.Choice
-open Firm (profitMaximizers lawOfSupply)
+open Firm (profitMaximizers law_of_supply)
 
 /-- Price of the money output and the externality at a charge on contributions. -/
 def SupportingPrice.netOutputPrice {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -49,10 +49,10 @@ theorem isPriceResponse_iff_profitMaximizers (p : E →ₗ[ℝ] ℝ) (a : (i : I
 
 /-- At two charges, the change in the charge values the induced change in a firm's contribution
 weakly negatively. At two scalar taxes, a higher tax induces weakly lower emissions. -/
-theorem chargeChange_contribution_nonpos {p₁ p₂ : E →ₗ[ℝ] ℝ} {a₁ a₂ : (i : I) → A i}
+theorem charge_change_contribution_nonpos {p₁ p₂ : E →ₗ[ℝ] ℝ} {a₁ a₂ : (i : I) → A i}
     (h₁ : P.IsPriceResponse p₁ a₁) (h₂ : P.IsPriceResponse p₂ a₂) (i : I) :
     (p₂ - p₁) (P.contribution i (a₂ i) - P.contribution i (a₁ i)) ≤ 0 := by
-  have h := lawOfSupply (((P.isPriceResponse_iff_profitMaximizers p₁ a₁).1 h₁ i).2)
+  have h := law_of_supply (((P.isPriceResponse_iff_profitMaximizers p₁ a₁).1 h₁ i).2)
     (((P.isPriceResponse_iff_profitMaximizers p₂ a₂).1 h₂ i).2)
   change 0 ≤ (_ - p₂ _) - (_ - p₁ _) at h
   change 0 ≤ (_ - p₂ (P.contribution i (a₂ i) - P.contribution i (a₁ i))) -
@@ -61,9 +61,6 @@ theorem chargeChange_contribution_nonpos {p₁ p₂ : E →ₗ[ℝ] ℝ} {a₁ a
   linarith
 
 variable [Fintype I]
-
-/-- Sum of private benefits across firms. -/
-def totalBenefit (a : (i : I) → A i) : ℝ := ∑ i, P.benefit i (a i)
 
 /-- Independent feasible actions allow aggregate profit comparisons to characterize
 individual price-taking behavior. -/

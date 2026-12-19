@@ -68,7 +68,8 @@ theorem priceResponse_and_support_iff {a : (i : I) → A i} (ha : a ∈ P.feasib
 
 /-- A common continuous price exists exactly when closed conic aggregation of all price
 comparisons cannot yield a unit of money at zero net contribution. Firm menus and damage
-on the chosen support domain may be nonconvex or discontinuous. -/
+on the chosen support domain may be nonconvex or discontinuous. This certifies a response
+and support on `S`. The welfare corollary also needs coverage of all feasible aggregates. -/
 theorem exists_price_iff_no_pure_money_gain [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
     {a : (i : I) → A i} (ha : a ∈ P.feasibleProfiles) (S : Set E) :
@@ -77,5 +78,16 @@ theorem exists_price_iff_no_pure_money_gain [TopologicalSpace E] [IsTopologicalA
     ((0, 1) : E × ℝ) ∉ (PointedCone.hull ℝ (P.priceComparisons a S)).closure := by
   simpa only [P.priceResponse_and_support_iff ha, ContinuousLinearMap.coe_coe] using
     (exists_continuousLinearMap_majorant_iff_unit_notMem_closedCone (P.priceComparisons a S))
+
+/-- When the support domain covers every feasible comparison, the cone test certifies
+welfare optimality. For a smaller domain, omitted damage comparisons can reverse the ranking. -/
+theorem mem_welfareMaximizers_of_no_pure_money_gain [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
+    {a : (i : I) → A i} {S : Set E} (ha : a ∈ P.feasibleProfiles)
+    (hS : ∀ a' ∈ P.feasibleProfiles, P.aggregate a' ∈ S)
+    (hcone : ((0, 1) : E × ℝ) ∉ (PointedCone.hull ℝ (P.priceComparisons a S)).closure) :
+    a ∈ P.welfareMaximizers := by
+  obtain ⟨_, hresp, hsupp⟩ := (P.exists_price_iff_no_pure_money_gain ha S).2 hcone
+  exact mem_welfareMaximizers_of_isPriceResponse hresp hS hsupp
 
 end MathEconLib.Competition.SupportingPrice.Problem

@@ -1,8 +1,10 @@
 /-
-Copyright (c) 2026 MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Victor H. Aguiar
 -/
+module
+
 import MathEconLib.Competition.FirmSupport
 import MathEconLib.Competition.Pigou
 
@@ -10,10 +12,13 @@ import MathEconLib.Competition.Pigou
 
 open Finset Set MathEconLib.Competition
 
+-- These named checks are private to the test module.
+set_option linter.privateModule false
+
 namespace MathEconLibTest.Competition.PigouSpecialization
 
 /-- The scalar tax response implements profit maximization on each firm's attainable outputs. -/
-example {I : Type*} {P : Pigou.Problem I} (τ : ℝ) (e : I → ℝ) :
+theorem tax_response_iff_profitMaximizers {I : Type*} {P : Pigou.Problem I} (τ : ℝ) (e : I → ℝ) :
     P.IsTaxResponse τ e ↔ ∀ i, 0 ≤ e i ∧ (P.benefit i (e i), e i) ∈
       MathEconLib.Firm.profitMaximizers (SupportingPrice.netOutputPrice (Pigou.charge τ))
         ((fun x ↦ (P.benefit i x, x)) '' Ici 0) :=

@@ -13,5 +13,3 @@ set_option linter.privateModule false
 
 assert_not_exists MathEconLib.Competition.Pigou.Problem
 assert_not_exists MathEconLib.Welfare.isMaxOn_welfare_of_schedule_support
-
-#check MathEconLib.Firm.exists_commonPrice_iff_numeraire_notMem_closedCone

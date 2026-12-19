@@ -8,9 +8,19 @@ which covers the toolchain, the editor loop, and how to read the library's
 core files. Small, well-scoped additions to `ForMathlib/` can be suitable first
 contributions; the folder also contains substantial results.
 
-For a small documentation task, start with
-[documenting the BidderProblem umbrella (#118)](https://github.com/matheconlib/matheconlib/issues/118).
-The issue gives the starting file, expected result, and build check.
+## Choosing a first task
+
+For a small first task, look for an issue labelled
+[good first issue](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+state%3Aopen+label%3A%22good+first+issue%22).
+These issues describe scoped tasks with a starting file and expected result.
+
+If none of those is a good fit, browse
+[all open issues](https://github.com/matheconlib/matheconlib/issues?q=is%3Aissue+is%3Aopen)
+or ask for help choosing a task in
+[GitHub Discussions](https://github.com/matheconlib/matheconlib/discussions).
+If you use an LLM, ask it to suggest tasks that fit your Lean experience and to
+link to the issues. Verify that an issue is still open and check whether someone
+is already working on it.
 
 ## Design first for core layers
 
@@ -24,6 +34,16 @@ Changes to the foundational layers — `Mechanism/`, `BidderProblem/`, `GameTheo
 `Auction/Basic.lean` — or the introduction of a new foundational layer start with a
 **design issue** before implementation. Sketch the intended definitions and the main
 statements, and get agreement on the shape before writing the proofs.
+
+Use the [Design proposal form](https://github.com/matheconlib/matheconlib/issues/new?template=design-proposal.yml)
+to open a design issue in the browser. The form applies the `design` label
+automatically. When opening an issue through the CLI or API, fill in the
+**Proposal** Markdown in the [design issue template](.github/ISSUE_TEMPLATE/design-proposal.yml)
+and submit it as the issue body.
+
+When a design proposal is ready for review, add `ready for review` to start
+reviewer routing. If you lack triage access, ask a maintainer to apply the
+label.
 
 Apply design-first review when a contribution adds a shared abstraction, adds a
 public representation of an existing concept, or introduces an import between
@@ -40,6 +60,39 @@ requesting a refactor or downstream port.
 
 Leaf contributions — new theorems in existing chapters, documentation, applications
 built on the existing layers — can go straight to a PR.
+
+## Roadmaps
+
+Use the [Roadmap form](https://github.com/matheconlib/matheconlib/issues/new?template=roadmap.yml)
+to plan a set of related contributions. The browser form applies the `roadmap`
+label automatically. When opening a roadmap through the CLI or API, fill in
+the **Roadmap** field from the [roadmap template](.github/ISSUE_TEMPLATE/roadmap.yml)
+and submit the completed Markdown as the issue body.
+
+Briefly describe the results you plan to cover and the literature they draw on.
+Break the work into numbered items, suggest where to start, and record
+dependencies. Aim for one PR per near-term item. Contributors can implement
+roadmap items in a different order from the numbered list.
+
+Where practical, use early items to develop the shared definitions,
+infrastructure, and results that later applications can build on. Use each
+item's dependencies to decide when it can start. Independent items can proceed
+in any order or in parallel.
+
+Follow the
+[design principles](DESIGN.md#design-principles) and, for economic models, the
+[modeling guidelines](DESIGN.md#design-principles-for-economic-models).
+Indicate which items you plan to implement yourself and which are open to
+other contributors.
+
+When an item needs design agreement, open or link a focused design issue.
+Link each design issue and implementation PR back to its numbered roadmap item.
+
+Roadmap review is optional. Authors are welcome to request feedback at any
+stage. As implementation progresses, mark completed items and revise or add
+items as the plan develops. Once your roadmap is ready to share, post a link in
+a comment on the
+[MathEconLib roadmap index](https://github.com/matheconlib/matheconlib/issues/234).
 
 ## ForMathlib and upstream contributions
 
@@ -161,6 +214,7 @@ the same short name routinely co-occur, distinguish the carrier names too.
 Every PR must satisfy:
 
 - `lake build` is green.
+- `lake lint` passes.
 - The proof integrity check passes: no `sorry`, `admit`, or `native_decide` in
   project code, and compiled declarations use only `propext`, `Classical.choice`,
   and `Quot.sound` as axioms.
@@ -174,6 +228,7 @@ lake exe cache get                 # first checkout, or after a dependency/toolc
 git add path/to/NewFile.lean        # if adding a Lean file
 bash scripts/update-imports.sh      # regenerate both root import files, then verify them
 lake build                         # includes API pins and MathEconLibTest/Manual/HandsOn.lean
+lake lint                          # environment linters against scripts/nolints.json
 python3 scripts/check-proof-integrity.py
 ```
 
@@ -190,7 +245,7 @@ retained in Lean's info trees. This covers `example`s and their auxiliary proofs
 compiled files, even inside interpolated strings or generated by macros with warnings disabled. The
 text scan provides early diagnostics; comments and literal strings are harmless.
 
-The regular Lean workflow can reuse matching source audits from successful pushes to `main`. It reruns the compiled-declaration check and every missing source audit. The cache key includes transitive project imports, tracked non-Lean files, and the pinned Lean and Lake setup. Elaboration can also depend on untracked data or external state. The required merge-queue workflow and the standalone checker command above run the full source audit every time.
+The regular Lean workflow can reuse matching source audits from successful `build` jobs on pushes to `main`, even when the advisory documentation job is pending or unsuccessful. It reruns the compiled-declaration check and every missing source audit. The cache key includes transitive project imports, tracked non-Lean files, and the pinned Lean and Lake setup. Elaboration can also depend on untracked data or external state. The required merge-queue workflow and the standalone checker command above run the full source audit every time.
 
 The local report is `.lake/proof-integrity/report.json`; CI saves it as the
 `proof-integrity` artifact, including failures. It lists the sources, their hashes,
@@ -203,6 +258,48 @@ economic definition or theorem statement is correct.
 To test the checker, run `python3 scripts/tests/test_proof_integrity.py`. Its
 deliberately invalid fixtures use `.lean.txt` filenames and are compiled only
 inside temporary test projects.
+
+### Windows
+
+The commands above assume a Unix shell. On Windows without `bash`, the following worked in
+PowerShell.
+
+- **Imports.** `scripts/update-imports.sh` wraps `mk_all`. Run it directly for both libraries,
+  then verify:
+
+  ```powershell
+  lake exe mk_all --lib MathEconLib --git
+  lake exe mk_all --lib MathEconLibTest --git
+  lake exe mk_all --lib MathEconLib --git --check
+  lake exe mk_all --lib MathEconLibTest --git --check
+  ```
+
+  Without `--check`, `mk_all` exits with status 1 when it updates a file; that is not an error.
+  The `--check` runs should exit with status 0.
+- **Proof integrity.** The checker reads files with Python's default encoding, which fails with a
+  `charmap` decode error on Windows. Enable UTF-8 mode first:
+
+  ```powershell
+  $env:PYTHONUTF8 = '1'
+  python scripts/check-proof-integrity.py
+  ```
+
+  The checker also builds every `.lean` file in the repository, so remove scratch `.lean` files
+  from the repository root before running it.
+- **Line endings.** The repository uses LF line endings. Git for Windows converts them to CRLF by
+  default, and then `mk_all --check` can report the root import files as out of date. Clone with
+  `git clone -c core.autocrlf=false …`, or run `git config core.autocrlf false` in an existing
+  clone before editing. Editors can still save files with CRLF; `git ls-files --eol` shows the
+  ending of each file, and a diff that marks every line as changed usually means a file was
+  converted.
+
+### Environment linters
+
+`lake lint` runs Batteries' environment linters on `MathEconLib` and fails CI on
+any finding outside `scripts/nolints.json`. The `scripts/nolints.json` baseline
+only shrinks: do not add new entries to it (you may remove resolved entries with
+`lake lint -- --update`). For a deliberate new exception, annotate the declaration
+in source with `@[nolint ...]` and a one-line comment giving the reason.
 
 ### Build warnings
 
@@ -285,6 +382,13 @@ where to put shared feedback and which PR owns a blocker.
 ## Review
 
 - PRs touching the core layers get a maintainer review before merge.
+- We recommend getting approval from at least two reviewers before merging.
+  Maintainers may make exceptions to this recommendation.
+- After a PR changes, carry forward an earlier approval if the substance of
+  that review still applies. If the revision materially changes something
+  the reviewer assessed, check whether a later review covers the changed
+  material. A maintainer decides whether another review is needed and may
+  ask the original reviewer or another qualified reviewer.
 - Before merging, confirm that the applicable GitHub Actions checks pass on the
   latest PR revision and that review requests have been addressed. Report the
   build, import checks, and any relevant axiom/API-pin checks in the PR description.
@@ -294,6 +398,21 @@ where to put shared feedback and which PR owns a blocker.
   changes that also touch a core layer still need maintainer review.
 - Keep PRs single-purpose and reviewable: one theme per PR, with a short
   description of what is proved and where it sits in the library.
+
+### After receiving a review
+
+1. Reply inline when the reviewer asks a question, when a change needs
+   explanation, or when you propose a different fix or want to defer the
+   feedback. A typo or formatting fix that is clear in the diff needs no reply.
+2. Resolve straightforward fixes once they are in the diff. Give the reviewer
+   another look before resolving if the fix needs judgment, a question remains,
+   or the reviewer asked to verify it. If you’re unsure, ask in the thread.
+   Resolve deferred feedback once the reviewer agrees, and link any follow-up.
+3. When the revision is pushed and ready for another pass, use GitHub’s
+   **Re-request review** control in the **Reviewers** sidebar. Include anyone
+   who requested changes and any prior approver the maintainer asks to review
+   again under the [review guidance](#review). Post one short PR update
+   summarizing what changed and linking any threads that still need a decision.
 
 ### Maintainer merge queue
 

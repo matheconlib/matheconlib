@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: MathEconLib contributors
+Authors: Victor H. Aguiar
 -/
 module
 
@@ -68,7 +68,7 @@ theorem AttainsProfit.mem_profitMaximizers_iff (h : AttainsProfit q production v
     exact ⟨hy, fun z hz ↦ he ▸ h.le hz⟩
 
 /-- The old and new supplied bundles bound the change in attained profit at two prices. -/
-theorem priceChange_bounds (h₁ : y₁ ∈ profitMaximizers q₁ production)
+theorem price_change_bounds (h₁ : y₁ ∈ profitMaximizers q₁ production)
     (h₂ : y₂ ∈ profitMaximizers q₂ production) :
     (q₂ - q₁) y₁ ≤ q₂ y₂ - q₁ y₁ ∧ q₂ y₂ - q₁ y₁ ≤ (q₂ - q₁) y₂ := by
   obtain ⟨hy₁, hm₁⟩ := mem_profitMaximizers_iff.1 h₁
@@ -77,9 +77,9 @@ theorem priceChange_bounds (h₁ : y₁ ∈ profitMaximizers q₁ production)
 
 /-- The law of supply for two profit-maximizing choices from a common technology.
 Prices and quantities may be tied, and the technology may be nonconvex. -/
-theorem lawOfSupply (h₁ : y₁ ∈ profitMaximizers q₁ production)
+theorem law_of_supply (h₁ : y₁ ∈ profitMaximizers q₁ production)
     (h₂ : y₂ ∈ profitMaximizers q₂ production) : 0 ≤ (q₂ - q₁) (y₂ - y₁) := by
-  obtain ⟨hlo, hhi⟩ := priceChange_bounds h₁ h₂
+  obtain ⟨hlo, hhi⟩ := price_change_bounds h₁ h₂
   rw [map_sub]
   exact sub_nonneg.2 (hlo.trans hhi)
 

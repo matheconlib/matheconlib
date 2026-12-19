@@ -29,6 +29,12 @@ jobs:
           test "$GITHUB_SHA" = "$GROUP_SHA"
           test "$(git rev-parse HEAD)" = "$GROUP_SHA"
           printf 'Validated checkout %s (%s) for %s\n' "$GROUP_SHA" "$GITHUB_REF" "$GROUP_BASE"
+      - name: Check for new nolints entries
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 scripts/check-nolints.py "$BASE_SHA" "$GITHUB_SHA"
       - name: Check copyright headers
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
@@ -67,6 +73,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/library-warnings"
           set -o pipefail
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
+      - name: Run environment linters
+        run: lake lint
       - name: Test proof integrity checker
         run: python3 scripts/tests/test_proof_integrity.py
       # Re-elaborate every source because external inputs can affect elaboration.
