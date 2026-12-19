@@ -69,6 +69,8 @@ import MathEconLibTest.GameTheory.MixedDeviationIntegrability
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
+import MathEconLibTest.GameTheory.ProductPriorPublicImport
+import MathEconLibTest.GameTheory.ProductPriorUmbrellaImport
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Strategic
