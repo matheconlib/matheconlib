@@ -40,6 +40,16 @@ jobs:
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
         run: python3 scripts/tests/test_update_imports.py
+      - name: Test reviewer router
+        # Offline: reads are canned and writes go to a recorder.
+        run: |
+          python3 scripts/tests/test_reviewer_router.py
+          python3 scripts/tests/test_reviewer_policy.py
+          python3 scripts/tests/test_reviewer_collect.py
+          python3 scripts/tests/test_reviewer_assign.py
+          python3 scripts/tests/test_reviewer_classify.py
+          python3 scripts/tests/test_reviewer_issues.py
+          python3 scripts/tests/test_reviewer_features.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
       - name: Test documentation Worker
@@ -190,9 +200,8 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      # On main, a newer run that builds documentation cancels this one, and only
-      # one publishing job runs at a time, so pruning never races another upload.
-      group: ${{ github.ref == 'refs/heads/main' && needs.build.outputs.docs == 'true' && 'docs-publish-main' || format('docs-{0}', github.run_id) }}
+      # On main, cancel obsolete documentation builds before publication.
+      group: ${{ github.ref == 'refs/heads/main' && 'docs-build-main' || format('docs-{0}', github.run_id) }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
@@ -232,10 +241,12 @@ jobs:
           key: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-
       - name: Build and export API documentation
+        id: build-docs
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache"
+        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache" --github-output "$GITHUB_OUTPUT"
       - name: Save dependency documentation cache
+        if: steps.build-docs.outputs.cache_needs_upload != 'false'
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/doc-cache
@@ -268,14 +279,44 @@ jobs:
         env:
           DOCGEN_SRC: github
         run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache"
-      - name: Publish documentation to R2
-        if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
-        env:
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bash scripts/upload-docs.sh "$RUNNER_TEMP/doc-artifacts"
       - name: Remove temporary documentation outputs
         if: always()
         run: rm -rf "$RUNNER_TEMP/doc-artifacts" "$RUNNER_TEMP/doc-cache" "$RUNNER_TEMP/doc-fixture-cache"
+
+  # Only publish artifacts produced and checked by this same trusted-ref run.
+  # Pull requests retain the full docs build without deployment credentials.
+  publish-docs:
+    needs: [build, docs]
+    if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
+    environment: docs-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      # Serialize main HTML uploads and pruning. The upload helper also checks
+      # whether a newer main revision has changed documentation inputs.
+      group: ${{ github.ref == 'refs/heads/main' && 'docs-publish-main' || format('docs-publish-{0}', github.ref) }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+      - name: Download checked documentation database and provenance
+        uses: actions/download-artifact@v8
+        with:
+          name: api-docs-database
+          path: ${{ runner.temp }}/doc-artifacts
+      - name: Download checked API documentation
+        uses: actions/download-artifact@v8
+        with:
+          name: api-docs
+          path: ${{ runner.temp }}/doc-artifacts/doc
+      - name: Publish documentation to R2
+        env:
+          # Keep storage destinations in the protected secret context as well.
+          # Repository-scoped variables must not be able to redirect uploads.
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bash scripts/upload-docs.sh "$RUNNER_TEMP/doc-artifacts"

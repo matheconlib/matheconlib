@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.repository == 'matheconlib/matheconlib' && github.ref == 'refs/heads/main'
+    environment: website-production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
