@@ -661,9 +661,8 @@ theorem exists_isMixedNash_of_finite (G : StrategicGame ι A ℝ) [Fintype ι] [
     rw [mixedExtension_eq_ofOutcome]
     exact G.outcomeGame.exists_isNash_of_finite G.payoffStructure
   obtain ⟨σ, hσ⟩ := hexists
-  refine ⟨σ, (isMixedNash_iff_isNash_of_integrable G σ ?_).2 hσ⟩
-  intro i τ
-  exact Integrable.of_finite
+  exact ⟨σ, (G.isMixedNash_iff_isNash_of_integrable σ
+    (G.mixedDeviationsIntegrable_of_finite σ)).2 hσ⟩
 
 /-- Every finite strategic game with nonempty action spaces has an equilibrium in finite
 probability weights. -/
