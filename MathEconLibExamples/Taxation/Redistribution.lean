@@ -6,6 +6,8 @@ Authors: Michel Hua
 module
 
 public import MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
+public import MathEconLib.Probability.FinDist.Gini
+public import MathEconLib.Probability.FinDist.LorenzOrder
 public import MathEconLibExamples.Taxation.Brackets
 
 import Mathlib.Tactic.FinCases
@@ -25,13 +27,15 @@ old ones and the total is preserved. Under a convex tax the total tax cannot ris
 * `mixing`, which keeps three quarters of each income and passes one quarter to the other
   taxpayer, sends `0, 4` to `1, 3`. Under `threeBrackets` the total tax falls from `4/5` to
   `2/5` (`threeBrackets_mixing_lt`), the same total as equal sharing at `2, 2`.
+  With equal taxpayer weights, Lorenz dominance gives a weak decrease in Gini (`mixing_gini_le`),
+  and the pairwise formula gives the decrease from `1/2` to `1/4` (`mixing_gini_values`).
 -/
 
 @[expose] public noncomputable section
 
 namespace MathEconLibExamples.Taxation.Redistribution
 
-open Set Matrix MathEconLib.Taxation MathEconLibExamples.Taxation.Brackets
+open Set Matrix MathEconLib.Probability MathEconLib.Taxation MathEconLibExamples.Taxation.Brackets
 
 /-- Equal sharing between two taxpayers, as the uniform-matrix case. -/
 theorem threeBrackets_uniform :
@@ -76,5 +80,43 @@ theorem threeBrackets_mixing_lt :
   rw [mixing_mulVec]
   norm_num [Fin.sum_univ_two, threeBrackets_tax_one, threeBrackets_tax_three,
     threeBrackets_tax_four]
+
+local notation "taxpayerLaw" => (FinDist.uniform (α := Fin 2))
+
+/-- Mixing raises the Lorenz curve and hence weakly decreases Gini for the two incomes. -/
+theorem mixing_gini_le :
+    (taxpayerLaw).gini (mixing *ᵥ ![0, 4]) ≤ (taxpayerLaw).gini ![0, 4] := by
+  have hnonneg : ∀ i : Fin 2, 0 ≤ (![0, 4] : Fin 2 → ℝ) i := by
+    intro i
+    fin_cases i <;> norm_num
+  have hmixed i : 0 ≤ (mixing *ᵥ ![0, 4]) i :=
+    mulVec_apply_mem_of_mem_doublyStochastic (convex_Ici (0 : ℝ))
+      mixing_mem_doublyStochastic hnonneg i
+  have hmean : (taxpayerLaw).expect ![0, 4] = (taxpayerLaw).expect (mixing *ᵥ ![0, 4]) := by
+    simp only [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card]
+    rw [sum_mulVec_of_mem_doublyStochastic mixing_mem_doublyStochastic]
+  have hpos : 0 < (taxpayerLaw).expect (![0, 4] : Fin 2 → ℝ) := by
+    norm_num [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card, Fin.sum_univ_two]
+  refine (taxpayerLaw).gini_le_of_lorenz_ge _ taxpayerLaw _ hmixed hnonneg ?_
+  refine (FinDist.lorenz_le_iff_expect_convex_ge hpos hmean).2 ?_
+  intro φ hφ
+  have hsum := hφ.sum_map_mulVec_le (x := ![0, 4]) mixing_mem_doublyStochastic
+    (fun _ ↦ mem_univ _)
+  simpa only [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card, Function.comp_apply] using
+    div_le_div_of_nonneg_right hsum (Nat.cast_nonneg (Fintype.card (Fin 2)))
+
+/-- With equal weights, mixing decreases the coefficient from `1 / 2` to `1 / 4`. -/
+theorem mixing_gini_values :
+    (taxpayerLaw).gini ![0, 4] = 1 / 2 ∧ (taxpayerLaw).gini (mixing *ᵥ ![0, 4]) = 1 / 4 := by
+  rw [mixing_mulVec]
+  constructor
+  · have hmean : (taxpayerLaw).expect (![0, 4] : Fin 2 → ℝ) = 2 := by
+      norm_num [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card, Fin.sum_univ_two]
+    rw [(taxpayerLaw).gini_eq_sum_abs ![0, 4] (by rw [hmean]; norm_num), hmean]
+    norm_num [FinDist.uniform_apply, Fin.sum_univ_two]
+  · have hmean : (taxpayerLaw).expect (![1, 3] : Fin 2 → ℝ) = 2 := by
+      norm_num [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card, Fin.sum_univ_two]
+    rw [(taxpayerLaw).gini_eq_sum_abs ![1, 3] (by rw [hmean]; norm_num), hmean]
+    norm_num [FinDist.uniform_apply, Fin.sum_univ_two]
 
 end MathEconLibExamples.Taxation.Redistribution
