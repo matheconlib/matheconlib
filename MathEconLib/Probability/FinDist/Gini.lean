@@ -128,7 +128,8 @@ theorem bottomMass_eq_sum_ramp {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     have hsum : (∑ a, if f a = t then d a * (t * ((p - d.probEvent {b | f b < t}) /
         d.probEvent {b | f b = t})) else 0) = d.probEvent {b | f b = t} *
           (t * ((p - d.probEvent {b | f b < t}) / d.probEvent {b | f b = t})) := by
-      conv_rhs => rw [probEvent_eq_sum_ite, Finset.sum_mul]
+      generalize t * ((p - d.probEvent {b | f b < t}) / d.probEvent {b | f b = t}) = c
+      rw [probEvent_eq_sum_ite, Finset.sum_mul]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       simp only [Set.mem_ofPred_eq]
       by_cases h : f a = t
@@ -187,8 +188,11 @@ theorem integral_bottomMass :
       exact d.bottomMass_eq_sum_ramp f hp]
   have hc (c : ℝ) : Continuous fun x : ℝ ↦ max (x - c) 0 :=
     (continuous_id'.sub continuous_const).max continuous_const
-  rw [intervalIntegral.integral_finsetSum fun a _ ↦
-    (continuous_const.mul (((hc _).sub (hc _)).div_const _)).intervalIntegrable _ _]
+  have hint : ∀ a ∈ (Finset.univ : Finset α), IntervalIntegrable (fun x : ℝ ↦ d a * f a *
+      ((max (x - d.probEvent {b | f b < f a}) 0 - max (x - d.probEvent {b | f b ≤ f a}) 0) /
+        d.probEvent {b | f b = f a})) MeasureTheory.volume 0 1 := fun a _ ↦
+    (continuous_const.mul (((hc _).sub (hc _)).div_const _)).intervalIntegrable _ _
+  rw [intervalIntegral.integral_finsetSum hint]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   have hL0 := d.probEvent_nonneg {b | f b < f a}
   have hU1 := d.probEvent_le_one {b | f b ≤ f a}
