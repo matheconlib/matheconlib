@@ -219,13 +219,9 @@ theorem gini_eq_sum_abs (hμ : d.expect f ≠ 0) :
       (1 - (d.probEvent {b | f b < f a} + d.probEvent {b | f b ≤ f a}) / 2)) = ∑ b, h a b := by
     have hs : ∑ b, d b = 1 := d.sum_one
     have hL : d.probEvent {b | f b < f a} = ∑ b, d b * (if f b < f a then 1 else 0) := by
-      rw [probEvent_eq_sum_ite]
-      exact Finset.sum_congr rfl fun b _ ↦ by
-        by_cases hb : f b < f a <;> simp [Set.mem_ofPred_eq, hb]
+      simp only [probEvent_eq_sum_ite, Set.mem_ofPred_eq, mul_ite, mul_one, mul_zero]
     have hU : d.probEvent {b | f b ≤ f a} = ∑ b, d b * (if f b ≤ f a then 1 else 0) := by
-      rw [probEvent_eq_sum_ite]
-      exact Finset.sum_congr rfl fun b _ ↦ by
-        by_cases hb : f b ≤ f a <;> simp [Set.mem_ofPred_eq, hb]
+      simp only [probEvent_eq_sum_ite, Set.mem_ofPred_eq, mul_ite, mul_one, mul_zero]
     have hexp : ∑ b, h a b = d a * f a * (2 * ∑ b, d b * (if f b < f a then 1 else 0) +
         2 * ∑ b, d b * (if f b ≤ f a then 1 else 0) - 2 * ∑ b, d b) := by
       simp only [h, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
