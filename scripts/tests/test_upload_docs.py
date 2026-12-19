@@ -25,6 +25,9 @@ class ProtectedDeploymentWorkflowsTest(unittest.TestCase):
         self.assertIn("name: api-docs", publisher)
         self.assertIn("secrets.R2_ACCESS_KEY_ID", publisher)
         self.assertIn("secrets.R2_SECRET_ACCESS_KEY", publisher)
+        self.assertIn("secrets.R2_BUCKET", publisher)
+        self.assertIn("secrets.R2_ENDPOINT_URL", publisher)
+        self.assertNotIn("vars.R2_", publisher)
 
     def test_website_deployment_is_restricted_to_protected_main(self):
         workflow = (HELPER.parents[1] / ".github/workflows/deploy_website.yaml").read_text()

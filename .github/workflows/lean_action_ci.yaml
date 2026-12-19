@@ -302,19 +302,21 @@ jobs:
         with:
           ref: ${{ needs.build.outputs.revision }}
       - name: Download checked documentation database and provenance
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: api-docs-database
           path: ${{ runner.temp }}/doc-artifacts
       - name: Download checked API documentation
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: api-docs
           path: ${{ runner.temp }}/doc-artifacts/doc
       - name: Publish documentation to R2
         env:
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
+          # Keep storage destinations in the protected secret context as well.
+          # Repository-scoped variables must not be able to redirect uploads.
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bash scripts/upload-docs.sh "$RUNNER_TEMP/doc-artifacts"
