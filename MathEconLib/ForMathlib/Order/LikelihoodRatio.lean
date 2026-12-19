@@ -23,13 +23,12 @@ The original real-line names remain compatibility declarations in
 @[expose] public section
 
 /-- The likelihood-ratio order `p ≤lr q` on real weights `p q : α → ℝ`:
-for all `x ≤ y`, `q x * p y ≤ q y * p x`. Where `p` is positive this says
-`q / p` is nondecreasing.
+for all `x ≤ y`, `q x * p y ≤ q y * p x`. For a compared pair with
+`0 < p x` and `0 < p y`, this is equivalent to `q x / p x ≤ q y / p y`.
 
-This is a pointwise relation on chosen density representatives, not an a.e.
-relation between the measures `p ∂μ` and `q ∂μ`; a measure-level version would
-quantify over representatives, or require the Radon-Nikodym derivative of one
-with respect to the other to admit a monotone version. -/
+This is a pointwise condition on chosen real weights. For probability laws on
+the real line, the likelihood-ratio order asks for density representatives with
+respect to a common dominating measure that satisfy this condition. -/
 def LikelihoodRatioLEOn {α : Type*} [Preorder α] (p q : α → ℝ) : Prop :=
   ∀ ⦃x y : α⦄, x ≤ y → q x * p y ≤ q y * p x
 
@@ -58,9 +57,9 @@ theorem LikelihoodRatioLEOn.of_monotone_mul {α : Type*} [Preorder α] {p r : α
         mul_le_mul_of_nonneg_right (hr hxy) (mul_nonneg (hp0 x) (hp0 y))
     _ = r y * p y * p x := by ring
 
-/-- For `p ≤lr q` and monotone `g`,
-`0 ≤ (g x - g y) * (q x * p y - p x * q y)`: both factors share the sign of
-`x - y`. -/
+/-- For `p ≤lr q` and monotone `g`, the product
+`(g x - g y) * (q x * p y - p x * q y)` is nonnegative.
+Both differences are nonpositive when `x ≤ y` and nonnegative when `y ≤ x`. -/
 theorem LikelihoodRatioLEOn.sub_mul_sub_nonneg {α : Type*} [LinearOrder α] {p q g : α → ℝ}
     (hlr : LikelihoodRatioLEOn p q)
     (hg : Monotone g) (x y : α) :
