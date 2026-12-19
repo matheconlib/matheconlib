@@ -40,6 +40,16 @@ jobs:
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
         run: python3 scripts/tests/test_update_imports.py
+      - name: Test reviewer router
+        # Offline: reads are canned and writes go to a recorder.
+        run: |
+          python3 scripts/tests/test_reviewer_router.py
+          python3 scripts/tests/test_reviewer_policy.py
+          python3 scripts/tests/test_reviewer_collect.py
+          python3 scripts/tests/test_reviewer_assign.py
+          python3 scripts/tests/test_reviewer_classify.py
+          python3 scripts/tests/test_reviewer_issues.py
+          python3 scripts/tests/test_reviewer_features.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
       - name: Test documentation Worker
@@ -232,10 +242,12 @@ jobs:
           key: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-
       - name: Build and export API documentation
+        id: build-docs
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache"
+        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache" --github-output "$GITHUB_OUTPUT"
       - name: Save dependency documentation cache
+        if: steps.build-docs.outputs.cache_needs_upload != 'false'
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/doc-cache
