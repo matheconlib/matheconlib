@@ -19,7 +19,10 @@ taxing the combined income `4` once gives `4/5`, so both splitting inequalities 
 (`threeBrackets_equal_split_lt`, `threeBrackets_split_lt_joint`). The general statements are weak
 inequalities: with a flat rate (`flatBrackets`, no threshold) every split pays the same
 (`flatBrackets_tax_add`). At the threshold `3` the left and right marginal rates differ: the unit
-below it is taxed `1/5`, the unit above it `2/5`. The rates are below `1`, so net income is
+below it is taxed `1/5`, the unit above it `2/5`, and as one-sided derivatives the left rate is
+`1/5` and the right rate `2/5` (`threeBrackets_hasDerivWithinAt_Iic_three`,
+`threeBrackets_hasDerivWithinAt_Ici_three`); inside the middle bracket, at `2`, the derivative is
+`1/5` (`threeBrackets_hasDerivAt_two`). The rates are below `1`, so net income is
 strictly increasing (`strictMono_netIncome_threeBrackets`).
 -/
 
@@ -74,6 +77,31 @@ theorem threeBrackets_threshold_increments :
     threeBrackets.tax 3 - threeBrackets.tax 2 = 1 / 5 ∧
       threeBrackets.tax 4 - threeBrackets.tax 3 = 2 / 5 := by
   norm_num [threeBrackets_tax_two, threeBrackets_tax_three, threeBrackets_tax_four]
+
+/-- Inside the middle bracket, at `2`, the marginal rate `1/5` is the derivative of the tax. -/
+theorem threeBrackets_hasDerivAt_two : HasDerivAt threeBrackets.tax (1 / 5) 2 := by
+  have h := threeBrackets.hasDerivAt_tax 1 (x := 2)
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
+  have e : threeBrackets.rate 1 = 1 / 5 := by first | rfl | simp [threeBrackets]
+  rwa [e] at h
+
+/-- At the threshold `3`, the left marginal rate is `1/5`. -/
+theorem threeBrackets_hasDerivWithinAt_Iic_three :
+    HasDerivWithinAt threeBrackets.tax (1 / 5) (Iic 3) 3 := by
+  have h := threeBrackets.hasDerivWithinAt_tax_Iic 1
+  have e₁ : threeBrackets.threshold 1 = 3 := by first | rfl | simp [threeBrackets]
+  have e₂ : threeBrackets.rate (Fin.castSucc 1) = 1 / 5 := by
+    first | rfl | simp [threeBrackets]
+  rwa [e₁, e₂] at h
+
+/-- At the threshold `3`, the right marginal rate is `2/5`. -/
+theorem threeBrackets_hasDerivWithinAt_Ici_three :
+    HasDerivWithinAt threeBrackets.tax (2 / 5) (Ici 3) 3 := by
+  have h := threeBrackets.hasDerivWithinAt_tax_Ici 1
+  have e₁ : threeBrackets.threshold 1 = 3 := by first | rfl | simp [threeBrackets]
+  have e₂ : threeBrackets.rate (Fin.succ 1) = 2 / 5 := by first | rfl | simp [threeBrackets]
+  rwa [e₁, e₂] at h
 
 /-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
 theorem threeBrackets_equal_split_lt :
