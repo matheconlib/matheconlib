@@ -46,6 +46,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.Taxation.Brackets
+public import MathEconLibExamples.Taxation.WagesDividends
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 
 /-!

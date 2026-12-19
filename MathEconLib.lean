@@ -211,6 +211,7 @@ public import MathEconLib.SingleParameter.Revelation
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Taxation.Brackets
 public import MathEconLib.Taxation.Schedule
+public import MathEconLib.Taxation.WagesDividends
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
 public import MathEconLib.ValueDistribution.Demand

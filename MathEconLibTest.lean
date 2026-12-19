@@ -119,6 +119,8 @@ import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Taxation.BracketsExamples
 import MathEconLibTest.Taxation.Schedule
+import MathEconLibTest.Taxation.WagesDividends
+import MathEconLibTest.Taxation.WagesDividendsExamples
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.UniformPricing
