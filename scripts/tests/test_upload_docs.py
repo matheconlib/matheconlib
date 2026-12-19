@@ -11,6 +11,28 @@ import unittest
 HELPER = Path(__file__).resolve().parents[1] / "upload-docs.sh"
 
 
+class ProtectedDeploymentWorkflowsTest(unittest.TestCase):
+    def test_docs_build_is_separate_from_environment_credentials(self):
+        workflow = (HELPER.parents[1] / ".github/workflows/lean_action_ci.yaml").read_text()
+        ordinary_jobs, publisher = workflow.split("\n  publish-docs:\n", 1)
+        self.assertIn("name: Check signatures against the Lean fixture", ordinary_jobs)
+        self.assertNotIn("secrets.R2_", ordinary_jobs)
+        self.assertIn("needs: [build, docs]", publisher)
+        self.assertIn("environment: docs-production", publisher)
+        self.assertIn("github.ref == 'refs/heads/main'", publisher)
+        self.assertIn("github.event_name == 'push'", publisher)
+        self.assertIn("name: api-docs-database", publisher)
+        self.assertIn("name: api-docs", publisher)
+        self.assertIn("secrets.R2_ACCESS_KEY_ID", publisher)
+        self.assertIn("secrets.R2_SECRET_ACCESS_KEY", publisher)
+
+    def test_website_deployment_is_restricted_to_protected_main(self):
+        workflow = (HELPER.parents[1] / ".github/workflows/deploy_website.yaml").read_text()
+        self.assertIn("environment: website-production", workflow)
+        self.assertIn("github.repository == 'matheconlib/matheconlib'", workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", workflow)
+
+
 class UploadDocumentationTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

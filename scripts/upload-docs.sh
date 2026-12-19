@@ -19,10 +19,10 @@ else
   echo "R2 publication requires a main-branch push, manual main run, or v* tag push" >&2
   exit 1
 fi
-: "${R2_BUCKET:?Set the R2_BUCKET repository variable}"
-: "${R2_ENDPOINT_URL:?Set the R2_ENDPOINT_URL repository variable}"
-: "${AWS_ACCESS_KEY_ID:?Set the R2_ACCESS_KEY_ID repository secret}"
-: "${AWS_SECRET_ACCESS_KEY:?Set the R2_SECRET_ACCESS_KEY repository secret}"
+: "${R2_BUCKET:?Set the R2_BUCKET docs-production environment variable}"
+: "${R2_ENDPOINT_URL:?Set the R2_ENDPOINT_URL docs-production environment variable}"
+: "${AWS_ACCESS_KEY_ID:?Set the R2_ACCESS_KEY_ID docs-production environment secret}"
+: "${AWS_SECRET_ACCESS_KEY:?Set the R2_SECRET_ACCESS_KEY docs-production environment secret}"
 : "${GITHUB_RUN_ID:?Missing GitHub run ID}"
 : "${GITHUB_RUN_ATTEMPT:?Missing GitHub run attempt}"
 
