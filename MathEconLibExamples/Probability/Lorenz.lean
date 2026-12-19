@@ -318,7 +318,8 @@ pair carries weight `2 * (3 / 4) * (1 / 4)`, and the mean is one. -/
 theorem unequalCutoff_gini : unequalCutoffLaw.gini unequalCutoffValue = 3 / 4 := by
   have h₀ : unequalCutoffLaw 0 = (3 : ℝ) / 4 := rfl
   have h₁ : unequalCutoffLaw 1 = (1 : ℝ) / 4 := rfl
-  rw [gini_eq_sum_abs (by rw [unequalCutoff_mean]; norm_num), unequalCutoff_mean]
+  rw [unequalCutoffLaw.gini_eq_sum_abs unequalCutoffValue (by rw [unequalCutoff_mean]; norm_num),
+    unequalCutoff_mean]
   simp only [Fin.sum_univ_two]
   norm_num [unequalCutoffValue, h₀, h₁]
 
