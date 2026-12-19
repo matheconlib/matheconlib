@@ -210,6 +210,7 @@ public import MathEconLib.SingleParameter.PostedPrice
 public import MathEconLib.SingleParameter.Revelation
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Taxation.Brackets
+public import MathEconLib.Taxation.FlatOption
 public import MathEconLib.Taxation.Schedule
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
