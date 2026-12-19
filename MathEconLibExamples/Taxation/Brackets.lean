@@ -83,24 +83,24 @@ theorem threeBrackets_hasDerivAt_two : HasDerivAt threeBrackets.tax (1 / 5) 2 :=
   have h := threeBrackets.hasDerivAt_tax 1 (x := 2)
     (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
     (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
-  have e : threeBrackets.rate 1 = 1 / 5 := by first | rfl | simp [threeBrackets]
+  have e : threeBrackets.rate 1 = 1 / 5 := by rfl
   rwa [e] at h
 
 /-- At the threshold `3`, the left marginal rate is `1/5`. -/
 theorem threeBrackets_hasDerivWithinAt_Iic_three :
     HasDerivWithinAt threeBrackets.tax (1 / 5) (Iic 3) 3 := by
   have h := threeBrackets.hasDerivWithinAt_tax_Iic 1
-  have e₁ : threeBrackets.threshold 1 = 3 := by first | rfl | simp [threeBrackets]
+  have e₁ : threeBrackets.threshold 1 = 3 := by rfl
   have e₂ : threeBrackets.rate (Fin.castSucc 1) = 1 / 5 := by
-    first | rfl | simp [threeBrackets]
+    rfl
   rwa [e₁, e₂] at h
 
 /-- At the threshold `3`, the right marginal rate is `2/5`. -/
 theorem threeBrackets_hasDerivWithinAt_Ici_three :
     HasDerivWithinAt threeBrackets.tax (2 / 5) (Ici 3) 3 := by
   have h := threeBrackets.hasDerivWithinAt_tax_Ici 1
-  have e₁ : threeBrackets.threshold 1 = 3 := by first | rfl | simp [threeBrackets]
-  have e₂ : threeBrackets.rate (Fin.succ 1) = 2 / 5 := by first | rfl | simp [threeBrackets]
+  have e₁ : threeBrackets.threshold 1 = 3 := by rfl
+  have e₂ : threeBrackets.rate (Fin.succ 1) = 2 / 5 := by rfl
   rwa [e₁, e₂] at h
 
 /-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
