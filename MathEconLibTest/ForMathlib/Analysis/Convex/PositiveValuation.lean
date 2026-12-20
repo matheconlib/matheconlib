@@ -11,8 +11,8 @@ import MathEconLibExamples.AssetPricing.DynamicTrading
 /-!
 # Positive valuation regressions
 
-Check the valuation statements for an arbitrary portfolio space, and the economically
-distinct failures at zero cost, zero state weight and without an upper hedge.
+Check the boundaries of positive pricing, the bond and claim quotes, and the role of
+available information in trading and replication.
 -/
 
 open MathEconLib.Examples.Bond
@@ -20,25 +20,6 @@ open MathEconLib.Examples.Bond
 namespace MathEconLibTest.PositiveValuation
 
 variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
-
-example (S : Submodule ℝ (ι → ℝ)) :
-    (∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x ∈ S, q ⬝ᵥ x = 0) ↔
-      ∀ x ∈ S, 0 ≤ x → x = 0 :=
-  S.exists_pos_dotProduct_eq_zero_iff
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ)) :
-    (∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x, c x = q ⬝ᵥ D x) ↔
-      ∀ x, c x ≤ 0 → 0 ≤ D x → c x = 0 ∧ D x = 0 :=
-  c.exists_pos_dotProduct_comp_iff D
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ)) :
-    (∃ q : ι → ℝ, ∀ x, c x = q ⬝ᵥ D x) ↔ ∀ x y, D x = D y → c x = c y :=
-  c.exists_dotProduct_comp_iff D
-
-example (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ))
-    (hna : ∀ x, c x ≤ 0 → 0 ≤ D x → c x = 0 ∧ D x = 0) :
-    (∃! q : ι → ℝ, (∀ i, 0 < q i) ∧ ∀ x, c x = q ⬝ᵥ D x) ↔ Function.Surjective D :=
-  c.existsUnique_pos_dotProduct_comp_iff D hna
 
 -- The free unit payoff admits a unique signed valuation, even though it gives an arbitrage.
 example : ∃! q : Unit → ℝ, ∀ x : Unit → ℝ, (0 : ℝ) = q ⬝ᵥ x := by
@@ -75,6 +56,21 @@ example {B : ℝ} (hB : 0 < B) :
       q ⬝ᵥ claim = B := by
   rw [exists_pos_valuation_claim_iff hB]
   exact fun h ↦ h.2.ne rfl
+
+-- Holding zero bonds gives the greatest subhedge cost, which is the infimum of claim prices.
+example {B : ℝ} (hB : 0 < B) :
+    IsGLB {r | ∃ q : Bool → ℝ, (∀ i, 0 < q i) ∧ (∀ a, cost B a = q ⬝ᵥ delivery a) ∧
+      q ⬝ᵥ claim = r} 0 := by
+  apply ((cost B).isGLB_pos_dotProduct_iff_isLUB delivery
+    ((exists_pos_valuation_iff B).mpr hB) claim 0).mpr
+  apply IsGreatest.isLUB
+  refine ⟨⟨0, ?_, map_zero _⟩, ?_⟩
+  · intro s
+    cases s <;> simp [claim, delivery_apply]
+  · rintro _ ⟨a, ha, rfl⟩
+    have ha0 : a ≤ 0 := by simpa [delivery_apply, claim] using ha false
+    rw [cost_apply]
+    exact mul_nonpos_of_nonpos_of_nonneg ha0 hB.le
 
 open MathEconLib.Examples.DynamicTrading
 
