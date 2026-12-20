@@ -107,6 +107,20 @@ example : profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) =
   (symmetric_merger_break_even_iff 1 4 (by decide) 12 1 0
      (by norm_num) (by norm_num) {0, 1, 2, 3} (by decide) 0).2 (by decide)
 
+-- Nine of eleven firms merge. The insiders break even, while both outsiders gain.
+example :
+    profit 12 1 0 (0 : Fin 3) (fun _ => symmetricQuantity 3 12 1 0) =
+      ∑ i ∈ ({0, 1, 2, 3, 4, 5, 6, 7, 8} : Finset (Fin 11)),
+        profit 12 1 0 i (fun _ => symmetricQuantity 11 12 1 0) :=
+  (symmetric_merger_break_even_iff 2 9 (by decide) 12 1 0
+    (by norm_num) (by norm_num) {0, 1, 2, 3, 4, 5, 6, 7, 8} (by decide) 0).2 (by decide)
+
+example (i : Fin 11) (j : Fin 3) :
+    profit 12 1 0 i (fun _ => symmetricQuantity 11 12 1 0) = 1 ∧
+    profit 12 1 0 j (fun _ => symmetricQuantity 3 12 1 0) = 9 := by
+  simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
+  norm_num
+
 -- Five participants and one outsider: strict gain, with explicit Nash witnesses.
 example :
     (game 6 12 1 0).IsNash (symmetricProfile 6 12 1 0 (by norm_num) (by norm_num)) ∧
