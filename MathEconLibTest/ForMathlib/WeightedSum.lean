@@ -26,6 +26,18 @@ namespace MathEconLibTest.ForMathlib.WeightedSum
 
 /-! ## Interface pins -/
 
+example {ι : Type*} [Fintype ι] {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) : ∑ i, f i = 0 :=
+  Fintype.sum_eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos hf hg h
+
+example {ι : Type*} [Fintype ι] {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) (i : ι) : f i = 0 :=
+  Fintype.eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_left hf hg h i
+
+example {ι : Type*} [Fintype ι] {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) (i : ι) : g i = 0 :=
+  Fintype.eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_right hf hg h i
+
 example {α : Type*} [Fintype α] {w v f : α → ℝ} (hv : ∀ a, 0 ≤ v a)
     (hsum : ∑ a, v a = ∑ a, w a) (h : ∀ a, 0 < w a → ∀ b, f b ≤ f a) :
     ∑ a, v a * f a ≤ ∑ a, w a * f a :=

@@ -36,6 +36,32 @@ open Finset
 
 namespace Fintype
 
+section ZeroSum
+
+variable {ι M : Type*} [Fintype ι] [AddCommMonoid M] [PartialOrder M] [IsOrderedAddMonoid M]
+  {f g : ι → M}
+
+/-- If a nonnegative function and a nonpositive function have the same sum, that sum is zero. -/
+theorem sum_eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) : ∑ i, f i = 0 :=
+  le_antisymm (h ▸ sum_nonpos hg) (sum_nonneg hf)
+
+/-- If a nonnegative function and a nonpositive function have the same sum, the nonnegative
+function vanishes. -/
+theorem eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_left (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) (i : ι) : f i = 0 :=
+  congrFun ((sum_eq_zero_iff_of_nonneg hf).1
+    (sum_eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos hf hg h)) i
+
+/-- If a nonnegative function and a nonpositive function have the same sum, the nonpositive
+function vanishes. -/
+theorem eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_right (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, g i ≤ 0)
+    (h : ∑ i, f i = ∑ i, g i) (i : ι) : g i = 0 :=
+  congrFun ((sum_eq_zero_iff_of_nonpos hg).1
+    (h ▸ sum_eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos hf hg h)) i
+
+end ZeroSum
+
 variable {α : Type*} [Fintype α] {w v f : α → ℝ}
 
 /-- Weights supported on maximizers of `f` give at least the weighted sum of any other
@@ -54,14 +80,8 @@ theorem sum_mul_le_sum_mul_of_forall_pos_le (hv : ∀ a, 0 ≤ v a)
       _ = ∑ a, w a * f a₀ := by rw [← sum_mul, ← sum_mul, hsum]
       _ ≤ ∑ a, w a * f a := Finset.sum_le_sum fun a _ ↦ hw' a
   · push Not at hpos
-    have hwsum : ∑ a, w a = 0 :=
-      le_antisymm (Finset.sum_nonpos fun a _ ↦ hpos a)
-        (hsum ▸ Finset.sum_nonneg fun a _ ↦ hv a)
-    have hw0 (a : α) : w a = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonpos fun a _ ↦ hpos a).1 hwsum a (mem_univ a)
-    have hv0 (a : α) : v a = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hv a).1 (by rw [hsum, hwsum]) a (mem_univ a)
-    simp [hw0, hv0]
+    simp [eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_left hv hpos hsum,
+      eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_right hv hpos hsum]
 
 /-- Nonnegative weights whose weighted sum of `f` is at least that of every other nonnegative
 weights with the same total put positive weight only on maximizers of `f`. -/
