@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Order.CompletePartialOrder
@@ -65,13 +66,13 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} (P : Measure Ω) [IsProbability
 /-- Softplus penalty `log(1 + eᵘ)`. -/
 noncomputable def softplus (u : ℝ) : ℝ := Real.log (1 + Real.exp u)
 
-/-- Logistic function `eᵘ/(1 + eᵘ) = σ(u)`, the derivative of `softplus`. -/
-noncomputable def logistic (u : ℝ) : ℝ := Real.exp u / (1 + Real.exp u)
-
-lemma logistic_pos (u : ℝ) : 0 < logistic u := by rw [logistic]; positivity
-
-lemma logistic_lt_one (u : ℝ) : logistic u < 1 := by
-  rw [logistic, div_lt_one (by positivity)]; linarith [Real.exp_pos u]
+private lemma sigmoid_eq_exp_div (u : ℝ) : Real.sigmoid u = Real.exp u / (1 + Real.exp u) := by
+  rw [Real.sigmoid_def, Real.exp_neg]
+  have hu : 0 < Real.exp u := Real.exp_pos u
+  have h₁ : (1 + Real.exp u) ≠ 0 := by positivity
+  have h₂ : (1 + (Real.exp u)⁻¹) ≠ 0 := by positivity
+  field_simp [hu.ne', h₁, h₂]
+  ring
 
 lemma softplus_nonneg (u : ℝ) : 0 ≤ softplus u := by
   rw [softplus]; exact Real.log_nonneg (by linarith [Real.exp_pos u])
@@ -98,22 +99,18 @@ lemma softplus_le (u : ℝ) : softplus u ≤ |u| + Real.log 2 := by
     _ = |u| + Real.log 2 := by
         rw [Real.log_mul (by norm_num) (Real.exp_ne_zero _), Real.log_exp]; ring
 
-/-- `softplus` is differentiable with derivative the logistic `σ`. -/
-lemma hasDerivAt_softplus (u : ℝ) : HasDerivAt softplus (logistic u) u := by
+/-- `softplus` is differentiable with derivative the sigmoid `σ`. -/
+lemma hasDerivAt_softplus (u : ℝ) : HasDerivAt softplus (Real.sigmoid u) u := by
   have h2 : (1 : ℝ) + Real.exp u ≠ 0 := by positivity
   have h1 : HasDerivAt (fun v ↦ 1 + Real.exp v) (Real.exp u) u := by
     simpa using (Real.hasDerivAt_exp u).const_add 1
   have h3 := (Real.hasDerivAt_log h2).comp u h1
-  rw [show logistic u = (1 + Real.exp u)⁻¹ * Real.exp u from by rw [logistic, div_eq_inv_mul]]
+  rw [sigmoid_eq_exp_div, div_eq_inv_mul]
   exact h3
 
 lemma continuous_softplus : Continuous softplus := by
   have hpos : ∀ u : ℝ, (0 : ℝ) < 1 + Real.exp u := fun u ↦ by positivity
   exact (continuous_const.add Real.continuous_exp).log (fun u ↦ (hpos u).ne')
-
-lemma continuous_logistic : Continuous logistic := by
-  have hpos : ∀ u : ℝ, (0 : ℝ) < 1 + Real.exp u := fun u ↦ by positivity
-  exact Real.continuous_exp.div (continuous_const.add Real.continuous_exp) (fun u ↦ (hpos u).ne')
 
 /-- The softplus potential integrated against the increment law. -/
 noncomputable def potential (θ : F) : ℝ :=
@@ -137,7 +134,7 @@ differentiable at `0` with derivative `∫ σ⟪θ,Y⟫ · ⟪u,Y⟫ ∂P` — d
 integral, dominated by `‖u‖‖Y‖` since `σ ∈ (0,1)`. -/
 lemma hasDerivAt_potential_dir (hY : Measurable Y) (hYint : Integrable Y P) (θ u : F) :
     HasDerivAt (fun t : ℝ ↦ potential P Y (θ + t • u))
-      (∫ ω, logistic (inner ℝ θ (Y ω)) * inner ℝ u (Y ω) ∂P) 0 := by
+      (∫ ω, Real.sigmoid (inner ℝ θ (Y ω)) * inner ℝ u (Y ω) ∂P) 0 := by
   have hbmeas : Measurable (fun ω ↦ inner ℝ u (Y ω)) := measurable_const.inner hY
   have hexp : ∀ (t : ℝ) (ω : Ω),
       inner ℝ (θ + t • u) (Y ω) = inner ℝ θ (Y ω) + t * inner ℝ u (Y ω) := fun t ω ↦ by
@@ -145,7 +142,7 @@ lemma hasDerivAt_potential_dir (hY : Measurable Y) (hYint : Integrable Y P) (θ 
   set Φ : ℝ → Ω → ℝ :=
     fun t ω ↦ softplus (inner ℝ θ (Y ω) + t * inner ℝ u (Y ω)) with hΦ
   set Φ' : ℝ → Ω → ℝ :=
-    fun t ω ↦ logistic (inner ℝ θ (Y ω) + t * inner ℝ u (Y ω)) * inner ℝ u (Y ω) with hΦ'
+    fun t ω ↦ Real.sigmoid (inner ℝ θ (Y ω) + t * inner ℝ u (Y ω)) * inner ℝ u (Y ω) with hΦ'
   have hmeas_arg : ∀ t : ℝ, AEStronglyMeasurable
       (fun ω ↦ inner ℝ θ (Y ω) + t * inner ℝ u (Y ω)) P :=
     fun t ↦ ((measurable_const.inner hY).add (hbmeas.const_mul t)).aestronglyMeasurable
@@ -155,14 +152,14 @@ lemma hasDerivAt_potential_dir (hY : Measurable Y) (hYint : Integrable Y P) (θ 
   have hΦ_int : Integrable (Φ 0) P := by
     simp only [hΦ, zero_mul, add_zero]; exact integrable_softplus_inner P Y hYint θ
   have hΦ'_meas : AEStronglyMeasurable (Φ' 0) P :=
-    (continuous_logistic.comp_aestronglyMeasurable (hmeas_arg 0)).mul hbmeas.aestronglyMeasurable
+    (continuous_sigmoid.comp_aestronglyMeasurable (hmeas_arg 0)).mul hbmeas.aestronglyMeasurable
   have h_bound : ∀ᵐ ω ∂P, ∀ x ∈ (Set.univ : Set ℝ), ‖Φ' x ω‖ ≤ ‖u‖ * ‖Y ω‖ := by
     filter_upwards with ω x _
     rw [hΦ', Real.norm_eq_abs, abs_mul]
-    have h1 : |logistic (inner ℝ θ (Y ω) + x * inner ℝ u (Y ω))| ≤ 1 := by
-      rw [abs_of_pos (logistic_pos _)]; exact (logistic_lt_one _).le
+    have h1 : |Real.sigmoid (inner ℝ θ (Y ω) + x * inner ℝ u (Y ω))| ≤ 1 := by
+      rw [abs_of_pos (Real.sigmoid_pos _)]; exact (Real.sigmoid_lt_one _).le
     have h2 : |inner ℝ u (Y ω)| ≤ ‖u‖ * ‖Y ω‖ := abs_real_inner_le_norm u (Y ω)
-    calc |logistic (inner ℝ θ (Y ω) + x * inner ℝ u (Y ω))| * |inner ℝ u (Y ω)|
+    calc |Real.sigmoid (inner ℝ θ (Y ω) + x * inner ℝ u (Y ω))| * |inner ℝ u (Y ω)|
         ≤ 1 * (‖u‖ * ‖Y ω‖) := mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
       _ = ‖u‖ * ‖Y ω‖ := one_mul _
   have h_diff : ∀ᵐ ω ∂P, ∀ x ∈ (Set.univ : Set ℝ),
@@ -179,7 +176,7 @@ lemma hasDerivAt_potential_dir (hY : Measurable Y) (hYint : Integrable Y P) (θ 
   have hpot : (fun t : ℝ ↦ potential P Y (θ + t • u)) = fun t ↦ ∫ ω, Φ t ω ∂P := by
     funext t; simp only [potential, hΦ]
     exact integral_congr_ae (by filter_upwards with ω; rw [hexp t ω])
-  have hval : (∫ ω, Φ' 0 ω ∂P) = ∫ ω, logistic (inner ℝ θ (Y ω)) * inner ℝ u (Y ω) ∂P := by
+  have hval : (∫ ω, Φ' 0 ω ∂P) = ∫ ω, Real.sigmoid (inner ℝ θ (Y ω)) * inner ℝ u (Y ω) ∂P := by
     refine integral_congr_ae ?_; filter_upwards with ω; simp only [hΦ', zero_mul, add_zero]
   rw [hpot, ← hval]; exact hderiv
 
@@ -188,8 +185,8 @@ lemma lipschitzWith_softplus : LipschitzWith 1 softplus := by
   refine lipschitzWith_of_nnNorm_deriv_le
     (fun x ↦ (hasDerivAt_softplus x).differentiableAt) fun x ↦ ?_
   rw [(hasDerivAt_softplus x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
-    Real.norm_eq_abs, abs_of_pos (logistic_pos x)]
-  exact (logistic_lt_one x).le
+    Real.norm_eq_abs, abs_of_pos (Real.sigmoid_pos x)]
+  exact (Real.sigmoid_lt_one x).le
 
 omit [IsProbabilityMeasure P] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
 /-- For a `1`-Lipschitz `φ`, the averaged map `θ ↦ ∫ φ⟪θ,Y⟫ ∂P` is `(∫‖Y‖)`-Lipschitz
@@ -276,7 +273,7 @@ lemma tendsto_tikhonovPotential_cocompact {ε : ℝ} (hε : 0 < ε) :
 
 lemma hasDerivAt_tikhonovPotential_dir (hρ : Integrable (fun x : F ↦ x) ρ) (ε : ℝ) (θ u : F) :
     HasDerivAt (fun t : ℝ ↦ tikhonovPotential ρ ε (θ + t • u))
-      ((∫ x, logistic (inner ℝ θ x) * inner ℝ u x ∂ρ) + ε * inner ℝ θ u) 0 := by
+      ((∫ x, Real.sigmoid (inner ℝ θ x) * inner ℝ u x ∂ρ) + ε * inner ℝ θ u) 0 := by
   have hq : HasDerivAt (fun t : ℝ ↦ ε / 2 * ‖θ + t • u‖ ^ 2) (ε * inner ℝ θ u) 0 := by
     have hfun : (fun t : ℝ ↦ ε / 2 * ‖θ + t • u‖ ^ 2) =
         fun t : ℝ ↦ ε / 2 * (‖θ‖ ^ 2 + 2 * inner ℝ θ u * t + ‖u‖ ^ 2 * t ^ 2) := by
@@ -297,32 +294,32 @@ lemma hasDerivAt_tikhonovPotential_dir (hρ : Integrable (fun x : F ↦ x) ρ) (
 direction `u`, `∫ σ⟪θ, x⟫ ⟪u, x⟫ ∂ρ + ε ⟪θ, u⟫ = 0`. -/
 lemma integral_logistic_mul_inner_add_eq_zero (hρ : Integrable (fun x : F ↦ x) ρ) {ε : ℝ}
     {θ : F} (hmin : ∀ θ', tikhonovPotential ρ ε θ ≤ tikhonovPotential ρ ε θ') (u : F) :
-    (∫ x, logistic (inner ℝ θ x) * inner ℝ u x ∂ρ) + ε * inner ℝ θ u = 0 := by
+    (∫ x, Real.sigmoid (inner ℝ θ x) * inner ℝ u x ∂ρ) + ε * inner ℝ θ u = 0 := by
   have hmin0 : IsLocalMin (fun t : ℝ ↦ tikhonovPotential ρ ε (θ + t • u)) 0 :=
     Filter.Eventually.of_forall fun t ↦ by simp only [zero_smul, add_zero]; exact hmin _
   exact hmin0.hasDerivAt_eq_zero (hasDerivAt_tikhonovPotential_dir hρ ε θ u)
 
 omit [FiniteDimensional ℝ F] [BorelSpace F] [IsProbabilityMeasure ρ] in
 lemma integrable_logistic_smul (hρ : Integrable (fun x : F ↦ x) ρ) (θ : F) :
-    Integrable (fun x : F ↦ logistic (inner ℝ θ x) • x) ρ := by
+    Integrable (fun x : F ↦ Real.sigmoid (inner ℝ θ x) • x) ρ := by
   refine Integrable.mono' hρ.norm
-    ((continuous_logistic.comp_aestronglyMeasurable
+    ((continuous_sigmoid.comp_aestronglyMeasurable
       ((continuous_const.inner continuous_id).comp_aestronglyMeasurable
         hρ.aestronglyMeasurable)).smul hρ.aestronglyMeasurable)
     (Filter.Eventually.of_forall fun x ↦ ?_)
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (logistic_pos _)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (logistic_lt_one _).le
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.sigmoid_pos _)]
+  exact mul_le_of_le_one_left (norm_nonneg _) (Real.sigmoid_lt_one _).le
 
 /-- **First-order condition** at a minimiser of the regularised potential, vector form:
 `∫ σ⟪θ, x⟫ • x ∂ρ + ε • θ = 0`. -/
 theorem integral_logistic_smul_add_smul_eq_zero (hρ : Integrable (fun x : F ↦ x) ρ) {ε : ℝ}
     {θ : F} (hmin : ∀ θ', tikhonovPotential ρ ε θ ≤ tikhonovPotential ρ ε θ') :
-    ∫ x, logistic (inner ℝ θ x) • x ∂ρ + ε • θ = 0 := by
+    ∫ x, Real.sigmoid (inner ℝ θ x) • x ∂ρ + ε • θ = 0 := by
   refine (inner_self_eq_zero (𝕜 := ℝ)).mp ?_
   have hG := integrable_logistic_smul hρ θ
-  have hu (u : F) : inner ℝ (∫ x, logistic (inner ℝ θ x) • x ∂ρ + ε • θ) u = 0 := by
-    have h1 : inner ℝ (∫ x, logistic (inner ℝ θ x) • x ∂ρ) u =
-        ∫ x, logistic (inner ℝ θ x) * inner ℝ u x ∂ρ := by
+  have hu (u : F) : inner ℝ (∫ x, Real.sigmoid (inner ℝ θ x) • x ∂ρ + ε • θ) u = 0 := by
+    have h1 : inner ℝ (∫ x, Real.sigmoid (inner ℝ θ x) • x ∂ρ) u =
+        ∫ x, Real.sigmoid (inner ℝ θ x) * inner ℝ u x ∂ρ := by
       rw [real_inner_comm u, ← integral_inner (𝕜 := ℝ) hG u]
       simp_rw [real_inner_smul_right]
     rw [inner_add_left, h1, real_inner_smul_left]
@@ -349,7 +346,7 @@ theorem inner_eq_zero_of_inner_ae_eq_zero (hρ : Integrable (fun x : F ↦ x) ρ
     (hε : 0 < ε) {θ : F} (hmin : ∀ θ', tikhonovPotential ρ ε θ ≤ tikhonovPotential ρ ε θ')
     {u : F} (hu : ∀ᵐ x ∂ρ, inner ℝ u x = (0 : ℝ)) : inner ℝ θ u = 0 := by
   have h := integral_logistic_mul_inner_add_eq_zero hρ hmin u
-  have h0 : ∫ x, logistic (inner ℝ θ x) * inner ℝ u x ∂ρ = 0 :=
+  have h0 : ∫ x, Real.sigmoid (inner ℝ θ x) * inner ℝ u x ∂ρ = 0 :=
     integral_eq_zero_of_ae (by filter_upwards [hu] with x hx; simp [hx])
   rw [h0, zero_add] at h
   exact (mul_eq_zero.mp h).resolve_left hε.ne'
@@ -384,15 +381,15 @@ omit [FiniteDimensional ℝ F] [BorelSpace F] in
 /-- The first-order map `θ ↦ ∫ σ⟪θ, y⟫ • y ∂ρ` is continuous. -/
 lemma continuous_integral_logistic_smul {ρ : Measure F}
     (hρ : Integrable (fun y : F ↦ y) ρ) :
-    Continuous fun θ : F ↦ ∫ y, logistic (inner ℝ θ y) • y ∂ρ :=
+    Continuous fun θ : F ↦ ∫ y, Real.sigmoid (inner ℝ θ y) • y ∂ρ :=
   continuous_of_dominated (bound := fun y ↦ ‖y‖)
     (fun θ ↦ (integrable_logistic_smul hρ θ).aestronglyMeasurable)
     (fun θ ↦ Filter.Eventually.of_forall fun y ↦ by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (logistic_pos _)]
-      exact mul_le_of_le_one_left (norm_nonneg _) (logistic_lt_one _).le)
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.sigmoid_pos _)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (Real.sigmoid_lt_one _).le)
     hρ.norm
     (Filter.Eventually.of_forall fun y ↦
-      (continuous_logistic.comp (continuous_id.inner continuous_const)).smul continuous_const)
+      (continuous_sigmoid.comp (continuous_id.inner continuous_const)).smul continuous_const)
 
 section Fibre
 
@@ -512,7 +509,8 @@ of `θ n ω`, and `ε_n θ n ω → 0` along a bounded sequence. -/
 theorem exists_measurable_integral_logistic_eq_zero (hκ : ∀ ω, ∀ᵐ y ∂κ ω, ‖y‖ ≤ 1)
     {θ : ℕ → Ω → F} (hθm : ∀ n, Measurable (θ n)) (hθ : IsTikhonovMinimiser κ θ)
     {A : Set Ω} (hA : MeasurableSet A) (hb : ∀ ω, ω ∉ A → ∃ K : ℝ, ∀ n, ‖θ n ω‖ ≤ K) :
-    ∃ θ₀ : Ω → F, Measurable θ₀ ∧ ∀ ω, ω ∉ A → ∫ y, logistic (inner ℝ (θ₀ ω) y) • y ∂κ ω = 0 := by
+    ∃ θ₀ : Ω → F, Measurable θ₀ ∧
+      ∀ ω, ω ∉ A → ∫ y, Real.sigmoid (inner ℝ (θ₀ ω) y) • y ∂κ ω = 0 := by
   classical
   have hint ω : Integrable (fun y : F ↦ y) (κ ω) :=
     Integrable.of_bound aestronglyMeasurable_id 1 (hκ ω)
@@ -532,11 +530,11 @@ theorem exists_measurable_integral_logistic_eq_zero (hκ : ∀ ω, ∀ᵐ y ∂�
   obtain ⟨θ₀, hθ₀m, hθ₀c⟩ := exists_measurable_mapClusterPt u hum hub
   refine ⟨θ₀, hθ₀m, fun ω hω ↦ ?_⟩
   obtain ⟨K, hK⟩ := hb ω hω
-  have hfoc n : ∫ y, logistic (inner ℝ (u n ω) y) • y ∂κ ω = -(tikhonovWeight n • θ n ω) := by
+  have hfoc n : ∫ y, Real.sigmoid (inner ℝ (u n ω) y) • y ∂κ ω = -(tikhonovWeight n • θ n ω) := by
     have := integral_logistic_smul_add_smul_eq_zero (hint ω) (hθ n ω)
     rw [hu, ite_eq_right hω]
     exact eq_neg_of_add_eq_zero_left this
-  have hlim : Tendsto (fun n ↦ ∫ y, logistic (inner ℝ (u n ω) y) • y ∂κ ω) atTop (𝓝 0) := by
+  have hlim : Tendsto (fun n ↦ ∫ y, Real.sigmoid (inner ℝ (u n ω) y) • y ∂κ ω) atTop (𝓝 0) := by
     simp only [hfoc]
     refine squeeze_zero_norm (a := fun n ↦ tikhonovWeight n * K) (fun n ↦ ?_) ?_
     · rw [norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos (tikhonovWeight_pos n)]
@@ -544,7 +542,7 @@ theorem exists_measurable_integral_logistic_eq_zero (hκ : ∀ ω, ∀ᵐ y ∂�
     · simpa using tendsto_tikhonovWeight.mul_const K
   exact eq_of_mapClusterPt_of_tendsto
     ((hθ₀c ω).continuousAt_comp
-      (f := fun θ' : F ↦ ∫ y, logistic (inner ℝ θ' y) • y ∂κ ω)
+      (f := fun θ' : F ↦ ∫ y, Real.sigmoid (inner ℝ θ' y) • y ∂κ ω)
       (continuous_integral_logistic_smul (hint ω)).continuousAt) hlim
 
 /-- The regularised potential of the fibres is measurable in the base point. -/
@@ -581,9 +579,9 @@ lemma stronglyMeasurable_uncurry_ite {A : Set Ω} (hA : MeasurableSet A) {η : �
 lemma stronglyMeasurable_uncurry_logistic {g : Ω → ℝ} (hg : Measurable g) {θ₀ : Ω → F}
     (hθ₀ : Measurable θ₀) :
     StronglyMeasurable (Function.uncurry fun ω y ↦
-      g ω • (logistic (inner ℝ (θ₀ ω) y) • y)) :=
+      g ω • (Real.sigmoid (inner ℝ (θ₀ ω) y) • y)) :=
   ((hg.comp measurable_fst).smul
-    ((continuous_logistic.measurable.comp ((hθ₀.comp measurable_fst).inner measurable_snd)).smul
+    ((continuous_sigmoid.measurable.comp ((hθ₀.comp measurable_fst).inner measurable_snd)).smul
       measurable_snd)).stronglyMeasurable
 
 end Fibre
@@ -843,32 +841,32 @@ public theorem exists_pos_weight_integral_smul_eq_zero {m m1 m0 : MeasurableSpac
   -- Step 5: the weight
   have hθ₀m1 : Measurable[m1] θ₀ := hθ₀m.mono hm le_rfl
   have hXm1 : Measurable[m1] X := hX.measurable
-  let Z (ω : Ω) : ℝ := logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹
+  let Z (ω : Ω) : ℝ := Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹
   have hZm : Measurable[m1] Z := by
     let : MeasurableSpace Ω := m1
-    exact (continuous_logistic.measurable.comp
+    exact (continuous_sigmoid.measurable.comp
         (hθ₀m1.inner (continuous_shrink.measurable.comp hXm1))).mul
       (((continuous_const.add continuous_norm).inv₀
         fun x ↦ (add_pos_of_pos_of_nonneg one_pos (norm_nonneg x)).ne').measurable.comp hXm1)
-  have hZpos (ω : Ω) : 0 < Z ω := mul_pos (logistic_pos _) (hc ω)
+  have hZpos (ω : Ω) : 0 < Z ω := mul_pos (Real.sigmoid_pos _) (hc ω)
   have hpt (ω : Ω) : Z ω • X ω =
-      logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω) := mul_smul _ _ _
+      Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω) := mul_smul _ _ _
   have hZint : Integrable (fun ω ↦ Z ω • X ω) ν := by
     refine Integrable.of_bound ((hZm.stronglyMeasurable.smul hX).mono hm1).aestronglyMeasurable 1
       (ae_of_all _ fun ω ↦ ?_)
-    rw [hpt, norm_smul, Real.norm_of_nonneg (logistic_pos _).le]
-    exact (mul_le_mul (logistic_lt_one _).le (norm_shrink_le _) (norm_nonneg _)
+    rw [hpt, norm_smul, Real.norm_of_nonneg (Real.sigmoid_pos _).le]
+    exact (mul_le_mul (Real.sigmoid_lt_one _).le (norm_shrink_le _) (norm_nonneg _)
       zero_le_one).trans_eq (one_mul 1)
   refine ⟨Z, hZm.stronglyMeasurable, fun ω ↦ ⟨(hZpos ω).le, ?_⟩, hZpos, hZint,
     fun g hg ⟨K, hK⟩ ↦ ?_⟩
   · have hc1 : (1 + ‖X ω‖)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [norm_nonneg (X ω)])
-    exact (mul_le_mul (logistic_lt_one _).le hc1 (hc ω).le zero_le_one).trans_eq (one_mul 1)
+    exact (mul_le_mul (Real.sigmoid_lt_one _).le hc1 (hc ω).le zero_le_one).trans_eq (one_mul 1)
   · have hgZint : Integrable (fun ω ↦ g ω • (Z ω • X ω)) ν :=
       hZint.bdd_smul K (hg.mono hm0).aestronglyMeasurable
         (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using hK ω)
     simp_rw [hpt]
     have hfm := stronglyMeasurable_uncurry_logistic hg.measurable hθ₀m
-    have hint3 : Integrable (fun ω ↦ g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) •
+    have hint3 : Integrable (fun ω ↦ g ω • (Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) •
         shrink (X ω))) ν := by simpa only [hpt] using hgZint
     have hce3 := condExp_shrinkKernel hm0 hXm hfm hint3
     rw [← integral_condExp hm0, integral_congr_ae hce3]
