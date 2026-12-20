@@ -303,13 +303,8 @@ theorem exists_isKKTPoint_of_forall_linearizingCone {x : X} (hx : x ∈ P.feasib
       simpa using this
   let lam' : I → ℝ := fun i ↦ if P.ineq i x = 0 then lam i else 0
   have hL' : HasFDerivAt (P.lagrangian lam' mu) (f' + ∑ i, lam' i • g' i + ∑ j, mu j • h' j) x :=
-    by
-    have heq : P.lagrangian lam' mu =
-        fun y ↦ P.objective y + ∑ i, lam' i * P.ineq i y + ∑ j, mu j * P.eq j y := rfl
-    rw [heq]
-    exact (hf.hasFDerivAt.add (HasFDerivAt.fun_sum fun i _ ↦
-      (hg i).hasFDerivAt.const_mul (lam' i))).add
-      (HasFDerivAt.fun_sum fun j _ ↦ (hh j).hasFDerivAt.const_mul (mu j))
+    P.hasFDerivAt_lagrangian hf.hasFDerivAt (fun i ↦ (hg i).hasFDerivAt)
+      (fun j ↦ (hh j).hasFDerivAt) lam' mu
   refine ⟨lam', mu, ⟨hx, ?_, fun i ↦ ?_, fun i ↦ ?_⟩⟩
   · convert hL' using 1
     ext d
