@@ -180,9 +180,7 @@ theorem isObedient_iff_posterior (prior : FinDist Ω) (u : Ω → A → ℝ) (ρ
         (signalLaw prior ρ).pmf r * ((posterior prior ρ r h).expect (fun ω ↦ u ω r) -
           (posterior prior ρ r h).expect (fun ω ↦ u ω b)) := by
     intro r b h
-    rw [obedienceSlack_recommendationRule, mul_sub, signalLaw_mul_expect_posterior,
-      signalLaw_mul_expect_posterior, ← Finset.sum_sub_distrib]
-    simp_rw [mul_sub]
+    rw [obedienceSlack_recommendationRule, ← FinDist.expect_sub, signalLaw_mul_expect_posterior]
   constructor
   · intro hob r h b
     have := hob () () r b
