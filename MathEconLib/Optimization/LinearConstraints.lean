@@ -104,15 +104,10 @@ theorem hasFDerivAt_lagrangian_of_affine {a : I → StrongDual ℝ X} {b : I →
     {c : J → StrongDual ℝ X} {e : J → ℝ} (hg : ∀ i x, P.ineq i x = a i x + b i)
     (hh : ∀ j x, P.eq j x = c j x + e j) {x : X} {f' : StrongDual ℝ X}
     (hf : HasFDerivAt P.objective f' x) (lam : I → ℝ) (mu : J → ℝ) :
-    HasFDerivAt (P.lagrangian lam mu) (f' + ∑ i, lam i • a i + ∑ j, mu j • c j) x := by
-  have heq : P.lagrangian lam mu =
-      fun y ↦ P.objective y + ∑ i, lam i * (a i y + b i) + ∑ j, mu j * (c j y + e j) := by
-    funext y
-    simp [lagrangian, hg, hh]
-  rw [heq]
-  refine (hf.add (HasFDerivAt.fun_sum fun i _ ↦ ?_)).add (HasFDerivAt.fun_sum fun j _ ↦ ?_)
-  · exact ((a i).hasFDerivAt.add_const (b i)).const_mul (lam i)
-  · exact ((c j).hasFDerivAt.add_const (e j)).const_mul (mu j)
+    HasFDerivAt (P.lagrangian lam mu) (f' + ∑ i, lam i • a i + ∑ j, mu j • c j) x :=
+  P.hasFDerivAt_lagrangian hf
+    (fun i ↦ (funext (hg i) : P.ineq i = _) ▸ (a i).hasFDerivAt.add_const (b i))
+    (fun j ↦ (funext (hh j) : P.eq j = _) ▸ (c j).hasFDerivAt.add_const (e j)) lam mu
 
 /-- **KKT theorem with linear constraints**. At a local solution of a program
 whose constraints are continuous affine functions, if the objective has a derivative then there

@@ -10,7 +10,8 @@ import MathEconLibTest.Optimization.Basic
 # KKT with linear constraints: the household corner, recovered by necessity
 
 Utility `u x = 2 x₀ + x₁`, prices `(1, 1)` and wealth `1`. The corner `(1, 0)` solves the
-program, so the affine KKT theorem gives multipliers there. Stationarity and complementary
+program (`corner_mem_solutions`, from the MM1 test), so the affine KKT theorem gives
+multipliers there. Stationarity and complementary
 slackness then force them to be budget multiplier `2` and nonnegativity multipliers `(0, 1)`:
 the theorem recovers the multipliers that the MM1 test checks by hand.
 -/
@@ -50,16 +51,6 @@ theorem hasFDerivAt_household (x : Fin 2 → ℝ) :
     simp [household]
   rw [h]
   exact ContinuousLinearMap.hasFDerivAt _
-
-/-- The corner solves the household program (by Lagrangian sufficiency, from the MM1 test). -/
-theorem corner_mem_solutions : corner ∈ household.solutions := by
-  refine household.mem_solutions_of_isMaxOn_lagrangian (lam := lam) (mu := Empty.elim)
-    corner_feasible (fun i ↦ ?_) (fun i ↦ ?_) (fun y _ ↦ ?_)
-  · rcases i with _ | l <;> simp [lam]; split_ifs <;> norm_num
-  · rcases i with _ | l
-    · simp [lam, household, corner]
-    · fin_cases l <;> simp [lam, household, corner]
-  · simp [lagrangian_household]
 
 /-- The affine KKT theorem gives multipliers at the corner, and they are the ones in Bo's worked
 example: budget multiplier `2`, nonnegativity multipliers `(0, 1)`. -/
