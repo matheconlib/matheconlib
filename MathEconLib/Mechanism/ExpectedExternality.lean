@@ -36,9 +36,9 @@ incentive compatible on declared type and report sets when beliefs equal the unc
 opponent law at every declared type, values are private, the rule maximizes total value on a
 supplied feasible set, the integrability guards `ExpectedGrovesIntegrableOn` hold and the offset is
 integrable. For AGV under independent types, the offset's integrability follows from integrability
-of the other agents' truthful welfare under the prior. On finite type spaces with measurable
-singletons every guard holds, and the finite theorems are specializations. The outcome space is
-arbitrary because the selection rule is supplied.
+of the other agents' truthful welfare under the prior. A finite measure on finite type spaces with
+measurable singletons satisfies every guard, and the finite theorems are specializations. The
+outcome space is arbitrary because the selection rule is supplied.
 
 ## Main definitions
 
@@ -232,7 +232,7 @@ structure ExpectedGrovesIntegrableOn (D : ∀ i, Set (T i)) : Prop where
   welfareExcl : ∀ i, ∀ r ∈ D i,
     Integrable (fun θo ↦ E.welfareExcl i (insert i r θo) (f (insert i r θo))) (μ.map (drop i))
 
-/-- On finite type spaces with measurable singletons every guard holds. -/
+/-- A finite measure on finite type spaces with measurable singletons satisfies every guard. -/
 theorem ExpectedGrovesIntegrableOn.of_finite [∀ i, Finite (T i)]
     [∀ i, MeasurableSingletonClass (T i)] [IsFiniteMeasure μ] (D : ∀ i, Set (T i)) :
     ExpectedGrovesIntegrableOn E μ f D :=
@@ -245,6 +245,17 @@ private lemma welfareExcl_insert_eq (hpriv : E.IsPrivateValues) (i : I) (s r : T
     (θo : OpponentProfile T i) (o : O) :
     E.welfareExcl i (insert i r θo) o = E.welfareExcl i (insert i s θo) o := by
   rw [← update_insert i s r θo, E.welfareExcl_update hpriv]
+
+/-- The expected Groves payoff from report `r` at true type `s`: own value at the true profile
+plus the expected externality of `r`, minus the offset on the opponents' reports. -/
+private lemma utility_update_expectedGroves (h : (i : I) → OpponentProfile T i → ℝ) (i : I)
+    (s r : T i) (θo : OpponentProfile T i) :
+    E.utility (expectedGroves E μ f h) i (insert i s θo) (Function.update (insert i s θo) i r) =
+      E.value i (insert i s θo) (f (insert i r θo)) + (expectedExternality E μ f i r - h i θo) := by
+  rw [update_insert, QuasilinearEnvironment.utility_eq_value_add_transfer]
+  change E.value i (insert i s θo) (f (insert i r θo)) +
+      (expectedExternality E μ f i (insert i r θo i) - h i (drop i (insert i r θo))) = _
+  rw [insert_self, drop_insert]
 
 /-- Guarded interim-utility identity: at a true type whose beliefs are the unconditional opponent
 law, interim utility in an expected Groves mechanism is expected total value at the true type of
@@ -261,11 +272,7 @@ theorem interimUtility_expectedGroves_of_integrable [IsProbabilityMeasure μ]
       (∫ θo, E.totalValue (insert i s θo) (f (insert i r θo)) ∂(μ.map (drop i))) -
         ∫ θo, h i θo ∂(μ.map (drop i)) := by
   rw [interimUtility_eq_integral, hB]
-  simp only [update_insert, QuasilinearEnvironment.utility_eq_value_add_transfer]
-  change ∫ θo, (E.value i (insert i s θo) (f (insert i r θo)) +
-      (expectedExternality E μ f i (insert i r θo i) - h i (drop i (insert i r θo))))
-      ∂(μ.map (drop i)) = _
-  simp only [insert_self, drop_insert]
+  simp only [utility_update_expectedGroves]
   have hw' : Integrable (fun θo ↦ E.welfareExcl i (insert i s θo) (f (insert i r θo)))
       (μ.map (drop i)) := by
     simpa only [welfareExcl_insert_eq E hpriv i s r] using hw
@@ -294,10 +301,7 @@ theorem isBICOn_expectedGroves [IsProbabilityMeasure μ] (B : ConditionalBeliefs
     simp only [Pi.add_apply, welfareExcl_insert_eq E hpriv i s r, E.value_add_welfareExcl]
   refine ⟨fun i s hs r hr ↦ ?_, fun i s hs r hr ↦ ?_⟩
   · rw [hB i s hs]
-    simp only [update_insert, QuasilinearEnvironment.utility_eq_value_add_transfer]
-    change Integrable (fun θo ↦ E.value i (insert i s θo) (f (insert i r θo)) +
-      (expectedExternality E μ f i (insert i r θo i) - h i (drop i (insert i r θo)))) _
-    simp only [insert_self, drop_insert]
+    simp only [utility_update_expectedGroves]
     exact (hint.value i s hs r hr).add ((integrable_const _).sub (hh i))
   · rw [interimUtility_expectedGroves_of_integrable E μ f B hpriv h i s r (hB i s hs)
         (hint.value i s hs r hr) (hint.welfareExcl i r hr) (hh i),

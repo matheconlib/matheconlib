@@ -62,16 +62,16 @@ example (hrec : ∀ j, Integrable (expectedExternality E μ f j) (μ.map (fun θ
     Integrable (agvRebate E μ f i) (μ.map (drop i)) :=
   integrable_agvRebate E μ f hrec i
 
-section Guarded
-
-variable [IsProbabilityMeasure μ] (D : ∀ i, Set (T i))
-
-example (hint : ExpectedGrovesIntegrableOn E μ f D) (i : I) (s : T i) (hs : s ∈ D i) (r : T i)
-    (hr : r ∈ D i) :
+example (D : ∀ i, Set (T i)) (hint : ExpectedGrovesIntegrableOn E μ f D) (i : I) (s : T i)
+    (hs : s ∈ D i) (r : T i) (hr : r ∈ D i) :
     Integrable (fun θo ↦ E.value i (insert i s θo) (f (insert i r θo))) (μ.map (drop i)) ∧
       Integrable (fun θo ↦ E.welfareExcl i (insert i r θo) (f (insert i r θo)))
         (μ.map (drop i)) :=
   ⟨hint.value i s hs r hr, hint.welfareExcl i r hr⟩
+
+section Guarded
+
+variable [IsProbabilityMeasure μ] (D : ∀ i, Set (T i))
 
 example (B : ConditionalBeliefs μ) (hpriv : E.IsPrivateValues) (i : I) (s r : T i)
     (hB : B.opponents i s = μ.map (drop i))
