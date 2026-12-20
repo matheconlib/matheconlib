@@ -49,6 +49,9 @@ theorem kink_netIncome_pin :
     kinkNetIncome 4 = 26 / 5 ∧ kinkNetIncome 0 = 4 ∧ kinkNetIncome 8 = 24 / 5 :=
   kink_netIncome
 
+theorem kinkSchedule_not_differentiableAt_four_pin : ¬ DifferentiableAt ℝ kinkSchedule.tax 4 :=
+  kinkSchedule_not_differentiableAt_four
+
 theorem kinkSchedule_hasDerivWithinAt_Iic_pin :
     HasDerivWithinAt kinkSchedule.tax (1 / 5) (Iic 4) 4 :=
   kinkSchedule_hasDerivWithinAt_Iic
