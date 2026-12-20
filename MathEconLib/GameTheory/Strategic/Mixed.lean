@@ -13,10 +13,10 @@ public import MathEconLib.GameTheory.Strategic.Outcome
 Independent randomization assigns each player a probability measure on their action space. The
 mixed extension integrates strategic payoffs against the product of those measures in a complete
 real normed space. These integrals represent expected payoffs when the payoff functions are
-integrable; a nonintegrable function has Bochner integral zero. Mixed Nash equilibrium requires
-integrable incumbent payoffs and compares unilateral deviations with integrable deviator payoffs.
-Candidate validity in `mixedNashProblem` requires integrable incumbent payoffs, so its equilibrium
-predicate expresses mixed Nash equilibrium.
+integrable. A nonintegrable function has Bochner integral zero. `IsMixedNash` expresses
+equilibrium among integrable unilateral deviations, with integrable incumbent payoffs. Under
+`MixedDeviationsIntegrable`, every unilateral replacement gives the deviating player an integrable
+payoff, so every replacement is compared.
 
 ## Main definitions
 
@@ -24,9 +24,11 @@ predicate expresses mixed Nash equilibrium.
 * `StrategicGame.MixedStrategy` gives profiles of independent action laws.
 * `StrategicGame.mixedExtension` integrates payoffs against independent action laws.
 * `StrategicGame.MixedPayoffsIntegrable` requires integrable incumbent payoffs.
+* `StrategicGame.MixedDeviationsIntegrable` requires integrable deviator payoffs under every
+  unilateral replacement.
 * `StrategicGame.mixedNashProblem` requires integrable incumbents and admits unilateral deviations
   with integrable deviator payoffs.
-* `StrategicGame.IsMixedNash` is mixed equilibrium with integrable incumbent payoffs.
+* `StrategicGame.IsMixedNash` is equilibrium among integrable unilateral deviations.
 
 ## Main statements
 
@@ -35,6 +37,8 @@ predicate expresses mixed Nash equilibrium.
 * `StrategicGame.isMixedNash_iff` gives integrability and the admissible payoff inequalities.
 * `StrategicGame.isMixedNash_iff_isNash_of_integrable` identifies mixed equilibrium with Nash
   equilibrium of the integral extension when all unilateral payoffs are integrable.
+* `StrategicGame.isMixedNash_iff_forall_update_le_of_integrable` compares every unilateral
+  replacement law under the named integrability guard.
 * `StrategicGame.isMixedNash_iff_isNash` identifies mixed and integral-extension Nash equilibria
   for bounded measurable games in second countable payoff spaces.
 * `StrategicGame.mixedExtension_eq_ofOutcome` identifies the mixed extension with expected
@@ -121,6 +125,13 @@ def MixedPayoffsIntegrable [NormedAddCommGroup V] [Fintype I]
     (G : StrategicGame I A V) (σ : MixedStrategy A) : Prop :=
   ∀ i, Integrable (G.payoff i) (Measure.pi (fun j ↦ (σ j : Measure (A j))))
 
+/-- At a mixed profile, every replacement of a player's law gives that player an integrable
+payoff under the updated product law. Replacement by the incumbent law covers incumbent payoffs. -/
+def MixedDeviationsIntegrable [NormedAddCommGroup V] [Fintype I] [DecidableEq I]
+    (G : StrategicGame I A V) (σ : MixedStrategy A) : Prop :=
+  ∀ i τ, Integrable (G.payoff i)
+    (Measure.pi (fun j ↦ (Function.update σ i τ j : Measure (A j))))
+
 /-- In a second countable payoff space, bounded measurable payoffs are integrable under every
 independent action law. -/
 lemma integrable_payoff_of_bdd [NormedAddCommGroup V] [MeasurableSpace V] [BorelSpace V]
@@ -172,8 +183,9 @@ payoff. -/
     (σ : MixedStrategy A) :
     G.mixedNashProblem.valid σ ↔ G.MixedPayoffsIntegrable σ := Iff.rfl
 
-/-- The economic mixed Nash equilibrium has integrable incumbent payoffs, and every unilateral
-deviation with integrable deviator payoff gives at most the incumbent expected payoff. -/
+/-- Equilibrium among integrable unilateral deviations. Incumbent payoffs are integrable, and a
+replacement with integrable deviator payoff gives at most the incumbent expected payoff.
+If `MixedDeviationsIntegrable` holds, the comparison covers every unilateral replacement. -/
 abbrev IsMixedNash [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
     [Fintype I] [DecidableEq I] [LE V] (G : StrategicGame I A V)
     (σ : MixedStrategy A) : Prop := G.mixedNashProblem.IsEquilibrium σ
@@ -222,6 +234,15 @@ lemma isMixedNash_iff_isNash_of_integrable [NormedAddCommGroup V] [NormedSpace �
     apply IsMixedNash.of_isNash h
     intro i
     simpa only [Function.update_eq_self] using hint i (σ i)
+
+/-- If every unilateral replacement has an integrable deviator payoff, mixed equilibrium is
+equivalent to the expected payoff inequalities for all unilateral replacements. -/
+lemma isMixedNash_iff_forall_update_le_of_integrable [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] [Fintype I] [DecidableEq I] [LE V] (G : StrategicGame I A V)
+    (σ : MixedStrategy A) (h : G.MixedDeviationsIntegrable σ) :
+    G.IsMixedNash σ ↔ ∀ i τ,
+      G.mixedExtension.payoff i (Function.update σ i τ) ≤ G.mixedExtension.payoff i σ :=
+  (G.isMixedNash_iff_isNash_of_integrable σ h).trans (isNash_iff _ _)
 
 /-- In a second countable payoff space, bounded measurable payoffs make mixed Nash equilibrium
 equivalent to Nash equilibrium of the integral extension. -/
