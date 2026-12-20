@@ -27,8 +27,9 @@ need it, not part of the structure. Minimization is maximization of the negated 
 `ConstrainedProgram.mem_solutions_neg_iff`.
 
 Solutions are ordinal: they do not change under a strictly increasing transformation of the
-objective. KKT multipliers are not: under a transformation with slope `d > 0` at the optimum
-they are multiplied by `d`.
+objective. KKT multipliers are not. If the objective is Fréchet differentiable at a KKT point and
+the transformation has derivative `d > 0` at the objective value, multiplying both multiplier
+families by `d` gives a KKT certificate for the transformed program.
 
 ## Main definitions
 
@@ -46,8 +47,9 @@ they are multiplied by `d`.
   transformations of the objective.
 * `ConstrainedProgram.mem_solutions_of_isMaxOn_lagrangian`: a feasible maximizer of the Lagrangian
   with nonnegative multipliers and complementary slackness solves the program.
-* `ConstrainedProgram.IsKKTPoint.mapObjective`: multipliers scale with the slope of the
-  transformation.
+* `ConstrainedProgram.IsKKTPoint.mapObjective`: if the objective is Fréchet differentiable at a
+  KKT point and the transformation has derivative `d > 0` at the objective value, the
+  multipliers scaled by `d` certify the transformed program.
 
 ## References
 
@@ -117,18 +119,14 @@ def mapObjective (φ : ℝ → ℝ) : ConstrainedProgram X I J :=
 theorem solutions_mapObjective {φ : ℝ → ℝ} (hφ : StrictMono φ) :
     (P.mapObjective φ).solutions = P.solutions := by
   ext x
-  rw [mem_solutions_iff, mem_solutions_iff, feasible_mapObjective]
-  refine and_congr_right fun _ ↦ ?_
-  simp only [IsMaxOn, IsMaxFilter, Filter.eventually_principal, mapObjective,
-    Function.comp_apply, hφ.le_iff_le]
+  simp only [mem_solutions_iff, feasible_mapObjective, isMaxOn_iff,
+    mapObjective_objective, Function.comp_apply, hφ.le_iff_le]
 
 /-- Minimization as maximization of the negated objective: the solutions of `P.mapObjective Neg.neg`
 are the feasible minimizers of `P.objective`. -/
 theorem mem_solutions_neg_iff {x : X} :
     x ∈ (P.mapObjective Neg.neg).solutions ↔ x ∈ P.feasible ∧ IsMinOn P.objective P.feasible x := by
-  rw [mem_solutions_iff, feasible_mapObjective]
-  refine and_congr_right fun _ ↦ ?_
-  simp only [IsMaxOn, IsMinOn, IsMaxFilter, IsMinFilter, Filter.eventually_principal,
+  simp only [mem_solutions_iff, feasible_mapObjective, isMaxOn_iff, isMinOn_iff,
     mapObjective_objective, Function.comp_apply, neg_le_neg_iff]
 
 /-- Local solutions are also invariant under strictly increasing transformations. -/
@@ -184,8 +182,14 @@ structure IsKKTPoint (lam : I → ℝ) (mu : J → ℝ) (x : X) : Prop where
   /-- Each inactive inequality constraint has a zero multiplier. -/
   complementary : ∀ i, lam i * P.ineq i x = 0
 
-/-- Multipliers are cardinal: under a differentiable increasing transformation with slope
-`d > 0` at the optimum, the same point is a KKT point with multipliers scaled by `d`. -/
+/-- Multipliers are cardinal. At a KKT point where the objective is Fréchet differentiable, a
+transformation with derivative `d > 0` at the objective value gives a KKT point of the
+transformed program with both multiplier families multiplied by `d`.
+
+Differentiability of the objective is a genuine hypothesis: stationarity of the Lagrangian does
+not imply it. With `f 0 = 0`, `f x = 1` for `x ≠ 0`, equality constraint `h = -f` and multiplier
+`1`, the Lagrangian vanishes identically, but for `φ t = t + t ^ 3` (slope `1` at `0`) the
+transformed Lagrangian `(f x) ^ 3` is discontinuous at `0`. -/
 theorem IsKKTPoint.mapObjective {lam : I → ℝ} {mu : J → ℝ} {x : X} {f' : StrongDual ℝ X}
     {φ : ℝ → ℝ} {d : ℝ} (h : P.IsKKTPoint lam mu x) (hf : HasFDerivAt P.objective f' x)
     (hφ : HasDerivAt φ d (P.objective x)) (hd : 0 < d) :

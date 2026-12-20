@@ -45,7 +45,7 @@ theorem corner_feasible : corner ∈ household.feasible := by
   · simp [household, corner]
   · fin_cases l <;> simp [household, corner]
 
-example : household.IsKKTPoint lam Empty.elim corner where
+private theorem corner_kkt : household.IsKKTPoint lam Empty.elim corner where
   feasible := corner_feasible
   stationary := by
     have : household.lagrangian lam Empty.elim = fun _ ↦ 2 := funext lagrangian_household
@@ -59,13 +59,9 @@ example : household.IsKKTPoint lam Empty.elim corner where
 
 /-- The corner solves the program, by Lagrangian sufficiency. -/
 example : corner ∈ household.solutions := by
-  refine household.mem_solutions_of_isMaxOn_lagrangian (lam := lam) (mu := Empty.elim)
-    corner_feasible (fun i ↦ ?_) (fun i ↦ ?_) (fun y _ ↦ ?_)
-  · rcases i with _ | l <;> simp [lam]; split_ifs <;> norm_num
-  · rcases i with _ | l
-    · simp [lam, household, corner]
-    · fin_cases l <;> simp [lam, household, corner]
-  · simp [lagrangian_household]
+  exact household.mem_solutions_of_isMaxOn_lagrangian (lam := lam) (mu := Empty.elim)
+    corner_kkt.feasible corner_kkt.nonneg corner_kkt.complementary
+    (fun y _ ↦ by simp [lagrangian_household])
 
 /-- Minimizing `x ↦ x 0` on the same feasible set is maximizing its negation. -/
 example (x : Fin 2 → ℝ) :
