@@ -138,7 +138,7 @@ theorem kinkSchedule_hasDerivWithinAt_Iic :
     HasDerivWithinAt kinkSchedule.tax (1 / 5) (Iic 4) 4 := by
   have h : HasDerivWithinAt (fun x : ℝ ↦ 1 / 5 * x) (1 / 5) (Iic 4) 4 := by
     simpa using ((hasDerivAt_id' (4 : ℝ)).const_mul (1 / 5 : ℝ)).hasDerivWithinAt
-  refine h.congr_of_mem (fun x hx ↦ ?_) right_mem_Iic
+  refine h.congr_of_mem (fun x hx ↦ ?_) (mem_Iic.2 le_rfl)
   rw [kinkSchedule_tax, max_eq_right (show x - 4 ≤ 0 by linarith [mem_Iic.1 hx])]
   ring
 
@@ -147,7 +147,7 @@ theorem kinkSchedule_hasDerivWithinAt_Ici :
   have h : HasDerivWithinAt (fun x : ℝ ↦ 3 / 5 * x - 8 / 5) (3 / 5) (Ici 4) 4 := by
     simpa using
       (((hasDerivAt_id' (4 : ℝ)).const_mul (3 / 5 : ℝ)).sub_const (8 / 5 : ℝ)).hasDerivWithinAt
-  refine h.congr_of_mem (fun x hx ↦ ?_) left_mem_Ici
+  refine h.congr_of_mem (fun x hx ↦ ?_) (mem_Ici.2 le_rfl)
   rw [kinkSchedule_tax, max_eq_left (show (0 : ℝ) ≤ x - 4 by linarith [mem_Ici.1 hx])]
   ring
 
