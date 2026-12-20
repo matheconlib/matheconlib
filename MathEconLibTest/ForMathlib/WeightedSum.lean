@@ -26,10 +26,10 @@ namespace MathEconLibTest.ForMathlib.WeightedSum
 
 /-! ## Interface pins -/
 
-example {α : Type*} [Fintype α] {w v f : α → ℝ} (hw : ∀ a, 0 ≤ w a) (hv : ∀ a, 0 ≤ v a)
+example {α : Type*} [Fintype α] {w v f : α → ℝ} (hv : ∀ a, 0 ≤ v a)
     (hsum : ∑ a, v a = ∑ a, w a) (h : ∀ a, 0 < w a → ∀ b, f b ≤ f a) :
     ∑ a, v a * f a ≤ ∑ a, w a * f a :=
-  Fintype.sum_mul_le_sum_mul_of_forall_pos_le hw hv hsum h
+  Fintype.sum_mul_le_sum_mul_of_forall_pos_le hv hsum h
 
 example {α : Type*} [Fintype α] {w f : α → ℝ} (hw : ∀ a, 0 ≤ w a)
     (h : ∀ v : α → ℝ, (∀ a, 0 ≤ v a) → ∑ a, v a = ∑ a, w a →
@@ -61,8 +61,7 @@ example : ∀ v : Fin 3 → ℝ, (∀ a, 0 ≤ v a) → ∑ a, v a = ∑ a, (0 :
 
 /-- The same comparison through the forward direction, for a concrete comparison weight. -/
 example : ∑ a, (0 : Fin 3 → ℝ) a * f a ≤ ∑ a, (0 : Fin 3 → ℝ) a * f a :=
-  Fintype.sum_mul_le_sum_mul_of_forall_pos_le (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) rfl
-    fun a ha ↦ by simp at ha
+  Fintype.sum_mul_le_sum_mul_of_forall_pos_le (fun _ ↦ le_rfl) rfl fun a ha ↦ by simp at ha
 
 /-! ## Unnormalized positive total weight -/
 
@@ -75,9 +74,8 @@ noncomputable def onMin : Fin 3 → ℝ := ![2, 0, 0]
 /-- Weight two on the maximizer earns the most among nonnegative weights of total two. -/
 example (v : Fin 3 → ℝ) (hv : ∀ a, 0 ≤ v a) (hsum : ∑ a, v a = ∑ a, onMax a) :
     ∑ a, v a * f a ≤ ∑ a, onMax a * f a := by
-  refine Fintype.sum_mul_le_sum_mul_of_forall_pos_le (fun a ↦ ?_) hv hsum fun a ha b ↦ ?_
-  · fin_cases a <;> norm_num [onMax]
-  · fin_cases a <;> fin_cases b <;> norm_num [onMax, f] at *
+  refine Fintype.sum_mul_le_sum_mul_of_forall_pos_le hv hsum fun a ha b ↦ ?_
+  fin_cases a <;> fin_cases b <;> norm_num [onMax, f] at *
 
 /-- Weight two on a nonmaximizer does not earn the most: the reverse direction applies to the
 unnormalized weights. -/

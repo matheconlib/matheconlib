@@ -20,7 +20,8 @@ The total may be zero, and the weights need not be normalized.
 ## Main statements
 
 * `Fintype.sum_mul_le_sum_mul_of_forall_pos_le`: Weights supported on maximizers attain the
-  largest weighted sum among weights with the same total.
+  largest weighted sum among nonnegative weights with the same total. This direction does not
+  need the weights themselves to be nonnegative.
 * `Fintype.le_of_pos_of_forall_sum_mul_le`: Conversely, weights attaining the largest weighted
   sum are supported on maximizers.
 * `Fintype.forall_pos_le_iff_forall_sum_mul_le`: The two conditions are equivalent.
@@ -38,25 +39,29 @@ namespace Fintype
 
 variable {α : Type*} [Fintype α] {w v f : α → ℝ}
 
-/-- Nonnegative weights supported on maximizers of `f` give at least the weighted sum of any other
-nonnegative weights with the same total. -/
-theorem sum_mul_le_sum_mul_of_forall_pos_le (hw : ∀ a, 0 ≤ w a) (hv : ∀ a, 0 ≤ v a)
+/-- Weights supported on maximizers of `f` give at least the weighted sum of any nonnegative
+weights with the same total. The weights `w` themselves need not be nonnegative. -/
+theorem sum_mul_le_sum_mul_of_forall_pos_le (hv : ∀ a, 0 ≤ v a)
     (hsum : ∑ a, v a = ∑ a, w a) (h : ∀ a, 0 < w a → ∀ b, f b ≤ f a) :
     ∑ a, v a * f a ≤ ∑ a, w a * f a := by
   by_cases hpos : ∃ a, 0 < w a
   · obtain ⟨a₀, ha₀⟩ := hpos
-    have hw' (a : α) : w a * f a = w a * f a₀ := by
-      rcases (hw a).eq_or_lt with h0 | ha
-      · simp [← h0]
+    have hw' (a : α) : w a * f a₀ ≤ w a * f a := by
+      rcases le_or_gt (w a) 0 with hle | ha
+      · exact mul_le_mul_of_nonpos_left (h a₀ ha₀ a) hle
       · rw [le_antisymm (h a₀ ha₀ a) (h a ha a₀)]
     calc ∑ a, v a * f a ≤ ∑ a, v a * f a₀ :=
           Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (h a₀ ha₀ a) (hv a)
       _ = ∑ a, w a * f a₀ := by rw [← sum_mul, ← sum_mul, hsum]
-      _ = ∑ a, w a * f a := (Finset.sum_congr rfl fun a _ ↦ hw' a).symm
+      _ ≤ ∑ a, w a * f a := Finset.sum_le_sum fun a _ ↦ hw' a
   · push Not at hpos
-    have hw0 (a : α) : w a = 0 := le_antisymm (hpos a) (hw a)
+    have hwsum : ∑ a, w a = 0 :=
+      le_antisymm (Finset.sum_nonpos fun a _ ↦ hpos a)
+        (hsum ▸ Finset.sum_nonneg fun a _ ↦ hv a)
+    have hw0 (a : α) : w a = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonpos fun a _ ↦ hpos a).1 hwsum a (mem_univ a)
     have hv0 (a : α) : v a = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hv a).1 (by simp [hsum, hw0]) a (mem_univ a)
+      (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hv a).1 (by rw [hsum, hwsum]) a (mem_univ a)
     simp [hw0, hv0]
 
 /-- Nonnegative weights whose weighted sum of `f` is at least that of every other nonnegative
@@ -86,7 +91,7 @@ theorem forall_pos_le_iff_forall_sum_mul_le (hw : ∀ a, 0 ≤ w a) :
     (∀ a, 0 < w a → ∀ b, f b ≤ f a) ↔
       ∀ v : α → ℝ, (∀ a, 0 ≤ v a) → ∑ a, v a = ∑ a, w a →
         ∑ a, v a * f a ≤ ∑ a, w a * f a :=
-  ⟨fun h _ hv hsum ↦ sum_mul_le_sum_mul_of_forall_pos_le hw hv hsum h,
+  ⟨fun h _ hv hsum ↦ sum_mul_le_sum_mul_of_forall_pos_le hv hsum h,
     fun h _ ha ↦ le_of_pos_of_forall_sum_mul_le hw h ha⟩
 
 end Fintype
