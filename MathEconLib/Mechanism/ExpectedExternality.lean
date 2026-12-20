@@ -37,7 +37,8 @@ opponent law at every declared type, values are private, the rule maximizes tota
 supplied feasible set, the integrability guards `ExpectedGrovesIntegrableOn` hold and the offset is
 integrable. For AGV under independent types, the offset's integrability follows from integrability
 of the other agents' truthful welfare under the prior. On finite type spaces with measurable
-singletons every guard holds, and the finite theorems are specializations. The outcome space is arbitrary because the selection rule is supplied.
+singletons every guard holds, and the finite theorems are specializations. The outcome space is
+arbitrary because the selection rule is supplied.
 
 ## Main definitions
 
