@@ -38,7 +38,34 @@ theorem dividends_netIncome_pin :
 theorem tie_netIncome_pin : flatNetIncome (1 / 2) 0 = 4 ∧ flatNetIncome (1 / 2) 8 = 4 :=
   tie_netIncome
 
+theorem kinkSchedule_tax_pin (x : ℝ) :
+    kinkSchedule.tax x = 1 / 5 * x + 2 / 5 * max (x - 4) 0 :=
+  kinkSchedule_tax x
+
+theorem kinkChoice_eq_pin : kinkChoice = {4} :=
+  kinkChoice_eq
+
+theorem kink_netIncome_pin :
+    kinkNetIncome 4 = 26 / 5 ∧ kinkNetIncome 0 = 4 ∧ kinkNetIncome 8 = 24 / 5 :=
+  kink_netIncome
+
+theorem kinkSchedule_hasDerivWithinAt_Iic_pin :
+    HasDerivWithinAt kinkSchedule.tax (1 / 5) (Iic 4) 4 :=
+  kinkSchedule_hasDerivWithinAt_Iic
+
+theorem kinkSchedule_hasDerivWithinAt_Ici_pin :
+    HasDerivWithinAt kinkSchedule.tax (3 / 5) (Ici 4) 4 :=
+  kinkSchedule_hasDerivWithinAt_Ici
+
+theorem kink_left_condition_pin : (1 + 1 / 4 : ℝ) * (1 - 1 / 5) * (1 - 1 / 2) ≤ 1 - 1 / 5 :=
+  kink_left_condition
+
+theorem kink_right_condition_pin : (1 - 3 / 5 : ℝ) ≤ (1 + 1 / 4) * (1 - 1 / 5) * (1 - 1 / 2) :=
+  kink_right_condition
+
 #print axioms tieChoice
+
+#print axioms kinkChoice_eq
 
 end MathEconLibTest.Taxation.WagesDividendsExamples
 
