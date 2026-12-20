@@ -21,7 +21,7 @@ guessing the replayed report loses exactly `t`, attaining the Brier recovery bou
 
 open MathEconLib.Probability MathEconLib.Probability.BinaryRecovery
 
-namespace MathEconLibExamples.BinaryErasure
+namespace MathEconLib.Probability.BinaryErasure
 
 /-- The joint law of a constant garbled signal and a fair fine bit. -/
 noncomputable def erasedFairSignal : FinDist (Unit × Bool) :=
@@ -54,8 +54,8 @@ theorem erasure_sharp (t : ℝ) (ht : 0 ≤ t) (hu : t ≤ 1 / 2) :
     let w := erasedFairSignal
     let p := channel t ht hu
     coarsePosteriorTV w p = t ∧ brierRewardDrop w p = 2 * t ^ 2 ∧
-      (∑ zy : Unit × Bool, bitSignalMass w (fun i => p i.2 true) zy.2 zy -
-        bitSignalMass w (fun i => coarsePosterior w p i.1) zy.2 zy) = t := by
+      (∑ zy : Unit × Bool, (bitSignalMass w (fun i => p i.2 true) zy.2 zy -
+        bitSignalMass w (fun i => coarsePosterior w p i.1) zy.2 zy)) = t := by
   have hp (y : Bool) : channel t ht hu y true = if y then 1 / 2 + t else 1 / 2 - t := by
     cases y <;> rfl
   have hq (z : Unit) : coarsePosterior erasedFairSignal (channel t ht hu) z = 1 / 2 := by
@@ -71,4 +71,4 @@ theorem erasure_sharp (t : ℝ) (ht : 0 ≤ t) (hu : t ≤ 1 / 2) :
     abs_neg, abs_of_nonneg ht]
   exact ⟨by ring, by ring, by ring⟩
 
-end MathEconLibExamples.BinaryErasure
+end MathEconLib.Probability.BinaryErasure

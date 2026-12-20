@@ -50,12 +50,10 @@ private theorem coarse_center (w : FinDist (Z × Y)) (p : Y → FinDist Bool) (z
     simp [hz]
   · rw [mul_comm (∑ y, w (z, y)), div_mul_cancel₀ _ h, sub_self]
 
-/-- Truthful expected reward for the binary Brier normalization. -/
-private def brierTruthfulReward (p : ℝ) : ℝ := p ^ 2 + (1 - p) ^ 2
-
 /-- Drop in optimal Brier reward when only the coarse signal is retained. -/
 noncomputable def brierRewardDrop (w : FinDist (Z × Y)) (p : Y → FinDist Bool) : ℝ :=
-  ∑ zy, w zy * (brierTruthfulReward (p zy.2 true) - brierTruthfulReward (coarsePosterior w p zy.1))
+  let score := fun x : ℝ => x ^ 2 + (1 - x) ^ 2
+  ∑ zy, w zy * (score (p zy.2 true) - score (coarsePosterior w p zy.1))
 
 /-- The binary Brier reward drop is twice the mean squared posterior change. -/
 theorem brierRewardDrop_eq (w : FinDist (Z × Y)) (p : Y → FinDist Bool) :
@@ -64,6 +62,7 @@ theorem brierRewardDrop_eq (w : FinDist (Z × Y)) (p : Y → FinDist Bool) :
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro z _
+  let brierTruthfulReward := fun x : ℝ => x ^ 2 + (1 - x) ^ 2
   let q := coarsePosterior w p z
   change (∑ y, w (z, y) * (brierTruthfulReward (p y true) - brierTruthfulReward q)) =
     2 * ∑ y, w (z, y) * (p y true - q) ^ 2
