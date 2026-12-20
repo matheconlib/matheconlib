@@ -14,8 +14,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 # Aggregating competitive firms
 
 At one linear price, independent production decisions decentralize profit maximization
-on the Minkowski sum of the firms' production sets (Mas-Colell, Whinston and Green,
-*Microeconomic Theory*, Proposition 5.E.1). No convexity or topology is required.
+on the Minkowski sum of the firms' production sets. This is the supply identity and the
+attained-profit case of Proposition 5.E.1 in Mas-Colell, Whinston and Green (1995),
+*Microeconomic Theory*. No convexity or topology is required.
 -/
 
 public section
