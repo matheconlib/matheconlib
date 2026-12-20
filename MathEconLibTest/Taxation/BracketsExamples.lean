@@ -38,6 +38,10 @@ theorem threeBrackets_hasDerivWithinAt_Ici_three_pin :
     HasDerivWithinAt threeBrackets.tax (2 / 5) (Set.Ici 3) 3 :=
   threeBrackets_hasDerivWithinAt_Ici_three
 
+theorem equalRateBrackets_hasDerivAt_three_pin :
+    HasDerivAt equalRateBrackets.tax (1 / 5) 3 :=
+  equalRateBrackets_hasDerivAt_three
+
 theorem threeBrackets_equal_split_pin :
     2 * threeBrackets.tax ((1 / 2 + 7 / 2) / 2) <
       threeBrackets.tax (1 / 2) + threeBrackets.tax (7 / 2) :=

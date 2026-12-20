@@ -188,8 +188,8 @@ private theorem hasDerivWithinAt_tax_of_eventually (j : Fin (k + 1)) {x : ℝ} {
   have hlin : HasDerivAt (fun y ↦ b.tax x + b.rate j * (y - x)) (b.rate j) x := by
     simpa only [mul_one] using (((hasDerivAt_id' x).sub_const x).const_mul (b.rate j)).const_add
       (b.tax x)
-  refine (hlin.hasDerivWithinAt.congr (fun y hy ↦ ?_) (by simp)).mono_of_mem_nhdsWithin h
-  show b.tax y = b.tax x + b.rate j * (y - x)
+  refine hlin.hasDerivWithinAt.congr_of_eventuallyEq ?_ (by simp)
+  filter_upwards [h] with y hy
   linear_combination b.tax_sub_tax_eq_rate_mul' j hx hy
 
 /-- Strictly inside bracket `j`, the marginal rate is the derivative of the tax. The incomes of

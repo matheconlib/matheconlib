@@ -23,7 +23,9 @@ below it is taxed `1/5`, the unit above it `2/5`, and as one-sided derivatives t
 `1/5` and the right rate `2/5` (`threeBrackets_hasDerivWithinAt_Iic_three`,
 `threeBrackets_hasDerivWithinAt_Ici_three`); inside the middle bracket, at `2`, the derivative is
 `1/5` (`threeBrackets_hasDerivAt_two`). The rates are below `1`, so net income is
-strictly increasing (`strictMono_netIncome_threeBrackets`).
+strictly increasing (`strictMono_netIncome_threeBrackets`). A threshold need not be a kink:
+`equalRateBrackets` has the rate `1/5` on both sides of its threshold `3`, and the tax is
+differentiable there (`equalRateBrackets_hasDerivAt_three`).
 -/
 
 @[expose] public noncomputable section
@@ -81,8 +83,8 @@ theorem threeBrackets_threshold_increments :
 /-- Inside the middle bracket, at `2`, the marginal rate `1/5` is the derivative of the tax. -/
 theorem threeBrackets_hasDerivAt_two : HasDerivAt threeBrackets.tax (1 / 5) 2 := by
   have h := threeBrackets.hasDerivAt_tax 1 (x := 2)
-    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
-    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets] <;> norm_num)
+    (fun i hi ↦ by fin_cases i <;> simp_all [threeBrackets])
+    (fun i hi ↦ by (fin_cases i <;> simp_all [threeBrackets]); norm_num)
   have e : threeBrackets.rate 1 = 1 / 5 := by rfl
   rwa [e] at h
 
@@ -102,6 +104,17 @@ theorem threeBrackets_hasDerivWithinAt_Ici_three :
   have e₁ : threeBrackets.threshold 1 = 3 := by rfl
   have e₂ : threeBrackets.rate (Fin.succ 1) = 2 / 5 := by rfl
   rwa [e₁, e₂] at h
+
+/-- One threshold, `3`, with the rate `1/5` on both sides. -/
+def equalRateBrackets : Brackets 1 where
+  threshold _ := 3
+  rate _ := 1 / 5
+  threshold_pos _ := by norm_num
+  threshold_strictMono := Subsingleton.strictMono _
+
+/-- The threshold `3` separates equal rates, so the tax is differentiable there. -/
+theorem equalRateBrackets_hasDerivAt_three : HasDerivAt equalRateBrackets.tax (1 / 5) 3 :=
+  equalRateBrackets.hasDerivAt_tax_threshold 0 rfl
 
 /-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
 theorem threeBrackets_equal_split_lt :
