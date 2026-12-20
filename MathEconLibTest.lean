@@ -142,6 +142,7 @@ import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
+import MathEconLibTest.Probability.MarkovMixing
 import MathEconLibTest.Probability.MarkovPublicImport
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Compatibility
