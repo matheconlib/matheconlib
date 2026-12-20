@@ -73,4 +73,25 @@ example : ∀ {X : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram X I
   fun _ _ _ _ _ _ _ _ ↦
     ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
+/-- Minimization maximizes the negated objective over the same feasible set. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram X I J) {x : X},
+    x ∈ (P.mapObjective Neg.neg).solutions ↔
+      x ∈ P.feasible ∧ IsMinOn P.objective P.feasible x :=
+  @ConstrainedProgram.mem_solutions_neg_iff
+
+/-- Local solutions are invariant under strictly increasing transformations of the objective. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram X I J)
+    [TopologicalSpace X] {φ : ℝ → ℝ}, StrictMono φ → ∀ {x : X},
+    (P.mapObjective φ).IsLocalSolution x ↔ P.IsLocalSolution x :=
+  @ConstrainedProgram.isLocalSolution_mapObjective_iff
+
+/-- Multipliers scale by the slope `d > 0` of the transformation at a differentiable KKT point. -/
+example : ∀ {X : Type u} {I : Type v} {J : Type w} (P : ConstrainedProgram X I J)
+    [Fintype I] [Fintype J] [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {lam : I → ℝ} {mu : J → ℝ} {x : X} {f' : StrongDual ℝ X} {φ : ℝ → ℝ} {d : ℝ},
+    P.IsKKTPoint lam mu x → HasFDerivAt P.objective f' x →
+      HasDerivAt φ d (P.objective x) → 0 < d →
+      (P.mapObjective φ).IsKKTPoint (d • lam) (d • mu) x :=
+  @ConstrainedProgram.IsKKTPoint.mapObjective
+
 end MathEconLibTest.Optimization.Compatibility

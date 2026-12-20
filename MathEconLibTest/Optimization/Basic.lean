@@ -58,7 +58,7 @@ private theorem corner_kkt : household.IsKKTPoint lam Empty.elim corner where
     · fin_cases l <;> simp [lam, household, corner]
 
 /-- The corner solves the program, by Lagrangian sufficiency. -/
-example : corner ∈ household.solutions := by
+theorem corner_mem_solutions : corner ∈ household.solutions := by
   exact household.mem_solutions_of_isMaxOn_lagrangian (lam := lam) (mu := Empty.elim)
     corner_kkt.feasible corner_kkt.nonneg corner_kkt.complementary
     (fun y _ ↦ by simp [lagrangian_household])

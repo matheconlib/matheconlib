@@ -150,8 +150,7 @@ theorem objective_le_lagrangian {lam : I → ℝ} (mu : J → ℝ) (hlam : ∀ i
   have h1 : 0 ≤ ∑ i, lam i * P.ineq i x :=
     Finset.sum_nonneg fun i _ ↦ mul_nonneg (hlam i) (hx.1 i)
   have h2 : ∑ j, mu j * P.eq j x = 0 := Finset.sum_eq_zero fun j _ ↦ by simp [hx.2 j]
-  simp only [lagrangian, h2]
-  linarith
+  simpa only [lagrangian, h2, add_zero] using le_add_of_nonneg_right h1
 
 theorem lagrangian_eq_objective {lam : I → ℝ} (mu : J → ℝ) {x : X}
     (hcs : ∀ i, lam i * P.ineq i x = 0) (hx : x ∈ P.feasible) :
