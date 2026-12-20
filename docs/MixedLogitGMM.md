@@ -1,6 +1,12 @@
 # From share inversion to a two-step BLP demand estimate
 
-The example asks whether a proved simplification of demand inversion can help inside a working estimator. For two taste types, **one scalar per market determines all the product utilities**. A Python driver calls compiled Lean, Rust or Rattle to solve that scalar equation at every objective evaluation. It profiles the linear coefficients, estimates the dispersion and reports market-clustered standard errors. PyBLP estimates the same model on the same arrays.
+**The Rust solver implements the inversion formulas formalized in Lean.** With two taste types and a fixed trial dispersion, one number per market is enough to recover all the normalized product utilities. In this example that number is the log odds that a buyer who chose the outside option belongs to the positive type.
+
+1. [Lean](../MathEconLibExamples/Econometrics/MixedLogitPosterior.lean#L143) proves that the equation for the odds has a unique positive root and that the resulting utilities reproduce the shares. The theorem allows any two positive type weights summing to one and requires strictly positive shares on a finite menu.
+2. [Rust](mixed_logit_inverse.rs#L123) solves the equal-weight case in log odds with safeguarded Newton steps. It [recovers the utilities](mixed_logit_inverse.rs#L158) using Lean’s [decoder formula](../MathEconLibExamples/Econometrics/MixedLogitPosterior.lean#L63). [Rattle](build_mixed_logit_rattle.sh) compiles that same Rust source.
+3. [Python](mixed_logit_gmm.py) calls the selected worker at each objective evaluation, profiles the linear coefficients, estimates the dispersion and reports market-clustered standard errors. The default worker runs [compiled Lean](../MathEconLibExamples/Econometrics/MixedLogitInversion.lean). PyBLP estimates the same model on the same arrays.
+
+The Rust implementation was written separately. Lean proves the real-number formulas. The floating-point code and derivatives are tested numerically. The Rattle timing build uses `--unproved` and checks no proofs. See [what the checks cover](#how-to-read-the-checks).
 
 ## Run it
 
