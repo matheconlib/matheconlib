@@ -48,20 +48,26 @@ theorem mem_feasible_householdProgram_iff {u : Bundle L → ℝ} {p x : Bundle L
     | none => exact sub_nonneg.mpr hb
     | some l => exact hn l
 
+/-- The household program's feasible set is the shared nonnegative income budget. -/
+theorem householdProgram_feasible_eq_nonnegativeBudget (u : Bundle L → ℝ) (p : Bundle L)
+    (w : ℝ) : (householdProgram u p w).feasible = nonnegativeBudget p w := by
+  ext x
+  exact mem_feasible_householdProgram_iff.trans (mem_nonnegativeBudget p w x).symm
+
 /-- At wealth `p · e`, the household program returns every demand bundle when the ambient
 utility represents the preference on the orthant. -/
 theorem mem_solutions_iff_mem_demand (R : CompletePreference (Orthant L)) (u : Bundle L → ℝ)
     (hu : R.toPreference.IsRepresentedBy (fun y : Orthant L ↦ u y.val))
     (e p : Bundle L) (x : Orthant L) :
     x.val ∈ (householdProgram u p (dot p e)).solutions ↔ x ∈ demand R e p := by
-  rw [ConstrainedProgram.mem_solutions_iff, demand, hu.mem_maximizers_iff]
+  rw [ConstrainedProgram.mem_solutions_iff, demand, hu.mem_maximizers_iff,
+    budgetSet_eq_preimage_nonnegativeBudget, ← householdProgram_feasible_eq_nonnegativeBudget u]
   constructor
   · rintro ⟨hx, hmax⟩
-    refine ⟨(mem_feasible_householdProgram_iff.mp hx).2, fun y hy ↦ ?_⟩
-    exact hmax (mem_feasible_householdProgram_iff.mpr ⟨y.property, hy⟩)
+    exact ⟨hx, fun y hy ↦ hmax hy⟩
   · rintro ⟨hx, hmax⟩
-    refine ⟨mem_feasible_householdProgram_iff.mpr ⟨x.property, hx⟩, fun y hy ↦ ?_⟩
-    obtain ⟨hyN, hyB⟩ := mem_feasible_householdProgram_iff.mp hy
-    exact hmax (show (⟨y, hyN⟩ : Orthant L) ∈ budgetSet e p from hyB)
+    refine ⟨hx, fun y hy ↦ ?_⟩
+    let z : Orthant L := ⟨y, (mem_feasible_householdProgram_iff.mp hy).1⟩
+    exact @hmax z hy
 
 end MathEconLib.GeneralEquilibrium.PureExchange
