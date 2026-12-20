@@ -21,9 +21,16 @@ Fix a linear valuation on a subspace and a strictly positive extension `p`. Each
 outside that subspace admits a whole neighbourhood of values around its value under `p`.
 In particular, the vectors with a unique value are precisely the vectors of the subspace.
 
-For the price interpretation see Stephen F. LeRoy and Jan Werner (2014),
-[Principles of Financial Economics](https://www.cambridge.org/core/books/principles-of-financial-economics/A69A74BDDD43DC8F4ABD031F7A3848D2),
-2nd ed. The state space is finite and the portfolio space may have arbitrary dimension.
+## References
+
+* Hans Föllmer and Alexander Schied (2004), [Stochastic Finance](https://doi.org/10.1515/9783110212075),
+  2nd ed., Corollary 1.34(a) on a single claim and Theorem 1.40 on market completeness.
+  Here uniqueness refers to strictly positive state prices, with no choice of numéraire.
+* For the price interpretation see Stephen F. LeRoy and Jan Werner (2014),
+  [Principles of Financial Economics](https://www.cambridge.org/core/books/principles-of-financial-economics/A69A74BDDD43DC8F4ABD031F7A3848D2),
+  2nd ed. The state space is finite and the portfolio space may have arbitrary dimension.
+
+## Provenance
 
 The perturbation step follows the finite-coordinate argument in Raphael Coelho's
 [`MathFin.exists_pos_add_mul_pos`](https://github.com/formal-applied-math/formal-mathfin/blob/d7c8deb458c919c6bb7320b59455c94caaecd115/MathFin/Pricing/Duality/ConvexSeparation.lean#L80).

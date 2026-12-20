@@ -28,7 +28,8 @@ positive mass. We work on terminal scenarios with full support.
 ## References
 
 * Hans Föllmer and Alexander Schied (2004), [Stochastic Finance](https://doi.org/10.1515/9783110212075),
-  chapter 5. We use a finite signal description of predictable trading.
+  2nd ed., §§5.2 and 5.4 on martingale measures and completeness. We use a finite signal
+  description of predictable trading.
 * Compare Raphael Coelho (2026), the
   [finite second FTAP](https://github.com/formal-applied-math/formal-mathfin/blob/d7c8deb458c919c6bb7320b59455c94caaecd115/MathFin/Pricing/FTAP/FTAPComplete.lean)
   in formal-mathfin. Here the information is encoded by signals and a trade can correspond

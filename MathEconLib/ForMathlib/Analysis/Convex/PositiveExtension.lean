@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 
+import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import Mathlib.Algebra.Order.Module.Field
 import Mathlib.Algebra.Order.Pi
 import Mathlib.LinearAlgebra.Prod
@@ -16,13 +17,16 @@ import Mathlib.LinearAlgebra.Prod
 
 For a vector outside a given range, strict inequalities against every upper and lower cover
 are jointly sufficient for a strictly positive extension. Neither a bounding vector nor an
-optimizer is assumed. Even if no extension attains the upper endpoint, the least upper
-bound over positive extensions is the greatest lower bound of the covering costs.
+optimizer is assumed. The supremum of strictly positive valuations is the infimum of
+upper covering costs, and their infimum is the supremum of lower covering costs.
 
 ## References
 
 * Hans Föllmer and Alexander Schied (2004), [Stochastic Finance](https://doi.org/10.1515/9783110212075),
-  chapter 1. Here the state set is finite and a constant delivery need not be attainable.
+  2nd ed., Theorems 1.30 and 1.31 on admissible prices and hedging bounds, and
+  Corollary 1.34(b) on the open price interval. Here the state set is finite, claims may be
+  signed and constant delivery need not be attainable. The bounds are stated without
+  asserting that an optimal hedge exists.
 * Compare Raphael Coelho's
   [grid superhedging result](https://github.com/formal-applied-math/formal-mathfin/blob/d7c8deb458c919c6bb7320b59455c94caaecd115/MathFin/Risk/SuperhedgingOnGrid.lean#L86).
   The proof here uses extension by one coordinate and requires no reference law.
@@ -31,6 +35,8 @@ bound over positive extensions is the greatest lower bound of the covering costs
 public section
 
 namespace LinearMap
+
+open scoped Pointwise
 
 variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
 
@@ -91,8 +97,8 @@ theorem exists_pos_dotProduct_eq_iff_of_notMem_range (c : E →ₗ[ℝ] ℝ) (D 
   exact ⟨q, hq, fun x ↦ by simpa [C, F] using hqF (x, 0),
     by simpa [C, F] using (hqF (0, 1)).symm⟩
 
-/-- **Upper valuation by covers.** Under the existence of one strictly positive extension,
-the least upper bound of all positive valuations of `y` is exactly the greatest lower bound
+/-- **Upper valuation by covers.** If the existing market admits a strictly positive valuation,
+the least upper bound of all strictly positive valuations of `y` is the greatest lower bound
 of the costs of vectors dominating `y`. The equivalence also covers the unbounded case,
 when neither side holds at any real number. -/
 theorem isLUB_pos_dotProduct_iff_isGLB (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ))
@@ -126,5 +132,28 @@ theorem isLUB_pos_dotProduct_iff_isGLB (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ
     exact ⟨fun u hu ↦ hleast (fun p hp ↦ weak p hp u hu), fun _ hl ↦ noGap hb hl⟩
   · rintro ⟨hb, hgreatest⟩
     exact ⟨fun p hp ↦ hgreatest (weak p hp), fun _ hu ↦ noGap hu hb⟩
+
+/-- **Lower valuation by covers.** If the existing market admits a strictly positive valuation,
+the greatest lower bound of all strictly positive valuations of `y` is the least upper bound
+of the costs of vectors dominated by `y`. Apply upper valuation by covers to `-y`. -/
+theorem isGLB_pos_dotProduct_iff_isLUB (c : E →ₗ[ℝ] ℝ) (D : E →ₗ[ℝ] (ι → ℝ))
+    (h : ∃ p : ι → ℝ, (∀ i, 0 < p i) ∧ ∀ x, c x = p ⬝ᵥ D x) (y : ι → ℝ) (b : ℝ) :
+    IsGLB {r | ∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ (∀ x, c x = q ⬝ᵥ D x) ∧ q ⬝ᵥ y = r} b ↔
+      IsLUB {r | ∃ x, D x ≤ y ∧ c x = r} b := by
+  have hprice :
+      {r | ∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ (∀ x, c x = q ⬝ᵥ D x) ∧ q ⬝ᵥ (-y) = r} =
+        -{r | ∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ (∀ x, c x = q ⬝ᵥ D x) ∧ q ⬝ᵥ y = r} := by
+    ext r
+    simp only [Set.mem_neg, Set.mem_ofPred_eq, dotProduct_neg, neg_eq_iff_eq_neg]
+  have hcover : {r | ∃ x, -y ≤ D x ∧ c x = r} = -{r | ∃ x, D x ≤ y ∧ c x = r} := by
+    ext r
+    simp only [Set.mem_neg, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨-x, by simpa only [map_neg, neg_neg] using neg_le_neg hx, map_neg _ _⟩
+    · rintro ⟨x, hx, hr⟩
+      exact ⟨-x, by simpa only [map_neg] using neg_le_neg hx, by rw [map_neg, hr, neg_neg]⟩
+  simpa only [hprice, hcover, isLUB_neg', isGLB_neg'] using
+    c.isLUB_pos_dotProduct_iff_isGLB D h (-y) (-b)
 
 end LinearMap
