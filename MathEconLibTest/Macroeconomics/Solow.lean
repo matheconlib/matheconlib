@@ -74,9 +74,19 @@ example : consumption (fun _ => 4) (1 / 2) 2 = 2 := by
   rw [consumption_eq_of_isFixedPt _ _ _ _ _ (by norm_num) h]
   norm_num
 
--- Square-root output with nonunit growth: the steady state is `(s / (Γ - 1 + δ)) ^ 2`.
+-- At these parameters zero is fixed as well.
+example : Function.IsFixedPt (step Real.sqrt (1 / 2) (1 / 2) (3 / 2)) 0 := by
+  apply (isFixedPt_step_iff _ _ _ _ _ (by norm_num)).2
+  norm_num
+
+-- With nonunit growth, k = 1/4 is a positive fixed point.
 example : Function.IsFixedPt (step Real.sqrt (1 / 2) (1 / 2) (3 / 2)) (1 / 4) := by
   apply (isFixedPt_step_iff _ _ _ _ _ (by norm_num)).2
+  rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  norm_num
+
+example : consumption Real.sqrt (1 / 2) (1 / 4) = 1 / 4 := by
+  unfold consumption
   rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   norm_num
 
