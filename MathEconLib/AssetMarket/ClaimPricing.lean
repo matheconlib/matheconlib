@@ -17,8 +17,8 @@ Adjoining a security adds a payoff column and a date-zero quote to the market.
 In finitely many states, the quotes that preserve no arbitrage are the values
 assigned by strictly positive state prices of the original market. Replication
 fixes the quote on marketed claims. For unmarketed claims the admissible quote
-lies strictly between the costs of all lower and upper hedges. Superhedging
-duality identifies the upper bound on quotes, independently of its attainment.
+lies strictly between the costs of all lower and upper hedges. Hedge costs
+determine both bounds on quotes. Attainment is a separate question.
 -/
 
 @[expose] public section
@@ -99,6 +99,17 @@ theorem isLUB_noArbitrage_adjoinClaim_iff_isGLB
   let := Fintype.ofFinite Ω
   simpa only [noArbitrage_adjoinClaim_iff, IsStatePrice] using
     M.cost.isLUB_pos_dotProduct_iff_isGLB M.delivery
+      (M.noArbitrage_iff_exists_pos_isStatePrice.mp h) y b
+
+/-- The greatest lower bound on admissible quotes equals the least upper bound
+on subhedge costs, whenever either bound exists as a real number. -/
+theorem isGLB_noArbitrage_adjoinClaim_iff_isLUB
+    (h : M.NoArbitrage) (y : Ω → ℝ) (b : ℝ) :
+    IsGLB {r | (M.adjoinClaim y r).NoArbitrage} b ↔
+      IsLUB {r | ∃ θ, M.delivery θ ≤ y ∧ M.cost θ = r} b := by
+  let := Fintype.ofFinite Ω
+  simpa only [noArbitrage_adjoinClaim_iff, IsStatePrice] using
+    M.cost.isGLB_pos_dotProduct_iff_isLUB M.delivery
       (M.noArbitrage_iff_exists_pos_isStatePrice.mp h) y b
 
 end MathEconLib.AssetMarket.Market

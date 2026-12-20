@@ -16,7 +16,8 @@ import Mathlib.Tactic.NormNum
 
 A duplicate of the bond must trade for the existing price of `3/4`. The missing
 Arrow claim can trade for any quote strictly between `0` and `3/4`. One bond
-superhedges that claim at the upper bound, which is itself an arbitrage quote.
+attains the upper hedge bound, and zero bonds attain the lower hedge bound.
+Both endpoint quotes allow arbitrage.
 -/
 
 @[expose] public section
@@ -81,5 +82,22 @@ theorem isLUB_adjoinArrow_quotes :
       rw [bondOnly_cost]
       simpa using mul_le_mul_of_nonneg_left h (by norm_num : 0 ≤ (3 / 4 : ℝ))
   exact h.isGLB
+
+/-- Zero bonds attain the subhedge cost at the infimum of admissible Arrow quotes. -/
+theorem isGLB_adjoinArrow_quotes :
+    IsGLB {r | (bondOnly.adjoinClaim ![1, 0] r).NoArbitrage} 0 := by
+  apply (bondOnly.isGLB_noArbitrage_adjoinClaim_iff_isLUB
+    bondOnly_noArbitrage ![1, 0] 0).mpr
+  have h : IsGreatest {r | ∃ θ, bondOnly.delivery θ ≤ ![1, 0] ∧ bondOnly.cost θ = r}
+      (0 : ℝ) := by
+    constructor
+    · refine ⟨0, ?_, by simp⟩
+      intro i
+      fin_cases i <;> norm_num [bondOnly_delivery]
+    · rintro r ⟨θ, hθ, rfl⟩
+      have h : θ () ≤ 0 := by simpa [bondOnly_delivery] using hθ 1
+      rw [bondOnly_cost]
+      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num) h
+  exact h.isLUB
 
 end MathEconLib.Examples.TwoState

@@ -52,4 +52,9 @@ example (h : M.NoArbitrage) (y : Ω → ℝ) (b : ℝ) :
       IsGLB {r | ∃ θ, y ≤ M.delivery θ ∧ M.cost θ = r} b :=
   M.isLUB_noArbitrage_adjoinClaim_iff_isGLB h y b
 
+example (h : M.NoArbitrage) (y : Ω → ℝ) (b : ℝ) :
+    IsGLB {r | (M.adjoinClaim y r).NoArbitrage} b ↔
+      IsLUB {r | ∃ θ, M.delivery θ ≤ y ∧ M.cost θ = r} b :=
+  M.isGLB_noArbitrage_adjoinClaim_iff_isLUB h y b
+
 end MathEconLibTest.AssetMarket.ClaimPricing
