@@ -31,12 +31,13 @@ the examples give a finite bilateral trade where it fails for these transfers.
 The transfer definitions and the budget-balance results apply to arbitrary measurable type
 spaces. `expectedExternality` uses Lean's totalized Bochner integral, which is `0` for a
 non-integrable integrand, so it is the expected welfare of the other agents only when that welfare
-is integrable. On general measurable type spaces, Bayesian incentive compatibility holds on
-declared type and report sets under explicit integrability guards
-(`ExpectedGrovesIntegrableOn`) and an integrable offset. For AGV, the offset's integrability
-follows from integrability of the other agents' truthful welfare under an independent prior. On
-finite type spaces with measurable singletons every guard holds, and the finite theorems are
-specializations. The outcome space is arbitrary because the selection rule is supplied.
+is integrable. On general measurable type spaces, an expected Groves mechanism is Bayesian
+incentive compatible on declared type and report sets when beliefs equal the unconditional
+opponent law at every declared type, values are private, the rule maximizes total value on a
+supplied feasible set, the integrability guards `ExpectedGrovesIntegrableOn` hold and the offset is
+integrable. For AGV under independent types, the offset's integrability follows from integrability
+of the other agents' truthful welfare under the prior. On finite type spaces with measurable
+singletons every guard holds, and the finite theorems are specializations. The outcome space is arbitrary because the selection rule is supplied.
 
 ## Main definitions
 
@@ -51,12 +52,14 @@ specializations. The outcome space is arbitrary because the selection rule is su
 ## Main statements
 
 * `DirectMechanism.Quasilinear.isBICOn_expectedGroves`: expected Groves mechanisms are BIC on
-  declared sets under beliefs equal to the opponent law, integrability guards and an integrable
-  offset.
+  declared sets under beliefs equal to the opponent law on those sets, private values, a total-value
+  maximizer on the feasible set, the integrability guards and an integrable offset.
 * `DirectMechanism.Quasilinear.integrable_expectedExternality`: under independence, integrable
-  truthful welfare of the others makes the expected-externality receipt integrable.
+  truthful welfare of the others makes the expected-externality receipt integrable under the
+  own-type marginal.
 * `DirectMechanism.Quasilinear.isBICOn_agv`: AGV is BIC on declared sets under independent types,
-  the guards and integrable truthful welfare.
+  private values, a total-value maximizer on the feasible set, the guards and integrable truthful
+  welfare of the others.
 * `DirectMechanism.Quasilinear.isBIC_expectedGroves`: expected Groves mechanisms are BIC under
   independent types on finite type spaces with measurable singletons.
 * `DirectMechanism.Quasilinear.sum_balancedTransfer`: equal-share redistribution sums to zero
@@ -278,7 +281,7 @@ every declared type, private values, the integrability guards on `D`, an integra
 rule that maximizes total value on `F`, an expected Groves mechanism is BIC on `D`. -/
 theorem isBICOn_expectedGroves [IsProbabilityMeasure μ] (B : ConditionalBeliefs μ)
     (hpriv : E.IsPrivateValues) (h : (i : I) → OpponentProfile T i → ℝ) (D : ∀ i, Set (T i))
-    (hB : ∀ i, ∀ s ∈ D i, B.opponents i s = μ.map (drop i))
+    (hB : ∀ i, OpponentBeliefsInvariantOn B i (D i))
     (hint : ExpectedGrovesIntegrableOn E μ f D) (hh : ∀ i, Integrable (h i) (μ.map (drop i)))
     (F : Set O) (hmax : IsTotalValueMaximizingOn E (expectedGroves E μ f h) F) :
     IsBICOn E (expectedGroves E μ f h) μ B D := by
@@ -305,7 +308,10 @@ theorem isBICOn_expectedGroves [IsProbabilityMeasure μ] (B : ConditionalBeliefs
 
 /-- **Receipt integrability from joint welfare.** Under independence, if the other agents'
 welfare at the truthful profile is integrable under the prior, agent `j`'s expected-externality
-receipt is integrable under `j`'s own-type marginal. -/
+receipt is integrable, hence a.e. strongly measurable, under `j`'s own-type marginal. The
+underlying welfare slice is then integrable only for almost every report; the welfare guard in
+`ExpectedGrovesIntegrableOn` is what makes the receipt at each declared report its expected
+welfare. -/
 theorem integrable_expectedExternality [IsProbabilityMeasure μ]
     (hind : IsIndependentOfOpponents μ) (j : I)
     (hW : Integrable (fun θ ↦ E.welfareExcl j θ (f θ)) μ) :
@@ -351,7 +357,8 @@ theorem isBICOn_agv [IsProbabilityMeasure μ] (hind : IsIndependentOfOpponents �
     (F : Set O) (hmax : IsTotalValueMaximizingOn E (agv E μ f) F) :
     IsBICOn E (agv E μ f) μ (independentBeliefs hind) D := by
   rw [agv_eq_expectedGroves] at hmax ⊢
-  exact isBICOn_expectedGroves E μ f (independentBeliefs hind) hpriv _ D (fun _ _ _ ↦ rfl) hint
+  exact isBICOn_expectedGroves E μ f (independentBeliefs hind) hpriv _ D
+    (fun i ↦ opponentBeliefsInvariantOn_independentBeliefs hind i _) hint
     (integrable_agvRebate E μ f fun j ↦ integrable_expectedExternality E μ f hind j (hW j)) F hmax
 
 end Guarded
@@ -377,7 +384,8 @@ theorem isBIC_expectedGroves [IsProbabilityMeasure μ] (hind : IsIndependentOfOp
     (hpriv : E.IsPrivateValues) (h : (i : I) → OpponentProfile T i → ℝ) (F : Set O)
     (hmax : IsTotalValueMaximizingOn E (expectedGroves E μ f h) F) :
     IsBIC E (expectedGroves E μ f h) μ (independentBeliefs hind) :=
-  isBICOn_expectedGroves E μ f _ hpriv h _ (fun _ _ _ ↦ rfl)
+  isBICOn_expectedGroves E μ f _ hpriv h _
+    (fun i ↦ opponentBeliefsInvariantOn_independentBeliefs hind i _)
     (ExpectedGrovesIntegrableOn.of_finite E μ f _) (fun _ ↦ Integrable.of_finite) F hmax
 
 /-- AGV is Bayesian incentive compatible on finite type spaces with measurable singletons,
