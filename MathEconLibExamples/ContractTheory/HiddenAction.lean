@@ -362,9 +362,7 @@ def twoTaskCost (a : Fin 2 → Bool) : ℝ :=
 
 private lemma twoTaskLaw_pmf (a o : Fin 2 → Bool) :
     (twoTaskLaw a).pmf o = (twoActionLaw (a 0)).pmf (o 0) * (twoActionLaw (a 1)).pmf (o 1) := by
-  change (∏ i : Fin 2, twoActionLaw (a i) (o i)) = _
-  rw [Fin.prod_univ_two]
-  rfl
+  rw [twoTaskLaw, FinDist.productD_pmf, Fin.prod_univ_two]
 
 private lemma twoTaskLaw_expect (a : Fin 2 → Bool) (f : (Fin 2 → Bool) → ℝ) :
     (twoTaskLaw a).expect f =
