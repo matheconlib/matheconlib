@@ -5,17 +5,18 @@ Authors: Sven Benson
 -/
 module
 
-public import MathEconLib.DynamicProgramming.Bellman
+public import MathEconLib.DynamicProgramming.Verification
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
-# Equipment replacement: a Bellman fixed point
+# Equipment replacement: from a Bellman certificate to lifetime payoffs
 
 A good machine operated today earns two and stays good; replacement earns zero
 and leaves it good. A bad machine operated today earns zero and remains bad;
-replacement costs one and leaves it good. The discount is one half.
-This example verifies the exact Bellman solution, not lifetime-policy optimality.
+replacement costs one and leaves it good. At discount one half, operating a
+good machine and replacing a bad one attains payoffs of four and one,
+respectively, and dominates every feasible deterministic plan.
 -/
 
 @[expose] public section
@@ -157,5 +158,59 @@ theorem secondIterate_strict (s b : Bool) (hb : b ≠ (!s)) :
   cases s <;> cases b <;> first
     | exact (hb rfl).elim
     | norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
+
+/-- Operating in the good state and replacing in the bad state attains the
+optimal lifetime payoff from either initial state. -/
+theorem replacement_lifetime_payoff (s : Bool) :
+    replacement.discountedPayoff (1 / 2) s (replacement.stationaryPlan Bool.not s) =
+      candidate s := by
+  rw [← congrFun valueFunction_eq_candidate s]
+  exact replacement.discountedPayoff_stationaryPlan_eq_valueFunction (1 / 2) (by norm_num)
+    (fun _ ↦ Finset.mem_univ _) secondIterate_policy s
+
+/-- The same stationary rule dominates every feasible deterministic plan,
+including plans that choose different actions on return visits to a state. -/
+theorem replacement_lifetime_optimal (s : Bool) {π : ℕ → Bool}
+    (hπ : replacement.IsFeasiblePlan s π) :
+    replacement.discountedPayoff (1 / 2) s π ≤
+      replacement.discountedPayoff (1 / 2) s (replacement.stationaryPlan Bool.not s) := by
+  rw [replacement_lifetime_payoff, ← congrFun valueFunction_eq_candidate s]
+  exact replacement.discountedPayoff_le_valueFunction (1 / 2) (by norm_num) hπ
+
+private def costTwo : FiniteDecisionProblem Bool Bool :=
+  { replacement with
+    reward := fun s a ↦ if !s && a then -2 else replacement.reward s a }
+
+private def costTwoValue (s : Bool) : ℝ := if s then 4 else 0
+
+private theorem costTwo_objective (s a : Bool) :
+    costTwo.objective (1 / 2) costTwoValue s a = if s then (if a then 2 else 4) else 0 := by
+  cases s <;> cases a <;>
+    norm_num [costTwo, replacement, costTwoValue, FiniteDecisionProblem.objective]
+
+-- At cost two, either action in the bad state attains the optimal lifetime payoff.
+example (σ : Bool → Bool) (hσ : σ true = false) (s : Bool) :
+    costTwo.discountedPayoff (1 / 2) s (costTwo.stationaryPlan σ s) = costTwoValue s := by
+  have hgreedy (x : Bool) : costTwoValue x = costTwo.objective (1 / 2) costTwoValue x (σ x) := by
+    rw [costTwo_objective]
+    cases x <;> simp [costTwoValue, hσ]
+  have hfixed : costTwo.bellman (1 / 2) costTwoValue = costTwoValue := by
+    funext x
+    rw [hgreedy x]
+    apply costTwo.bellman_eq_of_isMax _ _ _ (Finset.mem_univ _)
+    intro a _
+    rw [costTwo_objective, costTwo_objective]
+    cases x <;> cases a <;> norm_num [hσ]
+  have hv := costTwo.eq_valueFunction (1 / 2) (by norm_num) hfixed
+  rw [hv]
+  exact costTwo.discountedPayoff_stationaryPlan_eq_valueFunction (1 / 2) (by norm_num)
+    (fun _ ↦ Finset.mem_univ _) (by simpa only [hv] using hgreedy) s
+
+-- Operating a good machine forever at unit discount rules out a finite Bellman value.
+example (v : Bool → ℝ) : replacement.bellman 1 v ≠ v := by
+  intro hv
+  have h := replacement.objective_le_bellman 1 v true (a := false) (Finset.mem_univ _)
+  rw [hv] at h
+  norm_num [FiniteDecisionProblem.objective, replacement] at h
 
 end MathEconLib.DynamicProgramming.EquipmentReplacement
