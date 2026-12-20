@@ -38,9 +38,10 @@ representatives of the same laws can satisfy or fail it.
 
 ## References
 
-* L. Dümbgen and A. Mösching, *Likelihood ratio order and its applications* (2022), Theorem 1 and
+* L. Dümbgen and A. Mösching, *On Stochastic Orders and Total Positivity* (2022), Theorem 1 and
   Remark 4. <https://arxiv.org/abs/2209.07868>
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders* (2007), Theorem 1.C.1.
+  <https://doi.org/10.1007/978-0-387-34675-5>
 
 ## Tags
 
