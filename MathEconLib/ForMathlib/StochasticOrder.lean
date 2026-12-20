@@ -149,6 +149,6 @@ theorem setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE {μ : Measure ℝ}
     (hpi : Integrable p μ) (hqi : Integrable q μ) (t : ℝ) :
     (∫ x in Set.Ioi t, p x ∂μ) * (∫ x, q x ∂μ) ≤
       (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) :=
-  LikelihoodRatioLEOn.setIntegral_mul_integral_le hlr hpi hqi measurableSet_Ioi
-    fun _ _ hab ha => lt_of_lt_of_le ha hab
+  LikelihoodRatioLEOn.setIntegral_mul_integral_le hlr hpi hqi measurableSet_Ioi (IsUpperSet.Ioi t)
+
 end

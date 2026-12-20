@@ -174,7 +174,8 @@ theorem zeroDensity_likelihoodRatio_coinDensity : LikelihoodRatioLEOn zeroDensit
     have hz : 0 ≤ zeroDensity x := by unfold zeroDensity; split_ifs <;> norm_num
     simpa [zeroDensity, hy] using mul_nonneg hc hz
 
-/-- A function is integrable against `reference` when its two values are finite. -/
+/-- Every real function is integrable against `reference`, which is a finite sum of point
+masses. -/
 theorem integrable_reference (f : ℝ → ℝ) : Integrable f reference :=
   (integrable_dirac (by simp)).add_measure (integrable_dirac (by simp))
 
