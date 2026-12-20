@@ -297,7 +297,8 @@ theorem attainable_regret_iff [Nonempty T] (n : ℕ) (hn : 2 ≤ n)
   have h1 : r ≤ F 1 := by
     apply hr.trans
     rw [← hi]
-    simpa [F, f, path] using (le_sup' (fun j => f j 1) (mem_univ i))
+    simp [F, f, path]
+    exact ⟨i, le_rfl⟩
   obtain ⟨u, hu, he⟩ := intermediate_value_Icc zero_le_one hc.continuousOn
     (show r ∈ Set.Icc (F 0) (F 1) from ⟨h0, h1⟩)
   refine ⟨path u, feasible u hu, fun ε => ?_⟩
