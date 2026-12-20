@@ -38,6 +38,7 @@ public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.ExpectedExternality
+public import MathEconLibExamples.Mechanism.ExpectedExternalityIntervals
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
@@ -83,6 +84,9 @@ Concrete economic models illustrate the library's definitions and results.
   A separate two-agent environment with perfectly correlated types has its own values and
   efficient rule; there AGV with unconditional opponent marginals admits a profitable misreport,
   so it is not Bayesian incentive compatible.
+* With independently uniform buyer values and seller costs for two goods on `[0,1]²`, the
+  AGV mechanism trades each good whenever value covers cost. It is Bayesian incentive compatible
+  at every type, including endpoints, and exactly budget balanced at every report profile.
 * A seller limited to the prices `{0, 1/3, 2/3, 1}` with uniform values on `[0, 1]` loses exactly
   `1/36` relative to the optimal price `1/2`; the general grid certificate bounds the loss by
   `1/6`.
