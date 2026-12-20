@@ -24,10 +24,12 @@ Mixed Nash equilibrium excludes this nonintegrable incumbent in both games.
 
 After subtracting one from the action payoff, pure zero is a mixed Nash equilibrium: Every
 integrable deviation has utility at most negative one. The raw integral extension instead prefers
-the nonintegrable uniform deviation, whose totalized utility is zero.
+the nonintegrable uniform deviation, whose totalized utility is zero. This deviation also makes
+the pure profile fail the all-replacements integrability guard.
 
 In a two-player game, a deviation keeps the deviator's payoff integrable and makes the opponent's
-payoff nonintegrable. The deviation is still compared and rules out mixed Nash equilibrium.
+payoff nonintegrable. The all-replacements guard holds at the incumbent, and the profitable
+deviation rules out mixed Nash equilibrium there.
 
 ## Main definitions
 
@@ -274,17 +276,27 @@ theorem dirac_zero_isMixedNash_lowered : loweredGame.IsMixedNash (fun _ => zeroA
           linarith [abs_nonneg ((a ())⁻¹)])
       _ = -1 := by simp
 
+private lemma update_zeroAction_eq_strategy :
+    Function.update (fun _ ↦ zeroAction) () (strategy ()) = strategy := by
+  funext i
+  cases i
+  simp
+
 /-- The lowered raw mixed extension ranks uniform randomization above the pure zero action. -/
 theorem dirac_zero_not_isNash_lowered :
     ¬ loweredGame.mixedExtension.IsNash (fun _ => zeroAction) := by
   intro h
   have hle := (StrategicGame.isNash_iff _ _).mp h () (strategy ())
-  have hupdate : Function.update (fun _ => zeroAction) () (strategy ()) = strategy := by
-    funext i
-    cases i
-    simp
-  rw [hupdate, loweredPayoff_eq_zero, loweredPayoff_dirac_zero] at hle
+  rw [update_zeroAction_eq_strategy, loweredPayoff_eq_zero, loweredPayoff_dirac_zero] at hle
   norm_num at hle
+
+/-- The pure zero equilibrium has a unilateral replacement with nonintegrable utility. -/
+theorem dirac_zero_not_mixedDeviationsIntegrable_lowered :
+    ¬ loweredGame.MixedDeviationsIntegrable (fun _ ↦ zeroAction) := by
+  intro h
+  have hint := h () (strategy ())
+  rw [update_zeroAction_eq_strategy] at hint
+  exact not_integrable_loweredPayoff hint
 
 end Mixed
 
@@ -302,12 +314,17 @@ def incumbent : StrategicGame.MixedStrategy (fun _ : Bool => ℝ) :=
 def deviated : StrategicGame.MixedStrategy (fun _ : Bool => ℝ) :=
   Function.update incumbent false ⟨uniform, inferInstance⟩
 
+private lemma false_eq_one_of_dirac (laws : StrategicGame.MixedStrategy (fun _ : Bool ↦ ℝ))
+    (h : (laws false : Measure ℝ) = Measure.dirac 1) :
+    ∀ᵐ a ∂Measure.pi (fun j ↦ (laws j : Measure ℝ)), a false = 1 := by
+  apply (measurePreserving_eval (fun j ↦ (laws j : Measure ℝ))
+    false).quasiMeasurePreserving.ae (p := fun t : ℝ => t = 1)
+  simp [h]
+
 /-- The deviator's incumbent action equals one almost surely. -/
 lemma incumbent_false_eq_one :
-    ∀ᵐ a ∂Measure.pi (fun j => (incumbent j : Measure ℝ)), a false = 1 := by
-  apply (measurePreserving_eval (fun j => (incumbent j : Measure ℝ))
-    false).quasiMeasurePreserving.ae (p := fun t : ℝ => t = 1)
-  simp [incumbent]
+    ∀ᵐ a ∂Measure.pi (fun j => (incumbent j : Measure ℝ)), a false = 1 :=
+  false_eq_one_of_dirac incumbent rfl
 
 /-- The deviator's action law after the deviation is uniform on `(0, 1]`. -/
 lemma deviated_false_measurePreserving :
@@ -333,6 +350,23 @@ theorem incumbent_valid : game.mixedNashProblem.valid incumbent := by
     simp [game, ha]
   · apply (integrable_const (1 : ℝ)).congr
     filter_upwards [incumbent_false_eq_one] with a ha
+    simp [game, ha]
+
+/-- Each unilateral replacement has integrable payoff for the player making it. -/
+theorem incumbent_mixedDeviationsIntegrable : game.MixedDeviationsIntegrable incumbent := by
+  intro i τ
+  cases i
+  · have hm : Measurable (game.payoff false) := by
+      change Measurable (fun a : Bool → ℝ ↦ if a false = 1 then (0 : ℝ) else 1)
+      exact Measurable.ite (measurableSet_eq_fun (measurable_pi_apply false) measurable_const)
+        measurable_const measurable_const
+    apply Integrable.of_bound hm.aestronglyMeasurable 1
+    exact Filter.Eventually.of_forall fun a ↦ by
+      by_cases ha : a false = 1 <;> simp [game, ha]
+  · have h : (Function.update incumbent true τ false : Measure ℝ) = Measure.dirac 1 := by
+      simp [incumbent]
+    apply (integrable_const (1 : ℝ)).congr
+    filter_upwards [false_eq_one_of_dirac (Function.update incumbent true τ) h] with a ha
     simp [game, ha]
 
 /-- Uniform randomization is a unilateral deviation with an integrable payoff for the deviator. -/
@@ -373,8 +407,11 @@ theorem payoff_lt_deviated :
   norm_num
 
 /-- The profitable admissible deviation rules out mixed Nash equilibrium at the valid incumbent. -/
-theorem incumbent_not_isMixedNash : ¬ game.IsMixedNash incumbent :=
-  fun h => h.not_lt deviation_admissible payoff_lt_deviated
+theorem incumbent_not_isMixedNash : ¬ game.IsMixedNash incumbent := by
+  intro h
+  have hle := (game.isMixedNash_iff_forall_update_le_of_integrable incumbent
+    incumbent_mixedDeviationsIntegrable).mp h false ⟨uniform, inferInstance⟩
+  exact (not_le_of_gt payoff_lt_deviated) hle
 
 end OpponentDeviation
 
