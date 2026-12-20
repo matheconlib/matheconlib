@@ -441,6 +441,15 @@ class Carryover(unittest.TestCase):
     def ordinary(self, author="stranger"):
         return record_of(go(world(pr=pull(author=author)))[2])["roles"]["subject"]
 
+    def test_manual_workflow_records_the_verified_triggering_actor(self):
+        responses = self.joined(world(pr=self.pr()))
+        responses["users/bocowgill"] = {"id": 1121490}
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+               "GITHUB_ACTOR": "scduko", "GITHUB_TRIGGERING_ACTOR": "bocowgill"}
+        status, _, w, _ = go(responses, env=env, carryover_from=9, confirmed_by="scduko")
+        self.assertEqual(status, 0)
+        self.assertEqual(record_of(w)["carryover"]["by"], "bocowgill")
+
     def test_closing_link_from_the_design_author_is_a_candidate_until_a_maintainer_confirms_it(self):
         usual = self.ordinary("outsider")
         self.assertNotEqual(usual, self.design)  # the rules alone would ask someone else
