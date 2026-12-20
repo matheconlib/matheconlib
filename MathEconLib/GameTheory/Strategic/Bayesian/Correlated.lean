@@ -150,10 +150,6 @@ theorem responseGame_payoff (i : I) (f : (j : I) → T j → A j → A j) :
         (G ω).payoff i (fun j ↦ f j (t j) (a j)) :=
   exAnteLaw_expect ψ π σ _
 
-private lemma expect_sub {X : Type*} [Fintype X] (p : FinDist X) (f g : X → ℝ) :
-    p.expect f - p.expect g = p.expect (fun x ↦ f x - g x) := by
-  simp only [FinDist.expect_eq_sum, smul_sub, Finset.sum_sub_distrib]
-
 private lemma sum_expect {X K : Type*} [Fintype X] [Fintype K] (p : FinDist X)
     (f : K → X → ℝ) : ∑ k, p.expect (f k) = p.expect (fun x ↦ ∑ k, f k x) := by
   simp only [FinDist.expect_eq_sum, Finset.smul_sum]
@@ -169,7 +165,7 @@ theorem obedienceSlack_eq_observationMass_mul (i : I) (s : T i) (r b : A i)
   classical
   have hpos : 0 < (exAnteLaw ψ π σ).probEvent (observation i s r) := h
   rw [obedienceSlack_eq_probEvent_smul, ← FinDist.conditionalOn_eq_conditionalOnOrSelf _ _ hpos,
-    ← expect_sub, smul_eq_mul]
+    FinDist.expect_sub, smul_eq_mul]
   rfl
 
 /-- On a positive observation, following has at least the conditional payoff of switching to
@@ -192,7 +188,7 @@ private lemma follow_sub_response (i : I) (d : T i → A i → A i) :
     funext j
     exact Function.apply_update (fun j (f : T j → A j → A j) ↦ f (t j) (a j))
       (fun j (_ : T j) (r : A j) ↦ r) i d j
-  simp only [responseGame, expect_sub, realized]
+  simp only [responseGame, ← FinDist.expect_sub, realized]
 
 /-- Obedience is equivalent to following being a Nash equilibrium among all deterministic
 responses to one's own signal and recommended action. -/
