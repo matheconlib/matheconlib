@@ -2,12 +2,6 @@
 # area. They do not block merges (code-owner reviews are not required).
 # Paths not listed here have no default reviewer.
 
-# Core layers
-/MathEconLib/Mechanism/     @jjaassoonn
-/MathEconLib/BidderProblem/ @jjaassoonn
-/MathEconLib/GameTheory/    @jjaassoonn
-/MathEconLib/Auction/       @jjaassoonn
-
 # Single-parameter layer
 /MathEconLib/SingleParameter/     @bocowgill
 /MathEconLibTest/SingleParameter/ @bocowgill
@@ -22,4 +16,4 @@
 
 # Stochastic orders and affiliation
 /MathEconLib/ValueDistribution/StochasticDominance.lean @Ruizsolveall
-/MathEconLib/Auction/Affiliation/                      @Ruizsolveall @jjaassoonn
+/MathEconLib/Auction/Affiliation/                      @Ruizsolveall
