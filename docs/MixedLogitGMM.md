@@ -1,6 +1,6 @@
 # From share inversion to a two-step BLP demand estimate
 
-The example asks whether a proved simplification of demand inversion can help inside a working estimator. For two taste types, **one scalar per market determines all the product utilities**. The compiled Lean program solves that scalar problem at every objective evaluation. A Python driver profiles the linear coefficients, estimates the dispersion and reports market-clustered standard errors. PyBLP estimates the same model on the same arrays.
+The example asks whether a proved simplification of demand inversion can help inside a working estimator. For two taste types, **one scalar per market determines all the product utilities**. A Python driver calls compiled Lean, Rust or Rattle to solve that scalar equation at every objective evaluation. It profiles the linear coefficients, estimates the dispersion and reports market-clustered standard errors. PyBLP estimates the same model on the same arrays.
 
 ## Run it
 
@@ -21,7 +21,23 @@ for seed in 601 602 603; do
 done
 ~~~
 
-The [driver](mixed_logit_gmm.py) compiles the [Lean numerical example](../MathEconLibExamples/Econometrics/MixedLogitInversion.lean) into a temporary directory. One worker holds the panel in memory. Each request sends a dispersion and returns all 1,080 inside utilities and their derivatives. The estimator remains in Python so the two implementations can share the optimizer and data. There is no network access during estimation.
+The [driver](mixed_logit_gmm.py) compiles the [Lean numerical example](../MathEconLibExamples/Econometrics/MixedLogitInversion.lean) into a temporary directory. It keeps one panel in memory per worker. Each request sends a dispersion and returns 1,080 inside utilities and their derivatives. All three specialized solvers use the **same Python GMM driver**. PyBLP runs its own solver on the same arrays.
+
+### Optional Rust and Rattle workers
+
+Add `--rust` to the Python command to compile the [standalone worker](mixed_logit_inverse.rs) with `rustc --edition=2021 -O`. It has no crate dependencies. That same file can also be built with Rattle. On x86-64 Linux, use the [compiler and library at the tested revision](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md). Set the two paths below to the compiler executable and repository root. The [build script](build_mixed_logit_rattle.sh) uses `--unproved` for timing. **Rattle checks no proofs in this build.**
+
+~~~sh
+RATTLE=/path/to/rattle-executable
+RATTLE_REPO=/path/to/rattle-repository
+worker_dir=$(mktemp -d)
+bash docs/build_mixed_logit_rattle.sh "$RATTLE" "$RATTLE_REPO" "$worker_dir/inverse"
+for seed in 601 602 603; do
+  python docs/mixed_logit_gmm.py --seed "$seed" --repeats 3 --rattle-worker "$worker_dir/inverse"
+done
+~~~
+
+Supplying `--rattle-worker` also enables Rust. The driver executes the supplied file directly. Use an executable you built and trust. On other platforms the path can point to a wrapper forwarding binary standard input and output to the Linux process. The driver checks results and assumes the executable's provenance. Neither optional toolchain is required to build the Lean library.
 
 ## What is recovered?
 
@@ -60,27 +76,30 @@ A global $\tau$-approximate minimizer of the computed criterion then has exact e
 
 ## How to read the checks
 
-* **Numerical agreement.** The script compares utilities, fitted shares, coefficients, clustered standard errors, moments, weights and scaled objectives. It checks the analytic utility derivative by central differences at fixed shares and fails on clipping or unsuccessful optimization. It reports absolute errors. Very similar estimates are possible even when an instrument is weak.
+* **Numerical agreement.** The script compares utilities, fitted shares, coefficients, clustered standard errors, moments, weights and scaled objectives. It checks each specialized worker’s analytic utility derivative by central differences at fixed shares and fails on clipping or unsuccessful optimization. It reports absolute errors. Very similar estimates are possible even when an instrument is weak.
 * **Independent utility bounds.** The [interval checker](check_mixed_logit_inverse.py) verifies the full inverse at $\sigma=1$ and at each program's two fitted dispersions. It uses the supplied binary64 inside shares and an outside share equal to their exact complement. It checks signs and encloses the decoder with directed arithmetic. This relies on Python's integer and decimal arithmetic, including correctly rounded exponential and logarithm operations.
 * **Scope.** The real-number proofs and these finite numerical checks have different roles. No proof covers the entire floating-point program. The checks at three dispersions do not supply a uniform error bound on the parameter space, certify the optimizer's global gap, or establish statistical identification or inferential validity. A zero share falls outside the finite-utility theorem.
 
 ## Local comparison with PyBLP
 
-I ran the three seeds above on an Apple M1 with Lean 4.36.0, PyBLP 1.3.0, NumPy 2.5.5 and SciPy 1.18.1. Each row reports median milliseconds over three calls after one warm-up. The last two columns give **seconds** for one separate interval verification of all three exported utility vectors per estimator.
+The median two-step fit took **9.39 ms with compiled Lean inversion, 2.34 ms with Rust, 27.76 ms with emulated Rattle and 1,629 ms with PyBLP**. These are demand estimates including inversion at every objective evaluation. Checking the exported utility vectors took roughly another 1.6 seconds for each implementation.
 
-| Seed | Lean inversion (ms) | PyBLP inversion (ms) | Lean + Python fit (ms) | PyBLP fit (ms) | Check Lean outputs (s) | Check PyBLP outputs (s) |
-|---:|---:|---:|---:|---:|---:|---:|
-| 601 | 0.479 | 73.94 | 8.01 | 1541.28 | 1.563 | 1.516 |
-| 602 | 0.504 | 76.95 | 8.45 | 1491.33 | 1.543 | 1.611 |
-| 603 | 0.506 | 74.13 | 8.63 | 1591.68 | 1.447 | 1.451 |
+| Inversion worker or package | Fit 601 (ms) | Fit 602 (ms) | Fit 603 (ms) | Median fit (ms) | Median inversion (ms) | Median checks (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Lean | 8.23 | 9.39 | 10.32 | 9.39 | 0.482 | 1.599 |
+| Rust | 2.34 | 2.34 | 2.91 | 2.34 | 0.092 | 1.602 |
+| Rattle (emulated) | 27.76 | 25.18 | 29.06 | 27.76 | 1.731 | 1.545 |
+| PyBLP | 1629.04 | 1568.18 | 1723.74 | 1629.04 | 77.177 | 1.558 |
 
-The median panel fit took **8.45 ms with compiled Lean inversion and a Python GMM driver, versus 1.54 s in PyBLP**. Checking the specialized solver's three utility vectors took another 1.54 s in the median panel. The checks dominate the cost if run on every fit. Both estimators can use the same independent checker.
+**Do they estimate the same thing?** Each specialized run matched PyBLP at both stages on all three synthetic panels. The largest absolute differences across the 18 stage comparisons were below $7.9\times10^{-14}$ for coefficients, $2.4\times10^{-15}$ for clustered standard errors and $1.7\times10^{-12}$ for scaled objectives. For example, seed 601 gave a second-step dispersion of 1.04550 and a price coefficient of −1.10058 (clustered SE 0.01140). The independent checker bounded the maximum coordinate error of each of the 36 exported utility vectors by $1.52\times10^{-11}$ under the stated arithmetic assumptions.
 
-Across all six fitted stages the largest absolute differences were below $7.7\times10^{-14}$ for the coefficients, $2.4\times10^{-15}$ for clustered standard errors and $1.7\times10^{-12}$ for scaled objectives. All 18 separately checked inverse vectors had maximum coordinate error bounded by $1.52\times10^{-11}$ under the stated arithmetic assumptions. For example, seed 601 gave second-step dispersion 1.04550 and a price coefficient of -1.10058 (clustered SE 0.01140).
+**What does checking cost?** Each panel check covers the inverse at $\sigma=1$ and at the two fitted dispersions for that implementation. Adding the check time to the fit time within each panel and taking the median gives about 1.61 s for Lean, 1.61 s for Rust, 1.57 s for emulated Rattle and 3.24 s for PyBLP. These sums are illustrative. The checker runs independently and covers only those three inversions. Its cost can account for almost the entire runtime of a checked specialized estimate.
 
-**Timing boundaries.** Both fits include inversion inside both optimization steps, the weight update and clustered standard errors. The separate fixed-dispersion call is at $\sigma=1$. Lean also returns derivatives in that call. PyBLP starts its fixed-dispersion inversion at simple-logit utilities. Times include communication with the running Lean worker. They exclude compilation, imports, problem setup, panel loading, generating data and independent checks. Numerical library thread counts are set to one. Each program uses its own convergence tests. The Lean posterior residual and PyBLP SQUAREM tolerance both use $2\times10^{-13}$ but measure different quantities.
+**Timing protocol.** On each panel, fixed-dispersion inversion and two-step estimation each receive a warm-up followed by three timed calls. The panel statistic is the median of those three calls. The last three columns take medians across panels, with one separately timed interval check per panel and implementation. Fits include both optimizations, the weight update and clustered standard errors. Inversion at $\sigma=1$ also returns derivatives in the specialized workers. PyBLP starts that call at simple-logit utilities. Times include request and response I/O with persistent workers. They exclude compilation, imports, process startup, data generation, panel loading and problem construction. Numerical library thread counts are set to one.
 
-**Interpretation.** Specialization matters. The Lean worker uses exactly two types and batches all markets in one call. PyBLP handles general integration and additional diagnostics. The timings compare these two implementations on synthetic panels with the specified optimizer settings. They do not isolate a programming-language effect or predict speed for a many-draw BLP application.
+**Machine and methods.** I used an Apple M1, Lean 4.36.0, rustc 1.90.0, PyBLP 1.3.0, NumPy 2.5.5 and SciPy 1.18.1. Lean and Rust ran natively. The Rattle build used the same source as Rust and ran as Linux x86-64 code under QEMU 8.2.2 inside a local ARM64 Linux VM. Its timing includes the VM communication and emulation overhead. The specialized workers all use safeguarded Newton steps and a posterior mass tolerance of $2\times10^{-13}$. PyBLP uses SQUAREM with the same numeric tolerance on a different stopping criterion.
+
+**Interpretation.** The result is evidence that a formalized reduction can be competitive inside an actual demand estimator. The reduction exploits exactly two taste types and batches all markets per call. PyBLP supports general integration and additional diagnostics. This comparison cannot isolate a language effect, establish a native Rattle speed ranking or predict performance with many integration nodes.
 
 ## References
 

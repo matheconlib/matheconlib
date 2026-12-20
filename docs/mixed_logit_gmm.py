@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Reproducible demand-side two-step estimation. See MixedLogitGMM.md.
 
-Run both estimators on the same generated input. The compiled Lean worker
-inverts shares and returns derivatives. Python runs the optimizer and GMM
+Compare PyBLP with compiled Lean and optionally Rust and Rattle on one panel.
+Each worker inverts shares and returns derivatives. Python runs the optimizer and GMM
 linear algebra. A separate interval check validates the exported inverses.
 """
 
@@ -61,30 +61,43 @@ def panel(seed, markets=180, products=6):
 
 
 @contextmanager
-def compiled_inverse(x, s):
-    """Start one compiled Lean worker per panel. Include request I/O in each timing."""
+def compiled_inverse(name, x, s, rattle_worker=None):
+    """Start one compiled worker per panel. Include request I/O in each timing."""
     root = Path(__file__).resolve().parents[1]
     source = "MathEconLibExamples/Econometrics/MixedLogitInversion.lean"
     with tempfile.TemporaryDirectory() as folder:
         exe = Path(folder) / "inverse"
-        c = exe.with_suffix(".c")
-        subprocess.run(["lake", "env", "lean", "-c", c, source], cwd=root, check=True)
-        flags = ["-ffunction-sections", "-Wl,--gc-sections"] if platform.system() == "Linux" else []
-        subprocess.run(["leanc", "-O3", *flags, "-o", exe, c], cwd=root, check=True)
+        if name == "Lean":
+            c = exe.with_suffix(".c")
+            subprocess.run(["lake", "env", "lean", "-c", c, source], cwd=root, check=True)
+            flags = (
+                ["-ffunction-sections", "-Wl,--gc-sections"] if platform.system() == "Linux" else []
+            )
+            subprocess.run(["leanc", "-O3", *flags, "-o", exe, c], cwd=root, check=True)
+        elif name == "Rust":
+            subprocess.run(
+                ["rustc", "--edition=2021", "-O", "docs/mixed_logit_inverse.rs", "-o", exe],
+                cwd=root,
+                check=True,
+            )
+        elif name == "Rattle" and rattle_worker is not None:
+            exe = rattle_worker
+        else:
+            raise ValueError(f"Missing worker for {name}")
         with subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
             proc.stdin.write(struct.pack("<QQ", *x.shape))
             proc.stdin.write(x.astype("<f8").tobytes())
             proc.stdin.write(s.astype("<f8").tobytes())
             proc.stdin.flush()
             if proc.stdout.read(1) != b"\x01":
-                raise RuntimeError("Lean did not load the panel")
+                raise RuntimeError(f"{name} did not load the panel")
 
             def invert(sigma):
                 proc.stdin.write(struct.pack("<d", sigma))
                 proc.stdin.flush()
                 raw = proc.stdout.read(16 * x.size)
                 if len(raw) != 16 * x.size:
-                    raise RuntimeError("Lean inversion failed")
+                    raise RuntimeError(f"{name} inversion failed")
                 return np.frombuffer(raw, dtype="<f8").reshape(2, x.size)
 
             try:
@@ -94,7 +107,7 @@ def compiled_inverse(x, s):
                     proc.stdin.write(struct.pack("<d", -1.0))
                     proc.stdin.flush()
             if proc.wait() != 0:
-                raise RuntimeError("Lean worker exited with an error")
+                raise RuntimeError(f"{name} worker exited with an error")
 
 
 def fit(data, invert):
@@ -239,7 +252,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=601)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--rust", action="store_true", help="also compile the Rust worker with rustc"
+    )
+    parser.add_argument(
+        "--rattle-worker",
+        type=Path,
+        metavar="EXE",
+        help="also run rustc and this prebuilt Rattle executable (see MixedLogitGMM.md)",
+    )
     args = parser.parse_args()
+    workers = ["Lean"]
+    if args.rust or args.rattle_worker:
+        subprocess.run(["rustc", "--version"], check=True)
+        workers.append("Rust")
+    if args.rattle_worker:
+        args.rattle_worker = args.rattle_worker.resolve(strict=True)
+        print("Rattle executable supplied by caller. Its provenance is not checked by the driver.")
+        workers.append("Rattle")
     if args.repeats < 1:
         parser.error("--repeats must be positive")
     data = panel(args.seed)
@@ -259,41 +289,44 @@ def main():
         "repeats",
         args.repeats,
     )
-    with compiled_inverse(x, s) as invert:
-        delta, ti = timed(lambda: invert(1.0)[0], args.repeats)
-        ref_delta, ri = timed(slow_inv, args.repeats)
-        fast, tf = timed(lambda: fit(data, invert), args.repeats)
-        # Check the analytic derivative at fixed shares away from the boundary.
-        h = 1.0e-5
-        check(invert(1.0)[1], (invert(1.0 + h)[0] - invert(1.0 - h)[0]) / (2 * h), 1e-7)
-    error = check(delta, ref_delta, 1e-9)
-    for d in (delta, ref_delta):
-        check(shares(d, x, 1.0), s, 1e-10)
+    runs = {}
+    for name in workers:
+        with compiled_inverse(name, x, s, args.rattle_worker) as invert:
+            delta, ti = timed(lambda: invert(1.0)[0], args.repeats)
+            stages, tf = timed(lambda: fit(data, invert), args.repeats)
+            # Check each analytic derivative at fixed shares away from the boundary.
+            h = 1.0e-5
+            check(invert(1.0)[1], (invert(1.0 + h)[0] - invert(1.0 - h)[0]) / (2 * h), 1e-7)
+        runs[name] = (delta, stages, ti, tf)
+    ref_delta, ri = timed(slow_inv, args.repeats)
     ref, rf = timed(slow_fit, args.repeats)
-    for i, (a, b) in enumerate(zip(fast, ref, strict=True), 1):
-        diffs = [
-            check(u, v, tol)
-            for u, v, tol in zip(a, b, [1e-5, 1e-5, 1e-6, 1e-5, 1e-7, 1e-5], strict=True)
-        ]
-        for coef, _, _, d, _, _ in (a, b):
+    for name, (fixed, stages, _, _) in runs.items():
+        print(name, "fixed-sigma utility gap", check(fixed, ref_delta, 1e-9))
+        for i, (a, b) in enumerate(zip(stages, ref, strict=True), 1):
+            diffs = [
+                check(u, v, tol)
+                for u, v, tol in zip(a, b, [1e-5, 1e-5, 1e-6, 1e-5, 1e-7, 1e-5], strict=True)
+            ]
+            print(name, "stage", i, "sigma, constant, x, price", a[0], "SE", a[1], "N*g'Wg", a[2])
+            print(
+                name,
+                "max abs gaps (coefficients, SE, objective, utilities, moments, weights)",
+                *diffs,
+            )
+    runs["PyBLP"] = (ref_delta, ref, ri, rf)
+    # Match shares and bound the utility errors separately from the estimator timings.
+    for name, (fixed, stages, ti, tf) in runs.items():
+        check(shares(fixed, x, 1.0), s, 1e-10)
+        for coef, _, _, d, _, _ in stages:
             check(shares(d, x, coef[0]), s, 1e-10)
-        print("stage", i, "sigma, constant, x, price", a[0], "SE", a[1], "N*g'Wg", a[2])
-        print("max abs gaps (coefficients, SE, objective, utilities, moments, weights)", *diffs)
-    print("fixed-sigma utility gap", error)
-    # Independent output checks, timed separately from the estimators.
-    for name, fixed, stages in (("Lean", delta, fast), ("PyBLP", ref_delta, ref)):
         start = time.perf_counter()
         bounds = [certify(x, s, 1.0, fixed)]
-        bounds.extend(certify(x, s, stage[0][0], stage[3]) for stage in stages)
+        bounds.extend(certify(x, s, step[0][0], step[3]) for step in stages)
+        verification = time.perf_counter() - start
+        print(name, "utility error bounds (fixed, first, second)", *bounds)
         print(
-            name,
-            "utility error bounds (fixed, first, second)",
-            *bounds,
-            "verification seconds",
-            time.perf_counter() - start,
+            f"{name} median inversion ms {ti:.4f} | two-step GMM ms {tf:.4f} | checks s {verification:.4f}"
         )
-    for label, t, r in (("inversion", ti, ri), ("two-step GMM", tf, rf)):
-        print(f"{label} median ms | specialized {t:.4f} | PyBLP {r:.4f} | ratio {r / t:.2f}")
 
 
 if __name__ == "__main__":
