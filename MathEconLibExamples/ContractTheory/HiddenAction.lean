@@ -10,6 +10,7 @@ public import MathEconLib.Probability.FinDist.Simplex
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -31,8 +32,9 @@ Checked applications of the finite hidden-action primitives in
   the cap on failure violates pointwise `TransferCap` and breaks `EffortIC` because low effort puts
   positive mass on that target-null outcome.
 * **Two-labeled-task client** (`Action := Fin 2 → Bool`, `Outcome := Fin 2 → Bool`,
-  `FinDist.productD`): a bundled joint-success wage weakly implements `(true, true)` within
-  `[0, 2]`, and a task-asymmetric wage distinguishes `(true, false)` from `(false, true)`.
+  independent-task specialization via `FinDist.productD` of Saig–Talgam-Cohen–Tolkowsky 2026
+  §2's general joint-outcome model): a bundled joint-success wage weakly implements `(true, true)`
+  within `[0, 2]`, and a task-asymmetric wage distinguishes `(true, false)` from `(false, true)`.
 -/
 
 @[expose] public noncomputable section
@@ -53,21 +55,22 @@ def half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
 def threeQuarters : unitInterval := ⟨3 / 4, by norm_num, by norm_num⟩
 
 /-- The Bernoulli distribution on `Bool` placing mass `p` on `true` and `1 - p` on `false`. -/
-def bernoulli (p : unitInterval) : FinDist Bool :=
+def bernoulliBool (p : unitInterval) : FinDist Bool :=
   FinDist.mixture p (FinDist.pure true) (FinDist.pure false)
 
-private lemma bernoulli_pmf_true (p : unitInterval) : (bernoulli p).pmf true = (p : ℝ) := by
-  rw [bernoulli, FinDist.mixture_pmf, FinDist.pure_pmf, FinDist.pure_pmf]
+private lemma bernoulliBool_pmf_true (p : unitInterval) :
+    (bernoulliBool p).pmf true = (p : ℝ) := by
+  rw [bernoulliBool, FinDist.mixture_pmf, FinDist.pure_pmf, FinDist.pure_pmf]
   simp
 
-private lemma bernoulli_pmf_false (p : unitInterval) :
-    (bernoulli p).pmf false = 1 - (p : ℝ) := by
-  rw [bernoulli, FinDist.mixture_pmf, FinDist.pure_pmf, FinDist.pure_pmf]
+private lemma bernoulliBool_pmf_false (p : unitInterval) :
+    (bernoulliBool p).pmf false = 1 - (p : ℝ) := by
+  rw [bernoulliBool, FinDist.mixture_pmf, FinDist.pure_pmf, FinDist.pure_pmf]
   simp
 
-private lemma bernoulli_expect (p : unitInterval) (f : Bool → ℝ) :
-    (bernoulli p).expect f = (p : ℝ) * f true + (1 - (p : ℝ)) * f false := by
-  simp [bernoulli, FinDist.expect_mixture, FinDist.expect_pure]
+private lemma bernoulliBool_expect (p : unitInterval) (f : Bool → ℝ) :
+    (bernoulliBool p).expect f = (p : ℝ) * f true + (1 - (p : ℝ)) * f false := by
+  simp [bernoulliBool, FinDist.expect_mixture, FinDist.expect_pure]
 
 /-- A binary-outcome wage paying `wFail` on `false` (failure) and `wSucc` on `true` (success). -/
 def twoOutcomeWage (wFail wSucc : ℝ) : Bool → ℝ :=
@@ -77,8 +80,8 @@ def twoOutcomeWage (wFail wSucc : ℝ) : Bool → ℝ :=
 
 /-- Outcome laws for high (`true`, success probability `3/4`) and low (`false`, `1/4`) effort. -/
 def twoActionLaw : Bool → FinDist Bool
-  | true => bernoulli threeQuarters
-  | false => bernoulli quarter
+  | true => bernoulliBool threeQuarters
+  | false => bernoulliBool quarter
 
 /-- Effort costs: `1/2` for high effort (`true`) and `0` for low effort (`false`). -/
 def twoActionCost : Bool → ℝ
@@ -93,14 +96,14 @@ def twoActionReturn : Bool → ℝ
 private lemma agentUtility_twoAction_true (wFail wSucc : ℝ) :
     agentUtility twoActionLaw id twoActionCost (twoOutcomeWage wFail wSucc) true =
       (3 / 4 : ℝ) * wSucc + (1 / 4 : ℝ) * wFail - 1 / 2 := by
-  simp only [agentUtility, twoActionLaw, twoActionCost, Function.id_comp, bernoulli_expect,
+  simp only [agentUtility, twoActionLaw, twoActionCost, Function.id_comp, bernoulliBool_expect,
     threeQuarters, twoOutcomeWage, ↓reduceIte, Bool.false_eq_true]
   ring
 
 private lemma agentUtility_twoAction_false (wFail wSucc : ℝ) :
     agentUtility twoActionLaw id twoActionCost (twoOutcomeWage wFail wSucc) false =
       (1 / 4 : ℝ) * wSucc + (3 / 4 : ℝ) * wFail := by
-  simp only [agentUtility, twoActionLaw, twoActionCost, Function.id_comp, bernoulli_expect,
+  simp only [agentUtility, twoActionLaw, twoActionCost, Function.id_comp, bernoulliBool_expect,
     quarter, twoOutcomeWage, ↓reduceIte, Bool.false_eq_true]
   ring
 
@@ -214,7 +217,7 @@ theorem transferCap_wageTie : TransferCap 2 wageTie := by
 theorem principalPayoff_wageTie :
     principalPayoff twoActionLaw twoActionReturn wageTie true = 7 / 4 := by
   rw [principalPayoff, FinDist.expect_sub]
-  simp only [twoActionLaw, bernoulli_expect, threeQuarters, twoActionReturn, wageTie,
+  simp only [twoActionLaw, bernoulliBool_expect, threeQuarters, twoActionReturn, wageTie,
     twoOutcomeWage, ↓reduceIte, Bool.false_eq_true]
   norm_num
 
@@ -256,7 +259,7 @@ theorem not_transferCap_wageAboveCapSuccess : ¬ TransferCap 2 wageAboveCapSucce
 positive probability `1/2` on the target-null failure outcome (`p_L = 1/2`). -/
 def targetNullLaw : Bool → FinDist Bool
   | true => FinDist.pure true
-  | false => bernoulli half
+  | false => bernoulliBool half
 
 /-- Failure has probability zero under target high effort. -/
 theorem targetNullLaw_true_false : (targetNullLaw true).pmf false = 0 := by
@@ -264,7 +267,7 @@ theorem targetNullLaw_true_false : (targetNullLaw true).pmf false = 0 := by
 
 /-- The low-effort deviation places positive mass `1/2` on the target-null failure outcome. -/
 theorem targetNullLaw_false_false : 0 < (targetNullLaw false).pmf false := by
-  rw [targetNullLaw, bernoulli_pmf_false]
+  rw [targetNullLaw, bernoulliBool_pmf_false]
   norm_num [half]
 
 private lemma agentUtility_targetNull_true (wFail wSucc : ℝ) :
@@ -275,7 +278,7 @@ private lemma agentUtility_targetNull_true (wFail wSucc : ℝ) :
 private lemma agentUtility_targetNull_false (wFail wSucc : ℝ) :
     agentUtility targetNullLaw id twoActionCost (twoOutcomeWage wFail wSucc) false =
       (1 / 2 : ℝ) * wSucc + (1 / 2 : ℝ) * wFail := by
-  simp only [agentUtility, targetNullLaw, twoActionCost, Function.id_comp, bernoulli_expect,
+  simp only [agentUtility, targetNullLaw, twoActionCost, Function.id_comp, bernoulliBool_expect,
     half, twoOutcomeWage, ↓reduceIte, Bool.false_eq_true]
   ring
 
@@ -350,12 +353,6 @@ private lemma taskPair_eta (v : Fin 2 → Bool) : taskPair (v 0) (v 1) = v := by
   funext i
   fin_cases i <;> rfl
 
-private def finTwoBoolEquiv : (Fin 2 → Bool) ≃ Bool × Bool where
-  toFun v := (v 0, v 1)
-  invFun p := taskPair p.1 p.2
-  left_inv v := taskPair_eta v
-  right_inv p := by cases p; rfl
-
 /-- Independent two-task outcome distribution built with `FinDist.productD`: each task succeeds
 with probability `3/4` when worked (`true`) and `1/4` when shirked (`false`). -/
 def twoTaskLaw (a : Fin 2 → Bool) : FinDist (Fin 2 → Bool) :=
@@ -379,10 +376,10 @@ private lemma twoTaskLaw_expect (a : Fin 2 → Bool) (f : (Fin 2 → Bool) → �
       (twoActionLaw (a 0)).pmf false * (twoActionLaw (a 1)).pmf false *
         f (taskPair false false) := by
   rw [FinDist.expect_eq_sum]
-  rw [Fintype.sum_equiv finTwoBoolEquiv _
+  rw [Fintype.sum_equiv (finTwoArrowEquiv Bool) _
     (fun p : Bool × Bool ↦
       (twoTaskLaw a).pmf (taskPair p.1 p.2) • f (taskPair p.1 p.2))
-    (fun o ↦ by simp [finTwoBoolEquiv, taskPair_eta])]
+    (fun o ↦ by simp [finTwoArrowEquiv, piFinTwoEquiv, taskPair_eta])]
   rw [Fintype.sum_prod_type]
   simp only [Fintype.sum_bool, smul_eq_mul, twoTaskLaw_pmf, taskPair_zero, taskPair_one]
   ring
@@ -395,10 +392,10 @@ private lemma twoActionLaw_pmf_eval (a o : Bool) :
       | false, true => 1 / 4
       | false, false => 3 / 4 := by
   cases a <;> cases o
-  · rw [twoActionLaw, bernoulli_pmf_false]; norm_num [quarter]
-  · rw [twoActionLaw, bernoulli_pmf_true]; norm_num [quarter]
-  · rw [twoActionLaw, bernoulli_pmf_false]; norm_num [threeQuarters]
-  · rw [twoActionLaw, bernoulli_pmf_true]; norm_num [threeQuarters]
+  · rw [twoActionLaw, bernoulliBool_pmf_false]; norm_num [quarter]
+  · rw [twoActionLaw, bernoulliBool_pmf_true]; norm_num [quarter]
+  · rw [twoActionLaw, bernoulliBool_pmf_false]; norm_num [threeQuarters]
+  · rw [twoActionLaw, bernoulliBool_pmf_true]; norm_num [threeQuarters]
 
 /-- Bundled joint-success wage: pays `2` iff both labeled tasks succeed. -/
 def jointSuccessWage (o : Fin 2 → Bool) : ℝ :=
