@@ -38,6 +38,10 @@ example {ι : Type*} [Fintype ι] {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i) (hg
     (h : ∑ i, f i = ∑ i, g i) (i : ι) : g i = 0 :=
   Fintype.eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_right hf hg h i
 
+example {α : Type*} [Fintype α] {v f : α → ℝ} (hv : ∀ a, 0 ≤ v a) {a₀ : α}
+    (hf : ∀ a, f a ≤ f a₀) : ∑ a, v a * f a ≤ (∑ a, v a) * f a₀ :=
+  Fintype.sum_mul_le_sum_mul_of_forall_le hv hf
+
 example {α : Type*} [Fintype α] {w v f : α → ℝ} (hv : ∀ a, 0 ≤ v a)
     (hsum : ∑ a, v a = ∑ a, w a) (h : ∀ a, 0 < w a → ∀ b, f b ≤ f a) :
     ∑ a, v a * f a ≤ ∑ a, w a * f a :=

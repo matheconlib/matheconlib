@@ -64,6 +64,13 @@ end ZeroSum
 
 variable {α : Type*} [Fintype α] {w v f : α → ℝ}
 
+/-- The weighted sum of `f` under nonnegative weights is at most the total weight times the value
+of `f` at a maximizer. -/
+theorem sum_mul_le_sum_mul_of_forall_le (hv : ∀ a, 0 ≤ v a) {a₀ : α} (hf : ∀ a, f a ≤ f a₀) :
+    ∑ a, v a * f a ≤ (∑ a, v a) * f a₀ := by
+  rw [sum_mul]
+  exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (hf a) (hv a)
+
 /-- Weights supported on maximizers of `f` give at least the weighted sum of any other
 nonnegative weights with the same total. -/
 theorem sum_mul_le_sum_mul_of_forall_pos_le (hv : ∀ a, 0 ≤ v a)
@@ -75,9 +82,8 @@ theorem sum_mul_le_sum_mul_of_forall_pos_le (hv : ∀ a, 0 ≤ v a)
       rcases le_or_gt (w a) 0 with hle | ha
       · exact mul_le_mul_of_nonpos_left (h a₀ ha₀ a) hle
       · rw [le_antisymm (h a₀ ha₀ a) (h a ha a₀)]
-    calc ∑ a, v a * f a ≤ ∑ a, v a * f a₀ :=
-          Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (h a₀ ha₀ a) (hv a)
-      _ = ∑ a, w a * f a₀ := by rw [← sum_mul, ← sum_mul, hsum]
+    calc ∑ a, v a * f a ≤ (∑ a, v a) * f a₀ := sum_mul_le_sum_mul_of_forall_le hv (h a₀ ha₀)
+      _ = ∑ a, w a * f a₀ := by rw [hsum, sum_mul]
       _ ≤ ∑ a, w a * f a := Finset.sum_le_sum fun a _ ↦ hw' a
   · push Not at hpos
     simp [eq_zero_of_sum_eq_sum_of_nonneg_of_nonpos_left hv hpos hsum,
