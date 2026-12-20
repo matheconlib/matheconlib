@@ -57,6 +57,21 @@ example {B : ℝ} (hB : 0 < B) :
   rw [exists_pos_valuation_claim_iff hB]
   exact fun h ↦ h.2.ne rfl
 
+-- Holding zero bonds gives the greatest subhedge cost, which is the infimum of claim prices.
+example {B : ℝ} (hB : 0 < B) :
+    IsGLB {r | ∃ q : Bool → ℝ, (∀ i, 0 < q i) ∧ (∀ a, cost B a = q ⬝ᵥ delivery a) ∧
+      q ⬝ᵥ claim = r} 0 := by
+  apply ((cost B).isGLB_pos_dotProduct_iff_isLUB delivery
+    ((exists_pos_valuation_iff B).mpr hB) claim 0).mpr
+  apply IsGreatest.isLUB
+  refine ⟨⟨0, ?_, map_zero _⟩, ?_⟩
+  · intro s
+    cases s <;> simp [claim, delivery_apply]
+  · rintro _ ⟨a, ha, rfl⟩
+    have ha0 : a ≤ 0 := by simpa [delivery_apply, claim] using ha false
+    rw [cost_apply]
+    exact mul_nonpos_of_nonpos_of_nonneg ha0 hB.le
+
 open MathEconLib.Examples.DynamicTrading
 
 -- Allowing the next signal as an input creates arbitrage on the very same paths.

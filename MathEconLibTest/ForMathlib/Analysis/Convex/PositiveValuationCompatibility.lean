@@ -68,4 +68,10 @@ example (h : ∃ p : ι → ℝ, (∀ i, 0 < p i) ∧ ∀ x, c x = p ⬝ᵥ D x)
       IsGLB {r | ∃ x, y ≤ D x ∧ c x = r} b :=
   c.isLUB_pos_dotProduct_iff_isGLB D h y b
 
+example (h : ∃ p : ι → ℝ, (∀ i, 0 < p i) ∧ ∀ x, c x = p ⬝ᵥ D x)
+    (y : ι → ℝ) (b : ℝ) :
+    IsGLB {r | ∃ q : ι → ℝ, (∀ i, 0 < q i) ∧ (∀ x, c x = q ⬝ᵥ D x) ∧ q ⬝ᵥ y = r} b ↔
+      IsLUB {r | ∃ x, D x ≤ y ∧ c x = r} b :=
+  c.isGLB_pos_dotProduct_iff_isLUB D h y b
+
 end MathEconLibTest.PositiveValuationCompatibility
