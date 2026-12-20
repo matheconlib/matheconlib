@@ -15,6 +15,9 @@ open MathEconLib.DynamicProgramming.StochasticBellman NNReal
 
 variable {S A : Type*} [Fintype S] (M : Model S A) (β : ℝ≥0)
 
+example (hβ : β < 1) : ContractingWith β (bellman M β) :=
+  contracts M β hβ
+
 example [DecidableEq S] (D : MathEconLib.DynamicProgramming.FiniteDecisionProblem S A)
     (v : S → ℝ) : bellman (ofDeterministic D) β v = D.bellman β v :=
   bellman_ofDeterministic β D v
