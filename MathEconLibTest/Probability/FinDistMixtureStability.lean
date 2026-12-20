@@ -65,4 +65,9 @@ example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] [DecidableEq S]
         dobrushin P * ∑ s, |(pure i).pmf s - (pure j).pmf s| :=
   exists_pure_finMixture_eq_dobrushin P
 
+/-- A three-state signal, a binary report and a four-way decision. -/
+example (P : Fin 3 → FinDist Bool) (Q : Bool → FinDist (Fin 4)) :
+    dobrushin (fun i ↦ finMixture (P i) Q) ≤ dobrushin P * dobrushin Q :=
+  dobrushin_finMixture_le P Q
+
 end MathEconLib.Probability.FinDist

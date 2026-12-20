@@ -205,4 +205,16 @@ theorem exists_pure_finMixture_eq_dobrushin [Nonempty S] [DecidableEq S] (P : S 
       _ = 2 := by simp [Finset.sum_add_distrib]; norm_num
   rw [hdist, hmax, mul_comm]
 
+/-- Post-processing by a second finite transition contracts distinguishability by at most
+the product of the two Dobrushin coefficients. The three outcome types may differ. -/
+theorem dobrushin_finMixture_le {U : Type*} [Fintype U] [Nonempty S] [Nonempty T]
+    (P : S → FinDist T) (Q : T → FinDist U) :
+    dobrushin (fun i ↦ finMixture (P i) Q) ≤ dobrushin P * dobrushin Q := by
+  obtain ⟨hp, hP⟩ := (isLeast_finMixture_lipschitz_rowDiameter P).1
+  obtain ⟨hq, hQ⟩ := (isLeast_finMixture_lipschitz_rowDiameter Q).1
+  apply (isLeast_finMixture_lipschitz_rowDiameter _).2
+  refine ⟨mul_nonneg hp hq, fun μ ν ↦ ?_⟩
+  rw [← finMixture_assoc, ← finMixture_assoc, mul_comm (dobrushin P), mul_assoc]
+  exact (hQ _ _).trans (mul_le_mul_of_nonneg_left (hP μ ν) hq)
+
 end MathEconLib.Probability.FinDist
