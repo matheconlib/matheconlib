@@ -7,6 +7,7 @@ module
 
 import MathEconLib.Competition.Cournot.AggregateRegret
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Data.Fin.VecNotation
 
