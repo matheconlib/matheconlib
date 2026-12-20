@@ -6,18 +6,15 @@ Authors: Jingyuan Li
 module
 
 public import MathEconLib
-public import MathEconLibExamples.ValueDistribution.StochasticDominance
 
 /-!
 # Likelihood-ratio density bridge through the public import
 
-Compile-time pins, reached through the public root `MathEconLib`, for the upper-set
-comparison, the probability-measure lemma and the density bridge to `StochasticLE`. The legacy
-real-line tail theorem is pinned with its exact original signature, including the
-`[SigmaFinite μ]` argument. The example is the posted-price pair from
-`MathEconLibExamples/ValueDistribution/StochasticDominance.lean`, which the root does not export,
-so it is imported separately. Against `δ₀ + δ₁`, the densities `(1, 0)` and `(1/2, 1/2)` are
-likelihood-ratio ordered, and the bridge orders the induced laws.
+Compile-time pins for the upper-set comparison, the probability-measure lemma and the density
+bridge to `StochasticLE`. The file imports only the public root `MathEconLib`, so a missing
+export or public dependency fails the build. The legacy real-line tail theorem is pinned with its
+exact original signature, including the `[SigmaFinite μ]` argument. The checked posted-price
+application is in `MathEconLibExamples/ValueDistribution/StochasticDominance.lean`.
 -/
 
 @[expose] public noncomputable section
@@ -54,17 +51,5 @@ example : ∀ {μ : Measure ℝ} [SigmaFinite μ] {p q : ℝ → ℝ}, Likelihoo
       (∫ x in Set.Ioi t, p x ∂μ) * (∫ x, q x ∂μ) ≤
         (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) :=
   @setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE
-
-/-! ### The posted-price pair -/
-
-open MathEconLib.ValueDistribution.StochasticDominanceExamples in
-/-- The density bridge orders the point mass at `0` below the fair coin on `{0, 1}`. -/
-example : MathEconLib.StochasticLE (zeroValue : Measure ℝ) (coinValue : Measure ℝ) :=
-  zeroValue_stochasticLE_coinValue_of_likelihoodRatio
-
-open MathEconLib.ValueDistribution.StochasticDominanceExamples in
-/-- Demand at price `1` is `0` and `1/2`. -/
-example : zeroValue.probAtLeast 1 = 0 ∧ coinValue.probAtLeast 1 = 1 / 2 :=
-  (probAtLeast_one_of_likelihoodRatio).2
 
 end MathEconLibTest.LikelihoodRatioDensity
