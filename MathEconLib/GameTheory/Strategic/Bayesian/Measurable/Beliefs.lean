@@ -31,6 +31,8 @@ not determine the selected beliefs on sets of marginal measure zero.
   product prior, make each own type independent of the opponent profile.
 * `BayesianPrior.ConditionalBeliefs.ae_eq`: Versions agree almost everywhere with respect to each
   player's own-type marginal.
+* `BayesianPrior.ConditionalBeliefs.integrable_insert_of_integrable`: Integrable functions of
+  profiles remain integrable in own-type/opponents coordinates.
 * `BayesianPrior.ConditionalBeliefs.integral_insert` and
   `BayesianPrior.ConditionalBeliefs.lintegral_insert`: Iterated conditional integrals recover the
   prior integral.
@@ -216,6 +218,29 @@ lemma ConditionalBeliefs.integrable_insert [DecidableEq I]
   apply (integrable_map_measure (hF.comp (measurable_insert i)).aestronglyMeasurable
     ((measurable_pi_apply i).prodMk (measurable_drop i)).aemeasurable).mpr
   simpa [Function.comp_def] using hint
+
+/-- Integrable functions remain integrable in own-type/opponents coordinates. Unlike
+`ConditionalBeliefs.integrable_insert`, this needs no measurability of `F`, no measurable or
+second-countable structure on its codomain and no probability assumption on the prior: the
+disintegration identity transports `Integrable F μ`, including its a.e. strong measurability,
+through `insert`. -/
+lemma ConditionalBeliefs.integrable_insert_of_integrable [DecidableEq I]
+    {V : Type*} [NormedAddCommGroup V]
+    {μ : Measure (∀ i, Θ i)} (B : ConditionalBeliefs μ) (i : I)
+    {F : (∀ j, Θ j) → V} (hint : Integrable F μ) :
+    Integrable (fun p : Θ i × OpponentProfile Θ i => F (insert i p.1 p.2))
+      ((marginalType μ i).compProd (B.opponents i)) := by
+  have he : Measurable fun θ : ∀ j, Θ j => (θ i, drop i θ) :=
+    (measurable_pi_apply i).prodMk (measurable_drop i)
+  have hμ : (μ.map fun θ => (θ i, drop i θ)).map
+      (fun p : Θ i × OpponentProfile Θ i => insert i p.1 p.2) = μ := by
+    rw [Measure.map_map (measurable_insert i) he]
+    have hid : ((fun p : Θ i × OpponentProfile Θ i => insert i p.1 p.2) ∘
+        fun θ : ∀ j, Θ j => (θ i, drop i θ)) = id := funext fun θ => insert_drop i θ
+    rw [hid, Measure.map_id]
+  rw [B.disintegrates]
+  rw [← hμ] at hint
+  exact hint.comp_measurable (measurable_insert i)
 
 /-- Iterated integration of a measurable integrable function against conditional opponent beliefs
 and the own-type marginal recovers its prior integral. -/
