@@ -42,6 +42,9 @@ theorem equalRateBrackets_hasDerivAt_three_pin :
     HasDerivAt equalRateBrackets.tax (1 / 5) 3 :=
   equalRateBrackets_hasDerivAt_three
 
+theorem threeBrackets_averageRate_three_le_pin : averageRate threeBrackets.tax 3 ≤ 2 / 5 :=
+  threeBrackets_averageRate_three_le
+
 theorem threeBrackets_equal_split_pin :
     2 * threeBrackets.tax ((1 / 2 + 7 / 2) / 2) <
       threeBrackets.tax (1 / 2) + threeBrackets.tax (7 / 2) :=

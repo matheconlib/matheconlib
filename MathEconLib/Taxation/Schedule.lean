@@ -27,7 +27,8 @@ such functions.
   its economic statements take positive incomes. When `T 0 = 0` it is the slope of `T` from `0`
   (`averageRate_eq_slope`), so for a convex tax it is nondecreasing on positive incomes
   (`monotoneOn_averageRate`) and lies below the rate on any later increment
-  (`averageRate_le_div_sub`).
+  (`averageRate_le_div_sub`) and below the right marginal rate
+  (`averageRate_le_rightDeriv`).
 * Income splitting. If the average rate is nondecreasing on positive incomes and `T 0 = 0`, taxing
   a total once costs at least as much as taxing its nonnegative shares separately
   (`sum_tax_le_tax_sum`); this needs no convexity. For a convex tax, equal shares cost least among
@@ -80,6 +81,15 @@ theorem averageRate_le_div_sub (hT : ConvexOn ℝ (Ici 0) T) (h0 : T 0 = 0) {x y
     (hxy : x < y) : averageRate T x ≤ (T y - T x) / (y - x) := by
   simpa [averageRate, h0] using
     hT.slope_mono_adjacent (show (0 : ℝ) ∈ Ici 0 from le_rfl) (hx.trans hxy).le hx hxy
+
+/-- For a convex tax with `T 0 = 0`, the average rate at a positive income is at most the
+right marginal rate. -/
+theorem averageRate_le_rightDeriv (hT : ConvexOn ℝ (Ici 0) T) (h0 : T 0 = 0)
+    {x : ℝ} (hx : 0 < x) : averageRate T x ≤ derivWithin T (Ici x) x := by
+  have hi : x ∈ interior (Ici (0 : ℝ)) := by simpa [interior_Ici] using hx
+  rw [averageRate_eq_slope h0, ← derivWithin_Ioi_eq_Ici]
+  exact (hT.slope_le_leftDeriv_of_mem_interior self_mem_Ici hi hx).trans
+    (hT.leftDeriv_le_rightDeriv_of_mem_interior hi)
 
 /-- Taxing a total once costs at least as much as taxing its nonnegative shares separately, when
 the average rate is nondecreasing on positive incomes and `T 0 = 0`. -/

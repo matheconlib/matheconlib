@@ -26,6 +26,9 @@ below it is taxed `1/5`, the unit above it `2/5`, and as one-sided derivatives t
 strictly increasing (`strictMono_netIncome_threeBrackets`). A threshold need not be a kink:
 `equalRateBrackets` has the rate `1/5` on both sides of its threshold `3`, and the tax is
 differentiable there (`equalRateBrackets_hasDerivAt_three`).
+
+In `threeBrackets`, the average rate at income `3` is `2/15`, at most the right marginal
+rate `2/5` (`threeBrackets_averageRate_three_le`).
 -/
 
 @[expose] public noncomputable section
@@ -115,6 +118,10 @@ def equalRateBrackets : Brackets 1 where
 /-- The threshold `3` separates equal rates, so the tax is differentiable there. -/
 theorem equalRateBrackets_hasDerivAt_three : HasDerivAt equalRateBrackets.tax (1 / 5) 3 :=
   equalRateBrackets.hasDerivAt_tax_threshold 0 rfl
+
+/-- At income `3`, the average tax rate is at most the right marginal rate `2/5`. -/
+theorem threeBrackets_averageRate_three_le : averageRate threeBrackets.tax 3 ≤ 2 / 5 :=
+  threeBrackets.averageRate_tax_threshold_le_rate_succ monotone_threeBrackets_rate 1
 
 /-- Equal sharing pays strictly less than the unequal split `1/2, 7/2`. -/
 theorem threeBrackets_equal_split_lt :

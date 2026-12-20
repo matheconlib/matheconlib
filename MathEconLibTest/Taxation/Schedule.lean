@@ -44,6 +44,10 @@ theorem averageRate_le_div_sub_pin {T : ℝ → ℝ} (hT : ConvexOn ℝ (Ici 0) 
     {x y : ℝ} (hx : 0 < x) (hxy : x < y) : averageRate T x ≤ (T y - T x) / (y - x) :=
   averageRate_le_div_sub hT h0 hx hxy
 
+theorem averageRate_le_rightDeriv_pin {T : ℝ → ℝ} (hT : ConvexOn ℝ (Ici 0) T)
+    (h0 : T 0 = 0) {x : ℝ} (hx : 0 < x) : averageRate T x ≤ derivWithin T (Ici x) x :=
+  averageRate_le_rightDeriv hT h0 hx
+
 theorem sum_tax_le_tax_sum_pin {T : ℝ → ℝ} (hm : MonotoneOn (averageRate T) (Ioi 0))
     (h0 : T 0 = 0) {ι : Type*} (s : Finset ι) {x : ι → ℝ} (hx : ∀ i ∈ s, 0 ≤ x i) :
     ∑ i ∈ s, T (x i) ≤ T (∑ i ∈ s, x i) :=
@@ -138,6 +142,10 @@ theorem Brackets.tax_nonneg_pin {k : ℕ} (b : Brackets k) (h : ∀ j, 0 ≤ b.r
 theorem Brackets.convexOn_tax_pin {k : ℕ} (b : Brackets k) (h : Monotone b.rate) :
     ConvexOn ℝ (Ici 0) b.tax :=
   b.convexOn_tax h
+
+theorem Brackets.averageRate_tax_threshold_le_rate_succ_pin {k : ℕ} (b : Brackets k)
+    (h : Monotone b.rate) (j : Fin k) : averageRate b.tax (b.threshold j) ≤ b.rate j.succ :=
+  b.averageRate_tax_threshold_le_rate_succ h j
 
 theorem Brackets.hasDerivAt_tax_pin {k : ℕ} (b : Brackets k) (j : Fin (k + 1)) {x : ℝ}
     (hx : ∀ i : Fin k, i.castSucc < j → b.threshold i < x)
