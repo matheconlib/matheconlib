@@ -8,6 +8,8 @@
 
 The Rust implementation was written separately. Lean proves the real-number formulas. The floating-point code and derivatives are tested numerically. The Rattle timing build uses `--unproved` and checks no proofs. See [what the checks cover](#how-to-read-the-checks).
 
+The [higher-order FRAC example](MixedLogitFRAC.md) reuses this panel and the Rust worker. It shows which coefficients can be estimated by linear IV, solves the fourth-order approximation by comparing cubic roots and endpoints, and uses that solution to initialize full demand estimation.
+
 ## Run it
 
 From the repository root, use the pinned Lean toolchain, Mathlib cache and a Python 3.12 virtual environment. Python dependencies are optional and only used by this comparison.

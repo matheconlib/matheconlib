@@ -47,7 +47,7 @@ def shares(delta, x, sigma):
     return softmax(np.pad(indices, ((0, 0), (0, 0), (1, 0))), axis=2).mean(axis=0)
 
 
-def panel(seed, markets=180, products=6):
+def panel(seed, markets=180, products=6, *, sigma=1.05):
     rng = np.random.default_rng(seed)
     n = markets * products
     x, cost, shock = rng.uniform(-1, 1, (3, n))
@@ -57,11 +57,11 @@ def panel(seed, markets=180, products=6):
     Z = np.column_stack((np.ones(n), x, cost, x**2, x * cost, cost**2, x**3, x**2 * cost))
     delta = X @ np.array([0.4, 0.85, -1.1]) + 0.25 * shock
     x = x.reshape(markets, products)
-    return X, Z, x, shares(delta, x, 1.05)
+    return X, Z, x, shares(delta, x, sigma)
 
 
 @contextmanager
-def compiled_inverse(name, x, s, rattle_worker=None):
+def compiled_inverse(name, x, s, rattle_worker=None, *, rust_worker=None):
     """Start one compiled worker per panel. Include request I/O in each timing."""
     root = Path(__file__).resolve().parents[1]
     source = "MathEconLibExamples/Econometrics/MixedLogitInversion.lean"
@@ -74,6 +74,8 @@ def compiled_inverse(name, x, s, rattle_worker=None):
                 ["-ffunction-sections", "-Wl,--gc-sections"] if platform.system() == "Linux" else []
             )
             subprocess.run(["leanc", "-O3", *flags, "-o", exe, c], cwd=root, check=True)
+        elif name == "Rust" and rust_worker is not None:
+            exe = rust_worker
         elif name == "Rust":
             subprocess.run(
                 ["rustc", "--edition=2021", "-O", "docs/mixed_logit_inverse.rs", "-o", exe],
