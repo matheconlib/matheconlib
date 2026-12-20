@@ -336,7 +336,7 @@ public theorem exists_equivalent_martingale_le_smul [IsProbabilityMeasure P]
     suffices hn : ∀ θ : Ω → F, StronglyMeasurable[𝓕 t] θ →
         0 ≤ᵐ[ν] (fun ω ↦ ⟪θ ω, (S (t + 1) - S t) ω⟫_ℝ) →
         (fun ω ↦ ⟪θ ω, (S (t + 1) - S t) ω⟫_ℝ) =ᵐ[ν] 0 by
-      obtain ⟨Z, hZm, hZ1, hZp, hZ⟩ := exists_pos_weight_integral_smul_eq_zero
+      obtain ⟨Z, hZm, hZ1, hZp, _, hZ⟩ := exists_pos_weight_integral_smul_eq_zero
         (𝓕.mono t.le_succ) (𝓕.le _) hinc hn
       exact ⟨Z, hZm, hZ1, ae_of_all _ hZp, fun g hg hgb ↦ by simpa using hZ g hg hgb⟩
     -- A single position suffices to test this increment. Equivalent changes of measure

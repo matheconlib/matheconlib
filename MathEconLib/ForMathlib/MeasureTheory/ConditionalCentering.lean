@@ -26,8 +26,9 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 
 On a finite measure space let `X` be a finite-dimensional random vector. Suppose that for every
 position `θ` measurable with respect to earlier information, a nonnegative gain `⟪θ, X⟫` must
-vanish almost everywhere. Then a measurable weight `Z` in `(0,1]` makes `Z • X` integrate to zero
-against every bounded scalar instrument measurable with respect to that information.
+vanish almost everywhere. Then a measurable weight `Z` in `(0,1]` makes `Z • X` integrable and
+gives it integral zero against every bounded scalar instrument measurable with respect to that
+information.
 
 The construction uses the conditional law of `X / (1 + ‖X‖)`. For each law minimize the expected
 softplus loss plus a vanishing quadratic penalty. Bounded minimizers yield a limit with zero
@@ -726,15 +727,16 @@ variable {Ω : Type*}
 /-- **The conditional one-period theorem.** Let `m ≤ m₁ ≤ m₀` be σ-algebras of a finite measure
 space and `X` an `m₁`-measurable vector (a one-period price increment). If no `m`-measurable
 position `θ` has an almost surely nonnegative gain `⟪θ, X⟫` that is not almost surely zero, then
-there is an `m₁`-measurable weight `Z` with values in `(0, 1]` such that the increment is fair
-under `Z • ν` against every bounded `m`-measurable scalar instrument. -/
+there is an `m₁`-measurable weight `Z` with values in `(0, 1]` such that `Z • X` is integrable
+under `ν` and has integral zero against every bounded `m`-measurable scalar instrument. -/
 public theorem exists_pos_weight_integral_smul_eq_zero {m m1 m0 : MeasurableSpace Ω}
     (hm : m ≤ m1) (hm1 : m1 ≤ m0)
     {ν : Measure Ω} [IsFiniteMeasure ν] {X : Ω → F} (hX : StronglyMeasurable[m1] X)
     (hNA : ∀ θ : Ω → F, StronglyMeasurable[m] θ → 0 ≤ᵐ[ν] (fun ω ↦ inner ℝ (θ ω) (X ω)) →
       (fun ω ↦ inner ℝ (θ ω) (X ω)) =ᵐ[ν] 0) :
     ∃ Z : Ω → ℝ, StronglyMeasurable[m1] Z ∧ (∀ ω, Z ω ∈ Set.Icc (0 : ℝ) 1) ∧
-      (∀ ω, 0 < Z ω) ∧ ∀ g : Ω → ℝ, StronglyMeasurable[m] g → (∃ K, ∀ ω, |g ω| ≤ K) →
+      (∀ ω, 0 < Z ω) ∧ Integrable (fun ω ↦ Z ω • X ω) ν ∧
+      ∀ g : Ω → ℝ, StronglyMeasurable[m] g → (∃ K, ∀ ω, |g ω| ≤ K) →
         ∫ ω, g ω • (Z ω • X ω) ∂ν = 0 := by
   classical
   have hm0 : m ≤ m0 := hm.trans hm1
@@ -841,36 +843,33 @@ public theorem exists_pos_weight_integral_smul_eq_zero {m m1 m0 : MeasurableSpac
   -- Step 5: the weight
   have hθ₀m1 : Measurable[m1] θ₀ := hθ₀m.mono hm le_rfl
   have hXm1 : Measurable[m1] X := hX.measurable
-  have hZm : Measurable[m1] (fun ω ↦ logistic (inner ℝ (θ₀ ω) (shrink (X ω))) *
-      (1 + ‖X ω‖)⁻¹) := by
+  let Z (ω : Ω) : ℝ := logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹
+  have hZm : Measurable[m1] Z := by
     let : MeasurableSpace Ω := m1
     exact (continuous_logistic.measurable.comp
         (hθ₀m1.inner (continuous_shrink.measurable.comp hXm1))).mul
       (((continuous_const.add continuous_norm).inv₀
         fun x ↦ (add_pos_of_pos_of_nonneg one_pos (norm_nonneg x)).ne').measurable.comp hXm1)
-  refine ⟨fun ω ↦ logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹, hZm.stronglyMeasurable,
-    fun ω ↦ ⟨(mul_pos (logistic_pos _) (hc ω)).le, ?_⟩, fun ω ↦ mul_pos (logistic_pos _) (hc ω),
+  have hZpos (ω : Ω) : 0 < Z ω := mul_pos (logistic_pos _) (hc ω)
+  have hpt (ω : Ω) : Z ω • X ω =
+      logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω) := mul_smul _ _ _
+  have hZint : Integrable (fun ω ↦ Z ω • X ω) ν := by
+    refine Integrable.of_bound ((hZm.stronglyMeasurable.smul hX).mono hm1).aestronglyMeasurable 1
+      (ae_of_all _ fun ω ↦ ?_)
+    rw [hpt, norm_smul, Real.norm_of_nonneg (logistic_pos _).le]
+    exact (mul_le_mul (logistic_lt_one _).le (norm_shrink_le _) (norm_nonneg _)
+      zero_le_one).trans_eq (one_mul 1)
+  refine ⟨Z, hZm.stronglyMeasurable, fun ω ↦ ⟨(hZpos ω).le, ?_⟩, hZpos, hZint,
     fun g hg ⟨K, hK⟩ ↦ ?_⟩
   · have hc1 : (1 + ‖X ω‖)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [norm_nonneg (X ω)])
-    calc _ ≤ 1 * 1 := mul_le_mul (logistic_lt_one _).le hc1 (hc ω).le zero_le_one
-      _ = 1 := one_mul 1
-  · have hpt (ω : Ω) : g ω • ((logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹) • X ω)
-        = g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω)) := by
-      rw [mul_smul]; rfl
+    exact (mul_le_mul (logistic_lt_one _).le hc1 (hc ω).le zero_le_one).trans_eq (one_mul 1)
+  · have hgZint : Integrable (fun ω ↦ g ω • (Z ω • X ω)) ν :=
+      hZint.bdd_smul K (hg.mono hm0).aestronglyMeasurable
+        (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using hK ω)
     simp_rw [hpt]
-    have hb3 (ω : Ω) : ‖g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω))‖ ≤ K := by
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-        abs_of_pos (logistic_pos _)]
-      calc |g ω| * (logistic _ * ‖shrink (X ω)‖) ≤ K * (1 * 1) :=
-            mul_le_mul (hK ω) (mul_le_mul (logistic_lt_one _).le (norm_shrink_le _)
-              (norm_nonneg _) zero_le_one) (mul_nonneg (logistic_pos _).le (norm_nonneg _))
-              ((abs_nonneg _).trans (hK ω))
-        _ = K := by ring
     have hfm := stronglyMeasurable_uncurry_logistic hg.measurable hθ₀m
     have hint3 : Integrable (fun ω ↦ g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) •
-        shrink (X ω))) ν :=
-      Integrable.of_bound (stronglyMeasurable_comp_shrink hm0 hXm hfm).aestronglyMeasurable K
-        (ae_of_all _ hb3)
+        shrink (X ω))) ν := by simpa only [hpt] using hgZint
     have hce3 := condExp_shrinkKernel hm0 hXm hfm hint3
     rw [← integral_condExp hm0, integral_congr_ae hce3]
     refine integral_eq_zero_of_ae ?_

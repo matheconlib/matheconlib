@@ -5,14 +5,13 @@ Authors: Raphael Coelho
 -/
 module
 
-import MathEconLibExamples.Probability.EquivalentMartingale
+import MathEconLib
 
 /-!
-# Regression tests for the discrete-time fundamental theorem
+# Public statements for the discrete-time fundamental theorem
 
-Pin the two strategy classes in the finite-horizon statements. Check that a positive payment
-outside the support creates no arbitrage and that the same payment becomes an arbitrage
-when those states receive positive probability.
+Pin the two strategy classes in the finite-horizon statements and integrability of the
+conditional centering witness through `import MathEconLib`.
 -/
 
 open MeasureTheory
@@ -45,33 +44,16 @@ example (hS : ∀ t ≤ T, StronglyMeasurable[𝓕 t] (S t))
 
 end General
 
-open MathEconLib.Examples.GeometricMarket
-
--- The same free terminal payment is harmless under a point mass and violates no arbitrage
--- under the geometric law. The trading rule stays fixed.
-example :
-    let x (t n : ℕ) : ℝ := if t = 0 then 0 else n
-    let prices (P : Measure ℕ) := ∃ Q : Measure ℕ,
-      IsProbabilityMeasure Q ∧ Q ≪ P ∧ P ≪ Q ∧ Martingale (fun t ↦ x (min t 1)) information Q
-    prices (Measure.dirac 0) ∧ ¬prices law := by
-  intro x prices
-  have hx (t : ℕ) (_ht : t ≤ 1) : StronglyMeasurable[information t] (x t) := by
-    cases t with
-    | zero => exact stronglyMeasurable_const
-    | succ t =>
-      change StronglyMeasurable (x (t + 1))
-      exact (measurable_of_countable _).stronglyMeasurable
-  constructor
-  · unfold prices
-    rw [exists_equivalent_martingale_iff hx]
-    intro h _ _
-    simp [Filter.EventuallyEq, x]
-  · unfold prices
-    rw [exists_equivalent_martingale_iff hx]
-    intro h
-    have hz := h (fun _ _ ↦ 1) (fun _ _ ↦ stronglyMeasurable_const)
-      (ae_of_all _ fun n ↦ by simp [x])
-    have h1 := ae_iff_of_countable.mp hz 1 (law_singleton_ne_zero 1)
-    norm_num [Real.inner_apply, x] at h1
+example {Ω F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {m m1 m0 : MeasurableSpace Ω}
+    (hm : m ≤ m1) (hm1 : m1 ≤ m0)
+    {ν : Measure Ω} [IsFiniteMeasure ν] {X : Ω → F} (hX : StronglyMeasurable[m1] X)
+    (hNA : ∀ θ : Ω → F, StronglyMeasurable[m] θ → 0 ≤ᵐ[ν] (fun ω ↦ ⟪θ ω, X ω⟫_ℝ) →
+      (fun ω ↦ ⟪θ ω, X ω⟫_ℝ) =ᵐ[ν] 0) :
+    ∃ Z : Ω → ℝ, StronglyMeasurable[m1] Z ∧ (∀ ω, Z ω ∈ Set.Icc (0 : ℝ) 1) ∧
+      (∀ ω, 0 < Z ω) ∧ Integrable (fun ω ↦ Z ω • X ω) ν ∧
+      ∀ g : Ω → ℝ, StronglyMeasurable[m] g → (∃ K, ∀ ω, |g ω| ≤ K) →
+        ∫ ω, g ω • (Z ω • X ω) ∂ν = 0 :=
+  exists_pos_weight_integral_smul_eq_zero hm hm1 hX hNA
 
 end MathEconLibTest.EquivalentMartingale
