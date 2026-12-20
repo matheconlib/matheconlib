@@ -20,8 +20,7 @@ The total may be zero, and the weights need not be normalized.
 ## Main statements
 
 * `Fintype.sum_mul_le_sum_mul_of_forall_pos_le`: Weights supported on maximizers attain the
-  largest weighted sum among nonnegative weights with the same total. This direction does not
-  need the weights themselves to be nonnegative.
+  largest weighted sum among weights with the same total.
 * `Fintype.le_of_pos_of_forall_sum_mul_le`: Conversely, weights attaining the largest weighted
   sum are supported on maximizers.
 * `Fintype.forall_pos_le_iff_forall_sum_mul_le`: The two conditions are equivalent.
@@ -39,8 +38,8 @@ namespace Fintype
 
 variable {α : Type*} [Fintype α] {w v f : α → ℝ}
 
-/-- Weights supported on maximizers of `f` give at least the weighted sum of any nonnegative
-weights with the same total. The weights `w` themselves need not be nonnegative. -/
+/-- Weights supported on maximizers of `f` give at least the weighted sum of any other
+nonnegative weights with the same total. -/
 theorem sum_mul_le_sum_mul_of_forall_pos_le (hv : ∀ a, 0 ≤ v a)
     (hsum : ∑ a, v a = ∑ a, w a) (h : ∀ a, 0 < w a → ∀ b, f b ≤ f a) :
     ∑ a, v a * f a ≤ ∑ a, w a * f a := by
