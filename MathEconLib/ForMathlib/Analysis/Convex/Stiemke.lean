@@ -28,6 +28,10 @@ and the condition on the span rules out a gain in any one coordinate without a l
 * E. Stiemke (1915), *Über positive Lösungen homogener linearer Gleichungen*,
   Mathematische Annalen **76**, 340–342. [DOI](https://doi.org/10.1007/BF01458147).
   Here the subspace takes the place of a matrix row span.
+* For the one-period asset pricing application, compare Hans Föllmer and Alexander Schied
+  (2004), [Stochastic Finance](https://doi.org/10.1515/9783110212075), 2nd ed., Theorem 1.6.
+  Here positive state prices represent the cost map on finitely many states. No reference
+  probability or traded bond is required.
 
 ## Provenance
 
