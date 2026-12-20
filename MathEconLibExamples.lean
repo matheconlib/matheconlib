@@ -12,6 +12,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.JointCaps
@@ -21,10 +22,16 @@ public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
+public import MathEconLibExamples.Decision.Continuity
+public import MathEconLibExamples.Decision.ExpectedUtility
+public import MathEconLibExamples.Decision.Independence
+public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
+public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.DynamicProgramming.PaidInspection
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax

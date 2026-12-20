@@ -74,7 +74,7 @@ private theorem costEighty (policy : Bool → Bool) :
   cases hf : policy false <;> cases ht : policy true <;>
     norm_num [inspectionCost, prior_pmf, report_pmf, loss, Fintype.sum_bool, hf, ht]
 
-/-- The alarm rule costs 3 before the fee and beats every other contingent rule. -/
+/-- The alarm rule minimizes expected cost at 3 before the inspection fee. -/
 theorem alarm_policy_optimal (policy : Bool → Bool) :
     inspectionCost (4 / 5) (by norm_num) (by norm_num) id = 3 ∧
       3 ≤ inspectionCost (4 / 5) (by norm_num) (by norm_num) policy := by

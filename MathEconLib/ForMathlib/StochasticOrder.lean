@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Ruiz Chen. All rights reserved.
+Copyright (c) 2026 Ruiz Chen, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Ruiz Chen
+Authors: Ruiz Chen, Sven Hardy Benson
 -/
 module
 
 public import Mathlib
+public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 
 /-! # Stochastic orders: the likelihood-ratio order and MLR ⇒ FOSD
 
@@ -27,60 +28,32 @@ public import Mathlib
 
 open MeasureTheory
 
-/-- The likelihood-ratio order `p ≤lr q` on densities `p q : ℝ → ℝ`:
-for all `x ≤ y`, `q x * p y ≤ q y * p x`. Where `p` is positive this says
-`q / p` is nondecreasing.
-
-This is a pointwise relation on chosen density representatives, not an a.e.
-relation between the measures `p ∂μ` and `q ∂μ`; a measure-level version would
-quantify over representatives, or require the Radon-Nikodym derivative of one
-with respect to the other to admit a monotone version. -/
+/-- Real-line likelihood-ratio order, specialized from the shared algebra.
+The relation concerns chosen pointwise density representatives. -/
 def LikelihoodRatioLE (p q : ℝ → ℝ) : Prop :=
-  ∀ ⦃x y : ℝ⦄, x ≤ y → q x * p y ≤ q y * p x
+  LikelihoodRatioLEOn p q
 
 /-- The likelihood-ratio order is reflexive. -/
 theorem LikelihoodRatioLE.refl (p : ℝ → ℝ) : LikelihoodRatioLE p p :=
-  fun x y _ => (mul_comm (p x) (p y)).le
+  LikelihoodRatioLEOn.refl p
 
 /-- The likelihood-ratio order is preserved by nonnegative constant rescaling. -/
 theorem LikelihoodRatioLE.const_mul {p q : ℝ → ℝ} (hlr : LikelihoodRatioLE p q)
     {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
-    LikelihoodRatioLE (fun x => c * p x) (fun x => d * q x) := by
-  intro x y hxy
-  dsimp only
-  calc d * q x * (c * p y) = d * c * (q x * p y) := by ring
-    _ ≤ d * c * (q y * p x) :=
-        mul_le_mul_of_nonneg_left (hlr hxy) (mul_nonneg hd hc)
-    _ = d * q y * (c * p x) := by ring
+    LikelihoodRatioLE (fun x => c * p x) (fun x => d * q x) :=
+  LikelihoodRatioLEOn.const_mul hlr hc hd
 
 /-- `p ≤lr r · p` for nonnegative `p` and nondecreasing `r`. -/
 theorem LikelihoodRatioLE.of_monotone_mul {p r : ℝ → ℝ} (hp0 : 0 ≤ p)
-    (hr : Monotone r) : LikelihoodRatioLE p (fun x => r x * p x) := by
-  intro x y hxy
-  dsimp only
-  calc r x * p x * p y = r x * (p x * p y) := by ring
-    _ ≤ r y * (p x * p y) :=
-        mul_le_mul_of_nonneg_right (hr hxy) (mul_nonneg (hp0 x) (hp0 y))
-    _ = r y * p y * p x := by ring
+    (hr : Monotone r) : LikelihoodRatioLE p (fun x => r x * p x) :=
+  LikelihoodRatioLEOn.of_monotone_mul hp0 hr
 
-/-- For `p ≤lr q` and monotone `g`,
-`0 ≤ (g x - g y) * (q x * p y - p x * q y)`: both factors share the sign of
-`x - y`. -/
+/-- The pairwise product of differences is nonnegative for a monotone payoff. -/
 theorem LikelihoodRatioLE.sub_mul_sub_nonneg {p q g : ℝ → ℝ}
     (hlr : LikelihoodRatioLE p q)
     (hg : Monotone g) (x y : ℝ) :
-    0 ≤ (g x - g y) * (q x * p y - p x * q y) := by
-  rcases le_total x y with hxy | hxy
-  · -- both factors are ≤ 0
-    have h1 : g x ≤ g y := hg hxy
-    have h2 : q x * p y ≤ p x * q y := (hlr hxy).trans_eq (mul_comm _ _)
-    calc (0 : ℝ) ≤ (g y - g x) * (p x * q y - q x * p y) :=
-          mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
-      _ = (g x - g y) * (q x * p y - p x * q y) := by ring
-  · -- both factors are ≥ 0
-    have h1 : g y ≤ g x := hg hxy
-    have h2 : p x * q y ≤ q x * p y := (mul_comm (p x) (q y)).trans_le (hlr hxy)
-    exact mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
+    0 ≤ (g x - g y) * (q x * p y - p x * q y) :=
+  LikelihoodRatioLEOn.sub_mul_sub_nonneg hlr hg x y
 
 /-- MLR ⇒ FOSD, cross-multiplied form: if `p ≤lr q` are nonnegative densities
 and `g` is monotone, then `(∫ g·p) * (∫ q) ≤ (∫ g·q) * (∫ p)`. -/
