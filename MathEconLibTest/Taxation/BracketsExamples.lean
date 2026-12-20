@@ -27,6 +27,17 @@ theorem threeBrackets_threshold_pin :
       threeBrackets.tax 4 - threeBrackets.tax 3 = 2 / 5 :=
   threeBrackets_threshold_increments
 
+theorem threeBrackets_hasDerivAt_two_pin : HasDerivAt threeBrackets.tax (1 / 5) 2 :=
+  threeBrackets_hasDerivAt_two
+
+theorem threeBrackets_hasDerivWithinAt_Iic_three_pin :
+    HasDerivWithinAt threeBrackets.tax (1 / 5) (Set.Iic 3) 3 :=
+  threeBrackets_hasDerivWithinAt_Iic_three
+
+theorem threeBrackets_hasDerivWithinAt_Ici_three_pin :
+    HasDerivWithinAt threeBrackets.tax (2 / 5) (Set.Ici 3) 3 :=
+  threeBrackets_hasDerivWithinAt_Ici_three
+
 theorem threeBrackets_equal_split_pin :
     2 * threeBrackets.tax ((1 / 2 + 7 / 2) / 2) <
       threeBrackets.tax (1 / 2) + threeBrackets.tax (7 / 2) :=

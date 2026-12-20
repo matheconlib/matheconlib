@@ -32,7 +32,13 @@ The laws that certify the bracket meaning:
   smallest, times the income increment (`tax_sub_tax_le`, `le_tax_sub_tax`). The proof writes the
   increment as a weighted sum of the rates, the weights being the parts of the increment that fall
   in each bracket; it needs no ordering of the rates.
-* within a bracket, tax rises at exactly that bracket's rate (`tax_sub_tax_eq_rate_mul`).
+* within a bracket, tax rises at exactly that bracket's rate (`tax_sub_tax_eq_rate_mul`);
+* marginal rates as derivatives: strictly inside bracket `j` the tax has derivative `rate j`
+  (`hasDerivAt_tax`); at threshold `j` the left derivative is the rate below it, `rate j.castSucc`,
+  and the right derivative the rate above it, `rate j.succ` (`hasDerivWithinAt_tax_Iic`,
+  `hasDerivWithinAt_tax_Ici`). The tax is differentiable at the threshold exactly when the
+  rates agree (`differentiableAt_tax_threshold_iff`), with their common rate as the derivative
+  (`hasDerivAt_tax_threshold`). No sign or ordering of the rates is assumed.
 
 Consequences for the shared API of `MathEconLib.Taxation.Schedule`:
 
@@ -42,8 +48,6 @@ Consequences for the shared API of `MathEconLib.Taxation.Schedule`:
   (`monotone_tax`, `tax_nonneg`);
 * if the rates are nondecreasing, the tax is convex on nonnegative incomes (`convexOn_tax`), so the
   average-rate and splitting theorems of `MathEconLib.Taxation.Schedule` apply.
-
-Not covered here: one-sided marginal rates at the thresholds as derivatives.
 -/
 
 @[expose] public noncomputable section
@@ -155,6 +159,118 @@ theorem tax_sub_tax_eq_rate_mul (j : Fin (k + 1)) {x y : ℝ} (hxy : x ≤ y)
   simp_rw [h]
   rw [← Finset.sum_mul, sum_ite_castSucc_lt k b.rate j]
   ring
+
+/-! ### Marginal rates as derivatives -/
+
+section Deriv
+
+open Filter Topology
+
+/-- Within a bracket, in either order of the incomes, tax changes at that bracket's rate. -/
+private theorem tax_sub_tax_eq_rate_mul' (j : Fin (k + 1)) {x y : ℝ}
+    (hx : (∀ i : Fin k, i.castSucc < j → b.threshold i ≤ x) ∧
+      ∀ i : Fin k, j ≤ i.castSucc → x ≤ b.threshold i)
+    (hy : (∀ i : Fin k, i.castSucc < j → b.threshold i ≤ y) ∧
+      ∀ i : Fin k, j ≤ i.castSucc → y ≤ b.threshold i) :
+    b.tax y - b.tax x = b.rate j * (y - x) := by
+  rcases le_total x y with h | h
+  · exact b.tax_sub_tax_eq_rate_mul j h hx.1 hy.2
+  · linear_combination -b.tax_sub_tax_eq_rate_mul j h hy.1 hx.2
+
+/-- If, near `x` within `s`, incomes stay in the closed bracket `j` that contains `x`, the tax has
+derivative `rate j` at `x` within `s`. -/
+private theorem hasDerivWithinAt_tax_of_eventually (j : Fin (k + 1)) {x : ℝ} {s : Set ℝ}
+    (hx : (∀ i : Fin k, i.castSucc < j → b.threshold i ≤ x) ∧
+      ∀ i : Fin k, j ≤ i.castSucc → x ≤ b.threshold i)
+    (h : ∀ᶠ y in 𝓝[s] x, (∀ i : Fin k, i.castSucc < j → b.threshold i ≤ y) ∧
+      ∀ i : Fin k, j ≤ i.castSucc → y ≤ b.threshold i) :
+    HasDerivWithinAt b.tax (b.rate j) s x := by
+  have hlin : HasDerivAt (fun y ↦ b.tax x + b.rate j * (y - x)) (b.rate j) x := by
+    simpa only [mul_one] using (((hasDerivAt_id' x).sub_const x).const_mul (b.rate j)).const_add
+      (b.tax x)
+  refine (hlin.hasDerivWithinAt.congr (fun y hy ↦ ?_) (by simp)).mono_of_mem_nhdsWithin h
+  show b.tax y = b.tax x + b.rate j * (y - x)
+  linear_combination b.tax_sub_tax_eq_rate_mul' j hx hy
+
+/-- Strictly inside bracket `j`, the marginal rate is the derivative of the tax. The incomes of
+bracket `j` lie above the thresholds `i` with `i.castSucc < j` and below those with
+`j ≤ i.castSucc`. -/
+theorem hasDerivAt_tax (j : Fin (k + 1)) {x : ℝ}
+    (hx : ∀ i : Fin k, i.castSucc < j → b.threshold i < x)
+    (hx' : ∀ i : Fin k, j ≤ i.castSucc → x < b.threshold i) :
+    HasDerivAt b.tax (b.rate j) x := by
+  have hev : ∀ i : Fin k, ∀ᶠ y in 𝓝 x,
+      (i.castSucc < j → b.threshold i ≤ y) ∧ (j ≤ i.castSucc → y ≤ b.threshold i) := by
+    intro i
+    by_cases hi : i.castSucc < j
+    · filter_upwards [eventually_gt_nhds (hx i hi)] with y hy
+      exact ⟨fun _ ↦ hy.le, fun h ↦ absurd hi (not_lt.2 h)⟩
+    · filter_upwards [eventually_lt_nhds (hx' i (not_lt.1 hi))] with y hy
+      exact ⟨fun h ↦ absurd h hi, fun _ ↦ hy.le⟩
+  refine hasDerivWithinAt_univ.1 (b.hasDerivWithinAt_tax_of_eventually j
+    ⟨fun i hi ↦ (hx i hi).le, fun i hi ↦ (hx' i hi).le⟩ ?_)
+  rw [nhdsWithin_univ]
+  filter_upwards [eventually_all.2 hev] with y hy
+  exact ⟨fun i hi ↦ (hy i).1 hi, fun i hi ↦ (hy i).2 hi⟩
+
+/-- At threshold `j`, the left marginal rate is the rate of the bracket below it: the tax has
+derivative `rate j.castSucc` within `Iic (threshold j)`. -/
+theorem hasDerivWithinAt_tax_Iic (j : Fin k) :
+    HasDerivWithinAt b.tax (b.rate j.castSucc) (Iic (b.threshold j)) (b.threshold j) := by
+  have hlo : ∀ i : Fin k, i.castSucc < j.castSucc → b.threshold i < b.threshold j :=
+    fun i hi ↦ b.threshold_strictMono (Fin.castSucc_lt_castSucc_iff.1 hi)
+  have hhi : ∀ i : Fin k, j.castSucc ≤ i.castSucc → b.threshold j ≤ b.threshold i :=
+    fun i hi ↦ b.threshold_strictMono.monotone (Fin.castSucc_le_castSucc_iff.1 hi)
+  have hev : ∀ i : Fin k, ∀ᶠ y in 𝓝[Iic (b.threshold j)] b.threshold j,
+      i.castSucc < j.castSucc → b.threshold i ≤ y := fun i ↦
+    eventually_imp_distrib_left.2 fun hi ↦
+      (Eventually.filter_mono nhdsWithin_le_nhds (eventually_gt_nhds (hlo i hi))).mono
+        fun _ h ↦ h.le
+  refine b.hasDerivWithinAt_tax_of_eventually j.castSucc ⟨fun i hi ↦ (hlo i hi).le, hhi⟩ ?_
+  filter_upwards [self_mem_nhdsWithin, eventually_all.2 hev] with y hy hy'
+  exact ⟨hy', fun i hi ↦ (mem_Iic.1 hy).trans (hhi i hi)⟩
+
+/-- At threshold `j`, the right marginal rate is the rate of the bracket above it: the tax has
+derivative `rate j.succ` within `Ici (threshold j)`. -/
+theorem hasDerivWithinAt_tax_Ici (j : Fin k) :
+    HasDerivWithinAt b.tax (b.rate j.succ) (Ici (b.threshold j)) (b.threshold j) := by
+  have hlo : ∀ i : Fin k, i.castSucc < j.succ → b.threshold i ≤ b.threshold j :=
+    fun i hi ↦ b.threshold_strictMono.monotone (Fin.castSucc_lt_succ_iff.1 hi)
+  have hhi : ∀ i : Fin k, j.succ ≤ i.castSucc → b.threshold j < b.threshold i :=
+    fun i hi ↦ b.threshold_strictMono (Fin.succ_le_castSucc_iff.1 hi)
+  have hev : ∀ i : Fin k, ∀ᶠ y in 𝓝[Ici (b.threshold j)] b.threshold j,
+      j.succ ≤ i.castSucc → y ≤ b.threshold i := fun i ↦
+    eventually_imp_distrib_left.2 fun hi ↦
+      (Eventually.filter_mono nhdsWithin_le_nhds (eventually_lt_nhds (hhi i hi))).mono
+        fun _ h ↦ h.le
+  refine b.hasDerivWithinAt_tax_of_eventually j.succ ⟨hlo, fun i hi ↦ (hhi i hi).le⟩ ?_
+  filter_upwards [self_mem_nhdsWithin, eventually_all.2 hev] with y hy hy'
+  exact ⟨fun i hi ↦ (hlo i hi).trans (mem_Ici.1 hy), hy'⟩
+
+/-- When the rates on either side of a threshold are equal, the threshold is economically
+irrelevant: the tax is differentiable there, at that common rate. -/
+theorem hasDerivAt_tax_threshold (j : Fin k) (h : b.rate j.castSucc = b.rate j.succ) :
+    HasDerivAt b.tax (b.rate j.succ) (b.threshold j) := by
+  have hl := b.hasDerivWithinAt_tax_Iic j
+  rw [h] at hl
+  have hu := hl.union (b.hasDerivWithinAt_tax_Ici j)
+  rwa [Iic_union_Ici, hasDerivWithinAt_univ] at hu
+
+end Deriv
+
+/-- The tax is differentiable at a threshold exactly when the adjacent rates agree. -/
+theorem differentiableAt_tax_threshold_iff (j : Fin k) :
+    DifferentiableAt ℝ b.tax (b.threshold j) ↔ b.rate j.castSucc = b.rate j.succ := by
+  constructor
+  · intro h
+    have hl := uniqueDiffOn_Iic (b.threshold j) _ self_mem_Iic
+    have hr := uniqueDiffWithinAt_Ici (b.threshold j)
+    calc b.rate j.castSucc = derivWithin b.tax (Iic (b.threshold j)) (b.threshold j) :=
+          ((b.hasDerivWithinAt_tax_Iic j).derivWithin hl).symm
+      _ = deriv b.tax (b.threshold j) := h.derivWithin hl
+      _ = derivWithin b.tax (Ici (b.threshold j)) (b.threshold j) := (h.derivWithin hr).symm
+      _ = b.rate j.succ := (b.hasDerivWithinAt_tax_Ici j).derivWithin hr
+  · exact fun h ↦ (b.hasDerivAt_tax_threshold j h).differentiableAt
 
 /-- Between two incomes, tax rises by at most `ρ` times the increment when every rate is at most
 `ρ`. -/
