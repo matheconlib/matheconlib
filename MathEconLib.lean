@@ -61,6 +61,7 @@ public import MathEconLib.Decision.Continuity
 public import MathEconLib.Decision.ExpectedUtility
 public import MathEconLib.Decision.Independence
 public import MathEconLib.Decision.Lottery
+public import MathEconLib.Decision.ProportionalGain
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
