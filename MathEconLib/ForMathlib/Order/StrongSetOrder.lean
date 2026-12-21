@@ -72,6 +72,14 @@ theorem inf_mem (h : StrongSetLE A B) (ha : a ∈ A) (hb : b ∈ B) : a ⊓ b �
 theorem sup_mem (h : StrongSetLE A B) (ha : a ∈ A) (hb : b ∈ B) : a ⊔ b ∈ B :=
   (h ha hb).2
 
+/-- Least elements respect the strong set order, via the meet. -/
+theorem isLeast_le (h : StrongSetLE A B) (ha : IsLeast A a) (hb : IsLeast B b) : a ≤ b :=
+  (ha.2 (h.inf_mem ha.1 hb.1)).trans inf_le_right
+
+/-- Greatest elements respect the strong set order, via the join. -/
+theorem isGreatest_le (h : StrongSetLE A B) (ha : IsGreatest A a) (hb : IsGreatest B b) : a ≤ b :=
+  le_sup_left.trans (hb.2 (h.sup_mem ha.1 hb.1))
+
 /-- The strong set order is transitive through a nonempty middle set. -/
 theorem trans (hAB : StrongSetLE A B) (hBC : StrongSetLE B C) (hB : B.Nonempty) :
     StrongSetLE A C := by
