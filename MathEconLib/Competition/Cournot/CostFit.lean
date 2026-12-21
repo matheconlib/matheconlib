@@ -153,7 +153,8 @@ theorem exists_cost_allocation_regret_le_iff [Nonempty T] (n : ℕ) (hn : 0 < n)
   constructor
   · rintro ⟨k, hk, H⟩
     have h := (exists_allocation_regret_le_iff n hn a b (fun _ => k) Q hb hQ ε).mp H
-    exact (fixedGain_fittedCost p b z hb (fun t => div_nonneg (hQ t) (by positivity)) k hk).1.trans h
+    have hz (t : T) : 0 ≤ z t := div_nonneg (hQ t) (by positivity)
+    exact (fixedGain_fittedCost p b z hb hz k hk).1.trans h
   · intro H
     exact ⟨fittedCost p b z, le_max_left _ _,
       (exists_allocation_regret_le_iff n hn a b (fun _ => fittedCost p b z) Q hb hQ ε).mpr H⟩
