@@ -71,15 +71,51 @@ theorem best (π : Bool → Bool) :
   rw [value_eq, accept_high] at opt
   exact opt π
 
+/-- The lowest accepted offer pays two per period, above the reservation wage. -/
+theorem least_accepted_wage :
+    IsLeast ((fun high : Bool ↦ if high then (2 : ℝ) else 0) ''
+      {s | stopOnTies job (1 / 2) (valueFunction job (1 / 2) discount_lt) s = true}) 2 := by
+  rw [value_eq, accept_high]
+  refine ⟨⟨true, rfl, rfl⟩, ?_⟩
+  rintro _ ⟨s, hs, rfl⟩
+  change s = true at hs
+  subst s
+  exact le_rfl
+
+/-- At zero discount a greedy rule attains the Bellman value at a supplied fixed point. -/
+private theorem attains (M : Model Bool) (v : Bool → ℝ) (hv : bellman M 0 v = v)
+    (π : Bool → Bool) (hπ : IsGreedy M 0 π v) :
+    policyValue M 0 (by norm_num) π = valueFunction M 0 (by norm_num) := by
+  apply (policyValue_eq_valueFunction_iff_isGreedy M 0 (by norm_num) π).mpr
+  rw [← (contracts M 0 (by norm_num)).fixedPoint_unique hv]
+  exact hπ
+
 -- At zero discount, accepting and waiting both attain a zero payoff on a tie.
 example : IsGreedy (iid offers 0 (fun _ ↦ 0)) 0 (fun _ ↦ false) 0 ∧
     stopOnTies (iid offers 0 (fun _ ↦ 0)) 0 0 = (fun _ ↦ true) := by
   constructor <;> funext s <;> simp [policyStep, bellman, waitValue, stopOnTies, iid]
+
+example : policyValue (iid offers 0 (fun _ ↦ 0)) 0 (by norm_num) (fun _ ↦ false) =
+    valueFunction (iid offers 0 (fun _ ↦ 0)) 0 (by norm_num) := by
+  apply attains _ 0
+  · funext s
+    simp [bellman, waitValue, iid]
+  · funext s
+    simp [policyStep, bellman, waitValue, iid]
 
 -- A waiting subsidy above all exit payoffs can make the stopping region empty.
 example : {s | stopOnTies (iid offers 5 (fun high ↦ if high then 4 else 0)) 0 0 s = true} =
     ∅ := by
   ext s
   cases s <;> norm_num [stopOnTies, waitValue, iid]
+
+example : policyValue (iid offers 5 (fun high ↦ if high then 4 else 0)) 0
+    (by norm_num) (fun _ ↦ false) =
+    valueFunction (iid offers 5 (fun high ↦ if high then 4 else 0)) 0 (by norm_num) := by
+  apply attains _ (fun _ ↦ 5)
+  · funext s
+    cases s <;> norm_num [bellman, waitValue, iid, max_def]
+  · funext s
+    cases s <;> norm_num [policyStep, bellman, waitValue, iid, max_def]
 
 end MathEconLibExamples.DynamicProgramming.JobSearch
