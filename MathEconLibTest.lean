@@ -26,6 +26,7 @@ import MathEconLibTest.Choice.WeakPreferencesGame
 import MathEconLibTest.Choice.WeakPreferencesPublicImport
 import MathEconLibTest.ComparativeStatics.Compatibility
 import MathEconLibTest.ComparativeStatics.Counterexamples
+import MathEconLibTest.ComparativeStatics.Topkis
 import MathEconLibTest.Competition.Cap
 import MathEconLibTest.Competition.CapExamples
 import MathEconLibTest.Competition.Cournot
@@ -57,6 +58,8 @@ import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.GameTheory.ActionMaps
+import MathEconLibTest.GameTheory.BayesCorrelatedNull
+import MathEconLibTest.GameTheory.BayesCorrelatedPublicImport
 import MathEconLibTest.GameTheory.BestResponseEncoding
 import MathEconLibTest.GameTheory.CandidateValidity
 import MathEconLibTest.GameTheory.Choice

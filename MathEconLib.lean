@@ -50,6 +50,7 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
 public import MathEconLib.Competition.FirmSupport
@@ -101,6 +102,7 @@ public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
+public import MathEconLib.GameTheory.Strategic.Bayesian.Correlated
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
 public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
