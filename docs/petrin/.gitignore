@@ -15,3 +15,5 @@ Petrin-results.html
 !results/audit.log
 !results/derived.log
 !results/forward.log
+!results/workers.csv
+!results/workers_repeat.csv

@@ -147,3 +147,49 @@ $$
 The first term checks Rust reverse mode against its full Jacobian. The last term compares both derivatives using **the same** moment vector. The middle term contains the contribution $-L_r A(b_r-b_u)$ and the effect of differences in $g_0$. The program computes the contribution of the coefficient difference from the final 25 Jacobian columns, which equal $-A$. The diagnostic never changes an optimizer input.
 
 Across the [seven local evaluations](results/profile_check.csv) the maximum coordinate difference was $3.28\times10^{-5}$ or less. The maximum last term was below $3.50\times10^{-8}$. Removing the linear coefficient contribution alone left a discrepancy below $5.31\times10^{-8}$. This local comparison isolates where the discrepancy enters the calculation. It does not attribute every digit to one linear algebra routine. The [archived Unified results](results/seven.csv) come from a different environment, so their raw gradients are reported separately.
+
+## 9. One worker pool, two ordered passes
+
+[Mirlind Mustafa’s Unified.6 implementation](https://github.com/mmecon/pyblp_unified/blob/bc502587a6c1b74143aa57128aedabafc6f31fe2/pyblp/_petrin_parallel.py) assigns groups of markets to processes for one GMM step. The [Rust executor](src/workers.rs) starts one team at the first market calculation and joins it after the last Hessian. Threads claim the larger markets first, in descending order of product count. Assignment can change between evaluations. Within each evaluation the same thread solves a market and computes its reverse contribution.
+
+### What must travel between markets?
+
+Consider average family size among minivan buyers. A year with twice the mass of minivan buyers should carry twice the weight. Let $a_t$ be the total family size weighted by minivan choice probabilities and $b_t$ the mass of minivan buyers in year $t$. The residual and its differential along the inverted path are
+
+$$
+g_r=y_r-\frac{\sum_t a_t}{\sum_t b_t},
+\qquad
+dg_r=-\frac{\sum_t da_t}{\sum_t b_t}.
+$$
+
+Each $b_t$ is fixed by the observed product shares. Averaging the 13 yearly ratios would generally change the model. The same pooling requirement determines the work split for the other nine ratios.
+
+1. **Local calculation.** At the current parameter vector, each worker solves demand and recovers costs. It returns mean utilities, log costs and the 20 numerator and denominator contributions. Draw probabilities, markups and ownership matrices stay on that worker.
+2. **Global calculation.** The [Petrin adapter](src/petrin.rs) restores year order, pools the ratios, profiles the 25 linear coefficients and forms $Wg$. It sends the weights in Section 5 back to the workers. All markets therefore use the same fitted coefficients and survey denominators.
+3. **Local derivative.** Each worker consumes its retained state and returns a 13-component score per market. The coordinator sums these in year order. It uses the same pool for full forward evaluations of the Jacobian and survey covariance at the estimates. The two diagnostic Hessians still use both sides of all 13 perturbations.
+
+### Reuse and verification
+
+The executor takes a cost hint per index and offers `map` and `two_pass`. A second estimator supplies its own local solve, global calculation and reverse function. The local state can even have a Rust type that cannot be sent between threads. A one-worker call runs inline. Every parallel batch uses fresh reply channels and checks that each index occurs once. If a solve or the global calculation fails, closing the return channels cancels the reverse pass. The next trial cannot receive the previous trial's weights.
+
+[OrderedMarketReduction](../../MathEconLibExamples/Econometrics/OrderedMarketReduction.lean) proves that gathering correct indexed replies from a permutation and then folding in canonical order gives the serial result. The two-pass theorem composes this identity through a global calculation and correct retained states. It requires no associativity or commutativity of addition. This matters for floating-point sums. The [two-market Lean example](../../MathEconLibTest/Econometrics/PetrinFull.lean) receives replies in reverse order, computes $1/(2+3)$ and returns $[4/5,1]$ in the original order. The Rust test `global_weight_applies_to_local_residuals` runs the same example with one and two workers.
+
+Lean assumes correct replies for each job. Rust tests cover indexing, same-thread state, cancellation and reuse after errors. The [paired benchmark](reference/workers.sh) separately checks the serialized outputs against a fresh serial fit. Equality on these data does not certify the scheduler, the BLAS implementation or arithmetic on another machine.
+
+### Check the proof boundary
+
+From the repository root, run the following in Bash. The compiled check covers the five modules and the example file, and the source check covers the five client applications.
+
+```bash
+out=docs/petrin/.local
+mkdir -p "$out"
+lake build MathEconLibTest.Econometrics.PetrinFull
+lake env lean --run scripts/CheckProofIntegrity.lean "$out/compiled.json" \
+  MathEconLibExamples.Econometrics.OrderedMarketReduction \
+  MathEconLibExamples.Econometrics.Petrin{Full,Pullback,Curvature,Elasticities} \
+  MathEconLibTest.Econometrics.PetrinFull
+lake env lean --run scripts/CheckProofIntegrity.lean --source "$out/examples.json" \
+  MathEconLibTest/Econometrics/PetrinFull.lean MathEconLibTest.Econometrics.PetrinFull
+```
+
+The scoped audit checked 86 declarations with only the three permitted axioms (`propext`, `Quot.sound` and `Classical.choice`). The numerical checks in [the reproduction instructions](README.md#reproduction) exercise the separate Rust implementation.
