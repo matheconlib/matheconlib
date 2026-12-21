@@ -322,6 +322,13 @@ theorem convexOn_tax (h : Monotone b.rate) : ConvexOn ℝ (Ici 0) b.tax := by
     simp [tax, Finset.sum_apply]
   exact e ▸ hlin.add hsum
 
+/-- For nondecreasing bracket rates, the average rate at a threshold is at most the rate of the
+bracket above it. -/
+theorem averageRate_tax_threshold_le_rate_succ (h : Monotone b.rate) (j : Fin k) :
+    averageRate b.tax (b.threshold j) ≤ b.rate j.succ := by
+  rw [← (b.hasDerivWithinAt_tax_Ici j).derivWithin (uniqueDiffWithinAt_Ici _)]
+  exact averageRate_le_rightDeriv (b.convexOn_tax h) b.tax_zero (b.threshold_pos j)
+
 end Brackets
 
 end MathEconLib.Taxation
