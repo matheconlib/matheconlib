@@ -26,14 +26,14 @@ example (p q r : ℝ) :
   exists_rescue_prob_iff r
 
 example (f : ℝ) :
-    (∃ d, Marginals d (1/10) (1/10) ∧ 200 * rescue d = f) ↔ f ∈ Set.Icc 0 20 := by
-  rw [exists_price_iff (p := 1/10) (q := 1/10) (L := 200)
+    (∃ d, Marginals d (1 / 10) (1 / 10) ∧ 200 * rescue d = f) ↔ f ∈ Set.Icc 0 20 := by
+  rw [exists_price_iff (p := 1 / 10) (q := 1 / 10) (L := 200)
     (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
     (by norm_num)]
   norm_num [min_def, max_def]
 
-example (d : FinDist (Bool × Bool)) (hm : Marginals d (1/10) (1/10))
-    (hind : d (true, true) = (1/10) * (1/10)) :
+example (d : FinDist (Bool × Bool)) (hm : Marginals d (1 / 10) (1 / 10))
+    (hind : d (true, true) = (1 / 10) * (1 / 10)) :
     200 * rescue d = 18 := by
   rw [rescue_eq]
   have h := hm.1
@@ -46,8 +46,8 @@ example (d : FinDist (Bool × Bool)) :
   (buy_iff_fee_le d 200 _).mpr le_rfl
 
 example (f : ℝ) :
-    (∃ d, Marginals d (1/10) 1 ∧ 200 * rescue d = f) ↔ f = 0 := by
-  rw [exists_price_iff (p := 1/10) (q := 1) (L := 200)
+    (∃ d, Marginals d (1 / 10) 1 ∧ 200 * rescue d = f) ↔ f = 0 := by
+  rw [exists_price_iff (p := 1 / 10) (q := 1) (L := 200)
     (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
     (by norm_num)]
   norm_num [max_def, min_def, Set.Icc_self]
