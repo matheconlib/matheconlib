@@ -18,9 +18,10 @@ guilt is at least `1/2`, and the prosecutor wants a conviction.
 Without information the judge acquits. Full disclosure convicts with probability `3/10`. The
 Kamenica–Gentzkow signal always reports `true` (recommending conviction) on a guilty defendant, and
 on an innocent one with probability `3/7`. Its posteriors are `1/2` and `0`, so the judge
-convicts with probability `3/5`. No signal, over any finite signal set, does better: conviction is
-bounded by twice the posterior probability of guilt, whose prior mean is `3/5`. Reading the signal
-as a recommendation, following it is obedient for a judge who is rewarded for a correct verdict.
+convicts with probability `3/5`. No signal, over any finite signal set, does better: Bayes
+plausibility gives mean posterior guilt of `3/10`, and the conviction indicator is at most twice
+posterior guilt, so conviction probability is at most `3/5`. Reading the signal as a
+recommendation, following it is obedient for a judge who is rewarded for a correct verdict.
 
 ## Main statements
 
@@ -101,8 +102,9 @@ theorem senderValue_kgSignal : senderValue prior kgSignal convicts = 3 / 5 := by
     signalLaw_kgSignal_false]
   norm_num
 
-/-- **No signal convicts more often.** Over any finite signal set, conviction is bounded by twice
-the posterior probability of guilt, whose prior mean is `3/5`. -/
+/-- **No signal convicts more often.** Over any finite signal set, Bayes plausibility gives mean
+posterior guilt of `3/10`. The conviction indicator is at most twice posterior guilt, so
+conviction probability is at most `3/5`. -/
 theorem senderValue_le {S : Type*} [Fintype S] (π : Bool → FinDist S) :
     senderValue prior π convicts ≤ 3 / 5 := by
   have hbound := senderValue_le_of_le_expect prior π convicts (fun ω ↦ if ω then 2 else 0)

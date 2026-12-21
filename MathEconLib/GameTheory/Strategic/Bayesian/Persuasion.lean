@@ -38,7 +38,7 @@ posterior.
 
 * `Persuasion.senderValue_eq_expect`: The sender's payoff integrates `v` over the posteriors.
 * `Persuasion.exists_senderValue_eq_iff`: Attainable payoffs are splitting values (Kamenica and
-  Gentzkow 2011, Corollary 1, at a fixed finite signal set).
+  Gentzkow 2011, Proposition 1(i) ⇔ (iii), for a fixed finite set of signal labels).
 * `Persuasion.senderValue_le_of_le_expect`: An affine majorant bounds every attainable payoff.
 * `Persuasion.isObedient_iff_posterior`: Obedience of a recommendation kernel is posterior
   optimality of every recommendation that is sent.
@@ -46,7 +46,7 @@ posterior.
 ## References
 
 Emir Kamenica and Matthew Gentzkow (2011), *Bayesian persuasion*, American Economic Review
-**101**(6), 2590–2615, Proposition 1 and Corollary 1. [DOI](https://doi.org/10.1257/aer.101.6.2590).
+**101**(6), 2590–2615, Proposition 1. [DOI](https://doi.org/10.1257/aer.101.6.2590).
 
 Dirk Bergemann and Stephen Morris (2016), *Bayes correlated equilibrium and the comparison of
 information structures in games*, Theoretical Economics **11**, 487–522.
@@ -103,7 +103,8 @@ private lemma posteriorOrPrior_eq (prior : FinDist Ω) (π : Ω → FinDist S) (
 
 /-- **Attainable sender payoffs are splitting values.** A payoff is attained by some signal with
 signal set `S` if and only if it is the expected value of `v` over some splitting of the prior
-indexed by `S`. -/
+indexed by `S`. This is Kamenica and Gentzkow (2011), Proposition 1(i) ⇔ (iii), for a fixed finite
+set of signal labels. -/
 theorem exists_senderValue_eq_iff (prior : FinDist Ω) (v : FinDist Ω → ℝ) (x : ℝ) :
     (∃ π : Ω → FinDist S, senderValue prior π v = x) ↔
       ∃ (w : FinDist S) (μ : S → FinDist Ω),

@@ -174,7 +174,7 @@ lemma signalLaw_mul_expect_posterior (prior : FinDist Ω) (π : Ω → FinDist S
 /-- **Posterior expectations are conditional expectations.** Integrating a function of the state
 against the posterior is the same as integrating it against the joint law conditioned on the
 signal. This connects posteriors with the positive-mass conditioning API. -/
-theorem expect_posterior [DecidableEq S] {V : Type*} [AddCommGroup V] [Module ℝ V]
+theorem expect_posterior [DecidableEq S] {V : Type*} [AddCommMonoid V] [Module ℝ V]
     (prior : FinDist Ω) (π : Ω → FinDist S) (s : S) (h : 0 < (signalLaw prior π).pmf s)
     (h' : 0 < (jointLaw prior π).probEvent {x | x.2 = s}) (f : Ω → V) :
     (posterior prior π s h).expect f =
