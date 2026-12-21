@@ -107,6 +107,8 @@ import MathEconLibTest.Matching.Relabel
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Mechanism.AffineMaximizer
+import MathEconLibTest.Mechanism.AffineMaximizerPublicImport
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
@@ -121,6 +123,8 @@ import MathEconLibTest.Mechanism.Groves
 import MathEconLibTest.Mechanism.GrovesPublicImport
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
+import MathEconLibTest.Mechanism.Roberts
+import MathEconLibTest.Mechanism.RobertsPublicImport
 import MathEconLibTest.Mechanism.TruthfulNash
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
