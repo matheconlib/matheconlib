@@ -41,6 +41,7 @@ import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
+import MathEconLibTest.Decision.FairInsurance
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
