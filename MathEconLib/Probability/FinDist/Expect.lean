@@ -126,6 +126,17 @@ lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
   simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
   exact Finset.sum_comm
 
+/-- Equality in monotonicity of expectation is equivalent to equality on the support. -/
+lemma expect_eq_expect_iff_of_le_on_support [PartialOrder V]
+    [IsOrderedCancelAddMonoid V] [PosSMulMono ℝ V]
+    (d : FinDist α) {f g : α → V} (h : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f = d.expect g ↔ ∀ a ∈ d.support, f a = g a := by
+  simp only [expect_eq_sum_support]
+  rw [Finset.sum_eq_sum_iff_of_le fun a ha ↦
+    smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)]
+  exact forall_congr' fun a ↦ forall_congr' fun ha ↦
+    smul_right_inj (Finset.mem_filter.mp ha).2.ne'
+
 section Ordered
 
 variable [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
@@ -152,33 +163,16 @@ other distribution. -/
 lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
     (h : ∀ a, 0 < d.pmf a → ∀ b, f b ≤ f a) (d' : FinDist α) :
     d'.expect f ≤ d.expect f := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
   obtain ⟨a₀, ha₀⟩ := d.exists_pmf_pos
   have hmax : ∀ b, f b ≤ f a₀ := h a₀ ha₀
-  have hexpect_le : d'.expect f ≤ f a₀ :=
-    le_of_le_of_eq (expect_mono d' f (fun _ ↦ f a₀) hmax) (expect_const d' (f a₀))
-  have hexpect_eq : d.expect f = f a₀ := by
-    calc
-      d.expect f = d.expect (fun _ ↦ f a₀) := by
-        apply Finset.sum_congr rfl
-        intro a _
-        rcases eq_or_lt_of_le (d.nonneg a) with hz | hp
-        · simp only [← hz, zero_smul]
-        · rw [le_antisymm (hmax a) (h a hp a₀)]
-      _ = f a₀ := expect_const d _
-  exact hexpect_eq ▸ hexpect_le
+  have heq : ∀ b ∈ d.support, f b = f a₀ := fun b hb ↦
+    le_antisymm (hmax b) (h b (Finset.mem_filter.mp hb).2 a₀)
+  have hmean := (d.expect_eq_expect_iff_of_le_on_support
+    (g := fun _ ↦ f a₀) (fun b _ ↦ hmax b)).mpr heq
+  simpa only [hmean, expect_const] using d'.expect_mono f (fun _ ↦ f a₀) hmax
 
 end Ordered
-
-/-- Equality in monotonicity of expectation is equivalent to equality on the support. -/
-lemma expect_eq_expect_iff_of_le_on_support [PartialOrder V]
-    [IsOrderedCancelAddMonoid V] [PosSMulMono ℝ V]
-    (d : FinDist α) {f g : α → V} (h : ∀ a ∈ d.support, f a ≤ g a) :
-    d.expect f = d.expect g ↔ ∀ a ∈ d.support, f a = g a := by
-  simp only [expect_eq_sum_support]
-  rw [Finset.sum_eq_sum_iff_of_le fun a ha ↦
-    smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)]
-  exact forall_congr' fun a ↦ forall_congr' fun ha ↦
-    smul_right_inj (Finset.mem_filter.mp ha).2.ne'
 
 end Module
 
@@ -218,14 +212,10 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
     [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
     {d : FinDist α} {f : α → V} (h : ∀ b, f b ≤ d.expect f) {a : α} (ha : 0 < d.pmf a) :
     f a = d.expect f := by
-  have hnonneg : ∀ b ∈ Finset.univ, 0 ≤ d.pmf b • (d.expect f - f b) :=
-    fun b _ ↦ smul_nonneg (d.nonneg b) (sub_nonneg.mpr (h b))
-  have hsum : ∑ b, d.pmf b • (d.expect f - f b) = 0 := by
-    change d.expect (fun b ↦ d.expect f - f b) = 0
-    rw [expect_sub, expect_const, sub_self]
-  have hterm : d.pmf a • (d.expect f - f a) = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
-  exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
+  have heq : ∀ b ∈ d.support, f b = d.expect f :=
+    (d.expect_eq_expect_iff_of_le_on_support (g := fun _ ↦ d.expect f) (fun b _ ↦ h b)).mp
+      (d.expect_const _).symm
+  exact heq a (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
 
 /-- Weighted Chebyshev association inequality: if `f` monovaries with `g` on the support of `d`,
 then `f` and `g` have nonnegative covariance under `d`. No order on the outcome type is needed, and
