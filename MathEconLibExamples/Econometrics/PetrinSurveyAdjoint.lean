@@ -5,7 +5,9 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLibExamples.Econometrics.MixedLogitAutomobile
+public import MathEconLibExamples.Econometrics.MixedLogitScore
+public import MathEconLibExamples.Econometrics.QuadraticGMM
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -25,7 +27,9 @@ of the ratios along an exactly inverted path. It reuses the utility and cost
 adjoints of `MixedLogitAutomobile.coupled_adjoint`. Each numerator can depend on
 the parameters directly and through mean utilities.
 
-The path derivatives and the linearized demand and supply equations are inputs.
+The final GMM result obtains the survey numerator derivatives from the logit
+formula and allows weights linking the survey and market residuals. It takes
+utility and taste derivatives and the linearized pricing system as inputs.
 The proof covers finite sums and real arithmetic. An application must establish
 positive conditioning masses and check numerical accuracy separately.
 
@@ -136,5 +140,68 @@ theorem hasDerivAt_inverted_survey_objective
   congr 1
   refine Finset.sum_congr rfl fun r _ => ?_
   rw [surveyMass_eq_observed w (base r) (mask r) s (p x) hx, hD r]
+
+open MixedLogitScore
+
+variable {K : Type*} [Fintype K]
+
+/-- Differentiate half the fixed-weight quadratic loss for the stacked market
+and survey residuals. The left block contains the market residuals. The right
+block contains predicted survey ratios minus their targets. All products in
+this application are inside choices in one finite menu.
+
+The numerator derivatives are obtained from mean utility and taste paths.
+The weights `v` are evaluated at `t` using the entire residual vector. In
+particular, off-diagonal weights may couple demand, pricing and survey errors.
+The market derivative and linearized pricing equation are inputs. The demand
+linearization follows from exact share matching. -/
+theorem hasDerivAt_joint_GMM [DecidableEq J]
+    (δ : ℝ → J → ℝ) (μ : ℝ → I → J → ℝ) (t : ℝ)
+    (w : I → ℝ) (base : R → I → ℝ) (mask : R → J → ℝ) (s : J → ℝ)
+    (reward : R → I → J → ℝ) (target : R → ℝ) (D : R → {d : ℝ // 0 < d})
+    (W : Matrix (K ⊕ R) (K ⊕ R) ℝ) (m : (K ⊕ R) → ℝ → ℝ)
+    (M B : Matrix J J ℝ) (dμ : I → J → ℝ)
+    (dδ dc e gδ gc lam z : J → ℝ) (direct : ℝ)
+    (hδ : ∀ j, HasDerivAt (fun x => δ x j) (dδ j) t)
+    (hμ : ∀ i j, HasDerivAt (fun x => μ x i j) (dμ i j) t)
+    (hD : ∀ r, (∑ i, w i * base r i) + ∑ j, mask r j * s j = (D r).val)
+    (hm : ∀ k, DifferentiableAt ℝ (m k) t)
+    (hsupply : M *ᵥ dc = B *ᵥ dδ + e)
+    (hcost : Mᵀ *ᵥ lam = gc) :
+    let p := fun x => purchase (δ x) (μ x)
+    let H := fun j => payoffGradient w (p t) (fun _ k => if k = j then 1 else 0)
+    let A : Matrix J J ℝ := Matrix.of fun j k => ∑ i, H j i k
+    let b := fun j => ∑ i, H j i ⬝ᵥ dμ i
+    let v := fun k => ((W + Wᵀ) *ᵥ (fun j => m j t)) k / 2
+    let u := fun r => v (Sum.inr r) / (D r).val
+    let G := fun r => payoffGradient w (p t) (reward r)
+    let a := fun r => ∑ i, G r i ⬝ᵥ dμ i
+    let C : Matrix R J ℝ := Matrix.of fun r j => ∑ i, G r i j
+    (∀ᶠ x in 𝓝 t, ∀ j, ∑ i, w i * p x i j = s j) →
+    (∀ᶠ x in 𝓝 t, ∀ r, m (Sum.inr r) x =
+      (∑ i, w i * (p x i ⬝ᵥ reward r i)) / surveyMass w (base r) (mask r) (p x) -
+        target r) →
+    HasDerivAt (fun x => ∑ k, v (Sum.inl k) * m (Sum.inl k) x)
+      (direct + gδ ⬝ᵥ dδ + gc ⬝ᵥ dc) t →
+    Aᵀ *ᵥ z = (gδ + Cᵀ *ᵥ u) + Bᵀ *ᵥ lam →
+    HasDerivAt (fun x => ((fun k => m k x) ⬝ᵥ (W *ᵥ (fun k => m k x))) / 2)
+      (direct + u ⬝ᵥ a + lam ⬝ᵥ e - z ⬝ᵥ b) t := by
+  intro p H A b v u G a C hshare hres hmarket hutility
+  have hdemand : A *ᵥ dδ = -b :=
+    linearized_share_equation δ μ t dδ dμ w s hδ hμ hshare
+  let N := fun r x => ∑ i, w i * (p x i ⬝ᵥ reward r i)
+  let vr := fun r => v (Sum.inr r)
+  have hN (r : R) : HasDerivAt (N r) (a r + (C *ᵥ dδ) r) t :=
+    hasDerivAt_surveyNumerator δ μ t dδ dμ w (reward r) hδ hμ
+  have h := hasDerivAt_inverted_survey_objective w base mask s p N _ t
+    A M B C dδ dc b e gδ gc lam z a vr (fun r => (D r).val) direct
+    hshare hD hN hmarket hdemand hsupply hcost hutility
+  apply QuadraticGMM.hasDerivAt_quadratic_of_scalarization W m t _ hm
+  apply (h.sub_const (∑ r, vr r * target r)).congr_of_eventuallyEq
+  apply hres.mono
+  intro x hx
+  change (∑ k, v k * m k x) = _
+  rw [Fintype.sum_sum_type]
+  simp only [hx, mul_sub, Finset.sum_sub_distrib, N, vr, add_sub_assoc]
 
 end MathEconLib.Examples.Econometrics.PetrinSurveyAdjoint
