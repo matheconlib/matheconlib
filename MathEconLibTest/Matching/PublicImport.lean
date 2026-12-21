@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Ayan, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Ayan, Sven Hardy Benson
 -/
 module
 
@@ -10,7 +10,8 @@ public import MathEconLib
 /-!
 Client checks through the full public root. These exercise the raw fixed-point
 lattice, its IRC-dependent economic interpretation, structural locality, and
-the agreement of both executable algorithms with their optimal endpoints.
+the agreement of both executable algorithms with their optimal endpoints, and
+fixed-menu choice under unambiguous improvements.
 -/
 
 @[expose] public section
@@ -75,5 +76,65 @@ example : mkt.IsStableMatching mkt.womanGaleShapleyComputable :=
   mkt.stable_womanGaleShapleyComputable_via_fixedPoints
 
 end Marriage
+
+section SeededRejections
+
+open Function
+
+variable {M W : Type*} [Fintype M] [Fintype W] (mkt : MarriageMarket M W)
+
+/-! An enumeration branch can exclude a pair without losing a stable matching
+that already avoids it. These tests exercise the public root, including the
+unchanged empty-seed theorem. -/
+
+example (n : ℕ) {R₀ : Set (M × W)} {ν : M ≃. W}
+    (hν : mkt.IsStableMatching ν) (hR₀ : ∀ p ∈ R₀, p ∉ mkt.graphOf ν) :
+    ∀ p ∈ mkt.gsStep^[n] R₀, p ∉ mkt.graphOf ν :=
+  mkt.gs_iterate_avoids_stable n hν hR₀
+
+example (n : ℕ) {excluded : M × W}
+    (h : excluded ∉ mkt.graphOf mkt.galeShapley) :
+    ∀ p ∈ mkt.gsStep^[n] ({excluded} : Set (M × W)), p ∉ mkt.graphOf mkt.galeShapley :=
+  mkt.gs_iterate_singleton_avoids_stable n mkt.stable_galeShapley h
+
+example (n : ℕ) {ν : M ≃. W} (hν : mkt.IsStableMatching ν) :
+    ∀ p ∈ mkt.gsRejected n, p ∉ mkt.graphOf ν :=
+  mkt.gs_rejected_not_mem_stable n hν
+
+end SeededRejections
+
+section Improvements
+
+open MarriageMarket
+
+/-! The fixed-menu result and its finite form, reached through the public root and applied to an
+unambiguous improvement through its first clause. No finiteness is needed for the first. -/
+
+example {M W : Type} (old new : MarriageMarket M W) {w : W} {m : M} {Y : Set (M × W)}
+    (h : IsUnambiguousImprovement (new.prefW w) (old.prefW w) m)
+    (hm : (m, w) ∈ old.inducedChoiceW w Y) : (m, w) ∈ new.inducedChoiceW w Y :=
+  old.mem_inducedChoiceW_of_forall_lt_some new h.lt_some_of_lt_some hm
+
+example {M W : Type} [Fintype M] (old new : MarriageMarket M W) {w : W} {m : M}
+    {Y : Set (M × W)} (h : IsUnambiguousImprovement (new.prefW w) (old.prefW w) m)
+    (hm : old.bestW w Y = some m) : new.bestW w Y = some m :=
+  old.bestW_eq_some_of_forall_lt_some new h.lt_some_of_lt_some hm
+
+example {M : Type} {old new : LinearOrder (Option M)} {m a b : M}
+    (h : IsUnambiguousImprovement new old m) (ha : a ≠ m) (hb : b ≠ m) :
+    old.lt (some b) (some a) ↔ new.lt (some b) (some a) :=
+  h.some_lt_some_iff ha hb
+
+example {M : Type} {old new : LinearOrder (Option M)} {m a : M}
+    (h : IsUnambiguousImprovement new old m) (ha : a ≠ m) (hacc : old.lt none (some a)) :
+    new.lt none (some a) :=
+  h.none_lt_some_of_none_lt_some ha hacc
+
+/-! The relation is reflexive, so it is satisfiable on every preference. -/
+
+example {M : Type} (ord : LinearOrder (Option M)) (m : M) : IsUnambiguousImprovement ord ord m :=
+  ⟨fun _ h => h, fun _ _ _ _ => Iff.rfl, fun _ _ h => h⟩
+
+end Improvements
 
 end MathEconLibTest.Matching

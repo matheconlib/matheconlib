@@ -17,6 +17,7 @@ public import MathEconLib.RevealedPreference.EquilibriumElimination
 public import MathEconLib.RevealedPreference.EquilibriumWelfare
 public import MathEconLib.RevealedPreference.GARP
 public import MathEconLib.RevealedPreference.LocalNonsatiation
+public import MathEconLib.RevealedPreference.WGARP
 
 /-!
 # Finite revealed preference
@@ -38,6 +39,9 @@ disjunction of fully eliminated observable inequalities, using the generic mixed
 weak/strict elimination in `ForMathlib.LinearInequalities`. `EquilibriumWelfare`
 retains the certified allocation and proves the classical reciprocal-multiplier
 welfare maximization and Pareto-efficiency implication.
+`WGARP` reuses finite Afriat on each pair of observations to characterize WGARP by
+continuous, strictly increasing, sign-asymmetric numerical preferences and finite
+coherent coalitional multi-utility. Its choice interface accommodates cyclic preferences.
 
 See the leaf modules for hypotheses, sources, and proof provenance, and
 `MathEconLibExamples.RevealedPreference` for checked applications.

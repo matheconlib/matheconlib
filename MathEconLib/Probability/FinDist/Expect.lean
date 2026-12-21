@@ -1,18 +1,21 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Bo Cowgill, Sven Benson
 -/
 module
 
 public import MathEconLib.Probability.FinDist.Basic
+public import Mathlib.Algebra.BigOperators.Expect
+public import Mathlib.Algebra.Order.Monovary
 
 /-!
 # Expectations for finite distributions
 
 Expectation under a finite distribution is the probability-weighted sum of a function taking values
 in a real module. It is linear, and taking a binary mixture of distributions takes the same convex
-combination of expectations. Expectation is monotone when the order respects addition and
+combination of expectations. A finite mixture similarly averages the component expectations.
+Expectation is monotone when the order respects addition and
 nonnegative scalar multiplication.
 
 Distributions supported on maximizers achieve maximal expectation. Conversely, if a distribution's
@@ -26,7 +29,12 @@ expectation.
 ## Main statements
 
 * `FinDist.expect_add`: Additivity of expectation.
+* `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
+* `FinDist.expect_finMixture`: Expectation of a finite mixture.
+* `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
+* `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
+* `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -59,6 +67,13 @@ noncomputable def expect (d : FinDist α) (f : α → V) : V :=
 lemma expect_eq_sum (d : FinDist α) (f : α → V) :
     d.expect f = ∑ a, d.pmf a • f a := rfl
 
+/-- Expectation is the probability-weighted sum over the support. -/
+lemma expect_eq_sum_support (d : FinDist α) (f : α → V) :
+    d.expect f = ∑ a ∈ d.support, d.pmf a • f a := by
+  rw [expect_eq_sum]
+  refine (Finset.sum_filter_of_ne fun a _ h ↦ ?_).symm
+  exact lt_of_le_of_ne (d.nonneg a) fun hz ↦ h (by rw [← hz, zero_smul])
+
 /-- The expectation of a constant is that constant. -/
 lemma expect_const (d : FinDist α) (c : V) : d.expect (fun _ ↦ c) = c := by
   rw [expect, ← Finset.sum_smul, d.sum_one, one_smul]
@@ -67,6 +82,11 @@ lemma expect_const (d : FinDist α) (c : V) : d.expect (fun _ ↦ c) = c := by
 lemma expect_add (d : FinDist α) (f g : α → V) :
     d.expect (f + g) = d.expect f + d.expect g := by
   simp only [expect, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+
+/-- Adding a constant to every outcome adds that constant to the expectation. -/
+lemma expect_const_add (d : FinDist α) (c : V) (f : α → V) :
+    d.expect (fun a ↦ c + f a) = c + d.expect f :=
+  (d.expect_add (fun _ ↦ c) f).trans (by rw [expect_const])
 
 /-- Expectation is homogeneous in scalar multiplication. -/
 lemma expect_smul (d : FinDist α) (c : ℝ) (f : α → V) :
@@ -96,6 +116,16 @@ lemma expect_mixture (t : unitInterval) (d₁ d₂ : FinDist α) (f : α → V) 
       (t : ℝ) • d₁.expect f + (1 - (t : ℝ)) • d₂.expect f := by
   simp only [expect, mixture_pmf, add_smul, mul_smul, Finset.sum_add_distrib, Finset.smul_sum]
 
+/-- The expectation under a finite mixture is the expectation of the component
+expectations under the mixing distribution. Both the index type and the outcome type
+are finite; a finite family of measures on a general measurable space is a different API. -/
+lemma expect_finMixture {β : Type*} [Fintype β] (weights : FinDist β)
+    (beliefs : β → FinDist α) (f : α → V) :
+    (FinDist.finMixture weights beliefs).expect f =
+      weights.expect (fun b ↦ (beliefs b).expect f) := by
+  simp only [expect, finMixture_pmf, Finset.sum_smul, mul_smul, Finset.smul_sum]
+  exact Finset.sum_comm
+
 section Ordered
 
 variable [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
@@ -109,6 +139,13 @@ lemma expect_nonneg (d : FinDist α) (f : α → V) (h : ∀ a, 0 ≤ f a) :
 lemma expect_mono (d : FinDist α) (f g : α → V) (h : ∀ a, f a ≤ g a) :
     d.expect f ≤ d.expect g :=
   Finset.sum_le_sum fun a _ ↦ smul_le_smul_of_nonneg_left (h a) (d.nonneg a)
+
+/-- Expectation is monotone in the integrand on the support. -/
+lemma expect_mono_of_support (d : FinDist α) (f g : α → V)
+    (h : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f ≤ d.expect g := by
+  simp only [expect_eq_sum_support]
+  exact Finset.sum_le_sum fun a ha ↦ smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)
 
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/
@@ -134,6 +171,36 @@ end Ordered
 
 end Module
 
+section Group
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- Expectation commutes with subtraction. -/
+lemma expect_sub (d : FinDist α) (f g : α → V) :
+    d.expect (fun a ↦ f a - g a) = d.expect f - d.expect g := by
+  simp only [expect, smul_sub, Finset.sum_sub_distrib]
+
+end Group
+
+/-- A pointwise error bound for two real-valued payoff functions also bounds the
+error in their expectations under the same finite law. In particular, a transition
+row is nonexpansive in the finite-state sup norm. -/
+lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
+    (h : ∀ a, |f a - g a| ≤ C) :
+    |d.expect f - d.expect g| ≤ C := by
+  rw [← expect_sub, abs_le]
+  constructor
+  · simpa only [expect_const] using
+      (d.expect_mono (fun _ ↦ -C) (fun a ↦ f a - g a) fun a ↦ (abs_le.mp (h a)).1)
+  · simpa only [expect_const] using
+      (d.expect_mono (fun a ↦ f a - g a) (fun _ ↦ C) fun a ↦ (abs_le.mp (h a)).2)
+
+/-- A real-valued expectation under the uniform law is Mathlib's finite average. -/
+lemma expect_uniform [Nonempty α] (f : α → ℝ) :
+    (FinDist.uniform (α := α)).expect f = 𝔼 a, f a := by
+  rw [expect, Fintype.expect_eq_sum_div_card]
+  simp only [uniform_pmf, smul_eq_mul, div_eq_inv_mul, Finset.mul_sum]
+
 /-- If the expectation of `f` bounds `f` everywhere, every outcome with positive probability
 attains that expectation. -/
 lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Module ℝ V]
@@ -143,11 +210,55 @@ lemma eq_expect_of_pmf_pos_of_forall_le_expect {V : Type*} [AddCommGroup V] [Mod
   have hnonneg : ∀ b ∈ Finset.univ, 0 ≤ d.pmf b • (d.expect f - f b) :=
     fun b _ ↦ smul_nonneg (d.nonneg b) (sub_nonneg.mpr (h b))
   have hsum : ∑ b, d.pmf b • (d.expect f - f b) = 0 := by
-    simp_rw [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, d.sum_one, one_smul]
-    exact sub_self _
+    change d.expect (fun b ↦ d.expect f - f b) = 0
+    rw [expect_sub, expect_const, sub_self]
   have hterm : d.pmf a • (d.expect f - f a) = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum a (Finset.mem_univ a)
   exact (sub_eq_zero.mp ((smul_eq_zero.mp hterm).resolve_left ha.ne')).symm
+
+/-- Weighted Chebyshev association inequality: if `f` monovaries with `g` on the support of `d`,
+then `f` and `g` have nonnegative covariance under `d`. No order on the outcome type is needed, and
+the functions may take negative values. -/
+theorem mul_expect_le_expect_mul_of_monovaryOn (d : FinDist α) {f g : α → ℝ}
+    (hfg : MonovaryOn f g d.support) :
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
+  have h : ∀ a ∈ d.support, ∀ b ∈ d.support, 0 ≤ (f a - f b) * (g a - g b) :=
+    fun a ha b hb ↦ hfg.sub_mul_sub_nonneg (Finset.mem_coe.2 hb) (Finset.mem_coe.2 ha)
+  have hadd (u v : α → ℝ) :
+      d.expect (fun a ↦ u a + v a) = d.expect u + d.expect v :=
+    d.expect_add u v
+  have hscale (c : ℝ) (u : α → ℝ) :
+      d.expect (fun a ↦ c * u a) = c * d.expect u := by
+    change d.expect (c • u) = c • d.expect u
+    exact d.expect_smul c u
+  have hinner : ∀ a ∈ d.support,
+      d.expect g * f a + d.expect f * g a ≤ f a * g a + d.expect (fun b ↦ f b * g b) := by
+    intro a ha
+    calc
+      _ = f a * d.expect g + g a * d.expect f := by ring
+      _ = d.expect (fun b ↦ f a * g b + g a * f b) := by
+        rw [hadd, hscale, hscale]
+      _ ≤ d.expect (fun b ↦ f a * g a + f b * g b) :=
+        d.expect_mono_of_support _ _ (fun b hb ↦ by nlinarith only [h a ha b hb])
+      _ = _ := by rw [d.expect_const_add]
+  have hout := d.expect_mono_of_support _ _ hinner
+  have hleft :
+      d.expect (fun a ↦ d.expect g * f a + d.expect f * g a) =
+        d.expect g * d.expect f + d.expect f * d.expect g := by
+    rw [hadd, hscale, hscale]
+  have hright :
+      d.expect (fun a ↦ f a * g a + d.expect (fun b ↦ f b * g b)) =
+        d.expect (fun a ↦ f a * g a) + d.expect (fun b ↦ f b * g b) := by
+    rw [hadd, expect_const]
+  rw [hleft, hright] at hout
+  nlinarith only [hout]
+
+/-- In particular, two increasing real functions of the same linearly ordered finite outcome
+have nonnegative covariance. -/
+theorem mul_expect_le_expect_mul_of_monotone [LinearOrder α] (d : FinDist α)
+    {f g : α → ℝ} (hf : Monotone f) (hg : Monotone g) :
+    d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
+  d.mul_expect_le_expect_mul_of_monovaryOn ((hf.monovary hg).monovaryOn _)
 
 end FinDist
 
