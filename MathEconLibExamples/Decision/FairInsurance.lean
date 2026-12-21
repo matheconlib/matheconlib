@@ -75,4 +75,20 @@ theorem half_log_utility_le_full :
         norm_num)
   simpa only [Function.comp_def, full_wealth, FinDist.expect_const] using h
 
+/-- Half coverage leaves two distinct positive wealth levels, so strict concavity
+makes full coverage strictly preferable for log utility. -/
+theorem half_log_utility_lt_full :
+    lossLaw.expect (Real.log ∘ fairInsuranceWealth lossLaw loss 100 halfCoverage) <
+      Real.log 90 := by
+  have h := strictConcaveOn_log_Ioi.2
+    (show (75 : ℝ) ∈ Set.Ioi 0 by norm_num [Set.mem_Ioi])
+    (show (95 : ℝ) ∈ Set.Ioi 0 by norm_num [Set.mem_Ioi])
+    (by norm_num) (show (0 : ℝ) < 1 / 4 by norm_num)
+    (show (0 : ℝ) < 3 / 4 by norm_num) (by norm_num)
+  conv_lhs => arg 1; unfold lossLaw
+  rw [FinDist.expect_mixture, FinDist.expect_pure, FinDist.expect_pure,
+    Function.comp_apply, Function.comp_apply, half_wealth_loss, half_wealth_no_loss]
+  norm_num [smul_eq_mul] at h ⊢
+  exact h
+
 end MathEconLib.Decision.FairInsuranceExamples
