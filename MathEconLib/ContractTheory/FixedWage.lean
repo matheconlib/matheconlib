@@ -52,6 +52,26 @@ theorem Participates.le_expect_wage (hp : Participates P u c outside t a)
   rw [he]
   exact (le_sub_iff_add_le.mp hp).trans (hr.expect_comp_le (P a) t ht)
 
+/-- A participating schedule ties the reservation wage in expectation exactly when
+participation binds and Jensen's inequality is an equality. With weak risk aversion,
+this allows wage variation on affine portions of utility. -/
+theorem Participates.expect_wage_eq_iff (hp : Participates P u c outside t a)
+    (hI : Convex ℝ I) (hr : LotteryRiskAverse u I) (hm : StrictMonoOn u I)
+    (hb : b ∈ I) (he : u b = outside + c a) (ht : ∀ x, 0 < (P a).pmf x → t x ∈ I) :
+    (P a).expect t = b ↔
+      agentUtility P u c t a = outside ∧ (P a).expect (u ∘ t) = u ((P a).expect t) := by
+  change outside ≤ (P a).expect (u ∘ t) - c a at hp
+  constructor
+  · intro h
+    have hj := hr.expect_comp_le (P a) t ht
+    rw [h, he] at hj
+    have heq := hj.antisymm (le_sub_iff_add_le.mp hp)
+    exact ⟨sub_eq_iff_eq_add.mpr heq, heq.trans (by rw [h, he])⟩
+  · rintro ⟨hbind, hj⟩
+    change (P a).expect (u ∘ t) - c a = outside at hbind
+    apply hm.injOn (FinDist.expect_mem_of_convex hI (P a) ht) hb
+    exact hj.symm.trans ((sub_eq_iff_eq_add.mp hbind).trans he.symm)
+
 /-- A reservation wage implements a cost minimizer with binding participation and minimizes
 expected transfers among feasible participating implementations of the same effort. -/
 theorem fixedWage_minimizes (P : A → FinDist X) (hc : ∀ a', c a ≤ c a')

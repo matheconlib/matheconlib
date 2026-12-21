@@ -58,4 +58,16 @@ example (t : X → ℝ) (ht : ∀ x, 0 < (P false).pmf x → 0 ≤ t x)
 example (a : Bool) : EffortIC P Real.sqrt (fun _ ↦ 0) (fun _ ↦ 4) a :=
   effortIC_const_iff.mpr fun _ ↦ le_rfl
 
+-- Even a binding contract costs strictly more if the Jensen inequality is strict.
+example (t : X → ℝ) (ht : ∀ x, 0 < (P false).pmf x → 0 ≤ t x)
+    (hp : Participates P Real.sqrt cost 2 t false)
+    (hj : (P false).expect (Real.sqrt ∘ t) < Real.sqrt ((P false).expect t)) :
+    4 < (P false).expect t := by
+  have hr := lotteryRiskAverse_of_concaveOn Real.strictConcaveOn_sqrt.concaveOn
+  have hI : Convex ℝ (Set.Ici (0 : ℝ)) := convex_Ici _
+  have hb : (4 : ℝ) ∈ Set.Ici (0 : ℝ) := by norm_num
+  refine lt_of_le_of_ne (hp.le_expect_wage hI hr Real.strictMonoOn_sqrt hb reservation ht) ?_
+  intro h
+  exact hj.ne ((hp.expect_wage_eq_iff hI hr Real.strictMonoOn_sqrt hb reservation ht).mp h.symm).2
+
 end MathEconLibTest.ContractTheory.FixedWage
