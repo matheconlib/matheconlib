@@ -155,7 +155,7 @@ theorem harvest_now_loss :
   · intro i b _
     rw [gap, asset_score, asset_score]
     cases i <;> cases b <;>
-      norm_num [w, asset, two, tv_coin, half, zeroProb, FinDist.expect_eq_sum, FinDist.pmf, coin]
+      norm_num [w, asset, two, tv, half, zeroProb, FinDist.expect_eq_sum, FinDist.pmf, coin]
 
 /-- At discount three quarters the trial value 8/3 gives a gap of 1/2.
 The correction is 2/5, leaving exactly the true advantage of keeping. -/
