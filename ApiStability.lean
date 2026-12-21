@@ -189,6 +189,12 @@ example : ∀ (B : MathEconLib.BidderProblem),
 
 /-! ## MathEconLib.Auction — payment and revenue equivalence -/
 
+-- Atomlessness applies to the marginal type distribution of each bidder.
+example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
+    {n : ℕ} (A : MathEconLib.Auction Ω n) [A.HasAtomlessTypes] :
+    ∀ i, NullSingletonClass (Measure.map (A.θ i) volume) :=
+  MathEconLib.Auction.HasAtomlessTypes.θ_noAtoms
+
 -- Auction BIC specializes quasilinear conditional IC, with no IPV hypothesis.
 example {Ω : Type} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
     {n : ℕ} (A : MathEconLib.Auction Ω n)
@@ -871,3 +877,24 @@ example : ∀ {ι : Type u} {A : ι → Type v} {O : Type w}
     [P.expected.Continuous],
     ∃ a, (StrategicGame.ofOutcome G.mixed P.expected).IsNash a :=
   @OutcomeGame.exists_isNash_of_isCompact
+
+/-! ## Ordinal welfare -/
+
+section OrdinalWelfare
+
+open MathEconLib.Preferences MathEconLib.Welfare
+
+example : ∀ {I : Type u} {X : Type v}, (I → Preference X) → Preference X :=
+  @unanimousPreference
+
+example : ∀ {I : Type u} {X : Type v}, (I → Preference X) → Set X → X → Prop :=
+  @IsParetoEfficient
+
+example : ∀ {I : Type u} {X : Type v}, (I → Preference X) → Set X → X → Prop :=
+  @IsWeaklyParetoEfficient
+
+example : ∀ {I : Type u} {X : Type v} {R : I → Preference X} {F : Set X} {x : X},
+    x ∈ MathEconLib.Choice.maximizers (unanimousPreference R) F → IsParetoEfficient R F x :=
+  @isParetoEfficient_of_mem_maximizers
+
+end OrdinalWelfare
