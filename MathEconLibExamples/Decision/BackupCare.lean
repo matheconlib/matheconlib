@@ -38,15 +38,17 @@ def rescue (d : FinDist (Bool × Bool)) : ℝ :=
   d.probEvent {x | x = (true, false)}
 
 theorem rescue_eq (d : FinDist (Bool × Bool)) : rescue d = d (true, false) := by
-  simp [rescue, FinDist.probEvent_eq_sum_ite]
+  rw [rescue, FinDist.probEvent_eq_sum_ite]
+  simp
 
 /-- Compare expected costs, including the fee even when the primary provider works. -/
 theorem buy_iff_fee_le (d : FinDist (Bool × Bool)) (L f : ℝ) :
     f + d.expect (fun x ↦ if x.1 = true ∧ x.2 = true then L else 0) ≤
       d.expect (fun x ↦ if x.1 = true then L else 0) ↔ f ≤ L * rescue d := by
   rw [rescue_eq]
-  simp [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool, smul_eq_mul]
-  all_goals constructor <;> intro h <;> linarith
+  simp only [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool, smul_eq_mul,
+    FinDist.pmf_eq_coe, Bool.false_eq_true, ite_true, ite_false, true_and, false_and, mul_zero, add_zero, zero_add]
+  constructor <;> intro h <;> linarith
 
 /-- Sharp bounds on the rescue probability, with an explicit joint law for every point. -/
 theorem exists_rescue_prob_iff {p q : ℝ} (r : ℝ) :

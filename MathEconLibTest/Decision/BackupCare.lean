@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 import MathEconLibExamples
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-! # Backup care through the public examples import -/
@@ -26,15 +27,25 @@ example (p q r : ℝ) :
 
 example (f : ℝ) :
     (∃ d, Marginals d (1/10) (1/10) ∧ 200 * rescue d = f) ↔ f ∈ Set.Icc 0 20 := by
-  rw [exists_price_iff (by norm_num) (by norm_num) (by norm_num)]
-  norm_num
+  rw [exists_price_iff (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
+    (by norm_num)]
+  norm_num [min_def, max_def]
 
-example (d : FinDist (Bool × Bool)) (hind : rescue d = (1/10) * (1 - 1/10)) :
+example (d : FinDist (Bool × Bool)) (hm : Marginals d (1/10) (1/10))
+    (hind : d (true, true) = (1/10) * (1/10)) :
     200 * rescue d = 18 := by
-  rw [hind]
-  norm_num
+  rw [rescue_eq]
+  have h := hm.1
+  rw [hind] at h
+  linarith
+
+example (d : FinDist (Bool × Bool)) :
+    200 * rescue d + d.expect (fun x ↦ if x.1 = true ∧ x.2 = true then (200 : ℝ) else 0) ≤
+      d.expect (fun x ↦ if x.1 = true then (200 : ℝ) else 0) :=
+  (buy_iff_fee_le d 200 _).mpr le_rfl
 
 example (f : ℝ) :
     (∃ d, Marginals d (1/10) 1 ∧ 200 * rescue d = f) ↔ f = 0 := by
-  rw [exists_price_iff (by norm_num) (by norm_num) (by norm_num)]
-  norm_num [Set.Icc_self]
+  rw [exists_price_iff (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
+    (by norm_num)]
+  norm_num [max_def, min_def, Set.Icc_self]
