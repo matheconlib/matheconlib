@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Sven Hardy Benson
+Authors: Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -122,6 +122,19 @@ theorem symmetric_profit_eq {n : ℕ} (a b k : ℝ) (hb : 0 < b) (i : Fin n) :
   field_simp [ne_of_gt hb, hn]
   ring
 
+/-- With fixed demand and marginal cost and positive margin, each firm's symmetric
+equilibrium profit is strictly higher in the industry with fewer firms. -/
+theorem symmetric_profit_lt_of_firm_count_lt {n₁ n₂ : ℕ} (hn : n₁ < n₂) (a b k : ℝ)
+    (hb : 0 < b) (hk : k < a) (i : Fin n₂) (j : Fin n₁) :
+    profit a b k i (fun _ ↦ symmetricQuantity n₂ a b k) <
+      profit a b k j (fun _ ↦ symmetricQuantity n₁ a b k) := by
+  simp only [symmetric_profit_eq a b k hb]
+  apply div_lt_div_of_pos_left (sq_pos_of_pos (sub_pos.mpr hk)) (by positivity)
+  apply mul_lt_mul_of_pos_left _ hb
+  apply (sq_lt_sq₀ (by positivity) (by positivity)).2
+  have hn' : (n₁ : ℝ) < (n₂ : ℝ) := by exact_mod_cast hn
+  linarith
+
 /-- The two-firm case of the Cournot merger paradox: with at least one outsider
 (`n + 3` firms before the merger), the merged firm's profit at the new symmetric Nash
 profile is strictly less than the sum of the two merging firms' old profits.
@@ -237,5 +250,31 @@ theorem symmetric_merger_break_even_iff (r m : ℕ) (hm : 1 < m)
     have h' : (m : ℝ) = ((r : ℝ) + 1) ^ 2 := by exact_mod_cast h
     apply sub_eq_zero.mp
     rw [hg, sub_eq_zero.mpr h', mul_zero, zero_div]
+
+/-- At symmetric Cournot equilibria with positive demand margin, a merger of at least two firms
+strictly reduces their combined profit exactly when the number of insiders is less than the square
+of one plus the number of outsiders. -/
+theorem symmetric_merger_loss_iff (r m : ℕ) (hm : 1 < m)
+    (a b k : ℝ) (hb : 0 < b) (hk : k < a)
+    (coalition : Finset (Fin (r + m))) (hcard : coalition.card = m)
+    (merged : Fin (r + 1)) :
+    profit a b k merged (fun _ ↦ symmetricQuantity (r + 1) a b k) <
+      (∑ i ∈ coalition, profit a b k i (fun _ ↦ symmetricQuantity (r + m) a b k)) ↔
+        m < (r + 1) ^ 2 := by
+  have hgain := symmetric_merger_profitable_iff r m hm a b k hb hk coalition hcard merged
+  have hbreak := symmetric_merger_break_even_iff r m hm a b k hb hk coalition hcard merged
+  constructor
+  · intro hloss
+    apply lt_of_not_ge
+    intro hcount
+    rcases lt_or_eq_of_le hcount with hlt | heq
+    · exact (not_lt_of_ge hloss.le) (hgain.mpr hlt)
+    · exact (ne_of_lt hloss) (hbreak.mpr heq.symm)
+  · intro hcount
+    apply lt_of_not_ge
+    intro hprofit
+    rcases lt_or_eq_of_le hprofit with hlt | heq
+    · exact (not_lt_of_ge hcount.le) (hgain.mp hlt)
+    · exact (ne_of_lt hcount) (hbreak.mp heq.symm)
 
 end MathEconLib.Competition.Cournot

@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Sven Hardy Benson
+Authors: Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -73,9 +73,8 @@ example (i : Fin 2) :
 -- The two markets use different index types; the indices identify the outsider
 -- in each respective market, not a transport of firm identities.
 example : profit 12 1 0 (2 : Fin 3) (fun _ => symmetricQuantity 3 12 1 0) <
-    profit 12 1 0 (1 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) := by
-  simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
-  norm_num
+    profit 12 1 0 (1 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) :=
+  symmetric_profit_lt_of_firm_count_lt (by decide) 12 1 0 (by norm_num) (by norm_num) 2 1
 
 -- Boundary: merging a duopoly into a monopoly is profitable (36 > 32).
 example :
@@ -91,14 +90,12 @@ example (n : ℕ) (a b : ℝ) (hb : 0 < b) (i : Fin n) :
   rw [symmetric_profit_eq a b a hb]
   simp
 
--- Three participants and one outsider: 75% of firms merge, but no strict gain.
-example : ¬ ((∑ i ∈ ({0, 1, 2} : Finset (Fin 4)),
-      profit 12 1 0 i (fun _ => symmetricQuantity 4 12 1 0)) <
-    profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0)) := by
-  intro h
-  have hcount := (symmetric_merger_profitable_iff 1 3 (by decide) 12 1 0
-     (by norm_num) (by norm_num) {0, 1, 2} (by decide) 0).mp h
-  norm_num at hcount
+-- Three participants and one outsider: 75% of firms merge, and the insiders strictly lose.
+example : profit 12 1 0 (0 : Fin 2) (fun _ ↦ symmetricQuantity 2 12 1 0) <
+    ∑ i ∈ ({0, 1, 2} : Finset (Fin 4)),
+      profit 12 1 0 i (fun _ ↦ symmetricQuantity 4 12 1 0) :=
+  (symmetric_merger_loss_iff 1 3 (by decide) 12 1 0
+    (by norm_num) (by norm_num) {0, 1, 2} (by decide) 0).mpr (by decide)
 
 -- Four participants and one outsider: exactly 80%, with equality rather than profit.
 example : profit 12 1 0 (0 : Fin 2) (fun _ => symmetricQuantity 2 12 1 0) =
@@ -116,10 +113,15 @@ example :
     (by norm_num) (by norm_num) {0, 1, 2, 3, 4, 5, 6, 7, 8} (by decide) 0).2 (by decide)
 
 example (i : Fin 11) (j : Fin 3) :
-    profit 12 1 0 i (fun _ => symmetricQuantity 11 12 1 0) = 1 ∧
-    profit 12 1 0 j (fun _ => symmetricQuantity 3 12 1 0) = 9 := by
-  simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
-  norm_num
+    profit 12 1 0 i (fun _ ↦ symmetricQuantity 11 12 1 0) = 1 ∧
+    profit 12 1 0 j (fun _ ↦ symmetricQuantity 3 12 1 0) = 9 ∧
+    profit 12 1 0 i (fun _ ↦ symmetricQuantity 11 12 1 0) <
+      profit 12 1 0 j (fun _ ↦ symmetricQuantity 3 12 1 0) := by
+  refine ⟨?_, ?_, symmetric_profit_lt_of_firm_count_lt (by decide) 12 1 0
+    (by norm_num) (by norm_num) i j⟩
+  all_goals
+    simp only [symmetric_profit_eq 12 1 0 (by norm_num)]
+    norm_num
 
 -- Five participants and one outsider: strict gain, with explicit Nash witnesses.
 example :
@@ -137,8 +139,10 @@ example :
 #print axioms symmetric_merger_profit_gap
 #print axioms symmetric_merger_profitable_iff
 #print axioms symmetric_merger_break_even_iff
+#print axioms symmetric_merger_loss_iff
 
 #print axioms symmetric_profit_eq
+#print axioms symmetric_profit_lt_of_firm_count_lt
 #print axioms symmetric_two_firm_merger_loss
 
 #print axioms symmetric_payoff_gap
