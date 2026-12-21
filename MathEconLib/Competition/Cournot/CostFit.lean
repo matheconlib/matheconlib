@@ -200,7 +200,11 @@ theorem exists_cost_allocation_regret_le_iff_variance [Nonempty T] (n : ℕ) (hn
   let u := a - b * (n + 1) * m
   have hz : ∑ t, z t = N * m := by
     unfold z
-    rw [← sum_div, hm, mul_left_comm, mul_div_cancel_left₀ _ hnr.ne']
+    apply mul_left_cancel₀ hnr.ne'
+    rw [mul_sum]
+    simp only [mul_div_cancel₀ _ hnr.ne', hm]
+    unfold N
+    ring
   have hA : ∑ t, (p t + b * z t) = N * u + 2 * (N * b) * m := by
     unfold p
     rw [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← mul_sum, hm, hz, sum_const,
