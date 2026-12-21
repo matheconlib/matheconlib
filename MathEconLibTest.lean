@@ -112,6 +112,8 @@ import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniquenessPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
