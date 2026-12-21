@@ -27,7 +27,8 @@ example (p q r : ℝ) :
 
 example (f : ℝ) :
     (∃ d, Marginals d (1/10) (1/10) ∧ 200 * rescue d = f) ↔ f ∈ Set.Icc 0 20 := by
-  rw [exists_price_iff (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
+  rw [exists_price_iff (p := 1/10) (q := 1/10) (L := 200)
+    (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
     (by norm_num)]
   norm_num [min_def, max_def]
 
@@ -46,6 +47,7 @@ example (d : FinDist (Bool × Bool)) :
 
 example (f : ℝ) :
     (∃ d, Marginals d (1/10) 1 ∧ 200 * rescue d = f) ↔ f = 0 := by
-  rw [exists_price_iff (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
+  rw [exists_price_iff (p := 1/10) (q := 1) (L := 200)
+    (by norm_num [Set.mem_Icc]) (by norm_num [Set.mem_Icc])
     (by norm_num)]
   norm_num [max_def, min_def, Set.Icc_self]

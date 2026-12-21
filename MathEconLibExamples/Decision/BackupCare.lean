@@ -46,8 +46,9 @@ theorem buy_iff_fee_le (d : FinDist (Bool × Bool)) (L f : ℝ) :
     f + d.expect (fun x ↦ if x.1 = true ∧ x.2 = true then L else 0) ≤
       d.expect (fun x ↦ if x.1 = true then L else 0) ↔ f ≤ L * rescue d := by
   rw [rescue_eq]
-  simp only [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool, smul_eq_mul,
-    FinDist.pmf_eq_coe, Bool.false_eq_true, ite_true, ite_false, true_and, false_and, mul_zero, add_zero, zero_add]
+  suffices f + d (true, true) * L ≤ d (true, true) * L + d (true, false) * L ↔
+      f ≤ L * d (true, false) by
+    simpa [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool, smul_eq_mul] using this
   constructor <;> intro h <;> linarith
 
 /-- Sharp bounds on the rescue probability, with an explicit joint law for every point. -/
