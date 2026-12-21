@@ -34,6 +34,15 @@ example : IsOptimal M β hβ π ↔ IsGreedy M β π (valueFunction M β hβ) :=
 example : IsOptimal M β hβ (stopOnTies M β (valueFunction M β hβ)) :=
   stopOnTies_isOptimal M β hβ
 
+example (σ : S → Bool) (hg : IsGreedy M β σ (policyValue M β hβ π)) :
+    policyValue M β hβ π ≤ bellman M β (policyValue M β hβ π) ∧
+      bellman M β (policyValue M β hβ π) ≤ policyValue M β hβ σ :=
+  howard_improvement M β hβ hg
+
+example (σ : S → Bool) (hg : IsGreedy M β σ (policyValue M β hβ π)) :
+    policyValue M β hβ σ = policyValue M β hβ π ↔ IsOptimal M β hβ π :=
+  howard_eq_iff_isOptimal M β hβ hg
+
 example [Preorder S] (d : FinDist S) (c : ℝ) {e : S → ℝ} (he : Monotone e) (v : S → ℝ) :
     IsUpperSet {s | stopOnTies (iid d c e) β v s = true} :=
   isUpperSet_stopOnTies β d c he v

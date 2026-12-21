@@ -114,19 +114,10 @@ theorem policy_fixed (π : S → Bool) :
     policyStep M β π (policyValue M β hβ π) = policyValue M β hβ π :=
   (policy_contracts M β hβ π).fixedPoint_isFixedPt
 
-theorem policyValue_le_valueFunction (π : S → Bool) :
-    policyValue M β hβ π ≤ valueFunction M β hβ := by
-  let v := policyValue M β hβ π
-  have mono : Monotone (bellman M β) := by
-    intro f g h s
-    exact max_le_max le_rfl (add_le_add_right
-      (mul_le_mul_of_nonneg_left ((M.row s).expect_mono f g h) β.coe_nonneg) _)
-  have start : v ≤ bellman M β v := by
-    intro s
-    have hs := congrFun (policy_fixed M β hβ π) s
-    change policyStep M β π v s = v s at hs
-    exact hs.ge.trans (by unfold policyStep bellman; split <;> simp)
-  apply ge_of_tendsto ((contracts M β hβ).tendsto_iterate_fixedPoint v)
+private theorem le_fixedPoint_of_le_step {T : (S → ℝ) → S → ℝ}
+    (hc : ContractingWith β T) (mono : Monotone T) {v : S → ℝ} (start : v ≤ T v) :
+    v ≤ hc.fixedPoint := by
+  apply ge_of_tendsto (hc.tendsto_iterate_fixedPoint v)
   apply Filter.Eventually.of_forall
   intro n
   induction n with
@@ -134,6 +125,19 @@ theorem policyValue_le_valueFunction (π : S → Bool) :
   | succ n ih =>
     rw [Function.iterate_succ_apply']
     exact start.trans (mono ih)
+
+private theorem policyValue_le_bellman (π : S → Bool) :
+    policyValue M β hβ π ≤ bellman M β (policyValue M β hβ π) := by
+  intro s
+  exact (congrFun (policy_fixed M β hβ π) s).ge.trans
+    (by unfold policyStep bellman; split <;> simp)
+
+theorem policyValue_le_valueFunction (π : S → Bool) :
+    policyValue M β hβ π ≤ valueFunction M β hβ := by
+  refine le_fixedPoint_of_le_step β (contracts M β hβ) ?_ (policyValue_le_bellman M β hβ π)
+  intro f g h s
+  exact max_le_max le_rfl (add_le_add_right
+    (mul_le_mul_of_nonneg_left ((M.row s).expect_mono f g h) β.coe_nonneg) _)
 
 theorem policyValue_eq_valueFunction_iff_isGreedy (π : S → Bool) :
     policyValue M β hβ π = valueFunction M β hβ ↔ IsGreedy M β π (valueFunction M β hβ) := by
@@ -157,6 +161,36 @@ theorem isOptimal_iff_isGreedy (π : S → Bool) :
     exact le_antisymm (policyValue_le_valueFunction M β hβ π) (he.ge.trans (opt _))
   · intro h σ
     exact (policyValue_le_valueFunction M β hβ σ).trans h.ge
+
+/-- Howard improvement for stopping. Evaluating any greedy update delivers at least
+the one-step Bellman gain from every starting state, even when actions tie. -/
+theorem howard_improvement {π σ : S → Bool} (hg : IsGreedy M β σ (policyValue M β hβ π)) :
+    policyValue M β hβ π ≤ bellman M β (policyValue M β hβ π) ∧
+      bellman M β (policyValue M β hβ π) ≤ policyValue M β hβ σ := by
+  have start := policyValue_le_bellman M β hβ π
+  have mono : Monotone (policyStep M β σ) := by
+    intro f g h s
+    unfold policyStep
+    split
+    · exact le_rfl
+    · exact add_le_add_right
+        (mul_le_mul_of_nonneg_left ((M.row s).expect_mono f g h) β.coe_nonneg) _
+  have hle := le_fixedPoint_of_le_step β (policy_contracts M β hβ σ) mono
+    (start.trans (Eq.ge hg))
+  exact ⟨start, (Eq.ge hg).trans ((mono hle).trans (policy_fixed M β hβ σ).le)⟩
+
+/-- A greedy update leaves the value unchanged exactly when the old rule is optimal.
+The two rules may still differ on ties. -/
+theorem howard_eq_iff_isOptimal {π σ : S → Bool}
+    (hg : IsGreedy M β σ (policyValue M β hβ π)) :
+    policyValue M β hβ σ = policyValue M β hβ π ↔ IsOptimal M β hβ π := by
+  obtain ⟨h₁, h₂⟩ := howard_improvement M β hβ hg
+  constructor
+  · intro he
+    have hv : policyValue M β hβ π = valueFunction M β hβ :=
+      (contracts M β hβ).fixedPoint_unique (le_antisymm (h₂.trans he.le) h₁)
+    exact fun τ ↦ (policyValue_le_valueFunction M β hβ τ).trans hv.ge
+  · exact fun opt ↦ le_antisymm (opt σ) (h₁.trans h₂)
 
 theorem stopOnTies_isOptimal : IsOptimal M β hβ (stopOnTies M β (valueFunction M β hβ)) :=
   (isOptimal_iff_isGreedy M β hβ _).mpr (stopOnTies_isGreedy M β _)
