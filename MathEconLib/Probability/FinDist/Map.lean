@@ -27,6 +27,7 @@ functions is `FinDist.toMeasure_map` in `MathEconLib.Probability.FinDist.Measure
 ## Main statements
 
 * `FinDist.map_apply`: The mass of an outcome is the mass of its fiber.
+* `FinDist.map_id`, `FinDist.map_comp`: Pushforwards preserve identity and composition.
 * `FinDist.expect_map`: Expectation under the pushforward is expectation of the composite.
 
 ## Tags
@@ -59,6 +60,15 @@ lemma map_apply (d : FinDist α) (f : α → β) (b : β) :
     d.map f b = ∑ a with f a = b, d a := by
   rw [← pmf_eq_coe, map, finMixture_pmf, Finset.sum_filter]
   exact Finset.sum_congr rfl fun a _ ↦ by rw [pure_pmf, mul_ite, mul_one, mul_zero, pmf_eq_coe]
+
+/-- Pushing a finite distribution forward along the identity leaves its law unchanged. -/
+lemma map_id [DecidableEq α] (d : FinDist α) : d.map id = d := by
+  simpa only [map_eq_finMixture, id_eq] using finMixture_pure_right d
+
+/-- Two successive pushforwards equal the pushforward along the composite function. -/
+lemma map_comp {γ : Type*} [Fintype γ] [DecidableEq γ] (d : FinDist α) (f : α → β)
+    (g : β → γ) : (d.map f).map g = d.map (g ∘ f) := by
+  simp only [map_eq_finMixture, finMixture_assoc, finMixture_pure_left, Function.comp_apply]
 
 /-- Expectation under the pushforward is the expectation of the composite function. -/
 lemma expect_map {V : Type*} [AddCommMonoid V] [Module ℝ V] (d : FinDist α) (f : α → β)
