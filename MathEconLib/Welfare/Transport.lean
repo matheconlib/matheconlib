@@ -7,11 +7,13 @@ module
 
 public import MathEconLib.Welfare.Pareto
 public import Mathlib.Data.Set.Image
+public import Mathlib.Data.Set.Restrict
 
 /-!
 # Transport of Pareto efficiency
 
 Reindexing the agents preserves both efficiency criteria when every agent is represented.
+Use `S.domRestrict R` to count only agents in `S` while keeping the same outcomes and feasible set.
 For a feasible action set `C` and an outcome map `f`, compare outcomes on the attainable set
 `f '' C`. If feasibility is given on outcomes instead, use its preimage and check that each
 feasible outcome is attainable.
@@ -51,6 +53,48 @@ theorem isWeaklyParetoEfficient_reindex_iff {r : J → I} (hr : Function.Surject
     IsWeaklyParetoEfficient (R ∘ r) F x ↔ IsWeaklyParetoEfficient R F x :=
   and_congr_right' <| forall₂_congr fun y _ ↦
     not_congr (hr.forall (p := fun i ↦ (R i).lt x y)).symm
+
+section AgentRestriction
+
+/-- Only agents in `A` contribute to the unanimous weak comparison. -/
+theorem unanimousPreference_domRestrict_le_iff (A : Set I) (x y : X) :
+    (unanimousPreference (A.domRestrict R)).le x y ↔ ∀ i ∈ A, (R i).le x y := by
+  simp only [unanimousPreference_le_iff, Subtype.forall, Set.domRestrict_apply]
+
+/-- A Pareto improvement for `A` benefits someone in `A` and harms no one in `A`. -/
+theorem paretoImprovement_domRestrict_iff (A : Set I) (x y : X) :
+    ParetoImprovement (A.domRestrict R) x y ↔
+      (∀ i ∈ A, (R i).le x y) ∧ ∃ i ∈ A, (R i).lt x y := by
+  simp only [ParetoImprovement, unanimousPreference_domRestrict_le_iff, Subtype.exists,
+    Set.domRestrict_apply, exists_prop]
+
+/-- A unanimous strict improvement for `A` strictly benefits every agent in `A`. -/
+theorem unanimousStrictImprovement_domRestrict_iff (A : Set I) (x y : X) :
+    UnanimousStrictImprovement (A.domRestrict R) x y ↔ ∀ i ∈ A, (R i).lt x y := by
+  simp only [UnanimousStrictImprovement, Subtype.forall, Set.domRestrict_apply]
+
+/-- Counting all agents recovers ordinary Pareto efficiency for the original profile. -/
+@[simp]
+theorem isParetoEfficient_domRestrict_univ_iff :
+    IsParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔ IsParetoEfficient R F x :=
+  isParetoEfficient_reindex_iff R (r := Subtype.val) fun i ↦ ⟨⟨i, Set.mem_univ i⟩, rfl⟩
+
+/-- Counting all agents recovers weak Pareto efficiency for the original profile. -/
+@[simp]
+theorem isWeaklyParetoEfficient_domRestrict_univ_iff :
+    IsWeaklyParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔
+      IsWeaklyParetoEfficient R F x :=
+  isWeaklyParetoEfficient_reindex_iff R (r := Subtype.val) fun i ↦ ⟨⟨i, Set.mem_univ i⟩, rfl⟩
+
+variable {R}
+
+/-- With the feasible set fixed, weak Pareto efficiency persists when more agents count. -/
+theorem IsWeaklyParetoEfficient.domRestrict_mono {A B : Set I}
+    (hx : IsWeaklyParetoEfficient (A.domRestrict R) F x) (hAB : A ⊆ B) :
+    IsWeaklyParetoEfficient (B.domRestrict R) F x :=
+  ⟨hx.1, fun y hy hxy ↦ hx.2 y hy fun i ↦ hxy ⟨i, hAB i.property⟩⟩
+
+end AgentRestriction
 
 /-- An efficient action is feasible and yields an efficient outcome among those attainable from
 `C`. Feasibility of the action matters when several actions give the same outcome. -/

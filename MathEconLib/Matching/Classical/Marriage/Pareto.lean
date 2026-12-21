@@ -15,8 +15,10 @@ A man ranks matchings by his assigned partner. The assignment `none` means he re
 He is indifferent between matchings that give him the same assignment.
 In the reversed market, `mkt.symm.matchingPreferenceM w` ranks the reversed matchings for woman `w`.
 On the stable set, man-optimality is greatestness for the men's unanimous preference, which
-implies Pareto efficiency there. For proposer-side weak Pareto optimality on the larger set,
-use `mkt.IndividuallyRationalW` to admit every matching that is individually rational for women.
+implies Pareto efficiency there. The larger menu `{ν | mkt.IndividuallyRationalW ν}` admits
+every matching that is individually rational for women. See
+[PR #327](https://github.com/matheconlib/matheconlib/pull/327) for the proposer-side weak
+Pareto optimality proof on this menu.
 -/
 
 @[expose] public section
@@ -69,14 +71,15 @@ theorem isWeaklyParetoEfficient_matchingPreferenceM_iff (F : Set (M ≃. W)) (μ
 on the stable set. -/
 theorem isManOptimal_iff_mem_maximizers (μ : M ≃. W) :
     mkt.IsManOptimal μ ↔
-      μ ∈ Choice.maximizers (unanimousPreference mkt.matchingPreferenceM) mkt.IsStableMatching :=
+      μ ∈ Choice.maximizers (unanimousPreference mkt.matchingPreferenceM)
+        {ν | mkt.IsStableMatching ν} :=
   Iff.rfl
 
 variable {mkt}
 
 /-- A man-optimal stable matching is Pareto efficient for the men among stable matchings. -/
 theorem IsManOptimal.isParetoEfficient_among_stable {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
-    IsParetoEfficient mkt.matchingPreferenceM mkt.IsStableMatching μ :=
+    IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   isParetoEfficient_of_mem_maximizers ((mkt.isManOptimal_iff_mem_maximizers μ).mp hμ)
 
 end MathEconLib.Matching.MarriageMarket

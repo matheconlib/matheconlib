@@ -37,18 +37,18 @@ example (w : W) (μ ν : M ≃. W) :
   mkt.symm.matchingPreferenceM_lt w μ.symm ν.symm
 
 example (μ : M ≃. W) :
-    IsWeaklyParetoEfficient mkt.matchingPreferenceM mkt.IndividuallyRationalW μ ↔
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν} μ ↔
       mkt.IndividuallyRationalW μ ∧
         ∀ ν, mkt.IndividuallyRationalW ν → ¬ ∀ m, mkt.ltM m (μ m) (ν m) :=
   mkt.isWeaklyParetoEfficient_matchingPreferenceM_iff _ _
 
 example (μ : M ≃. W) :
     mkt.IsManOptimal μ ↔
-      μ ∈ maximizers (unanimousPreference mkt.matchingPreferenceM) mkt.IsStableMatching :=
+      μ ∈ maximizers (unanimousPreference mkt.matchingPreferenceM) {ν | mkt.IsStableMatching ν} :=
   mkt.isManOptimal_iff_mem_maximizers μ
 
 example {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
-    IsParetoEfficient mkt.matchingPreferenceM mkt.IsStableMatching μ :=
+    IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   hμ.isParetoEfficient_among_stable
 
 open MathEconLibExamples.Matching.UnbalancedMarriage
