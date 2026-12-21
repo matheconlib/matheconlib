@@ -129,7 +129,8 @@ private theorem keep_backup (x : ℝ) (hx : 3 / 2 ≤ 1 + 3 / 4 * (x / 2)) (s : 
   have ht := score_le_bellman asset (3 / 4) v s (a := true) (Finset.mem_univ _)
   rw [ha, asset_score, asset_score] at ht
   rw [ha, asset_score]
-  cases s <;> cases a <;> norm_num [v] at ht ⊢ <;> linarith
+  cases s <;> cases a <;> norm_num [v] at ht ⊢
+  linarith
 
 /-- At discount three quarters the trial value 8/3 gives a gap of 1/2.
 The correction is 2/5, leaving exactly the true advantage of keeping. -/
