@@ -9,6 +9,7 @@ import MathEconLibExamples.Econometrics.PetrinFull
 import MathEconLibExamples.Econometrics.PetrinCurvature
 import MathEconLibExamples.Econometrics.PetrinPullback
 import MathEconLibExamples.Econometrics.PetrinElasticities
+import MathEconLibExamples.Econometrics.OrderedMarketReduction
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -47,3 +48,27 @@ example : HasDerivAt (fun x : ℝ => -4 * (x * x * (1 - x))) (-1) (1 / 2) := by
     (fun _ => hasDerivAt_id' _) (fun _ => hasDerivAt_id' _)
   norm_num at h
   simpa only [neg_mul] using h
+
+
+/-- Two markets return covariance contributions 2 and 3 and retain instrument
+residuals 4 and 5. The global scalar inverse-covariance weight is 1/5.
+The weighted residual vector is assembled in market order despite reversed replies. -/
+example : OrderedMarketReduction.twoPass [false, true] [true, false] [true, false]
+    (fun i => ((if i then 3 else 2 : ℝ), (if i then 5 else 4 : ℝ)))
+    (fun _ => (0, 0)) (fun a x => a + x) 0 (fun x => x⁻¹)
+    (fun w _ s => [w * s]) (fun _ => []) (fun a x => a ++ x) [] =
+      [4 / 5, 1] := by
+  have perm : ([true, false] : List Bool).Perm [false, true] :=
+    List.Perm.swap _ _ _
+  have complete : ∀ i : Bool, i ∈ [false, true] := by
+    intro i
+    cases i <;> simp
+  have h := OrderedMarketReduction.twoPass_eq_serial
+    [false, true] [true, false] [true, false] complete perm perm
+    (fun i => ((if i then 3 else 2 : ℝ), (if i then 5 else 4 : ℝ)))
+    (fun _ => (0, 0))
+    (fun i => ((if i then 3 else 2 : ℝ), (if i then 5 else 4 : ℝ)))
+    (fun _ _ => rfl) (fun a x => a + x) 0 (fun x => x⁻¹)
+    (fun w _ s => [w * s]) (fun w _ s => [w * s]) (fun _ _ _ => rfl)
+    (fun _ => []) (fun a x => a ++ x) []
+  exact h.trans (by norm_num)
