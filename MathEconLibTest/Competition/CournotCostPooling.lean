@@ -32,6 +32,7 @@ example (ε : ℝ) :
       CostRegretLE (fun _ => 6) 1 C q ε) ↔ 1 ≤ ε := by
   rw [exists_convex_cost_iff_cuts 2 (by decide) _ _ (by norm_num) _
     (by intro i; fin_cases i <;> norm_num)]
+  dsimp only
   constructor
   · intro H
     specialize H 1 zero_le_one le_rfl

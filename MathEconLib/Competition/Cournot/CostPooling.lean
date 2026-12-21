@@ -174,9 +174,9 @@ private theorem cuts_of_history [Nonempty T] (hn : 0 < n)
     (hc : ∀ i, ConvexOn ℝ (Set.Ici 0) (C i)) (hm : ∀ i, MonotoneOn (C i) (Set.Ici 0))
     (ε : ℝ) (H : CostRegretLE a b C q ε) :
     let z := fun t => Q t / n
-      let m := (∑ t, z t) / Fintype.card T
-      ∀ d : ℝ, 0 ≤ d → d ≤ 1 →
-        ∑ t, (d * m - z t) * (a t - b * Q t - b * (d * m)) ≤ ε := by
+    let m := (∑ t, z t) / Fintype.card T
+    ∀ d : ℝ, 0 ≤ d → d ≤ 1 →
+      ∑ t, (d * m - z t) * (a t - b * Q t - b * (d * m)) ≤ ε := by
   let N : ℝ := Fintype.card T
   let r (i : Fin n) := (∑ t, q t i) / N
   let z (t : T) := Q t / n
@@ -194,10 +194,6 @@ private theorem cuts_of_history [Nonempty T] (hn : 0 < n)
     exact sum_comm
   have hr0 (i : Fin n) : 0 ≤ r i :=
     div_nonneg (sum_nonneg fun t _ => hq.1 t i) hN.le
-  have hm0 : 0 ≤ m := by
-    apply le_of_mul_le_mul_left _ hnr
-    rw [mul_zero, ← hrsum]
-    exact sum_nonneg fun i _ => hr0 i
   have low (d : ℝ) (hd : 0 ≤ d) (hu : d ≤ 1) : gain p z b (d * m) ≤ ε := by
     apply pool hq p z r m b ε hb hn hz hr hzsum hrsum d hd hu
     intro i
@@ -207,7 +203,8 @@ private theorem cuts_of_history [Nonempty T] (hn : 0 < n)
 
 private theorem linear_of_cuts [Nonempty T] (n : ℕ) (hn : 0 < n)
     (a : T → ℝ) (b : ℝ) (hb : 0 < b) (Q : T → ℝ) (hQ : ∀ t, 0 ≤ Q t) (ε : ℝ)
-    (H : let z := fun t => Q t / n
+    (H :
+      let z := fun t => Q t / n
       let m := (∑ t, z t) / Fintype.card T
       ∀ d : ℝ, 0 ≤ d → d ≤ 1 →
         ∑ t, (d * m - z t) * (a t - b * Q t - b * (d * m)) ≤ ε) :
