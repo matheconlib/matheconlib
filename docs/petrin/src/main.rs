@@ -5,6 +5,7 @@ mod dense;
 mod gmm;
 mod market;
 mod petrin;
+mod workers;
 use dense::{norm, Mat};
 use gmm::{Inference, Profile};
 use market::K;
@@ -176,7 +177,7 @@ fn main() {
         args.len() >= 4,
         "fit DATA OUTPUT_PREFIX WORKERS [half-step]"
     );
-    let sample = Sample::load(Path::new(&args[1]), args[3].parse().unwrap());
+    let mut sample = Sample::load(Path::new(&args[1]), args[3].parse().unwrap());
     if let Ok(path) = std::env::var("CHECK_DESIGN") {
         sample.check_design(Path::new(&path));
     }
@@ -192,6 +193,7 @@ fn main() {
     let pilot = stage(&sample, None, dh);
     let first = stage(&sample, Some(&pilot), dh);
     let final_fit = stage(&sample, Some(&first), dh);
+    sample.stop_workers();
     let seconds = start.elapsed().as_secs_f64();
     println!("workers={} h={dh:.4e} solve_seconds={seconds:.9} final_objective={:.12} max_gradient={:.6e} minimum_hessian_eigenvalue={:.6e}",sample.workers,final_fit.e.fit.obj,norm(&final_fit.e.fit.gradient),final_fit.hessian.eigenvalues()[0]);
     audit::prices(&sample, &final_fit.t, &final_fit.e.ys[0].x, &args[2]);

@@ -3,18 +3,23 @@ use crate::{
     dense::Mat,
     gmm::{Design, Equation, Fit, Profile},
     market::{self, Market, Output, K},
+    workers::Workers,
 };
 use std::{
+    cell::OnceCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::Path,
+    sync::Arc,
 };
 pub const START: [f64; K] = [
     3.23, 4.43, 0.46, 0.01, 2.58, 4.42, 7.52, 31.13, 34.49, 0.57, 0.28, 0.31, 0.42,
 ];
 pub struct Sample {
     pub design: Design,
-    pub markets: Vec<Market>,
+    pub markets: Arc<[Market]>,
+    ranges: Arc<[std::ops::Range<usize>]>,
+    pool: OnceCell<Workers>,
     targets: Vec<f64>,
     pub workers: usize,
 }
@@ -126,9 +131,20 @@ impl Sample {
             targets.push(map[&format!("E[new | {h}]")[..]].parse().unwrap());
         }
         assert!((1..=markets.len()).contains(&workers));
+        let mut offset = 0;
+        let ranges = markets
+            .iter()
+            .map(|m| {
+                let start = offset;
+                offset += m.shares.len();
+                start..offset
+            })
+            .collect();
         Self {
             design,
-            markets,
+            markets: markets.into(),
+            ranges,
+            pool: OnceCell::new(),
             targets,
             workers,
         }
@@ -155,21 +171,43 @@ impl Sample {
         assert!(vals.next().is_none() && err < 1e-11);
         println!("max design discrepancy {err:e}, clusters and targets exact");
     }
+    fn pool(&self) -> &Workers {
+        self.pool.get_or_init(|| {
+            Workers::new(
+                self.workers,
+                &self
+                    .markets
+                    .iter()
+                    .map(|m| m.shares.len())
+                    .collect::<Vec<_>>(),
+            )
+        })
+    }
+
+    pub fn stop_workers(&mut self) {
+        drop(self.pool.take());
+    }
+
     fn run_markets(
         &self,
         t: &[f64; K],
         warm: Option<&[f64]>,
         cov: bool,
     ) -> Result<Vec<Output>, String> {
-        let mut offset = 0;
-        let mut jobs = vec![];
-        for m in &self.markets {
-            let next = offset + m.shares.len();
-            jobs.push((m, warm.map(|d| &d[offset..next])));
-            offset = next;
-        }
-        let run = |i: usize| market::eval(jobs[i].0, t, jobs[i].1, cov);
-        gather(jobs.len(), self.workers, run)
+        let (markets, ranges, t, warm) = (
+            self.markets.clone(),
+            self.ranges.clone(),
+            *t,
+            warm.map(Vec::from),
+        );
+        self.pool().map(move |i| {
+            market::eval(
+                &markets[i],
+                &t,
+                warm.as_ref().map(|d| &d[ranges[i].clone()]),
+                cov,
+            )
+        })
     }
 
     pub fn evaluate(
@@ -261,67 +299,40 @@ impl Sample {
     }
 }
 
-fn gather<T: Send>(
-    len: usize,
-    workers: usize,
-    run: impl Fn(usize) -> Result<T, String> + Sync,
-) -> Result<Vec<T>, String> {
-    if workers == 1 {
-        return (0..len).map(run).collect();
-    }
-    // Dynamic scheduling, deterministic reductions in year order.
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let mut out = std::thread::scope(|s| {
-        let worker = || {
-            let mut b = vec![];
-            loop {
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if i >= len {
-                    break;
-                }
-                b.push((i, run(i)));
-            }
-            b
-        };
-        let mut handles = vec![];
-        for _ in 1..workers {
-            handles.push(s.spawn(worker));
-        }
-        let mut output = worker();
-        for h in handles {
-            output.extend(h.join().unwrap());
-        }
-        output
-    });
-    out.sort_unstable_by_key(|e| e.0);
-    out.into_iter().map(|(_, o)| o).collect()
-}
-
 pub struct Score {
     pub obj: f64,
     pub grad: [f64; K],
     pub delta: Vec<f64>,
 }
+// Only these summaries cross the first barrier. Draw probabilities and firm
+// matrices stay with the worker that solved the market.
+struct MarketSummary {
+    utility: Vec<f64>,
+    log_cost: Vec<f64>,
+    survey: [f64; 20],
+}
+struct ScoreWeights {
+    pay: Vec<Mat>,
+    survey: [f64; 10],
+}
 impl Sample {
-    pub fn score(&self, pr: &Profile, x: &[f64; K], warm: &[f64]) -> Result<Score, String> {
-        let mut starts = vec![0];
-        for m in &self.markets {
-            starts.push(starts.last().unwrap() + m.shares.len());
-        }
-        let range = |i: usize| starts[i]..starts[i + 1];
-        let total = self.markets.len();
-        let state = gather(total, self.workers, |i| {
-            let m = &self.markets[i];
-            market::solve_market(m, x, Some(&warm[range(i)]))
-                .or_else(|_| market::solve_market(m, x, None))
-        })?;
+    // Pool the survey numerators and denominators before profiling the IV system.
+    fn profile_score(
+        &self,
+        pr: &Profile,
+        rows: Vec<MarketSummary>,
+    ) -> Result<((f64, Vec<f64>), ScoreWeights), String> {
         let mut raw = [0.; 20];
-        let mut delta = vec![];
-        let mut logc = vec![];
-        for (m, s) in self.markets.iter().zip(&state) {
-            delta.extend_from_slice(&s.delta);
-            logc.extend(s.costs.iter().map(|v| v.ln()));
-            let v = s.survey(m);
+        let mut delta = Vec::with_capacity(self.design.n);
+        let mut logc = Vec::with_capacity(self.design.n);
+        for MarketSummary {
+            utility: d,
+            log_cost: c,
+            survey: v,
+        } in rows
+        {
+            delta.extend(d);
+            logc.extend(c);
             for j in 0..20 {
                 raw[j] += v[j];
             }
@@ -346,14 +357,34 @@ impl Sample {
         }
         let survey =
             std::array::from_fn(|j| -2. * self.design.n as f64 * wg.x[offset + j] / raw[10 + j]);
-        let scores = gather(total, self.workers, |i| {
-            state[i].score(
-                &self.markets[i],
-                &pay[0].x[range(i)],
-                &pay[1].x[range(i)],
-                &survey,
-            )
-        })?;
+        let [d, _] = ys;
+        Ok(((obj, d.x), ScoreWeights { pay, survey }))
+    }
+
+    pub fn score(&self, pr: &Profile, x: &[f64; K], warm: &[f64]) -> Result<Score, String> {
+        let (markets, ranges, theta, warm) =
+            (self.markets.clone(), self.ranges.clone(), *x, warm.to_vec());
+        let (rev_markets, rev_ranges) = (markets.clone(), ranges.clone());
+        let ((obj, delta), scores) = self.pool().two_pass(
+            move |i| {
+                let m = &markets[i];
+                let s = market::solve_market(m, &theta, Some(&warm[ranges[i].clone()]))
+                    .or_else(|_| market::solve_market(m, &theta, None))?;
+                Ok((
+                    MarketSummary {
+                        utility: s.delta.clone(),
+                        log_cost: s.costs.iter().map(|c| c.ln()).collect(),
+                        survey: s.survey(m),
+                    },
+                    s,
+                ))
+            },
+            |rows| self.profile_score(pr, rows),
+            move |i, s, ScoreWeights { pay, survey }| {
+                let r = rev_ranges[i].clone();
+                s.score(&rev_markets[i], &pay[0].x[r.clone()], &pay[1].x[r], survey)
+            },
+        )?;
         let mut grad = [0.; K];
         for g in scores {
             for k in 0..K {
@@ -363,11 +394,6 @@ impl Sample {
         if !(obj.is_finite() && grad.iter().all(|v| v.is_finite())) {
             return Err("nonfinite adjoint".into());
         }
-        let [d, _] = ys;
-        Ok(Score {
-            obj,
-            grad,
-            delta: d.x,
-        })
+        Ok(Score { obj, grad, delta })
     }
 }

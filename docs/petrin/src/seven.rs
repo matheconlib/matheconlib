@@ -4,10 +4,12 @@ mod dense;
 mod gmm;
 mod market;
 mod petrin;
+mod workers;
 use std::{io::Write, path::Path, time::Instant};
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let s = petrin::Sample::load(Path::new(&a[1]), 1);
+    let workers = std::env::var("PETRIN_WORKERS").map_or(1, |n| n.parse().unwrap());
+    let s = petrin::Sample::load(Path::new(&a[1]), workers);
     let v: Vec<f64> = std::fs::read_to_string(&a[2])
         .unwrap()
         .split_whitespace()

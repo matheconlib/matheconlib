@@ -13,7 +13,7 @@ pub fn prices(s: &Sample, t: &[f64; K], delta: &[f64], prefix: &str) {
     let mut offset = 0;
     let mut worst = 0.0_f64;
     let mut count = 0;
-    for m in &s.markets {
+    for m in s.markets.iter() {
         let n = m.shares.len();
         let state = market::solve_market(m, t, Some(&delta[offset..offset + n])).unwrap();
         let (d, err) = state.price_matrix(m);

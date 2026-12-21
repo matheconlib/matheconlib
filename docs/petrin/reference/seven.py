@@ -8,8 +8,8 @@ Every call starts from logit delta (upstream default delta_behavior='first'),
 reruns inversion and recovers markups. Rust inversion tolerance is 5e-14 versus
 upstream SQUAREM 1e-13. Timings include one scalar objective/analytic gradient,
 exclude loading, profiling fixed W, and the separate full-Jacobian audit.
-One Rust worker and one BLAS thread; upstream saved timings are DIFFERENT MACHINE
-observations, provided without speed ratios. Seven evaluations are single samples.
+PETRIN_WORKERS defaults to one Rust worker. BLAS uses one thread. The upstream
+archive used a different machine. Seven calls are single samples without speed ratios.
 """
 
 import csv
