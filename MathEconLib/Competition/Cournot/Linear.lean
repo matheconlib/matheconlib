@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Sven Hardy Benson
+Authors: Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -17,13 +17,15 @@ Firms face inverse demand `a - b * Q` and common marginal cost `k`. The economic
 has nonnegative quantities and untruncated linear inverse demand. An auxiliary game on
 real quantities isolates the quadratic optimization from feasibility. Under `0 < b`, its
 symmetric profile is Nash for every `a` and `k`; `k ≤ a` makes that profile nonnegative.
-Restricting actions uses the existing Nash transport theorem.
+Restricting actions uses the existing Nash transport theorem. When `a ≤ k` and `0 ≤ b`,
+producing zero is Nash in the nonnegative game. For `0 < b`, `symmetricNashProfile` uses the
+nonnegative part of the demand margin. At these profiles, strict gains from merger require
+a positive margin.
 
 The scalar payoff-gap identity also holds at `n = 0`; profile results quantify over `Fin n`.
 The quantity-competition calculation here was extracted from the all-purchase development
-in #121, following the shared-core design in #193. This module does not prove uniqueness, nor
-the shutdown equilibrium of the nonnegative game when `a < k`. Welfare and auction accounting
-remain in their own modules.
+in #121, following the shared-core design in #193. The equilibrium theorems give explicit
+profiles. Welfare and auction accounting are developed in their own modules.
 -/
 
 @[expose] public noncomputable section
@@ -110,6 +112,44 @@ theorem symmetricProfile_isNash (n : ℕ) (a b k : ℝ) (hb : 0 < b) (hk : k ≤
     (game n a b k).IsNash (symmetricProfile n a b k hb hk) :=
   (unconstrained_symmetricProfile_isNash n a b k hb).comapActions
     (fun _ (q : {q : ℝ // 0 ≤ q}) => q.val)
+
+/-- With weakly decreasing inverse demand and an intercept at most marginal cost,
+the all-zero profile is Nash. -/
+theorem zeroProfile_isNash (n : ℕ) (a b k : ℝ) (hb : 0 ≤ b) (hk : a ≤ k) :
+    (game n a b k).IsNash (fun _ => ⟨0, le_rfl⟩) := by
+  rw [StrategicGame.isNash_iff]
+  intro i x
+  let q : Fin n → {q : ℝ // 0 ≤ q} := Function.update (fun _ => ⟨0, le_rfl⟩) i x
+  have hsum : 0 ≤ ∑ j, (q j).val := Finset.sum_nonneg fun j _ => (q j).property
+  change profit a b k i (fun j => (q j).val) ≤ profit a b k i (fun _ => 0)
+  simp only [profit, zero_mul]
+  exact mul_nonpos_of_nonneg_of_nonpos (q i).property
+    (by linarith [mul_nonneg hb hsum])
+
+/-- A symmetric Nash profile in the nonnegative game, including shutdown at `a ≤ k`. -/
+def symmetricNashProfile (n : ℕ) (a b k : ℝ) (hb : 0 < b) : Fin n → {q : ℝ // 0 ≤ q} :=
+  symmetricProfile n (max a k) b k hb (le_max_right a k)
+
+/-- Each firm produces the symmetric quantity computed from the nonnegative demand margin. -/
+theorem symmetricNashProfile_val (n : ℕ) (a b k : ℝ) (hb : 0 < b) (i : Fin n) :
+    (symmetricNashProfile n a b k hb i).val = max (a - k) 0 / (b * ((n : ℝ) + 1)) := by
+  change (max a k - k) / (b * ((n : ℝ) + 1)) = _
+  rw [← max_sub_sub_right, sub_self]
+
+/-- The symmetric nonnegative-quantity profile is Nash for any demand intercept and cost. -/
+theorem symmetricNashProfile_isNash (n : ℕ) (a b k : ℝ) (hb : 0 < b) :
+    (game n a b k).IsNash (symmetricNashProfile n a b k hb) := by
+  by_cases hk : k ≤ a
+  · convert symmetricProfile_isNash n a b k hb hk using 1
+    funext i
+    apply Subtype.ext
+    simp [symmetricNashProfile_val, symmetricProfile, symmetricQuantity,
+      max_eq_left (sub_nonneg.mpr hk)]
+  · have hka := le_of_not_ge hk
+    convert zeroProfile_isNash n a b k hb.le hka using 1
+    funext i
+    apply Subtype.ext
+    simp [symmetricNashProfile_val, max_eq_right (sub_nonpos.mpr hka)]
 
 /-- Profit of any firm at the symmetric stationary profile. Under `k ≤ a` this is
 the payoff of the nonnegative-quantity Nash profile (`symmetricProfile_isNash`). -/
@@ -237,5 +277,22 @@ theorem symmetric_merger_break_even_iff (r m : ℕ) (hm : 1 < m)
     have h' : (m : ℝ) = ((r : ℝ) + 1) ^ 2 := by exact_mod_cast h
     apply sub_eq_zero.mp
     rw [hg, sub_eq_zero.mpr h', mul_zero, zero_div]
+
+/-- Comparing `symmetricNashProfile` before and after a merger of at least two firms,
+the participants' combined profit rises exactly when the demand margin is positive and the
+coalition size exceeds the square of one plus the number of outsiders. Inverse demand and
+marginal cost are the same in both markets. -/
+theorem symmetricNashProfile_merger_profitable_iff (r m : ℕ) (hm : 1 < m)
+    (a b k : ℝ) (hb : 0 < b) (coalition : Finset (Fin (r + m))) (hcard : coalition.card = m)
+    (merged : Fin (r + 1)) :
+    (∑ i ∈ coalition, (game (r + m) a b k).payoff i (symmetricNashProfile (r + m) a b k hb)) <
+      (game (r + 1) a b k).payoff merged (symmetricNashProfile (r + 1) a b k hb) ↔
+        k < a ∧ (r + 1) ^ 2 < m := by
+  by_cases hk : k < a
+  · simpa [game, unconstrainedGame, symmetricNashProfile_val, symmetricQuantity,
+      max_eq_left (sub_nonneg.mpr hk.le), hk] using
+      symmetric_merger_profitable_iff r m hm a b k hb hk coalition hcard merged
+  · have hmargin : a - k ≤ 0 := sub_nonpos.mpr (le_of_not_gt hk)
+    simp [game, unconstrainedGame, profit, symmetricNashProfile_val, max_eq_right hmargin, hk]
 
 end MathEconLib.Competition.Cournot

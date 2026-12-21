@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Sven Hardy Benson
+Authors: Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -134,9 +134,37 @@ example :
        (by norm_num) (by norm_num) {0, 1, 2, 3, 4} (by decide) 0).2
       (by decide)⟩
 
+-- Production shuts down when the demand intercept is at or below marginal cost.
+example (i : Fin 6) :
+    (symmetricNashProfile 6 0 1 1 (by norm_num) i).val = 0 ∧
+    (symmetricNashProfile 6 1 1 1 (by norm_num) i).val = 0 := by
+  norm_num [symmetricNashProfile_val, max_def]
+
+-- Five participants clear the size cutoff, but a merger at shutdown gives no strict gain.
+example :
+    (game 6 0 1 1).IsNash (symmetricNashProfile 6 0 1 1 (by norm_num)) ∧
+    (game 2 0 1 1).IsNash (symmetricNashProfile 2 0 1 1 (by norm_num)) ∧
+    ¬ ((∑ i ∈ ({0, 1, 2, 3, 4} : Finset (Fin 6)),
+      (game 6 0 1 1).payoff i (symmetricNashProfile 6 0 1 1 (by norm_num))) <
+        (game 2 0 1 1).payoff 0 (symmetricNashProfile 2 0 1 1 (by norm_num))) := by
+  refine ⟨symmetricNashProfile_isNash 6 0 1 1 (by norm_num),
+    symmetricNashProfile_isNash 2 0 1 1 (by norm_num), ?_⟩
+  rw [symmetricNashProfile_merger_profitable_iff 1 5 (by decide) 0 1 1
+    (by norm_num) {0, 1, 2, 3, 4} (by decide) 0]
+  norm_num
+
+-- The same coalition size with positive demand margin yields a strict gain.
+example :
+    (∑ i ∈ ({0, 1, 2, 3, 4} : Finset (Fin 6)),
+      (game 6 12 1 0).payoff i (symmetricNashProfile 6 12 1 0 (by norm_num))) <
+      (game 2 12 1 0).payoff 0 (symmetricNashProfile 2 12 1 0 (by norm_num)) :=
+  (symmetricNashProfile_merger_profitable_iff 1 5 (by decide) 12 1 0
+    (by norm_num) {0, 1, 2, 3, 4} (by decide) 0).2 ⟨by norm_num, by decide⟩
+
 #print axioms symmetric_merger_profit_gap
 #print axioms symmetric_merger_profitable_iff
 #print axioms symmetric_merger_break_even_iff
+#print axioms symmetricNashProfile_merger_profitable_iff
 
 #print axioms symmetric_profit_eq
 #print axioms symmetric_two_firm_merger_loss
@@ -144,3 +172,5 @@ example :
 #print axioms symmetric_payoff_gap
 #print axioms unconstrained_symmetricProfile_isNash
 #print axioms symmetricProfile_isNash
+#print axioms zeroProfile_isNash
+#print axioms symmetricNashProfile_isNash
