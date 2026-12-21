@@ -36,9 +36,9 @@ The laws that certify the bracket meaning:
 * marginal rates as derivatives: strictly inside bracket `j` the tax has derivative `rate j`
   (`hasDerivAt_tax`); at threshold `j` the left derivative is the rate below it, `rate j.castSucc`,
   and the right derivative the rate above it, `rate j.succ` (`hasDerivWithinAt_tax_Iic`,
-  `hasDerivWithinAt_tax_Ici`). Neither assumes the two rates differ; when they are equal the tax is
-  differentiable at the threshold (`hasDerivAt_tax_threshold`). No sign or ordering of the rates
-  is assumed.
+  `hasDerivWithinAt_tax_Ici`). The tax is differentiable at the threshold exactly when the
+  rates agree (`differentiableAt_tax_threshold_iff`), with their common rate as the derivative
+  (`hasDerivAt_tax_threshold`). No sign or ordering of the rates is assumed.
 
 Consequences for the shared API of `MathEconLib.Taxation.Schedule`:
 
@@ -257,6 +257,20 @@ theorem hasDerivAt_tax_threshold (j : Fin k) (h : b.rate j.castSucc = b.rate j.s
   rwa [Iic_union_Ici, hasDerivWithinAt_univ] at hu
 
 end Deriv
+
+/-- The tax is differentiable at a threshold exactly when the adjacent rates agree. -/
+theorem differentiableAt_tax_threshold_iff (j : Fin k) :
+    DifferentiableAt ℝ b.tax (b.threshold j) ↔ b.rate j.castSucc = b.rate j.succ := by
+  constructor
+  · intro h
+    have hl := uniqueDiffOn_Iic (b.threshold j) _ self_mem_Iic
+    have hr := uniqueDiffWithinAt_Ici (b.threshold j)
+    calc b.rate j.castSucc = derivWithin b.tax (Iic (b.threshold j)) (b.threshold j) :=
+          ((b.hasDerivWithinAt_tax_Iic j).derivWithin hl).symm
+      _ = deriv b.tax (b.threshold j) := h.derivWithin hl
+      _ = derivWithin b.tax (Ici (b.threshold j)) (b.threshold j) := (h.derivWithin hr).symm
+      _ = b.rate j.succ := (b.hasDerivWithinAt_tax_Ici j).derivWithin hr
+  · exact fun h ↦ (b.hasDerivAt_tax_threshold j h).differentiableAt
 
 /-- Between two incomes, tax rises by at most `ρ` times the increment when every rate is at most
 `ρ`. -/

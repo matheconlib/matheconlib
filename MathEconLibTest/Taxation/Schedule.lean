@@ -158,6 +158,10 @@ theorem Brackets.hasDerivAt_tax_threshold_pin {k : ℕ} (b : Brackets k) (j : Fi
     HasDerivAt b.tax (b.rate j.succ) (b.threshold j) :=
   b.hasDerivAt_tax_threshold j h
 
+theorem Brackets.differentiableAt_tax_threshold_iff_pin {k : ℕ} (b : Brackets k) (j : Fin k) :
+    DifferentiableAt ℝ b.tax (b.threshold j) ↔ b.rate j.castSucc = b.rate j.succ :=
+  b.differentiableAt_tax_threshold_iff j
+
 #print axioms sum_tax_le_tax_sum
 #print axioms Brackets.tax_sub_tax_lt
 #print axioms Brackets.hasDerivAt_tax_threshold
