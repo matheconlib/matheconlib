@@ -139,8 +139,32 @@ theorem Brackets.convexOn_tax_pin {k : ℕ} (b : Brackets k) (h : Monotone b.rat
     ConvexOn ℝ (Ici 0) b.tax :=
   b.convexOn_tax h
 
+theorem Brackets.hasDerivAt_tax_pin {k : ℕ} (b : Brackets k) (j : Fin (k + 1)) {x : ℝ}
+    (hx : ∀ i : Fin k, i.castSucc < j → b.threshold i < x)
+    (hx' : ∀ i : Fin k, j ≤ i.castSucc → x < b.threshold i) :
+    HasDerivAt b.tax (b.rate j) x :=
+  b.hasDerivAt_tax j hx hx'
+
+theorem Brackets.hasDerivWithinAt_tax_Iic_pin {k : ℕ} (b : Brackets k) (j : Fin k) :
+    HasDerivWithinAt b.tax (b.rate j.castSucc) (Iic (b.threshold j)) (b.threshold j) :=
+  b.hasDerivWithinAt_tax_Iic j
+
+theorem Brackets.hasDerivWithinAt_tax_Ici_pin {k : ℕ} (b : Brackets k) (j : Fin k) :
+    HasDerivWithinAt b.tax (b.rate j.succ) (Ici (b.threshold j)) (b.threshold j) :=
+  b.hasDerivWithinAt_tax_Ici j
+
+theorem Brackets.hasDerivAt_tax_threshold_pin {k : ℕ} (b : Brackets k) (j : Fin k)
+    (h : b.rate j.castSucc = b.rate j.succ) :
+    HasDerivAt b.tax (b.rate j.succ) (b.threshold j) :=
+  b.hasDerivAt_tax_threshold j h
+
+theorem Brackets.differentiableAt_tax_threshold_iff_pin {k : ℕ} (b : Brackets k) (j : Fin k) :
+    DifferentiableAt ℝ b.tax (b.threshold j) ↔ b.rate j.castSucc = b.rate j.succ :=
+  b.differentiableAt_tax_threshold_iff j
+
 #print axioms sum_tax_le_tax_sum
 #print axioms Brackets.tax_sub_tax_lt
+#print axioms Brackets.hasDerivAt_tax_threshold
 
 end MathEconLibTest.Taxation.Schedule
 
