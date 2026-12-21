@@ -14,9 +14,9 @@ public import MathEconLib.Matching.Classical.Marriage.Pareto
 Let `ν` be a partial matching of a finite classical marriage market that is individually rational
 for the women, and suppose some man strictly prefers `ν` to the man-optimal stable matching. The
 blocking lemma says that `ν` is blocked by a pair `(m, w)` in which `m` does not strictly prefer
-`ν` and `w` is the partner under `ν` of a man who does. In particular `ν` cannot make every man
-strictly better off, which is weak Pareto optimality. The alternative `ν` need not be stable, so
-optimality among stable matchings does not imply either result.
+`ν` and `w` is the partner under `ν` of a man who does. If there is at least one man, they
+cannot all gain strictly. This is weak Pareto optimality. The alternative `ν` need not be
+stable, so optimality among stable matchings does not imply either result.
 
 ## Main statements
 
@@ -40,10 +40,10 @@ Only the women's half of individual rationality is assumed. A man who strictly g
 stable matching is matched to a woman he finds acceptable, and the men who do not gain play no
 role beyond supplying the blocking man, so the men's half is never needed. An individually
 rational alternative `hν : mkt.IndividuallyRational ν` supplies the hypothesis as `hν.2`. The
-women's half cannot be dropped from either result, weak Pareto optimality needs a nonempty set of
-men, its conclusion cannot be strengthened to full Pareto efficiency, and it does not hold for an
-arbitrary stable matching in place of the man-optimal one. These limits are checked in
-`MathEconLibExamples.Matching.BlockingLemma`.
+examples in `MathEconLibExamples.Matching.BlockingLemma` show why the women's half and
+man-optimality matter, and why full Pareto efficiency can fail. With no men, every alternative
+vacuously makes all men strictly better off. `MathEconLibTest.Matching.PublicImport` checks this
+boundary case.
 
 ## Proof
 

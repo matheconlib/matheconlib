@@ -86,7 +86,6 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
-import MathEconLibTest.Matching.BlockingLemma
 import MathEconLibTest.Matching.Completion
 import MathEconLibTest.Matching.Continuum
 import MathEconLibTest.Matching.Continuum.Antipodal
@@ -97,6 +96,7 @@ import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
+import MathEconLibTest.Matching.MarriageBlockingLemma
 import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomPreferences

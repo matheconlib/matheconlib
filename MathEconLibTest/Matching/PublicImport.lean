@@ -10,9 +10,9 @@ public import MathEconLib
 /-!
 Client checks through the full public root. These exercise the raw fixed-point
 lattice, its IRC-dependent economic interpretation, structural locality, and
-the agreement of both executable algorithms with their optimal endpoints, and
-fixed-menu choice under unambiguous improvements. These also exercise the blocking lemma
-and weak Pareto optimality of deferred acceptance.
+the agreement of both executable algorithms with their optimal endpoints,
+fixed-menu choice under unambiguous improvements, and the blocking lemma and
+weak Pareto optimality of deferred acceptance.
 -/
 
 @[expose] public section
@@ -145,7 +145,7 @@ open MarriageMarket
 /-! The blocking lemma needs only women's individual rationality. The second example
 also checks how callers with two-sided individual rationality use it. -/
 
-example {M W : Type} [Fintype M] [Fintype W] (mkt : MarriageMarket M W) {μ ν : M ≃. W}
+example {M W : Type} [Finite M] [Finite W] (mkt : MarriageMarket M W) {μ ν : M ≃. W}
     (hμ : mkt.IsManOptimal μ) (hν : mkt.IndividuallyRationalW ν) {m₀ : M}
     (h₀ : mkt.ltM m₀ (μ m₀) (ν m₀)) :
     ∃ m w, ¬ mkt.ltM m (μ m) (ν m) ∧ (∃ m', mkt.ltM m' (μ m') (ν m') ∧ ν m' = some w) ∧
@@ -169,7 +169,7 @@ example {M W : Type} [Fintype M] [Fintype W] (mkt : MarriageMarket M W) {ν : M 
 
 /-! The three forms of weak Pareto optimality, reached through the public root. -/
 
-example {M W : Type} [Fintype M] [Fintype W] [Nonempty M] (mkt : MarriageMarket M W)
+example {M W : Type} [Finite M] [Finite W] [Nonempty M] (mkt : MarriageMarket M W)
     {μ ν : M ≃. W} (hμ : mkt.IsManOptimal μ) (hν : mkt.IndividuallyRational ν) :
     ¬ ∀ m, mkt.ltM m (μ m) (ν m) :=
   IsManOptimal.not_forall_ltM mkt hμ hν.2

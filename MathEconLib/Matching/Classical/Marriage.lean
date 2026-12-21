@@ -39,8 +39,8 @@ existence, the symmetric extrema, fixed-point convergence, lone wolf results,
 and the distributive stable-matching lattice with its intrinsic ideal representation.
 `Marriage.Improvements` defines unambiguous improvements and proves that they preserve
 selection from a fixed menu.
-`Marriage.BlockingLemma` proves the blocking lemma and deduces that no matching that
-is individually rational for the women makes every man strictly better off than the
+`Marriage.BlockingLemma` proves the blocking lemma. If there is at least one man, no
+matching individually rational for the women makes every man strictly better off than the
 man-optimal stable matching.
 `Marriage.DeferredAcceptance` develops the
 direct proposal algorithm; `Marriage.DeferredAcceptanceFixedPoints` relates

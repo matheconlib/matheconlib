@@ -6,6 +6,7 @@ Authors: Ayan
 module
 
 public import MathEconLib.Matching.Classical.Marriage.BlockingLemma
+public import MathEconLib.Welfare.Transport
 public import Mathlib.Data.Fin.VecNotation
 
 /-!
@@ -14,19 +15,14 @@ public import Mathlib.Data.Fin.VecNotation
 Four small marriage markets around `MarriageMarket.IsManOptimal.exists_isBlockingPair_of_ltM`
 and `MarriageMarket.IsManOptimal.not_forall_ltM`.
 
-* `unwilling`: one man and one woman who prefers staying single. Matching them makes the only man
-  strictly better off than deferred acceptance and has no blocking pair, so the women's half of
-  individual rationality cannot be dropped from either result.
-* `womenOnly`: both women accept their assignments, but one man prefers staying single.
-  The blocking lemma still identifies a blocking pair.
-* `trade`: three men and three women. An individually rational matching makes two men strictly
-  better off than deferred acceptance and leaves the third man's partner unchanged, so weak Pareto
-  optimality cannot be strengthened to full Pareto efficiency. The third man and the partner the
-  trade gives to one of the gaining men form the pair promised by the blocking lemma.
-* `apply`: three men and three women with a stable matching that is not man-optimal. An unstable,
-  individually rational matching makes every man strictly better off than that stable matching,
-  so the result is specific to the man-optimal one, and applying it identifies a man who does not
-  gain over deferred acceptance.
+* In `Unwilling`, a woman prefers staying single. Pairing her with the only man makes him
+  strictly better off than deferred acceptance and leaves no blocking pair.
+* In `WomenOnly`, both women accept their assignments, but one man prefers staying single.
+  The blocking lemma still identifies the unique blocking pair.
+* In `Trade`, two men gain by trading partners while the third keeps his partner. The example
+  varies which matchings are feasible and which men count in the welfare comparison.
+* In `Apply`, all three men strictly prefer an unstable matching to a stable one. The same
+  comparison fails when the starting point is the man-optimal stable matching.
 
 Outcomes of deferred acceptance are computed by kernel evaluation of the executable algorithm and
 transferred along `MarriageMarket.galeShapleyComputable_eq_galeShapley`.
@@ -223,6 +219,59 @@ theorem isBlockingPair_traded :
   rw [← market.galeShapleyComputable_eq_galeShapley]
   decide +kernel
 
+/-! ### Three welfare comparisons at the same deferred-acceptance outcome
+
+The trade gives both `m1` and `m2` their first choice. Man `m0` keeps `w2`. Both `w0` and `w1`
+prefer their original partners, but each prefers her new partner to being single. This is why
+the trade satisfies women's individual rationality even though it hurts both women.
+
+| Men counted | Feasible matchings | Pareto efficient | Weakly Pareto efficient |
+| --- | --- | --- | --- |
+| All three | Stable | Yes | Yes |
+| All three | Individually rational for women | No | Yes |
+| Only `m1` and `m2` | Individually rational for women | No | No |
+
+The last row changes whose preferences count. All six people stay in the market.
+For each nonempty group, Pareto efficiency implies weak Pareto efficiency.
+-/
+
+open MathEconLib.Welfare
+
+example : market.ltW 0 (traded.symm 0) (market.galeShapley.symm 0) ∧
+    market.ltW 1 (traded.symm 1) (market.galeShapley.symm 1) := by
+  rw [← market.galeShapleyComputable_eq_galeShapley]
+  decide +kernel
+
+example : IsParetoEfficient market.matchingPreferenceM {ν | market.IsStableMatching ν}
+    market.galeShapley :=
+  market.isManOptimal_galeShapley.isParetoEfficient_among_stable
+
+example :
+    IsWeaklyParetoEfficient market.matchingPreferenceM {ν | market.IndividuallyRationalW ν}
+      market.galeShapley ∧
+    ¬ IsParetoEfficient market.matchingPreferenceM {ν | market.IndividuallyRationalW ν}
+      market.galeShapley := by
+  constructor
+  · exact IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW
+      market market.isManOptimal_galeShapley
+  · intro h
+    apply ((isParetoEfficient_iff _ _ _).mp h).2 traded traded_individuallyRational.2
+    exact ⟨(unanimousPreference_le_iff _ _ _).2 forall_leM_galeShapley_traded,
+      1, (market.matchingPreferenceM_lt _ _ _).2 ltM_galeShapley_traded.1⟩
+
+example : ¬ IsWeaklyParetoEfficient
+    (({1, 2} : Set (Fin 3)).domRestrict market.matchingPreferenceM)
+    {ν | market.IndividuallyRationalW ν} market.galeShapley := by
+  intro h
+  apply h.2 traded traded_individuallyRational.2
+  apply (unanimousStrictImprovement_domRestrict_iff _ _ _ _).2
+  intro i hi
+  rw [market.matchingPreferenceM_lt]
+  rcases Set.mem_insert_iff.mp hi with rfl | hi
+  · exact ltM_galeShapley_traded.1
+  · rw [Set.mem_singleton_iff.mp hi]
+    exact ltM_galeShapley_traded.2
+
 end Trade
 
 /-! ## An application, and why the stable matching must be man-optimal
@@ -284,11 +333,17 @@ theorem womenFavored_not_isManOptimal : ¬ market.IsManOptimal womenFavored := f
   IsManOptimal.not_forall_ltM market h diagonal_individuallyRational.2
     forall_ltM_womenFavored_diagonal
 
-/-- Independent check by computation: the outcome of deferred acceptance. Man `m0` keeps his
-diagonal partner, and he is the man who does not gain. -/
+/-- Moving from deferred acceptance to the diagonal leaves `m0` with the same partner,
+improves `m1` from `w2` to `w1`, and makes `m2` worse off by replacing `w1` with `w2`. -/
 theorem galeShapley_apply : ∀ m, market.galeShapley m = ![some 0, some 2, some 1] m := by
   rw [← market.galeShapleyComputable_eq_galeShapley]
   decide +kernel
+
+example : market.galeShapley 0 = diagonal 0 ∧
+    market.ltM 1 (market.galeShapley 1) (diagonal 1) ∧
+    market.ltM 2 (diagonal 2) (market.galeShapley 2) := by
+  rw [galeShapley_apply 0, galeShapley_apply 1, galeShapley_apply 2]
+  decide
 
 end Apply
 

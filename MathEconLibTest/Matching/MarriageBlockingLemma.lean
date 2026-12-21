@@ -7,8 +7,8 @@ module
 
 import MathEconLibExamples.Matching.BlockingLemma
 
-/-! Regression checks reusing the blocking-lemma examples. Generic API applications
-through the public root are in `MathEconLibTest.Matching.PublicImport`. -/
+/-! Regression checks for the classical marriage examples. Generic applications through
+the public root are in `MathEconLibTest.Matching.PublicImport`. -/
 
 open MathEconLib.Matching MarriageMarket
 open MathEconLibExamples.Matching.BlockingLemma

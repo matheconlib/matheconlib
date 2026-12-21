@@ -38,10 +38,10 @@ public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
-public import MathEconLibExamples.Matching.BlockingLemma
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
+public import MathEconLibExamples.Matching.BlockingLemma
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
@@ -76,6 +76,9 @@ Concrete economic models illustrate the library's definitions and results.
   for individuals and aggregate crime under a fixed type distribution.
 * A two-couple marriage market has distinct stable outcomes whose lattice join,
   meet, and intrinsic ideal representations are checked explicitly.
+* In a two-couple market, both women accept a proposed assignment and exactly one pair blocks
+  it. In a three-couple market, two men can trade partners and both gain while the third man
+  keeps his partner. Counting just the traders changes the weak Pareto comparison.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
@@ -91,9 +94,6 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
-* Small marriage markets apply the blocking lemma and weak Pareto optimality of the man-optimal
-  stable matching. In one 2×2 market the alternative is individually rational only for the women
-  and has exactly one blocking pair.
 
 ## Tags
 
