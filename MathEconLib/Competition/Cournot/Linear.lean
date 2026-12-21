@@ -19,6 +19,11 @@ real quantities isolates the quadratic optimization from feasibility. Under `0 <
 symmetric profile is Nash for every `a` and `k`; `k ≤ a` makes that profile nonnegative.
 Restricting actions uses the existing Nash transport theorem.
 
+Stephen W. Salant, Sheldon Switzer and Robert J. Reynolds (1983),
+*Losses From Horizontal Merger: The Effects of an Exogenous Change in Industry Structure
+on Cournot-Nash Equilibrium*, QJE 98(2), 185–199, §III.
+https://doi.org/10.2307/1885620
+
 The scalar payoff-gap identity also holds at `n = 0`; profile results quantify over `Fin n`.
 The quantity-competition calculation here was extracted from the all-purchase development
 in #121, following the shared-core design in #193. This module does not prove uniqueness, nor
@@ -122,18 +127,13 @@ theorem symmetric_profit_eq {n : ℕ} (a b k : ℝ) (hb : 0 < b) (i : Fin n) :
   field_simp [ne_of_gt hb, hn]
   ring
 
-/-- The two-firm case of the Cournot merger paradox: with at least one outsider
+/-- With `k < a` and at least one outsider
 (`n + 3` firms before the merger), the merged firm's profit at the new symmetric Nash
 profile is strictly less than the sum of the two merging firms' old profits.
 
 The merger is an exogenous change in the number of independent quantity setters, with
 unchanged inverse demand and constant marginal cost; there are no merger efficiencies.
-This compares symmetric equilibria, not arbitrary equilibria or a full merger game.
-
-Stephen W. Salant, Sheldon Switzer and Robert J. Reynolds (1983),
-*Losses From Horizontal Merger: The Effects of an Exogenous Change in Industry Structure
-on Cournot-Nash Equilibrium*, QJE 98(2), 185–199, §III.
-https://doi.org/10.2307/1885620 -/
+This compares symmetric equilibria, not arbitrary equilibria or a full merger game. -/
 theorem symmetric_two_firm_merger_loss (n : ℕ) (a b k : ℝ)
     (hb : 0 < b) (hk : k < a) (merged : Fin (n + 2))
     (i j : Fin (n + 3)) :
@@ -151,8 +151,10 @@ theorem symmetric_two_firm_merger_loss (n : ℕ) (a b k : ℝ)
   have hscaled := mul_pos (mul_pos hmargin hb) hgap
   nlinarith only [hscaled]
 
-/-- The signed profit change of an arbitrary coalition merging into one quantity
-setter, holding demand and marginal cost fixed. There are `r` outsiders and `m`
+/-- Profit change at the symmetric stationary profiles when a coalition merges into
+one quantity setter, holding demand and marginal cost fixed. When `1 < m` and
+`k ≤ a`, both profiles are Nash equilibria with nonnegative quantities.
+There are `r` outsiders and `m`
 coalition members before merger. The coalition is an actual finite set of firms,
 so its pre-merger profit counts each participant once.
 
@@ -190,20 +192,8 @@ theorem symmetric_merger_profitable_iff (r m : ℕ) (hm : 1 < m)
     mul_pos (pow_pos (sub_pos.mpr hk) 2) (sub_pos.mpr hm')
   have hd : 0 < b * ((r : ℝ) + (m : ℝ) + 1) ^ 2 * ((r : ℝ) + 2) ^ 2 :=
     by positivity
-  constructor
-  · intro h
-    have hpos := sub_pos.mpr h
-    rw [hg] at hpos
-    by_contra! hbad
-    have hbad' : (m : ℝ) ≤ ((r : ℝ) + 1) ^ 2 := by exact_mod_cast hbad
-    have hnonpos := div_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonneg_of_nonpos hp.le (sub_nonpos.mpr hbad')) hd.le
-    exact (not_lt_of_ge hnonpos) hpos
-  · intro h
-    have h' : ((r : ℝ) + 1) ^ 2 < (m : ℝ) := by exact_mod_cast h
-    apply sub_pos.mp
-    rw [hg]
-    exact div_pos (mul_pos hp (sub_pos.mpr h')) hd
+  rw [← sub_pos, hg, div_pos_iff_of_pos_right hd, mul_pos_iff_of_pos_left hp, sub_pos]
+  norm_cast
 
 /-- At the exact threshold, the participants' combined profit is unchanged. For a
 genuine merger with positive demand margin this is also necessary for break-even. -/
@@ -220,22 +210,8 @@ theorem symmetric_merger_break_even_iff (r m : ℕ) (hm : 1 < m)
     mul_pos (pow_pos (sub_pos.mpr hk) 2) (sub_pos.mpr hm')
   have hd : 0 < b * ((r : ℝ) + (m : ℝ) + 1) ^ 2 * ((r : ℝ) + 2) ^ 2 :=
     by positivity
-  constructor
-  · intro h
-    have hz := sub_eq_zero.mpr h
-    rw [hg] at hz
-    have hprod : (a - k) ^ 2 * ((m : ℝ) - 1) *
-        ((m : ℝ) - ((r : ℝ) + 1) ^ 2) = 0 := by
-      have hc := div_mul_cancel₀
-        ((a - k) ^ 2 * ((m : ℝ) - 1) * ((m : ℝ) - ((r : ℝ) + 1) ^ 2))
-        hd.ne'
-      rw [hz, zero_mul] at hc
-      exact hc.symm
-    have heq := sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_left hp.ne')
-    exact_mod_cast heq
-  · intro h
-    have h' : (m : ℝ) = ((r : ℝ) + 1) ^ 2 := by exact_mod_cast h
-    apply sub_eq_zero.mp
-    rw [hg, sub_eq_zero.mpr h', mul_zero, zero_div]
+  rw [← sub_eq_zero, hg, div_eq_zero_iff, or_iff_left hd.ne', mul_eq_zero,
+    or_iff_right hp.ne', sub_eq_zero]
+  norm_cast
 
 end MathEconLib.Competition.Cournot
