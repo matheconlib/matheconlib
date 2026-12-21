@@ -63,7 +63,8 @@ private theorem solved : valueFunction invest (1 / 2) (by norm_num) = trial := b
   obtain ⟨a, _, ha⟩ := attained invest (1 / 2) trial s
   have h := score_le_bellman invest (1 / 2) trial s (a := !s) (Finset.mem_univ _)
   rw [ha] at h ⊢
-  cases s <;> cases a <;> norm_num [score, invest, trial, FinDist.expect_pure] at h ⊢
+  cases s <;> cases a <;> norm_num [score, invest, trial, FinDist.expect_pure] at h <;>
+    norm_num [score, invest, trial, FinDist.expect_pure]
 
 /-- The transition rows are increasing at each fixed action. -/
 example {s t : Bool} (h : s ≤ t) (a : Bool) (v : Bool → ℝ) (hv : Monotone v) :
