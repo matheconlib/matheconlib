@@ -41,6 +41,7 @@ public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
+public import MathEconLibExamples.Matching.HousingMarket
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
@@ -79,6 +80,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
+* A housing market with three agents has a core allocation outside the strict core: two agents can
+  swap houses so that one is as well off and the other strictly better off. Top trading cycles
+  gives that swap.
 * Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
   cannot fall when the buyer's value interval and the seller's continuation value
   rise, even though the feasible price interval moves with them.

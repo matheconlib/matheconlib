@@ -96,6 +96,8 @@ import MathEconLibTest.Matching.CountingFoundationsApplications
 import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
+import MathEconLibTest.Matching.HousingMarket
+import MathEconLibTest.Matching.HousingMarketPublicImport
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.PublicImport
