@@ -29,13 +29,14 @@ open MathEconLib.Probability NNReal
 namespace MathEconLib.DynamicProgramming.StochasticBellman.CareRetention
 
 /-- Probability of still being employed after a shift with miss rate m. -/
-private def stay (s m : unitInterval) : unitInterval :=
+def stay (s m : unitInterval) : unitInterval :=
   ⟨1 - s.val * m.val, sub_nonneg.mpr
     ((mul_le_mul_of_nonneg_right s.property.2 m.property.1).trans
       (by simpa using m.property.2)),
     sub_le_self _ (mul_nonneg s.property.1 m.property.1)⟩
 
-private def employment (t : unitInterval) : FinDist Bool :=
+/-- Next-period law with employment probability t. -/
+def employment (t : unitInterval) : FinDist Bool :=
   ⟨fun x ↦ if x then t.val else 1 - t.val, by
     constructor
     · intro x
