@@ -49,6 +49,7 @@ import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.BoundedExclusionIdentification
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
