@@ -184,18 +184,16 @@ theorem effortIC_wageTie_true :
     EffortIC twoActionLaw id twoActionCost wageTie true := by
   rw [effortIC_iff]
   intro a
-  cases a <;>
-    simp only [wageTie, agentUtility_twoAction_true, agentUtility_twoAction_false] <;>
-    norm_num
+  rcases agentUtility_wageTie_eq_reservation with ⟨hH, hL⟩
+  cases a <;> simp [hH, hL]
 
 /-- Weak IC also holds for low effort at `(1/2, 3/2)`, confirming ties are permitted. -/
 theorem effortIC_wageTie_false :
     EffortIC twoActionLaw id twoActionCost wageTie false := by
   rw [effortIC_iff]
   intro a
-  cases a <;>
-    simp only [wageTie, agentUtility_twoAction_true, agentUtility_twoAction_false] <;>
-    norm_num
+  rcases agentUtility_wageTie_eq_reservation with ⟨hH, hL⟩
+  cases a <;> simp [hH, hL]
 
 /-- Participation binds at the reservation utility `3/4` for `(1/2, 3/2)`. -/
 theorem participates_wageTie :
