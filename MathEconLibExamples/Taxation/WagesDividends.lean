@@ -33,7 +33,8 @@ Same firm and dividend side, with a personal bracket schedule taxing wages at `1
 `3/5` above (`kinkSchedule`). The marginal net wage is `4/5` below the threshold and `2/5` above
 it, on either side of the dividend side `1/2`, so the only choice is the kink, `w = 4`
 (`kinkChoice_eq`), with net income `26/5` against `4` for all dividends and `24/5` for all wages
-(`kink_netIncome`). There the tax has no derivative, and the one-sided conditions hold strictly:
+(`kink_netIncome`). There the tax is not differentiable (`kinkSchedule_not_differentiableAt_four`),
+and the one-sided conditions hold strictly:
 `1/2 ≤ 4/5` from the left and `2/5 ≤ 1/2` from the right (`kink_left_condition`,
 `kink_right_condition`).
 -/
@@ -134,22 +135,18 @@ theorem kink_netIncome :
     kinkNetIncome 4 = 26 / 5 ∧ kinkNetIncome 0 = 4 ∧ kinkNetIncome 8 = 24 / 5 := by
   norm_num [kinkNetIncome_eq]
 
+/-- At wage `4`, the unequal adjacent rates make the personal tax nondifferentiable. -/
+theorem kinkSchedule_not_differentiableAt_four : ¬ DifferentiableAt ℝ kinkSchedule.tax 4 := by
+  apply (kinkSchedule.differentiableAt_tax_threshold_iff 0).not.mpr
+  norm_num [kinkSchedule]
+
 theorem kinkSchedule_hasDerivWithinAt_Iic :
-    HasDerivWithinAt kinkSchedule.tax (1 / 5) (Iic 4) 4 := by
-  have h : HasDerivWithinAt (fun x : ℝ ↦ 1 / 5 * x) (1 / 5) (Iic 4) 4 := by
-    simpa using ((hasDerivAt_id' (4 : ℝ)).const_mul (1 / 5 : ℝ)).hasDerivWithinAt
-  refine h.congr_of_mem (fun x hx ↦ ?_) (mem_Iic.2 le_rfl)
-  rw [kinkSchedule_tax, max_eq_right (show x - 4 ≤ 0 by linarith [mem_Iic.1 hx])]
-  ring
+    HasDerivWithinAt kinkSchedule.tax (1 / 5) (Iic 4) 4 :=
+  kinkSchedule.hasDerivWithinAt_tax_Iic 0
 
 theorem kinkSchedule_hasDerivWithinAt_Ici :
-    HasDerivWithinAt kinkSchedule.tax (3 / 5) (Ici 4) 4 := by
-  have h : HasDerivWithinAt (fun x : ℝ ↦ 3 / 5 * x - 8 / 5) (3 / 5) (Ici 4) 4 := by
-    simpa using
-      (((hasDerivAt_id' (4 : ℝ)).const_mul (3 / 5 : ℝ)).sub_const (8 / 5 : ℝ)).hasDerivWithinAt
-  refine h.congr_of_mem (fun x hx ↦ ?_) (mem_Ici.2 le_rfl)
-  rw [kinkSchedule_tax, max_eq_left (show (0 : ℝ) ≤ x - 4 by linarith [mem_Ici.1 hx])]
-  ring
+    HasDerivWithinAt kinkSchedule.tax (3 / 5) (Ici 4) 4 :=
+  kinkSchedule.hasDerivWithinAt_tax_Ici 0
 
 theorem corporate_hasDerivWithinAt (s : Set ℝ) (y : ℝ) :
     HasDerivWithinAt (fun y : ℝ ↦ 1 / 2 * y) (1 / 2) s y := by
