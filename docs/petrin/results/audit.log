@@ -1,0 +1,11 @@
+max design discrepancy 0e0, clusters and targets exact
+linear IV: rank=25/25, condition=1.3295e7
+common point forward_obj=182.719525900370 adjoint_obj=182.719525900358 gradient_gap=1.011021e-9
+joint bread: rank=38/38, condition=9.3221e7
+sensitivity_times_G_plus_I_max=2.171195e-11
+central half-step=1e-4, all 13 coordinates, delta/log_cost/survey/objective FD and forward-adjoint gradient max errors=[2.646544672302298e-7, 1.5544625073249385e-8, 5.238588318690063e-8, 1.2566693647464433e-5, 8.02905933188977e-9]
+Hessian half-step=1e-5, smallest eigenvalue=0.39387415, largest entry difference from no-predictor forward h=1e-4: 2.222767e-4
+Hessian half-step=5e-5, smallest eigenvalue=0.39387550, largest entry difference from no-predictor forward h=1e-4: 5.311613e-5
+Hessian half-step=1e-4, smallest eigenvalue=0.39387504, largest entry difference from no-predictor forward h=1e-4: 2.774455e-5
+price_jacobian_entries=451525 simultaneous_price_fd_max=4.814611e-13
+audit weighting: rank=73/73, condition=1.9228e11
