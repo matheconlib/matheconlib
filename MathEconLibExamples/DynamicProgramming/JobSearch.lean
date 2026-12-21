@@ -87,7 +87,9 @@ private theorem attains (M : Model Bool) (v : Bool → ℝ) (hv : bellman M 0 v 
     (π : Bool → Bool) (hπ : IsGreedy M 0 π v) :
     policyValue M 0 (by norm_num) π = valueFunction M 0 (by norm_num) := by
   apply (policyValue_eq_valueFunction_iff_isGreedy M 0 (by norm_num) π).mpr
-  rw [← (contracts M 0 (by norm_num)).fixedPoint_unique hv]
+  have he : v = valueFunction M 0 (by norm_num) :=
+    (contracts M 0 (by norm_num)).fixedPoint_unique hv
+  rw [← he]
   exact hπ
 
 -- At zero discount, accepting and waiting both attain a zero payoff on a tie.
