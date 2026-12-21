@@ -242,13 +242,13 @@ theorem totalGoodsUtility_strictlyIncreasing (i : Fin 2) :
     by_contra hn
     push Not at hn
     apply h.2
-    ext k
+    intro k
     fin_cases k <;> simp_all
   rcases hneq with hneq | hneq
-  · have := lt_of_le_of_ne h0 hneq
+  · have := lt_of_le_of_ne h0 hneq.symm
     dsimp [totalGoodsUtility]
     linarith
-  · have := lt_of_le_of_ne h1 hneq
+  · have := lt_of_le_of_ne h1 hneq.symm
     dsimp [totalGoodsUtility]
     linarith
 
