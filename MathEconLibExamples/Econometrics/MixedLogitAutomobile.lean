@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -21,15 +22,36 @@ cancel the coefficient derivative from the squared-residual derivative. The desi
 moment weight are fixed along the path. Existence of a differentiable coefficient
 selection is a premise of the application.
 
+The curvature identity reuses the same rows for the demand and pricing systems.
+`coupled_adjoint` proves the scalar contraction once the two linearizations and the
+two adjoint solves are supplied. Deriving the system from a differentiable model
+and checking the numerical solves remain separate tasks.
+
 These identities support computations in the automobile-demand setting of Berry,
 Levinsohn, and Pakes (1995). The numerical example in `docs/automobile-blp`
-tests floating-point accuracy and execution speed separately.
+tests floating-point accuracy and execution speed separately. See
+`docs/automobile-blp/Mathematics.md` for the derivation, including the sign of
+the cost response. The five exact examples in
+`MathEconLibTest/Econometrics/MixedLogitAutomobile.lean` exercise these identities
+and the separate constant-cost exclusion theorem.
+
+The variable projection and adjoint arguments below specialize standard methods
+to fixed design and a pair of linearized systems. They leave out the general
+pseudoinverse derivative and the construction of a differentiable solution path.
 
 ## References
 
 Steven Berry, James Levinsohn, and Ariel Pakes (1995), *Automobile Prices in Market
 Equilibrium*, Econometrica 63(4), 841–890.
 [DOI: 10.2307/2171802](https://doi.org/10.2307/2171802).
+
+Gene H. Golub and Victor Pereyra (1973), *The Differentiation of Pseudo-Inverses and
+Nonlinear Least Squares Problems Whose Variables Separate*, SIAM Journal on
+Numerical Analysis 10, 413–432. [DOI: 10.1137/0710036](https://doi.org/10.1137/0710036).
+
+Michael B. Giles and Niles A. Pierce (2000), *An Introduction to the Adjoint Approach
+to Design*, Flow, Turbulence and Combustion 65, 393–415.
+[Authors' publication list](https://people.maths.ox.ac.uk/gilesm/old/adjoint.html).
 -/
 
 @[expose] public section
@@ -107,6 +129,40 @@ theorem share_eq_mixedLogit (d c : J → ℝ) (v : I → J → ℝ)
     _ = w i * (factor c v b i j * coordinate d c j /
         scaledDenominator d c v b i) := by ring
     _ = _ := by rw [row_inside_eq]; unfold denominator; ring
+
+omit [Fintype J] in
+/-- Evaluate a weighted logit Jacobian as a diagonal minus a Gram matrix.
+For demand take `a i = w i`. Within a firm's block take the integration weight
+times the draw's positive price sensitivity. The probabilities can be supplied by
+`row_inside_eq`. This is an entry identity, independent of the linear solver. -/
+theorem curvature_eq_diagonal_sub_gram [DecidableEq J] (q : I → J → ℝ)
+    (a : I → ℝ) (ha : ∀ i, 0 ≤ a i) (j k : J) :
+    (∑ i, a i * q i j * ((if j = k then 1 else 0) - q i k)) =
+      (∑ i, a i * q i j) * (if j = k then 1 else 0) -
+        ∑ i, (Real.sqrt (a i) * q i j) * (Real.sqrt (a i) * q i k) := by
+  rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_sub, mul_mul_mul_comm (Real.sqrt (a i)) (q i j), Real.mul_self_sqrt (ha i),
+    mul_assoc (a i) (q i j) (q i k)]
+
+open Matrix in
+/-- The directional derivative of a scalar objective can use two adjoints.
+The linearized share equation has direct forcing `b`. In the linearized pricing
+equation, `B` maps changes in utilities into the right side, and `e` is the direct
+parameter contribution. The two transpose solves depend on the objective partials
+`gδ` and `gc`, independently of the direction. Each equation is a premise, so no
+assumption of invertibility or differentiability is needed for the algebra. -/
+theorem coupled_adjoint (A M B : Matrix J J ℝ) (dδ dc b e gδ gc lam z : J → ℝ)
+    (hdemand : A *ᵥ dδ = -b)
+    (hsupply : M *ᵥ dc = B *ᵥ dδ + e)
+    (hcost : Mᵀ *ᵥ lam = gc)
+    (hutility : Aᵀ *ᵥ z = gδ + Bᵀ *ᵥ lam) :
+    gδ ⬝ᵥ dδ + gc ⬝ᵥ dc = lam ⬝ᵥ e - z ⬝ᵥ b := by
+  have h : gδ ⬝ᵥ dδ + lam ⬝ᵥ (B *ᵥ dδ) = -(z ⬝ᵥ b) := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, ← add_dotProduct, ← hutility,
+      mulVec_transpose, ← dotProduct_mulVec, hdemand, dotProduct_neg]
+  rw [← hcost, mulVec_transpose, ← dotProduct_mulVec, hsupply, dotProduct_add,
+    ← add_assoc, h, add_comm, sub_eq_add_neg]
 
 variable {M K : Type*} [Fintype M] [Fintype K]
 
