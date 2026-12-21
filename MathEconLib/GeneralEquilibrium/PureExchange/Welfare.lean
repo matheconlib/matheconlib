@@ -15,8 +15,10 @@ Free disposal is permitted in the welfare comparison; the incumbent allocation c
 exactly. Nonnegative prices suffice. Weak efficiency needs a nonempty household type.
 Full efficiency instead needs local nonsatiation in the relative topology of the orthant.
 
-This prototype uses the ordinary expenditure proof and the shared ordinal Pareto API
-from #334, not a new welfare hierarchy. No external Lean proof code is adapted.
+The proof uses expenditure inequalities and the shared ordinal Pareto API.
+Daniel Lyng's `Econlib.Equilibrium.Welfare` (see the source reference in #441)
+formalizes the same classical argument for regular economies. This independent
+proof states local nonsatiation directly on the consumption set.
 -/
 
 @[expose] public section
