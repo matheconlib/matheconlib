@@ -49,7 +49,8 @@ theorem half_wealth_no_loss : fairInsuranceWealth lossLaw loss 100 halfCoverage 
   norm_num [halfCoverage, loss]
 
 /-- The partial policy and full insurance both have mean final wealth 90. -/
-theorem half_wealth_mean : lossLaw.expect (fairInsuranceWealth lossLaw loss 100 halfCoverage) = 90 := by
+theorem half_wealth_mean :
+    lossLaw.expect (fairInsuranceWealth lossLaw loss 100 halfCoverage) = 90 := by
   rw [expect_fairInsuranceWealth, expected_loss]
   norm_num
 
@@ -60,7 +61,8 @@ theorem full_wealth (a : Fin 2) : fairInsuranceWealth lossLaw loss 100 1 a = 90 
 
 /-- The theorem gives the expected log-utility comparison for this pair of policies. -/
 theorem half_log_utility_le_full :
-    lossLaw.expect (Real.log ∘ fairInsuranceWealth lossLaw loss 100 halfCoverage) ≤ Real.log 90 := by
+    lossLaw.expect (Real.log ∘ fairInsuranceWealth lossLaw loss 100 halfCoverage) ≤
+      Real.log 90 := by
   have h := expect_utility_le_fullInsurance lossLaw loss 100 halfCoverage
     strictConcaveOn_log_Ioi.concaveOn (by
       intro a _
