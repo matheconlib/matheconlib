@@ -77,7 +77,7 @@ theorem exists_wgarp_withUnitPurchase_iff [Finite T] [NeZero n]
       ∀ I : Finset T, I.card ≤ n → ∃ x : Bundle n, Nonnegative x ∧ ∑ i, x i = w ∧
         ∀ t ∈ I, expenditure D t (D.choice t) < expenditure D t x := by
   classical
-  letI := Fintype.ofFinite T
+  let := Fintype.ofFinite T
   constructor
   · rintro ⟨x, hx, hw, H⟩ I _
     rw [wgarp_withUnitPurchase_iff D hD x hx (by rw [hw]; exact h)] at H
