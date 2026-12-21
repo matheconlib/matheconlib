@@ -10,7 +10,7 @@ The Rust implementation was written separately. Lean proves the real-number form
 
 The [higher-order FRAC example](MixedLogitFRAC.md) reuses this panel and the Rust worker. It shows which coefficients can be estimated by linear IV, solves the fourth-order approximation by comparing cubic roots and endpoints, and uses that solution to initialize full demand estimation.
 
-The [automobile benchmark](automobile-blp/README.md) estimates demand and supply jointly in 20 US markets. It uses a full vector inversion with five correlated random coefficients and an income-dependent price term. The native Rust estimator runs both GMM steps and computes clustered standard errors. The [pricing diagnostic](automobile-blp/Supply.md) shows how to check a proposed price change under different integration rules and when deviations can rule out every constant marginal-cost vector.
+The [automobile benchmark](automobile-blp/README.md) estimates demand and supply jointly in 20 US markets. It uses a full vector inversion with five correlated random coefficients and an income-dependent price term. The [mathematical guide](automobile-blp/Mathematics.md) derives its analytical gradient and shows which steps have checked Lean applications. The native Rust estimator runs both GMM steps and computes clustered standard errors. The [pricing diagnostic](automobile-blp/Supply.md) shows how to check a proposed price change under different integration rules and when deviations can rule out every constant marginal-cost vector.
 
 ## Run it
 

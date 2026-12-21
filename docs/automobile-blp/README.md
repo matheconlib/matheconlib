@@ -2,11 +2,13 @@
 
 How much faster can a two-step BLP estimate run while preserving its economic conclusions? On one Apple M1, the median solve took **0.742 seconds with seven native workers**, **2.450 seconds with one**, and **110.297 seconds in three archived single-worker PyBLP runs**. The two estimates flag the same profitable price changes on the supplied integration rule. Changing the rule can reverse the recommended direction of a price change.
 
-[Run the benchmark](#run-the-benchmark) · [Inspect the 27 estimates](results/coefficients.csv) · [Check the numerical differences](results/accuracy.csv) · [Examine the pricing experiment](Supply.md)
+[Mathematical derivation and Lean proofs](Mathematics.md) · [Run the benchmark](#run-the-benchmark) · [Inspect the 27 estimates](results/coefficients.csv) · [Check the numerical differences](results/accuracy.csv) · [Examine the pricing experiment](Supply.md)
 
 This example uses the [automobile files distributed with PyBLP](https://pyblp.readthedocs.io/en/stable/_api/pyblp.data.html) and the demand and ownership structure of [Berry, Levinsohn and Pakes (1995)](https://doi.org/10.2307/2171802). Its target is agreement on the specification below. The [two-type example](../MixedLogitGMM.md) has a scalar posterior inverse. Here tastes have five correlated random coefficients and a separate income-dependent price term. The code solves the full vector of mean utilities.
 
 ## From theorems to calculations
+
+The [mathematical guide](Mathematics.md) follows the share and pricing equations from the literature to Lean and Rust. The [five small Lean applications](../../MathEconLibTest/Econometrics/MixedLogitAutomobile.lean) work without the data or the native toolchain.
 
 For year $t$, suppress the market subscript and normalize outside utility to zero. Conditional on draw $i$, systematic inside utility is
 $$
@@ -17,9 +19,9 @@ $$
 
 1. **Evaluate shares using two matrix-vector products.** Write $a_{ij}=v_{ij}-\delta_j$. At a trial taste vector, choose reference utilities $d$ and row shifts $b_i$. Cache $F_{ij}=\exp(d_j+a_{ij}-b_i)$ and $o_i=\exp(-b_i)$. For $u_j=\exp(\delta_j-d_j)$, the share vector is
    $$s=u\odot F^\top\!\left[w\oslash(o+Fu)\right].$$
-   Division and multiplication outside matrix products are componentwise. Scaling the outside option along with inside goods preserves shares. [Lean's share_eq_mixedLogit](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean) proves this identity even for weights that do not sum to one. [Rust](src/market.rs) caches the matrix during inversion, safeguards Broyden updates and checks the share residual.
-2. **Recover costs and concentrate out 11 linear coefficients.** For $J_{jk}=\partial s_j/\partial p_k$ and same-firm indicator $H$, solve $\bigl(-H\odot J^\top\bigr)(p-c)=s$ separately by firm. At fixed GMM weight, whiten the moments and write their residual as $r=y-Ab$. The normal equations $A^\top r=0$ imply $d\lVert r\rVert^2=2r^\top dy$ along a differentiable path with fixed $A$. [Lean's profile_derivative](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean) explains why derivatives of the fitted linear coefficients cancel. [Rust](src/stats.rs) uses the profiled residual in the nonlinear gradient.
-3. **Differentiate the equations.** The [adjoint calculation](src/engine.rs) reuses probabilities and ownership factors and solves with the analytical demand Jacobian. The approximate inverse used by the share solver stays out of this derivative. An independent [forward calculation](src/forward.rs) reconstructs probabilities, computes all 16 sensitivity columns and supplies the clustered sandwich standard errors.
+   Division and multiplication outside matrix products are componentwise. Scaling the outside option along with inside goods preserves shares. [`share_eq_mixedLogit`](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean) proves this identity even for weights that do not sum to one. [Rust](src/market.rs) caches the matrix during inversion, safeguards Broyden updates and checks the share residual.
+2. **Recover costs and concentrate out 11 linear coefficients.** For $J_{jk}=\partial s_j/\partial p_k$ and same-firm indicator $H$, solve $\bigl(-H\odot J^\top\bigr)(p-c)=s$ separately by firm. [`curvature_eq_diagonal_sub_gram`](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean#L138) verifies how the firm blocks can reuse the conditional probabilities. At fixed GMM weight, whiten the moments and write their residual as $r=y-Ab$. The normal equations $A^\top r=0$ imply $d\lVert r\rVert^2=2r^\top dy$ along a differentiable path with fixed $A$. [`profile_derivative`](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean) explains why derivatives of the fitted linear coefficients cancel. [Rust](src/stats.rs) uses the profiled residual in the nonlinear gradient.
+3. **Differentiate the equations.** The [adjoint calculation](src/engine.rs) reuses probabilities and ownership factors and solves with the analytical demand Jacobian. [`coupled_adjoint`](../../MathEconLibExamples/Econometrics/MixedLogitAutomobile.lean#L155) proves the gradient identity given the linearized equations and transpose solves. The approximate inverse used by the share solver stays out of this derivative. An independent [forward calculation](src/forward.rs) reconstructs probabilities, computes all 16 sensitivity columns and supplies the clustered sandwich standard errors.
 4. **Test profit maximization separately.** A price first-order condition can hold even if a firm could earn more elsewhere. The [cost-exclusion theorem](../../MathEconLibExamples/Econometrics/MixedLogitCostExclusion.lean) gives a finite certificate against every constant product-cost vector under stated inequalities. The [diagnostic](Supply.md) verifies the input inequalities numerically for fixed demand primitives.
 
 The Lean proofs concern real-valued identities and implications. The Rust and C implementations are separately written and numerically tested. The proofs do not certify floating-point error, convergence of the outer optimizer, empirical identification or run time.
@@ -85,9 +87,8 @@ For one fit after building, run the executable directly. The third argument sets
 VECLIB_MAXIMUM_THREADS=1 "$RUN/build/fit" "$DATA" "$RUN/one" 7 carry
 ~~~
 
-For fresh PyBLP timings or the 4,096-draw input see [reference reproduction](reference/README.md). The [pricing experiment](Supply.md) uses the same saved endpoints. For the two Lean modules run from the repository root with the pinned toolchain and Mathlib cache.
+For fresh PyBLP timings or the 4,096-draw input see [reference reproduction](reference/README.md). The [pricing experiment](Supply.md) uses the same saved endpoints. To check the two Lean modules and all five examples, run the following from the repository root with the pinned toolchain and Mathlib cache.
 
 ~~~sh
-lake build MathEconLibExamples.Econometrics.MixedLogitAutomobile \
-  MathEconLibExamples.Econometrics.MixedLogitCostExclusion
+lake build MathEconLibTest.Econometrics.MixedLogitAutomobile
 ~~~
