@@ -27,6 +27,7 @@ public import MathEconLibExamples.Decision.ExpectedUtility
 public import MathEconLibExamples.Decision.Independence
 public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
+public import MathEconLibExamples.DynamicProgramming.CareRetention
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.BoundedExclusion
