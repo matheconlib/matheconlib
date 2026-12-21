@@ -23,7 +23,8 @@ algebraic identities do not require the loss function to be nonnegative.
 ## References
 
 David M. Kreps (2013), *Microeconomic Foundations I: Choice and Competitive
-Markets*, Proposition 6.17(a). The LeanMicroeconomics contributors formalized
+Markets*, Princeton University Press, Proposition 6.17(a), pp. 138–140.
+The LeanMicroeconomics contributors formalized
 the binary-loss case in `UtilityForMoney.Insurance`; this proof does not
 adapt that code.
 -/
