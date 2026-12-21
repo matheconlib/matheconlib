@@ -6,6 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.DynamicProgramming.PolicyLoss
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -131,6 +132,30 @@ private theorem keep_backup (x : ℝ) (hx : 3 / 2 ≤ 1 + 3 / 4 * (x / 2)) (s : 
   rw [ha, asset_score]
   cases s <;> cases a <;> norm_num [v] at ht ⊢
   linarith
+
+/-- Harvesting now pays 3/2 and leaves nothing to harvest later.
+The trial table is the harvest policy's own payoff. Its residual span is 1/16.
+The one-step advantage 1/16 plus the correction 3/80 covers the entire loss
+because the policy moves to exhaustion with certainty. -/
+theorem harvest_now_loss :
+    ∀ s : Bool, valueFunction asset (3 / 4) (by norm_num) s -
+      (if s then 3 / 2 else 0) ∈ Set.Icc 0 (if s then 1 / 10 else 0) := by
+  let w : Bool → ℝ := fun s => if s then 3 / 2 else 0
+  have hm : RowBound asset (1 / 2) := two_mixes half zeroProb (by norm_num [half, zeroProb])
+  refine policy_loss_le_of_residual asset (3 / 4) (by norm_num) (k := 1 / 2)
+    (δ := 1 / 16) (by norm_num) hm (by norm_num) w ?_ (fun _ => false)
+    (fun _ => Finset.mem_univ _) w (fun s => if s then 1 / 10 else 0) ?_ ?_
+  · intro i j
+    unfold w
+    rw [keep_backup (3 / 2) (by norm_num), keep_backup (3 / 2) (by norm_num)]
+    cases i <;> cases j <;> norm_num
+  · funext s
+    rw [policyStep, asset_score]
+    cases s <;> norm_num [w]
+  · intro i b _
+    rw [gap, asset_score, asset_score]
+    cases i <;> cases b <;>
+      norm_num [w, asset, two, tv_coin, half, zeroProb, FinDist.expect_eq_sum, FinDist.pmf, coin]
 
 /-- At discount three quarters the trial value 8/3 gives a gap of 1/2.
 The correction is 2/5, leaving exactly the true advantage of keeping. -/
