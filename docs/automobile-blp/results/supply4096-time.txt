@@ -1,0 +1,4 @@
+compute_seconds=7.658695500
+workers=7
+mpfr_tls=true
+excludes=compilation,input_loading,report_writes,console_output

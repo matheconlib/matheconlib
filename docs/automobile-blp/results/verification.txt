@@ -1,0 +1,6 @@
+stage 0: Q=837.302639937702 alpha=43.501000000000 projected=4.2148e2 adjoint_gap=9.095e-13 log_share=7.923e-13 max_solve=7.923e-13 min_cost=2.816202485 calls=0 clips=0 iter=0 code=0 seconds=0.035421
+stage 1: Q=428.155788185821 alpha=58.782912237854 projected=1.0391e-6 adjoint_gap=2.464e-13 log_share=8.542e-13 max_solve=8.988e-13 min_cost=1.288686163 calls=110 clips=3 iter=90 code=402 seconds=0.554766
+stage 2: Q=245.294002713268 alpha=96.240051083250 projected=1.6605e-5 adjoint_gap=1.489e-13 log_share=6.528e-13 max_solve=8.988e-13 min_cost=1.930651377 calls=74 clips=0 iter=69 code=402 seconds=0.395829
+workers=7 carry=true market_calls=42779 primal=0.508654 profile=0.026533 adjoint=0.330512 elapsed=0.986519834
+Accuracy gate failures 0
+All trial CSVs and all three sets of stage arrays match the verification run byte for byte.

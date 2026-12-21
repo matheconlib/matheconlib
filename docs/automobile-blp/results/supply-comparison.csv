@@ -1,0 +1,4 @@
+comparison,count,native_positive,reference_positive,disagreements,max_absolute_gain_gap
+one-percent,4434,79,79,0,7.15638775741e-12
+screen,2217,76,76,0,7.3065682081e-09
+certificates,76,76,76,0,1.1591214385e-10
