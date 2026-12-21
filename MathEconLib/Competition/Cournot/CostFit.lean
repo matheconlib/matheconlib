@@ -24,7 +24,9 @@ Write `z` for equal-share quantities, `p` for observed prices before costs and
 `m` for mean equal-share output. The unconstrained cost makes the best constant
 deviation equal to `m`. Project it onto the nonnegative half-line. The proof
 allows the best deviation itself to be zero. Demand intercepts and slopes may
-vary across dates. As in `AggregateRegret`, gains are cumulative and signed.
+vary across dates. With fixed inverse demand and a nonnegative implied cost,
+the exact bound reduces to the slope times total squared output deviations
+divided by the number of firms. As in `AggregateRegret`, gains are cumulative and signed.
 -/
 
 @[expose] public noncomputable section
@@ -175,5 +177,72 @@ theorem cost_eq_fittedCost_of_regret_le [Nonempty T] (n : ℕ) (hn : 0 < n)
   have h := (exists_allocation_regret_le_iff n hn a b (fun _ => k) Q hb hQ _).mp ⟨q, hq, H⟩
   exact ((fixedGain_fittedCost p b z hb hz k hk).2.mp h).resolve_right
     (fun e => hsum.ne' e.1)
+
+
+/-- With fixed demand and a nonnegative implied marginal cost, the minimum
+regret is proportional to aggregate output dispersion. Here `m` is average
+output per firm per date. No individual output data enter the test. -/
+theorem exists_cost_allocation_regret_le_iff_variance [Nonempty T] (n : ℕ) (hn : 0 < n)
+    (a b : ℝ) (hb : 0 < b) (Q : T → ℝ) (hQ : ∀ t, 0 ≤ Q t)
+    (m : ℝ) (hm : ∑ t, Q t = Fintype.card T * (n * m))
+    (ha : b * (n + 1) * m ≤ a) (ε : ℝ) :
+    (∃ k : ℝ, 0 ≤ k ∧ ∃ q : T → Fin n → ℝ, Allocates Q q ∧
+      ExternalRegretLE (fun _ => a) (fun _ => b) (fun _ => k) q ε) ↔
+      b / n * ∑ t, (Q t - n * m) ^ 2 ≤ ε := by
+  let N : ℝ := Fintype.card T
+  have hN : 0 < N := by unfold N; positivity
+  have hnr : 0 < (n : ℝ) := by positivity
+  have hB : (∑ _ : T, b) = N * b := by simp [N]
+  have hp : 0 < ∑ _ : T, b := by rw [hB]; exact mul_pos hN hb
+  let z (t : T) := Q t / n
+  let p (t : T) := a - b * Q t
+  let u := a - b * (n + 1) * m
+  have hz : ∑ t, z t = N * m := by
+    unfold z
+    rw [← sum_div, hm, mul_left_comm, mul_div_cancel_left₀ _ hnr.ne']
+  have hA : ∑ t, (p t + b * z t) = N * u + 2 * (N * b) * m := by
+    unfold p
+    rw [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← mul_sum, hm, hz, sum_const,
+      card_univ, nsmul_eq_mul]
+    unfold u N
+    ring
+  have fit : fittedCost p (fun _ => b) z = u := by
+    unfold fittedCost
+    dsimp only
+    rw [hA, hB, hz]
+    change max 0 ((N * u + 2 * (N * b) * m - 2 * (N * b) * (N * m / N)) / N) = u
+    rw [mul_div_cancel_left₀ _ hN.ne', add_sub_cancel_right, mul_div_cancel_left₀ _ hN.ne',
+      max_eq_right (show 0 ≤ u from sub_nonneg.mpr ha)]
+  have hm0 : 0 ≤ m := by
+    apply le_of_mul_le_mul_left _ hN
+    rw [mul_zero, ← hz]
+    exact sum_nonneg fun t _ => div_nonneg (hQ t) hnr.le
+  have hc : ∑ t, (p t - u + b * z t) = 2 * (N * b) * m := by
+    simp only [sub_add_eq_add_sub, sum_sub_distrib, hA, sum_const, card_univ, nsmul_eq_mul]
+    unfold N
+    ring
+  have hs : (2 * (N * b) * m) ^ 2 / (4 * (N * b)) = N * b * m ^ 2 := by
+    apply (div_eq_iff (by positivity : 4 * (N * b) ≠ 0)).mpr
+    ring
+  have point (t : T) :
+      b / n * (Q t - n * m) ^ 2 + (p t - u) * z t =
+        b * m ^ 2 + b * m * (1 - (n : ℝ)) * (z t - m) := by
+    have he : Q t = n * z t := (mul_div_cancel₀ (Q t) hnr.ne').symm
+    unfold p u
+    rw [he, ← mul_sub, mul_pow, ← mul_assoc, sq (n : ℝ), ← mul_assoc, div_mul_cancel₀ _ hnr.ne']
+    ring
+  have hzero : ∑ t, (z t - m) = 0 := by
+    rw [sum_sub_distrib, hz, sum_const, card_univ, nsmul_eq_mul]
+    exact sub_self _
+  have eq := sum_congr (show (univ : Finset T) = univ from rfl) (fun t _ => point t)
+  rw [sum_add_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul,
+    ← mul_sum, ← mul_sum, hzero, mul_zero, add_zero] at eq
+  rw [exists_cost_allocation_regret_le_iff n hn _ _ _ hp hQ]
+  change fixedGain (fun t => p t - fittedCost p (fun _ => b) z) (fun _ => b) z ≤ ε ↔ _
+  rw [fit]
+  unfold fixedGain
+  rw [hc, hB, max_eq_left (by positivity : 0 ≤ 2 * (N * b) * m), hs]
+  unfold N
+  constructor <;> intro h <;> linarith
 
 end MathEconLib.Competition.Cournot

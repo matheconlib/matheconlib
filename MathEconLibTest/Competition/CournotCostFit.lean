@@ -25,6 +25,7 @@ open MathEconLib.Competition.Cournot
 #print axioms MathEconLib.Competition.Cournot.fixedGain_fittedCost
 #print axioms MathEconLib.Competition.Cournot.exists_cost_allocation_regret_le_iff
 #print axioms MathEconLib.Competition.Cournot.cost_eq_fittedCost_of_regret_le
+#print axioms MathEconLib.Competition.Cournot.exists_cost_allocation_regret_le_iff_variance
 
 example : fittedCost ![4, 2] (fun _ => 1) ![1, 2] = 3 / 2 := by
   norm_num [fittedCost, Fin.sum_univ_two, max_def]
