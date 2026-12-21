@@ -119,6 +119,9 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
+public import MathEconLib.IndexNumber
+public import MathEconLib.IndexNumber.Bilateral
+public import MathEconLib.IndexNumber.RevealedPreference
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
