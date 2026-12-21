@@ -30,6 +30,7 @@ import MathEconLibTest.ComparativeStatics.Topkis
 import MathEconLibTest.Competition.Cap
 import MathEconLibTest.Competition.CapExamples
 import MathEconLibTest.Competition.Cournot
+import MathEconLibTest.Competition.CournotCostPooling
 import MathEconLibTest.Competition.JointCaps
 import MathEconLibTest.Competition.JointCapsExamples
 import MathEconLibTest.Competition.Permits
