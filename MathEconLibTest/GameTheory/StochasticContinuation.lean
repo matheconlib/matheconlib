@@ -104,16 +104,19 @@ example : continuationGame.finiteExpectedPayoff 0 (profile 0) = 2 := by
     immediate, continuation]
   norm_num
 
-/-- Pure profile reduction, using probability one at the chosen profile.
-The named general productD_pure law is separately under review in #557. -/
+/-- A pure independent profile selects the transition row at its joint action. -/
 example (s : Fin 2) (a : Fin 2 → Fin 2) :
     StrategicGame.mixedTransitionRow (A := fun _ _ ↦ Fin 2) rows
       (fun _ i ↦ FinDist.pure (a i)) s = rows s a := by
-  have hp : FinDist.productD (fun i ↦ FinDist.pure (a i)) = FinDist.pure a := by
-    apply FinDist.eq_pure_of_pmf_eq_one
-    change (∏ i, (FinDist.pure (a i)).pmf (a i)) = 1
-    simp only [FinDist.pure_pmf_self, Finset.prod_const_one]
-  rw [StrategicGame.mixedTransitionRow, hp, FinDist.finMixture_pure_left]
+  rw [StrategicGame.mixedTransitionRow, FinDist.productD_pure, FinDist.finMixture_pure_left]
+
+/-- A pure profile gives its immediate payoff plus discounted continuation. -/
+example (a : Fin 2 → Fin 2) :
+    continuationGame.finiteExpectedPayoff 0 (fun i ↦ FinDist.pure (a i)) =
+      reward 0 a + (1 / 2 : ℝ) * (rows 0 a).expect value := by
+  unfold StrategicGame.finiteExpectedPayoff
+  rw [FinDist.productD_pure, FinDist.expect_pure]
+  simp [continuationGame]
 
 -- Audit the dependencies of the three public bridge theorems in CI.
 #print axioms StrategicGame.expect_mixedTransitionRow
