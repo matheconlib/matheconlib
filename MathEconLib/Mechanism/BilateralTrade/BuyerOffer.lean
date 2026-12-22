@@ -12,11 +12,13 @@ public import Mathlib.Probability.CDF
 # Buyer's offers from a price menu in bilateral trade
 
 A seller holds one indivisible unit and has a private cost `c`, drawn from `costLaw`. A buyer with
-value `v` knows `costLaw` but not `c`. The designer fixes a *menu* of allowed prices. The buyer
-either stays out or names a price `p` from the menu. The seller accepts exactly when `c ≤ p`, and
-trade then takes place at the price `p`. Accepting is a dominant strategy for the seller, and he
-accepts at a tie. The same definitions cover a fixed package sold as a whole for a single price,
-with `v` and `c` the total value and the total cost of the package.
+value `v` knows `costLaw` but not `c`. She faces the same cost law at every value, as in the model
+with independent private types. The designer fixes a *menu* of allowed prices. The buyer either
+stays out or names a price `p` from the menu. The seller accepts exactly when `c ≤ p`, and trade
+then takes place at the price `p`. Accepting when `c ≤ p` and rejecting otherwise is a weakly
+dominant strategy for the seller, with acceptance at equality. The same definitions cover a fixed
+package sold as a whole for a single price, with `v` and `c` the total value and the total cost of
+the package.
 
 Familiar mechanisms are menus:
 
