@@ -6,6 +6,7 @@ Authors: Saurav Bellam, Bradford Cowgill
 module
 
 public import MathEconLib.Mechanism.BilateralTrade.TwoCost
+public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -68,11 +69,9 @@ namespace MathEconLib.Examples.Mechanism.BuyerOffer
 
 /-! ### Laws on two points -/
 
-/-- The law with mass `w` at `a` and mass `1 - w` at `b`. -/
+/-- The law with mass `w` at `a` and mass `1 - w` at `b`, as Mathlib's Bernoulli measure. -/
 def twoPoint (w : ℝ≥0) (hw : w ≤ 1) (a b : ℝ) : ValueDistribution :=
-  ⟨(w : ℝ≥0∞) • Measure.dirac a + ((1 - w : ℝ≥0) : ℝ≥0∞) • Measure.dirac b, ⟨by
-    rw [add_apply, smul_apply, smul_apply, measure_univ, measure_univ, smul_eq_mul, smul_eq_mul,
-      mul_one, mul_one, ← ENNReal.coe_add, add_tsub_cancel_of_le hw, ENNReal.coe_one]⟩⟩
+  ⟨bernoulliMeasure a b ⟨w, ⟨w.property, by exact_mod_cast hw⟩⟩, inferInstance⟩
 
 section twoPoint
 
@@ -80,28 +79,24 @@ variable {w : ℝ≥0} {hw : w ≤ 1} {a b : ℝ}
 
 theorem coe_twoPoint :
     (twoPoint w hw a b : Measure ℝ) =
-      (w : ℝ≥0∞) • Measure.dirac a + ((1 - w : ℝ≥0) : ℝ≥0∞) • Measure.dirac b :=
+      bernoulliMeasure a b ⟨w, ⟨w.property, by exact_mod_cast hw⟩⟩ :=
   rfl
 
 /-- A property that holds at both points holds almost surely. -/
 theorem ae_twoPoint {P : ℝ → Prop} (ha : P a) (hb : P b) :
     ∀ᵐ x ∂(twoPoint w hw a b : Measure ℝ), P x := by
-  rw [coe_twoPoint, ae_add_measure_iff]
+  rw [coe_twoPoint, bernoulliMeasure_def, ae_add_measure_iff]
   exact ⟨Measure.ae_smul_measure (by simpa [ae_dirac_eq] using ha) _,
     Measure.ae_smul_measure (by simpa [ae_dirac_eq] using hb) _⟩
 
 /-- Every function is integrable against a law on two points. -/
 theorem integrable_twoPoint (g : ℝ → ℝ) : Integrable g (twoPoint w hw a b : Measure ℝ) :=
-  ((integrable_dirac (by simp)).smul_measure (by simp)).add_measure
-    ((integrable_dirac (by simp)).smul_measure (by simp))
+  integrable_bernoulliMeasure a b _ g
 
 /-- Expectations against a law on two points. -/
 theorem integral_twoPoint (g : ℝ → ℝ) :
     ∫ x, g x ∂(twoPoint w hw a b : Measure ℝ) = w * g a + (1 - w) * g b := by
-  rw [coe_twoPoint, integral_add_measure ((integrable_dirac (by simp)).smul_measure (by simp))
-    ((integrable_dirac (by simp)).smul_measure (by simp)), integral_smul_measure,
-    integral_smul_measure, integral_dirac, integral_dirac, ENNReal.coe_toReal,
-    ENNReal.coe_toReal, NNReal.coe_sub hw, NNReal.coe_one, smul_eq_mul, smul_eq_mul]
+  rw [coe_twoPoint, integral_bernoulliMeasure, smul_eq_mul, smul_eq_mul]
 
 theorem real_singleton_left (hab : a ≠ b) : (twoPoint w hw a b : Measure ℝ).real {a} = w := by
   rw [← integral_indicator_one (measurableSet_singleton a), integral_twoPoint]
@@ -283,7 +278,7 @@ def tightCost : ValueDistribution := twoPoint (1 / 1000) (by simp) 0 1
 /-- The low value of the buyer. A reserve above it shuts this buyer out. -/
 def lowValue : ℝ := 1 / 1000
 
-/-- The high buyer prefers every price in `[0, lowValue]` to the price `1`. -/
+/-- The high value of the buyer. She prefers every price in `[0, lowValue]` to the price `1`. -/
 def highValue : ℝ := 1000999 / 1000000
 
 /-- The buyer's value is `lowValue` with probability `999 / 1000` and `highValue` otherwise. -/
@@ -411,16 +406,12 @@ theorem integral_gains_reserve_one :
   norm_num
 
 /-- No offer creates more gains than the first best. -/
-theorem gains_tightCost_le_firstBestGains {v : ℝ} (hv : 0 ≤ v) (o : Offer) :
+theorem gains_tightCost_le_firstBestGains {v : ℝ} (o : Offer) :
     gains tightCost v o ≤ firstBestGains tightCost v := by
-  rw [firstBestGains_tightCost, max_eq_left hv]
-  have hmax := le_max_left (v - 1) 0
-  have hmax' := le_max_right (v - 1) 0
-  cases o with
-  | none => rw [gains_none]; linarith
-  | some p =>
-    rw [gains_tightCost]
-    split_ifs <;> linarith
+  have h : ∀ᵐ c ∂(tightCost : Measure ℝ), 0 ≤ c := by
+    filter_upwards [ae_tightCost] with c hc
+    rcases hc with rfl | rfl <;> norm_num
+  exact gains_le_firstBestGains h v o
 
 /-- For any common price menu, every selection of best responses at both values achieves
 at most `0.668` of first-best expected gains on this instance. -/
@@ -432,8 +423,8 @@ theorem gains_le_of_isBestResponse_menu (menu : Set ℝ) {σ : ℝ → Offer}
   rw [integral_firstBestGains, integral_tightValue]
   generalize σ lowValue = oL at hlow ⊢
   generalize σ highValue = oH at hhigh ⊢
-  have hLfb := gains_tightCost_le_firstBestGains (v := lowValue) (by norm_num [lowValue]) oL
-  have hHfb := gains_tightCost_le_firstBestGains (v := highValue) (by norm_num [highValue]) oH
+  have hLfb := gains_tightCost_le_firstBestGains (v := lowValue) oL
+  have hHfb := gains_tightCost_le_firstBestGains (v := highValue) oH
   rw [firstBestGains_tightCost] at hLfb hHfb
   rw [lowValue] at hlow hLfb ⊢
   rw [highValue] at hhigh hHfb ⊢

@@ -14,15 +14,17 @@ import Mathlib.Tactic.Linarith
 Suppose the seller's cost takes two values `c₁ < c₂`. In buyer-offering with a reserve, the buyer
 stays out or names a price at or above the reserve, and the seller accepts when the price covers
 his cost. Then the better of the two reserves `c₁` and `c₂` obtains at least two thirds of the
-first-best expected gains from trade, for every law of the buyer's value and every selection of
-best responses (Bellam 2026, Theorem 1).
+first-best expected gains from trade (Bellam 2026, Theorem 1). The buyer's value may have any law
+under which the first-best gains and the gains under each reserve are integrable. The offers may
+be any selection that is a best response for almost every value under that law. Both conditions
+are spelled out under "Assumptions" below.
 
 The reserve `c₁` restricts nothing that matters. It loses only when a buyer with a value above
 `c₂` names a low price and misses the seller with cost `c₂`. The reserve `c₂` rules this out, and
 loses instead the trades of the buyers whose values lie between the two costs. A buyer who names
-the low price does so because it is more profitable, which makes the trade she keeps worth at
-least as much as the trade she gives up. Counting the reserve `c₁` twice and the reserve `c₂` once
-therefore covers twice the first best at every value (`two_mul_firstBestGains_le`), and
+the low price does so because it is at least as profitable, which makes the trade she keeps worth
+at least as much as the trade she gives up. Counting the reserve `c₁` twice and the reserve `c₂`
+once therefore covers twice the first best at every value (`two_mul_firstBestGains_le`), and
 integrating over the buyer's value gives the theorem.
 
 ## Main statements
@@ -37,7 +39,8 @@ integrating over the buyer's value gives the theorem.
   equal to `c₁` with probability `2 / 3` and to `c₂` with probability `1 / 3` obtains two thirds
   of the first best.
 * `BuyerOffer.two_thirds_mul_firstBestGains_le_max`: the better of the two reserves obtains two
-  thirds of the first best.
+  thirds of the first best. The maximum is taken after integrating, so one reserve chosen in
+  advance delivers the guarantee.
 * `BuyerOffer.two_thirds_of_integrable_firstBestGains`: the same guarantee assuming only
   integrability of the first-best gains on the buyer side.
 
