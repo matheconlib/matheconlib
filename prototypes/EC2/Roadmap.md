@@ -11,7 +11,7 @@ What must the intervention record? In IV with exclusion, treatment receipt suffi
 ## Existing work to build on
 
 - [Finite LATE #418](https://github.com/matheconlib/matheconlib/pull/418) defines receipt and outcome by substitution. [Staggered DiD #598](https://github.com/matheconlib/matheconlib/pull/598) supplies a separate observed panel and assumes consistency at the dates used.
-- Compare with Tetsuya Kaji’s [full-profile model](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Causal/PotentialOutcomes.lean) and [shift-share moment equivalence](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Estimation/ShiftShareIV.lean#L60), crediting reused work without adding a package dependency. Use [`FinDist`](https://github.com/matheconlib/matheconlib/tree/main/MathEconLib/Probability/FinDist) for finite laws.
+- Complement and build on Tetsuya Kaji’s [full-profile model](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Causal/PotentialOutcomes.lean) and [shift-share moment equivalence](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Estimation/ShiftShareIV.lean#L60), crediting reused work without adding a package dependency. Use [`FinDist`](https://github.com/matheconlib/matheconlib/tree/main/MathEconLib/Probability/FinDist) for finite laws.
 
 ## Work items and sequence
 
