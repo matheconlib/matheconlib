@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
@@ -26,6 +26,9 @@ the common security value is the value of the game.
 
 ## Main statements
 
+* `StrategicGame.iSup_finiteExpectedPayoff_update_eq_iSup_pure` and
+  `StrategicGame.iInf_finiteExpectedPayoff_update_eq_iInf_pure`: A pure deviation attains
+  each unilateral extremum of a player's expected payoff.
 * `StrategicGame.exists_saddlePoint_finiteExpectedPayoff`: Every two-player game with nonempty
   finite action sets has a mixed profile that is a saddle point of player 0's expected payoff.
 * `StrategicGame.iSup_iInf_finiteExpectedPayoff_eq_of_saddlePoint` and
@@ -69,6 +72,52 @@ minimax theorem, zero-sum games, mixed strategies, saddle points, Sion's theorem
 open MathEconLib.Probability
 
 namespace MathEconLib.GameTheory.StrategicGame
+
+/-! ### Unilateral payoff extrema -/
+
+section UnilateralExtrema
+
+variable {I : Type*} [Fintype I] [DecidableEq I] {A : I → Type*} [∀ i, Fintype (A i)]
+
+/-- With the other players' laws fixed, a pure deviation by player `i` attains the highest
+expected payoff to player `k`. -/
+theorem iSup_finiteExpectedPayoff_update_eq_iSup_pure (G : StrategicGame I A ℝ)
+    (k : I) (σ : FiniteMixedStrategy A) (i : I) [DecidableEq (A i)] :
+    (⨆ τ : FinDist (A i), G.finiteExpectedPayoff k (Function.update σ i τ)) =
+      ⨆ a : A i, G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a)) := by
+  let f (a : A i) := G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a))
+  have : Nonempty (A i) := (σ i).exists_pmf_pos.elim fun a _ ↦ ⟨a⟩
+  have : Nonempty (FinDist (A i)) := ⟨σ i⟩
+  obtain ⟨a, ha⟩ := Finite.exists_max f
+  have h (τ : FinDist (A i)) : G.finiteExpectedPayoff k (Function.update σ i τ) ≤ f a := by
+    rw [G.finiteExpectedPayoff_update_eq_expect, ← τ.expect_const (f a)]
+    exact τ.expect_mono _ _ ha
+  apply le_antisymm
+  · exact (ciSup_le h).trans (le_ciSup (Set.finite_range f).bddAbove a)
+  · apply ciSup_le
+    intro b
+    exact le_ciSup ⟨f a, Set.forall_mem_range.mpr h⟩ (FinDist.pure b)
+
+/-- With the other players' laws fixed, a pure deviation by player `i` attains the lowest
+expected payoff to player `k`. -/
+theorem iInf_finiteExpectedPayoff_update_eq_iInf_pure (G : StrategicGame I A ℝ)
+    (k : I) (σ : FiniteMixedStrategy A) (i : I) [DecidableEq (A i)] :
+    (⨅ τ : FinDist (A i), G.finiteExpectedPayoff k (Function.update σ i τ)) =
+      ⨅ a : A i, G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a)) := by
+  let f (a : A i) := G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a))
+  have : Nonempty (A i) := (σ i).exists_pmf_pos.elim fun a _ ↦ ⟨a⟩
+  have : Nonempty (FinDist (A i)) := ⟨σ i⟩
+  obtain ⟨a, ha⟩ := Finite.exists_min f
+  have h (τ : FinDist (A i)) : f a ≤ G.finiteExpectedPayoff k (Function.update σ i τ) := by
+    rw [G.finiteExpectedPayoff_update_eq_expect, ← τ.expect_const (f a)]
+    exact τ.expect_mono _ _ ha
+  apply le_antisymm
+  · apply le_ciInf
+    intro b
+    exact ciInf_le ⟨f a, Set.forall_mem_range.mpr h⟩ (FinDist.pure b)
+  · exact (ciInf_le (Set.finite_range f).bddBelow a).trans (le_ciInf h)
+
+end UnilateralExtrema
 
 variable {A : Fin 2 → Type*} [∀ i, Fintype (A i)]
 

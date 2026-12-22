@@ -62,6 +62,38 @@ example :
   · rw [hzero, hσ]
   · rw [matchingPennies_minimax_value.1, hσ]
 
+/-- Against a fixed heads action, player 1 can attain `-1` and player 0 can attain `1`. -/
+example :
+    let σ : Fin 2 → FinDist (Fin 2) := fun _ ↦ FinDist.pure heads
+    (⨅ τ : FinDist (Fin 2), matchingPennies.finiteExpectedPayoff p0 (Function.update σ p1 τ)) =
+        -1 ∧
+      (⨆ τ : FinDist (Fin 2), matchingPennies.finiteExpectedPayoff p0 (Function.update σ p0 τ)) =
+        1 := by
+  intro σ
+  rw [matchingPennies.iInf_finiteExpectedPayoff_update_eq_iInf_pure p0 σ p1,
+    matchingPennies.iSup_finiteExpectedPayoff_update_eq_iSup_pure p0 σ p0]
+  have hpure (i a : Fin 2) :
+      matchingPennies.finiteExpectedPayoff p0 (Function.update σ i (FinDist.pure a)) =
+        if a = heads then 1 else -1 := by
+    have hi : i = p0 ∨ i = p1 := by fin_cases i <;> decide
+    rcases hi with rfl | rfl
+    · simp only [expectedPayoff_p0_closed, headsBias, Function.update_self,
+        Function.update_of_ne (show p1 ≠ p0 by decide)]
+      fin_cases a <;> norm_num [σ, heads, tails]
+    · simp only [expectedPayoff_p0_closed, headsBias, Function.update_self,
+        Function.update_of_ne (show p0 ≠ p1 by decide)]
+      fin_cases a <;> norm_num [σ, heads, tails]
+  simp_rw [hpure]
+  constructor
+  · refine le_antisymm (ciInf_le_of_le (Set.finite_range _).bddBelow tails ?_)
+      (le_ciInf fun a ↦ ?_)
+    · norm_num [heads, tails]
+    · split_ifs <;> norm_num
+  · refine le_antisymm (ciSup_le fun a ↦ ?_)
+      (le_ciSup_of_le (Set.finite_range _).bddAbove heads ?_)
+    · split_ifs <;> norm_num
+    · simp
+
 /-- Pure and mixed security values differ: randomization closes the gap from `-1` to `1`. -/
 example :
     (⨆ s : Fin 2 → Fin 2, ⨅ b : Fin 2, matchingPennies.payoff p0 (Function.update s p1 b)) <
