@@ -28,6 +28,8 @@ expectations agree with integration against independent probability measures.
 
 * `StrategicGame.finiteExpectedPayoff_eq_sum` gives the finite independent expected-payoff formula.
 * `StrategicGame.finiteExpectedPayoff_update_eq_expect` averages pure unilateral deviations.
+* `StrategicGame.isFiniteMixedNash_iff_support_max` characterizes real-valued finite mixed Nash
+  equilibria by best responses on the support of each player's law.
 * `StrategicGame.isFiniteMixedNash_iff_isMixedNash` identifies finite and measure equilibria.
 * `StrategicGame.isFiniteMixedNash_iff_ofOutcome_mixed_isNash` identifies finite equilibria with
   equilibria for expected utilities over induced outcome distributions.
@@ -102,6 +104,26 @@ def IsFiniteMixedNash [AddCommMonoid V] [Module ℝ V] [LE V] (G : StrategicGame
     (G : StrategicGame I A V) (σ : FiniteMixedStrategy A) :
     G.IsFiniteMixedNash σ ↔ ∀ i τ, G.finiteExpectedPayoff i (Function.update σ i τ) ≤
       G.finiteExpectedPayoff i σ := isNash_iff _ _
+
+/-- In a finite game with real payoffs, a mixed profile is Nash if and only if every action
+assigned positive probability maximizes the player's expected payoff against the other players'
+fixed laws. -/
+theorem isFiniteMixedNash_iff_support_max [∀ i, DecidableEq (A i)]
+    (G : StrategicGame I A ℝ) (σ : FiniteMixedStrategy A) :
+    G.IsFiniteMixedNash σ ↔ ∀ i a, 0 < (σ i).pmf a → ∀ b,
+      G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b)) ≤
+        G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a)) := by
+  rw [isFiniteMixedNash_iff]
+  refine forall_congr' fun i ↦ ?_
+  let u : A i → ℝ := fun a ↦ G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))
+  have hdev (τ : FinDist (A i)) :
+      G.finiteExpectedPayoff i (Function.update σ i τ) = τ.expect u :=
+    G.finiteExpectedPayoff_update_eq_expect i σ i τ
+  have hinc : G.finiteExpectedPayoff i σ = (σ i).expect u := by
+    simpa only [Function.update_eq_self] using hdev (σ i)
+  change (∀ τ, _) ↔ ∀ a, 0 < (σ i).pmf a → ∀ b, u b ≤ u a
+  simpa only [hdev, hinc] using
+    (FinDist.forall_pmf_pos_le_iff_forall_expect_le (d := σ i) (f := u)).symm
 
 end Payoff
 

@@ -8,9 +8,10 @@ module
 import MathEconLib
 
 /-!
-# Unilateral deviations in finite mixed games
+# Payoffs and Nash equilibria in finite mixed games
 
-A player can evaluate another player's mixed deviation by averaging over pure deviations.
+Mixed deviations average the payoffs of pure deviations. At Nash equilibrium, every action played
+with positive probability maximizes the player's expected payoff.
 -/
 
 -- This regression-only module intentionally exports no declarations.
@@ -32,3 +33,10 @@ example (G : StrategicGame I A V) (k : I) (σ : StrategicGame.FiniteMixedStrateg
     G.finiteExpectedPayoff k (Function.update σ i τ) =
       τ.expect (fun a ↦ G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a))) :=
   G.finiteExpectedPayoff_update_eq_expect k σ i τ
+
+example [∀ i, DecidableEq (A i)] (G : StrategicGame I A ℝ)
+    (σ : StrategicGame.FiniteMixedStrategy A) :
+    G.IsFiniteMixedNash σ ↔ ∀ i a, 0 < (σ i).pmf a → ∀ b,
+      G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b)) ≤
+        G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a)) :=
+  G.isFiniteMixedNash_iff_support_max σ
