@@ -99,7 +99,7 @@ positive weight making the increment fair. Strict separation of the simplex from
 the gain subspace: the separator is positive on every `Pi.single ω 1` (hence
 coordinatewise positive) and vanishes on every gain (by scaling), which is
 exactly `∑ ω, q ω • X ω = 0`. -/
-theorem exists_pos_weight_of_noArbitrage [Nonempty Ω] {X : Ω → F}
+theorem exists_pos_weight_of_noArbitrage {X : Ω → F}
     (hNA : NoArbitrage X) :
     ∃ q : Ω → ℝ, (∀ ω, 0 < q ω) ∧ ∑ ω, q ω • X ω = 0 := by
   classical
