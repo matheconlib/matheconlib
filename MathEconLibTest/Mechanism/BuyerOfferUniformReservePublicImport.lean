@@ -23,7 +23,7 @@ example (hc : c₁ < c₂)
     (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
     (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
     (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
-    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₀ : Integrable (BuyerOffer.firstBestGains costLaw) (valueLaw : Measure ℝ))
     (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
     (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
     ∃ r ∈ ({c₁, c₂} : Set ℝ),
@@ -32,7 +32,7 @@ example (hc : c₁ < c₂)
       ∀ σ : ℝ → Offer,
       (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) →
       Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) →
-      2 / 3 * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      2 / 3 * ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
         ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) :=
   exists_reserve_forall_bestResponses valueLaw hc hcost hL hH h₀ h₁ h₂
 
@@ -71,6 +71,6 @@ example :
     (hi _) (hi _) (hi _)
   rcases (show r = 0 ∨ r = 1 by simpa using hr) with rfl | rfl
   · intro o ho
-    simpa [δ₀, δ₁, firstBestGains] using hall (fun _ ↦ o) (ha ho) (hi _)
+    simpa [δ₀, δ₁, BuyerOffer.firstBestGains] using hall (fun _ ↦ o) (ha ho) (hi _)
   · have h := hall (fun _ ↦ none) (ha hout) (hi _)
-    norm_num [δ₀, δ₁, firstBestGains, gains] at h
+    norm_num [δ₀, δ₁, BuyerOffer.firstBestGains, gains] at h
