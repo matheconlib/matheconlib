@@ -27,7 +27,7 @@ After PO1, I’d like to work on PO6. I’d prove the centering lemma from PO4 i
 - [ ] **PO6 — A finite version of Borusyak–Hull recentering.** Let shocks $g$ induce treatment $X_i(g)$. Assume shocks affect outcomes only through treatment and $Y_i(x)=b_i+\beta x$ with a common slope. PO1 gives the response to shocks:
 
 $$
-R_i(g)=\operatorname{comp}(Y,X)(g,i)=Y_i(X_i(g))=b_i+\beta X_i(g).
+R_i(g)=\mathrm{comp}(Y,X)(g,i)=Y_i(X_i(g))=b_i+\beta X_i(g).
 $$
 
 Compute the instrument $Z_i(g)$ separately from the same shocks, using any formula with predetermined inputs fixed. For $N>0$ units and the conditional shock law $Q$, set $w_i(g)=(Z_i(g)-E_Q[Z_i(G)])/N$. Prove $M_w(R)=\beta M_w(X)$. Recover the slope only if $M_w(X)\ne0$.
@@ -47,9 +47,9 @@ These items build on PO1 and are open to collaborators. None is needed for PO6.
 In `MathEconLib/CausalInference/`, use `Y : R → I → V`, `D : Z → I → R` and `z : I → Z`. Selection and composition use the same unit:
 
 $$
-\operatorname{select}(\operatorname{comp}(Y,D),z)(i)
+\mathrm{select}(\mathrm{comp}(Y,D),z)(i)
 =Y(D(z(i),i),i)
-=\operatorname{select}(Y,\operatorname{select}(D,z))(i).
+=\mathrm{select}(Y,\mathrm{select}(D,z))(i).
 $$
 
 For a panel, fix the date and use `fun r i ↦ panel.potential r t i`. Allow whole allocations as regimes. Keep probability, consistency and exclusion out of the core.
