@@ -26,7 +26,7 @@ to integrate these gains against any cost law, including a law with atoms.
   Bilateral Trade*, §3.1. [Preprint](https://arxiv.org/abs/2612.03036).
 
 The CDF argument adapts Daniel Lyng and Arthur Freitas Ramos's
-[`integral_posPart_sub`](https://github.com/matheconlib/matheconlib/pull/451)
+[`integral_posPart_sub`](https://github.com/matheconlib/matheconlib/blob/64f69a9293896744a735771aa63219bf66f3a06a/MathEconLib/Mechanism/BilateralTrade/MyersonSatterthwaite.lean#L129)
 to costs bounded only from below.
 -/
 
