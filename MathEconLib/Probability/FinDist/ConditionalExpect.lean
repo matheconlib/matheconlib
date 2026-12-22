@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Jingyuan Li
 -/
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.Simplex
 
 /-!
 # Conditional expectations for finite distributions
@@ -25,12 +26,18 @@ Linearity of conditional expectation is inherited from `FinDist.expect_add` and
 
 * `FinDist.expect_conditionalOn`: Conditional expectation as an event-restricted sum divided by
   the event probability.
+* `FinDist.expect_conditionalOn_congr`: Functions that agree on the event have the same
+  conditional expectation.
 * `FinDist.expect_conditionalOn_of_forall_mem`: A function constant on the event has that
   constant as its conditional expectation.
 * `FinDist.expect_conditionalOn_uniform`: Under the uniform distribution, conditional expectation
   is the average over the event.
 * `FinDist.probEvent_uniform`: Under the uniform distribution, an event's probability is its
   cardinality divided by the number of outcomes.
+* `FinDist.probEvent_smul_expect_conditionalOnOrSelf`: Event mass times conditional expectation
+  is the expectation of the payoff set to zero off the event, including on zero-mass events.
+* `FinDist.marginalD_smul_expect_conditionalOnOrSelf`: The same identity on a coordinate fiber,
+  weighted by the coordinate marginal.
 
 ## Tags
 
@@ -61,17 +68,22 @@ theorem expect_conditionalOn (d : FinDist α) (e : Set α) [DecidablePred (· �
   · simp only [hx, hpos, and_self, ↓reduceIte, smul_smul, div_eq_inv_mul]
   · simp only [hx, false_and, ↓reduceIte, zero_smul]
 
+/-- Functions that agree on a positive-probability event have the same conditional expectation
+given that event. -/
+theorem expect_conditionalOn_congr (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
+    (hpos : 0 < d.probEvent e) {f g : α → V} (hfg : ∀ x ∈ e, f x = g x) :
+    (d.conditionalOn e hpos).expect f = (d.conditionalOn e hpos).expect g := by
+  rw [expect_conditionalOn, expect_conditionalOn]
+  congr 1
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  rw [hfg x (Finset.mem_filter.mp hx).2]
+
 /-- A function equal to `c` at every point of a positive-probability event has conditional
 expectation `c` given that event. -/
 theorem expect_conditionalOn_of_forall_mem (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
     (hpos : 0 < d.probEvent e) {f : α → V} {c : V} (hf : ∀ x ∈ e, f x = c) :
     (d.conditionalOn e hpos).expect f = c := by
-  have hsum : ∑ x ∈ Finset.univ.filter (fun x : α ↦ x ∈ e), d x • f x =
-      d.probEvent e • c := by
-    rw [probEvent_eq_sum_filter, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [hf x (Finset.mem_filter.mp hx).2]
-  rw [expect_conditionalOn, hsum, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
+  rw [expect_conditionalOn_congr d e hpos (g := fun _ ↦ c) hf, expect_const]
 
 /-- Under the uniform distribution, an event's probability is the number of its points divided by
 the number of outcomes. -/
@@ -96,6 +108,38 @@ theorem expect_conditionalOn_uniform [Nonempty α] (e : Set α) [DecidablePred (
   rw [expect_conditionalOn]
   simp_rw [uniform_apply, ← Finset.smul_sum, smul_smul, hprob, mul_inv,
     inv_inv, mul_assoc, mul_inv_cancel₀ hcard, mul_one]
+
+/-! ### Event-weighted conditional expectations -/
+
+/-- **Event-weighted conditional expectation.** The probability of `e` times the expectation of
+`f` under the totalized conditional `d.conditionalOnOrSelf e` is the expectation of `f` set to zero
+off `e`. On a zero-mass event both sides vanish, since the fallback distribution on the left is
+multiplied by zero. -/
+theorem probEvent_smul_expect_conditionalOnOrSelf (d : FinDist α) (e : Set α)
+    [DecidablePred (· ∈ e)] (f : α → V) :
+    d.probEvent e • (d.conditionalOnOrSelf e).expect f =
+      d.expect (fun x ↦ if x ∈ e then f x else 0) := by
+  rw [expect_eq_sum, expect_eq_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [smul_smul, pmf_eq_coe, probEvent_mul_conditionalOnOrSelf_apply, pmf_eq_coe]
+  split_ifs <;> simp
+
+section Coordinate
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {β : ι → Type*} [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)]
+
+/-- **Marginal-weighted conditional expectation on a coordinate fiber.** The marginal mass of
+`b` at coordinate `i` times the expectation of `f` given `{y | y i = b}` is the expectation of `f`
+set to zero off that fiber. This includes zero-mass fibers. -/
+theorem marginalD_smul_expect_conditionalOnOrSelf (d : FinDist (∀ i, β i)) (i : ι) (b : β i)
+    (f : (∀ i, β i) → V) :
+    d.marginalD i b • (d.conditionalOnOrSelf {y | y i = b}).expect f =
+      d.expect (fun x ↦ if x i = b then f x else 0) := by
+  rw [← probEvent_coordFiber]
+  exact d.probEvent_smul_expect_conditionalOnOrSelf {y | y i = b} f
+
+end Coordinate
 
 end FinDist
 end MathEconLib.Probability

@@ -12,6 +12,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
+public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.JointCaps
@@ -19,11 +20,18 @@ public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
+public import MathEconLibExamples.ContractTheory.HiddenAction
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
+public import MathEconLibExamples.Decision.Continuity
+public import MathEconLibExamples.Decision.ExpectedUtility
+public import MathEconLibExamples.Decision.Independence
+public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
+public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
@@ -31,6 +39,7 @@ public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
+public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
@@ -45,12 +54,14 @@ public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
+public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
+public import MathEconLibExamples.Welfare.Pareto
 
 /-!
 # Mathematical economics examples
@@ -85,6 +96,15 @@ Concrete economic models illustrate the library's definitions and results.
 * Dictatorship is an affine maximizer with unit-vector weights and is DSIC without transfers. A
   weighted VCG rule with weights `(1, 2)` and outcome constants `(0, 1, 2)` is DSIC under weighted
   Groves transfers.
+* In a two-action, two-outcome hidden-action contract model (`p_H = 3/4`, `p_L = 1/4`, `c_H = 1/2`,
+  `c_L = 0`, `outside = 3/4`, `B = 2`), wages `(0, 3/2)`, `(3/2, 3/2)`, and `(1/2, 3/2)` separate
+  high-effort IC, participation, and a reservation-level tie; a target-null boundary (`p_H = 1`,
+  `p_L = 1/2`) exercises pointwise bounds off the target support, and a two-labeled-task client
+  (`Fin 2 → Bool`, `FinDist.productD`) checks bundled and task-asymmetric wages.
+
+* A discrete-time Solow economy has a general steady-state investment identity; the square-root
+  specialization has a unique Golden Rule saving share on the selected steady-state branch,
+  including the zero-saving boundary.
 
 ## Tags
 
