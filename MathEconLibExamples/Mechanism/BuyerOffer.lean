@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Saurav Bellam. All rights reserved.
+Copyright (c) 2026 Saurav Bellam, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Saurav Bellam
+Authors: Saurav Bellam, Bradford Cowgill
 -/
 module
 
@@ -47,15 +47,16 @@ file `Brproofs/Tight2.lean`).
   so the hypotheses can be met. With these, the reserve `0` obtains about `0.6671` of the first
   best and the reserve `1` about `0.6668` (`integral_gains_reserve_zero`,
   `integral_gains_reserve_one`).
-* `gains_le_of_isBestResponse` shows that the theorem is nearly sharp on this instance: every
-  reserve, with every selection of best responses, obtains at most `0.668` of the first best. A
-  reserve of at most `1 / 1000` lets the high buyer name a price below `1`, and a higher reserve
-  shuts out the low buyer.
+* `gains_le_of_isBestResponse_menu` bounds expected gains by `0.668` of the first best on this
+  instance for any common price menu with best responses at both values. If the menu contains
+  a price in `[0, 1 / 1000]`, the high buyer misses the high-cost seller. Otherwise the low
+  buyer never trades. `gains_le_of_isBestResponse` specializes this bound to reserves.
 
 ## References
 
 Saurav Bellam (2026), *Improved Welfare Bounds for Buyer-Offering with a Reserve in Bilateral
-Trade*, Section 1.2 and Theorem 1. [arXiv:2612.03036](https://arxiv.org/abs/2612.03036).
+Trade*, Section 1.2, Theorem 1 and Appendix G, Definition 4.
+[arXiv:2612.03036](https://arxiv.org/abs/2612.03036).
 -/
 
 @[expose] public noncomputable section
@@ -405,16 +406,51 @@ theorem integral_gains_reserve_one :
   norm_num
 
 /-- No offer creates more gains than the first best. -/
-theorem gains_tightCost_le_firstBestGains {v : ℝ} (hv : 0 ≤ v) (o : Offer) :
+theorem gains_tightCost_le_firstBestGains {v : ℝ} (o : Offer) :
     gains tightCost v o ≤ firstBestGains tightCost v := by
-  rw [firstBestGains_tightCost, max_eq_left hv]
-  have hmax := le_max_left (v - 1) 0
-  have hmax' := le_max_right (v - 1) 0
-  cases o with
-  | none => rw [gains_none]; linarith
-  | some p =>
-    rw [gains_tightCost]
-    split_ifs <;> linarith
+  have h : ∀ᵐ c ∂(tightCost : Measure ℝ), 0 ≤ c := by
+    filter_upwards [ae_tightCost] with c hc
+    rcases hc with rfl | rfl <;> norm_num
+  exact gains_le_firstBestGains h v o
+
+/-- For any common price menu, every selection of best responses at both values achieves
+at most `0.668` of first-best expected gains on this instance. -/
+theorem gains_le_of_isBestResponse_menu (menu : Set ℝ) {σ : ℝ → Offer}
+    (hlow : IsBestResponse tightCost menu lowValue (σ lowValue))
+    (hhigh : IsBestResponse tightCost menu highValue (σ highValue)) :
+    ∫ v, gains tightCost v (σ v) ∂(tightValue : Measure ℝ) ≤
+      668 / 1000 * ∫ v, firstBestGains tightCost v ∂(tightValue : Measure ℝ) := by
+  rw [integral_firstBestGains, integral_tightValue]
+  generalize σ lowValue = oL at hlow ⊢
+  generalize σ highValue = oH at hhigh ⊢
+  have hLfb := gains_tightCost_le_firstBestGains (v := lowValue) oL
+  have hHfb := gains_tightCost_le_firstBestGains (v := highValue) oH
+  rw [firstBestGains_tightCost] at hLfb hHfb
+  rw [lowValue] at hlow hLfb ⊢
+  rw [highValue] at hhigh hHfb ⊢
+  norm_num at hLfb hHfb
+  by_cases hm : ∃ p ∈ menu, p ∈ Icc (0 : ℝ) (1 / 1000)
+  · -- Even the high buyer prefers this affordable offer to trading with both costs.
+    obtain ⟨p, hp, hp₀, hp₁⟩ := hm
+    have hcmp := hhigh.profit_some_le hp
+    rw [← profit_some, profit_tightCost, ite_eq_left hp₀,
+      ite_eq_right (not_le.2 (by linarith)), add_zero] at hcmp
+    cases oH with
+    | none => rw [gains_none]; linarith
+    | some q =>
+      rw [profit_tightCost] at hcmp
+      rw [gains_tightCost]
+      split_ifs at hcmp ⊢ <;> linarith
+  · -- Without such an offer, the low buyer can only stay out or trade with probability zero.
+    cases oL with
+    | none => rw [gains_none]; linarith
+    | some p =>
+      have hπ := hlow.profit_nonneg
+      have hp := Offer.some_mem_allowed.1 hlow.mem_allowed
+      have hbad : ¬ (0 ≤ p ∧ p ≤ 1 / 1000) := fun h ↦ hm ⟨p, hp, h⟩
+      rw [profit_tightCost] at hπ
+      rw [gains_tightCost]
+      rcases not_and_or.mp hbad with h | h <;> split_ifs at hπ ⊢ <;> linarith
 
 /-- **The two-thirds bound is nearly sharp on this instance.** Every reserve, with every selection
 of best responses at the two values of the buyer, obtains at most `0.668` of the first-best gains
@@ -423,41 +459,7 @@ theorem gains_le_of_isBestResponse (r : ℝ) {σ : ℝ → Offer}
     (hlow : IsBestResponse tightCost (Ici r) lowValue (σ lowValue))
     (hhigh : IsBestResponse tightCost (Ici r) highValue (σ highValue)) :
     ∫ v, gains tightCost v (σ v) ∂(tightValue : Measure ℝ) ≤
-      668 / 1000 * ∫ v, firstBestGains tightCost v ∂(tightValue : Measure ℝ) := by
-  rw [integral_firstBestGains, integral_tightValue]
-  generalize σ lowValue = oL at hlow ⊢
-  generalize σ highValue = oH at hhigh ⊢
-  have hLfb := gains_tightCost_le_firstBestGains (v := lowValue) (by norm_num [lowValue]) oL
-  have hHfb := gains_tightCost_le_firstBestGains (v := highValue) (by norm_num [highValue]) oH
-  rw [firstBestGains_tightCost] at hLfb hHfb
-  rw [lowValue] at hlow hLfb ⊢
-  rw [highValue] at hhigh hHfb ⊢
-  norm_num at hLfb hHfb
-  rcases le_or_gt r (1 / 1000) with hr | hr
-  · -- The reserve lets the low buyer in. The high buyer then names a price below `1`.
-    have hgains : gains tightCost (1000999 / 1000000) oH ≤ 1 / 1000 * (1000999 / 1000000) := by
-      have h₀ : (0 : ℝ) ≤ max r 0 := le_max_right r 0
-      have h₁ : max r 0 ≤ 1 / 1000 := max_le hr (by norm_num)
-      have hcmp := hhigh.profit_le (Offer.some_mem_allowed.2 (le_max_left r 0 : max r 0 ∈ Ici r))
-      rw [profit_tightCost, ite_eq_left h₀, ite_eq_right (not_le.2 (by linarith)), add_zero] at hcmp
-      cases oH with
-      | none => rw [gains_none]; norm_num
-      | some p =>
-        rw [profit_tightCost] at hcmp
-        rw [gains_tightCost]
-        split_ifs at hcmp ⊢ <;> linarith
-    linarith
-  · -- The reserve shuts the low buyer out.
-    have hgains : gains tightCost (1 / 1000) oL = 0 := by
-      have h₀ := hlow.profit_nonneg
-      cases oL with
-      | none => rfl
-      | some p =>
-        exfalso
-        have hp : r ≤ p := Offer.some_mem_allowed.1 hlow.mem_allowed
-        rw [profit_tightCost] at h₀
-        split_ifs at h₀ <;> linarith
-    rw [hgains]
-    linarith
+      668 / 1000 * ∫ v, firstBestGains tightCost v ∂(tightValue : Measure ℝ) :=
+  gains_le_of_isBestResponse_menu (Ici r) hlow hhigh
 
 end MathEconLib.Examples.Mechanism.BuyerOffer
