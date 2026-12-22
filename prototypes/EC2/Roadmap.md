@@ -11,7 +11,7 @@ What must the intervention record? In IV, exclusion can justify reducing the int
 ## Related work and applications
 
 - The shared potential-outcomes infrastructure should support applications such as [Finite LATE #418](https://github.com/matheconlib/matheconlib/pull/418) and [Staggered DiD #598](https://github.com/matheconlib/matheconlib/pull/598), without depending on their current representations.
-- Complement and build on Tetsuya Kaji’s [full-profile model](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Causal/PotentialOutcomes.lean) and [shift-share moment equivalence](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Estimation/ShiftShareIV.lean#L60), crediting reused work without adding a package dependency. Use [`FinDist`](https://github.com/matheconlib/matheconlib/tree/main/MathEconLib/Probability/FinDist) for finite laws.
+- Compare with Tetsuya Kaji’s [full-profile model](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Causal/PotentialOutcomes.lean) and [shift-share moment equivalence](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Estimation/ShiftShareIV.lean#L60), crediting reused work without adding a package dependency. Use [`FinDist`](https://github.com/matheconlib/matheconlib/tree/main/MathEconLib/Probability/FinDist) for finite laws.
 
 ## Work items and sequence
 
