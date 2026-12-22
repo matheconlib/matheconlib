@@ -1,11 +1,11 @@
 /-
-Copyright (c) 2026 Saurav Bellam. All rights reserved.
+Copyright (c) 2026 Saurav Bellam, Bradford Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Saurav Bellam
+Authors: Saurav Bellam, Bradford Cowgill
 -/
 module
 
-public import MathEconLib.Mechanism.BilateralTrade.BuyerOffer
+public import MathEconLib.Mechanism.BilateralTrade.OptimalGains
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -39,6 +39,8 @@ integrating over the buyer's value gives the theorem.
 * `BuyerOffer.two_thirds_mul_firstBestGains_le_max`: the better of the two reserves obtains two
   thirds of the first best. The maximum is taken after integrating, so one reserve chosen in
   advance delivers the guarantee.
+* `BuyerOffer.two_thirds_of_integrable_firstBestGains`: the same guarantee assuming only
+  integrability of the first-best gains on the buyer side.
 
 ## Assumptions
 
@@ -49,10 +51,10 @@ cost side these integrals are the expectations they are named after.
 The inequality at one value needs nothing else. In particular costs and values may be negative.
 
 The integrated statements take a best response for almost every value under the buyer's law, one
-selection `σL` under the reserve `c₁` and one selection `σH` under the reserve `c₂`. They assume
-that the first-best gains and the two realized gains are integrable functions of the buyer's
-value. The offers are arbitrary selections of best responses, and this file does not derive the
-integrability of the realized gains from that of the first best.
+selection `σL` under the reserve `c₁` and one selection `σH` under the reserve `c₂`. The first two
+results assume integrability of the benchmark and both selections' gains. The final
+corollary derives integrability of both selections' gains from that of the benchmark using
+`integrable_gains_of_isBestResponse`.
 
 ## Scope
 
@@ -253,5 +255,22 @@ theorem two_thirds_mul_firstBestGains_le_max (hc : c₁ < c₂)
   have hmaxH := le_max_right (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
     (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ))
   linarith
+
+/-- The better reserve obtains two thirds of the first best whenever the benchmark is integrable.
+For both reserves, optimality almost everywhere suffices for integrability of realized gains. -/
+theorem two_thirds_of_integrable_firstBestGains
+    (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ)) :
+    2 / 3 * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+        (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) := by
+  have hlower : ∀ᵐ c ∂(costLaw : Measure ℝ), c₁ ≤ c := by
+    filter_upwards [hcost] with c hc'
+    exact hc'.elim (fun e ↦ e.ge) (fun e ↦ hc.le.trans e.ge)
+  exact two_thirds_mul_firstBestGains_le_max valueLaw hc hcost hL hH h₀
+    (integrable_gains_of_isBestResponse hlower hL h₀)
+    (integrable_gains_of_isBestResponse hlower hH h₀)
 
 end MathEconLib.BilateralTrade.BuyerOffer
