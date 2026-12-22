@@ -131,6 +131,21 @@ the iteration results previously in `GeneralizedDA`. The embedding module
 depends only on the basic contracts model; existence introduces fixed-point
 theory. Marriage `Preferences` and `Basic` remain independent of Contracts.
 
+In the marriage API, `leM i x y` means that man `i` weakly prefers `y` to `x`.
+The same direction applies to `leW`. The numerical comparison depends on the input.
+
+| Representation | Preferred value | Comparison for `x` and `y` | Outside option |
+| --- | --- | --- | --- |
+| `BalancedRankInput` in `RankInput` | Larger preference score | `score x ≤ score y` | Last column, any position in the order |
+| `RankProfile.rank` in `RankPreferences` | Smaller ordinal rank | `rank y ≤ rank x` | Rank `n + 1` for `n` partners |
+
+For distinct scores, an option's ordinal rank is one plus the number of higher scores,
+counting `none` among the options. For columns `[X, Y, none]`, scores `[30, 10, 20]`
+give ranks `[1, 3, 2]`. Only `X` is acceptable. This order fits a score row but cannot
+be a complete `RankProfile` because `Y` falls below `none`. The checked example
+[`cutoffInput`](../MathEconLibExamples/Matching/CountingFoundations.lean) shows how
+the two sides can disagree about acceptability.
+
 `RankPreferences` depends on marriage preference data and Mathlib finite orders and averages;
 it imports neither probability nor DA. Its two population sizes vary independently. Average
 proposer rank includes unmatched agents at the outside-option rank; receiver statistics reuse
