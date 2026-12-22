@@ -29,9 +29,12 @@ example (a : ∀ i, A i) :
 
 /-- Pure independent strategies recover the original payoff, also for dependent action types. -/
 example (G : StrategicGame I A V) (i : I) (a : ∀ j, A j) :
-    G.finiteExpectedPayoff i (fun j ↦ FinDist.pure (a j)) = G.payoff i a := by
-  unfold StrategicGame.finiteExpectedPayoff
-  rw [FinDist.productD_pure, FinDist.expect_pure]
+    G.finiteExpectedPayoff i (fun j ↦ FinDist.pure (a j)) = G.payoff i a :=
+  G.finiteExpectedPayoff_pure i a
+
+example (G : StrategicGame I A ℝ) (a : ∀ i, A i) :
+    G.IsFiniteMixedNash (fun i ↦ FinDist.pure (a i)) ↔ G.IsNash a :=
+  G.isFiniteMixedNash_pure_iff_isNash a
 
 /-- The empty index case is still a point mass on the unique empty profile. -/
 example (a : Empty → Bool) :
