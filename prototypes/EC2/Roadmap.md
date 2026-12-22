@@ -1,4 +1,4 @@
-# Draft roadmap: Potential outcomes and design-based causal inference
+# Draft mini-roadmap: Potential outcomes
 
 [EC2 prototype and Lean checks](README.md)
 
@@ -6,7 +6,7 @@
 
 **PO1 would complete EC2** in the [econometrics roadmap #914](https://github.com/matheconlib/matheconlib/issues/914). The [agreed goal](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-7899227104) is a shared way to evaluate potential outcomes in IV and staggered DiD. I’d like to lead PO1. The other five items are optional and add no prerequisites to #914.
 
-What must the intervention record? In IV with exclusion, treatment receipt suffices. In DiD, the adoption date can matter before treatment begins. In a formula-instrument design, two shock vectors can produce the same instrument but different treatments and outcomes.
+What must the intervention record? In IV, exclusion can justify reducing the intervention to the induced treatment regime. In DiD, the adoption date can matter before treatment begins. In a formula-instrument design, two shock vectors can produce the same instrument but different treatments and outcomes.
 
 ## Related work and applications
 
@@ -39,7 +39,7 @@ Compute the instrument $Z_i(g)$ separately from the same shocks, using any formu
 These items build on PO1 and are open to collaborators. None is needed for PO6.
 
 - [ ] **PO2 — Reducing the regime.** Use [`Function.FactorsThrough`](https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Logic/Function/Basic.lean#L846) to show that a response can be written as a function of attainable exposures exactly when equal exposures give equal responses for each unit. Compare receipt-only IV with anticipation in DiD.
-- [ ] **PO3 — Observed groups.** In a positive-mass group assigned the same regime, use consistency to replace recorded outcomes by the corresponding potential responses in the group mean. Check #598’s `change_eq` before imposing parallel trends.
+- [ ] **PO3 — Observed groups.** In a positive-mass group assigned the same regime, use consistency to replace recorded outcomes by the corresponding potential responses in the group mean. Specialize this identity to changes in outcomes across dates, providing a foundation for DiD results such as #598.
 - [ ] **PO5 — Randomized exposure.** Under consistency and positive exposure probabilities, prove that the Horvitz–Thompson difference is unbiased for the average across units of the difference in mean responses conditional on each exposure. PO2’s condition gives a fixed exposure contrast. Coordinate with EC3 and [#447](https://github.com/matheconlib/matheconlib/issues/447), items 33–34. The direct proof does not need PO4.
 
 ## Planned reusable infrastructure
@@ -52,7 +52,7 @@ $$
 =\mathrm{select}(Y,\mathrm{select}(D,z))(i).
 $$
 
-For a panel, fix the date and use `fun r i ↦ panel.potential r t i`. Allow whole allocations as regimes. Keep probability, consistency and exclusion out of the core.
+For longitudinal applications, evaluate responses at a specified date or allow the response itself to be a time-indexed trajectory. The core need not prescribe how time enters the application. Allow whole allocations as regimes. Keep probability, consistency and exclusion out of the core.
 
 **Estimands.** Researchers can supply any function of a unit’s responses or the full schedule, such as a three-arm contrast $Y(2)-[Y(0)+Y(1)]/2$ or the nonlinear indicator $\mathbf{1}[Y(2)>Y(0)]$. Define aggregation and identification separately.
 
