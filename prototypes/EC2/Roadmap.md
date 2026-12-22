@@ -54,7 +54,7 @@ $$
 
 For a panel, fix the date and use `fun r i ↦ panel.potential r t i`. Allow whole allocations as regimes. Keep probability, consistency and exclusion out of the core.
 
-**Estimands.** Researchers can supply any function of a unit’s responses or the full schedule, such as a three-arm contrast $Y(2)-[Y(0)+Y(1)]/2$ or the nonlinear indicator $\mathbf{1}\{Y(2)>Y(0)\}$. Define aggregation and identification separately.
+**Estimands.** Researchers can supply any function of a unit’s responses or the full schedule, such as a three-arm contrast $Y(2)-[Y(0)+Y(1)]/2$ or the nonlinear indicator $\mathbf{1}[Y(2)>Y(0)]$. Define aggregation and identification separately.
 
 **Identification ([EC1 #924](https://github.com/matheconlib/matheconlib/issues/924)).** PO4 asks which shifts a comparison ignores. Point identification requires a feasible model and agreement on the target across *all* models yielding the same observations. Baseline cancellation alone is insufficient.
 
