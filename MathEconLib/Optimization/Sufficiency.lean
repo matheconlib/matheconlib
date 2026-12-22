@@ -57,6 +57,7 @@ at `0`.
 * `ConstrainedProgram.IsKKTPoint.mem_solutions_of_quasiconcaveOn_univ`: EME Theorem 12.9 without
   the Slater condition.
 * `ConstrainedProgram.IsKKTPoint.isMaxOn_of_concaveOn`,
+  `ConstrainedProgram.IsKKTPoint.isMaxOn_of_concaveOn_of_starConvex`,
   `ConstrainedProgram.IsKKTPoint.mem_solutions_of_concaveOn`: concave objectives, with no condition
   on the derivative.
 
@@ -190,6 +191,16 @@ theorem IsKKTPoint.isMaxOn_of_concaveOn (h : P.IsKKTPoint lam mu x)
   have hle := h.apply_sub_nonpos_of_quasiconcaveOn hf hconc.1 hx hg hh hy
   have htan := hconc.sub_le_of_hasLineDerivWithinAt hx hy.2 (hf.hasLineDerivWithinAt (y - x))
   exact sub_nonpos.1 (htan.trans hle)
+
+/-- Sufficiency of the KKT conditions for a concave objective when the feasible part of `D` is
+star-shaped at the KKT point. Nothing is assumed about individual constraints, and the derivative
+may vanish. -/
+theorem IsKKTPoint.isMaxOn_of_concaveOn_of_starConvex (h : P.IsKKTPoint lam mu x)
+    (hconc : ConcaveOn ℝ D P.objective) (hf : HasFDerivWithinAt P.objective f' D x) (hx : x ∈ D)
+    (hS : StarConvex ℝ x (P.feasible ∩ D)) :
+    IsMaxOn P.objective (P.feasible ∩ D) x := fun y hy ↦ by
+  have htan := hconc.sub_le_of_hasLineDerivWithinAt hx hy.2 (hf.hasLineDerivWithinAt (y - x))
+  exact sub_nonpos.1 (htan.trans (h.apply_sub_nonpos_of_starConvex hf hS hy))
 
 /-- A KKT point of a program with a concave objective and quasiconcave relevant constraints is a
 global solution. -/

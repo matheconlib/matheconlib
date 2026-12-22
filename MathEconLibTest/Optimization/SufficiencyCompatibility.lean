@@ -63,4 +63,10 @@ example (h : P.IsKKTPoint lam mu x) (hconc : ConcaveOn ℝ D P.objective)
     (hh : ∀ j, QuasiconcaveOn ℝ D fun y ↦ mu j * P.eq j y) : x ∈ P.solutions :=
   h.mem_solutions_of_concaveOn hconc hf hsub hg hh
 
+-- Concave objective with a star-shaped feasible set.
+example (h : P.IsKKTPoint lam mu x) (hconc : ConcaveOn ℝ D P.objective)
+    (hf : HasFDerivWithinAt P.objective f' D x) (hx : x ∈ D)
+    (hS : StarConvex ℝ x (P.feasible ∩ D)) : IsMaxOn P.objective (P.feasible ∩ D) x :=
+  h.isMaxOn_of_concaveOn_of_starConvex hconc hf hx hS
+
 end MathEconLibTest.Optimization.SufficiencyCompatibility
