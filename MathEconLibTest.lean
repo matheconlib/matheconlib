@@ -47,6 +47,8 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AR1Repurchase
 import MathEconLibTest.Econometrics.AR1Transition
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.DynamicChoice.Applications
+import MathEconLibTest.Econometrics.DynamicChoice.Pricing
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
