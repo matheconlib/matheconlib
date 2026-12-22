@@ -52,6 +52,17 @@ theorem hasFDerivAt_household (x : Fin 2 → ℝ) :
   rw [h]
   exact ContinuousLinearMap.hasFDerivAt _
 
+/-- `(1, 0)` is the unique demand: any solution has utility at least `2`, which with the budget and
+`0 ≤ x 1` forces `x 1 = 0` and `x 0 = 1`. -/
+theorem corner_unique {x : Fin 2 → ℝ} (hx : x ∈ household.solutions) : x = corner := by
+  obtain ⟨hfeas, hmax⟩ := (household.mem_solutions_iff).1 hx
+  have hc := hmax corner_feasible
+  have hb := hfeas.1 none
+  have h1 := hfeas.1 (some 1)
+  simp [household, corner] at hc hb h1
+  funext i
+  fin_cases i <;> simp [corner] <;> linarith
+
 /-- The affine KKT theorem gives multipliers at the corner, and they are the ones in Bo's worked
 example: budget multiplier `2`, nonnegativity multipliers `(0, 1)`. -/
 example : ∃ l : Option (Fin 2) → ℝ, ∃ m : Empty → ℝ, household.IsKKTPoint l m corner ∧

@@ -156,7 +156,8 @@ theorem IsLocalSolution.exists_isKKTPoint_of_affine (hP : P.HasAffineConstraints
   choose c e hh using hP.2
   exact hx.exists_isKKTPoint_of_affine' hg hh hf
 
-/-- Global solutions of a program with affine constraints are KKT points. -/
+/-- A global solution of a program with affine constraints admits KKT multipliers if the
+objective is Fréchet differentiable at that point. -/
 theorem mem_solutions_exists_isKKTPoint_of_affine (hP : P.HasAffineConstraints) {x : X}
     (hx : x ∈ P.solutions) {f' : StrongDual ℝ X} (hf : HasFDerivAt P.objective f' x) :
     ∃ lam mu, P.IsKKTPoint lam mu x :=

@@ -93,19 +93,17 @@ theorem exists_nonneg_sum_eq_of_forall_nonneg (s : Finset ι) (a : ι → Dual �
       simp only [map_sub, map_smul, smul_eq_mul, ← hr_def]
       field_simp
       ring
-    have h' : ∀ v, (∀ i ∈ s, 0 ≤ a' i v) → 0 ≤ f' v := fun v hv ↦ by
-      have hw := h (v - (a k v / r) • v₀) fun i hi ↦ by
-        rcases Finset.mem_insert.1 hi with rfl | hi
-        · exact (hproj v).ge
-        · have := hv i hi
-          simp only [a', LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul] at this
-          simp only [map_sub, map_smul, smul_eq_mul]
-          convert this using 1
-          ring
-      simp only [map_sub, map_smul, smul_eq_mul] at hw
-      simp only [f', LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-      convert hw using 1
+    have evalProjected (b : Dual ℝ V) (v : V) :
+        (b - (b v₀ / r) • a k) v = b (v - (a k v / r) • v₀) := by
+      simp only [LinearMap.sub_apply, LinearMap.smul_apply, map_sub, map_smul, smul_eq_mul]
       ring
+    have h' : ∀ v, (∀ i ∈ s, 0 ≤ a' i v) → 0 ≤ f' v := fun v hv ↦ by
+      change 0 ≤ (f - (f v₀ / r) • a k) v
+      rw [evalProjected]
+      refine h _ fun i hi ↦ ?_
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      · exact (hproj v).ge
+      · simpa only [a', evalProjected] using hv i hi
     obtain ⟨c, hc, hf'⟩ := ih a' f' h'
     have hsum : 0 ≤ ∑ i ∈ s, c i * a i v₀ :=
       Finset.sum_nonneg fun i hi ↦ mul_nonneg (hc i) (hv₀ i hi)

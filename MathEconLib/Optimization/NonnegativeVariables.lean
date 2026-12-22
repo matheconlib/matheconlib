@@ -152,8 +152,9 @@ theorem exists_isKKTPoint_withNonneg_iff {lam : I → ℝ} {mu : J → ℝ} {x :
         conv_lhs => rw [← Finset.univ_sum_single v]
         rw [map_sum]
         refine Finset.sum_congr rfl fun n _ ↦ ?_
-        rw [show Pi.single n (v n) = v n • (Pi.single n 1 : N → ℝ) by
-          ext j; by_cases hj : j = n <;> simp [hj], map_smul, smul_eq_mul]
+        have hs : Pi.single n (v n) = v n • (Pi.single n 1 : N → ℝ) := by
+          simpa only [smul_eq_mul, mul_one] using Pi.single_smul' n (v n) (1 : ℝ)
+        rw [hs, map_smul, smul_eq_mul]
       rw [hL]
       convert h.differentiableAt.hasFDerivAt.add (hasFDerivAt_sum_mul_coord nu x) using 1
       ext v
