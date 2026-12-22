@@ -2,6 +2,8 @@
 
 Can the same share inversion recover flow utilities when consumers keep a durable good until they replace it? This four-year example solves for the distribution of holdings, inclusive values and mean utilities. The numerical check is self-contained with Python and NumPy.
 
+See the [seven-point fitted AR(1) benchmark](pilot/README.md) for the numerical adjoint, comparisons of clipped and interior slopes, and the Rust worker profiles.
+
 ## Run
 
 From this directory run `python check.py`. The [standalone calculation](check.py) reads only market primitives and simulated shares when solving each model. It uses the other entries of [the fixture](reference.json) for checks after convergence. Both versions use three products per year, four equally weighted, persistent types, discount factor 0.4, no entry or exit, and a unit mass of households initially holding nothing.
