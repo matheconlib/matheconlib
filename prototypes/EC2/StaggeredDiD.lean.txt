@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bo Cowgill
+-/
+module
+
+public import MathEconLib.CausalInference.PotentialResponse
+public import MathEconLibExamples.Econometrics.StaggeredDiD
+
+/-!
+# Realized responses in a staggered-adoption panel
+
+Use the panel of MathEconLib PR #598. A cohort is an adoption date, or `none` for
+never-adoption. Consistency connects the separately recorded panel to the schedule.
+-/
+
+@[expose] public section
+
+open MathEconLib.CausalInference.PotentialResponse
+open MathEconLib.Examples.Econometrics.StaggeredDiD
+open MathEconLib.Probability
+
+namespace MathEconLib.Tests.CausalInference.StaggeredDiD
+
+/-- At one date, consistency suffices. No parallel trends or timing restriction is needed. -/
+theorem observed_eq_select {Ω : Type*} [Fintype Ω] (P : Panel Ω) (t : ℤ)
+    (consistent : ∀ i, P.observed t i = P.potential (P.cohort i) t i) :
+    P.observed t = select (fun g i ↦ P.potential g t i) P.cohort :=
+  funext consistent
+
+/-- The unit adopts at 2. Outcomes change one period before adoption. -/
+noncomputable def panel : Panel Unit where
+  law := FinDist.pure ()
+  cohort _ := some 2
+  observed t _ := if t < 1 then 0 else 1
+  potential g t _ := match g with
+    | none => 0
+    | some k => if t < k - 1 then 0 else 1
+
+/-- The recorded path agrees with the response at the realized adoption date. -/
+theorem consistent (t : ℤ) (i : Unit) :
+    panel.observed t i = panel.potential (panel.cohort i) t i := rfl
+
+/-- The pointwise anticipation hypothesis of `did_eq_att` with allowance one. -/
+theorem bounded_anticipation (s k : ℤ) (i : Unit) (_hk : panel.cohort i = some k)
+    (hs : s + 1 < k) : panel.potential (some k) s i = panel.potential none s i :=
+  ite_eq_left (lt_sub_iff_add_lt.mpr hs)
+
+/-- Receipt begins at adoption, even if the response changes earlier. -/
+def receipt (t : ℤ) : Option ℤ → Bool
+  | none => false
+  | some k => decide (k ≤ t)
+
+/-- At date 1 the unit is untreated under either regime, but its responses differ. -/
+theorem anticipation_example :
+    panel.cohort () = some 2 ∧
+    receipt 1 (panel.cohort ()) = false ∧ receipt 1 none = false ∧
+    panel.observed 1 () = 1 ∧ panel.potential none 1 () = 0 :=
+  ⟨rfl, rfl, rfl, congrFun (observed_eq_select panel 1 (consistent 1)) (), rfl⟩
+
+/-- No response depending only on current receipt can reproduce the date-1 schedule. -/
+theorem receipt_insufficient (f : Bool → Unit → ℝ)
+    (h : ∀ g, panel.potential g 1 () = f (receipt 1 g) ()) : False :=
+  one_ne_zero ((h (some 2)).trans (h none).symm : (1 : ℝ) = 0)
+
+end MathEconLib.Tests.CausalInference.StaggeredDiD
