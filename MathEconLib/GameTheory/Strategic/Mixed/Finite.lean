@@ -93,13 +93,13 @@ def IsFiniteMixedNash [AddCommMonoid V] [Module ℝ V] [LE V] (G : StrategicGame
     G.IsFiniteMixedNash σ ↔ ∀ i τ, G.finiteExpectedPayoff i (Function.update σ i τ) ≤
       G.finiteExpectedPayoff i σ := isNash_iff _ _
 
-/-- A finite mixed deviation averages the payoffs of its pure deviations. -/
+/-- A finite mixed deviation by player `i` averages the payoffs of its pure deviations. The payoff
+recipient `k` can be any player. -/
 lemma finiteExpectedPayoff_update_eq_expect [AddCommMonoid V] [Module ℝ V]
-    [∀ i, DecidableEq (A i)] (G : StrategicGame I A V)
-    (σ : FiniteMixedStrategy A) (i : I) (τ : FinDist (A i)) :
-    G.finiteExpectedPayoff i (Function.update σ i τ) =
-      τ.expect (fun a ↦ G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))) := by
-  classical
+    (G : StrategicGame I A V) (k : I) (σ : FiniteMixedStrategy A) (i : I) [DecidableEq (A i)]
+    (τ : FinDist (A i)) :
+    G.finiteExpectedPayoff k (Function.update σ i τ) =
+      τ.expect (fun a ↦ G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a))) := by
   have weights (ρ : FinDist (A i)) (a : ∀ j, A j) :
       (∏ j, Function.update σ i ρ j (a j)) =
         ρ (a i) * ∏ j ∈ Finset.univ.erase i, σ j (a j) := by

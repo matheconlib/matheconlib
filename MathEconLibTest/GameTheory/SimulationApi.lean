@@ -116,12 +116,12 @@ example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI
     P.IsEquilibrium s → Q.IsEquilibrium (f.toFun s) :=
   @GameSimulation.transport
 
--- The error compatibility bound is evaluated only at the recoded source incumbent.
+-- The error compatibility bound is relative to the translated incumbent's value.
 example : ∀ {V : Type uV} {W : Type uW} [Preorder V] [Preorder W] {I : Type uI} {S : Type uS}
     {J : Type uJ} {T : Type uT} {P : EquilibriumProblem I S V} {Q : EquilibriumProblem J T W}
-    [Add V] [Add W] [AddRightMono W] (f : GameSimulation P Q) (ε : I → V) (δ : J → W) {s : S},
+    [Add V] [Add W] (f : GameSimulation P Q) (ε : I → V) (δ : J → W) {s : S},
     (∀ j, f.valueMap j (P.value (f.deviatorMap j) s + ε (f.deviatorMap j)) ≤
-      f.valueMap j (P.value (f.deviatorMap j) s) + δ j) →
+      Q.value j (f.toFun s) + δ j) →
     (∀ i s', P.deviation i s s' → P.value i s' ≤ P.value i s + ε i) →
     ∀ j t, Q.deviation j (f.toFun s) t → Q.value j t ≤ Q.value j (f.toFun s) + δ j :=
   @GameSimulation.transport_le_add
@@ -182,11 +182,11 @@ example : ∀ {I : Type uI} {A : I → Type uA} {B : I → Type uB} [DecidableEq
   @StrategicGame.isNash_comapFiniteMixed_iff_of_dominated
 
 example : ∀ {I : Type uI} {A : I → Type uA} {V : Type uV} [∀ i, Fintype (A i)] [Fintype I]
-    [DecidableEq I] [AddCommMonoid V] [Module ℝ V] [∀ i, DecidableEq (A i)]
-    (G : StrategicGame I A V) (σ : StrategicGame.FiniteMixedStrategy A) (i : I)
-    (τ : FinDist (A i)),
-    G.finiteExpectedPayoff i (Function.update σ i τ) =
-      τ.expect (fun a ↦ G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))) :=
+    [DecidableEq I] [AddCommMonoid V] [Module ℝ V]
+    (G : StrategicGame I A V) (k : I) (σ : StrategicGame.FiniteMixedStrategy A) (i : I)
+    [DecidableEq (A i)] (τ : FinDist (A i)),
+    G.finiteExpectedPayoff k (Function.update σ i τ) =
+      τ.expect (fun a ↦ G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a))) :=
   @StrategicGame.finiteExpectedPayoff_update_eq_expect
 
 end MathEconLibTest.GameTheory.SimulationApi

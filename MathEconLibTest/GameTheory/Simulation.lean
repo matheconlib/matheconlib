@@ -366,26 +366,40 @@ theorem source_error_false :
   intro i b _
   cases b <;> norm_num [source, EquilibriumProblem.ofDeviation]
 
-/-- Applying `transport_le_add` once per step keeps the error at one. The second premise is
-checked at the raised incumbent `1 / 2`, where the recoding has slope one. -/
+/-- Applying `transport_le_add` once per step keeps the error at one. The second premise starts from
+the raised incumbent `1 / 2`, where the recoding has slope one. -/
 theorem chained_error :
     ∀ j b, concaveTarget.deviation j false b →
       concaveTarget.value j b ≤ concaveTarget.value j false + 1 :=
   concaving.transport_le_add (s := false) (fun _ ↦ 1) (fun _ ↦ 1)
-    (fun _ ↦ by norm_num [concaving, GameSimulation.ofExactLifts, raised,
+    (fun _ ↦ by norm_num [concaving, GameSimulation.ofExactLifts, concaveTarget, raised,
       EquilibriumProblem.ofDeviation])
-    (raising.transport_le_add (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ le_rfl) source_error_false)
+    (raising.transport_le_add (fun _ ↦ 1) (fun _ ↦ 1)
+      (fun _ ↦ by norm_num [raising, source, raised, EquilibriumProblem.ofDeviation])
+      source_error_false)
 
-/-- The step premises do not yield the composite's premise with the same error. The composite is
-evaluated at the source incumbent `0`, below the kink, where the recoding has slope three. -/
-theorem composite_premise_fails :
-    ¬ ∀ j, (concaving.comp raising).valueMap j
-        (source.value ((concaving.comp raising).deviatorMap j) false + 1) ≤
-      (concaving.comp raising).valueMap j
-        (source.value ((concaving.comp raising).deviatorMap j) false) + 1 := by
-  intro h
-  have h' := h ()
-  norm_num [GameSimulation.comp, concaving, raising, GameSimulation.ofExactLifts, source,
-    EquilibriumProblem.ofDeviation] at h'
+/-- The error premises of `transport_le_add` compose along any two simulations. -/
+theorem error_premises_comp {V W X : Type*} [Preorder V] [Preorder W] [Preorder X]
+    [Add V] [Add W] [Add X] {I S J T K U : Type*} {P : EquilibriumProblem I S V}
+    {Q : EquilibriumProblem J T W} {R : EquilibriumProblem K U X}
+    (g : GameSimulation Q R) (f : GameSimulation P Q) (ε : I → V) (δ : J → W) (η : K → X) {s : S}
+    (hf : ∀ j, f.valueMap j (P.value (f.deviatorMap j) s + ε (f.deviatorMap j)) ≤
+      Q.value j (f.toFun s) + δ j)
+    (hg : ∀ k, g.valueMap k (Q.value (g.deviatorMap k) (f.toFun s) + δ (g.deviatorMap k)) ≤
+      R.value k (g.toFun (f.toFun s)) + η k) (k : K) :
+    (g.comp f).valueMap k (P.value ((g.comp f).deviatorMap k) s + ε ((g.comp f).deviatorMap k)) ≤
+      R.value k ((g.comp f).toFun s) + η k :=
+  ((g.valueMap k).monotone (hf (g.deviatorMap k))).trans (hg k)
+
+/-- One application of `transport_le_add` to the composite gives the same error as the chain. -/
+theorem composite_error :
+    ∀ j b, concaveTarget.deviation j false b →
+      concaveTarget.value j b ≤ concaveTarget.value j false + 1 :=
+  (concaving.comp raising).transport_le_add (s := false) (fun _ ↦ 1) (fun _ ↦ 1)
+    (error_premises_comp concaving raising (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1)
+      (fun _ ↦ by norm_num [raising, source, raised, EquilibriumProblem.ofDeviation])
+      (fun _ ↦ by norm_num [concaving, raising, GameSimulation.ofExactLifts, concaveTarget, raised,
+        EquilibriumProblem.ofDeviation]))
+    source_error_false
 
 end MathEconLibTest.GameTheory.Simulation

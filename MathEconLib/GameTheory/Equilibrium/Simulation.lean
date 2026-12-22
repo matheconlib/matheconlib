@@ -7,7 +7,6 @@ module
 
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import Mathlib.Order.Hom.Basic
-public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 
 /-!
 # Equilibrium transport by deviation domination
@@ -38,7 +37,7 @@ an independent contract; preservation alone does not imply it.
   transports optimality at one incumbent.
 * `GameSimulation.transport`: Simulations send equilibria to equilibria.
 * `GameSimulation.transport_le_add`: Additive deviation errors transport under a compatible
-  bound on the value maps. Chains apply it once per simulation, not to the composite.
+  bound on the value maps.
 * `GameSimulation.isEquilibrium_iff_of_deviation_comparisons` and
   `GameSimulation.isEquilibrium_iff`: Reflection conditions giving an iff.
 
@@ -54,7 +53,13 @@ namespace MathEconLib.GameTheory
 universe u v w x y z r
 
 /-- A state translation preserving validity and bounding each target deviation
-by a source deviation after a playerwise monotone change of value coordinates. -/
+by a source deviation after a playerwise monotone change of value coordinates.
+
+`incumbent_value_le` and `deviation_dominated` are required at every source state, valid or not, so
+that `transport_isDeviationOptimal` needs no validity assumption. `transport` uses them only at its
+valid incumbent. They can fail at invalid states when values there are placeholders, such as the
+zero integral of a nonintegrable payoff in `StrategicGame.mixedNashProblem`; in that case use
+`EquilibriumProblem.IsDeviationOptimal.of_dominated_deviations` at the incumbent. -/
 structure GameSimulation {V W : Type*} [Preorder V] [Preorder W] {I : Type u} {S : Type v}
     {J : Type w} {T : Type x}
     (P : EquilibriumProblem I S V) (Q : EquilibriumProblem J T W) where
@@ -137,13 +142,7 @@ def id (P : EquilibriumProblem I S V) : GameSimulation P P where
   deviation_dominated _ _ t ht := ⟨t, ht, le_rfl⟩
   valid_preserves _ h := h
 
-/-- Simulations compose by composing maps and chaining the deviation bounds.
-
-The local error premises of `transport_le_add` do not compose. The second simulation's premise is
-evaluated at the translated incumbent, which may lie strictly above the recoded source incumbent
-where the composite's premise is evaluated, so the two step premises need not imply the composite
-one. To chain approximate equilibria from the step premises, apply `transport_le_add` to each
-simulation in turn. -/
+/-- Simulations compose by composing maps and chaining the deviation bounds. -/
 def comp (g : GameSimulation Q R) (f : GameSimulation P Q) : GameSimulation P R where
   toFun := g.toFun ∘ f.toFun
   deviatorMap := f.deviatorMap ∘ g.deviatorMap
@@ -169,23 +168,19 @@ theorem comp_assoc {A B Y : Type*} [Preorder Y] {Z : EquilibriumProblem A B Y}
   ext <;> rfl
 
 /-- Transport playerwise additive errors. If no deviation from `s` gains more than `ε`, validity
-aside, then no deviation from its image gains more than `δ`, provided each value map turns an
-`ε` gain at the recoded source incumbent into at most a `δ` gain (`herror`). An affine map with
-slope `a` satisfies this with `δ = a • ε`; identity maps with `δ = ε`.
-
-`herror` is evaluated at the recoded source incumbent, not at the translated incumbent. For a chain
-of simulations, apply this theorem once per step, so each step's bound is evaluated at that step's
-own incumbent; see `comp`. -/
-theorem transport_le_add [Add V] [Add W] [AddRightMono W]
+aside, then no deviation from its image gains more than `δ`, provided each value map sends the
+source incumbent's value plus `ε` to at most the translated incumbent's value plus `δ` (`herror`).
+When addition in `W` is monotone, an affine map with slope `a` satisfies this with `δ = a • ε`, and
+the identity map with `δ = ε`. -/
+theorem transport_le_add [Add V] [Add W]
     (f : GameSimulation P Q) (ε : I → V) (δ : J → W) {s : S}
     (herror : ∀ j, f.valueMap j (P.value (f.deviatorMap j) s + ε (f.deviatorMap j)) ≤
-      f.valueMap j (P.value (f.deviatorMap j) s) + δ j)
+      Q.value j (f.toFun s) + δ j)
     (h : ∀ i s', P.deviation i s s' → P.value i s' ≤ P.value i s + ε i) :
     ∀ j t, Q.deviation j (f.toFun s) t → Q.value j t ≤ Q.value j (f.toFun s) + δ j := by
   intro j t ht
   obtain ⟨s', hs', hbound⟩ := f.deviation_dominated j s t ht
-  exact hbound.trans (((f.valueMap j).monotone (h (f.deviatorMap j) s' hs')).trans
-    ((herror j).trans (add_le_add_left (f.incumbent_value_le j s) (δ j))))
+  exact hbound.trans (((f.valueMap j).monotone (h (f.deviatorMap j) s' hs')).trans (herror j))
 
 /-- Exact deviation lifts give a simulation after any monotone value recoding. -/
 def ofExactLifts (f : S → T) (g : J → I) (φ : J → V →o W)
