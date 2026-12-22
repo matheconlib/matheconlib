@@ -8,16 +8,16 @@
 
 What must the intervention record? In IV with exclusion, treatment receipt suffices. In DiD, the adoption date can matter before treatment begins. In a formula-instrument design, two shock vectors can produce the same instrument but different treatments and outcomes.
 
-## Existing work to build on
+## Related work and applications
 
-- [Finite LATE #418](https://github.com/matheconlib/matheconlib/pull/418) defines receipt and outcome by substitution. [Staggered DiD #598](https://github.com/matheconlib/matheconlib/pull/598) supplies a separate observed panel and assumes consistency at the dates used.
+- The shared potential-outcomes infrastructure should support applications such as [Finite LATE #418](https://github.com/matheconlib/matheconlib/pull/418) and [Staggered DiD #598](https://github.com/matheconlib/matheconlib/pull/598), without depending on their current representations.
 - Complement and build on Tetsuya Kaji’s [full-profile model](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Causal/PotentialOutcomes.lean) and [shift-share moment equivalence](https://github.com/kajitetsuya/lean-econometrics/blob/ff140bc174646dd47bf62856df7d165b6984e841/Econometrics/Estimation/ShiftShareIV.lean#L60), crediting reused work without adding a package dependency. Use [`FinDist`](https://github.com/matheconlib/matheconlib/tree/main/MathEconLib/Probability/FinDist) for finite laws.
 
 ## Work items and sequence
 
 ### Immediate: the shared core
 
-- [ ] **PO1 — Realized responses (EC2).** Share the prototype with Tetsuya and the authors of #418 and #598, then settle the interface in a focused design issue. Prove the substitution identity below. In #418, recover the existing observed outcome by composing the treatment and outcome responses and selecting at the assigned instrument. In #598, select by adoption cohort at a fixed date and use consistency at that date to recover the recorded outcome. Check the encouraged complier (outcome 2) and the [anticipation example](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-7895829763) (1 before adoption versus 0 under never-adoption). Keep these checks outside the core.
+- [ ] **PO1 — Realized responses (EC2).** Share the prototype with Tetsuya and the authors of #418 and #598, then settle the interface in a focused design issue. Prove the substitution identity below. Use #418 and #598 as compatibility examples, without requiring their current APIs. For IV, recover the observed outcome by composing the treatment and outcome responses and selecting at the assigned instrument. For staggered DiD, select by adoption cohort at a fixed date and use consistency at that date to recover the recorded outcome. Check the encouraged complier (outcome 2) and the [anticipation example](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-7895829763) (1 before adoption versus 0 under never-adoption). Keep these checks outside the core.
 
 ### Proposed application: nonlinear formula instruments
 
