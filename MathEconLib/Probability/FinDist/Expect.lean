@@ -8,6 +8,7 @@ module
 public import MathEconLib.Probability.FinDist.Basic
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Monovary
+import MathEconLib.ForMathlib.WeightedSums
 
 /-!
 # Expectations for finite distributions
@@ -222,36 +223,29 @@ the functions may take negative values. -/
 theorem mul_expect_le_expect_mul_of_monovaryOn (d : FinDist α) {f g : α → ℝ}
     (hfg : MonovaryOn f g d.support) :
     d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) := by
-  have h : ∀ a ∈ d.support, ∀ b ∈ d.support, 0 ≤ (f a - f b) * (g a - g b) :=
-    fun a ha b hb ↦ hfg.sub_mul_sub_nonneg (Finset.mem_coe.2 hb) (Finset.mem_coe.2 ha)
-  have hadd (u v : α → ℝ) :
-      d.expect (fun a ↦ u a + v a) = d.expect u + d.expect v :=
-    d.expect_add u v
-  have hscale (c : ℝ) (u : α → ℝ) :
-      d.expect (fun a ↦ c * u a) = c * d.expect u := by
-    change d.expect (c • u) = c • d.expect u
-    exact d.expect_smul c u
-  have hinner : ∀ a ∈ d.support,
-      d.expect g * f a + d.expect f * g a ≤ f a * g a + d.expect (fun b ↦ f b * g b) := by
+  have hnonneg : 0 ≤ ∑ a ∈ d.support, ∑ b ∈ d.support,
+      (d.pmf a * (d.pmf b * g b) - (d.pmf a * g a) * d.pmf b) * (f b - f a) := by
+    apply Finset.sum_nonneg
     intro a ha
+    apply Finset.sum_nonneg
+    intro b hb
     calc
-      _ = f a * d.expect g + g a * d.expect f := by ring
-      _ = d.expect (fun b ↦ f a * g b + g a * f b) := by
-        rw [hadd, hscale, hscale]
-      _ ≤ d.expect (fun b ↦ f a * g a + f b * g b) :=
-        d.expect_mono_of_support _ _ (fun b hb ↦ by nlinarith only [h a ha b hb])
-      _ = _ := by rw [d.expect_const_add]
-  have hout := d.expect_mono_of_support _ _ hinner
-  have hleft :
-      d.expect (fun a ↦ d.expect g * f a + d.expect f * g a) =
-        d.expect g * d.expect f + d.expect f * d.expect g := by
-    rw [hadd, hscale, hscale]
-  have hright :
-      d.expect (fun a ↦ f a * g a + d.expect (fun b ↦ f b * g b)) =
-        d.expect (fun a ↦ f a * g a) + d.expect (fun b ↦ f b * g b) := by
-    rw [hadd, expect_const]
-  rw [hleft, hright] at hout
-  nlinarith only [hout]
+      0 ≤ (d.pmf a * d.pmf b) * ((f b - f a) * (g b - g a)) :=
+        mul_nonneg (mul_nonneg (d.nonneg a) (d.nonneg b))
+          (hfg.sub_mul_sub_nonneg (Finset.mem_coe.2 ha) (Finset.mem_coe.2 hb))
+      _ = _ := by ring
+  have hprod : (∑ a ∈ d.support, d.pmf a * g a * f a) =
+      d.expect (fun a ↦ f a * g a) := by
+    rw [expect_eq_sum_support]
+    simp only [smul_eq_mul]
+    apply Finset.sum_congr rfl
+    intro a _
+    ring
+  rw [Finset.sum_sum_cross_mul_sub, d.sum_support_pmf, one_mul, hprod] at hnonneg
+  have hdiff : 0 ≤ 2 * (d.expect (fun a ↦ f a * g a) - d.expect g * d.expect f) := by
+    simpa only [expect_eq_sum_support, smul_eq_mul] using hnonneg
+  rw [mul_comm (d.expect f) (d.expect g)]
+  linarith only [hdiff]
 
 /-- In particular, two increasing real functions of the same linearly ordered finite outcome
 have nonnegative covariance. -/
