@@ -5,8 +5,7 @@ Authors: Alexis Akira Toda
 -/
 module
 
-public import MathEconLib.Optimization.Basic
-public import MathEconLib.ForMathlib.LinearAlgebra.Farkas
+public import MathEconLib.Optimization.LinearizingCone
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
@@ -118,35 +117,17 @@ theorem IsLocalSolution.exists_isKKTPoint_of_affine' {a : I → StrongDual ℝ X
     (hh : ∀ j x, P.eq j x = c j x + e j) {x : X} (hx : P.IsLocalSolution x)
     {f' : StrongDual ℝ X} (hf : HasFDerivAt P.objective f' x) :
     ∃ lam mu, P.IsKKTPoint lam mu x := by
-  classical
-  let s : Finset I := Finset.univ.filter (P.ineq · x = 0)
-  obtain ⟨lam, mu, hlam, hsum⟩ := Module.Dual.exists_nonneg_sum_add_sum_eq_of_forall_nonneg s
-    (fun i ↦ (a i : X →ₗ[ℝ] ℝ)) (fun j ↦ (c j : X →ₗ[ℝ] ℝ)) (-f' : X →ₗ[ℝ] ℝ)
-    fun d hda hdc ↦ by
-      have := hx.fderiv_nonpos_of_affine hg hh hf (d := d)
-        (fun i hi ↦ hda i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)) hdc
-      simpa using this
-  let lam' : I → ℝ := fun i ↦ if P.ineq i x = 0 then lam i else 0
-  refine ⟨lam', mu, ⟨hx.1, ?_, fun i ↦ ?_, fun i ↦ ?_⟩⟩
-  · convert hasFDerivAt_lagrangian_of_affine hg hh hf lam' mu using 1
-    ext d
-    have hd := LinearMap.congr_fun hsum d
-    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-      ContinuousLinearMap.coe_coe, smul_eq_mul, LinearMap.neg_apply] at hd
-    simp only [zero_apply, add_apply, sum_apply, smul_apply, smul_eq_mul]
-    have hs : ∑ i, lam' i * a i d = ∑ i ∈ s, lam i * a i d := by
-      rw [Finset.sum_filter]
-      exact Finset.sum_congr rfl fun i _ ↦ by by_cases h : P.ineq i x = 0 <;> simp [lam', h]
-    rw [hs]
-    linarith
-  · dsimp only [lam']
-    split_ifs
-    · exact hlam i
-    · exact le_rfl
-  · dsimp only [lam']
-    split_ifs with h
-    · rw [h, mul_zero]
-    · rw [zero_mul]
+  have hg' (i : I) : HasFDerivAt (P.ineq i) (a i) x :=
+    (funext (hg i) : P.ineq i = _) ▸ (a i).hasFDerivAt.add_const (b i)
+  have hh' (j : J) : HasFDerivAt (P.eq j) (c j) x :=
+    (funext (hh j) : P.eq j = _) ▸ (c j).hasFDerivAt.add_const (e j)
+  refine exists_isKKTPoint_of_forall_linearizingCone hx.1 hf.differentiableAt
+    (fun i ↦ (hg' i).differentiableAt) (fun j ↦ (hh' j).differentiableAt) ?_
+  intro d hd
+  rw [hf.fderiv]
+  exact hx.fderiv_nonpos_of_affine hg hh hf
+    (fun i hi ↦ by simpa only [(hg' i).fderiv] using hd.1 i hi)
+    (fun j ↦ by simpa only [(hh' j).fderiv] using hd.2 j)
 
 /-- **KKT theorem with linear constraints**, for a program with `HasAffineConstraints`. -/
 theorem IsLocalSolution.exists_isKKTPoint_of_affine (hP : P.HasAffineConstraints) {x : X}
