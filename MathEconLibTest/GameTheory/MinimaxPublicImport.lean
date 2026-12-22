@@ -22,6 +22,24 @@ open MathEconLib.GameTheory MathEconLib.Probability
 
 namespace MathEconLibTest.GameTheory.MinimaxPublicImport
 
+section UnilateralExtrema
+
+variable {I : Type*} [Fintype I] [DecidableEq I] {A : I → Type*} [∀ i, Fintype (A i)]
+
+example (G : StrategicGame I A ℝ) (k : I) (σ : StrategicGame.FiniteMixedStrategy A)
+    (i : I) [DecidableEq (A i)] :
+    (⨆ τ : FinDist (A i), G.finiteExpectedPayoff k (Function.update σ i τ)) =
+      ⨆ a : A i, G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a)) :=
+  G.iSup_finiteExpectedPayoff_update_eq_iSup_pure k σ i
+
+example (G : StrategicGame I A ℝ) (k : I) (σ : StrategicGame.FiniteMixedStrategy A)
+    (i : I) [DecidableEq (A i)] :
+    (⨅ τ : FinDist (A i), G.finiteExpectedPayoff k (Function.update σ i τ)) =
+      ⨅ a : A i, G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure a)) :=
+  G.iInf_finiteExpectedPayoff_update_eq_iInf_pure k σ i
+
+end UnilateralExtrema
+
 variable {A : Fin 2 → Type*} [∀ i, Fintype (A i)]
 
 /-- Every finite two-player game with nonempty action sets has a mixed saddle point of player 0's
