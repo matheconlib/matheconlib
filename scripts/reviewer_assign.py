@@ -1392,6 +1392,7 @@ def issue_report(
 
 
 OTHER_PR_REVIEWERS = "- Also on this pull request, outside these roles: "
+PR_ROLE_LABEL = {"subject": "Subject review", "second_reader": "Second reader", "architecture": "Architecture review"}
 
 
 def reviewer_standing(roster: rp.Roster, reviewer: dict[str, Any]) -> str:
@@ -1498,7 +1499,7 @@ def public_report(
     area = f" ({_SAFE.sub('?', roster.area(primary).title)})" if primary else ""
     carried, carry = decision.get("carryover") or {}, carry or {}
     design = carried.get("design_issue") or carry.get("issue")
-    line = slot(f"Subject review{area}", slots["subject"], "subject")
+    line = slot(f"{PR_ROLE_LABEL['subject']}{area}", slots["subject"], "subject")
     reason = carry.get("reason") or (carried.get("reason") if carried.get("design_issue") else None)
     if design and (carried.get("applied") or carry.get("applied")) and slots["subject"].get("state") in (rp.HELD, rp.SELECT):
         line += f" (carried over from design issue #{int(design)})"
@@ -1538,7 +1539,7 @@ def public_report(
             parts.append("needs a maintainer (no reviewer could be named)")
         lines.append("- Core docs: " + ("; ".join(parts) or "nobody to request"))
     second = slots["second_reader"]
-    line = slot("Second reader", second, "second_reader")
+    line = slot(PR_ROLE_LABEL["second_reader"], second, "second_reader")
     if second.get("tier") == "full-roster-fallback" and second.get("state") == rp.SELECT:
         line += " (fewer than two eligible reviewers outside this PR's areas, so chosen from the full roster)"
     elif second.get("state") == rp.HELD and second.get("independence") == "in-area":
@@ -1554,7 +1555,7 @@ def public_report(
     elif arch.get("state") != "NONE":
         t = (arch.get("covered") or arch.get("triggers") or [None])[0]
         lines.append(slot(
-            "Architecture review" + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
+            PR_ROLE_LABEL["architecture"] + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
         lines += uncovered_lines(arch, attention)
     others = decision.get("others") or []
     if others:
@@ -1625,10 +1626,75 @@ def find_comment(api: Any, repo: str, number: int) -> tuple[tuple[int, str] | No
 # One run
 
 
-def refresh_request_comment(
-    repo: str, number: int, *, read: Any, write: Any, roster: rp.Roster, mode: str,
+def replace_review_standing(
+    line: str, roster: rp.Roster, snap: dict[str, Any], login: str, since: str | None,
+) -> tuple[str, str | None]:
+    """Replace a recognized standing in a bot-rendered role line."""
+    state, verdict = rp.review_status(snap, login, since)
+    who = re.escape(code(login))
+    # Existing comments use the casing in the roster at the time of rendering.
+    pattern = re.compile(
+        rf"(?:(?<=: )|(?<=; ))"
+        rf"(?:awaiting {who}(?: \(commented so far, no verdict yet\))?"
+        rf"|{who} (?:approved|requested changes)(?: \(on an earlier commit\))?"
+        rf"|asked {who} for another look)(?=$|[.;]| \()",
+        re.IGNORECASE,
+    )
+    match = pattern.search(line)
+    if match is None:
+        return line, None
+    if match[0].startswith("asked ") and not verdict and state != "partial":
+        return line, "awaiting"
+    standing = reviewer_standing(roster, {"login": login, "holder_state": state, "verdict": verdict})
+    return line[:match.start()] + standing + line[match.end():], verdict or "awaiting"
+
+
+def refresh_role_standings(
+    lines: list[str], earlier: dict[str, Any], snap: dict[str, Any], roster: rp.Roster,
+    engaged: set[str], core: set[str],
+) -> None:
+    """Refresh named role standings and their recorded verdicts in place."""
+    record_line = earlier["line"]
+    record = json.loads(_RECORD.fullmatch(record_line).group(1))
+    status = record.get("status")
+    if not isinstance(status, dict):
+        return
+    before = dict(status)
+    pending = earlier["pending_reopen"]
+    for role, login in earlier["holders"].items():
+        if login not in engaged or role in pending:
+            continue
+        label = PR_ROLE_LABEL[role]
+        for index, line in enumerate(lines):
+            if line.startswith((f"- {label}: ", f"- {label} (")):
+                lines[index], verdict = replace_review_standing(line, roster, snap, login, earlier["rounds"].get(role))
+                if verdict is not None:
+                    status[role] = verdict
+                break
+
+    # Confirmed Core Docs reviewers share the subject round when the group is the subject.
+    group_is_subject = (
+        earlier["subject"] == roster.core_area_id
+        and earlier["core_docs_confirmed_head"] == snap["head_sha"]
+    )
+    if core and not (group_is_subject and "subject" in pending):
+        since = earlier["rounds"].get("subject") if group_is_subject else None
+        for index, line in enumerate(lines):
+            if line.startswith("- Core docs: "):
+                for login in sorted(core & engaged):
+                    line, _ = replace_review_standing(line, roster, snap, login, since)
+                lines[index] = line
+                break
+
+    if status != before:
+        index = lines.index(record_line + "\n") if record_line + "\n" in lines else lines.index(record_line)
+        lines[index] = lines[index].replace(record_line, format_record(record), 1)
+
+
+def refresh_review_comment(
+    repo: str, number: int, *, read: Any, write: Any, roster: rp.Roster, mode: str, verdicts: bool,
 ) -> tuple[int, str]:
-    """Refresh the extra reviewers in a completed PR comment, without routing it."""
+    """Refresh review status in a completed PR comment, without routing it."""
     existing, complete = find_comment(read, repo, number)
     if not complete or not existing:
         return 0, "No completed routing comment could be read.\n"
@@ -1642,14 +1708,17 @@ def refresh_request_comment(
         return 0, "Waiting for a complete review snapshot and routing record for the current open PR.\n"
 
     lines = body.splitlines(keepends=True)
-    held = set(earlier["holders"].values()) | set(earlier["core_docs"])
+    core = set(earlier["core_docs"])
     # An incidental Core Docs edit can list existing reviewers before the full
     # group is confirmed and recorded. Those reviewers already appear by role.
     if roster.core_area_id:
         core_line = next((line.lower() for line in lines if line.startswith("- Core docs: ")), "")
-        held.update(login for login in roster.area(roster.core_area_id).members if code(login) in core_line)
-    excluded = held | set(snap["automation"]) | {snap["author"]} | rp.tombstoned(snap, None).keys()
-    people = set(rp.engaged_people(snap, None)) - excluded
+        core.update(login for login in roster.area(roster.core_area_id).members if code(login) in core_line)
+    excluded = set(snap["automation"]) | {snap["author"]} | rp.tombstoned(snap, None).keys()
+    engaged = set(rp.engaged_people(snap, None)) - excluded
+    if verdicts:
+        refresh_role_standings(lines, earlier, snap, roster, engaged, core)
+    people = engaged - core - set(earlier["holders"].values())
     others = []
     for login in sorted(people):
         if _LOGIN.fullmatch(login) and not rp.is_automation_login(login):
@@ -1671,11 +1740,13 @@ def refresh_request_comment(
     if new_body == body:
         return 0, f"Mode `{mode}`. Comment: unchanged.\n"
     if mode == "dry-run":
+        if verdicts:
+            return 0, f"Mode `{mode}`. Comment: would update review standings.\n"
         return 0, f"Mode `{mode}`. Comment: would update the extra reviewers ({len(others)}).\n"
 
     again, complete = find_comment(read, repo, number)
     if not complete or again != existing:
-        return 0, "The routing comment changed while reading the requests.\n"
+        return 0, "The routing comment changed while reading review status.\n"
     try:
         write.update_comment(comment_id, new_body)
     except ApiError as err:
@@ -1689,7 +1760,7 @@ def run(
     decision_out: str | None = None,
     show_names: bool = False, core_docs_group: bool = False, refresh: bool = False, subject: str | None = None,
     carryover_from: int | None = None, classifier: Any = None, confirmed_by: str | None = None,
-    reopen_note: str | None = None, refresh_requests: bool = False,
+    reopen_note: str | None = None, refresh_requests: bool = False, refresh_verdicts: bool = False,
 ) -> tuple[int, str]:
     """Route one item. Return (exit code, Markdown summary).
 
@@ -1708,8 +1779,8 @@ def run(
     is_pr = kind == "pr"
     what = "pull request" if is_pr else "design issue"
     head = f"**Reviewer routing** for {what} {number}\n\n"
-    if refresh_requests and not is_pr:
-        return 1, head + "Review requests are only refreshed on pull requests.\n"
+    if (refresh_requests or refresh_verdicts) and not is_pr:
+        return 1, head + "Review standings are only refreshed on pull requests.\n"
 
     try:
         branch, sha = load_base(read, repo)
@@ -1733,8 +1804,9 @@ def run(
             roster_file[0], "approved",
             {"commit_sha": sha, "blob_sha": roster_file[1], "branch": branch, "path": rp.ROSTER_DOC_PATH},
         )
-        if refresh_requests:
-            status, summary = refresh_request_comment(repo, number, read=read, write=write, roster=roster, mode=mode)
+        if refresh_requests or refresh_verdicts:
+            status, summary = refresh_review_comment(
+                repo, number, read=read, write=write, roster=roster, mode=mode, verdicts=refresh_verdicts)
             return status, head + summary
         owners_file = read_base_file(read, repo, CODEOWNERS_PATH, sha)
     except (ConfigError, rp.RosterError) as err:
@@ -2232,6 +2304,8 @@ def main(argv: list[str] | None = None) -> int:
     refresh.add_argument("--refresh", action="store_true", help="refresh an item on a later event")
     refresh.add_argument("--refresh-review-requests", action="store_true",
                          help="update extra reviewers in an existing pull request routing comment")
+    refresh.add_argument("--refresh-review-verdicts", action="store_true",
+                         help="update review standings in an existing pull request routing comment")
     p.add_argument("--subject", help="a maintainer sets the primary subject: an area id of the roster, or auto to clear it")
     p.add_argument("--carryover-from", type=int,
                    help="a maintainer confirms that the pull request implements this design issue")
@@ -2259,7 +2333,7 @@ def main(argv: list[str] | None = None) -> int:
         repo_dir=args.repo_dir, mode_cap=args.mode_cap, reopen=None if args.reopen in (None, "none") else args.reopen,
         decision_out=args.decision_out,
         show_names=args.show_names, core_docs_group=args.core_docs_group, refresh=args.refresh,
-        refresh_requests=args.refresh_review_requests,
+        refresh_requests=args.refresh_review_requests, refresh_verdicts=args.refresh_review_verdicts,
         subject=args.subject or None, carryover_from=args.carryover_from,
         confirmed_by=args.confirmed_by.lower() if args.confirmed_by else None, reopen_note=args.reopen_note,
     )

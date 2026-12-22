@@ -17,13 +17,15 @@ name: Reviewer router
 #            is routed then; a design issue never is;
 #   refresh_review_requests  updates the extra-reviewer line in an existing
 #            PR comment after a manual request is added or removed;
+#   find_review_verdicts, refresh_review_verdicts  check current verdicts
+#            periodically and update existing PR comments;
 #   target   finds which item a refresh is for (a review event does not carry the
 #            pull request's number), so that the refresh can wait its turn.
 #
 # Every run that can write to one item is in the same concurrency group,
 # "reviewer-router-item-<number>", with "queue: max": runs for one pull request or
 # design issue go one at a time, in the order they were queued, and a waiting run
-# is not cancelled when another arrives. Keep all three write jobs in that one group.
+# is not cancelled when another arrives. Keep the write jobs in that one group.
 #
 # Every trigger here runs this file and the scripts from the default branch.
 # Never check out, build, or run a pull request's code in this workflow: the
@@ -31,6 +33,8 @@ name: Reviewer router
 # event reach the script only through environment variables.
 
 on:
+  schedule:
+    - cron: '17 * * * *'
   pull_request_target:
     types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled, review_requested, review_request_removed]
   issues:
@@ -293,3 +297,63 @@ jobs:
         run: |
           python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" \
             --refresh-review-requests | tee -a "$GITHUB_STEP_SUMMARY"
+
+  find_review_verdicts:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      numbers: ${{ steps.find.outputs.numbers }}
+    steps:
+      - name: Find pull requests to check
+        id: find
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Prioritize recent activity. Sweep older PRs in hourly cohorts in
+          # case a review change did not advance the PR's updated_at.
+          numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.draft == false and all(.labels[]; .name != "backlog")) | {number, updated_at}' \
+            | jq -sc '
+              now as $now
+              | (($now - 10800) | todateiso8601) as $recent
+              | ($now | gmtime | .[3]) as $hour
+              | [ .[] | select(.updated_at >= $recent or (.number % 24 == $hour)) | .number ] | unique
+            ')
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+
+  refresh_review_verdicts:
+    needs: find_review_verdicts
+    if: needs.find_review_verdicts.outputs.numbers != '' && needs.find_review_verdicts.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        number: ${{ fromJSON(needs.find_review_verdicts.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: reviewer-router-item-${{ matrix.number }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Refresh verdicts in the routing comment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ matrix.number }}
+        run: |
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]{0,6}$ ]]; then exit 1; fi
+          python3 -I scripts/reviewer_assign.py --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" \
+            --refresh-review-verdicts | tee -a "$GITHUB_STEP_SUMMARY"

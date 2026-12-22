@@ -524,6 +524,14 @@ whose head branch and commit match the review run. GitHub can report the base
 repository as the run's head repository for a fork. The `refresh` job receives
 only the matching pull request numbers.
 
+An hourly default-branch job also checks reviewer standings on recently
+updated, ready PRs outside the backlog. It rotates through older eligible PRs
+over a day to catch changes that did not update the PR timestamp. The job
+uses the recorded roles and rounds, the same verdict rules, and the same
+per-PR queue. In live mode its only write is an edit to an existing
+completed routing comment for the same head, when a standing or recorded
+verdict changes. The review-event workflow remains in use during rollout.
+
 Runs for one item go one at a time. The `route` and `refresh` jobs are in one
 concurrency group per item, `reviewer-router-item-<number>`, with
 `queue: max`: a run waits for the runs queued before it, and a waiting run is

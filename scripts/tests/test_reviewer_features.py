@@ -463,6 +463,91 @@ class RefreshReviewRequests(unittest.TestCase):
         self.assertEqual(record_of(refreshed), record_of(recorded))
 
 
+class RefreshReviewVerdicts(unittest.TestCase):
+    COMMENTS = RefreshReviewRequests.COMMENTS
+    REVIEWS = f"{RefreshReviewRequests.PR}/reviews?per_page=100&page=1"
+
+    def refresh(self, after, **kwargs):
+        code, summary, writes, _ = go(after, refresh_verdicts=True, **kwargs)
+        self.assertEqual(code, 0, summary)
+        return writes
+
+    def assert_only_edit(self, writes):
+        self.assertEqual(writes.sent, [("PATCH", f"repos/{REPO}/issues/comments/91", {"body": writes.body})])
+
+    def test_approval_changes_requested_and_dismissal(self):
+        first = go(world())[2]
+        original = record_of(first)
+        subject, second = (original["roles"][role] for role in ("subject", "second_reader"))
+        reviews = [approval(subject), approval(second, rid=2, head="3" * 40, state="CHANGES_REQUESTED")]
+        after = left_by(first, pr=pull())
+        after[self.REVIEWS] = reviews
+
+        updated = self.refresh(after)
+        self.assert_only_edit(updated)
+        self.assertIn(f"- Subject review (Mechanism design): `{subject}` approved", lines(updated))
+        self.assertIn(f"- Second reader: `{second}` requested changes (on an earlier commit)", lines(updated))
+        expected = dict(original, status={"subject": "approved", "second_reader": "changes_requested"})
+        self.assertEqual(record_of(updated), expected)
+        after[self.COMMENTS][0]["body"] = updated.body
+        self.assertEqual(self.refresh(after).sent, [])
+
+        after[self.REVIEWS] = [reviews[0], approval(subject, rid=3, state="DISMISSED"), reviews[1]]
+        dismissed = self.refresh(after)
+        self.assert_only_edit(dismissed)
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{subject}`", lines(dismissed))
+        self.assertEqual(record_of(dismissed), dict(expected, status=dict(expected["status"], subject="awaiting")))
+
+    def test_only_comment_in_the_current_round_is_still_awaiting(self):
+        first = go(world())[2]
+        record = record_of(first)
+        subject = record["roles"]["subject"]
+        prime = dict(record, rounds={"subject": "2026-12-14T04:00:00Z"})
+        after = left_by(first, pr=pull())
+        after[self.COMMENTS][0]["body"] = first.body.replace(ra.format_record(record), ra.format_record(prime))
+        after[self.REVIEWS] = [
+            approval(subject, at="2026-12-14T03:00:00Z"),
+            approval(subject, rid=2, at="2026-12-14T05:00:00Z", state="COMMENTED"),
+        ]
+        partial = self.refresh(after)
+        self.assert_only_edit(partial)
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{subject}` (commented so far, no verdict yet)", lines(partial))
+        self.assertEqual(record_of(partial), prime)
+
+    def test_pending_reopen_is_preserved_while_another_role_gets_a_verdict(self):
+        first = go(world())[2]
+        record = record_of(first)
+        subject, second = (record["roles"][role] for role in ("subject", "second_reader"))
+        after = left_by(first, pr=pull(requested=[second]))
+        after[self.REVIEWS] = [approval(subject)]
+        stalled = go(after, reopen="subject", writes=Writes(fail=ROSTER.members))[2]
+        original = record_of(stalled)
+        self.assertIn("subject", original["pending_reopen"])
+        after = left_by(stalled, pr=pull())
+        after[self.REVIEWS] = [approval(subject), approval(second, rid=2)]
+        live = self.refresh(after)
+        self.assert_only_edit(live)
+        self.assertIn(f"- Second reader: `{second}` approved", lines(live))
+        self.assertEqual(record_of(live), dict(original, status=dict(original["status"], second_reader="approved")))
+        self.assertEqual(self.refresh(after, mode_cap="dry-run").sent, [])
+        self.assertEqual(self.refresh(after, mode_cap="off").sent, [])
+
+    def test_reads_and_updates_core_docs_and_extra_reviewers(self):
+        files = [lean("MathEconLib/Mechanism/A.lean"), lean("CONTRIBUTING.md")]
+        first = go(world(files=files))[2]
+        core = sorted(set(ROSTER.area(CORE).members) - set(first.reviewers))[0]
+        after = left_by(first, files=files, pr=pull(requested=[*first.reviewers, core]))
+        after[RefreshReviewRequests.TIMELINE].append(base.requested_event(core, "2026-12-14T02:00:00Z", actor="maintainer"))
+        named = go(after, refresh=True)[2]
+        after[self.COMMENTS][0]["body"] = named.body
+        after[self.REVIEWS] = [approval(core), approval("outside-reviewer", rid=2)]
+        updated = self.refresh(after)
+        self.assert_only_edit(updated)
+        self.assertTrue(any(line.startswith("- Core docs: ") and f"`{core}` approved" in line for line in lines(updated)))
+        self.assertIn(f"{ra.OTHER_PR_REVIEWERS}`outside-reviewer` approved", lines(updated))
+        self.assertEqual(record_of(updated), record_of(named))
+
+
 class Refresh(unittest.TestCase):
     def test_refresh_routes_a_pull_request_with_no_routing_comment(self):
         # Opened before the router went live, reopened, or taken out of the backlog:
@@ -833,7 +918,7 @@ class WorkflowFiles(unittest.TestCase):
         """(what comes before the jobs, {job name: its text})."""
         top, body = self.ROUTER.split("\njobs:\n")
         names = [line[2:-1] for line in body.splitlines() if line.startswith("  ") and line[2:3].isalpha() and line.endswith(":")]
-        self.assertEqual(names, ["route", "target", "refresh", "refresh_review_requests"])
+        self.assertEqual(names, ["route", "target", "refresh", "refresh_review_requests", "find_review_verdicts", "refresh_review_verdicts"])
         out = {}
         for name in reversed(names):
             body, out[name] = body.split(f"  {name}:\n")
@@ -878,10 +963,10 @@ class WorkflowFiles(unittest.TestCase):
         for text in ("comment.body", "label.name", "comment.user"):
             self.assertIn(text, self.ROUTER)
             self.assertNotIn(text, steps)
-        self.assertEqual(self.ROUTER.count("persist-credentials: false"), 3)
+        self.assertEqual(self.ROUTER.count("persist-credentials: false"), 4)
         self.assertIn("permissions: {}", self.ROUTER)
         self.assertNotIn("contents: write", self.ROUTER)
-        self.assertEqual(self.ROUTER.count("issues: write"), 3)
+        self.assertEqual(self.ROUTER.count("issues: write"), 4)
         self.assertEqual(self.ROUTER.count("pull-requests: write"), 2)
         for name in ("REVIEWER_ROUTER_AWAY", "REVIEWER_ROUTER_SALT", ra.ARCH_SCOPES_ENV, rk.KEY_ENV):
             self.assertEqual(self.ROUTER.count(f"{name}: ${{{{ secrets.{name} }}}}"), 2, name)
@@ -910,19 +995,38 @@ class WorkflowFiles(unittest.TestCase):
         self.assertIn("states: OPEN, headRefName: $branch", jobs["target"])
         self.assertIn("select(.headRefOid == $sha) | .number", jobs["target"])
 
+    def test_scheduled_review_verdicts_only_run_the_comment_update(self):
+        top, jobs = self.jobs()
+        self.assertIn("schedule:", top)
+        finder, refresh = jobs["find_review_verdicts"], jobs["refresh_review_verdicts"]
+        self.assertIn("github.event_name == 'schedule'", finder)
+        self.assertIn("pull-requests: read", finder)
+        for forbidden in ("write", "secrets.", "actions/checkout"):
+            self.assertNotIn(forbidden, finder)
+        self.assertIn("state=open", finder)
+        self.assertIn('.draft == false and all(.labels[]; .name != "backlog")', finder)
+        self.assertIn(".number % 24 == $hour", finder)
+        self.assertIn("needs: find_review_verdicts", refresh)
+        self.assertIn("ref: ${{ github.event.repository.default_branch }}", refresh)
+        self.assertIn("--refresh-review-verdicts", refresh)
+        self.assertIn("pull-requests: read", refresh)
+        self.assertNotIn("pull-requests: write", refresh)
+        self.assertNotIn("secrets.", refresh)
+
     def test_every_run_that_can_write_to_one_item_waits_in_the_same_queue(self):
         _, jobs = self.jobs()
-        for name in ("route", "refresh", "refresh_review_requests"):
+        for name in ("route", "refresh", "refresh_review_requests", "refresh_review_verdicts"):
             job = jobs[name]
             self.assertIn("issues: write", job)
             self.assertEqual(job.count("      group: reviewer-router-item-${{ "), 1, name)
             self.assertIn("      cancel-in-progress: false\n      queue: max\n", job)
-        self.assertEqual(self.ROUTER.count("group: "), 3)
+        self.assertEqual(self.ROUTER.count("group: "), 4)
         # Every writer uses the same group for the same pull request or issue number.
         self.assertIn("group: reviewer-router-item-${{ github.event.pull_request.number || github.event.issue.number "
                       "|| inputs.pr || inputs.issue }}", jobs["route"])
         self.assertIn("group: reviewer-router-item-${{ matrix.number }}", jobs["refresh"])
         self.assertIn("group: reviewer-router-item-${{ github.event.pull_request.number }}", jobs["refresh_review_requests"])
+        self.assertIn("group: reviewer-router-item-${{ matrix.number }}", jobs["refresh_review_verdicts"])
         # The job that finds the item can read pull requests and nothing else: no write
         # permission, no secret, no checkout. Only plain numbers leave it.
         target = jobs["target"]
