@@ -5,7 +5,7 @@ Authors: Saurav Bellam, Bradford Cowgill
 -/
 module
 
-public import MathEconLib.Mechanism.BilateralTrade.OptimalGains
+public import MathEconLib.Mechanism.BilateralTrade.FiniteCosts
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -93,15 +93,9 @@ private theorem integral_eq_of_ae_eq_or_eq (hc : c₁ ≠ c₂)
     (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂) (g : ℝ → ℝ) :
     ∫ c, g c ∂(costLaw : Measure ℝ) =
       (costLaw : Measure ℝ).real {c₁} * g c₁ + (costLaw : Measure ℝ).real {c₂} * g c₂ := by
-  have hmem : ∀ᵐ c ∂(costLaw : Measure ℝ), c ∈ ({c₁} ∪ {c₂} : Set ℝ) := by
-    filter_upwards [hcost] with c hc using hc
-  calc ∫ c, g c ∂(costLaw : Measure ℝ)
-      = ∫ c in {c₁} ∪ {c₂}, g c ∂(costLaw : Measure ℝ) := by
-        rw [Measure.restrict_eq_self_of_ae_mem hmem]
-    _ = (costLaw : Measure ℝ).real {c₁} * g c₁ + (costLaw : Measure ℝ).real {c₂} * g c₂ := by
-        rw [setIntegral_union (disjoint_singleton.2 hc) (measurableSet_singleton c₂)
-          integrableOn_singleton integrableOn_singleton, integral_singleton, integral_singleton,
-          smul_eq_mul, smul_eq_mul]
+  have hs : ∀ᵐ c ∂(costLaw : Measure ℝ), c ∈ ({c₁, c₂} : Finset ℝ) := by
+    simpa using hcost
+  simpa [hc] using integral_eq_sum_of_ae_mem_finset _ hs g
 
 /-- Against a two-cost seller, a price is accepted with the total mass of the costs it covers. -/
 theorem cdf_of_ae_eq_or_eq (hc : c₁ ≠ c₂)
