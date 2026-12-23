@@ -96,6 +96,7 @@ public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
+public import MathEconLib.GameTheory.Stochastic.Basic
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
 public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
@@ -113,7 +114,6 @@ public import MathEconLib.GameTheory.Strategic.Mixed
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 public import MathEconLib.GameTheory.Strategic.Mixed.Minimax
 public import MathEconLib.GameTheory.Strategic.Outcome
-public import MathEconLib.GameTheory.Stochastic.Basic
 public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
 public import MathEconLib.GeneralEquilibrium.PureExchange
 public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
