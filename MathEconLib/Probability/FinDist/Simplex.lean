@@ -63,10 +63,8 @@ lemma productD_pmf (d : ∀ i, FinDist (β i)) (x : ∀ i, β i) :
 lemma productD_pure (x : ∀ i, β i) :
     productD (fun i ↦ FinDist.pure (x i)) = FinDist.pure x := by
   apply eq_pure_of_pmf_eq_one
-  calc
-    (productD (fun i ↦ FinDist.pure (x i))).pmf x =
-        ∏ i, (FinDist.pure (x i)).pmf (x i) := rfl
-    _ = 1 := Finset.prod_eq_one (fun i _ ↦ pure_pmf_self (x i))
+  rw [productD_pmf]
+  exact Finset.prod_eq_one (fun i _ ↦ pure_pmf_self (x i))
 
 /-- Marginal mass of a coordinate value under a distribution on dependent finite profiles. -/
 noncomputable def marginalD (d : FinDist (∀ i, β i)) (i : ι) (b : β i) : ℝ :=
