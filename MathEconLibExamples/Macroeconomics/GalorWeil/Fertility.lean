@@ -1,14 +1,14 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -23,7 +23,7 @@ earnings of the children.
 `Fertility.isChoice_iff` characterizes every optimum at positive income and child earnings.
 Below subsistence no feasible choice exists. At the floor only zero is feasible. Above it
 the unique optimum spends the smaller of the preferred time share and the share permitted
-by subsistence. The log argument compares positive choices. Zero is handled separately.
+by subsistence. Strict weighted AM–GM compares all feasible quantities, including zero.
 
 ## References
 
@@ -51,74 +51,51 @@ lemma childTime_pos {γ cMin z : ℝ} (hγ : 0 < γ) (hc : 0 < cMin) (hz : cMin 
 lemma childTime_lt_one {γ cMin z : ℝ} (hγ : γ < 1) : childTime γ cMin z < 1 :=
   lt_of_le_of_lt (min_le_left _ _) hγ
 
-private lemma log_support {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    Real.log x - Real.log y ≤ (x - y) / y := by
-  have hh := Real.log_le_sub_one_of_pos (div_pos hx hy)
-  rw [Real.log_div hx.ne' hy.ne'] at hh
-  convert hh using 1; field_simp
-
-private lemma log_time_strict {γ cMin z t : ℝ}
-    (hγ0 : 0 < γ) (hγ1 : γ < 1) (hc : 0 < cMin) (hz : cMin < z)
-    (ht : 0 < t) (htcap : t ≤ 1 - cMin / z) (hne : t ≠ childTime γ cMin z) :
-    (1 - γ) * Real.log (1 - t) + γ * Real.log t <
-      (1 - γ) * Real.log (1 - childTime γ cMin z) +
-        γ * Real.log (childTime γ cMin z) := by
-  let s := childTime γ cMin z
-  have hs : 0 < s := childTime_pos hγ0 hc hz
-  have hs1 : s < 1 := childTime_lt_one hγ1
-  have ht1 : t < 1 := lt_of_le_of_lt htcap (by have := div_pos hc (hc.trans hz); linarith)
-  have h1 := mul_le_mul_of_nonneg_left (log_support (by linarith : 0 < 1 - t)
-    (by linarith : 0 < 1 - s)) (by linarith : 0 ≤ 1 - γ)
-  have hl := Real.log_lt_sub_one_of_pos (div_pos ht hs)
-    (by intro h; exact hne ((div_eq_one_iff_eq hs.ne').mp h))
-  rw [Real.log_div ht.ne' hs.ne'] at hl
-  have hstrict : Real.log t - Real.log s < (t - s) / s := by
-    convert hl using 1; field_simp
-  have h2 := mul_lt_mul_of_pos_left hstrict hγ0
-  rw [← mul_div_assoc] at h1 h2
-  have halg : (1 - γ) * ((1 - t) - (1 - s)) / (1 - s) + γ * (t - s) / s =
-      (t - s) * (γ - s) / (s * (1 - s)) := by field_simp; ring
-  have hsign : (t - s) * (γ - s) ≤ 0 := by
-    by_cases hh : γ ≤ 1 - cMin / z
-    · have heq : s = γ := min_eq_left hh
-      rw [heq]; simp
-    · have heq : s = 1 - cMin / z := min_eq_right (le_of_not_ge hh)
-      exact mul_nonpos_of_nonpos_of_nonneg (by rw [heq]; linarith)
-        (by rw [heq]; linarith)
-  have hbound : (1 - γ) * ((1 - t) - (1 - s)) / (1 - s) + γ * (t - s) / s ≤ 0 := by
-    rw [halg]
-    exact div_nonpos_of_nonpos_of_nonneg hsign (by positivity)
-  change (1 - γ) * Real.log (1 - t) + γ * Real.log t < (1 - γ) * Real.log (1 - s) + γ * Real.log s
-  nlinarith
-
 private lemma cobb_time_strict {γ cMin z K t : ℝ}
     (hγ0 : 0 < γ) (hγ1 : γ < 1) (hc : 0 < cMin) (hz : cMin < z)
     (hK : 0 < K) (ht : 0 ≤ t) (htcap : t ≤ 1 - cMin / z)
     (hne : t ≠ childTime γ cMin z) :
     (z * (1 - t)) ^ (1 - γ) * (K * t) ^ γ <
-      (z * (1 - childTime γ cMin z)) ^ (1 - γ) * (K * childTime γ cMin z) ^ γ := by
-  have hs := childTime_pos hγ0 hc hz
-  have hs1 := childTime_lt_one (cMin := cMin) (z := z) hγ1
+      (z * (1 - childTime γ cMin z)) ^ (1 - γ) *
+        (K * childTime γ cMin z) ^ γ := by
+  let s := childTime γ cMin z
+  change (z * (1 - t)) ^ (1 - γ) * (K * t) ^ γ < (z * (1 - s)) ^ (1 - γ) * (K * s) ^ γ
+  have hs : 0 < s := childTime_pos hγ0 hc hz
+  have h1s : 0 < 1 - s := sub_pos.mpr (childTime_lt_one hγ1)
   have hz0 := hc.trans hz
-  rcases ht.eq_or_lt with ht | ht
-  · subst t
-    simp only [mul_zero, Real.zero_rpow hγ0.ne']
-    exact mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.rpow_pos_of_pos (by positivity) _)
-  have ht1 : t < 1 := lt_of_le_of_lt htcap (by have := div_pos hc hz0; linarith)
-  have hc1 : 0 < z * (1 - t) := mul_pos hz0 (by linarith)
-  have hc2 : 0 < z * (1 - childTime γ cMin z) := mul_pos hz0 (by linarith)
-  have hb1 := mul_pos hK ht
-  have hb2 := mul_pos hK hs
-  apply (Real.log_lt_log_iff (mul_pos (Real.rpow_pos_of_pos hc1 _) (Real.rpow_pos_of_pos hb1 _))
-    (mul_pos (Real.rpow_pos_of_pos hc2 _) (Real.rpow_pos_of_pos hb2 _))).mp
-  rw [Real.log_mul (Real.rpow_pos_of_pos hc1 _).ne' (Real.rpow_pos_of_pos hb1 _).ne',
-    Real.log_mul (Real.rpow_pos_of_pos hc2 _).ne' (Real.rpow_pos_of_pos hb2 _).ne',
-    Real.log_rpow hc1, Real.log_rpow hb1, Real.log_rpow hc2, Real.log_rpow hb2,
-    Real.log_mul hz0.ne' (by linarith : 1 - t ≠ 0),
-    Real.log_mul hz0.ne' (by linarith : 1 - childTime γ cMin z ≠ 0),
-    Real.log_mul hK.ne' ht.ne', Real.log_mul hK.ne' hs.ne']
-  have := log_time_strict hγ0 hγ1 hc hz ht htcap hne
-  nlinarith
+  have h1t : 0 ≤ 1 - t := by linarith [div_pos hc hz0]
+  have hratios_ne : (1 - t) / (1 - s) ≠ t / s := by
+    intro heq
+    apply hne
+    change t = s
+    nlinarith only [(div_eq_div_iff h1s.ne' hs.ne').mp heq]
+  have ham := (Real.geom_mean_lt_arith_mean2_weighted_iff_of_pos
+    (sub_pos.mpr hγ1) hγ0 (div_nonneg h1t h1s.le) (div_nonneg ht hs.le) (by ring)).mpr hratios_ne
+  -- The candidate is either the unconstrained share or the subsistence cap.
+  have hsign : (t - s) * (γ - s) ≤ 0 := by
+    by_cases he : γ ≤ 1 - cMin / z
+    · have hs_eq : s = γ := min_eq_left he
+      simp [hs_eq]
+    · have hs_eq : s = 1 - cMin / z := min_eq_right (le_of_not_ge he)
+      rw [hs_eq]
+      exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr htcap)
+        (sub_nonneg.mpr (le_of_not_ge he))
+  have hbound : (1 - γ) * ((1 - t) / (1 - s)) + γ * (t / s) ≤ 1 := by
+    calc
+      _ = 1 + (t - s) * (γ - s) / (s * (1 - s)) := by
+        field_simp [hs.ne', h1s.ne']
+        ring
+      _ ≤ 1 := add_le_of_nonpos_right
+        (div_nonpos_of_nonpos_of_nonneg hsign (mul_nonneg hs.le h1s.le))
+  have hnorm := ham.trans_le hbound
+  rw [Real.div_rpow h1t h1s.le, Real.div_rpow ht hs.le, div_mul_div_comm] at hnorm
+  have hs' := mul_pos (Real.rpow_pos_of_pos h1s (1 - γ)) (Real.rpow_pos_of_pos hs γ)
+  have hlt := (div_lt_one hs').mp hnorm
+  have hscale := mul_pos (Real.rpow_pos_of_pos hz0 (1 - γ)) (Real.rpow_pos_of_pos hK γ)
+  have hprod := mul_lt_mul_of_pos_left hlt hscale
+  rw [Real.mul_rpow hz0.le h1t, Real.mul_rpow hK.le ht,
+    Real.mul_rpow hz0.le h1s.le, Real.mul_rpow hK.le hs.le]
+  convert hprod using 1 <;> ring
 
 end Parent
 
