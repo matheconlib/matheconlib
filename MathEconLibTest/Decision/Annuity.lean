@@ -80,3 +80,7 @@ example (u b : ℝ → ℝ) (v₀ : ℝ) {β p R W c₁ : ℝ}
     annuityUtility u (fun _ => v₀) b β p R W c₁ < bondUtility u (fun _ => v₀) b β p R W c₁ :=
   annuityUtility_lt_bondUtility_of_bequest u b v₀ hb hβ hp1 hR hc
 
+example (u v b : ℝ → ℝ) (β p R : ℝ) {W : ℝ} (hW : 0 ≤ W) (hu : ContinuousOn u (Icc 0 W))
+    (hv : Continuous v) :
+    ∃ a ∈ Icc 0 W, IsMaxOn (annuityUtility u v b β p R W) (Icc 0 W) a :=
+  exists_isMaxOn_annuityUtility u v b β p R hW hu hv

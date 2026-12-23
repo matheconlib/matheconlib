@@ -8,9 +8,12 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Filter.Extr
+public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Order.Compact
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -35,7 +38,8 @@ and strictly when `v` is strictly monotone on positive consumption, `β > 0`, su
 (`p < 1`) and the household saves (`c₁ < W`). The same holds against any mixed portfolio that puts
 only a fraction `θ < 1` of savings in annuities, so full annuitization is optimal. Hence the
 household's best utility with annuities is at least its best utility with bonds, strictly so if its
-best bond plan saves. A bequest motive can reverse the comparison when second-period consumption
+best bond plan saves. A best annuity plan exists whenever `u` is continuous on `[0, W]` and `v` is
+continuous (`exists_isMaxOn_annuityUtility`), so the value theorems always have a plan to apply to. A bequest motive can reverse the comparison when second-period consumption
 gives no extra utility: if `v` is constant and `b` strictly monotone on nonnegative bequests, the
 bond strictly beats the annuity whenever the household saves and survival is uncertain.
 
@@ -188,6 +192,20 @@ theorem mixedUtility_lt_annuityUtility (u v : ℝ → ℝ) (b₀ : ℝ) {β p R 
     positivity
   have := hv hpos (hpos.trans hcons) hcons
   gcongr
+
+/-- A best annuity plan exists: if `u` is continuous on `[0, W]` and `v` is continuous, then
+annuity utility attains its maximum on `[0, W]`. This supplies the maximizer `a` that the value
+theorems below take as a hypothesis. No condition on `b` is needed, since the annuity leaves no
+bequest. -/
+theorem exists_isMaxOn_annuityUtility (u v b : ℝ → ℝ) (β p R : ℝ) {W : ℝ} (hW : 0 ≤ W)
+    (hu : ContinuousOn u (Icc 0 W)) (hv : Continuous v) :
+    ∃ a ∈ Icc 0 W, IsMaxOn (annuityUtility u v b β p R W) (Icc 0 W) a := by
+  have hg : Continuous fun c₁ : ℝ =>
+      β * (p * v (annuityPayout R p * (W - c₁)) + (1 - p) * b 0) := by
+    fun_prop
+  have hcont : ContinuousOn (annuityUtility u v b β p R W) (Icc 0 W) :=
+    hu.add hg.continuousOn
+  exact isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hW) hcont
 
 /-- **Yaari, value.** Without a bequest motive, the best utility with annuities on `[0, W]` is at
 least the utility of any bond plan on `[0, W]`. -/
