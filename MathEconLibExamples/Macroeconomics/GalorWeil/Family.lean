@@ -30,7 +30,7 @@ Malthusian Stagnation to the Demographic Transition and Beyond*,
 
 @[expose] public section
 
-namespace MathEconLibExamples.Macroeconomics.GalorWeil
+namespace MathEconLib.Examples.Macroeconomics.GalorWeil
 
 structure Family where
   γ : ℝ
@@ -145,4 +145,4 @@ theorem fertility_of_unconstrained {F : Family} {z e : ℝ}
   simp only [fertility, Parent.fertility, Parent.childTime, min_eq_left hz]
 
 end Family
-end MathEconLibExamples.Macroeconomics.GalorWeil
+end MathEconLib.Examples.Macroeconomics.GalorWeil

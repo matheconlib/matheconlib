@@ -31,9 +31,28 @@ Malthusian Stagnation to the Demographic Transition and Beyond*,
 -- This client exposes no additional example API.
 set_option linter.privateModule false
 
-open MathEconLibExamples.Macroeconomics.GalorWeil
+open MathEconLib.Examples.Macroeconomics.GalorWeil
 
 namespace MathEconLibTest.Macroeconomics.GalorWeil.FamilyClient
+
+/-- The bridge and its feasibility consequences keep preference weights unrestricted. -/
+example (γ cMin z τq τe n e : ℝ) :
+    Parent.HouseholdFeasible z cMin τq τe n e ↔
+      0 ≤ e ∧ (Parent.quantityProblem γ cMin τq τe e).Feasible z n :=
+  Parent.feasible_at_education γ cMin z τq τe n e
+
+example {z cMin τq τe n e : ℝ} (hz : 0 < z)
+    (hf : Parent.HouseholdFeasible z cMin τq τe n e) :
+    n * Parent.childCost τq τe e ≤ 1 - cMin / z :=
+  Parent.feasible_time_le hz hf
+
+example {cMin τq τe n e : ℝ} (hc : 0 < cMin) (hq : 0 < τq) (he : 0 ≤ τe)
+    (hf : Parent.HouseholdFeasible cMin cMin τq τe n e) : n = 0 :=
+  Parent.boundary_fertility_zero hc hq he hf
+
+example {z cMin τq τe n e : ℝ} (hz0 : 0 < z) (hz : z < cMin)
+    (hq : 0 < τq) (he : 0 ≤ τe) : ¬ Parent.HouseholdFeasible z cMin τq τe n e :=
+  Parent.infeasible_below_subsistence hz0 hz hq he
 
 noncomputable def household : Family := ⟨1 / 2, 1, 1, 1⟩
 

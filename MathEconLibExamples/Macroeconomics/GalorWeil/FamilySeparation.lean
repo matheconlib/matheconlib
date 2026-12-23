@@ -29,7 +29,7 @@ Malthusian Stagnation to the Demographic Transition and Beyond*,
 
 @[expose] public section
 
-namespace MathEconLibExamples.Macroeconomics.GalorWeil
+namespace MathEconLib.Examples.Macroeconomics.GalorWeil
 namespace Family
 
 /-- A global family choice is exactly a ratio-maximizing education paired with
@@ -96,4 +96,4 @@ theorem separate_choices_iff {F : Family} (hF : F.Admissible) {z w n e : ℝ}
       (hF.2.2.1.trans hz) (mul_pos hw (hh e hd.1))).mp hc).2⟩
 
 end Family
-end MathEconLibExamples.Macroeconomics.GalorWeil
+end MathEconLib.Examples.Macroeconomics.GalorWeil

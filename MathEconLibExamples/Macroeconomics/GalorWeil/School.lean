@@ -30,7 +30,7 @@ Malthusian Stagnation to the Demographic Transition and Beyond*,
 
 @[expose] public section
 
-namespace MathEconLibExamples.Macroeconomics.GalorWeil.Parent
+namespace MathEconLib.Examples.Macroeconomics.GalorWeil.Parent
 
 /-- Equation (9), with the weak inequality at the nonnegative education boundary. -/
 def EducationFOC (τq τe eStar hStar d : ℝ) : Prop :=
@@ -133,4 +133,4 @@ theorem household_optimal_of_education_foc {γ cMin z wNext τq τe eStar d : �
   household_optimal hγ0 hγ1 hc hz hw hq he hestar hh
     (education_ratio_max_of_concave hq he hestar hconc hd hfoc) hf
 
-end MathEconLibExamples.Macroeconomics.GalorWeil.Parent
+end MathEconLib.Examples.Macroeconomics.GalorWeil.Parent

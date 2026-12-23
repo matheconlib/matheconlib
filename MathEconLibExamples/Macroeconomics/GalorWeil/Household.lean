@@ -32,7 +32,7 @@ Malthusian Stagnation to the Demographic Transition and Beyond*,
 
 @[expose] public section
 
-namespace MathEconLibExamples.Macroeconomics.GalorWeil.Parent
+namespace MathEconLib.Examples.Macroeconomics.GalorWeil.Parent
 
 noncomputable def childCost (τq τe e : ℝ) : ℝ := τq + τe * e
 noncomputable def fertility (γ cMin z τq τe e : ℝ) : ℝ :=
@@ -50,11 +50,23 @@ lemma childCost_pos {τq τe e : ℝ} (hq : 0 < τq) (he : 0 ≤ τe) (hx : 0 �
   unfold childCost
   positivity
 
+/-- At a specified schooling level only the total time cost per child matters
+for the feasible set. The wage and human capital enter as value per child. -/
+noncomputable def quantityProblem (γ cMin τq τe e : ℝ) : Fertility :=
+  ⟨γ, cMin, childCost τq τe e⟩
+
+/-- Fixed schooling identifies household feasibility with the quantity problem
+and nonnegative education, independently of the preference weight. -/
+theorem feasible_at_education (γ cMin z τq τe n e : ℝ) :
+    HouseholdFeasible z cMin τq τe n e ↔
+      0 ≤ e ∧ (quantityProblem γ cMin τq τe e).Feasible z n := by
+  simp only [HouseholdFeasible, Fertility.Feasible, quantityProblem]
+  exact ⟨fun h ↦ ⟨h.2.1, h.1, h.2.2⟩, fun h ↦ ⟨h.2.1, h.1, h.2.2⟩⟩
+
 lemma feasible_time_le {z cMin τq τe n e : ℝ} (hz : 0 < z)
     (hf : HouseholdFeasible z cMin τq τe n e) :
     n * childCost τq τe e ≤ 1 - cMin / z := by
-  have := (div_le_iff₀ hz).mpr (by simpa [mul_comm] using hf.2.2)
-  nlinarith
+  exact Fertility.feasible_time_le hz ((feasible_at_education 0 cMin z τq τe n e).mp hf).2
 
 lemma chosen_feasible {γ cMin z τq τe e : ℝ}
     (hγ : 0 < γ) (hc : 0 < cMin) (hz : cMin < z)
@@ -68,11 +80,6 @@ lemma chosen_feasible {γ cMin z τq τe e : ℝ}
   have hm : childTime γ cMin z ≤ 1 - cMin / z := min_le_right _ _
   have hd : cMin / z ≤ 1 - childTime γ cMin z := by linarith
   simpa [mul_comm] using (div_le_iff₀ (hc.trans hz)).mp hd
-
-/-- At a specified schooling level only the total time cost per child matters
-for the feasible set. The wage and human capital enter as value per child. -/
-noncomputable def quantityProblem (γ cMin τq τe e : ℝ) : Fertility :=
-  ⟨γ, cMin, childCost τq τe e⟩
 
 theorem utility_at_education (γ cMin z wNext τq τe : ℝ) (h : ℝ → ℝ) (n e : ℝ) :
     householdUtility γ z wNext τq τe h n e =
@@ -127,7 +134,7 @@ theorem household_time_unique {γ cMin z wNext τq τe n e : ℝ} {h : ℝ → �
   let F := quantityProblem γ cMin τq τe e
   have hk := childCost_pos hq he hf.2.1
   have hr : F.Regular := ⟨hγ0, hγ1, hc, hk⟩
-  have hv : F.Feasible z n := ⟨hf.1, hf.2.2⟩
+  have hv : F.Feasible z n := ((feasible_at_education γ cMin z τq τe n e).mp hf).2
   change n * F.k = childTime γ cMin z
   apply (eq_div_iff hk.ne').mp
   by_contra hne
@@ -150,12 +157,8 @@ is then unidentified. The optimal number of children remains uniquely determined
 theorem boundary_fertility_zero {cMin τq τe n e : ℝ}
     (hc : 0 < cMin) (hq : 0 < τq) (he : 0 ≤ τe)
     (hf : HouseholdFeasible cMin cMin τq τe n e) : n = 0 := by
-  have hk := childCost_pos hq he hf.2.1
-  have ht := feasible_time_le hc hf
-  rw [div_self hc.ne'] at ht
-  have hn : n * childCost τq τe e ≤ 0 := by linarith
-  have : n ≤ 0 := by nlinarith
-  exact le_antisymm this hf.1
+  have hv := (feasible_at_education 0 cMin cMin τq τe n e).mp hf
+  exact Fertility.boundary_feasible_zero hc (childCost_pos hq he hv.1) hv.2
 
 /-- At the exact subsistence boundary every feasible original-utility value is zero. -/
 theorem boundary_utility_zero {γ cMin wNext τq τe n e : ℝ} {h : ℝ → ℝ}
@@ -170,9 +173,7 @@ theorem infeasible_below_subsistence {z cMin τq τe n e : ℝ}
     (hz0 : 0 < z) (hz : z < cMin) (hq : 0 < τq) (he : 0 ≤ τe) :
     ¬ HouseholdFeasible z cMin τq τe n e := by
   intro hf
-  have hk := childCost_pos hq he hf.2.1
-  have ht := mul_nonneg hf.1 hk.le
-  have hh := hf.2.2
-  nlinarith [mul_nonneg hz0.le ht]
+  have hv := (feasible_at_education 0 cMin z τq τe n e).mp hf
+  exact hz.not_ge (Fertility.feasible_income (childCost_pos hq he hv.1).le hz0 hv.2)
 
-end MathEconLibExamples.Macroeconomics.GalorWeil.Parent
+end MathEconLib.Examples.Macroeconomics.GalorWeil.Parent
