@@ -2,7 +2,7 @@
 
 **Every linear coefficient can still be estimated by IV, conditional on the nonlinear parameters.** Freeing all higher-order coefficients changes the model. With one symmetric random coefficient, the fourth-order fit adds one cubic equation and an endpoint comparison. That gives an analytic solution for the approximation. We use it to start a fast fit of the original demand equations.
 
-The [executable example](mixed_logit_frac.py) offers a second route to the full demand estimate. Interpolate IV moments on short intervals and solve a cubic on each one. Under the conditions below the global estimates converge to the exact finite-sample minimizer. This avoids assuming that the Taylor series about homogeneous logit converges everywhere.
+The [executable example](https://github.com/matheconlib/matheconlib/blob/10a21b7fa963d54a6a45c9c6b53b91e90f53768b/docs/mixed_logit_frac.py) offers a second route to the full demand estimate. Interpolate IV moments on short intervals and solve a cubic on each one. Under the conditions below the global estimates converge to the exact finite-sample minimizer. This avoids assuming that the Taylor series about homogeneous logit converges everywhere.
 
 ## What survives linear IV?
 
@@ -24,7 +24,7 @@ Minimize the loss over a free feature vector $z$. If the free optimum $z_*$ is u
 
 Include the outside good with $x_0=0$, $\delta_0=0$ and positive share $s_0$. The two equally likely tastes shift utility by $\pm\sigma x_j$. Put $v=\sigma^2$, $m=\sum_j s_jx_j$ and $\mu_3=\sum_j s_j(x_j-m)^3$. The outside good contributes $-s_0m^3$ to $\mu_3$.
 
-At fixed shares, write $h$ for half the posterior log odds of the positive type after nonpurchase. The [two-type inversion](MixedLogitGMM.md#what-is-recovered) gives
+At fixed shares, write $h$ for half the posterior log odds of the positive type after nonpurchase. The [two-type inversion](https://github.com/matheconlib/matheconlib/blob/10a21b7fa963d54a6a45c9c6b53b91e90f53768b/docs/MixedLogitGMM.md#what-is-recovered) gives
 
 $$
 \sum_j s_j\tanh(h+\sigma x_j)=0,\qquad
@@ -51,7 +51,7 @@ Evaluate the squared residual at each candidate. If the derivative vanishes iden
 
 ## Two routes to the untruncated demand equations
 
-**For speed**, solve the fourth-order problem once. At this starting point, replace the polynomial by actual demand inversion. Refine in **variance** $v$. With $g=Py$, use $g'=PZ^\top\partial_v\delta/n$. Divide the [Rust worker](mixed_logit_inverse.rs)'s dispersion derivative by $2\sigma$ for $\sigma>0$. At zero use $\partial_v\delta=L$ directly. This avoids the zero dispersion derivative at homogeneous logit. Take one Gauss–Newton step, then secant steps on $g'^\top Wg$, clipping to the variance interval and checking one-sided signs at its endpoints. Recompute the market-clustered weight and repeat from the first estimate. The code stops on failed refinement and omits interior standard errors at a boundary. A small score alone cannot certify a global minimum.
+**For speed**, solve the fourth-order problem once. At this starting point, replace the polynomial by actual demand inversion. Refine in **variance** $v$. With $g=Py$, use $g'=PZ^\top\partial_v\delta/n$. Divide the [Rust worker](https://github.com/matheconlib/matheconlib/blob/10a21b7fa963d54a6a45c9c6b53b91e90f53768b/docs/mixed_logit_inverse.rs)'s dispersion derivative by $2\sigma$ for $\sigma>0$. At zero use $\partial_v\delta=L$ directly. This avoids the zero dispersion derivative at homogeneous logit. Take one Gauss–Newton step, then secant steps on $g'^\top Wg$, clipping to the variance interval and checking one-sided signs at its endpoints. Recompute the market-clustered weight and repeat from the first estimate. The code stops on failed refinement and omits interior standard errors at a boundary. A small score alone cannot certify a global minimum.
 
 **For global approximation**, take a closed dispersion interval. Divide it into $M$ cells. Invert the model at the $2M+1$ endpoints and midpoints once. Cache the moment targets $y$ across both stages. In local coordinates $0\le u\le1$, use
 
@@ -83,47 +83,4 @@ The contribution here is a checked specialization and executable comparison. A t
 
 ## Reproduce the comparison
 
-Use the [Python environment](MixedLogitGMM.md#run-it) and rustc from the companion example. From the repository root run
-
-~~~sh
-lake build MathEconLibExamples.Econometrics.MixedLogitProfile \
-  MathEconLibExamples.Econometrics.MixedLogitExpansion \
-  MathEconLibExamples.Econometrics.MixedLogitPolynomialGMM \
-  MathEconLibExamples.Econometrics.MixedLogitDemandLimit
-for seed in 601 602 603; do
-  python docs/mixed_logit_frac.py --seed "$seed" --repeats 5 --pyblp
-done
-python docs/mixed_logit_frac.py --stress
-~~~
-
-Each main panel has 180 markets, six products, nonpurchase, two equiprobable types and simulated $\sigma=1.05$. The estimation interval is $[0,2.5]$ in dispersion. The same eight instruments, first weight, market-clustered update and linear index are used throughout. Each estimate updates its own weight. Compare the coefficients and the original shares rather than ranking the methods by losses evaluated under different weights.
-
-For seed 601 the free first-step regression returned $(a,b)=(1.25170,2.25138)$, giving $b-a^2=0.68463$. The fourth-order constraint matters in this sample.
-
-| Two-step method | Final dispersion, seed 601 | Panel inversions per fit | Median ms |
-|---|---:|---:|---:|
-| Second-order IV | 0.98763959 | 0 | 0.325 |
-| Restricted fourth order | 1.06254960 | 0 | 0.414 |
-| 4 cells | 1.04662317 | 11 | 1.66 |
-| 16 cells | 1.04552019 | 35 | 4.49 |
-| 64 cells | 1.04550204 | 131 | 16.15 |
-| Fourth order + full refinement | 1.04550171 | 8 | 1.17 |
-| Rust baseline | 1.04550171 | 15–16 | 2.72 |
-| PyBLP | 1.04550171 | Package-managed | 2,017 |
-
-The two approximation rows use no inversions. The cell rows include node sampling and one full refresh per stage. The refined and baseline rows solve the original demand equations with the same Rust worker. The baseline uses L-BFGS-B, as does the PyBLP comparison. The refined fit starts from the fourth-order IV estimate and uses a different optimizer. Its speed gain combines initialization, optimizer and linear algebra changes.
-
-Across both stages on all three seeds, maximum absolute differences between refinement and PyBLP were below $3.1\times10^{-10}$ for coefficients, $3.2\times10^{-12}$ for clustered standard errors and $4.0\times10^{-10}$ for scaled objectives. The driver also checks utilities, moments and weights. On seed 601, maximum absolute forward share error fell from 0.00808 at second order to 0.00374 at fourth order and below $3\times10^{-14}$ after full refinement.
-
-Timing uses an Apple M1 and the [companion versions and timing boundaries](MixedLogitGMM.md#local-comparison-with-pyblp). Repeat the three-seed loop twice. Each run has one warm-up and five timed fits per method. The table takes the median of the six run medians. Fits include both steps, the weight update, standard errors and worker communication. They exclude setup, compilation and independent checks. Local background load varied. PyBLP supports broader models and diagnostics. For assessing the numerical change here, the comparison with the same Rust worker is more informative.
-
-The separate 80-panel check uses seeds 610–629 at each simulated dispersion. Entries are absolute differences in fitted dispersion relative to the 64-cell estimate, which is itself an approximation.
-
-| Simulated dispersion | Mean second-order gap | Mean fourth-order gap | Maximum refined gap |
-|---:|---:|---:|---:|
-| 0.25 | 0.000965 | 0.0000187 | 0.00000374 |
-| 1.05 | 0.05891 | 0.01728 | 0.00000054 |
-| 1.75 | 0.20970 | 0.18992 | 0.00000014 |
-| 2.25 | 0.36645 | 0.19307 | 0.00000013 |
-
-One low-dispersion fit reaches zero. At high dispersion, fourth order still differs materially from the full fit. The code tests degenerate and multiple-root cases, compares 64 random cell problems against dense grids and checks the expansion at two small dispersions on each main panel. Floating-point root finding, secant convergence and inferential validity are outside the Lean proofs.
+The [versioned comparison](https://github.com/matheconlib/matheconlib/blob/10a21b7fa963d54a6a45c9c6b53b91e90f53768b/docs/MixedLogitFRAC.md#reproduce-the-comparison) contains the scripts, environment and timings. Use the [companion checkout](automobile-blp/README.md#numerical-companion) for these commands.
