@@ -49,4 +49,38 @@ example (a : Bool) :
   cases a <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
     FinDist.uniform_pmf]
 
+/-- The constant wage `4` weakly saves in every row: the low row pays `4` for sure and
+the high row pays `1` or `9` with equal probability. -/
+private theorem rows_le (x : Bool) :
+    (fun _ ↦ (4 : ℝ)) x ≤ (signal x).expect (wage ∘ Prod.mk x) := by
+  cases x <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
+    FinDist.uniform_pmf]
+
+/-- Strict savings at the high effort, by the strict-savings characterization: the
+reached high output has a positive wage reduction. -/
+example :
+    (output true).expect (fun _ ↦ (4 : ℝ)) <
+      (jointSignal output signal true).expect wage := by
+  rw [jointSignal_strict_savings_iff output signal true (w := wage)
+    (t := fun _ ↦ 4) rows_le]
+  refine ⟨true, ?_, ?_⟩
+  · rw [output, FinDist.pure_pmf_self]
+    norm_num
+  · norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
+      FinDist.uniform_pmf]
+
+/-- No strict savings at the low effort, by the same characterization: the only reached
+output is the low one, whose wage reduction is zero. -/
+example :
+    ¬ (output false).expect (fun _ ↦ (4 : ℝ)) <
+      (jointSignal output signal false).expect wage := by
+  rw [jointSignal_strict_savings_iff output signal false (w := wage)
+    (t := fun _ ↦ 4) rows_le]
+  rintro ⟨x, hx, h⟩
+  cases x
+  · norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
+      FinDist.uniform_pmf] at h
+  · rw [output, FinDist.pure_pmf_of_ne (by decide : (false : Bool) ≠ true)] at hx
+    norm_num at hx
+
 end RedundantSignalTest
