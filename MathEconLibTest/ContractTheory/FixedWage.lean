@@ -70,4 +70,46 @@ example (t : X → ℝ) (ht : ∀ x, 0 < (P false).pmf x → 0 ≤ t x)
   intro h
   exact hj.ne ((hp.expect_wage_eq_iff hI hr Real.strictMonoOn_sqrt hb reservation ht).mp h.symm).2
 
+universe uA uX
+
+example : ∀ {A : Type uA} {X : Type uX} [Fintype X]
+    {P : A → FinDist X} {u : ℝ → ℝ} {c : A → ℝ} {a : A} {b outside : ℝ} {I : Set ℝ}
+    {t : X → ℝ},
+    Participates P u c outside t a → Convex ℝ I → LotteryRiskAverse u I → StrictMonoOn u I →
+    b ∈ I → u b = outside + c a → (∀ x, 0 < (P a).pmf x → t x ∈ I) →
+    ((P a).expect t = b ↔
+      agentUtility P u c t a = outside ∧ (P a).expect (u ∘ t) = u ((P a).expect t)) :=
+  @Participates.expect_wage_eq_iff.{uA, uX}
+
+private noncomputable def fair (_ : Bool) : FinDist Bool := FinDist.uniform
+
+private noncomputable def lottery (x : Bool) : ℝ := if x then 16 else 0
+
+-- The worker gets exactly the outside utility. All four extra wage units pay for risk.
+example :
+    agentUtility fair Real.sqrt cost lottery false = 2 ∧
+    Participates fair Real.sqrt cost 2 lottery false ∧
+    (fair false).expect lottery = 8 ∧
+    (fair false).expect (Real.sqrt ∘ lottery) < Real.sqrt ((fair false).expect lottery) ∧
+    IsCertaintyEquivalent Real.sqrt (Set.Ici 0) (fair false) lottery 4 ∧
+    IsRiskPremium Real.sqrt (Set.Ici 0) (fair false) lottery 4 := by
+  have h16 : Real.sqrt 16 = 4 :=
+    (Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)).2 (by norm_num)
+  have h4 : Real.sqrt 4 = 2 := by simpa [cost] using reservation
+  have hpay : (fair false).expect lottery = 8 := by
+    norm_num [fair, lottery, FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf]
+  have hu : (fair false).expect (Real.sqrt ∘ lottery) = 2 := by
+    norm_num [fair, lottery, FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf, h16]
+  have hbind : agentUtility fair Real.sqrt cost lottery false = 2 := by
+    rw [agentUtility, hu]
+    norm_num [cost]
+  have hce : IsCertaintyEquivalent Real.sqrt (Set.Ici 0) (fair false) lottery 4 :=
+    ⟨by norm_num, h4.trans hu.symm⟩
+  refine ⟨hbind, hbind.ge, hpay, ?_, hce, ?_⟩
+  · rw [hu, hpay, ← h4]
+    exact Real.strictMonoOn_sqrt (by norm_num) (by norm_num) (by norm_num)
+  · have hp := hce.isRiskPremium
+    rw [hpay, show (8 : ℝ) - 4 = 4 by norm_num] at hp
+    exact hp
+
 end MathEconLibTest.ContractTheory.FixedWage
