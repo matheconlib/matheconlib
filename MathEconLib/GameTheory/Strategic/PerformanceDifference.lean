@@ -24,8 +24,9 @@ transition row and discounted, sums to the whole performance difference:
 `value - v = ∑' t, β^t • (transport^[t] (step v - v))`.
 
 So a pointwise residual bound `ε` prices each state by the discounted transport of `ε`
-itself, which is strictly sharper than `ε_max / (1 - β)` whenever `ε` is nonconstant, and
-the uniform bound is the special case of constant `ε`.
+itself. This price is never larger than `ε_max / (1 - β)`; it is strictly smaller at a
+start that visits a below-maximum cap with positive discounted probability. A nonconstant
+cap alone does not imply strictness at every start. A constant `ε` recovers the uniform price.
 
 This is policy evaluation only. It does not assert existence of an equilibrium or
 anything about history-dependent strategies, and it is not part of a uniform-equilibrium

@@ -179,6 +179,20 @@ example :
   have hc : ((half : ℝ≥0) : ℝ) = 1 / 2 := rfl
   refine ⟨hb, by rw [hc]; norm_num⟩
 
+/-- A nonconstant cap need not improve every start: at the other absorbing state
+the entire discounted cap series is zero, equal to the uniform price. -/
+example :
+    (∑' t, ((half : ℝ≥0) : ℝ) ^ t *
+      (transport (I := Fin 1) (A := fun _ _ ↦ Unit) home only)^[t] eps 0) =
+      (0 : ℝ) / (1 - ((half : ℝ≥0) : ℝ)) := by
+  have hterm : ∀ t : ℕ, ((half : ℝ≥0) : ℝ) ^ t *
+      (transport (I := Fin 1) (A := fun _ _ ↦ Unit) home only)^[t] eps 0 = 0 := by
+    intro t
+    rw [transport_home_iterate t]
+    simp [eps]
+  rw [tsum_congr hterm]
+  simp
+
 -- Audit the dependencies of the public declarations in CI.
 #print axioms StrategicGame.StationaryEvaluation.hasSum_value_sub
 #print axioms StrategicGame.StationaryEvaluation.value_sub_eq_tsum
