@@ -6,15 +6,14 @@ Authors: Sven Hardy Benson
 module
 
 import MathEconLib
-import MathEconLibExamples
 
 /-!
 # Stable population public-import pins
 
-Compile-time checks of the public statements of `MathEconLib.Demography.StablePopulation` and its
-worked example. Each pin fixes a declaration's type, so an accidental change to a hypothesis or
-conclusion fails the build. Only the public umbrellas are imported, so a missing export fails these
-checks.
+Compile-time checks of the public statements of `MathEconLib.Demography.StablePopulation`. Each pin
+fixes a declaration's type, so an accidental change to a hypothesis or conclusion fails the build.
+Only `MathEconLib` is imported, so a missing export fails these checks; the worked example is pinned
+separately in `MathEconLibTest.Demography.StablePopulationExamples`.
 -/
 
 -- This module only contains `example`s, which are never public.
@@ -60,23 +59,3 @@ example {O W : Finset ℕ} {w : ℕ → ℝ} (hO : O.Nonempty) (hW : W.Nonempty)
     {τ : ℝ} (hτ : 0 < τ) :
     StrictMonoOn (fun lam => replacementRate τ (ageRatio O W w lam)) (Set.Ioi 0) :=
   replacementRate_strictMonoOn hO hW hwO hwW hOW hτ
-
-section Example
-
-open MathEconLib.Examples.Demography.StablePopulation
-
-example {lam : ℝ} (hlam : 0 < lam) (h : lotkaSum 3 fertGrowing surv lam⁻¹ = 1) : lam = 2 :=
-  eq_two_of_lotkaSum_growing hlam h
-
-example : netReproduction 3 fertGrowing surv = 6 := netReproduction_growing
-
-example : IsBalancedGrowth 3 fertGrowing surv 2 (stableAgeVector surv 2) :=
-  isBalancedGrowth_growing
-
-example : ageRatio {2} {1} (survivorship surv) 2 < ageRatio {2} {1} (survivorship surv) 1 :=
-  ageRatio_growing_lt_stationary
-
-example : replacementRate (1 / 10) (ageRatio {2} {1} (survivorship surv) 2) = 2 / 5 :=
-  replacementRate_growing
-
-end Example
