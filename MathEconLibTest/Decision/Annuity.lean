@@ -40,7 +40,7 @@ example (u v b : ℝ → ℝ) (β p R W c₁ : ℝ) :
 
 example (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ : ℝ}
     (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
-    (hc : c₁ < W) :
+    (hc : c₁ ≤ W) :
     bondUtility u v (fun _ => b₀) β p R W c₁ ≤ annuityUtility u v (fun _ => b₀) β p R W c₁ :=
   bondUtility_le_annuityUtility u v b₀ hv hβ hp0 hp1 hR hc
 
@@ -65,7 +65,7 @@ example (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W a c₁ : ℝ}
 
 example (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ θ : ℝ}
     (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
-    (hc : c₁ < W) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    (hc : c₁ ≤ W) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
     mixedUtility u v (fun _ => b₀) β p R W c₁ θ ≤
       annuityUtility u v (fun _ => b₀) β p R W c₁ :=
   mixedUtility_le_annuityUtility u v b₀ hv hβ hp0 hp1 hR hc hθ0 hθ1
@@ -86,3 +86,12 @@ example (u v b : ℝ → ℝ) (β p R : ℝ) {W : ℝ} (hW : 0 ≤ W) (hu : Cont
     (hv : Continuous v) :
     ∃ a ∈ Icc 0 W, IsMaxOn (annuityUtility u v b β p R W) (Icc 0 W) a :=
   exists_isMaxOn_annuityUtility u v b β p R hW hu hv
+
+-- A no-saving choice has exactly the same consumption and bequest in every portfolio.
+example (u v b : ℝ → ℝ) (β p R W θ : ℝ) :
+    mixedUtility u v b β p R W W θ = annuityUtility u v b β p R W W := by
+  simp [mixedUtility, annuityUtility]
+
+example (u v b : ℝ → ℝ) (β p R W : ℝ) :
+    bondUtility u v b β p R W W = annuityUtility u v b β p R W W := by
+  simp [bondUtility, annuityUtility]

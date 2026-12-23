@@ -39,7 +39,8 @@ and strictly when `v` is strictly monotone on positive consumption, `β > 0`, su
 only a fraction `θ < 1` of savings in annuities, so full annuitization is optimal. Hence the
 household's best utility with annuities is at least its best utility with bonds, strictly so if its
 best bond plan saves. A best annuity plan exists whenever `u` is continuous on `[0, W]` and `v` is
-continuous (`exists_isMaxOn_annuityUtility`), so the value theorems always have a plan to apply to.
+continuous (`exists_isMaxOn_annuityUtility`). Without these continuity assumptions, the value
+theorems apply whenever an annuity maximizer is given.
 A bequest motive can reverse the comparison when second-period consumption gives no extra utility:
 if `v` is constant and `b` strictly monotone on nonnegative bequests, the bond strictly beats the
 annuity whenever the household saves and survival is uncertain.
@@ -125,17 +126,20 @@ theorem annuityUtility_eq_mixedUtility_one (u v b : ℝ → ℝ) (β p R W c₁ 
 saving choice. -/
 theorem bondUtility_le_annuityUtility (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ : ℝ}
     (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
-    (hc : c₁ < W) :
+    (hc : c₁ ≤ W) :
     bondUtility u v (fun _ => b₀) β p R W c₁ ≤ annuityUtility u v (fun _ => b₀) β p R W c₁ := by
-  unfold bondUtility annuityUtility expectedUtility
-  have hcons : R * (W - c₁) ≤ annuityPayout R p * (W - c₁) :=
-    mul_le_mul_of_nonneg_right (le_annuityPayout hR.le hp0 hp1) (sub_nonneg.mpr hc.le)
-  have hpos : R * (W - c₁) ∈ Ioi (0 : ℝ) := mul_pos hR (sub_pos.mpr hc)
-  have := hv hpos (hpos.trans_le hcons) hcons
-  gcongr
+  rcases eq_or_lt_of_le hc with heq | hlt
+  · rw [heq]
+    simp [bondUtility, annuityUtility]
+  · unfold bondUtility annuityUtility expectedUtility
+    have hcons : R * (W - c₁) ≤ annuityPayout R p * (W - c₁) :=
+      mul_le_mul_of_nonneg_right (le_annuityPayout hR.le hp0 hp1) (sub_nonneg.mpr hlt.le)
+    have hpos : R * (W - c₁) ∈ Ioi (0 : ℝ) := mul_pos hR (sub_pos.mpr hlt)
+    have := hv hpos (hpos.trans_le hcons) hcons
+    gcongr
 
-/-- **Yaari, strict.** If `v` is strictly monotone, `β > 0`, survival is uncertain and the
-household saves, the fair annuity strictly beats the bond. -/
+/-- **Yaari, strict.** If `v` is strictly monotone on positive consumption, `β > 0`, survival is
+uncertain and the household saves, the fair annuity strictly beats the bond. -/
 theorem bondUtility_lt_annuityUtility (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ : ℝ}
     (hv : StrictMonoOn v (Ioi 0)) (hβ : 0 < β) (hp0 : 0 < p) (hp1 : p < 1) (hR : 0 < R)
     (hc : c₁ < W) :
@@ -151,26 +155,29 @@ theorem bondUtility_lt_annuityUtility (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W
 weakly beats any mixed portfolio with annuity share `θ ∈ [0, 1]`. -/
 theorem mixedUtility_le_annuityUtility (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ θ : ℝ}
     (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
-    (hc : c₁ < W) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    (hc : c₁ ≤ W) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
     mixedUtility u v (fun _ => b₀) β p R W c₁ θ ≤
       annuityUtility u v (fun _ => b₀) β p R W c₁ := by
-  unfold mixedUtility annuityUtility expectedUtility
-  have hcoeff : θ * annuityPayout R p + (1 - θ) * R ≤ annuityPayout R p := by
-    have h := mul_le_mul_of_nonneg_left (le_annuityPayout hR.le hp0 hp1) (sub_nonneg.mpr hθ1)
-    linarith
-  have hcons : (θ * annuityPayout R p + (1 - θ) * R) * (W - c₁) ≤
-      annuityPayout R p * (W - c₁) :=
-    mul_le_mul_of_nonneg_right hcoeff (sub_nonneg.mpr hc.le)
-  have hpos : (θ * annuityPayout R p + (1 - θ) * R) * (W - c₁) ∈ Ioi (0 : ℝ) := by
-    apply mul_pos _ (sub_pos.mpr hc)
-    have hpay : 0 < annuityPayout R p := div_pos hR hp0
-    rcases eq_or_lt_of_le hθ1 with rfl | hθlt
-    · simpa using hpay
-    · have h1 : 0 ≤ θ * annuityPayout R p := mul_nonneg hθ0 hpay.le
-      have h2 : 0 < (1 - θ) * R := mul_pos (sub_pos.mpr hθlt) hR
+  rcases eq_or_lt_of_le hc with heq | hlt
+  · rw [heq]
+    simp [mixedUtility, annuityUtility]
+  · unfold mixedUtility annuityUtility expectedUtility
+    have hcoeff : θ * annuityPayout R p + (1 - θ) * R ≤ annuityPayout R p := by
+      have h := mul_le_mul_of_nonneg_left (le_annuityPayout hR.le hp0 hp1) (sub_nonneg.mpr hθ1)
       linarith
-  have := hv hpos (hpos.trans_le hcons) hcons
-  gcongr
+    have hcons : (θ * annuityPayout R p + (1 - θ) * R) * (W - c₁) ≤
+        annuityPayout R p * (W - c₁) :=
+      mul_le_mul_of_nonneg_right hcoeff (sub_nonneg.mpr hlt.le)
+    have hpos : (θ * annuityPayout R p + (1 - θ) * R) * (W - c₁) ∈ Ioi (0 : ℝ) := by
+      apply mul_pos _ (sub_pos.mpr hlt)
+      have hpay : 0 < annuityPayout R p := div_pos hR hp0
+      rcases eq_or_lt_of_le hθ1 with rfl | hθlt
+      · simpa using hpay
+      · have h1 : 0 ≤ θ * annuityPayout R p := mul_nonneg hθ0 hpay.le
+        have h2 : 0 < (1 - θ) * R := mul_pos (sub_pos.mpr hθlt) hR
+        linarith
+    have := hv hpos (hpos.trans_le hcons) hcons
+    gcongr
 
 /-- **Full annuitization, strict.** If `v` is strictly monotone on positive consumption, `β > 0`,
 survival is uncertain, the household saves and the annuity share is `θ < 1`, full annuitization
@@ -214,12 +221,7 @@ theorem bondUtility_le_of_isMaxOn (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W a c
     (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
     (ha : IsMaxOn (annuityUtility u v (fun _ => b₀) β p R W) (Icc 0 W) a) (hc : c₁ ∈ Icc 0 W) :
     bondUtility u v (fun _ => b₀) β p R W c₁ ≤ annuityUtility u v (fun _ => b₀) β p R W a := by
-  rcases eq_or_lt_of_le hc.2 with heq | hlt
-  · have heq2 : bondUtility u v (fun _ => b₀) β p R W c₁ =
-        annuityUtility u v (fun _ => b₀) β p R W c₁ := by
-      rw [heq]; unfold bondUtility annuityUtility; simp
-    exact heq2.le.trans (ha hc)
-  · exact (bondUtility_le_annuityUtility u v b₀ hv hβ hp0 hp1 hR hlt).trans (ha hc)
+  exact (bondUtility_le_annuityUtility u v b₀ hv hβ hp0 hp1 hR hc.2).trans (ha hc)
 
 /-- **Yaari, strict value.** If the household's bond plan saves, the best annuity plan does
 strictly better. -/
