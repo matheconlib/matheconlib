@@ -30,8 +30,10 @@ assumed.
 
 ## Main definitions
 
-* `DirectMechanism.Quasilinear.lowerRochet v f a`: the outcome rule `f` with the smallest
-  implementing payments that vanish at the report profile `a`.
+* `DirectMechanism.Quasilinear.lowerRochet v f a`: for a slice-cyclically monotone rule `f`, the
+  mechanism with the pointwise smallest payments among DSIC mechanisms implementing `f` that charge
+  each agent zero whenever they report their anchor type, for every fixed profile of opponents'
+  reports.
 
 ## Main statements
 
@@ -50,6 +52,11 @@ assumed.
   for DSIC mechanisms under private values.
 
 ## References
+
+Birgit Heydenreich, Rudolf Müller, Marc Uetz and Rakesh V. Vohra (2009), *Characterization of
+Revenue Equivalence*, *Econometrica* **77**(1), 307–316. Corollary 1 gives the equivalent criterion
+on type graphs, stated for all pairs of types instead of a fixed anchor.
+[DOI: 10.3982/ECTA7168](https://doi.org/10.3982/ECTA7168).
 
 Jean-Charles Rochet (1987), *A necessary and sufficient condition for rationalizability in a
 quasi-linear context*, *Journal of Mathematical Economics* **16**(2), 191–200.
@@ -164,10 +171,14 @@ section Multiagent
 variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
   {v : (i : I) → T i → O → ℝ} {f : Profile T → O}
 
-/-- The outcome rule `f` with the smallest implementing transfers anchored at the report profile
-`a`. On each agent's slice, the agent pays the negative of the path potential of the misreport
-losses from its report back to its anchor report `a i`. By `isDSIC_lowerRochet`, these transfers
-make every slice-cyclically monotone rule DSIC. -/
+/-- For a slice-cyclically monotone rule `f`, `lowerRochet v f a` gives the pointwise smallest
+payments among DSIC mechanisms implementing `f` that charge each agent zero whenever they report
+their anchor type, for every fixed profile of opponents' reports. Since `payment = -transfer`, these
+are the greatest net transfers.
+
+On each slice, agent `i` pays the negative of the path potential of the misreport losses from its
+report back to its anchor report `a i`. See `isDSIC_lowerRochet`,
+`payment_lowerRochet_update_anchor` and `payment_lowerRochet_le_payment_sub`. -/
 noncomputable def lowerRochet (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) :
     DirectMechanism I T O where
   outcome := f
@@ -236,12 +247,13 @@ theorem forall_transfer_payment_eq_add_const_iff (h : SliceCyclicallyMonotone v 
   constructor
   · intro H i r t
     obtain ⟨c, hc⟩ := H _ _ (isDSIC_rochet h a) (isDSIC_lowerRochet h a) i r
-    have ha := (payment_rochet_update_anchor h a r i).symm.trans (hc (a i))
-    have hla := payment_lowerRochet_update_anchor h a r i
-    have ht := (payment_rochet_update v f a i r t).symm.trans (hc t)
-    have hlt := payment_lowerRochet_update v f a i r t
-    unfold lowerRochet at hla hlt
-    linarith
+    change ∀ s, (rochet v f a).payment i (Function.update r i s) =
+      (lowerRochet v f a).payment i (Function.update r i s) + c at hc
+    have ha := hc (a i)
+    rw [payment_rochet_update_anchor h, payment_lowerRochet_update_anchor h, zero_add] at ha
+    have ht := hc t
+    rw [← ha, add_zero, payment_rochet_update, payment_lowerRochet_update] at ht
+    simp only [ht, neg_add_cancel]
   · intro H τ τ' hτ hτ' i r
     exact (forall_payment_eq_add_const_iff (h i r) (a i)).2 (H i r) _ _ (hτ.slice i r)
       (hτ'.slice i r)
