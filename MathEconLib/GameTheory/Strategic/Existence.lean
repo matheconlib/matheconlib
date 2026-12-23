@@ -373,7 +373,6 @@ lemma bestResponseCorr_isClosed_graph {ι : Type*} {A : ι → Type*} {O : Type*
 /-- A correspondence into compact action sets is upper hemicontinuous when its graph is closed. -/
 lemma uhc_of_closedGraph_compact {ι : Type*} {E : ι → Type*}
     [∀ i, TopologicalSpace (E i)]
-    [∀ i, T2Space (E i)]
     {k : (i : ι) → Set (E i)}
     (hk : ∀ i, IsCompact (k i))
     {F : ↑(Set.univ.pi k) → Set ((i : ι) → E i)}
