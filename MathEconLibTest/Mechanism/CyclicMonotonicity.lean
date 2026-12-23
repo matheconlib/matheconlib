@@ -1,8 +1,9 @@
 /-
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz,
+Bo Cowgill
 -/
 module
 
@@ -19,14 +20,16 @@ Two negative controls show that pairwise monotonicity does not imply implementab
 two-good, three-type control of issue #221, run through a complete one-buyer direct mechanism,
 and a three-type, three-outcome example from the standalone formalization. Their cycles are
 lists of types turned into closed paths of the complete quiver by `Quiver.Complete.path`. A
-posted price on a real type space checks that the theorem applies without any finiteness
-instance. `MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport` pins the public signatures.
+finite two-good rule checks attainment of a path minimum. A posted price on a real type space
+checks that Rochet's theorem applies without finiteness.
+`MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport` pins the public signatures.
 -/
 
 @[expose] public section
 
 open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
 open MathEconLib.Mechanism.DirectMechanism.Quasilinear
+open Quiver.Complete
 
 namespace MathEconLibTest.Mechanism.CyclicMonotonicity
 
@@ -59,7 +62,8 @@ theorem twoGood_three_cycle :
 theorem not_cyclicallyMonotone_twoGood :
     ¬ CyclicallyMonotone twoGoodValue twoGoodQuantity := by
   intro h
-  have := h (Quiver.Complete.path 0 [1, 2] 0)
+  have hnodup : ([1, 2] : List (Fin 3)).Nodup := by decide
+  have := cyclicallyMonotone_iff_nodup_cycles.mp h 0 [1, 2] hnodup
   rw [twoGood_three_cycle] at this
   norm_num at this
 
@@ -75,6 +79,47 @@ theorem not_exists_isDSIC_twoGood :
   exact not_cyclicallyMonotone_twoGood h
 
 end TwoGoodControl
+
+section FiniteMinimum
+
+private def finiteType : Fin 3 → ℝ × ℝ := ![(0, 0), (1, 0), (2, 1)]
+
+private def finiteQuantity : Fin 3 → ℝ × ℝ := ![(0, 0), (1, 0), (1, 1)]
+
+private def finiteValue (t : Fin 3) (q : ℝ × ℝ) : ℝ :=
+  (finiteType t).1 * q.1 + (finiteType t).2 * q.2
+
+private def finitePayment : Fin 3 → ℝ := ![0, 1, 2]
+
+private theorem finitePayment_le (s t : Fin 3) :
+    finitePayment t - finitePayment s ≤ misreportLoss finiteValue finiteQuantity s t := by
+  fin_cases s <;> fin_cases t <;>
+    norm_num [finitePayment, misreportLoss, finiteValue, finiteType, finiteQuantity]
+
+private theorem cyclicallyMonotone_finiteQuantity : CyclicallyMonotone finiteValue finiteQuantity :=
+  (exists_payment_iff_cyclicallyMonotone _ _).mp
+    ⟨finitePayment, (truthful_iff_sub_le_misreportLoss _ _ _).mpr finitePayment_le⟩
+
+/-- With at most one of each good, a shortest path from type `0` to type `2` goes via type
+`1`. The two edges cost `2` in total, while the direct edge costs `3`. -/
+example : ∃ l : List (Fin 3), l.Nodup ∧
+    (path (0 : Fin 3) l 2).addWeight (weight (misreportLoss finiteValue finiteQuantity)) = 2 ∧
+    2 < (path (0 : Fin 3) [] 2).addWeight (weight (misreportLoss finiteValue finiteQuantity)) := by
+  let w : ∀ {s t : Quiver.Complete (Fin 3)}, (s ⟶ t) → ℝ :=
+    weight (misreportLoss finiteValue finiteQuantity)
+  have hbound : 2 ≤ Quiver.pathPotential w (mk 0) (mk 2) := by
+    have h := Quiver.le_pathPotential (w := w) (φ := fun t ↦ finitePayment t.as)
+      (fun {s t} _ ↦ finitePayment_le s.as t.as) (a := mk 0) (t := mk 2)
+    norm_num [finitePayment] at h
+    exact h
+  have hpath : (path (0 : Fin 3) [1] 2).addWeight w = 2 := by
+    norm_num [w, misreportLoss, finiteValue, finiteType, finiteQuantity]
+  have hle := cyclicallyMonotone_finiteQuantity.pathPotential_le (path 2 [] 0) (path 0 [1] 2)
+  obtain ⟨l, hl, heq⟩ := cyclicallyMonotone_finiteQuantity.exists_nodup_pathPotential_eq 0 2
+  refine ⟨l, hl, heq.symm.trans (le_antisymm (hle.trans_eq hpath) hbound), ?_⟩
+  norm_num [misreportLoss, finiteValue, finiteType, finiteQuantity]
+
+end FiniteMinimum
 
 section ThreeTypeExample
 
