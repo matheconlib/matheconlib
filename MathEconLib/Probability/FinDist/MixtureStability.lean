@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Probability.FinDist.Basic
+public import MathEconLib.Probability.FinDist.TotalVariation
 
 /-!
 # Sharp finite mixture stability
@@ -141,6 +142,34 @@ Diagonal pairs are included so a single row has coefficient zero. -/
 noncomputable def dobrushin [Nonempty S] (P : S → FinDist T) : ℝ :=
   ((Finset.univ : Finset (S × S)).sup' Finset.univ_nonempty
         (fun ij ↦ ∑ t, |(P ij.1).pmf t - (P ij.2).pmf t|) / 2)
+
+/-- The coefficient is at most `c` iff every row pair has L1 distance at most `2 * c`. -/
+theorem dobrushin_le_iff_row_pair_bound [Nonempty S] (P : S → FinDist T) (c : ℝ) :
+    dobrushin P ≤ c ↔ ∀ i j, (∑ t, |(P i).pmf t - (P j).pmf t|) ≤ 2 * c := by
+  unfold dobrushin
+  rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 2), Finset.sup'_le_iff]
+  constructor
+  · intro h i j
+    exact (h (i, j) (Finset.mem_univ _)).trans_eq (mul_comm _ _)
+  · rintro h ⟨i, j⟩ _
+    exact (h i j).trans_eq (mul_comm _ _)
+
+/-- The Dobrushin coefficient is the largest total variation distance between two rows. -/
+theorem dobrushin_eq_sup'_tv [Nonempty S] (P : S → FinDist T) :
+    dobrushin P = (Finset.univ : Finset (S × S)).sup' Finset.univ_nonempty
+      (fun ij ↦ tv (P ij.1) (P ij.2)) := by
+  apply le_antisymm
+  · refine (dobrushin_le_iff_row_pair_bound P _).2 fun i j ↦ ?_
+    have h := Finset.le_sup' (fun ij : S × S ↦ tv (P ij.1) (P ij.2))
+      (Finset.mem_univ (i, j))
+    change (∑ t, |(P i).pmf t - (P j).pmf t|) / 2 ≤ _ at h
+    rw [mul_comm]
+    exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mp h
+  · apply Finset.sup'_le
+    intro ij _
+    have h := (dobrushin_le_iff_row_pair_bound P _).1 le_rfl ij.1 ij.2
+    unfold tv
+    linarith
 
 /-- The maximum half-L1 distance of a row pair is the least nonnegative Lipschitz
 coefficient for the finite mixture map, including singleton source types. -/

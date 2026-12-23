@@ -58,6 +58,15 @@ example (μ ν : FinDist Bool) :
 example (P : Unit → FinDist Bool) : dobrushin P = 0 :=
   dobrushin_eq_zero_of_subsingleton P
 
+example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] (P : S → FinDist T) (c : ℝ) :
+    dobrushin P ≤ c ↔ ∀ i j, (∑ t, |(P i).pmf t - (P j).pmf t|) ≤ 2 * c :=
+  dobrushin_le_iff_row_pair_bound P c
+
+example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] (P : S → FinDist T) :
+    dobrushin P = (Finset.univ : Finset (S × S)).sup' Finset.univ_nonempty
+      (fun ij ↦ tv (P ij.1) (P ij.2)) :=
+  dobrushin_eq_sup'_tv P
+
 example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] [DecidableEq S]
     (P : S → FinDist T) :
     ∃ i j : S, (∑ t, |(P i).pmf t - (P j).pmf t|) = 2 * dobrushin P ∧
