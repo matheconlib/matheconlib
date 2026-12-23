@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import textwrap
 import unittest
 
 
@@ -34,6 +35,69 @@ class ProtectedDeploymentWorkflowsTest(unittest.TestCase):
         self.assertIn("environment: website-production", workflow)
         self.assertIn("github.repository == 'matheconlib/matheconlib'", workflow)
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
+        self.assertIn("queue: max", workflow)
+        self.assertIn("if: steps.freshness.outputs.deploy == 'true'", workflow)
+
+
+class WebsiteFreshnessTest(unittest.TestCase):
+    """Run the actual deployment guard against an upstream and a shallow checkout."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.upstream = self.root / "upstream"
+        self.upstream.mkdir()
+        self.checkout = self.root / "checkout"
+        self.output = self.root / "output"
+        workflow = (HELPER.parents[1] / ".github/workflows/deploy_website.yaml").read_text()
+        step = workflow.split("        id: freshness\n", 1)[1].split("        run: |\n", 1)[1]
+        self.guard = textwrap.dedent(step.split("\n\n      - name: Deploy", 1)[0])
+        self.git(self.upstream, "init", "-q", "-b", "main")
+        self.commit("website/index.html", "original website")
+        self.commit(".github/workflows/deploy_website.yaml", workflow)
+        self.git(self.root, "clone", "-q", "--depth=1", self.upstream.as_uri(), str(self.checkout))
+
+    @staticmethod
+    def git(cwd, *args):
+        return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+                              cwd=cwd, check=True, capture_output=True, text=True)
+
+    def commit(self, path, content):
+        file = self.upstream / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
+        self.git(self.upstream, "add", "-A")
+        self.git(self.upstream, "commit", "-qm", "fixture change")
+
+    def check(self, expected):
+        self.output.unlink(missing_ok=True)
+        result = subprocess.run(["bash", "-c", self.guard], cwd=self.checkout,
+                                env=dict(os.environ, GITHUB_OUTPUT=str(self.output)), capture_output=True, text=True)
+        if expected is None:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(self.output.exists())
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.output.read_text(), f"deploy={expected}\n")
+
+    def test_current_and_unrelated_newer_main_are_accepted(self):
+        self.check("true")
+        self.commit("README.md", "unrelated change")
+        self.check("true")
+
+    def test_newer_website_or_workflow_prevents_rollback(self):
+        self.commit("website/index.html", "newer website")
+        self.check("false")
+        self.git(self.checkout, "fetch", "-q", "origin", "main")
+        self.git(self.checkout, "checkout", "-q", "FETCH_HEAD")
+        self.check("true")
+        self.commit(".github/workflows/deploy_website.yaml", "newer deployment workflow")
+        self.check("false")
+
+    def test_failure_to_fetch_main_blocks_deployment(self):
+        self.git(self.checkout, "remote", "set-url", "origin", str(self.root / "nonexistent"))
+        self.check(None)
 
 
 class UploadDocumentationTest(unittest.TestCase):
