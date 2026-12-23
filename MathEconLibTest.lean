@@ -133,6 +133,7 @@ import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
+import MathEconLibTest.Mechanism.TwoTypeBuyer
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
