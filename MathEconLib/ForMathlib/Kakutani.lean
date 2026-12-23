@@ -10,18 +10,20 @@ public import Mathlib.Topology.Semicontinuity.Defs
 
 import MathEconLib.ForMathlib.ApproximateSelection
 import MathEconLib.ForMathlib.Schauder
+import MathEconLib.ForMathlib.Topology.Hemicontinuity
 
 /-!
 # The Kakutani-Glicksberg-Fan fixed point theorem
 This file contains a mostly auto-generated proof of the Kakutani-Glicksberg-Fan fixed point theorem,
-stating that for every nonempty compact convex subset `k` of a Hausdorff topological vector space
-`E`, any upper hemicontinuous function `F : k → Set E` valued in nonempty compact convex subsets
-of `k` has a fixed point, i.e. a point `x` for which `↑x ∈ F x`.
+stating that for every nonempty compact convex subset `k` of a Hausdorff locally convex topological
+vector space `E`, any upper hemicontinuous function `F : k → Set E` valued in nonempty compact
+convex subsets of `k` has a fixed point, i.e. a point `x` for which `↑x ∈ F x`.
 
 Most declarations are kept private; the only public declarations in this file are the following:
 * `UpperHemicontinuous.isClosed_graph`: API lemma stating that every upper hemicontinuous function
   whose codomain is Hausdorff and whose values are compact has a closed graph.
 * `kakutaniGlicksbergFan`: the Kakutani-Glicksberg-Fan fixed point theorem.
+* `kakutaniGlicksbergFan_of_isClosed_graph`: the closed-graph form of the fixed point theorem.
 -/
 
 universe u
@@ -208,15 +210,37 @@ lemma approx_data_cluster_point {E : Type u} [AddCommGroup E] [Module ℝ E]
 
 /-! ## Main theorem -/
 
+private theorem kakutaniGlicksbergFan_aux {E : Type*}
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [LocallyConvexSpace ℝ E]
+    {k : Set E} (hk : IsCompact k) (hconv : Convex ℝ k) (hne : k.Nonempty)
+    {F : k → Set E} (hF : UpperHemicontinuous F)
+    (hGraph : IsClosed {p : k × E | p.2 ∈ F p.1}) (hsub : ∀ x, F x ⊆ k)
+    (hFconv : ∀ x, Convex ℝ (F x)) (hFne : ∀ x, (F x).Nonempty) :
+    ∃ x, ↑x ∈ F x := by
+  have hData U hU W hW := approx_fixed_point_data hk hconv hne hF hsub hFconv hFne
+    (U := U) hU (W := W) hW
+  obtain ⟨ι, l, hl, xι, x'ι, yι, hmem, x₀, hx, hx', hy⟩ :=
+    approx_data_cluster_point hk hData
+  exact ⟨x₀, hGraph.mem_of_tendsto ((tendsto_subtype_rng.mpr hx').prodMk_nhds hy) hmem⟩
+
 public theorem kakutaniGlicksbergFan {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [LocallyConvexSpace ℝ E]
     {k : Set E} (hk : IsCompact k) (hk' : Convex ℝ k) (hk'' : k.Nonempty)
     {F : k → Set E} {hF : UpperHemicontinuous F} (hF' : ∀ x, F x ⊆ k)
     (hF'' : ∀ x, IsCompact (F x)) (hF''' : ∀ x, Convex ℝ (F x)) (hF'''' : ∀ x, (F x).Nonempty) :
-    ∃ x, ↑x ∈ F x := by
-  have hGraph := hF.isClosed_graph hF''
-  have hData U hU W hW := approx_fixed_point_data hk hk' hk'' hF hF' hF''' hF''''
-    (U := U) hU (W := W) hW
-  obtain ⟨ι, l, hl, xι, x'ι, yι, hmem, x₀, hx, hx', hy⟩ :=
-    approx_data_cluster_point hk hData
-  exact ⟨x₀, hGraph.mem_of_tendsto ((tendsto_subtype_rng.mpr hx').prodMk_nhds hy) hmem⟩
+    ∃ x, ↑x ∈ F x :=
+  kakutaniGlicksbergFan_aux hk hk' hk'' hF (hF.isClosed_graph hF'') hF' hF''' hF''''
+
+/-- A correspondence with closed graph, nonempty convex values, and range in a nonempty compact
+convex set has a fixed point. -/
+public theorem kakutaniGlicksbergFan_of_isClosed_graph {E : Type*}
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [LocallyConvexSpace ℝ E]
+    {k : Set E} (hk : IsCompact k) (hconv : Convex ℝ k) (hne : k.Nonempty)
+    {F : k → Set E} (hGraph : IsClosed {p : k × E | p.2 ∈ F p.1})
+    (hsub : ∀ x, F x ⊆ k) (hFconv : ∀ x, Convex ℝ (F x)) (hFne : ∀ x, (F x).Nonempty) :
+    ∃ x, ↑x ∈ F x :=
+  kakutaniGlicksbergFan_aux hk hconv hne
+    (upperHemicontinuous_of_isClosed_graph_of_subset_compact hk hsub hGraph)
+    hGraph hsub hFconv hFne

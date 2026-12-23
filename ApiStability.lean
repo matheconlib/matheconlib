@@ -877,3 +877,13 @@ example : ∀ {ι : Type u} {A : ι → Type v} {O : Type w}
     [P.expected.Continuous],
     ∃ a, (StrategicGame.ofOutcome G.mixed P.expected).IsNash a :=
   @OutcomeGame.exists_isNash_of_isCompact
+
+/-! ## Fixed points -/
+
+/-- The closed-graph form takes a common compact range and convex nonempty values. -/
+example : ∀ {E : Type u} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [LocallyConvexSpace ℝ E]
+    {k : Set E}, IsCompact k → Convex ℝ k → k.Nonempty →
+    ∀ {F : k → Set E}, IsClosed {p : k × E | p.2 ∈ F p.1} →
+    (∀ x, F x ⊆ k) → (∀ x, Convex ℝ (F x)) → (∀ x, (F x).Nonempty) → ∃ x, ↑x ∈ F x :=
+  @kakutaniGlicksbergFan_of_isClosed_graph
