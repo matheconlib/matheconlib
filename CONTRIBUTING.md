@@ -350,6 +350,10 @@ design-first rule.
 
 ## Branches and stacked PRs
 
+Fill in the applicable sections of the
+[pull request template](.github/pull_request_template.md) when you open a PR,
+including through the CLI or API.
+
 Start a short-lived topic branch from current `main`; ordinary PRs target `main`.
 For dependent work, branch from the parent and target its branch so the child diff
 shows only the dependent change. Each PR description names its base and links its

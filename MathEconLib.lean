@@ -59,6 +59,7 @@ public import MathEconLib.Competition.Permits
 public import MathEconLib.Competition.Pigou
 public import MathEconLib.Competition.PriceSupportAlternative
 public import MathEconLib.Competition.SupportingPrice
+public import MathEconLib.ContractTheory.HiddenAction
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.Continuity
 public import MathEconLib.Decision.ExpectedUtility
@@ -71,6 +72,7 @@ public import MathEconLib.Firm
 public import MathEconLib.Firm.Aggregation
 public import MathEconLib.Firm.PriceSupport
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -82,6 +84,7 @@ public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.NormalizedConeSeparation
@@ -93,12 +96,14 @@ public import MathEconLib.ForMathlib.Order.LipschitzSupremum
 public import MathEconLib.ForMathlib.Order.Refinement
 public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import MathEconLib.ForMathlib.Order.ThinChains
+public import MathEconLib.ForMathlib.Order.WeightedEventComparison
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
 public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
+public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
@@ -195,6 +200,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Optimization.Basic
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
@@ -208,6 +214,7 @@ public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Map
