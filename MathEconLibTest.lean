@@ -100,6 +100,7 @@ import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
+import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomPreferences
 import MathEconLibTest.Matching.RandomPreferencesUniform
@@ -157,4 +158,5 @@ import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.ValueDistribution.UniformPricingGrid
+import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.PriceSupport

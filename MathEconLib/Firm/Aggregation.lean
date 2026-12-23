@@ -15,8 +15,11 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 At one linear price, independent production decisions decentralize profit maximization
 on the Minkowski sum of the firms' production sets. This is the supply identity and the
-attained-profit case of Proposition 5.E.1 in Mas-Colell, Whinston and Green (1995),
-*Microeconomic Theory*. No convexity or topology is required.
+attained-profit case of [Proposition 5.E.1, p. 148, in Mas-Colell, Whinston and Green (1995),
+*Microeconomic Theory*](https://archive.org/details/microeconomic-theory-mas-colell-whinston-green-1995).
+The book states the identity for strictly positive commodity prices; here the supply identity
+holds at any linear price, and the profit statement covers attained profits. No convexity or
+topology is required.
 -/
 
 public section
@@ -38,12 +41,8 @@ theorem sum_mem_profitMaximizers_iff {y : I → E} (hy : ∀ i, y i ∈ Y i) :
   · intro h i
     refine mem_profitMaximizers_iff.2 ⟨hy i, ?_⟩
     intro z hz
-    have hdev : ∀ j, Function.update y i z j ∈ Y j := by
-      intro j
-      by_cases e : j = i
-      · subst j
-        simpa using hz
-      · simpa [Function.update_of_ne e] using hy j
+    have hdev : ∀ j, Function.update y i z j ∈ Y j :=
+      (Function.forall_update_iff y fun j w ↦ w ∈ Y j).2 ⟨hz, fun j _ ↦ hy j⟩
     have hle := h.2 ((Set.mem_fintype_sum Y _).2 ⟨_, hdev, rfl⟩)
     change q (∑ j, Function.update y i z j) ≤ q (∑ j, y j) at hle
     have hsplit := Finset.sum_update_of_mem (Finset.mem_univ i) y (y i)
