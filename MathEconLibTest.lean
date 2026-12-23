@@ -73,6 +73,7 @@ import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.MixedDeviationIntegrability
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.PerformanceDifference
+import MathEconLibTest.GameTheory.PerformanceDifferenceEvidence
 import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
