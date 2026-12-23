@@ -69,4 +69,10 @@ example (h : P.IsKKTPoint lam mu x) (hconc : ConcaveOn ℝ D P.objective)
     (hS : StarConvex ℝ x (P.feasible ∩ D)) : IsMaxOn P.objective (P.feasible ∩ D) x :=
   h.isMaxOn_of_concaveOn_of_starConvex hconc hf hx hS
 
+-- The shared tangent inequality for concave functions (import decision: #878).
+example {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E} {f : E → ℝ} {x y : E} {m : ℝ}
+    (hf : ConcaveOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hd : HasLineDerivWithinAt ℝ f m s x (y - x)) : f y - f x ≤ m :=
+  hf.sub_le_of_hasLineDerivWithinAt hx hy hd
+
 end MathEconLibTest.Optimization.SufficiencyCompatibility

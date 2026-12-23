@@ -33,12 +33,9 @@ def cobbDouglas : ConstrainedProgram (Fin 2 → ℝ) Unit Empty where
 def positive : Set (Fin 2 → ℝ) := {x | 0 < x 0 ∧ 0 < x 1}
 
 theorem convex_positive : Convex ℝ positive := by
-  intro x hx y hy a b ha hb hab
-  rcases ha.eq_or_lt with rfl | ha
-  · simpa [show b = 1 by linarith] using hy
-  · constructor
-    · simpa using add_pos_of_pos_of_nonneg (mul_pos ha hx.1) (mul_nonneg hb hy.1.le)
-    · simpa using add_pos_of_pos_of_nonneg (mul_pos ha hx.2) (mul_nonneg hb hy.2.le)
+  let coordinate (i : Fin 2) : (Fin 2 → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i
+  exact ((convex_Ioi (0 : ℝ)).linear_preimage (coordinate 0)).inter
+    ((convex_Ioi (0 : ℝ)).linear_preimage (coordinate 1))
 
 theorem quasiconcaveOn_objective : QuasiconcaveOn ℝ positive cobbDouglas.objective := by
   refine quasiconcaveOn_iff_min_le.2 ⟨convex_positive, ?_⟩

@@ -12,10 +12,25 @@ public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 /-!
 # Sufficiency of the KKT conditions for quasiconcave and concave programs
 
-At a KKT point `x` with a quasiconcave objective `f`, the point `x` maximizes `f` over the feasible
-set if `f` has a nonzero derivative at `x` and the relevant constraints are quasiconcave. This is
-the maximization form of EME Theorem 12.9. For a concave objective the derivative may vanish
-(EME Theorem 12.8).
+A KKT point `x` with a quasiconcave objective `f` is optimal under further conditions on `f` and on
+the constraints that matter. There are two versions.
+
+* **Global** (`IsKKTPoint.mem_solutions_of_quasiconcaveOn`). Let `D` be a convex neighborhood of `x`
+  containing the feasible set. If `f` is quasiconcave and continuous on `D` and has a nonzero
+  derivative at `x`, then `x` is a global solution.
+* **Restricted** (`IsKKTPoint.isMaxOn_of_quasiconcaveOn`). Let `D` be any convex set containing `x`,
+  possibly on its boundary. If `f` is quasiconcave and continuous on `D` and its derivative `f'` at
+  `x` within `D` satisfies `f' (z - x) < 0` for some `z ∈ D`, then `x` maximizes `f` over the
+  feasible points in `D`. Here `f' ≠ 0` would not suffice: it can hold while `f'` vanishes along
+  every direction in `D`.
+
+Both versions assume that each inequality constraint with a nonzero multiplier is quasiconcave on
+`D`, and that each signed equality constraint `μⱼ hⱼ` is quasiconcave on `D`. The sign matters: a
+concave `hⱼ` can fail this condition when `μⱼ < 0`. Affine equality constraints satisfy it for
+either sign.
+
+The global version is the maximization form of EME Theorem 12.9. For an objective concave on `D`,
+the derivative may vanish and continuity is not assumed (EME Theorem 12.8).
 
 The proof has two steps.
 
