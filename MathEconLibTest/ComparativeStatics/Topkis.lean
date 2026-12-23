@@ -78,7 +78,7 @@ example : ∀ {X : Type u} {T : Type v} {V : Type w} [AddCommMonoid V] [PartialO
 /-! ## The bridge is one-way -/
 
 /-- On the diamond `Bool × Bool`, the bottom is worth `0`, either atom alone `10`, and the top
-`11`. The two atoms are substitutes, but moving up never hurts. -/
+`11`. The two atoms are substitutes, but moving up always strictly helps. -/
 def diamond (p : Bool × Bool) : ℤ :=
   (if p.1 then 10 else 0) + (if p.2 then 10 else 0) - (if p.1 && p.2 then 9 else 0)
 
