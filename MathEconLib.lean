@@ -68,6 +68,7 @@ public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.FirstOrder
+public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -79,6 +80,7 @@ public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
@@ -95,6 +97,7 @@ public import MathEconLib.ForMathlib.Schauder
 public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
+public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
@@ -206,6 +209,7 @@ public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Map
