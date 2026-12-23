@@ -146,7 +146,7 @@ private lemma value_home_zero :
   have h : StrategicGame.StationaryEvaluation.step (I := Fin 1) (A := fun _ _ ↦ Unit) home
       only (fun _ _ ↦ 0) half (fun _ ↦ 0) = fun _ ↦ 0 := by
     funext s
-    simp only [StrategicGame.StationaryEvaluation.step, row_home, FinDist.expect_const,
+    simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const,
       mul_zero, add_zero]
   exact (StrategicGame.StationaryEvaluation.eq_value_of_step_eq _ _ _ _ half_lt_one
     h).symm
