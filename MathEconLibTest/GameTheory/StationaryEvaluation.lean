@@ -14,6 +14,11 @@ import Mathlib.Tactic.NormNum
 A pure three-player profile selects the transition row at its joint action. In a one-state
 game with reward one and discount one half, the value is two. At discount one the recursion
 has two different solutions, so the strict bound `β < 1` cannot be dropped from uniqueness.
+
+For the deviation bound, two players choose a bit at one state and player zero is paid one
+when its own bit is on. Everyone off is worth zero. Player zero switching on gains one in
+one period against that table and two in total at discount one half, so the factor
+`1 / (1 - β)` in `value_le_add_of_step_le` cannot be lowered.
 -/
 
 set_option linter.privateModule false
@@ -73,11 +78,71 @@ example :
     have := congrFun h ()
     norm_num at this
 
+private noncomputable def stay2 (_ : Unit) (_ : Fin 2 → Bool) : FinDist Unit := FinDist.pure ()
+
+private noncomputable def off (_ : Unit) (_ : Fin 2) : FinDist Bool := FinDist.pure false
+
+private noncomputable def switch (_ : Unit) (i : Fin 2) : FinDist Bool :=
+  FinDist.pure (decide (i = 0))
+
+private def pay (_ : Unit) (a : Fin 2 → Bool) : ℝ := if a 0 then 1 else 0
+
+private lemma off_value :
+    StrategicGame.StationaryEvaluation.value (I := Fin 2) (A := fun _ _ ↦ Bool) stay2 off pay
+      half half_lt_one = fun _ ↦ 0 := by
+  have h : StrategicGame.StationaryEvaluation.step (I := Fin 2) (A := fun _ _ ↦ Bool) stay2
+      off pay half (fun _ ↦ 0) = fun _ ↦ 0 := by
+    funext s
+    simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const, mul_zero,
+      add_zero]
+    rw [show off s = fun _ ↦ FinDist.pure false from rfl, FinDist.productD_pure,
+      FinDist.expect_pure]
+    simp [pay]
+  exact (StrategicGame.StationaryEvaluation.eq_value_of_step_eq _ _ _ _ half_lt_one h).symm
+
+private lemma switch_value :
+    StrategicGame.StationaryEvaluation.value (I := Fin 2) (A := fun _ _ ↦ Bool) stay2 switch
+      pay half half_lt_one = fun _ ↦ 2 := by
+  have h : StrategicGame.StationaryEvaluation.step (I := Fin 2) (A := fun _ _ ↦ Bool) stay2
+      switch pay half (fun _ ↦ 2) = fun _ ↦ 2 := by
+    funext s
+    simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const]
+    rw [show switch s = fun i ↦ FinDist.pure (decide (i = 0)) from rfl, FinDist.productD_pure,
+      FinDist.expect_pure]
+    change (if decide ((0 : Fin 2) = 0) then (1 : ℝ) else 0) + (1 / 2 : ℝ) * 2 = 2
+    norm_num
+  exact (StrategicGame.StationaryEvaluation.eq_value_of_step_eq _ _ _ _ half_lt_one h).symm
+
+/-- The one-step gain is one, the total gain is two, and `1 / (1 - 1/2) = 2`. -/
+example :
+    (∀ s, StrategicGame.StationaryEvaluation.step (I := Fin 2) (A := fun _ _ ↦ Bool) stay2
+        switch pay half (StrategicGame.StationaryEvaluation.value (I := Fin 2)
+          (A := fun _ _ ↦ Bool) stay2 off pay half half_lt_one) s ≤
+        StrategicGame.StationaryEvaluation.value (I := Fin 2) (A := fun _ _ ↦ Bool) stay2 off
+          pay half half_lt_one s + 1) ∧
+      StrategicGame.StationaryEvaluation.value (I := Fin 2) (A := fun _ _ ↦ Bool) stay2 switch
+          pay half half_lt_one () =
+        StrategicGame.StationaryEvaluation.value (I := Fin 2) (A := fun _ _ ↦ Bool) stay2 off
+          pay half half_lt_one () + 1 / (1 - (half : ℝ)) := by
+  rw [off_value, switch_value]
+  refine ⟨fun s ↦ ?_, ?_⟩
+  · simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const, mul_zero,
+      add_zero]
+    rw [show switch s = fun i ↦ FinDist.pure (decide (i = 0)) from rfl, FinDist.productD_pure,
+      FinDist.expect_pure]
+    change (if decide ((0 : Fin 2) = 0) then (1 : ℝ) else 0) ≤ 0 + 1
+    norm_num
+  · change (2 : ℝ) = 0 + 1 / (1 - (1 / 2 : ℝ))
+    norm_num
+
 -- Audit the dependencies of the public declarations in CI.
 #print axioms StrategicGame.StationaryEvaluation.expect_discountedContinuation
 #print axioms StrategicGame.StationaryEvaluation.step_contractingWith
 #print axioms StrategicGame.StationaryEvaluation.eq_value_of_step_eq
 #print axioms StrategicGame.StationaryEvaluation.dist_value_le
 #print axioms StrategicGame.StationaryEvaluation.row_eq_mixedTransitionRow
+#print axioms StrategicGame.StationaryEvaluation.value_le_of_step_le
+#print axioms StrategicGame.StationaryEvaluation.value_le_add_of_step_le
+#print axioms StrategicGame.StationaryEvaluation.value_le_of_step_le_value
 
 end MathEconLibTest.GameTheory.StationaryEvaluation
