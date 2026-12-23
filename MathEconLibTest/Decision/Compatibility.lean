@@ -23,6 +23,8 @@ set_option linter.privateModule false
 
 open MathEconLib.Decision MathEconLib.Probability
 
+universe uα
+
 namespace DecisionCompatibility
 
 section Vector
@@ -86,15 +88,18 @@ example {α : Type*} [Fintype α] {I : Set ℝ} (hI : Convex ℝ I) (d : FinDist
     (hx : ∀ a, 0 < d.pmf a → x a ∈ I) : d.expect x ∈ I :=
   FinDist.expect_mem_of_convex hI d hx
 
+example : ∀ {u : ℝ → ℝ} {I : Set ℝ}, LotteryRiskAverse u I →
+    ∀ {α : Type uα} [Fintype α] {d : FinDist α} {x : α → ℝ} {b : ℝ},
+      Convex ℝ I → StrictMonoOn u I → b ∈ I →
+        (∀ a, 0 < d.pmf a → x a ∈ I) → u b ≤ d.expect (u ∘ x) → b ≤ d.expect x :=
+  @LotteryRiskAverse.le_expect_of_utility_le.{uα}
+
 -- F2 compares a candidate certainty equivalent with expected monetary wealth.
 example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} {d : FinDist α} {x : α → ℝ}
     (hI : Convex ℝ I) (hu : LotteryRiskAverse u I) (hmono : StrictMonoOn u I)
     (hx : ∀ a, 0 < d.pmf a → x a ∈ I) {c : ℝ} (hc : c ∈ I)
-    (heq : u c = d.expect (u ∘ x)) : c ≤ d.expect x := by
-  have h := hu.expect_comp_le d x hx
-  by_contra! hlt
-  have hstrict := hmono (FinDist.expect_mem_of_convex hI d hx) hc hlt
-  linarith
+    (heq : u c = d.expect (u ∘ x)) : c ≤ d.expect x :=
+  hu.le_expect_of_utility_le hI hmono hc hx heq.le
 
 -- F2's forward wealth-form bridge uses the same scalar specialization and linearity.
 example {α : Type*} [Fintype α] {u : ℝ → ℝ} {I : Set ℝ} (hu : LotteryRiskAverse u I)

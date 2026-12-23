@@ -172,10 +172,8 @@ admissible lottery is at most its expected outcome. Weak monotonicity is not eno
 utility every point of the domain is a certainty equivalent. -/
 theorem IsCertaintyEquivalent.le_expect (hI : Convex ℝ I) (hra : LotteryRiskAverse u I)
     (hmono : StrictMonoOn u I) (hx : ∀ a, 0 < d.pmf a → x a ∈ I) {c : ℝ}
-    (hc : IsCertaintyEquivalent u I d x c) : c ≤ d.expect x := by
-  refine (hmono.le_iff_le hc.1 (FinDist.expect_mem_of_convex hI d hx)).mp ?_
-  rw [hc.2]
-  exact hra.expect_comp_le d x hx
+    (hc : IsCertaintyEquivalent u I d x c) : c ≤ d.expect x :=
+  hra.le_expect_of_utility_le hI hmono hc.1 hx hc.2.le
 
 /-- For a risk-averse, strictly increasing utility on a convex domain, a risk premium of an
 admissible lottery is nonnegative. -/

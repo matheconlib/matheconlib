@@ -41,6 +41,8 @@ concave there, because `ConcaveOn` requires a convex domain.
 * `MathEconLib.Decision.lotteryRiskAverse_iff_concaveOn`: the equivalence on a convex domain.
 * `MathEconLib.Decision.LotteryRiskAverse.expect_comp_le`: the inequality for lotteries indexed by
   a finite type in any universe.
+* `MathEconLib.Decision.LotteryRiskAverse.le_expect_of_utility_le`: a lower utility benchmark
+  for a monetary lottery gives a lower bound on its mean.
 
 ## Implementation notes
 
@@ -88,6 +90,17 @@ theorem LotteryRiskAverse.expect_comp_le {u : E → ℝ} {I : Set E} (hu : Lotte
     e.symm.sum_comp fun a ↦ d.pmf a • u (x a)
   have h := hu _ d' (x ∘ e.symm) fun i hi ↦ hx _ hi
   rwa [← Function.comp_assoc, hutility, hexpect] at h
+
+/-- For a risk-averse, strictly increasing utility on a convex monetary domain, a sure amount
+whose utility is at most expected utility is at most the mean. Only the sure amount and the
+positive-probability lottery values must lie in the domain. -/
+theorem LotteryRiskAverse.le_expect_of_utility_le {u : ℝ → ℝ} {I : Set ℝ}
+    (hu : LotteryRiskAverse u I) {α : Type*} [Fintype α] {d : FinDist α} {x : α → ℝ} {b : ℝ}
+    (hI : Convex ℝ I) (hm : StrictMonoOn u I) (hb : b ∈ I)
+    (hx : ∀ a, 0 < d.pmf a → x a ∈ I) (hle : u b ≤ d.expect (u ∘ x)) :
+    b ≤ d.expect x :=
+  (hm.le_iff_le hb (FinDist.expect_mem_of_convex hI d hx)).mp
+    (hle.trans (hu.expect_comp_le d x hx))
 
 /-- Concavity implies risk aversion against finite lotteries: this is finite Jensen's inequality. -/
 theorem lotteryRiskAverse_of_concaveOn {u : E → ℝ} {I : Set E} (hu : ConcaveOn ℝ I u) :
