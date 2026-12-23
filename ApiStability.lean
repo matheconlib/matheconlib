@@ -29,6 +29,14 @@ open MathEconLib.Mechanism.Auctions
 
 universe u v w uI uA uB uC uΘ uO
 
+/-! ## Topology -/
+
+/-- A closed graph with range in a common compact set gives upper hemicontinuity. -/
+example : ∀ {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+    {F : X → Set Y} {K : Set Y}, IsCompact K → (∀ x, F x ⊆ K) →
+    IsClosed {p : X × Y | p.2 ∈ F p.1} → UpperHemicontinuous F :=
+  @upperHemicontinuous_of_isClosed_graph_of_subset_compact
+
 /-! ## Mechanism core — carriers, report maps, and transfer signs -/
 
 section MechanismCore

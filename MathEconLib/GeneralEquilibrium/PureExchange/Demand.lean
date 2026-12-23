@@ -10,6 +10,7 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import Mathlib.Topology.Semicontinuity.Hemicontinuity
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.Sequences
+import MathEconLib.ForMathlib.Topology.Hemicontinuity
 
 /-!
 # Capped preference demand at boundary prices
@@ -233,12 +234,12 @@ theorem upperHemicontinuous_cappedDemand
     (P : Set (Bundle L))
     (hm : ∀ p ∈ P, 0 < dot p e) :
     UpperHemicontinuous (fun p : P => cappedDemand R e M p.val) := by
-  intro p
-  apply UpperHemicontinuousAt.of_sequences (isCompact_consumptionBox M).isSeqCompact
-    (Eventually.of_forall (fun q _ hx => cappedDemand_subset_box R e M q.val hx))
-  intro ps hps xs hxs x hx
-  exact cappedDemand_mem_of_tendsto R hR (hm p.val p.property)
-    (continuous_subtype_val.tendsto p |>.comp hps) hx hxs
+  refine upperHemicontinuous_of_isClosed_graph_of_subset_compact
+    (isCompact_consumptionBox M) (fun p ↦ cappedDemand_subset_box R e M p.val) ?_
+  apply IsSeqClosed.isClosed
+  intro zs z hmem hz
+  exact cappedDemand_mem_of_tendsto R hR (hm z.1.val z.1.property)
+    ((continuous_subtype_val.tendsto z.1).comp hz.fst_nhds) hz.snd_nhds hmem
 
 end Internal
 end MathEconLib.GeneralEquilibrium.PureExchange

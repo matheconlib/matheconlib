@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.ForMathlib.Kakutani
+import MathEconLib.ForMathlib.Topology.Hemicontinuity
 
 /-!
 # A simultaneous capped-demand and price-response fixed point
@@ -185,23 +186,23 @@ lemma upperHemicontinuous_exchangeCorr
     (hR : ∀ i, PreferenceRegularity (R i)) (M : Bundle L)
     (he : ∀ i k, 0 < e i k) :
     UpperHemicontinuous (exchangeCorr e R M) := by
-  intro s
-  apply UpperHemicontinuousAt.of_sequences (isCompact_exchangeDomain M).isSeqCompact
-    (Eventually.of_forall (exchangeCorr_subset e R M))
-  intro ss hss ys hys y hy
-  have hs : Tendsto (fun n => (ss n).val) atTop (𝓝 s.val) :=
-    continuous_subtype_val.tendsto s |>.comp hss
-  have hsum : Tendsto (fun n => (∑ i, (ss n).val.2 i) - ∑ i, e i) atTop
+  refine upperHemicontinuous_of_isClosed_graph_of_subset_compact
+    (isCompact_exchangeDomain (I := I) M) (exchangeCorr_subset e R M) ?_
+  apply IsSeqClosed.isClosed
+  rintro ss ⟨s, y⟩ hys hy
+  have hs : Tendsto (fun n ↦ (ss n).1.val) atTop (𝓝 s.val) :=
+    (continuous_subtype_val.tendsto s).comp hy.fst_nhds
+  have hsum : Tendsto (fun n ↦ (∑ i, (ss n).1.val.2 i) - ∑ i, e i) atTop
       (𝓝 ((∑ i, s.val.2 i) - ∑ i, e i)) := by
-    exact (tendsto_finsetSum _ (fun i _ =>
+    exact (tendsto_finsetSum _ (fun i _ ↦
       (continuous_apply i).tendsto _ |>.comp hs.snd_nhds)).sub tendsto_const_nhds
-  refine ⟨auctionDemand_mem_of_tendsto hsum hy.fst_nhds
-    (Eventually.of_forall fun n => (hys n).1), ?_⟩
+  refine ⟨auctionDemand_mem_of_tendsto hsum hy.snd_nhds.fst_nhds
+    (Eventually.of_forall fun n ↦ (hys n).1), ?_⟩
   intro i _
   exact cappedDemand_mem_of_tendsto (R i) (hR i)
     (wealth_pos_of_mem_priceSimplex (he i) s.property.1) hs.fst_nhds
-    ((continuous_apply i).tendsto _ |>.comp hy.snd_nhds)
-    (fun n => (hys n).2 i (Set.mem_univ i))
+    ((continuous_apply i).tendsto _ |>.comp hy.snd_nhds.snd_nhds)
+    (fun n ↦ (hys n).2 i (Set.mem_univ i))
 
 /-- A simultaneous capped preference-demand and auctioneer fixed point, derived
 from preference primitives rather than supplied demand regularity. -/
