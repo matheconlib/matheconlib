@@ -37,6 +37,10 @@ expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum
 * `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
+* `FinDist.expect_lt_iff_of_le_on_support`: For ordered real payoffs, expectation is strictly
+  ordered exactly when the payoffs are strictly ordered at some supported point.
+* `FinDist.expect_eq_iff_of_le_on_support`: Under the same ordering, equality of expectations
+  is equivalent to agreement on the support.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -172,6 +176,34 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
   exact hexpect_eq ▸ hexpect_le
 
 end Ordered
+
+/-- For real payoffs ordered on the support, expectations are strictly ordered exactly when the
+payoffs are strictly ordered at some supported point. -/
+lemma expect_lt_iff_of_le_on_support (d : FinDist α) (f g : α → ℝ)
+    (hfg : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f < d.expect g ↔ ∃ a ∈ d.support, f a < g a := by
+  constructor
+  · intro h
+    by_contra! hn
+    exact h.not_ge (d.expect_mono_of_support g f hn)
+  · rintro ⟨a, ha, h⟩
+    simp only [expect_eq_sum_support, smul_eq_mul]
+    exact Finset.sum_lt_sum
+      (fun b hb ↦ mul_le_mul_of_nonneg_left (hfg b hb) (d.nonneg b))
+      ⟨a, ha, mul_lt_mul_of_pos_left h (Finset.mem_filter.mp ha).2⟩
+
+/-- For real payoffs ordered on the support, equal expectations are equivalent to agreement on
+the support. -/
+lemma expect_eq_iff_of_le_on_support (d : FinDist α) (f g : α → ℝ)
+    (hfg : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f = d.expect g ↔ ∀ a ∈ d.support, f a = g a := by
+  constructor
+  · intro he a ha
+    refine (hfg a ha).antisymm (le_of_not_gt fun h ↦ ?_)
+    exact ((d.expect_lt_iff_of_le_on_support f g hfg).mpr ⟨a, ha, h⟩).ne he
+  · intro he
+    simp only [expect_eq_sum_support]
+    exact Finset.sum_congr rfl fun a ha ↦ by rw [he a ha]
 
 end Module
 
