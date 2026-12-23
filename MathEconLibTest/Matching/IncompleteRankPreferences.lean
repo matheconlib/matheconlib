@@ -72,4 +72,12 @@ example : (default : RankProfile 2 1).toIncomplete.toMarriageMarket.galeShapleyC
   rw [RankProfile.toIncomplete_toMarriageMarket]
   decide +kernel
 
+-- Each round lists two proposals, with one held pair repeated across the rounds.
+example :
+    let mkt := (default : RankProfile 2 2).toMarriageMarket
+    (mkt.gsProposalsFinset (mkt.gsRejectedFinset 0)).card = 2 ∧
+      (mkt.gsProposalsFinset (mkt.gsRejectedFinset 1)).card = 2 ∧
+      mkt.galeShapleyProposalsFinset.card = 3 := by
+  decide +kernel
+
 end MathEconLibTest.Matching.IncompleteRankPreferences

@@ -14,6 +14,15 @@ namespace MathEconLibTest.Matching.IncompletePublicImport
 
 open MathEconLib.Matching.MarriageMarket
 
+-- The public ordinal count includes the outside option when it ranks above the given option.
+example {n : ℕ} (r : OptionalRanking n) (o : Option (Fin n)) :
+    r.rank o = (Finset.univ.filter fun a ↦ r.rank a < r.rank o).card + 1 :=
+  r.rank_eq_card_lt_add_one o
+
+example {n : ℕ} (r : OptionalRanking n) :
+    r.rank none = (Finset.univ.filter fun w ↦ r.rank (some w) < r.rank none).card + 1 :=
+  r.rank_none_eq_card_acceptable_add_one
+
 -- The umbrella exports the complete specialization and DA's conditional full-matching result.
 example : ((default : RankProfile 1 2).toIncomplete.toMarriageMarket.galeShapleyComputable
     0).isSome :=
