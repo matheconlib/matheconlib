@@ -8,6 +8,9 @@ module
 public import MathEconLib.Probability.FinDist.Basic
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Monovary
+import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Expectations for finite distributions
@@ -34,6 +37,8 @@ expectation.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
 * `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
+* `FinDist.abs_expect_sub_expect_le_of_forall_sub_le`: The change in expectation between two
+  laws is bounded by their total variation distance times an upper bound on payoff differences.
 * `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
@@ -194,6 +199,31 @@ lemma abs_expect_sub_le_of_forall (d : FinDist α) (f g : α → ℝ) {C : ℝ}
       (d.expect_mono (fun _ ↦ -C) (fun a ↦ f a - g a) fun a ↦ (abs_le.mp (h a)).1)
   · simpa only [expect_const] using
       (d.expect_mono (fun a ↦ f a - g a) (fun _ ↦ C) fun a ↦ (abs_le.mp (h a)).2)
+
+/-- The change in expected payoff between two finite laws is at most their total variation
+distance (half the L1 distance between their masses) times any bound on the payoff differences. -/
+lemma abs_expect_sub_expect_le_of_forall_sub_le (p q : FinDist α) (f : α → ℝ) {d : ℝ}
+    (h : ∀ x y, f x - f y ≤ d) :
+    |p.expect f - q.expect f| ≤ ((∑ x, |p.pmf x - q.pmf x|) / 2) * d := by
+  obtain ⟨z, _⟩ := p.exists_pmf_pos
+  obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ f ⟨z, Finset.mem_univ z⟩
+  let c := f i + d / 2
+  let g := fun x ↦ f x - c
+  have shift (D : FinDist α) : D.expect g = D.expect f - c := by
+    change D.expect (fun x ↦ f x - (fun _ : α ↦ c) x) = _
+    rw [D.expect_sub, D.expect_const]
+  rw [show p.expect f - q.expect f = p.expect g - q.expect g by
+    rw [shift, shift]
+    ring]
+  rw [show (∑ x, |p.pmf x - q.pmf x|) / 2 * d =
+      (∑ x, |p.pmf x - q.pmf x|) * (d / 2) by ring]
+  simp only [expect_eq_sum, smul_eq_mul, ← Finset.sum_sub_distrib, Finset.sum_mul, ← sub_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun x _ ↦ ?_)
+  have hx : |g x| ≤ d / 2 := by
+    dsimp only [g, c]
+    exact abs_le.mpr ⟨by linarith [hi x (Finset.mem_univ x)], by linarith [h x i]⟩
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left hx (abs_nonneg _)
 
 /-- A real-valued expectation under the uniform law is Mathlib's finite average. -/
 lemma expect_uniform [Nonempty α] (f : α → ℝ) :

@@ -5,7 +5,8 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import MathEconLib.Probability.FinDist.Basic
+public import MathEconLib.Probability.FinDist.Expect
+public import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
 # Sharp finite mixture stability
@@ -13,6 +14,8 @@ public import MathEconLib.Probability.FinDist.Basic
 The best nonnegative coefficient for the finite mixture map in L1 is half the maximum
 pairwise L1 distance of its rows. This works for rectangular transition families,
 with no positivity or stationarity assumption.
+
+Taking row expectations multiplies the spread of a real-valued payoff by at most this coefficient.
 -/
 
 @[expose] public section
@@ -204,5 +207,31 @@ theorem exists_pure_finMixture_eq_dobrushin [Nonempty S] [DecidableEq S] (P : S 
             zero_add]
       _ = 2 := by simp [Finset.sum_add_distrib]; norm_num
   rw [hdist, hmax, mul_comm]
+
+/-- The absolute difference in expected payoffs is bounded by the total variation distance
+between the laws times the spread of the payoff. -/
+theorem abs_expect_sub_expect_le_mul_diam (p q : FinDist T) (f : T → ℝ) :
+    |p.expect f - q.expect f| ≤
+      ((∑ t, |p.pmf t - q.pmf t|) / 2) * Metric.diam (Set.range f) := by
+  apply abs_expect_sub_expect_le_of_forall_sub_le
+  intro x y
+  apply (le_abs_self _).trans
+  rw [← Real.dist_eq]
+  exact Metric.dist_le_diam_of_mem (Set.finite_range f).isBounded
+    (Set.mem_range_self x) (Set.mem_range_self y)
+
+/-- Taking expectations under a family of finite transition laws contracts payoff spread by at
+most the maximum row-pair total variation distance. The row and outcome types may differ. -/
+theorem diam_range_expect_le_dobrushin_mul_diam [Nonempty S] (P : S → FinDist T) (f : T → ℝ) :
+    Metric.diam (Set.range fun i ↦ (P i).expect f) ≤ dobrushin P * Metric.diam (Set.range f) := by
+  have hrow (i j : S) : (∑ t, |(P i).pmf t - (P j).pmf t|) / 2 ≤ dobrushin P :=
+    div_le_div_of_nonneg_right
+      (Finset.le_sup' (fun ij : S × S ↦ ∑ t, |(P ij.1).pmf t - (P ij.2).pmf t|)
+        (Finset.mem_univ (i, j))) (by norm_num)
+  apply Metric.diam_le_of_forall_dist_le_of_nonempty (Set.range_nonempty _)
+  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+  rw [Real.dist_eq]
+  exact (abs_expect_sub_expect_le_mul_diam (P i) (P j) f).trans
+    (mul_le_mul_of_nonneg_right (hrow i j) Metric.diam_nonneg)
 
 end MathEconLib.Probability.FinDist
