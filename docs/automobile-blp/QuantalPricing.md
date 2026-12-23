@@ -7,6 +7,10 @@ independent firms can both charge 3 or both charge 4. A single owner chooses
 equilibrium at noise $1/50$ and exactly three at $1/100$. Knowing all consumer
 and firm parameters can still leave some policy predictions ambiguous.
 
+The [merger welfare example](MergerWelfare.md) asks whether better pricing
+decisions can offset the harm from common ownership. It compares the merged
+firm with independent firms both before and after the improvement in pricing.
+
 ## Quantities and profits
 
 [Market](../../MathEconLibExamples/Econometrics/QuantalPricing/MixedLogit.lean)
