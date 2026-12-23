@@ -20,7 +20,7 @@ set_option linter.privateModule false
 
 namespace MathEconLib.Examples.Macroeconomics.GalorWeil.FertilityProgram
 
-open MathEconLibExamples.Macroeconomics.GalorWeil (Fertility Parent.childTime)
+open MathEconLibExamples.Macroeconomics.GalorWeil
 
 private noncomputable def household : Fertility := ⟨1 / 2, 1, 1 / 2⟩
 
@@ -37,7 +37,7 @@ example {b : ℝ} (hb : 0 < b) (n : ℝ) :
       n ∈ (program household z b).solutions ↔ household.c ≤ z ∧ n = household.quantity z :=
     mem_solutions_iff regular hz hb
   rw [h _ (by norm_num), h _ (by norm_num), h _ (by norm_num), h _ (by norm_num)]
-  norm_num [household, Fertility.quantity, childTime]
+  norm_num [household, Fertility.quantity, Parent.childTime]
 
 example : household.quantity (4 / 3) ≤ household.quantity 3 :=
   monotoneOn_quantity regular (by norm_num [household]) (by norm_num [household]) (by norm_num)
