@@ -5,6 +5,7 @@ Authors: Alexis Akira Toda
 -/
 module
 
+public import MathEconLib.ForMathlib.Analysis.Convex.FirstOrder
 public import MathEconLib.Optimization.LinearConstraints
 public import Mathlib.Analysis.Calculus.Implicit
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -160,25 +161,9 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- A concave function lies below its tangent line: `g z - g x ≤ g'(x) (z - x)`. -/
 theorem sub_le_fderiv_of_concaveOn {g : X → ℝ} (hg : ConcaveOn ℝ univ g) {x : X}
-    (hd : DifferentiableAt ℝ g x) (z : X) : g z - g x ≤ fderiv ℝ g x (z - x) := by
-  -- The slope of `t ↦ g (x + t • (z - x))` on `(0, 1]` is at least `g z - g x`.
-  have hline : HasDerivAt (fun t : ℝ ↦ g (x + t • (z - x))) (fderiv ℝ g x (z - x)) 0 := by
-    have hl : HasDerivAt (fun t : ℝ ↦ x + t • (z - x)) (z - x) 0 := by
-      simpa using (HasDerivAt.smul_const (hasDerivAt_id (0 : ℝ)) (z - x)).const_add x
-    have hd' : HasFDerivAt g (fderiv ℝ g x) (x + (0 : ℝ) • (z - x)) := by
-      simpa using hd.hasFDerivAt
-    exact hd'.comp_hasDerivAt 0 hl
-  refine ge_of_tendsto hline.tendsto_slope_zero_right ?_
-  filter_upwards [Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with t ⟨ht0, ht1⟩
-  have hconc := hg.2 (mem_univ x) (mem_univ z) (sub_nonneg.2 ht1) ht0.le (sub_add_cancel 1 t)
-  have hpt : (1 - t) • x + t • z = x + t • (z - x) := by
-    rw [smul_sub, sub_smul, one_smul]; abel
-  rw [hpt, smul_eq_mul, smul_eq_mul] at hconc
-  simp only [zero_add, smul_eq_mul]
-  rw [le_inv_mul_iff₀ ht0]
-  have : g x = g (x + (0 : ℝ) • (z - x)) := by simp
-  rw [← this]
-  nlinarith
+    (hd : DifferentiableAt ℝ g x) (z : X) : g z - g x ≤ fderiv ℝ g x (z - x) :=
+  hg.sub_le_of_hasLineDerivWithinAt (mem_univ x) (mem_univ z)
+    (hd.hasFDerivAt.hasFDerivWithinAt.hasLineDerivWithinAt (z - x))
 
 end Concave
 

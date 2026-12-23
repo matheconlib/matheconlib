@@ -1027,6 +1027,12 @@ example : ∀ {N : Type u} {I : Type v} {J : Type w} [Fintype N] [Fintype I] [Fi
 
 /-! ## Optimization — nonlinear KKT and constraint qualifications (MM3, #869) -/
 
+/-- A concave function lies below its tangent along a segment. -/
+example : ∀ {E : Type u} [AddCommGroup E] [Module ℝ E] {s : Set E} {f : E → ℝ} {x y : E},
+    ConcaveOn ℝ s f → x ∈ s → y ∈ s →
+      ∀ {m : ℝ}, HasLineDerivWithinAt ℝ f m s x (y - x) → f y - f x ≤ m :=
+  @ConcaveOn.sub_le_of_hasLineDerivWithinAt
+
 /-- KKT theorem under the Guignard constraint qualification. -/
 example : ∀ {X : Type u} {I : Type v} {J : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {P : ConstrainedProgram X I J} [Fintype I] [Fintype J] {x : X}, P.IsLocalSolution x →
