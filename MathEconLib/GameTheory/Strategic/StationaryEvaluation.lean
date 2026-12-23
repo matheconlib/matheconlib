@@ -173,7 +173,7 @@ theorem value_le_add_of_step_le (hβ : β < 1) (τ : ∀ s, FiniteMixedStrategy 
       fun s ↦ value P σ r β hβ s + ε / (1 - β) := by
     rw [step_add_const P τ r β (value P σ r β hβ)]
     intro t
-    show step P τ r β (value P σ r β hβ) t + β * (ε / (1 - β)) ≤
+    change step P τ r β (value P σ r β hβ) t + β * (ε / (1 - β)) ≤
       value P σ r β hβ t + ε / (1 - β)
     linarith [h t]
   exact value_le_of_step_le P τ r β hβ hw s
