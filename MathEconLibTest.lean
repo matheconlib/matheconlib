@@ -140,6 +140,7 @@ import MathEconLibTest.Probability.FinDistMixtureStability
 import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
