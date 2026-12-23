@@ -5,6 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 public import MathEconLib.Statistics.ProfiledLevelNLS
+public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic
 
 /-!
@@ -13,7 +14,8 @@ import Mathlib.Tactic
 Two countries have income 3 each, domestic trade kernel 1 and cross-border
 kernel `b > 0`. The symmetric market-clearing table has domestic flow
 `3 / (1 + b)` and foreign flow `3 * b / (1 + b)`. A common positive scale
-maps these equilibrium flows into observations. For the illustrative directed
+multiplies the predictions in the loss; the underlying equilibrium flows still
+clear income 3 in each country. For the illustrative directed
 table `(3, 0; 2, 1)`, keeping the zero gives the unique least-squares pair
 `(b, a) = (1/2, 1)`; deleting that cell gives `(1, 4/3)`.
 The data are constructed, not an empirical estimate. This is a symmetric
@@ -36,7 +38,9 @@ open MathEconLib.Statistics.ProfiledLevelNLS
 /-- Positive cross-border trade kernel. -/
 abbrev Border := {b : ℝ // 0 < b}
 
+/-- Domestic equilibrium flow at a given border factor. -/
 def domestic (b : Border) : ℝ := 3 / (1 + b.val)
+/-- Cross-border equilibrium flow at a given border factor. -/
 def foreign (b : Border) : ℝ := 3 * b.val / (1 + b.val)
 
 /-- Both rows and columns of the symmetric flow matrix clear income 3. -/
@@ -53,15 +57,21 @@ theorem gravity_equations (b : Border) :
   unfold domestic foreign
   constructor <;> field_simp <;> ring
 
+/-- Constructed directed trade table, including the observed zero in cell 1. -/
 def data : Fin 4 → ℝ := ![3, 0, 2, 1]
+/-- Symmetric equilibrium flows for the four directed cells. -/
 def shape (b : Border) : Fin 4 → ℝ := ![domestic b, foreign b, foreign b, domestic b]
 
 /-- Deleting exactly the zero cell, leaving the other observations unchanged. -/
 def retained : Fin 3 → Fin 4 := ![0, 2, 3]
+/-- Observations on the three retained cells. -/
 def positiveData (i : Fin 3) : ℝ := data (retained i)
+/-- Equilibrium predictions on the same three retained cells. -/
 def positiveShape (b : Border) (i : Fin 3) : ℝ := shape b (retained i)
 
+/-- Candidate border factor for the full four-cell sample. -/
 def withZero : Border := ⟨1 / 2, by norm_num⟩
+/-- Candidate border factor after deleting the observed zero. -/
 def withoutZero : Border := ⟨1, by norm_num⟩
 
 theorem shape_pos (b : Border) (i : Fin 4) : 0 < shape b i := by
@@ -143,63 +153,39 @@ theorem unique_without_zero : ∃! p : Border × ℝ, 0 < p.2 ∧
   existsUnique_levelEstimator_of_strict_profile positiveData positiveShape withoutZero
     positive_norm_pos positive_dot_pos positive_profile_strict
 
-/-- Exact minimizer when all four directed cells enter the objective. -/
-theorem with_zero_minimizer : 0 < (1:ℝ) ∧ ∀ q : Border × ℝ, 0 < q.2 →
-    levelRSS data shape (withZero, 1) ≤ levelRSS data shape q := by
-  constructor
-  · norm_num
-  intro q _
-  rw [levelRSS_profile_identity data shape q (ne_of_gt (norm_pos q.1))]
-  have hs : 0 ≤ levelShapeNormSq shape q.1 *
-      (q.2 - levelOptimalScale data shape q.1)^2 :=
-    mul_nonneg (norm_pos q.1).le (sq_nonneg _)
-  have hp : 0 ≤ 2 * (2 * q.1.val - 1)^2 / (1 + q.1.val^2) := by positivity
-  rw [profile_formula]
-  have he : levelRSS data shape (withZero, 1) = 4 := by
-    norm_num [levelRSS, data, shape, domestic, foreign, withZero, Fin.sum_univ_succ]
-  rw [he]
-  linarith
-
-/-- Exact minimizer on the three retained cells. -/
-theorem without_zero_minimizer : 0 < (4/3:ℝ) ∧ ∀ q : Border × ℝ, 0 < q.2 →
-    levelRSS positiveData positiveShape (withoutZero, 4/3) ≤
-      levelRSS positiveData positiveShape q := by
-  constructor
-  · norm_num
-  intro q _
-  rw [levelRSS_profile_identity positiveData positiveShape q
-    (ne_of_gt (positive_norm_pos q.1))]
-  have hs : 0 ≤ levelShapeNormSq positiveShape q.1 *
-      (q.2 - levelOptimalScale positiveData positiveShape q.1)^2 :=
-    mul_nonneg (positive_norm_pos q.1).le (sq_nonneg _)
-  have hp : 0 ≤ 8 * (q.1.val - 1)^2 / (2 + q.1.val^2) := by positivity
-  rw [positive_profile_formula]
-  have he : levelRSS positiveData positiveShape (withoutZero, 4/3) = 2 := by
-    norm_num [levelRSS, positiveData, positiveShape, retained, data, shape,
-      domestic, foreign, withoutZero, Fin.sum_univ_succ]
-  rw [he]
-  linarith
-
 /-- The unique minimizing pair with the observed zero is exactly `(1/2, 1)`. -/
 theorem with_zero_exact (p : Border × ℝ) :
     (0 < p.2 ∧ ∀ q : Border × ℝ, 0 < q.2 →
       levelRSS data shape p ≤ levelRSS data shape q) ↔ p = (withZero, 1) := by
-  constructor
-  · intro hp
-    exact unique_with_zero.unique hp with_zero_minimizer
-  · rintro rfl
-    exact with_zero_minimizer
+  have hscale : levelOptimalScale data shape withZero = 1 := by
+    norm_num [levelOptimalScale, levelDataShapeDot, levelShapeNormSq,
+      data, shape, domestic, foreign, withZero, Fin.sum_univ_succ]
+  simpa only [hscale] using levelEstimator_eq_iff_of_strict_profile
+    data shape withZero norm_pos (dot_pos withZero) profile_strict p
 
 /-- Deleting the zero changes the unique minimizing pair to `(1, 4/3)`. -/
 theorem without_zero_exact (p : Border × ℝ) :
     (0 < p.2 ∧ ∀ q : Border × ℝ, 0 < q.2 →
       levelRSS positiveData positiveShape p ≤ levelRSS positiveData positiveShape q) ↔
       p = (withoutZero, 4/3) := by
-  constructor
-  · intro hp
-    exact unique_without_zero.unique hp without_zero_minimizer
-  · rintro rfl
-    exact without_zero_minimizer
+  have hscale : levelOptimalScale positiveData positiveShape withoutZero = 4 / 3 := by
+    norm_num [levelOptimalScale, levelDataShapeDot, levelShapeNormSq,
+      positiveData, positiveShape, retained, data, shape, domestic, foreign,
+      withoutZero, Fin.sum_univ_succ]
+  simpa only [hscale] using levelEstimator_eq_iff_of_strict_profile
+    positiveData positiveShape withoutZero positive_norm_pos
+    (positive_dot_pos withoutZero) positive_profile_strict p
+
+/-- Exact minimizer when all four directed cells enter the objective. -/
+theorem with_zero_minimizer : 0 < (1:ℝ) ∧ ∀ q : Border × ℝ, 0 < q.2 →
+    levelRSS data shape (withZero, 1) ≤ levelRSS data shape q :=
+  (with_zero_exact _).mpr rfl
+
+/-- Exact minimizer on the three retained cells. -/
+theorem without_zero_minimizer : 0 < (4/3:ℝ) ∧ ∀ q : Border × ℝ, 0 < q.2 →
+    levelRSS positiveData positiveShape (withoutZero, 4/3) ≤
+      levelRSS positiveData positiveShape q :=
+  (without_zero_exact _).mpr rfl
 
 /-- The observed zero has strictly positive fitted flow, namely one. -/
 theorem zero_cell_prediction : data 1 = 0 ∧ 1 * shape withZero 1 = 1 := by

@@ -5,10 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -25,13 +22,15 @@ vector. The shape parameter `θ` need not be scalar.
   squared error due to any other choice of scale.
 * `unique_profile_iff_unique_alignment` reduces uniqueness to maximizing the inner
   product of the observations with the unit-length prediction vector.
-* `levelRSS_gt_of_support` rules out a shape at all positive scales by a linear inequality.
-* `existsUnique_levelEstimator_compact_cover` uses strict convexity on a compact
-  region and lower bounds elsewhere. Each application must establish those bounds.
+* `levelEstimator_eq_iff_of_strict_profile` identifies the unique minimizing pair
+  from a strict comparison of the profiles.
 
-The positive dot-product assumption holds for positive predictions and nonnegative
-data with at least one positive observation. It excludes the all-zero sample, for which
-a positive scale can approach zero without attaining the infimum. Proportional
+A zero prediction vector makes the loss constant in the scale. For a nonzero
+vector, the closed-form scale is positive exactly when the data-shape dot product
+is positive. If that dot product is nonpositive, halving any positive scale
+strictly improves the loss, so no positive scale attains its minimum. Positive
+predictions and nonnegative data with at least one positive observation ensure
+a positive dot product. Proportional
 predictions at different parameters tie after profiling. Neither equilibrium uniqueness
 at fixed parameters nor a stationary point alone gives estimation uniqueness.
 
@@ -55,7 +54,8 @@ def levelShapeNormSq (m : Θ → I → ℝ) (θ : Θ) : ℝ := ∑ i, m θ i ^ 2
 def levelDataShapeDot (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) : ℝ :=
   ∑ i, y i * m θ i
 
-/-- Least-squares scale at a given shape, positive when the norm and dot product are positive. -/
+/-- Closed-form least-squares scale. Its positive-scale interpretation requires a
+nonzero shape and a positive data-shape dot product. -/
 def levelOptimalScale (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) : ℝ :=
   levelDataShapeDot y m θ / levelShapeNormSq m θ
 
@@ -63,9 +63,16 @@ def levelOptimalScale (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) : ℝ :=
 def levelRSS (y : I → ℝ) (m : Θ → I → ℝ) (p : Θ × ℝ) : ℝ :=
   ∑ i, (y i - p.2 * m p.1 i) ^ 2
 
-/-- Loss after minimizing over scale when the shape norm and dot product are positive. -/
+/-- Unconstrained scale profile at a nonzero shape. It is attained at a positive
+scale when the dot product is positive; otherwise it is only a lower bound for positive scales. -/
 def profiledLevelRSS (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) : ℝ :=
   levelDataNormSq y - levelDataShapeDot y m θ ^ 2 / levelShapeNormSq m θ
+
+/-- The squared shape norm is positive exactly when the prediction vector is nonzero. -/
+theorem levelShapeNormSq_pos_iff (m : Θ → I → ℝ) (θ : Θ) :
+    0 < levelShapeNormSq m θ ↔ ∃ i, m θ i ≠ 0 := by
+  simp [levelShapeNormSq, Finset.sum_pos_iff_of_nonneg (fun i _ => sq_nonneg (m θ i)),
+    sq_pos_iff]
 
 /-- Expansion of the actual finite-sample loss. -/
 theorem levelRSS_expand (y : I → ℝ) (m : Θ → I → ℝ) (p : Θ × ℝ) :
@@ -77,40 +84,32 @@ theorem levelRSS_expand (y : I → ℝ) (m : Θ → I → ℝ) (p : Θ × ℝ) :
   intro i _
   ring
 
-/-- Exact supporting-vector decomposition, valid for any vector `v`. -/
-theorem levelRSS_support_identity (y v : I → ℝ) (m : Θ → I → ℝ)
-    (θ : Θ) (a : ℝ) :
-    levelRSS y m (θ, a) = levelDataNormSq y - levelDataNormSq v +
-      2 * a * (∑ i, (v i - y i) * m θ i) +
-      ∑ i, (v i - a * m θ i) ^ 2 := by
-  simp only [levelRSS, levelDataNormSq, Finset.mul_sum,
-    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
+/-- A zero prediction vector leaves the loss constant at every scale. -/
+theorem levelRSS_of_shape_zero (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
+    (hm : ∀ i, m θ i = 0) (a : ℝ) :
+    levelRSS y m (θ, a) = levelDataNormSq y := by
+  simp [levelRSS, levelDataNormSq, hm]
 
-/-- A supporting vector excludes every strictly positive scale at a shape,
-without division or optimization over that scale. -/
-theorem levelRSS_gt_of_support (y v : I → ℝ) (m : Θ → I → ℝ)
-    (θ : Θ) (a cutoff : ℝ) (ha : 0 < a)
-    (hcut : cutoff ≤ levelDataNormSq y - levelDataNormSq v)
-    (hsep : 0 < ∑ i, (v i - y i) * m θ i) :
-    cutoff < levelRSS y m (θ, a) := by
-  rw [levelRSS_support_identity y v m θ a]
-  have hsq : 0 ≤ ∑ i, (v i - a * m θ i) ^ 2 :=
-    Finset.sum_nonneg (fun i _ => sq_nonneg _)
-  have hp := mul_pos ha hsep
+/-- For a nonzero shape with a nonpositive dot product, every positive scale
+can be improved by halving it. -/
+theorem levelRSS_halve_lt_of_dot_nonpos (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
+    (hn : 0 < levelShapeNormSq m θ) (hd : levelDataShapeDot y m θ ≤ 0)
+    (a : ℝ) (ha : 0 < a) :
+    levelRSS y m (θ, a / 2) < levelRSS y m (θ, a) := by
+  rw [levelRSS_expand, levelRSS_expand]
+  have hquad := mul_pos (sq_pos_of_pos ha) hn
+  have hlin := mul_nonpos_of_nonneg_of_nonpos ha.le hd
+  dsimp only
   nlinarith
 
-/-- The affine tangent lower bound in residual space, for arbitrary `e`. -/
-theorem levelRSS_tangent_lower (y e : I → ℝ) (m : Θ → I → ℝ)
-    (θ : Θ) (a : ℝ) :
-    2 * (∑ i, e i * (y i - a * m θ i)) - levelDataNormSq e ≤
-      levelRSS y m (θ, a) := by
-  simp only [levelDataNormSq, levelRSS, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  apply Finset.sum_le_sum
-  intro i _
-  nlinarith [sq_nonneg ((y i - a * m θ i) - e i)]
+/-- No positive scale minimizes the loss at a nonzero shape with nonpositive dot product. -/
+theorem not_exists_positive_scale_minimizer_of_dot_nonpos
+    (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
+    (hn : 0 < levelShapeNormSq m θ) (hd : levelDataShapeDot y m θ ≤ 0) :
+    ¬ ∃ a : ℝ, 0 < a ∧ ∀ b : ℝ, 0 < b → levelRSS y m (θ, a) ≤ levelRSS y m (θ, b) := by
+  rintro ⟨a, ha, hmin⟩
+  exact (not_lt_of_ge (hmin (a / 2) (half_pos ha)))
+    (levelRSS_halve_lt_of_dot_nonpos y m θ hn hd a ha)
 
 /-- Completion of the square eliminates the free multiplicative scale exactly. -/
 theorem levelRSS_profile_identity (y : I → ℝ) (m : Θ → I → ℝ) (p : Θ × ℝ)
@@ -126,6 +125,12 @@ theorem levelRSS_profile_identity (y : I → ℝ) (m : Θ → I → ℝ) (p : Θ
 theorem levelOptimalScale_pos (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
     (hd : 0 < levelDataShapeDot y m θ) (hn : 0 < levelShapeNormSq m θ) :
     0 < levelOptimalScale y m θ := div_pos hd hn
+
+/-- At a nonzero shape, the closed-form scale is positive exactly when the dot product is. -/
+theorem levelOptimalScale_pos_iff (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
+    (hn : 0 < levelShapeNormSq m θ) :
+    0 < levelOptimalScale y m θ ↔ 0 < levelDataShapeDot y m θ := by
+  exact div_pos_iff_of_pos_right hn
 
 /-- Evaluating at the least-squares scale yields the profiled criterion. -/
 theorem levelRSS_at_optimalScale (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
@@ -165,16 +170,6 @@ theorem levelShapeNormSq_pos [Nonempty I]
     0 < levelShapeNormSq m θ := by
   exact Finset.sum_pos (fun i _ => sq_pos_of_pos (hm i)) Finset.univ_nonempty
 
-/-- Division-free exact test for a strict exterior lower threshold. Positivity
-of the dot product is needed for a positive minimizing scale, not this identity. -/
-theorem profiledLevelRSS_gt_iff (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) (c : ℝ)
-    (hn : 0 < levelShapeNormSq m θ) :
-    c < profiledLevelRSS y m θ ↔
-      levelDataShapeDot y m θ ^ 2 < (levelDataNormSq y - c) * levelShapeNormSq m θ := by
-  unfold profiledLevelRSS
-  rw [lt_sub_iff_add_lt, ← lt_sub_iff_add_lt']
-  exact div_lt_iff₀ hn
-
 /-- A unique profiled minimizer lifts to a unique pair over strictly positive
 scales. The coefficient of the scale gap may vary with the slope. -/
 theorem existsUnique_levelEstimator_of_profile
@@ -213,7 +208,42 @@ theorem existsUnique_levelEstimator_of_profile
       nlinarith [sq_nonneg (p.2 - levelOptimalScale y m θ)]
     exact Prod.ext hθ hs
 
-/-- Strict global comparison is a sufficient slope-identification certificate. -/
+/-- Strict comparison of the profiles identifies the minimizing shape and scale.
+Only the proposed minimizer needs a positive data-shape dot product. -/
+theorem levelEstimator_eq_iff_of_strict_profile
+    (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
+    (hn : ∀ η, 0 < levelShapeNormSq m η)
+    (hd : 0 < levelDataShapeDot y m θ)
+    (hstrict : ∀ η, η ≠ θ → profiledLevelRSS y m θ < profiledLevelRSS y m η)
+    (p : Θ × ℝ) :
+    (0 < p.2 ∧ ∀ q : Θ × ℝ, 0 < q.2 → levelRSS y m p ≤ levelRSS y m q) ↔
+      p = (θ, levelOptimalScale y m θ) := by
+  have ha := levelOptimalScale_pos y m θ hd (hn θ)
+  have heval := levelRSS_at_optimalScale y m θ (ne_of_gt (hn θ))
+  have hbound : ∀ q : Θ × ℝ, profiledLevelRSS y m q.1 ≤ levelRSS y m q := by
+    intro q
+    rw [levelRSS_profile_identity y m q (ne_of_gt (hn q.1))]
+    exact le_add_of_nonneg_right (mul_nonneg (hn q.1).le (sq_nonneg _))
+  constructor
+  · intro hp
+    have hle := hp.2 (θ, levelOptimalScale y m θ) ha
+    rw [heval] at hle
+    have hθ : p.1 = θ := by
+      by_contra hne
+      exact (not_lt_of_ge ((hbound p).trans hle)) (hstrict p.1 hne)
+    have heq : levelRSS y m p = profiledLevelRSS y m p.1 :=
+      le_antisymm (by simpa only [hθ] using hle) (hbound p)
+    have hs := (levelRSS_eq_profile_iff y m p.1 p.2 (hn p.1)).mp heq
+    exact Prod.ext hθ (by simpa only [hθ] using hs)
+  · rintro rfl
+    refine ⟨ha, ?_⟩
+    intro q _
+    rw [heval]
+    by_cases hθ : q.1 = θ
+    · exact hθ ▸ hbound q
+    · exact (hstrict q.1 hθ).le.trans (hbound q)
+
+/-- Strict global comparison gives a unique pair over positive scales. -/
 theorem existsUnique_levelEstimator_of_strict_profile
     (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ)
     (hn : ∀ η, 0 < levelShapeNormSq m η)
@@ -221,15 +251,8 @@ theorem existsUnique_levelEstimator_of_strict_profile
     (hstrict : ∀ η, η ≠ θ → profiledLevelRSS y m θ < profiledLevelRSS y m η) :
     ∃! p : Θ × ℝ, 0 < p.2 ∧
       ∀ q : Θ × ℝ, 0 < q.2 → levelRSS y m p ≤ levelRSS y m q := by
-  apply existsUnique_levelEstimator_of_profile y m hn hd
-  refine ⟨θ, ?_, ?_⟩
-  · intro η
-    by_cases h : η = θ
-    · simp [h]
-    · exact (hstrict η h).le
-  · intro η hη
-    by_contra h
-    exact (not_lt_of_ge (hη θ)) (hstrict η h)
+  simp only [levelEstimator_eq_iff_of_strict_profile y m θ hn (hd θ) hstrict]
+  exact existsUnique_eq
 
 /-- Uncentered alignment with the fitted shape, normalized by its length. -/
 def levelNormalizedAlignment (y : I → ℝ) (m : Θ → I → ℝ) (θ : Θ) : ℝ :=
@@ -295,53 +318,5 @@ theorem not_unique_profile_at_proportional
   intro w
   rw [profiledLevelRSS_eq_of_proportional y m θ η k hk hn hprop]
   exact h.1 w
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Compact central-region certificate. No existence or stationarity assumption
-is made. The cover need only cover the complement of `K`. -/
-private theorem existsUnique_globalMin_of_compact_cover {J : Type*}
-    (f : E → ℝ) (K : Set E) (c : E) (cover : J → Set E) (lower : J → ℝ)
-    (hK : IsCompact K) (hc : c ∈ K) (hf : ContinuousOn f K)
-    (hstrict : StrictConvexOn ℝ K f)
-    (hcover : ∀ x, x ∉ K → ∃ j, x ∈ cover j)
-    (hlower : ∀ j x, x ∈ cover j → lower j ≤ f x)
-    (hgap : ∀ j, f c < lower j) :
-    ∃! x, ∀ y, f x ≤ f y := by
-  obtain ⟨x, hx, hmin⟩ := hK.exists_isMinOn ⟨c, hc⟩ hf
-  have hout : ∀ y, y ∉ K → f c < f y := by
-    intro y hy
-    obtain ⟨j, hj⟩ := hcover y hy
-    exact (hgap j).trans_le (hlower j y hj)
-  have hglobal : ∀ y, f x ≤ f y := by
-    intro y
-    by_cases hy : y ∈ K
-    · exact hmin hy
-    · exact (hmin hc).trans (hout y hy).le
-  refine ⟨x, hglobal, ?_⟩
-  intro y hy
-  have hyK : y ∈ K := by
-    by_contra hyK
-    exact (not_lt_of_ge (hy c)) (hout y hyK)
-  exact hstrict.eq_of_isMinOn (fun z _ => hy z) hmin hyK hx
-
-/-- Conditional global certificate combining exact scale profiling with a
-compact central region and an exhaustive strict exterior cover. -/
-theorem existsUnique_levelEstimator_compact_cover {J : Type*}
-    (y : I → ℝ) (m : E → I → ℝ) (K : Set E) (c : E)
-    (cover : J → Set E) (lower : J → ℝ)
-    (hn : ∀ θ, 0 < levelShapeNormSq m θ)
-    (hd : ∀ θ, 0 < levelDataShapeDot y m θ)
-    (hK : IsCompact K) (hc : c ∈ K)
-    (hf : ContinuousOn (profiledLevelRSS y m) K)
-    (hstrict : StrictConvexOn ℝ K (profiledLevelRSS y m))
-    (hcover : ∀ x, x ∉ K → ∃ j, x ∈ cover j)
-    (hlower : ∀ j x, x ∈ cover j → lower j ≤ profiledLevelRSS y m x)
-    (hgap : ∀ j, profiledLevelRSS y m c < lower j) :
-    ∃! p : E × ℝ, 0 < p.2 ∧
-      ∀ q : E × ℝ, 0 < q.2 → levelRSS y m p ≤ levelRSS y m q := by
-  apply existsUnique_levelEstimator_of_profile y m hn hd
-  exact existsUnique_globalMin_of_compact_cover (profiledLevelRSS y m)
-    K c cover lower hK hc hf hstrict hcover hlower hgap
 
 end MathEconLib.Statistics.ProfiledLevelNLS
