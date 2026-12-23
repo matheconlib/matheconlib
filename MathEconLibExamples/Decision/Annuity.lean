@@ -39,6 +39,13 @@ theorem annuityUtility_log (β : ℝ) :
   norm_num
   ring
 
+/-- Log utility is covered by the strict theorem via `Real.strictMonoOn_log`. -/
+theorem bondUtility_lt_annuityUtility_log {β : ℝ} (hβ : 0 < β) :
+    bondUtility Real.log Real.log (fun _ => 0) β (1 / 2) 1 100 50 <
+      annuityUtility Real.log Real.log (fun _ => 0) β (1 / 2) 1 100 50 :=
+  bondUtility_lt_annuityUtility Real.log Real.log 0 Real.strictMonoOn_log hβ
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
 /-- Linear bequest value, no value of extra consumption: the bond gains `β / 2 * 50`. -/
 theorem bondUtility_bequest (β : ℝ) :
     bondUtility Real.log (fun _ => 0) id β (1 / 2) 1 100 50 =
