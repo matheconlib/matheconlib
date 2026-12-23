@@ -198,7 +198,7 @@ theorem expect_iterate_bellman (δ : ℝ≥0) (n : ℕ) (k : Fin (K + 1)) :
         subst hf
         rw [he, hs]
         simp [daysAfter, leaveValue_zero_days]
-      show d.expect _ = leaveValue d X δ (n + 1) 0
+      change d.expect _ = leaveValue d X δ (n + 1) 0
       rw [leaveValue_zero_days]
       simp only [hk]
       exact d.expect_const 0
@@ -222,7 +222,7 @@ theorem expect_iterate_bellman (δ : ℝ≥0) (n : ℕ) (k : Fin (K + 1)) :
         · refine max_le ?_ ?_
           · rw [← h1]; exact score_le_bellman _ _ _ _ (hmem true)
           · rw [← h2]; exact score_le_bellman _ _ _ _ (hmem false)
-      show d.expect _ = leaveValue d X δ (n + 1) (m + 1)
+      change d.expect _ = leaveValue d X δ (n + 1) (m + 1)
       rw [leaveValue]
       exact congrArg d.expect (funext hk)
 
