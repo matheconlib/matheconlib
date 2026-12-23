@@ -120,6 +120,7 @@ Identification, estimation, and empirical applications, including the
 bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econometrics/)
 
 - bocowgill
+- kajitetsuya
 - vaguiarl
 
 ### Finance
