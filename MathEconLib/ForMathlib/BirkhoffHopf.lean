@@ -58,8 +58,11 @@ specialization covers rectangular matrices.
 ## Implementation notes
 
 The contraction theorems hold for every admissible `q`, not only the smallest one. They give upper
-bounds on the contraction. The optimality of the coefficient `(q - 1) / (q + 1)` for the smallest
-admissible `q` is not formalized.
+bounds on the contraction. For a positive matrix, the coefficient `(q - 1) / (q + 1)` at the
+smallest admissible `q` is optimal, which is not formalized here. For a general measure it need not
+be, because `CrossRatioBound` compares the entries at every point, including null sets. Under a
+point mass, for example, every output difference is constant across rows, whatever the smallest
+admissible `q` is.
 
 The proof normalizes the weights `A j i * exp (w i)` in each row, so that any two rows average the
 same function with values in `[0, 1]`. The cross-ratio hypothesis restricts the two averages, and
@@ -387,15 +390,6 @@ private theorem integrable_mul_unit {f ξ : I → ℝ} (hf : Integrable f m)
   rw [Real.norm_eq_abs, abs_of_nonneg (hξ i).1]
   exact (hξ i).2
 
-/-- The normalized mean of a function valued in the unit interval stays in that interval. -/
-private theorem row_mean_mem {f ξ : I → ℝ} (hf : Integrable f m) (hf₀ : ∀ i, 0 ≤ f i)
-    (hmass : 0 < ∫ i, f i ∂m) (hξm : Measurable ξ)
-    (hξ : ∀ i, ξ i ∈ Set.Icc (0 : ℝ) 1) :
-    ((∫ i, f i * ξ i ∂m) / (∫ i, f i ∂m)) ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨div_nonneg (integral_nonneg fun i ↦ mul_nonneg (hf₀ i) (hξ i).1) hmass.le, ?_⟩
-  exact (div_le_one hmass).mpr (integral_mono (integrable_mul_unit hf hξm hξ) hf
-    fun i ↦ mul_le_of_le_one_right (hf₀ i) (hξ i).2)
-
 /-- The cross-ratio bound controls the odds of two normalized row means. -/
 private theorem row_mean_odds_le {ξ : I → ℝ} (hInt : ∀ j, Integrable (A j) m)
     (hmass : ∀ j, 0 < ∫ i, A j i ∂m) (hr : CrossRatioBound A q)
@@ -504,8 +498,8 @@ theorem spread_logIntegral_sub_le (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 �
     have hf₀ (j : J) (i : I) : 0 ≤ f j i := by
       obtain ⟨_, a, _, ha, hab⟩ := hA
       exact mul_nonneg (ha.le.trans (hab j i).1) (Real.exp_pos _).le
-    have hp (j : J) : p j ∈ Set.Icc (0 : ℝ) 1 :=
-      row_mean_mem (hf j) (hf₀ j) (hmass j) hξm hξ
+    have hp (j : J) : 0 ≤ p j :=
+      div_nonneg (integral_nonneg fun i ↦ mul_nonneg (hf₀ j i) (hξ i).1) (hmass j).le
     have hcross : CrossRatioBound f q := by
       intro j ℓ i k
       calc
@@ -543,7 +537,7 @@ theorem spread_logIntegral_sub_le (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 �
     have hlog (j : J) : logIntegral m A v j - logIntegral m A w j =
         L + Real.log (1 + scale * p j) := by
       have hpos : 0 < 1 + scale * p j :=
-        add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hscale.le (hp j).1)
+        add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hscale.le (hp j))
       unfold logIntegral
       rw [hrow j, Real.log_mul (mul_pos (Real.exp_pos _) (hmass j)).ne' hpos.ne',
         Real.log_mul (Real.exp_pos _).ne' (hmass j).ne', Real.log_exp]
@@ -552,7 +546,7 @@ theorem spread_logIntegral_sub_le (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 �
       ring
     intro j ℓ
     rw [hlog j, hlog ℓ, add_sub_add_left_eq_sub]
-    exact log_sub_log_le_modulus hq hs (hp j).1 (hp ℓ).1
+    exact log_sub_log_le_modulus hq hs (hp j) (hp ℓ)
       (row_mean_odds_le hf hmass hcross hξm hξ j ℓ)
 
 /-- **Birkhoff-Hopf contraction in logs, linear form.** Let `m` be a finite nonzero measure and let
