@@ -6,6 +6,7 @@ Authors: Bo Cowgill
 module
 
 public import MathEconLib.Matching.Classical.Marriage.RankPreferences
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Finite strict ranks with incomplete acceptable lists
@@ -50,6 +51,33 @@ theorem rank_le (r : OptionalRanking n) (o : Option (Fin n)) : r.rank o ≤ n + 
 
 theorem rank_injective (r : OptionalRanking n) : Function.Injective r.rank :=
   Nat.succ_injective.comp (Fin.val_injective.comp r.injective)
+
+/-- One-based rank is one plus the number of strictly better options. -/
+theorem rank_eq_card_lt_add_one (r : OptionalRanking n) (o : Option (Fin n)) :
+    r.rank o = (Finset.univ.filter fun a ↦ r.rank a < r.rank o).card + 1 := by
+  have hmap : (Finset.univ.filter fun a ↦ r.rank a < r.rank o).map r.toEmbedding =
+      Finset.Iio (r o) := by
+    ext i
+    simp only [Finset.mem_map_equiv, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio]
+    change (r (r.symm i)).val + 1 < (r o).val + 1 ↔ i.val < (r o).val
+    rw [Equiv.apply_symm_apply, Nat.add_lt_add_iff_right]
+  rw [← Finset.card_map r.toEmbedding, hmap, Fin.card_Iio]
+  rfl
+
+/-- The outside rank is one plus the number of partners this ranking accepts. -/
+theorem rank_none_eq_card_acceptable_add_one (r : OptionalRanking n) :
+    r.rank none = (Finset.univ.filter fun w ↦ r.rank (some w) < r.rank none).card + 1 := by
+  let e : Fin n ↪ Option (Fin n) := ⟨some, fun _ _ h ↦ Option.some.inj h⟩
+  have hmap : (Finset.univ.filter fun w ↦ r.rank (some w) < r.rank none).map e =
+      Finset.univ.filter fun a ↦ r.rank a < r.rank none := by
+    ext a
+    cases a with
+    | none => simp [Finset.mem_map, e]
+    | some w =>
+      change e w ∈ _ ↔ _
+      simp [Finset.mem_map']
+  rw [← Finset.card_map e, hmap]
+  exact r.rank_eq_card_lt_add_one none
 
 /-- The marriage API prefers larger values, so smaller ordinal ranks induce its dual order. -/
 @[instance_reducible] def rankOrder (r : OptionalRanking n) : LinearOrder (Option (Fin n)) :=

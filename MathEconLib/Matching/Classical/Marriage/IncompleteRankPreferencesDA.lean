@@ -63,47 +63,31 @@ private theorem card_of_rank_prefix (r : OptionalRanking n) (outcome : Option (F
     (hIR : r.rank outcome ≤ r.rank none) (s : Finset (Fin n))
     (hs : ∀ w, w ∈ s ↔ r.rank (some w) < r.rank none ∧ r.rank (some w) ≤ r.rank outcome) :
     s.card = r.rank outcome - (if outcome.isNone then 1 else 0) := by
-  let e : Fin n ↪ ℕ :=
-    ⟨fun w ↦ (r (some w)).val, fun _ _ h ↦ Option.some.inj (r.injective (Fin.ext h))⟩
-  let k := r.rank outcome - (if outcome.isNone then 1 else 0)
-  have hk : k ≤ (r none).val := by
-    cases outcome with
-    | none => simp [k, OptionalRanking.rank]
-    | some w =>
-      have hne : r.rank (some w) ≠ r.rank none := fun h ↦ Option.some_ne_none w (r.rank_injective h)
-      have hlt := lt_of_le_of_ne hIR hne
-      simpa [k, OptionalRanking.rank] using hlt
-  have hmem (w : Fin n) : w ∈ s ↔ e w < k := by
-    rw [hs]
-    change (r (some w)).val + 1 < (r none).val + 1 ∧
-        (r (some w)).val + 1 ≤ (r outcome).val + 1 ↔ (r (some w)).val < k
-    cases outcome with
-    | none =>
-      change _ ↔ (r (some w)).val < (r none).val
-      omega
-    | some v =>
-      change _ ↔ (r (some w)).val < (r (some v)).val + 1
-      change (r (some v)).val + 1 ≤ (r none).val at hk
-      omega
-  have hmap : s.map e = Finset.range k := by
-    ext j
-    rw [Finset.mem_map, Finset.mem_range]
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      exact (hmem w).mp hw
-    · intro hj
-      let i : Fin (n + 1) := ⟨j, hj.trans_le (hk.trans (r none).isLt.le)⟩
-      have hi := r.apply_symm_apply i
-      cases hopt : r.symm i with
-      | none =>
-        rw [hopt] at hi
-        have heq : (r none).val = j := congrArg Fin.val hi
-        omega
+  cases outcome with
+  | none =>
+    have hs' : s = Finset.univ.filter (fun w ↦ r.rank (some w) < r.rank none) := by
+      ext w
+      simp only [hs, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨And.left, fun h ↦ ⟨h, h.le⟩⟩
+    have hrank := r.rank_none_eq_card_acceptable_add_one
+    rw [← hs'] at hrank
+    simp [hrank]
+  | some v =>
+    have hlt : r.rank (some v) < r.rank none :=
+      lt_of_le_of_ne hIR (fun h ↦ Option.some_ne_none v (r.rank_injective h))
+    let e : Fin n ↪ Option (Fin n) := ⟨some, fun _ _ h ↦ Option.some.inj h⟩
+    let better := Finset.univ.filter (fun a ↦ r.rank a < r.rank (some v))
+    have hs' : s.map e = insert (some v) better := by
+      ext a
+      cases a with
+      | none => simp [Finset.mem_map, e, better, not_lt_of_ge hIR]
       | some w =>
-        rw [hopt] at hi
-        have heq : e w = j := congrArg Fin.val hi
-        exact ⟨w, (hmem w).mpr (by simpa only [heq] using hj), heq⟩
-  rw [← Finset.card_map e, hmap, Finset.card_range]
+        change e w ∈ s.map e ↔ _
+        rw [Finset.mem_map', hs, and_iff_right_of_imp (fun h ↦ h.trans_lt hlt)]
+        simp [better, le_iff_eq_or_lt, r.rank_injective.eq_iff]
+    have hv : some v ∉ better := by simp [better]
+    rw [← Finset.card_map e, hs', Finset.card_insert_of_notMem hv]
+    simpa using (r.rank_eq_card_lt_add_one (some v)).symm
 
 /-- A matched proposer makes as many distinct proposals as their assigned one-based rank.
 An unmatched proposer makes one proposal to each receiver above the outside option. -/
