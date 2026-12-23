@@ -50,6 +50,7 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
 public import MathEconLib.Competition.JointCaps
@@ -83,6 +84,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
+public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 public import MathEconLib.ForMathlib.Order.LipschitzSupremum
 public import MathEconLib.ForMathlib.Order.Refinement
 public import MathEconLib.ForMathlib.Order.StrongSetOrder
@@ -96,6 +98,7 @@ public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Strategic.Basic
+public import MathEconLib.GameTheory.Strategic.Bayesian.Correlated
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
 public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
@@ -132,6 +135,7 @@ public import MathEconLib.Matching.Classical.Marriage.Improvements
 public import MathEconLib.Matching.Classical.Marriage.LoneWolf
 public import MathEconLib.Matching.Classical.Marriage.Optimality
 public import MathEconLib.Matching.Classical.Marriage.OrderIdeals
+public import MathEconLib.Matching.Classical.Marriage.Pareto
 public import MathEconLib.Matching.Classical.Marriage.Preferences
 public import MathEconLib.Matching.Classical.Marriage.RandomPreferences
 public import MathEconLib.Matching.Classical.Marriage.RandomPreferencesUniform
@@ -187,6 +191,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Optimization.Basic
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
@@ -245,3 +250,8 @@ public import MathEconLib.ValueDistribution.Uniform
 public import MathEconLib.ValueDistribution.UniformPricing
 public import MathEconLib.ValueDistribution.UniformPricingGrid
 public import MathEconLib.ValueDistribution.VirtualValue
+public import MathEconLib.Welfare
+public import MathEconLib.Welfare.Choice
+public import MathEconLib.Welfare.Pareto
+public import MathEconLib.Welfare.Representation
+public import MathEconLib.Welfare.Transport

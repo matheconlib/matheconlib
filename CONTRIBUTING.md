@@ -235,6 +235,8 @@ python3 scripts/check-proof-integrity.py
 Omit the `git add` line if you have not added a file. Include changes to
 `MathEconLib.lean` and `MathEconLibTest.lean` in your commit.
 Use `bash scripts/update-imports.sh --check` to verify imports without changing files.
+CI can commit regenerated imports on unprotected branches in this repository.
+On protected branches and fork PRs, regenerate and commit the imports locally if needed.
 
 CI runs the proof integrity check as a failing step in the build job. It builds
 every project Lean source, including files missing from umbrella imports, then
@@ -352,6 +354,11 @@ Start a short-lived topic branch from current `main`; ordinary PRs target `main`
 For dependent work, branch from the parent and target its branch so the child diff
 shows only the dependent change. Each PR description names its base and links its
 parent and any known children.
+
+Maintainers can use `codex/maintainer/` for their protected topic branches and
+`codex/shared/` for protected integration bases. Only the named branch owners
+and merge maintainers may update protected shared branches. Ordinary contributor
+topic branches remain available outside those reserved namespaces.
 
 For example, a shared lemma and its application can be reviewed separately:
 

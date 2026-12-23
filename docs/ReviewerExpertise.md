@@ -162,7 +162,7 @@ Related proposals cover
 and templates for
 [design issues](../.github/ISSUE_TEMPLATE/design-proposal.yml),
 [pull requests](https://github.com/matheconlib/matheconlib/pull/585/files), and
-[roadmaps](https://github.com/matheconlib/matheconlib/pull/587/files).
+[roadmaps](../.github/ISSUE_TEMPLATE/roadmap.yml).
 
 - bocowgill
 - danlyng

@@ -138,6 +138,13 @@ that role only. Keep the recorded reviewer if still eligible and available,
 and reuse any outstanding request. Use the usual selection rules for that
 role if a replacement is needed.
 
+Manual workflow runs, including re-runs, require a merge maintainer and the
+default branch. The routing script checks the triggering user's GitHub ID
+against the human bypass actors in the [main merge ruleset](https://github.com/matheconlib/matheconlib/rules/26805968).
+When that allowlist changes, update `MERGE_MAINTAINER_IDS` in
+`scripts/reviewer_assign.py` as well. Automatic routing on PR and issue events
+continues for all contributors.
+
 If the subject is unclear or a reviewer slot cannot be filled, send it to a
 maintainer for manual triage with the reason.
 
