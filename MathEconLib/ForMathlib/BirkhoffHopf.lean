@@ -20,10 +20,11 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # The Birkhoff-Hopf contraction in logs
 
-For a finite nonzero measure `m` on `I` and a kernel `A : J → I → ℝ` whose entries lie between two
-positive constants, the operator `v ↦ fun j ↦ log (∫ i, A j i * exp (v i) ∂m)` contracts the spread
-(supremum minus infimum) of the difference of two bounded measurable functions. If every cross
-ratio `A j i * A ℓ k / (A j k * A ℓ i)` is at most `q ^ 2`, a spread `s` becomes at most
+Let `m` be a finite nonzero measure on `I`, and let `A : J → I → ℝ` be a kernel with measurable rows
+whose entries lie between two positive constants. The operator
+`v ↦ fun j ↦ log (∫ i, A j i * exp (v i) ∂m)` contracts the spread (supremum minus infimum) of the
+difference of two bounded measurable functions. If `1 ≤ q` and every cross ratio
+`A j i * A ℓ k / (A j k * A ℓ i)` is at most `q ^ 2`, a spread `s` becomes at most
 `2 * log ((q * exp (s / 2) + 1) / (q + exp (s / 2)))`, which is at most `(q - 1) / (q + 1) * s`.
 
 In terms of the positive functions `x = exp v` and `y = exp w`, the spread of `v - w` is Hilbert's
@@ -43,7 +44,8 @@ specialization covers rectangular matrices.
 * `MathEconLib.BirkhoffHopf.isBounded_range_logIntegral`: The operator preserves bounded ranges.
 * `MathEconLib.BirkhoffHopf.modulus_lt_linear`: The nonlinear bound is strictly below the linear
   bound when `1 < q` and the spread is positive.
-* `MathEconLib.BirkhoffHopf.modulus_lt_two_mul_log`: The nonlinear bound stays below `2 * log q`.
+* `MathEconLib.BirkhoffHopf.modulus_lt_two_mul_log`: The nonlinear bound stays below `2 * log q`
+  when `1 < q`.
 * `MathEconLib.BirkhoffHopf.spread_logIntegral_sub_le` and
   `MathEconLib.BirkhoffHopf.spread_logIntegral_sub_le_linear`: The nonlinear and linear contraction
   estimates for positive kernels.
@@ -67,8 +69,8 @@ one scalar inequality bounds every pair of rows by the same number. No extremum 
   Mathematical Society* **85**(1), 219–227, Section 4, Lemma 1.
   [DOI: 10.1090/S0002-9947-1957-0087058-6](https://doi.org/10.1090/S0002-9947-1957-0087058-6).
   The linear estimate, stated here in logs for uniformly positive kernels.
-* Samuel N. Cohen and Eliana Fausti, *Hyperbolic contractivity and the Hilbert metric on probability
-  measures*, Theorem 2.6 and Remark 4. [arXiv:2309.02413](https://arxiv.org/abs/2309.02413).
+* Samuel N. Cohen and Eliana Fausti (2023), *Hyperbolic contractivity and the Hilbert metric on
+  probability measures*, Theorem 2.6 and Remark 4. [arXiv:2309.02413](https://arxiv.org/abs/2309.02413).
   The nonlinear estimate in terms of the hyperbolic tangent of a quarter of Hilbert's distance.
 * Antoine Gautier and Francesco Tudisco (2019), *The contractivity of cone-preserving multilinear
   mappings*, Theorem 2.5. [arXiv:1808.04180](https://arxiv.org/abs/1808.04180).
@@ -102,7 +104,8 @@ def KernelBounds [MeasurableSpace I] (A : J → I → ℝ) : Prop :=
 
 /-- For a positive kernel `A`, `CrossRatioBound A q` means that every cross ratio
 `A j i * A ℓ k / (A j k * A ℓ i)` is at most `q ^ 2`. The bound is `q ^ 2` rather than `q`, so the
-contraction coefficient is `(q - 1) / (q + 1)`. -/
+contraction coefficient is `(q - 1) / (q + 1)`. This condition does not see the sign of `q`, and the
+contraction theorems assume `1 ≤ q` separately. -/
 def CrossRatioBound (A : J → I → ℝ) (q : ℝ) : Prop :=
   ∀ (j ℓ : J) (i k : I), A j i * A ℓ k ≤ q ^ 2 * (A j k * A ℓ i)
 
@@ -151,21 +154,6 @@ theorem spread_eq_zero_iff {v : S → ℝ} (hv : Bornology.IsBounded (Set.range 
     refine le_antisymm (Metric.diam_le_of_forall_dist_le le_rfl ?_) (spread_nonneg v)
     rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
     rw [h s t, dist_self]
-
-private theorem isBounded_range_sub {v w : S → ℝ} (hv : Bornology.IsBounded (Set.range v))
-    (hw : Bornology.IsBounded (Set.range w)) : Bornology.IsBounded (Set.range (v - w)) := by
-  obtain ⟨a, ha⟩ := hv.bddBelow
-  obtain ⟨b, hb⟩ := hv.bddAbove
-  obtain ⟨c, hc⟩ := hw.bddBelow
-  obtain ⟨d, hd⟩ := hw.bddAbove
-  apply isBounded_iff_bddBelow_bddAbove.mpr
-  constructor
-  · refine ⟨a - d, ?_⟩
-    rintro _ ⟨s, rfl⟩
-    exact sub_le_sub (ha (Set.mem_range_self s)) (hd (Set.mem_range_self s))
-  · refine ⟨b - c, ?_⟩
-    rintro _ ⟨s, rfl⟩
-    exact sub_le_sub (hb (Set.mem_range_self s)) (hc (Set.mem_range_self s))
 
 /-! ## Positive log integrals -/
 
@@ -466,17 +454,19 @@ section Kernel
 variable [MeasurableSpace I] [Nonempty J] {m : Measure I} [IsFiniteMeasure m] {A : J → I → ℝ}
   {q : ℝ} {v w : I → ℝ}
 
-/-- **Birkhoff-Hopf contraction in logs, nonlinear form.** If every cross ratio of a uniformly
-positive bounded kernel is at most `q ^ 2`, the log-integral operator maps two bounded measurable
-functions whose difference has spread `s` to functions whose difference has spread at most
-`modulus q s`. -/
+/-- **Birkhoff-Hopf contraction in logs, nonlinear form.** Let `m` be a finite nonzero measure and
+let `A` have measurable rows and uniform positive bounds. If `1 ≤ q` and every cross ratio of `A` is
+at most `q ^ 2`, the log-integral operator maps two bounded measurable functions whose difference
+has spread `s` to functions whose difference has spread at most `modulus q s`. -/
 theorem spread_logIntegral_sub_le (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 ≤ q)
     (hr : CrossRatioBound A q) (hv : Measurable v) (hw : Measurable w)
     (bv : Bornology.IsBounded (Set.range v)) (bw : Bornology.IsBounded (Set.range w)) :
     spread (logIntegral m A v - logIntegral m A w) ≤ modulus q (spread (v - w)) := by
   let _ : NeZero m := ⟨hm⟩
   let _ : Nonempty I := m.nonempty_of_neZero
-  have bh := isBounded_range_sub bv bw
+  have bh : Bornology.IsBounded (Set.range (v - w)) :=
+    (bv.sub bw).subset (Set.range_subset_iff.mpr fun i ↦
+      Set.sub_mem_sub (Set.mem_range_self i) (Set.mem_range_self i))
   let s := spread (v - w)
   have hs : 0 ≤ s := spread_nonneg _
   apply spread_le
@@ -564,9 +554,10 @@ theorem spread_logIntegral_sub_le (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 �
     exact log_sub_log_le_modulus hq hs (hp j).1 (hp ℓ).1
       (row_mean_odds_le hf hmass hcross hξm hξ j ℓ)
 
-/-- **Birkhoff-Hopf contraction in logs, linear form.** If every cross ratio of a uniformly positive
-bounded kernel is at most `q ^ 2`, the log-integral operator contracts the spread of the difference
-of two bounded measurable functions by the factor `(q - 1) / (q + 1)`. -/
+/-- **Birkhoff-Hopf contraction in logs, linear form.** Let `m` be a finite nonzero measure and let
+`A` have measurable rows and uniform positive bounds. If `1 ≤ q` and every cross ratio of `A` is at
+most `q ^ 2`, the log-integral operator maps two bounded measurable functions to functions whose
+difference has spread at most `(q - 1) / (q + 1)` times the spread of the original difference. -/
 theorem spread_logIntegral_sub_le_linear (hm : m ≠ 0) (hA : KernelBounds A) (hq : 1 ≤ q)
     (hr : CrossRatioBound A q) (hv : Measurable v) (hw : Measurable w)
     (bv : Bornology.IsBounded (Set.range v)) (bw : Bornology.IsBounded (Set.range w)) :
@@ -602,9 +593,9 @@ private theorem log_mulVec_eq_logIntegral_count [Fintype I] [MeasurableSpace I]
 variable [Fintype I] [Nonempty I] [Finite J] [Nonempty J] {A : Matrix J I ℝ} {q : ℝ}
 
 /-- **Birkhoff-Hopf contraction for a positive rectangular matrix, nonlinear form.** Rows are
-indexed by `J` and columns by `I`. If every cross ratio of `A` is at most `q ^ 2`, the spread of
-`log (A *ᵥ exp v) - log (A *ᵥ exp w)` over the rows is at most `modulus q s`, where `s` is the
-spread of `v - w` over the columns. -/
+indexed by `J` and columns by `I`. If `1 ≤ q` and every cross ratio of `A` is at most `q ^ 2`, the
+spread of `log (A *ᵥ exp v) - log (A *ᵥ exp w)` over the rows is at most `modulus q s`, where `s` is
+the spread of `v - w` over the columns. -/
 theorem spread_logMulVec_sub_le (hA : ∀ j i, 0 < A j i) (hq : 1 ≤ q) (hr : CrossRatioBound A q)
     (v w : I → ℝ) :
     spread (fun j ↦ Real.log (A.mulVec (Real.exp ∘ v) j) -
@@ -615,18 +606,15 @@ theorem spread_logMulVec_sub_le (hA : ∀ j i, 0 < A j i) (hq : 1 ≤ q) (hr : C
       (measurable_of_finite v) (measurable_of_finite w)
       (Set.finite_range v).isBounded (Set.finite_range w).isBounded
 
-/-- **Birkhoff-Hopf contraction for a positive rectangular matrix, linear form.** If every cross
-ratio of `A` is at most `q ^ 2`, the spread of `log (A *ᵥ exp v) - log (A *ᵥ exp w)` over the rows
-is at most `(q - 1) / (q + 1)` times the spread of `v - w` over the columns. -/
+/-- **Birkhoff-Hopf contraction for a positive rectangular matrix, linear form.** If `1 ≤ q` and
+every cross ratio of `A` is at most `q ^ 2`, the spread of `log (A *ᵥ exp v) - log (A *ᵥ exp w)`
+over the rows is at most `(q - 1) / (q + 1)` times the spread of `v - w` over the columns. -/
 theorem spread_logMulVec_sub_le_linear (hA : ∀ j i, 0 < A j i) (hq : 1 ≤ q)
     (hr : CrossRatioBound A q) (v w : I → ℝ) :
     spread (fun j ↦ Real.log (A.mulVec (Real.exp ∘ v) j) -
       Real.log (A.mulVec (Real.exp ∘ w) j)) ≤ (q - 1) / (q + 1) * spread (v - w) := by
-  let _ : MeasurableSpace I := ⊤
-  simpa only [log_mulVec_eq_logIntegral_count, Pi.sub_def] using
-    spread_logIntegral_sub_le_linear Measure.count_ne_zero'' (kernelBounds_of_finite hA) hq hr
-      (measurable_of_finite v) (measurable_of_finite w)
-      (Set.finite_range v).isBounded (Set.finite_range w).isBounded
+  exact (spread_logMulVec_sub_le hA hq hr v w).trans
+    (modulus_le_linear hq (spread_nonneg _))
 
 end Matrix
 

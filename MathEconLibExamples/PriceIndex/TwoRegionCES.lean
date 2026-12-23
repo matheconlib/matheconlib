@@ -53,7 +53,8 @@ def shippingCost (i j : Fin 2) : ℝ :=
   if i = j then 1 else 2
 
 /-- The CES basket price in region `j` at producer prices `p`, with unit weights and elasticity of
-substitution two. See `basketPrice_eq_ces` for the usual CES formula. -/
+substitution two. See `basketPrice_eq_ces` for the usual CES formula. The formula is a price index
+only at positive producer prices. Elsewhere it still returns a number, because `0⁻¹ = 0` in Lean. -/
 def basketPrice (p : Fin 2 → ℝ) (j : Fin 2) : ℝ :=
   (∑ i, (shippingCost i j)⁻¹ * (p i)⁻¹)⁻¹
 
@@ -61,12 +62,12 @@ def basketPrice (p : Fin 2 → ℝ) (j : Fin 2) : ℝ :=
 def tradeWeight : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun j i ↦ (shippingCost i j)⁻¹
 
-/-- The log price in region `0` relative to region `1`. -/
+/-- The log price in region `0` relative to region `1`, meaningful for positive prices. -/
 def logRelative (P : Fin 2 → ℝ) : ℝ :=
   Real.log (P 0 / P 1)
 
-/-- `basketPrice` is the CES price index `(∑ i, (τ i j * p i) ^ (1 - σ)) ^ (1 / (1 - σ))` at
-`σ = 2`. -/
+/-- `basketPrice` agrees with the CES formula `(∑ i, (τ i j * p i) ^ (1 - σ)) ^ (1 / (1 - σ))` at
+`σ = 2`. The identity holds for all real `p`. Its reading as a price index needs positive prices. -/
 theorem basketPrice_eq_ces (p : Fin 2 → ℝ) (j : Fin 2) :
     basketPrice p j =
       (∑ i, (shippingCost i j * p i) ^ (1 - 2 : ℝ)) ^ (1 / (1 - 2) : ℝ) := by
@@ -107,7 +108,7 @@ theorem two_le_of_crossRatioBound {q : ℝ} (hq : 1 ≤ q) (h : CrossRatioBound 
 
 /-! ## Pass-through -/
 
-/-- In logs, basket prices are the matrix operator applied to minus log producer prices. -/
+/-- The matrix operator maps minus log producer prices to minus log basket prices. -/
 theorem log_mulVec_tradeWeight {p : Fin 2 → ℝ} (hp : ∀ i, 0 < p i) (j : Fin 2) :
     Real.log (tradeWeight.mulVec (Real.exp ∘ fun i ↦ -Real.log (p i)) j) =
       -Real.log (basketPrice p j) := by

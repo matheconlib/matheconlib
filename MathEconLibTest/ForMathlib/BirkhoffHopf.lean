@@ -137,12 +137,14 @@ private theorem log_mulVec_wide (v : Fin 3 → ℝ) (j : Fin 2) :
 example (v w : Fin 3 → ℝ) :
     spread (wideLogSum v - wideLogSum w) ≤ modulus 2 (spread (v - w)) := by
   simpa only [Pi.sub_def, log_mulVec_wide] using
-    spread_logMulVec_sub_le wide_pos (by norm_num) crossRatioBound_wide v w
+    spread_logMulVec_sub_le (I := Fin 3) (J := Fin 2)
+      wide_pos (by norm_num) crossRatioBound_wide v w
 
 /-- For the same matrix, the linear estimate leaves at most one third of the input spread. -/
 example (v w : Fin 3 → ℝ) :
     spread (wideLogSum v - wideLogSum w) ≤ 1 / 3 * spread (v - w) := by
-  have h := spread_logMulVec_sub_le_linear wide_pos (by norm_num) crossRatioBound_wide v w
+  have h := spread_logMulVec_sub_le_linear (I := Fin 3) (J := Fin 2)
+    wide_pos (by norm_num) crossRatioBound_wide v w
   norm_num at h
   simpa only [Pi.sub_def, log_mulVec_wide] using h
 
