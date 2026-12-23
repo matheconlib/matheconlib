@@ -7,13 +7,15 @@ module
 
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.FinitePotential
 public import MathEconLib.Mechanism.CyclicMonotonicity
+import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 
 /-!
 # Finite cyclic monotonicity and Rochet payments
 
 It suffices to check cycles with duplicate-free intermediate lists. On a finite report domain
 this is a finite family of checks. The anchored Rochet payment is then attained by a path from
-the anchor to the report with a duplicate-free intermediate list.
+the anchor to the report with a duplicate-free intermediate list. The anchored schedule is unique
+exactly when every report has a zero-weight round trip to and from the anchor.
 -/
 
 @[expose] public section
@@ -40,6 +42,39 @@ theorem CyclicallyMonotone.exists_nodup_pathPotential_eq [Finite T]
       Quiver.pathPotential (weight (misreportLoss v f)) ⟨a⟩ ⟨t⟩ =
         (path a l t).addWeight (weight (misreportLoss v f)) :=
   Quiver.Complete.exists_nodup_pathPotential_eq h (fun s ↦ sub_self (v s (f s))) a t
+
+/-- On a finite report domain, the path potentials to and from the anchor sum to zero exactly
+when paths in the two directions concatenate to a path of weight zero. Each direction can use a
+duplicate-free list of intermediate reports. -/
+theorem CyclicallyMonotone.pathPotential_add_eq_zero_iff_exists_nodup_round_trip [Finite T]
+    (h : CyclicallyMonotone v f) (a t : T) :
+    Quiver.pathPotential (weight (misreportLoss v f)) ⟨a⟩ ⟨t⟩ +
+        Quiver.pathPotential (weight (misreportLoss v f)) ⟨t⟩ ⟨a⟩ = 0 ↔
+      ∃ l m : List T, l.Nodup ∧ m.Nodup ∧
+        ((path a l t).comp (path t m a)).addWeight (weight (misreportLoss v f)) = 0 := by
+  obtain ⟨l, hl, hforward⟩ := h.exists_nodup_pathPotential_eq a t
+  obtain ⟨m, hm, hreturn⟩ := h.exists_nodup_pathPotential_eq t a
+  rw [hforward, hreturn, ← Quiver.Path.addWeight_comp]
+  refine ⟨fun hz ↦ ⟨l, m, hl, hm, hz⟩, ?_⟩
+  rintro ⟨l', m', _, _, hz⟩
+  apply le_antisymm _ (h _)
+  have hforward_le := h.pathPotential_le (path t m' a) (path a l' t)
+  have hreturn_le := h.pathPotential_le (path a l' t) (path t m' a)
+  rw [hforward] at hforward_le
+  rw [hreturn] at hreturn_le
+  rw [Quiver.Path.addWeight_comp] at hz ⊢
+  exact (add_le_add hforward_le hreturn_le).trans_eq hz
+
+/-- A cyclically monotone rule on a finite report domain has exactly one implementing payment
+schedule that vanishes at `a` if and only if each report `t` admits a zero-weight round trip from
+`a` through `t`. Both paths can have duplicate-free intermediate reports. -/
+theorem existsUnique_payment_iff_forall_exists_zero_weight_round_trip [Finite T]
+    (h : CyclicallyMonotone v f) (a : T) :
+    (∃! p : T → ℝ, (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧ p a = 0) ↔
+      ∀ t, ∃ l m : List T, l.Nodup ∧ m.Nodup ∧
+        ((path a l t).comp (path t m a)).addWeight (weight (misreportLoss v f)) = 0 :=
+  (existsUnique_payment_iff h a).trans
+    (forall_congr' fun t ↦ h.pathPotential_add_eq_zero_iff_exists_nodup_round_trip a t)
 
 variable {I : Type*} {Θ : I → Type*} [DecidableEq I]
   {value : (i : I) → Θ i → O → ℝ} {outcome : Profile Θ → O}
