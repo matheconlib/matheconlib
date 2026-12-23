@@ -134,6 +134,8 @@ import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ScoreRegretTotalVariation
 import MathEconLibTest.Probability.ScoreRegretTotalVariationAxioms
+import MathEconLibTest.Probability.TiltIdentity
+import MathEconLibTest.Probability.TiltIdentityAxioms
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.Geometry
