@@ -20,12 +20,14 @@ be any selection that is a best response for almost every value under that law. 
 are spelled out under "Assumptions" below.
 
 The reserve `c₁` restricts nothing that matters. It loses only when a buyer with a value above
-`c₂` names a low price and misses the seller with cost `c₂`. The reserve `c₂` rules this out, and
-loses instead the trades of the buyers whose values lie between the two costs. A buyer who names
-the low price does so because it is at least as profitable, which makes the trade she keeps worth
-at least as much as the trade she gives up. Counting the reserve `c₁` twice and the reserve `c₂`
-once therefore covers twice the first best at every value (`two_mul_firstBestGains_le`), and
-integrating over the buyer's value gives the theorem.
+`c₂` names a low price and misses the seller with cost `c₂`. The reserve `c₂` rules this out. It
+can lose instead the trade with the seller of cost `c₁` when `c₁ < v ≤ c₂`. A buyer with
+`c₁ < v < c₂` stays out. At `v = c₂` she is indifferent between naming `c₂` and staying out, so
+the loss at this endpoint depends on how she breaks the tie. A buyer who names the low price does
+so because it is at least as profitable, which makes the trade she keeps worth at least as much as
+the trade she gives up. Counting the reserve `c₁` twice and the reserve `c₂` once therefore covers
+twice the first best at every value (`two_mul_firstBestGains_le`), and integrating over the
+buyer's value gives the theorem.
 
 ## Main statements
 
