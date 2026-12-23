@@ -75,14 +75,24 @@ def phase0Value : Fin 4 → ℚ := ![181 / 175, 244 / 175, 172 / 175, 228 / 175]
 /-- Best pure period-2 deviation values, phase 0. -/
 def phase0Deviation : Fin 4 → ℚ := ![39 / 37, 52 / 37, 1, 21 / 16]
 
-/-- Exact maximum pure period-2 regret is 128/6475 raw. -/
+/-- Exact maximum pure period-2 regret is 128/6475 raw, attained uniquely at `i = 0`. -/
 theorem regret_exact :
     (∀ i, phase0Deviation i - phase0Value i ≤ 128 / 6475) ∧
       ∃ i, phase0Deviation i - phase0Value i = 128 / 6475 := by
   constructor
   · intro i
     fin_cases i <;> norm_num [phase0Value, phase0Deviation]
-  · exact ⟨1, by norm_num [phase0Value, phase0Deviation]⟩
+  · exact ⟨0, by norm_num [phase0Value, phase0Deviation]⟩
+
+/-- Falsifier/boundary control: the bound is attained only at `i = 0`;
+in particular player 1's regret is `72/6475 ≠ 128/6475`. -/
+theorem regret_unique_maximizer :
+    (∀ i, phase0Deviation i - phase0Value i = 128 / 6475 → i = 0) ∧
+      phase0Deviation 1 - phase0Value 1 = 72 / 6475 := by
+  constructor
+  · intro i
+    fin_cases i <;> norm_num [phase0Value, phase0Deviation]
+  · norm_num [phase0Value, phase0Deviation]
 
 /-- Rescaled regret into [-1,1] is 32/6475. -/
 theorem regret_rescaled : (128 / 6475 : ℚ) / 4 = 32 / 6475 := by norm_num
