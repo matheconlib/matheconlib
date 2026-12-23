@@ -34,6 +34,7 @@ public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.ProsecutorJudge
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.TicTacToe
@@ -102,6 +103,10 @@ Concrete economic models illustrate the library's definitions and results.
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
   specialization has a unique Golden Rule saving share on the selected steady-state branch,
   including the zero-saving boundary.
+
+* In Kamenica and Gentzkow's prosecutor–judge example, the prosecutor's signal convicts with
+  probability `3/5`, no signal on any finite signal set does better, and following its
+  recommendation is obedient for the judge.
 
 ## Tags
 

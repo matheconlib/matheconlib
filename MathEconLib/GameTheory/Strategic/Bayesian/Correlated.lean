@@ -51,21 +51,19 @@ variable {I Ω : Type*} {T A : I → Type*}
 
 /-- Joint ex-ante law of the state, original signal profile and recommended action profile. -/
 def exAnteLaw : FinDist (Ω × ((j : I) → T j) × ((j : I) → A j)) :=
-  ⟨fun x ↦ ψ.pmf x.1 * (π x.1).pmf x.2.1 * (σ x.1 x.2.1).pmf x.2.2,
-   fun x ↦ mul_nonneg (mul_nonneg (ψ.nonneg _) ((π _).nonneg _)) ((σ _ _).nonneg _), by
-    simp only [Fintype.sum_prod_type, ← Finset.mul_sum, FinDist.sum_one, mul_one]⟩
+  FinDist.jointLaw ψ fun ω ↦ FinDist.jointLaw (π ω) (σ ω)
 
 /-- Mass of a particular state, signal profile and recommendation profile. -/
 @[simp] theorem exAnteLaw_apply (ω : Ω) (t : (j : I) → T j) (a : (j : I) → A j) :
-    exAnteLaw ψ π σ (ω, t, a) = ψ ω * π ω t * σ ω t a := rfl
+    exAnteLaw ψ π σ (ω, t, a) = ψ ω * π ω t * σ ω t a := by
+  simp only [exAnteLaw, FinDist.jointLaw_apply, mul_assoc]
 
 /-- Integrating the joint law amounts to drawing the state, signals and recommendations in order. -/
 theorem exAnteLaw_expect {V : Type*} [AddCommMonoid V] [Module ℝ V]
     (f : Ω × ((j : I) → T j) × ((j : I) → A j) → V) :
     (exAnteLaw ψ π σ).expect f =
       ψ.expect fun ω ↦ (π ω).expect fun t ↦ (σ ω t).expect fun a ↦ f (ω, t, a) := by
-  simp only [FinDist.expect_eq_sum, Fintype.sum_prod_type, Finset.smul_sum, exAnteLaw,
-    FinDist.pmf, ← mul_smul, mul_assoc]
+  simp only [exAnteLaw, FinDist.expect_jointLaw]
 
 /-- The event that player `i` receives a given signal and recommendation. -/
 abbrev observation (i : I) (s : T i) (r : A i) :

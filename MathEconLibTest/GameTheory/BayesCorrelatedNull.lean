@@ -30,17 +30,6 @@ private def replaceRow (ω₀ : Bool) (t₀ : Unit → Bool) (row : FinDist (Uni
     (ω : Bool) (t : Unit → Bool) : FinDist (Unit → Fin 3) :=
   if ω = ω₀ ∧ t = t₀ then row else recommend 0 ω t
 
-/-- The revealing signal is true only in the right state. Changing its row in the left state
-preserves every statewise signal–recommendation weight. -/
-private lemma null_signal_statewise (row : FinDist (Unit → Fin 3)) (ω : Bool)
-    (t : Unit → Bool) (a : Unit → Fin 3) :
-    OriginalSignal.signals ω t * replaceRow false (fun _ ↦ true) row ω t a =
-      OriginalSignal.signals ω t * recommend 0 ω t a := by
-  by_cases h : ω = false ∧ t = fun _ ↦ true
-  · obtain ⟨rfl, rfl⟩ := h
-    norm_num [OriginalSignal.signals, funext_iff]
-  · simp [replaceRow, h]
-
 example :
     let t : Unit → Bool := fun _ ↦ true
     (FinDist.uniform : FinDist Bool) false = 1 / 2 ∧
@@ -50,16 +39,24 @@ example :
 example (row : FinDist (Unit → Fin 3)) :
     exAnteLaw FinDist.uniform OriginalSignal.signals (replaceRow false (fun _ ↦ true) row) =
       exAnteLaw FinDist.uniform OriginalSignal.signals (recommend 0) := by
-  apply FinDist.ext
-  rintro ⟨ω, t, a⟩
-  simp only [FinDist.pmf_eq_coe, exAnteLaw_apply, mul_assoc, null_signal_statewise]
+  unfold exAnteLaw
+  refine congrArg (FinDist.jointLaw FinDist.uniform) (funext fun ω ↦ ?_)
+  apply FinDist.jointLaw_congr_on_support
+  intro t ht
+  have hne : ¬ (ω = false ∧ t = fun _ ↦ true) := by
+    rintro ⟨rfl, rfl⟩
+    norm_num [OriginalSignal.signals, funext_iff] at ht
+  simp [replaceRow, hne]
 
 example (row : FinDist (Unit → Fin 3)) :
     exAnteLaw (FinDist.pure false) signals (replaceRow true (fun _ ↦ false) row) =
       exAnteLaw (FinDist.pure false) signals (recommend 0) := by
-  apply FinDist.ext
-  rintro ⟨ω, t, a⟩
-  cases ω <;> simp [replaceRow]
+  unfold exAnteLaw
+  apply FinDist.jointLaw_congr_on_support
+  intro ω hω
+  cases ω with
+  | false => congr 1
+  | true => simp at hω
 
 -- At the right state's supported signal, replacing B by C raises the statewise mass on C to one.
 example :
