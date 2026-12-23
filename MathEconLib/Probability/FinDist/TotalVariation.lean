@@ -21,6 +21,8 @@ times the payoff's span. For payoffs in `[0, 1]`, the bound is total variation i
 
 * `FinDist.expect_sub_le_tv_mul_of_span_le`: A one-sided expectation bound from a bound on the
   payoff's span.
+* `FinDist.abs_expect_sub_le_tv_mul_of_span_le`: The absolute expectation bound from a bound on
+  the payoff's span.
 * `FinDist.abs_expect_sub_le_tv`: The absolute expectation bound for payoffs in `[0, 1]`.
 
 ## Tags
@@ -75,15 +77,20 @@ theorem expect_sub_le_tv_mul_of_span_le (p q : FinDist α) (f : α → ℝ) {d :
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_left hx (abs_nonneg _)
 
+/-- The absolute expectation difference is bounded by total variation times any upper bound on
+the payoff's span. -/
+theorem abs_expect_sub_le_tv_mul_of_span_le (p q : FinDist α) (f : α → ℝ) {d : ℝ}
+    (h : ∀ x y, f x - f y ≤ d) : |p.expect f - q.expect f| ≤ p.tv q * d := by
+  have hpq := p.expect_sub_le_tv_mul_of_span_le q f h
+  have hqp := q.expect_sub_le_tv_mul_of_span_le p f h
+  rw [tv_comm q p] at hqp
+  exact abs_le.mpr ⟨by simpa only [neg_sub] using neg_le_neg hqp, hpq⟩
+
 /-- For a payoff taking values in `[0, 1]`, the absolute expectation difference is bounded by total
 variation. -/
 theorem abs_expect_sub_le_tv (p q : FinDist α) (f : α → ℝ)
     (h₀ : ∀ x, 0 ≤ f x) (h₁ : ∀ x, f x ≤ 1) : |p.expect f - q.expect f| ≤ p.tv q := by
   have span : ∀ x y, f x - f y ≤ 1 := fun x y ↦ (sub_le_self _ (h₀ y)).trans (h₁ x)
-  have hpq := p.expect_sub_le_tv_mul_of_span_le q f span
-  have hqp := q.expect_sub_le_tv_mul_of_span_le p f span
-  rw [mul_one] at hpq
-  rw [tv_comm q p, mul_one] at hqp
-  exact abs_le.mpr ⟨by simpa only [neg_sub] using neg_le_neg hqp, hpq⟩
+  simpa only [mul_one] using p.abs_expect_sub_le_tv_mul_of_span_le q f span
 
 end MathEconLib.Probability.FinDist
