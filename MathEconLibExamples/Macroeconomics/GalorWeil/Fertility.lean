@@ -20,7 +20,9 @@ fixed. The parent chooses a real quantity of children subject to a consumption f
 `c`. The floor enters feasibility. Utility depends on own consumption and the combined
 earnings of the children.
 
-`Fertility.isChoice_iff` characterizes every optimum at positive income and child earnings.
+`Fertility.isChoice_iff` assumes `0 < γ < 1`, a positive subsistence floor `c`,
+a positive time cost `k`, positive potential parental earnings `z`, and positive
+earnings per child `b`. Under these assumptions it characterizes every optimum.
 Below subsistence no feasible choice exists. At the floor only zero is feasible. Above it
 the unique optimum spends the smaller of the preferred time share and the share permitted
 by subsistence. Strict weighted AM–GM compares all feasible quantities, including zero.
@@ -36,11 +38,11 @@ This example isolates the quantity decision conditional on child quality.
 
 @[expose] public section
 
-namespace MathEconLibExamples.Macroeconomics.GalorWeil
+namespace MathEconLib.Examples.Macroeconomics.GalorWeil
 
 namespace Parent
 
-/-- Time spent raising children at the optimum, as a share of available time. -/
+/-- Candidate time spent raising children, as a share of available time. -/
 noncomputable def childTime (γ cMin z : ℝ) : ℝ := min γ (1 - cMin / z)
 
 lemma childTime_pos {γ cMin z : ℝ} (hγ : 0 < γ) (hc : 0 < cMin) (hz : cMin < z) :
@@ -115,7 +117,10 @@ def Regular (F : Fertility) : Prop :=
 noncomputable def quantity (F : Fertility) (z : ℝ) : ℝ :=
   Parent.childTime F.γ F.c z / F.k
 
-/-- A nonnegative quantity that leaves enough income to consume at least the floor. -/
+/-- A nonnegative quantity satisfying the subsistence budget inequality.
+With positive potential income, subsistence floor and time cost, this also ensures
+that child-rearing time is below the unit endowment. Without these restrictions,
+the raw predicate need not describe a feasible time allocation. -/
 def Feasible (F : Fertility) (z n : ℝ) : Prop :=
   0 ≤ n ∧ F.c ≤ z * (1 - n * F.k)
 
@@ -132,9 +137,10 @@ lemma feasible_time_le {F : Fertility} {z n : ℝ} (hz : 0 < z)
   have := (div_le_iff₀ hz).mpr (by simpa [mul_comm] using hf.2)
   nlinarith
 
-lemma feasible_income {F : Fertility} {z n : ℝ} (h : F.Regular)
+/-- Feasibility requires income to cover subsistence when child-rearing cost is nonnegative. -/
+lemma feasible_income {F : Fertility} {z n : ℝ} (hk : 0 ≤ F.k)
     (hz : 0 < z) (hf : F.Feasible z n) : F.c ≤ z := by
-  have ht := mul_nonneg hf.1 h.2.2.2.le
+  have ht := mul_nonneg hf.1 hk
   have hh := hf.2
   nlinarith [mul_nonneg hz.le ht]
 
@@ -153,11 +159,12 @@ lemma quantity_feasible {F : Fertility} {z : ℝ} (h : F.Regular)
 lemma boundary_quantity {F : Fertility} (h : F.Regular) : F.quantity F.c = 0 := by
   simp [quantity, Parent.childTime, div_self h.2.2.1.ne', min_eq_right h.1.le]
 
-lemma boundary_feasible_zero {F : Fertility} {n : ℝ} (h : F.Regular)
-    (hf : F.Feasible F.c n) : n = 0 := by
-  have ht := feasible_time_le h.2.2.1 hf
-  rw [div_self h.2.2.1.ne'] at ht
-  have hn : n ≤ 0 := by nlinarith [h.2.2.2]
+/-- Positive subsistence and child-rearing cost force zero fertility at the floor. -/
+lemma boundary_feasible_zero {F : Fertility} {n : ℝ}
+    (hc : 0 < F.c) (hk : 0 < F.k) (hf : F.Feasible F.c n) : n = 0 := by
+  have ht := feasible_time_le hc hf
+  rw [div_self hc.ne'] at ht
+  have hn : n ≤ 0 := by nlinarith [hk]
   exact le_antisymm hn hf.1
 
 /-- Every distinct feasible fertility has strictly smaller utility above subsistence. -/
@@ -185,11 +192,11 @@ theorem isChoice_iff {F : Fertility} {z b n : ℝ} (h : F.Regular)
     F.IsChoice z b n ↔ F.c ≤ z ∧ n = F.quantity z := by
   constructor
   · intro hn
-    have hcz := feasible_income h hz hn.1
+    have hcz := feasible_income h.2.2.2.le hz hn.1
     refine ⟨hcz, ?_⟩
     rcases hcz.eq_or_lt with heq | hlt
     · subst z
-      rw [boundary_feasible_zero h hn.1, boundary_quantity h]
+      rw [boundary_feasible_zero h.2.2.1 h.2.2.2 hn.1, boundary_quantity h]
     · by_contra hne
       exact (not_lt_of_ge (hn.2 _ (quantity_feasible h hcz)))
         (strict_optimal h hlt hb hn.1 hne)
@@ -198,10 +205,10 @@ theorem isChoice_iff {F : Fertility} {z b n : ℝ} (h : F.Regular)
     intro m hm
     rcases hcz.eq_or_lt with heq | hlt
     · subst z
-      rw [boundary_feasible_zero h hm, boundary_quantity h]
+      rw [boundary_feasible_zero h.2.2.1 h.2.2.2 hm, boundary_quantity h]
     · by_cases heq : m = F.quantity z
       · rw [heq]
       · exact (strict_optimal h hlt hb hm heq).le
 
 end Fertility
-end MathEconLibExamples.Macroeconomics.GalorWeil
+end MathEconLib.Examples.Macroeconomics.GalorWeil
