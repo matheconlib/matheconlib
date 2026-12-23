@@ -6,7 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.Probability.FinDist.Measure
-public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Invariance
 
 /-!
 # Finite transition rows as measurable kernels
@@ -23,6 +23,7 @@ of its finite mixture. Composing two such kernels agrees with mixing their rows.
 
 * `FinDist.toMeasure_finMixture`: Agreement with application of a kernel to a measure.
 * `FinDist.toKernel_finMixture`: Agreement with composition of kernels.
+* `FinDist.stationary_iff_invariant`: Finite stationarity agrees with kernel invariance.
 
 ## Tags
 
@@ -72,5 +73,13 @@ theorem toKernel_finMixture [MeasurableSingletonClass β] [Fintype γ] [Measurab
     toKernel (fun a ↦ FinDist.finMixture (P a) Q) = toKernel Q ∘ₖ toKernel P := by
   ext a s hs
   rw [toKernel_apply, toMeasure_finMixture, Kernel.comp_apply, toKernel_apply]
+
+/-- A finite law is stationary for `P` exactly when its measure is invariant under the
+converted kernel. Measurable singletons let the measure determine the finite law. -/
+theorem stationary_iff_invariant (μ : FinDist α) (P : α → FinDist α) :
+    finMixture μ P = μ ↔ (toKernel P).Invariant μ.toMeasure := by
+  change finMixture μ P = μ ↔ toKernel P ∘ₘ μ.toMeasure = μ.toMeasure
+  rw [← toMeasure_finMixture]
+  exact ⟨congrArg toMeasure, fun h ↦ toPMF_injective (PMF.toMeasure_injective h)⟩
 
 end MathEconLib.Probability.FinDist

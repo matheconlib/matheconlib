@@ -280,6 +280,100 @@ class SubjectSetByAMaintainer(unittest.TestCase):
         self.assertEqual((w.reviewers, record_of(w)["roles"], record_of(w)["subject"]), ([], roles, AUC))
 
 
+class RequestsWhileTheSubjectIsUnclear(unittest.TestCase):
+    """A mixed-area pull request: Mechanism design and Auctions. A maintainer asks someone directly."""
+
+    MAINT = "a-maintainer"
+
+    def after(self, w, asked, router=(), files=TWO):
+        """The world after the live pass ``w``, with every request the router made and those in ``asked``."""
+        router = list(router) + [m for m in w.reviewers if m not in router]
+        timeline = [base.requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in router]
+        timeline += [base.requested_event(m, "2026-12-14T02:00:00Z", actor=self.MAINT) for m in asked]
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": w.comments[-1][2]}
+        return world(pr=pull(requested=router + list(asked)), timeline=timeline, comments=[mine], files=files), router
+
+    def test_a_request_fills_no_role_until_a_maintainer_sets_the_subject(self):
+        first = go(world(files=TWO))[2]
+        # R[6] is listed for Mechanism design only, R[2] for both areas: neither decides the subject.
+        for asked in ([R[6]], [R[2]]):
+            resp, _ = self.after(first, asked)
+            _, _, w, _ = go(resp, refresh=True)
+            record = record_of(w)
+            self.assertEqual((w.reviewers, record["roles"], record["subject"]), ([], {}, None), asked)
+            self.assertIn("- Subject review: needs a maintainer (the changed paths fall in several areas)", lines(w))
+            self.assertIn("- Second reader: needs a maintainer (the subject is not decided yet)", lines(w))
+            self.assertIn(f"- Also on this pull request, outside these roles: awaiting `{asked[0]}`", lines(w))
+        # The same before the router's first pass.
+        resp = world(pr=pull(requested=[R[6]]), files=TWO,
+                     timeline=[base.requested_event(R[6], "2026-12-14T00:30:00Z", actor=self.MAINT)])
+        _, _, w, _ = go(resp)
+        self.assertEqual((w.reviewers, record_of(w)["roles"]), ([], {}))
+        self.assertIn(f"- Also on this pull request, outside these roles: awaiting `{R[6]}`", lines(w))
+
+    def test_setting_the_subject_reuses_a_request_for_that_area_and_a_refresh_keeps_it(self):
+        first = go(world(files=TWO))[2]
+        resp, router = self.after(first, [R[6]])
+        unclear = go(resp, refresh=True)[2]
+        resp, router = self.after(unclear, [R[6]], router)
+        _, _, w, _ = go(resp, subject=MECH)
+        record = record_of(w)
+        self.assertEqual((record["subject"], record["subject_set"], record["roles"]["subject"]), (MECH, MECH, R[6]))
+        # Nobody is asked for the subject review: only the empty second reader role is filled.
+        self.assertEqual(w.reviewers, [record["roles"]["second_reader"]])
+        self.assertNotIn(R[6], w.reviewers)
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{R[6]}`", lines(w))
+        self.assertIn("- Subject: set by a maintainer.", lines(w))
+        self.assertFalse([x for x in lines(w) if x.startswith("- Also on this pull request")])
+        # A refresh keeps the area and the reviewer, asks nobody and leaves the comment as it is.
+        resp, router = self.after(w, [R[6]], router)
+        _, _, again, _ = go(resp, refresh=True)
+        self.assertEqual((again.reviewers, again.comments), ([], []))
+        _, _, dry, _ = go(resp, refresh=True, mode_cap="dry-run")
+        self.assertEqual(record_of(dry)["roles"], record["roles"])
+        self.assertEqual((record_of(dry)["subject"], record_of(dry)["subject_set"]), (MECH, MECH))
+        # The comment the refresh would write keeps the area with the subject reviewer.
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{R[6]}`", lines(dry))
+        self.assertIn("- Subject: set by a maintainer.", lines(dry))
+        self.assertEqual(lines(dry), lines(w))
+
+    def test_a_request_outside_the_area_set_becomes_the_second_reader(self):
+        # R[9] is listed for Auctions, not for Mechanism design.
+        first = go(world(files=TWO))[2]
+        resp, router = self.after(first, [R[9]])
+        _, _, w, _ = go(resp, subject=MECH)
+        record = record_of(w)
+        self.assertEqual(record["roles"]["second_reader"], R[9])
+        self.assertIn(record["roles"]["subject"], ROSTER.area(MECH).members)
+        self.assertEqual(w.reviewers, [record["roles"]["subject"]])
+
+    def test_people_outside_the_roles_are_shown_when_both_roles_are_filled(self):
+        first = go(world())[2]
+        self.assertEqual(len(first.reviewers), 2)
+        extra = next(m for m in (R[7], R[1], R[3]) if m not in first.reviewers)
+        resp, _ = self.after(first, [extra], files=None)
+        _, _, w, _ = go(resp, refresh=True)
+        self.assertEqual(w.reviewers, [])
+        # Both roles keep the reviewers on record, and the comment says so.
+        roles = record_of(first)["roles"]
+        self.assertEqual(record_of(w)["roles"], roles)
+        self.assertIn(f"- Subject review (Mechanism design): awaiting `{roles['subject']}`", lines(w))
+        self.assertIn(f"- Second reader: awaiting `{roles['second_reader']}`", lines(w))
+        # One line, for the person outside the roles only.
+        self.assertEqual([x for x in lines(w) if x.startswith("- Also on this pull request")],
+                         [f"- Also on this pull request, outside these roles: awaiting `{extra}`"])
+        # Their verdict is shown once they give one; a removed request takes them off.
+        resp[f"repos/{REPO}/pulls/{N}"] = pull(requested=first.reviewers)
+        resp[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"] = [approval(extra)]
+        _, _, done, _ = go(resp, refresh=True)
+        self.assertIn(f"- Also on this pull request, outside these roles: `{extra}` approved", lines(done))
+        resp[f"repos/{REPO}/pulls/{N}/reviews?per_page=100&page=1"] = []
+        resp[f"repos/{REPO}/issues/{N}/timeline?per_page=100&page=1"].append(
+            base.requested_event(extra, "2026-12-14T03:00:00Z", actor=self.MAINT, event="review_request_removed"))
+        _, _, gone, _ = go(resp, refresh=True)
+        self.assertFalse([x for x in lines(gone) if x.startswith("- Also on this pull request")])
+
+
 class Refresh(unittest.TestCase):
     def test_refresh_routes_a_pull_request_with_no_routing_comment(self):
         # Opened before the router went live, reopened, or taken out of the backlog:
@@ -441,6 +535,15 @@ class Carryover(unittest.TestCase):
     def ordinary(self, author="stranger"):
         return record_of(go(world(pr=pull(author=author)))[2])["roles"]["subject"]
 
+    def test_manual_workflow_records_the_verified_triggering_actor(self):
+        responses = self.joined(world(pr=self.pr()))
+        responses["users/bocowgill"] = {"id": 1121490}
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+               "GITHUB_ACTOR": "scduko", "GITHUB_TRIGGERING_ACTOR": "bocowgill"}
+        status, _, w, _ = go(responses, env=env, carryover_from=9, confirmed_by="scduko")
+        self.assertEqual(status, 0)
+        self.assertEqual(record_of(w)["carryover"]["by"], "bocowgill")
+
     def test_closing_link_from_the_design_author_is_a_candidate_until_a_maintainer_confirms_it(self):
         usual = self.ordinary("outsider")
         self.assertNotEqual(usual, self.design)  # the rules alone would ask someone else
@@ -558,6 +661,25 @@ class CoreDocsGroupAfterAnOrdinaryRun(unittest.TestCase):
         self.assertEqual(record["status"]["subject"], "awaiting")
         for m in core:
             self.assertIn(f"asked `{m}` for another look", again.comments[-1][2])
+
+    def test_a_group_reviewer_asked_by_hand_is_listed_once(self):
+        # A core process document and a Lean file. A maintainer has asked one group member
+        # directly; the group is then confirmed.
+        core = sorted(ROSTER.area(CORE).members)
+        files = [lean("CONTRIBUTING.md"), lean("MathEconLib/Mechanism/A.lean")]
+        first = go(world(files=files))[2]
+        by_hand = next(m for m in core if m not in first.reviewers)
+        asked = [base.requested_event(m, "2026-12-14T01:00:00Z", actor=ra.BOT) for m in first.reviewers]
+        asked.append(base.requested_event(by_hand, "2026-12-14T02:00:00Z", actor="a-maintainer"))
+        mine = {"id": 91, "user": user(ra.BOT, bot=True), "body": first.comments[-1][2]}
+        resp = world(pr=pull(requested=first.reviewers + [by_hand]), timeline=asked, comments=[mine], files=files)
+        group = go(resp, core_docs_group=True)[2]
+        self.assertNotIn(by_hand, group.reviewers)  # already asked
+        body = group.comments[-1][2]
+        core_line = next(x for x in lines(group) if x.startswith("- Core docs:"))
+        self.assertIn(f"`{by_hand}`", core_line)
+        self.assertEqual(ra._RECORD.sub("", body).count(f"`{by_hand}`"), 1)
+        self.assertFalse([x for x in lines(group) if x.startswith("- Also on this pull request")])
 
 
 class Records(unittest.TestCase):
