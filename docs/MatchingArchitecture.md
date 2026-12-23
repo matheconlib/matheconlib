@@ -140,8 +140,11 @@ The same direction applies to `leW`. The numerical comparison depends on the inp
 | `RankProfile.rank` in `RankPreferences` | Smaller ordinal rank | `rank y ≤ rank x` | Rank `n + 1` for `n` partners |
 
 For distinct scores, an option's ordinal rank is one plus the number of higher scores,
-counting `none` among the options. For columns `[X, Y, none]`, scores `[30, 10, 20]`
-give ranks `[1, 3, 2]`. Only `X` is acceptable. This order fits a score row but cannot
+counting `none` among the options. The ordinal rank of `none` is one plus the number
+of partners the agent finds acceptable.
+
+For columns `[X, Y, none]`, scores `[30, 10, 20]` give ranks `[1, 3, 2]`.
+Only `X` is acceptable. This order fits a score row but cannot
 be a complete `RankProfile` because `Y` falls below `none`. The checked example
 [`cutoffInput`](../MathEconLibExamples/Matching/CountingFoundations.lean) shows how
 the two sides can disagree about acceptability.
