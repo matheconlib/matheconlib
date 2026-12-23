@@ -8,8 +8,8 @@ module
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.GameTheory.Strategic.BestResponse
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
-import MathEconLib.ForMathlib.ApproximateSelection
 import MathEconLib.ForMathlib.Kakutani
+import MathEconLib.ForMathlib.Topology.Hemicontinuity
 import Mathlib.Analysis.LocallyConvex.WeakDual
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.DiracProba
@@ -370,38 +370,17 @@ lemma bestResponseCorr_isClosed_graph {ι : Type*} {A : ι → Type*} {O : Type*
 
 /-! ## Upper hemicontinuity -/
 
-/-- Failure of a correspondence to lie in a set is the projection of its graph outside that set. -/
-private lemma uhc_compl_eq_fst_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    {F : X → Set Y} {V : Set Y} :
-    {x : X | F x ⊆ V}ᶜ = Prod.fst '' ({p : X × Y | p.2 ∈ F p.1} ∩ (Set.univ ×ˢ Vᶜ)) := by
-  ext x
-  simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.mem_image, Set.mem_inter_iff,
-    Set.mem_prod, Set.mem_univ, true_and]
-  exact ⟨fun hx => by
-      rw [Set.not_subset] at hx
-      obtain ⟨y, hy_mem, hy_not⟩ := hx
-      exact ⟨(x, y), ⟨hy_mem, Set.mem_compl hy_not⟩, rfl⟩,
-    fun ⟨⟨_, b⟩, ⟨hb_mem, hb_compl⟩, rfl⟩ h => hb_compl (h hb_mem)⟩
-
 /-- A correspondence into compact action sets is upper hemicontinuous when its graph is closed. -/
 lemma uhc_of_closedGraph_compact {ι : Type*} {E : ι → Type*}
     [∀ i, TopologicalSpace (E i)]
-    [∀ i, T2Space (E i)]
     {k : (i : ι) → Set (E i)}
     (hk : ∀ i, IsCompact (k i))
     {F : ↑(Set.univ.pi k) → Set ((i : ι) → E i)}
     (hF_sub : ∀ x, F x ⊆ Set.univ.pi k)
     (hF_closed : IsClosed {p : ↑(Set.univ.pi k) × ((i : ι) → E i) | p.2 ∈ F p.1}) :
-    UpperHemicontinuous F := by
-  rw [upperHemicontinuous_iff_isOpen_of_isOpen]
-  intro V hV
-  rw [← isClosed_compl_iff, uhc_compl_eq_fst_image]
-  have hproduct_compact := isCompact_univ_pi hk
-  have hcompactSpace : CompactSpace ↑(Set.univ.pi k) :=
-    isCompact_iff_compactSpace.mp hproduct_compact
-  exact (((isCompact_univ.prod hproduct_compact).of_isClosed_subset
-    (hF_closed.inter (IsClosed.prod isClosed_univ hV.isClosed_compl))
-    (fun p hp => ⟨Set.mem_univ _, hF_sub p.1 hp.1⟩)).image continuous_fst).isClosed
+    UpperHemicontinuous F :=
+  upperHemicontinuous_of_isClosed_graph_of_subset_compact
+    (isCompact_univ_pi hk) hF_sub hF_closed
 
 /-- The best response correspondence is upper hemicontinuous for continuous payoffs on compact
 spaces. -/
