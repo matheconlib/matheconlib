@@ -28,8 +28,8 @@ player's reward and `τ` a unilateral change of that player's stationary strateg
 one-step deviation check for stationary deviations, with an explicit error bound. The
 constant `1 / (1 - β)` is attained, see the test file.
 
-For two players the induced law is the row `mixedTransitionRow` of
-`MathEconLib.GameTheory.Strategic.StochasticContinuation`, by definition.
+The induced law is the row `mixedTransitionRow` of
+`MathEconLib.GameTheory.Strategic.StochasticContinuation`.
 
 This is policy evaluation only. It does not assert existence of an equilibrium, a Shapley
 value, or anything about history-dependent strategies, and it is not part of a
@@ -37,8 +37,6 @@ uniform-equilibrium proof.
 
 ## Main declarations
 
-* `row`: successor-state law induced by an independent stationary profile.
-* `row_eq_mixedTransitionRow`: two-player agreement with the existing row.
 * `step_contractingWith`: one period of play is a `β`-contraction.
 * `value`, `step_value`, `eq_value_of_step_eq`: the unique fixed point.
 * `dist_value_le`: residual bound for a trial table.
@@ -63,39 +61,13 @@ open MathEconLib.Probability NNReal Filter
 
 namespace MathEconLib.GameTheory.StrategicGame.StationaryEvaluation
 
-section General
-
 variable {I S : Type*} [Fintype I] [DecidableEq I] [Fintype S]
 variable {A : S → I → Type*} [∀ s i, Fintype (A s i)]
-
-/-- The successor-state law induced at `s` by an independent stationary mixed profile. -/
-def row (P : ∀ s, (∀ i, A s i) → FinDist S) (σ : ∀ s, FiniteMixedStrategy (A s)) (s : S) :
-    FinDist S :=
-  FinDist.finMixture (FinDist.productD (σ s)) (P s)
-
-/-- Continuation under the induced row is iterated finite expectation. -/
-theorem expect_row (P : ∀ s, (∀ i, A s i) → FinDist S) (σ : ∀ s, FiniteMixedStrategy (A s))
-    (s : S) (v : S → ℝ) :
-    (row P σ s).expect v = (FinDist.productD (σ s)).expect (fun a ↦ (P s a).expect v) :=
-  FinDist.expect_finMixture _ _ _
-
-/-- Averaging immediate reward plus discounted continuation over the profile separates into
-expected reward plus discounted continuation under the induced row. -/
-theorem expect_discountedContinuation (P : ∀ s, (∀ i, A s i) → FinDist S)
-    (σ : ∀ s, FiniteMixedStrategy (A s)) (r : ∀ s, (∀ i, A s i) → ℝ) (s : S) (β : ℝ)
-    (v : S → ℝ) :
-    (FinDist.productD (σ s)).expect (fun a ↦ r s a + β * (P s a).expect v) =
-      (FinDist.productD (σ s)).expect (r s) + β * (row P σ s).expect v := by
-  rw [expect_row]
-  let μ := FinDist.productD (σ s)
-  let f : (∀ i, A s i) → ℝ := fun a ↦ (P s a).expect v
-  change μ.expect (r s + β • f) = μ.expect (r s) + β • μ.expect f
-  rw [FinDist.expect_add, FinDist.expect_smul]
 
 /-- One period of play under `σ` with reward `r`, followed by continuation table `v`. -/
 def step (P : ∀ s, (∀ i, A s i) → FinDist S) (σ : ∀ s, FiniteMixedStrategy (A s))
     (r : ∀ s, (∀ i, A s i) → ℝ) (β : ℝ≥0) (v : S → ℝ) (s : S) : ℝ :=
-  (FinDist.productD (σ s)).expect (r s) + (β : ℝ) * (row P σ s).expect v
+  (FinDist.productD (σ s)).expect (r s) + (β : ℝ) * (mixedTransitionRow P σ s).expect v
 
 variable (P : ∀ s, (∀ i, A s i) → FinDist S) (σ : ∀ s, FiniteMixedStrategy (A s))
 variable (r : ∀ s, (∀ i, A s i) → ℝ) (β : ℝ≥0)
@@ -113,7 +85,10 @@ theorem step_contractingWith (hβ : β < 1) : ContractingWith β (step P σ r β
   intro i
   simpa only [Pi.sub_apply, Real.norm_eq_abs] using norm_le_pi_norm (v - w) i
 
-/-- The discounted payoff table of the stationary profile for reward `r`. -/
+/-- The discounted payoff table of the stationary profile for reward `r`.
+This is the unique fixed point of `step`. Equality with the discounted sum of expected
+rewards is not proved here. The table is unnormalized: #991's payoff carries the factor
+`λ = 1 - β`, so the two differ by that factor. -/
 def value (hβ : β < 1) : S → ℝ :=
   ContractingWith.fixedPoint _ (step_contractingWith P σ r β hβ)
 
@@ -134,7 +109,7 @@ theorem dist_value_le (hβ : β < 1) (v : S → ℝ) :
 /-- One period of play is monotone in the continuation table. -/
 theorem step_mono : Monotone (step P σ r β) := by
   intro v w h s
-  have := mul_le_mul_of_nonneg_left ((row P σ s).expect_mono v w h) β.coe_nonneg
+  have := mul_le_mul_of_nonneg_left ((mixedTransitionRow P σ s).expect_mono v w h) β.coe_nonneg
   simp only [step]
   linarith
 
@@ -142,7 +117,8 @@ theorem step_mono : Monotone (step P σ r β) := by
 theorem step_add_const (v : S → ℝ) (c : ℝ) :
     step P σ r β (fun s ↦ v s + c) = fun s ↦ step P σ r β v s + β * c := by
   funext s
-  have h : (row P σ s).expect (fun s ↦ v s + c) = (row P σ s).expect v + c := by
+  have h : (mixedTransitionRow P σ s).expect (fun s ↦ v s + c) =
+      (mixedTransitionRow P σ s).expect v + c := by
     rw [show (fun s ↦ v s + c) = v + (fun _ ↦ c) from rfl, FinDist.expect_add,
       FinDist.expect_const]
   simp only [step, h]
@@ -186,19 +162,5 @@ theorem value_le_of_step_le_value (hβ : β < 1) (τ : ∀ s, FiniteMixedStrateg
   intro s
   have := value_le_add_of_step_le P σ r β hβ τ (ε := 0) (fun t ↦ by linarith [h t]) s
   simpa using this
-
-end General
-
-section TwoPlayer
-
-variable {S : Type*} [Fintype S] {A : S → Fin 2 → Type*} [∀ s i, Fintype (A s i)]
-
-/-- For two players the induced row is the existing `mixedTransitionRow`. -/
-theorem row_eq_mixedTransitionRow (P : ∀ s, (∀ i, A s i) → FinDist S)
-    (σ : ∀ s, FiniteMixedStrategy (A s)) :
-    row P σ = mixedTransitionRow P σ :=
-  rfl
-
-end TwoPlayer
 
 end MathEconLib.GameTheory.StrategicGame.StationaryEvaluation

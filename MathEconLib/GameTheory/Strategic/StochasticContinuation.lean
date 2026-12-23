@@ -34,8 +34,8 @@ open MathEconLib.Probability
 
 namespace MathEconLib.GameTheory.StrategicGame
 
-variable {S : Type*} [Fintype S]
-variable {A : S → Fin 2 → Type*}
+variable {I S : Type*} [Fintype I] [DecidableEq I] [Fintype S]
+variable {A : S → I → Type*}
 variable [∀ s i, Fintype (A s i)]
 
 /-- The transition row induced by the independent mixed profile at a state. -/
@@ -68,7 +68,7 @@ when its stage payoff is immediate reward plus discounted continuation.
 This is an adapter to the existing strategic-game API, not a new game carrier. -/
 theorem finiteExpectedPayoff_eq_discountedContinuation (P : ∀ s, (∀ i, A s i) → FinDist S)
     (σ : ∀ s, FiniteMixedStrategy (A s)) (r : ∀ s, (∀ i, A s i) → ℝ)
-    (s : S) (β : ℝ) (v : S → ℝ) (G : StrategicGame (Fin 2) (A s) ℝ) (i : Fin 2)
+    (s : S) (β : ℝ) (v : S → ℝ) (G : StrategicGame I (A s) ℝ) (i : I)
     (hpay : G.payoff i = fun a ↦ r s a + β * (P s a).expect v) :
     G.finiteExpectedPayoff i (σ s) =
       (FinDist.productD (σ s)).expect (r s) + β * (mixedTransitionRow P σ s).expect v := by
