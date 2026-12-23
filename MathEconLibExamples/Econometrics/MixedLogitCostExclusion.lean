@@ -22,8 +22,8 @@ from the same deviation data, which then enters the exclusion inequality.
 
 The application is automobile supply in Berry, Levinsohn, and Pakes (1995).
 The finite diagnostic below is an additional calculation. Its inputs are feasible
-deviations and their revenue and quantity changes. The numerical example in
-`docs/automobile-blp` checks the inequalities separately for fixed demand inputs.
+deviations and their revenue and quantity changes. The companion linked from
+`docs/automobile-blp/README.md` checks the inequalities for fixed demand inputs.
 
 ## References
 

@@ -1,3 +1,0 @@
-fixed_tastes_alpha=96.240051083250 max_log_share=8.1890e-13 min_raw_cost=0.63168487 evaluation_seconds=0.151930083
-stage=1 old_Q=407.379087275079 native_Q=407.379087274880 independent_gap=1.991793e-10 same_W_gap=3.018386e-11 same_theta_W_gap=6.502887e-11 same_theta_W_gradient_gap=3.957063e-9 max_delta_gap=5.417573e-6 max_cost_gap=2.648537e-6 max_theta_gap=5.250022e-6 max_linear_gap=1.075946e-6 max_se_gap=2.095622e-5
-stage=2 old_Q=276.797262645033 native_Q=276.797225586021 independent_gap=3.705901e-5 same_W_gap=2.933120e-11 same_theta_W_gap=2.052047e-11 same_theta_W_gradient_gap=6.016840e-10 max_delta_gap=1.607171e-5 max_cost_gap=4.880334e-6 max_theta_gap=1.161600e-5 max_linear_gap=5.133709e-6 max_se_gap=6.436974e-4

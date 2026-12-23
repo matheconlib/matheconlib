@@ -1,4 +1,0 @@
-stage 0: Q=761.596764347761 alpha=43.501000000000 projected=4.0902e2 adjoint_gap=5.116e-13 log_share=8.467e-13 max_solve=8.473e-13 min_cost=2.852833785 calls=0 clips=0 iter=0 code=0 seconds=0.990737
-stage 1: Q=407.379087274880 alpha=42.674805074834 projected=7.3113e-5 adjoint_gap=4.227e-13 log_share=8.280e-13 max_solve=8.997e-13 min_cost=0.022099751 calls=246 clips=14 iter=185 code=402 seconds=20.003615
-stage 2: Q=276.797225586021 alpha=55.231766916885 projected=1.3359e-6 adjoint_gap=1.616e-13 log_share=6.497e-13 max_solve=8.988e-13 min_cost=2.985649597 calls=97 clips=5 iter=86 code=402 seconds=8.463398
-workers=7 carry=true market_calls=55931 primal=15.219731 profile=0.037993 adjoint=12.023193 elapsed=29.458424666

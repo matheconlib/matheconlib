@@ -28,7 +28,8 @@ two adjoint solves are supplied. Deriving the system from a differentiable model
 and checking the numerical solves remain separate tasks.
 
 These identities support computations in the automobile-demand setting of Berry,
-Levinsohn, and Pakes (1995). The numerical example in `docs/automobile-blp`
+Levinsohn, and Pakes (1995). The companion linked from
+`docs/automobile-blp/README.md`
 tests floating-point accuracy and execution speed separately. See
 `docs/automobile-blp/Mathematics.md` for the derivation, including the sign of
 the cost response. The five exact examples in
