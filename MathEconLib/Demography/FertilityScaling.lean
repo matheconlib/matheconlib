@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Demography.StablePopulation
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
