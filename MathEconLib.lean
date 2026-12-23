@@ -194,6 +194,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Mechanism.PayoffEquivalence
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
