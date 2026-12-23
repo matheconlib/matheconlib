@@ -7,25 +7,34 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
 # Changing weights in nonlinear least squares
 
-Consider a line through a fixed parameter vector. The functions m are unweighted
-moments along the line. A new stage applies a fixed linear map R, which can include
-whitening and profiling. The derivative data at the same point can be shared across
-stages. Residuals and weighted derivatives must be transformed afresh.
+Along a line in parameter space, each GMM stage maps unweighted moments `m` to
+residuals `R m`. The stage weight is `W = RᵀR`. We hold `R` fixed along the line,
+so continuously updated weights are outside the scope of these results.
 
-We use half the sum of squares. Its directional curvature contains a residual term
-in addition to Gauss–Newton curvature. The descent certificate concerns a proposed
-step in a quadratic model. It gives no global convergence or floating-point guarantee.
+Stages can reuse derivatives at the same parameter point when the unweighted
+moment map `m` stays the same. Each stage recomputes its weighted residual and
+score. If profiling a nuisance parameter with new weights changes `m` itself,
+the derivatives of `m` must also be recomputed.
+
+`score_curvature` is a pointwise product rule. When the slopes agree with the
+residual derivatives in a neighborhood, `objective_curvature` gives the second
+derivative of half the sum of squares as the sum of the Gauss–Newton term and
+the residual curvature term. The descent certificate concerns the slope of a
+proposed step. A line search and global convergence are outside its scope.
 -/
 
 @[expose] public section
 
 namespace MathEconLib.Examples.Econometrics.AdaptiveGMM
+
+open Filter Topology
 
 variable {I K : Type*} [Fintype I]
 
@@ -51,13 +60,26 @@ theorem score (R : K → I → ℝ) (m : I → ℝ → ℝ) (d : I → ℝ) (t :
   convert (h.mul h).div_const 2 using 1
   ring
 
-/-- Differentiate the directional score, separating squared slopes and residual curvature. -/
+/-- Product rule for the sum of `r k * v k` when `v k t` is the slope of `r k` at `t`. -/
 theorem score_curvature (r v : K → ℝ → ℝ) (a : K → ℝ) (t : ℝ)
     (hr : ∀ k, HasDerivAt (r k) (v k t) t) (hv : ∀ k, HasDerivAt (v k) (a k) t) :
     HasDerivAt (fun x => ∑ k, r k x * v k x)
       ((∑ k, v k t ^ 2) + ∑ k, r k t * a k) t := by
   simp only [sq, ← Finset.sum_add_distrib]
   exact HasDerivAt.fun_sum fun k (_ : k ∈ Finset.univ) => (hr k).mul (hv k)
+
+/-- The second directional derivative of half the sum of squares when each
+`v k` is the derivative of `r k` throughout a neighborhood of `t`. -/
+theorem objective_curvature (r v : K → ℝ → ℝ) (a : K → ℝ) (t : ℝ)
+    (hr : ∀ k, ∀ᶠ x in 𝓝 t, HasDerivAt (r k) (v k x) x)
+    (hv : ∀ k, HasDerivAt (v k) (a k) t) :
+    HasDerivAt (deriv fun x => ∑ k, r k x ^ 2 / 2)
+      ((∑ k, v k t ^ 2) + ∑ k, r k t * a k) t := by
+  refine (score_curvature r v a t (fun k => (hr k).self_of_nhds) hv).congr_of_eventuallyEq ?_
+  filter_upwards [eventually_all.2 hr] with x hx
+  refine (HasDerivAt.fun_sum fun k _ => ?_).deriv
+  convert ((hx k).fun_pow 2).div_const 2 using 1
+  ring
 
 /-- Comparing a trial with the feasible zero step certifies strict descent of the
 linear part whenever the trial has strictly positive quadratic curvature. -/
@@ -71,14 +93,15 @@ theorem transfer {V U : Type*} [Zero V] [Zero U] (q : V → ℝ) (P : U → V)
     (u : U) (hu : u ≠ 0) : 0 < q (P u) :=
   hpos _ fun h => hu (hinj (h.trans hzero.symm))
 
-/-- A positive blend of two strictly positive curvature models remains a descent
-certificate after an injective change of variables, even for a constrained trial. -/
+/-- If a nonzero trial matches or improves on the zero step in the blended model,
+the positive weight on `b` ensures descent even when the Gauss–Newton term vanishes. -/
 theorem blended_descent {V U : Type*} [Zero V] [Zero U] (q b : V → ℝ) (P : U → V)
-    (hq : ∀ v, v ≠ 0 → 0 < q v) (hb : ∀ v, v ≠ 0 → 0 < b v)
+    (hq : ∀ v, v ≠ 0 → 0 ≤ q v) (hb : ∀ v, v ≠ 0 → 0 < b v)
     (hi : Function.Injective P) (h0 : P 0 = 0) (u : U) (hu : u ≠ 0)
-    {w s : ℝ} (hw : 0 < w) (hw' : w < 1)
-    (hstep : s + (w * q (P u) + (1 - w) * b (P u)) / 2 ≤ 0) : s < 0 :=
-  descent (add_pos (mul_pos hw (transfer q P hq hi h0 u hu))
-    (mul_pos (sub_pos.mpr hw') (transfer b P hb hi h0 u hu))) hstep
+    {w s : ℝ} (hw : 0 ≤ w) (hw' : w < 1)
+    (hstep : s + (w * q (P u) + (1 - w) * b (P u)) / 2 ≤ 0) : s < 0 := by
+  refine descent (transfer (fun v => w * q v + (1 - w) * b v) P ?_ hi h0 u hu) hstep
+  exact fun v hv => add_pos_of_nonneg_of_pos (mul_nonneg hw (hq v hv))
+    (mul_pos (sub_pos.mpr hw') (hb v hv))
 
 end MathEconLib.Examples.Econometrics.AdaptiveGMM
