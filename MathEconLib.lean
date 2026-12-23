@@ -60,6 +60,7 @@ public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.ContractTheory.FixedWage
 public import MathEconLib.ContractTheory.HiddenAction
 public import MathEconLib.ContractTheory.RedundantSignal
+public import MathEconLib.ContractTheory.WageDecomposition
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.Continuity
 public import MathEconLib.Decision.ExpectedUtility
