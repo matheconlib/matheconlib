@@ -1,8 +1,0 @@
-pair,order,workers,baseline_seconds,candidate_seconds,baseline_over_candidate,baseline_checks_passed,candidate_checks_passed,checks_per_fit,baseline_under_3,candidate_under_3
-1,baseline-first,7,3.860430875,2.562970958,1.506232782,5,5,5,0,1
-2,candidate-first,7,4.567928292,3.271102917,1.396448968,5,5,5,0,0
-3,baseline-first,7,4.622926542,3.012436584,1.534613730,5,5,5,0,0
-4,candidate-first,7,3.347928417,4.030587500,0.830630378,5,5,5,0,0
-5,baseline-first,7,3.719873791,3.242741500,1.147138553,5,5,5,0,0
-6,candidate-first,7,4.980210209,3.880096458,1.283527423,5,5,5,0,0
-7,baseline-first,7,3.806520167,3.515446458,1.082798504,5,5,5,0,0

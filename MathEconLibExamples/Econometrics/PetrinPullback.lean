@@ -11,8 +11,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Adjoints for the survey and pricing gradient
 
-The finite-block identities in this module support the Rust calculation in
-`docs/petrin/src/adjoint.rs`. The product set is one firm’s block for pricing
+The finite-block identities in this module support the Rust companion linked from
+`docs/petrin/README.md`. The product set is one firm’s block for pricing
 and the entire inside menu for the demand derivative. The application assumes
 exact share matching and exact adjoint solves along a differentiable path.
 
