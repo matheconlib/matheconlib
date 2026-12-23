@@ -130,6 +130,7 @@ import MathEconLibTest.Mechanism.GrovesPublicImport
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
+import MathEconLibTest.Mechanism.TwoCostSharpPublicImport
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
