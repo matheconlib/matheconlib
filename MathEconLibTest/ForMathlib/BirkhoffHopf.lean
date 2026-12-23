@@ -74,8 +74,8 @@ example : ∀ {q : ℝ}, 1 < q → ∀ s : ℝ, modulus q s < 2 * Real.log q := 
 
 /-! ## Positive kernels -/
 
-example : ∀ {I : Type uI} {J : Type uJ} [MeasurableSpace I] {A : J → I → ℝ}, KernelBounds A →
-    ∃ q : ℝ, 1 ≤ q ∧ CrossRatioBound A q := @KernelBounds.exists_crossRatioBound
+example : ∀ {I : Type uI} {J : Type uJ} {A : J → I → ℝ} {a b : ℝ}, 0 < a →
+    (∀ j i, a ≤ A j i ∧ A j i ≤ b) → CrossRatioBound A (b / a) := @crossRatioBound_div
 
 example : ∀ {I : Type uI} {J : Type uJ} [MeasurableSpace I] {m : Measure I} {A : J → I → ℝ}
     {v : I → ℝ} [IsFiniteMeasure m], m ≠ 0 → KernelBounds A → Measurable v →

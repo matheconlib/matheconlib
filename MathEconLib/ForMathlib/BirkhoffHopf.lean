@@ -41,6 +41,8 @@ specialization covers rectangular matrices.
 
 ## Main statements
 
+* `MathEconLib.BirkhoffHopf.crossRatioBound_div`: Entries between `a > 0` and `b` give the
+  cross-ratio bound with `q = b / a`.
 * `MathEconLib.BirkhoffHopf.isBounded_range_logIntegral`: The operator preserves bounded ranges.
 * `MathEconLib.BirkhoffHopf.modulus_lt_linear`: The nonlinear bound is strictly below the linear
   bound when `1 < q` and the spread is positive.
@@ -155,31 +157,30 @@ theorem spread_eq_zero_iff {v : S → ℝ} (hv : Bornology.IsBounded (Set.range 
     rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
     rw [h s t, dist_self]
 
+/-! ## Cross ratios -/
+
+/-- If every entry of `A` lies between `a > 0` and `b`, then `q = b / a` is admissible: every cross
+ratio is at most `(b / a) ^ 2`. A smaller `q` may also be admissible, and it gives a smaller
+contraction coefficient. The condition `1 ≤ b / a` in the contraction theorems holds as soon as `A`
+has an entry. -/
+theorem crossRatioBound_div {A : J → I → ℝ} {a b : ℝ} (ha : 0 < a)
+    (hA : ∀ j i, a ≤ A j i ∧ A j i ≤ b) : CrossRatioBound A (b / a) := by
+  intro j ℓ i k
+  have hb : 0 ≤ b := ha.le.trans ((hA j i).1.trans (hA j i).2)
+  have entry_le {s t : ℝ} (hs : s ≤ b) (ht : a ≤ t) : s ≤ b / a * t := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ ha]
+    exact mul_le_mul hs ht ha.le hb
+  calc
+    A j i * A ℓ k ≤ (b / a * A j k) * (b / a * A ℓ i) :=
+      mul_le_mul (entry_le (hA j i).2 (hA j k).1) (entry_le (hA ℓ k).2 (hA ℓ i).1)
+        (ha.le.trans (hA ℓ k).1) (mul_nonneg (div_nonneg hb ha.le) (ha.le.trans (hA j k).1))
+    _ = (b / a) ^ 2 * (A j k * A ℓ i) := by ring
+
 /-! ## Positive log integrals -/
 
 section LogIntegral
 
 variable [MeasurableSpace I] {m : Measure I} {A : J → I → ℝ} {v : I → ℝ}
-
-/-- Uniform positive bounds supply an admissible `q`, for example the ratio of the upper bound to
-the lower bound. -/
-theorem KernelBounds.exists_crossRatioBound (hA : KernelBounds A) :
-    ∃ q : ℝ, 1 ≤ q ∧ CrossRatioBound A q := by
-  obtain ⟨_, a, b, ha, hA⟩ := hA
-  let q : ℝ := max 1 (b / a)
-  have hq : 1 ≤ q := le_max_left _ _
-  have hq₀ : 0 ≤ q := zero_le_one.trans hq
-  have hb : b ≤ q * a := (div_le_iff₀ ha).mp (le_max_right _ _)
-  refine ⟨q, hq, fun j ℓ i k ↦ ?_⟩
-  have h₁ : A j i ≤ q * A j k :=
-    (hA j i).2.trans (hb.trans (mul_le_mul_of_nonneg_left (hA j k).1 hq₀))
-  have h₂ : A ℓ k ≤ q * A ℓ i :=
-    (hA ℓ k).2.trans (hb.trans (mul_le_mul_of_nonneg_left (hA ℓ i).1 hq₀))
-  calc
-    A j i * A ℓ k ≤ (q * A j k) * (q * A ℓ i) :=
-      mul_le_mul h₁ h₂ (ha.le.trans (hA ℓ k).1)
-        (mul_nonneg hq₀ (ha.le.trans (hA j k).1))
-    _ = q ^ 2 * (A j k * A ℓ i) := by ring
 
 private theorem integrable_kernel_mul_exp [IsFiniteMeasure m] (hA : KernelBounds A)
     (hv : Measurable v) (bv : Bornology.IsBounded (Set.range v)) (j : J) :

@@ -90,11 +90,15 @@ theorem tradeWeight_pos (j i : Fin 2) : 0 < tradeWeight j i := by
   unfold shippingCost
   split <;> norm_num
 
-/-- Every cross ratio of the trade weights is at most `2 ^ 2 = 4`. -/
+/-- Every trade weight lies between `1 / 2` and `1`, so every cross ratio is at most
+`(1 / (1 / 2)) ^ 2 = 2 ^ 2 = 4`. -/
 theorem crossRatioBound_tradeWeight : CrossRatioBound tradeWeight 2 := by
-  intro j ℓ i k
-  fin_cases j <;> fin_cases ℓ <;> fin_cases i <;> fin_cases k <;>
-    norm_num [tradeWeight, shippingCost]
+  rw [← show (1 : ℝ) / (1 / 2) = 2 by norm_num]
+  apply crossRatioBound_div (by norm_num)
+  intro j i
+  change 1 / 2 ≤ (shippingCost i j)⁻¹ ∧ (shippingCost i j)⁻¹ ≤ 1
+  unfold shippingCost
+  split <;> norm_num
 
 /-- The cross ratio of home to foreign weights equals four, so no smaller `q` is admissible. -/
 theorem two_le_of_crossRatioBound {q : ℝ} (hq : 1 ≤ q) (h : CrossRatioBound tradeWeight q) :
