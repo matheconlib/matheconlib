@@ -19,4 +19,4 @@ variable {R B Y V : Type*} [Semiring R] [AddCommGroup B] [Module R B]
 
 example (A : B →ₗ[R] Y) (L : B →ₗ[R] V) (p : Y) (hs : ∃ x, A x = p) :
     IsPointIdentified Set.univ A L p ↔ A.ker ≤ L.ker :=
-  pointIdentified_linear_iff A L p hs
+  isPointIdentified_linear_iff A L p hs

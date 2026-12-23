@@ -14,7 +14,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Identifying a contrast without identifying each coefficient
 
-Two moments fix the sum of the first two coefficients and the sum of the last two.
+The observation map returns two population moments: the sum of the first two coefficients and
+the sum of the last two. How precisely a sample estimates them is a separate question.
 The difference of the moments recovers the difference of the outer coefficients.
 Restricting the middle coefficient to zero makes the first coefficient identifiable too.
 
@@ -27,7 +28,7 @@ namespace MathEconLib.Examples.Econometrics.LinearIdentification
 
 open MathEconLib.Identification
 
-/-- The observed sums of adjacent coefficients. -/
+/-- The observation map: two population moments, each a sum of adjacent coefficients. -/
 def moments : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ where
   toFun v := (v.1 + v.2.1, v.2.1 + v.2.2)
   map_add' x y := by ext <;> simp <;> ring
@@ -42,7 +43,7 @@ def contrast : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ where
 /-- For every feasible observation, the contrast is identified by differencing. -/
 theorem contrast_identified (p : ℝ × ℝ) (hs : ∃ v, moments v = p) :
     IsPointIdentified Set.univ moments contrast p := by
-  refine (pointIdentified_linear_iff moments contrast p hs).mpr ?_
+  refine (isPointIdentified_linear_iff moments contrast p hs).mpr ?_
   intro v hv
   rw [LinearMap.mem_ker] at hv ⊢
   have hx : v.1 + v.2.1 = 0 := congrArg Prod.fst hv
