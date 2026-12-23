@@ -14,8 +14,10 @@ public import MathEconLib.Probability.FinDist.Map
 
 The principal observes output and a signal whose conditional law given output is common to
 all efforts. Paying a certainty equivalent for each output preserves the agent's entire
-utility function over efforts. A risk-neutral principal saves exactly the expected conditional
-risk premium. Strict savings require a positive premium at some output reached by the effort.
+utility function over efforts. A risk-neutral principal saves exactly the expected row wage
+reduction; when the replacement wages are the row certainty equivalents, that reduction is
+the expected conditional risk premium. Strict savings require a positive reduction at some
+output reached by the effort.
 
 Rows are supplied even for outputs impossible under a particular effort. No conditioning
 on null events or finite enumeration of efforts is needed.
@@ -56,7 +58,10 @@ theorem agentUtility_jointSignal (c : A → ℝ)
   rw [agentUtility, agentUtility, expect_jointSignal]
   exact congrArg (· - c a) (congrArg (P a).expect (funext fun x ↦ (ht x).2))
 
-/-- Expected wage savings are the expected row risk premium. -/
+/-- Expected wage savings are the expected row wage reduction. When `t` is the row
+certainty equivalent of `w`, as constructed in `exists_redundantSignal_replacement`, the
+reduction is the conditional risk premium, so the savings are the expected conditional
+risk premium. -/
 theorem jointSignal_savings (a : A) (w : X × Y → ℝ) (t : X → ℝ) :
     (jointSignal P Q a).expect w - (P a).expect t =
       (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x) - t x) := by
