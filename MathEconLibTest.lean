@@ -37,6 +37,7 @@ import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
+import MathEconLibTest.ContractTheory.FixedWage
 import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
 import MathEconLibTest.Decision.Compatibility
