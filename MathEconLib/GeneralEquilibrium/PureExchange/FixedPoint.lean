@@ -76,9 +76,13 @@ lemma convex_priceSimplex : Convex ℝ (priceSimplex (L := L)) := by
   exact ⟨Convexity.convexCombPair a b ha hb hab p q, by
     simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul]⟩
 
-lemma priceSimplex_nonempty (hL : 0 < L) : (priceSimplex (L := L)).Nonempty := by
+/-- The price vector concentrated on good `k` is normalized. -/
+lemma single_mem_priceSimplex (k : Fin L) : Pi.single k (1 : ℝ) ∈ priceSimplex := by
   rw [priceSimplex_eq_range_weights]
-  exact ⟨_, Convexity.StdSimplex.single (⟨0, hL⟩ : Fin L), rfl⟩
+  exact ⟨Convexity.StdSimplex.single k, Finsupp.single_eq_pi_single k 1⟩
+
+lemma priceSimplex_nonempty (hL : 0 < L) : (priceSimplex (L := L)).Nonempty :=
+  ⟨_, single_mem_priceSimplex ⟨0, hL⟩⟩
 
 /-- The auctioneer chooses every normalized price maximizing excess-demand value. -/
 def auctionDemand (z : Bundle L) : Set (Bundle L) :=

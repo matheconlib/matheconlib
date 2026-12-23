@@ -75,16 +75,11 @@ lemma aggregate_le_of_auctioneer {I : Type*} [Fintype I]
     (hauction : ∀ q ∈ priceSimplex,
       dot q ((∑ i, x i) - ∑ i, e i) ≤ dot p ((∑ i, x i) - ∑ i, e i)) :
     (∑ i, x i) ≤ ∑ i, e i := by
-  classical
   have hwalras : dot p ((∑ i, x i) - ∑ i, e i) ≤ 0 := by
     rw [dot_sub, dot_sum, dot_sum]
     exact sub_nonpos.mpr (Finset.sum_le_sum fun i _ => hbudget i)
   intro k
-  have hvertex : Pi.single k (1 : ℝ) ∈ priceSimplex := by
-    refine ⟨fun j => ?_, ?_⟩
-    · by_cases h : k = j <;> simp [h]
-    · simp
-  have h := (hauction (Pi.single k 1) hvertex).trans hwalras
+  have h := (hauction (Pi.single k 1) (single_mem_priceSimplex k)).trans hwalras
   simpa only [dot, single_dotProduct, one_mul, Pi.sub_apply, sub_nonpos] using h
 
 /-- Positive prices turn value clearing and free disposal into exact clearing. -/
