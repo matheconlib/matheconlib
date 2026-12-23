@@ -5,17 +5,45 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.Probability.FinDist.Map
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
 # Saving a leave day for a future disruption
 
-A worker observes the current loss before deciding whether to use one day of paid leave.
-The continuation law is unchanged by the decision and unused leave expires. For policy
-context see Maternity and Family Leave Policy (NBER WP 23069). This example models
-short-term income replacement only.
+A worker holds a bank of paid leave days. Each period a disruption with loss `X i` is drawn
+from a fixed finite law `d`; the worker sees the loss and then either spends a day, avoiding
+the loss, or saves it. Unused days expire at the horizon. `leaveValue d X β n k` is the
+expected discounted loss avoided with `n` periods and `k` days left.
+
+## Main results
+
+* `use_day_iff`: spending a day is weakly optimal exactly when the observed loss is at least
+  the discounted marginal value of the day.
+* `marginal_antitone`: the marginal value of a day is weakly decreasing in the bank size
+  (diminishing returns), via the sandwich `marginal_bounds`.
+* `marginal_zero`, `marginal_nonneg`: a day beyond the horizon is worthless, and an extra day
+  never hurts, even with signed losses.
+* `expect_iterate_bellman`: `leaveValue` is the expectation of `n` rounds of value iteration
+  for the finite model `model d X K` of `MathEconLib.DynamicProgramming.StochasticBellman`,
+  so `spend_iff` states the threshold rule for that model's Bellman scores.
+
+The structure is the single-resource capacity-control problem of revenue management, where
+the analogous monotonicity of the marginal value of capacity yields critical-value booking
+policies (Lee and Hersh 1993). Here the decision is binary, the loss law does not depend on
+time, and only short-term income replacement is modelled; the labour-market effects surveyed
+by Rossin-Slater (2017) are not formalized.
+
+## References
+
+Tak C. Lee and Marvin Hersh (1993), *A Model for Dynamic Airline Seat Inventory Control with
+Multiple Seat Bookings*, *Transportation Science* **27**(3), 252–265.
+[DOI: 10.1287/trsc.27.3.252](https://doi.org/10.1287/trsc.27.3.252).
+
+Maya Rossin-Slater (2017), *Maternity and Family Leave Policy*, NBER Working Paper 23069.
+[DOI: 10.3386/w23069](https://doi.org/10.3386/w23069).
 -/
 
 @[expose] public section
@@ -116,5 +144,100 @@ theorem marginal_nonneg (hb : 0 ≤ β) (n k : ℕ) : 0 ≤ marginal d X β n k 
   have h := marginal_antitone d X β hb n (Nat.le_add_right k n)
   rw [marginal_zero d X β n (k + n) (by omega)] at h
   exact h
+
+private theorem leaveValue_zero_days (n : ℕ) : leaveValue d X β n 0 = 0 := by
+  cases n <;> simp [leaveValue]
+
+/-! ### The leave problem as a finite Markov decision model -/
+
+section Bellman
+
+open MathEconLib.DynamicProgramming.StochasticBellman NNReal
+
+variable [DecidableEq α] (K : ℕ)
+
+/-- Days left after a decision: spending removes one day, saving keeps the bank. -/
+def daysAfter (k : Fin (K + 1)) (use : Bool) : Fin (K + 1) :=
+  if use then ⟨k.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) k.isLt⟩ else k
+
+/-- The leave problem with at most `K` banked days. A state records the days left and the
+current loss; spending (`true`) is feasible only with a positive bank. -/
+def model : Model (Fin (K + 1) × α) Bool where
+  menu s := if s.1.val = 0 then {false} else Finset.univ
+  available s := by
+    show (if s.1.val = 0 then ({false} : Finset Bool) else Finset.univ).Nonempty
+    split_ifs <;> simp
+  reward s use := if use then X s.2 else 0
+  row s use := d.map fun j ↦ (daysAfter K s.1 use, j)
+
+/-- A Bellman score depends on the continuation only through its expectation per bank size. -/
+theorem score_of_expect (δ : ℝ≥0) (v : Fin (K + 1) × α → ℝ) (L : ℕ → ℝ)
+    (hv : ∀ k, d.expect (fun i ↦ v (k, i)) = L k) (s : Fin (K + 1) × α) (a : Bool) :
+    score (model d X K) δ v s a = (if a then X s.2 else 0) + δ * L (daysAfter K s.1 a) := by
+  rw [score]
+  change (if a then X s.2 else 0) +
+    (δ : ℝ) * (d.map fun j ↦ (daysAfter K s.1 a, j)).expect v = _
+  simp only [FinDist.expect_map, Function.comp_def, hv]
+
+/-- `leaveValue` is the expected value of `n` rounds of value iteration from zero. -/
+theorem expect_iterate_bellman (δ : ℝ≥0) (n : ℕ) (k : Fin (K + 1)) :
+    d.expect (fun i ↦ (bellman (model d X K) δ)^[n] 0 (k, i)) = leaveValue d X δ n k := by
+  induction n generalizing k with
+  | zero =>
+    simp only [Function.iterate_zero, id_eq, Pi.zero_apply, leaveValue]
+    exact d.expect_const 0
+  | succ n ih =>
+    have hs := score_of_expect d X K δ _ (leaveValue d X δ n) ih
+    rcases k with ⟨_ | m, hm⟩
+    · have hk : ∀ i, (bellman (model d X K) δ)^[n + 1] 0 (⟨0, hm⟩, i) = 0 := by
+        intro i
+        rw [Function.iterate_succ_apply']
+        obtain ⟨a, ha, he⟩ :=
+          attained (model d X K) δ ((bellman (model d X K) δ)^[n] 0) (⟨0, hm⟩, i)
+        have hf : a = false := by simpa [model] using ha
+        subst hf
+        rw [he, hs]
+        simp [daysAfter, leaveValue_zero_days]
+      show d.expect _ = leaveValue d X δ (n + 1) 0
+      rw [leaveValue_zero_days]
+      simp only [hk]
+      exact d.expect_const 0
+    · have hk : ∀ i, (bellman (model d X K) δ)^[n + 1] 0 (⟨m + 1, hm⟩, i) =
+          max (X i + δ * leaveValue d X δ n m) (δ * leaveValue d X δ n (m + 1)) := by
+        intro i
+        rw [Function.iterate_succ_apply']
+        have h1 := hs (⟨m + 1, hm⟩, i) true
+        have h2 := hs (⟨m + 1, hm⟩, i) false
+        simp only [daysAfter, Bool.false_eq_true, ↓reduceIte, zero_add,
+          add_tsub_cancel_right] at h1 h2
+        have hmem : ∀ a, a ∈ (model d X K).menu (⟨m + 1, hm⟩, i) := fun a ↦ by
+          simp [model]
+        apply le_antisymm
+        · obtain ⟨a, -, ha⟩ :=
+            attained (model d X K) δ ((bellman (model d X K) δ)^[n] 0) (⟨m + 1, hm⟩, i)
+          rw [ha]
+          cases a
+          · rw [h2]; exact le_max_right _ _
+          · rw [h1]; exact le_max_left _ _
+        · refine max_le ?_ ?_
+          · rw [← h1]; exact score_le_bellman _ _ _ _ (hmem true)
+          · rw [← h2]; exact score_le_bellman _ _ _ _ (hmem false)
+      show d.expect _ = leaveValue d X δ (n + 1) (m + 1)
+      rw [leaveValue]
+      exact congrArg d.expect (funext hk)
+
+/-- The threshold rule for the model's Bellman scores: with `n` periods left after today and
+`m + 1` days in the bank, spending scores at least as well as saving exactly when the
+observed loss reaches the discounted marginal value of the `(m + 1)`-st day. -/
+theorem spend_iff (δ : ℝ≥0) (n m : ℕ) (hm : m + 1 < K + 1) (i : α) :
+    score (model d X K) δ ((bellman (model d X K) δ)^[n] 0) (⟨m + 1, hm⟩, i) false ≤
+        score (model d X K) δ ((bellman (model d X K) δ)^[n] 0) (⟨m + 1, hm⟩, i) true ↔
+      δ * marginal d X δ n m ≤ X i := by
+  have hs := score_of_expect d X K δ _ (leaveValue d X δ n) (expect_iterate_bellman d X K δ n)
+  rw [hs, hs]
+  simp only [daysAfter, Bool.false_eq_true, ↓reduceIte, zero_add, add_tsub_cancel_right]
+  exact use_day_iff d X δ n m (X i)
+
+end Bellman
 
 end MathEconLibExamples.DynamicProgramming.LeaveBank
