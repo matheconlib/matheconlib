@@ -46,6 +46,7 @@ import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.MixedLogitAutomobile
+import MathEconLibTest.Econometrics.QuantalPricing
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance

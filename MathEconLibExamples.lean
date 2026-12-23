@@ -32,6 +32,7 @@ public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.MixedLogitGMM
 public import MathEconLibExamples.Econometrics.MixedLogitPosterior
+public import MathEconLibExamples.Econometrics.QuantalPricing
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
