@@ -19,6 +19,54 @@ set_option linter.privateModule false
 
 open MathEconLib.Probability MathEconLib.Decision MathEconLib.ContractTheory.HiddenAction
 
+universe uA uX uY
+
+noncomputable example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y],
+    (A → FinDist X) → (X → FinDist Y) → A → FinDist (X × Y) :=
+  @jointSignal.{uA, uX, uY}
+
+example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y) (a : A)
+    (w : X × Y → ℝ),
+    (jointSignal P Q a).expect w = (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x)) :=
+  @expect_jointSignal.{uA, uX, uY}
+
+example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y)
+    {u : ℝ → ℝ} {I : Set ℝ} {w : X × Y → ℝ} {t : X → ℝ} (c : A → ℝ),
+    (∀ x, IsCertaintyEquivalent u I (Q x) (w ∘ Prod.mk x) (t x)) →
+    agentUtility P u c t = agentUtility (jointSignal P Q) u c w :=
+  @agentUtility_jointSignal.{uA, uX, uY}
+
+example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y) (a : A)
+    (w : X × Y → ℝ) (t : X → ℝ),
+    (jointSignal P Q a).expect w - (P a).expect t =
+      (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x) - t x) :=
+  @jointSignal_savings.{uA, uX, uY}
+
+example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y)
+    {w : X × Y → ℝ} {t : X → ℝ} (a : A),
+    (∀ x, t x ≤ (Q x).expect (w ∘ Prod.mk x)) →
+    ((P a).expect t < (jointSignal P Q a).expect w ↔
+      ∃ x, 0 < (P a).pmf x ∧ t x < (Q x).expect (w ∘ Prod.mk x)) :=
+  @jointSignal_strict_savings_iff.{uA, uX, uY}
+
+example : ∀ {A : Type uA} {X : Type uX} {Y : Type uY} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y)
+    {u : ℝ → ℝ} {I : Set ℝ} {w : X × Y → ℝ} (c : A → ℝ),
+    Convex ℝ I → ContinuousOn u I → LotteryRiskAverse u I → StrictMonoOn u I →
+    (∀ x y, 0 < (Q x).pmf y → w (x, y) ∈ I) →
+    ∃ t : X → ℝ, (∀ x, IsCertaintyEquivalent u I (Q x) (w ∘ Prod.mk x) (t x)) ∧
+      (∀ x, t x ≤ (Q x).expect (w ∘ Prod.mk x)) ∧
+      ∀ a, (EffortIC P u c t a ↔ EffortIC (jointSignal P Q) u c w a) ∧
+        (∀ outside, Participates P u c outside t a ↔
+          Participates (jointSignal P Q) u c outside w a) ∧
+        (P a).expect t ≤ (jointSignal P Q a).expect w :=
+  @exists_redundantSignal_replacement.{uA, uX, uY}
+
 namespace RedundantSignalTest
 
 private noncomputable def output (a : Bool) : FinDist Bool := FinDist.pure a
@@ -49,38 +97,30 @@ example (a : Bool) :
   cases a <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
     FinDist.uniform_pmf]
 
-/-- The constant wage `4` weakly saves in every row: the low row pays `4` for sure and
-the high row pays `1` or `9` with equal probability. -/
-private theorem rows_le (x : Bool) :
-    (fun _ ↦ (4 : ℝ)) x ≤ (signal x).expect (wage ∘ Prod.mk x) := by
-  cases x <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
-    FinDist.uniform_pmf]
+private theorem rowWage (x : Bool) :
+    (signal x).expect (wage ∘ Prod.mk x) = if x then 5 else 4 := by
+  cases x <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf]
 
-/-- Strict savings at the high effort, by the strict-savings characterization: the
-reached high output has a positive wage reduction. -/
-example :
-    (output true).expect (fun _ ↦ (4 : ℝ)) <
-      (jointSignal output signal true).expect wage := by
-  rw [jointSignal_strict_savings_iff output signal true (w := wage)
-    (t := fun _ ↦ 4) rows_le]
-  refine ⟨true, ?_, ?_⟩
-  · rw [output, FinDist.pure_pmf_self]
-    norm_num
-  · norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
-      FinDist.uniform_pmf]
+private theorem hle (x : Bool) : (4 : ℝ) ≤ (signal x).expect (wage ∘ Prod.mk x) := by
+  rw [rowWage]
+  cases x <;> norm_num
 
-/-- No strict savings at the low effort, by the same characterization: the only reached
-output is the low one, whose wage reduction is zero. -/
-example :
-    ¬ (output false).expect (fun _ ↦ (4 : ℝ)) <
-      (jointSignal output signal false).expect wage := by
-  rw [jointSignal_strict_savings_iff output signal false (w := wage)
-    (t := fun _ ↦ 4) rows_le]
-  rintro ⟨x, hx, h⟩
-  cases x
-  · norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
-      FinDist.uniform_pmf] at h
-  · rw [output, FinDist.pure_pmf_of_ne (by decide : (false : Bool) ≠ true)] at hx
-    norm_num at hx
+example (a : Bool) :
+    (output a).expect (fun _ ↦ (4 : ℝ)) < (jointSignal output signal a).expect wage ↔ a = true := by
+  rw [jointSignal_strict_savings_iff output signal (w := wage) (t := fun _ ↦ 4) a hle]
+  cases a
+  · simp only [Bool.false_eq_true, iff_false]
+    rintro ⟨x, hx, hp⟩
+    cases x
+    · norm_num [rowWage] at hp
+    · rw [output, FinDist.pure_pmf_of_ne (by decide : false ≠ true)] at hx
+      exact (lt_irrefl _ hx).elim
+  · constructor
+    · intro _
+      rfl
+    · intro _
+      refine ⟨true, ?_, ?_⟩
+      · norm_num [output, FinDist.pure_pmf_self]
+      · norm_num [rowWage]
 
 end RedundantSignalTest
