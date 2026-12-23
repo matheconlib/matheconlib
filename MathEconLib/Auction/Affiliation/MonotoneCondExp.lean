@@ -96,6 +96,52 @@ theorem monotoneOn_condExpOn_signalBlockSlice_of_affiliated {n : ℕ}
     ⟨fun h ↦ h ⟨i, mem_singleton_self i⟩, fun h j ↦ by
       rwa [mem_singleton.mp j.property]⟩
 
+/-- The profiles in `S` whose observed coordinates `I` lie in the closed box
+with lower endpoint `lo` and upper endpoint `hi`. -/
+noncomputable def signalBlockBoxSlice {n : ℕ} (S : Finset (Fin n → ℝ))
+    (I : Finset (Fin n)) (lo hi : ↥I → ℝ) : Finset (Fin n → ℝ) := by
+  classical
+  exact S.filter (fun x ↦ lo ≤ I.restrict x ∧ I.restrict x ≤ hi)
+
+@[simp] theorem mem_signalBlockBoxSlice {n : ℕ}
+    {S : Finset (Fin n → ℝ)} {I : Finset (Fin n)} {lo hi : ↥I → ℝ} {x : Fin n → ℝ} :
+    x ∈ signalBlockBoxSlice S I lo hi ↔
+      x ∈ S ∧ (∀ j : ↥I, lo j ≤ x j) ∧ ∀ j : ↥I, x j ≤ hi j := by
+  simp only [signalBlockBoxSlice, mem_filter, Pi.le_def, Finset.restrict]
+
+/-- A closed signal box with coincident endpoints is the corresponding exact observation. -/
+@[simp] theorem signalBlockBoxSlice_self {n : ℕ} (S : Finset (Fin n → ℝ))
+    (I : Finset (Fin n)) (s : ↥I → ℝ) :
+    signalBlockBoxSlice S I s s = signalBlockSlice S I s := by
+  ext x
+  rw [mem_signalBlockBoxSlice, mem_signalBlockSlice]
+  exact and_congr_right fun _ ↦
+    ⟨fun h j ↦ le_antisymm (h.2 j) (h.1 j), fun h ↦ ⟨fun j ↦ (h j).ge, fun j ↦ (h j).le⟩⟩
+
+/-- With affiliated weights positive on `S`, the conditional average of a monotone payoff increases
+when both endpoints of the observed signal box rise coordinatewise. Both boxes must contain a
+profile in `S`, ensuring positive mass. The boxes may overlap. This is the finite box-conditioning
+analogue of Milgrom and Weber (1982), §3, Theorem 5. -/
+theorem condExpOn_signalBlockBoxSlice_le_of_affiliated {n : ℕ}
+    {f g : (Fin n → ℝ) → ℝ} {S : Finset (Fin n → ℝ)} {I : Finset (Fin n)}
+    (hf : Affiliated f) (hpos : ∀ x ∈ S, 0 < f x)
+    (hsub : IsSublattice (↑S : Set (Fin n → ℝ))) (hg : Monotone g)
+    {lo hi lo' hi' : ↥I → ℝ} (hlo : lo ≤ lo') (hhi : hi ≤ hi')
+    (hA : (signalBlockBoxSlice S I lo hi).Nonempty)
+    (hB : (signalBlockBoxSlice S I lo' hi').Nonempty) :
+    condExpOn f g (signalBlockBoxSlice S I lo hi) ≤
+      condExpOn f g (signalBlockBoxSlice S I lo' hi') := by
+  refine condExpOn_le_condExpOn_of_affiliated hf hpos hsub hg
+    (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1)
+    (fun _ hx ↦ (mem_signalBlockBoxSlice.mp hx).1) hA hB ?_ ?_
+  all_goals
+    intro x hx y hy
+    rw [mem_signalBlockBoxSlice] at hx hy ⊢
+  · exact ⟨hsub.supClosed hx.1 hy.1, fun j ↦ (hy.2.1 j).trans le_sup_right,
+      fun j ↦ sup_le ((hx.2.2 j).trans (hhi j)) (hy.2.2 j)⟩
+  · exact ⟨hsub.infClosed hx.1 hy.1, fun j ↦ le_inf (hx.2.1 j) ((hlo j).trans (hy.2.1 j)),
+      fun j ↦ inf_le_left.trans (hx.2.2 j)⟩
+
 /-- The discrete conditional expectation `E[g(X) | Xᵢ = t]` of `g` under the
 (possibly unnormalized) weights `f` on `S`: the `f`-weighted average of `g`
 over the slice `{x ∈ S | x i = t}`. When the slice is empty (or its `f`-mass
