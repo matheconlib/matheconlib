@@ -38,7 +38,11 @@ private theorem shortfall_le_iff (x : α → ℝ) (z b : ℝ) :
       (mul_le_mul_of_nonneg_right (hwd i) (le_max_right _ 0))
   · intro h
     have hu : d.probEvent {i | x i < z} ≤ d.probEvent {i | x i ≤ z} :=
-      d.probEvent_mono (fun _ hi ↦ le_of_lt hi)
+      d.probEvent_mono (by
+        intro i hi
+        change x i < z at hi
+        change x i ≤ z
+        exact hi.le)
     have hh := h _ ⟨d.probEvent_nonneg {i | x i < z}, d.probEvent_le_one _⟩
     rw [d.bottomMass_cutoff_eq x le_rfl hu, sub_sub_cancel] at hh
     exact hh
