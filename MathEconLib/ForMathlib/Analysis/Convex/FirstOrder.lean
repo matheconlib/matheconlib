@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 # First-order conditions for concave and quasiconcave functions
 
 Let `f` be a real function on a convex set `s` of a real vector space, and let `f'` be a linear
-functional giving its one-sided derivatives at `x ∈ s` along the segments from `x` into `s`.
+functional giving its within-domain line derivatives (`HasLineDerivWithinAt`) at `x ∈ s` in the
+directions `w - x` for `w ∈ s`.
 
 If `f` is concave, then `f y - f x ≤ f' (y - x)` for `y ∈ s`, so `f' (y - x) ≤ 0` implies
 `f y ≤ f x`. If `f` is only quasiconcave, that implication can fail: `f t = t ^ 3` at `x = 0`.

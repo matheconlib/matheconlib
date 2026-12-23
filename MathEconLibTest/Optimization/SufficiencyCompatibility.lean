@@ -56,6 +56,14 @@ example (h : P.IsKKTPoint lam mu x) (hquasi : QuasiconcaveOn ℝ univ P.objectiv
     x ∈ P.solutions :=
   h.mem_solutions_of_quasiconcaveOn_univ hquasi hcont hf hf' hg hh
 
+-- Restricted domain, concave objective.
+example (h : P.IsKKTPoint lam mu x) (hconc : ConcaveOn ℝ D P.objective)
+    (hf : HasFDerivWithinAt P.objective f' D x) (hx : x ∈ D)
+    (hg : ∀ i, lam i ≠ 0 → QuasiconcaveOn ℝ D (P.ineq i))
+    (hh : ∀ j, QuasiconcaveOn ℝ D fun y ↦ mu j * P.eq j y) :
+    IsMaxOn P.objective (P.feasible ∩ D) x :=
+  h.isMaxOn_of_concaveOn hconc hf hx hg hh
+
 -- Concave objective: the derivative may vanish.
 example (h : P.IsKKTPoint lam mu x) (hconc : ConcaveOn ℝ D P.objective)
     (hf : HasFDerivWithinAt P.objective f' D x) (hsub : P.feasible ⊆ D)
