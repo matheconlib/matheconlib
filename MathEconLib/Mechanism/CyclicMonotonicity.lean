@@ -211,10 +211,10 @@ theorem scalar_cyclicallyMonotone_iff_monotone (value : T ↪o ℝ) (quantity : 
     CyclicallyMonotone (fun t q ↦ value t * q) quantity ↔ Monotone quantity := by
   constructor
   · intro h s t hst
-    obtain ⟨p, hp⟩ := (exists_payment_iff_cyclicallyMonotone _ _).2 h
+    have hw := (weaklyMonotone_iff _ _).1 h.weaklyMonotone s t
     by_contra! hq
     have hv := value.strictMono (lt_of_le_of_ne hst fun he ↦ hq.ne (congrArg quantity he).symm)
-    nlinarith [hp s t, hp t s, mul_pos (sub_pos.mpr hv) (sub_pos.mpr hq)]
+    nlinarith [hw, mul_pos (sub_pos.mpr hv) (sub_pos.mpr hq)]
   · intro hq a p
     let w : Quiver.Complete T → Quiver.Complete T → ℝ :=
       fun s t ↦ misreportLoss (fun t q ↦ value t * q) quantity s.as t.as
