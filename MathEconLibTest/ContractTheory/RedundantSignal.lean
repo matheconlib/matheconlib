@@ -49,4 +49,23 @@ example (a : Bool) :
   cases a <;> norm_num [signal, wage, FinDist.expect_eq_sum, Fintype.sum_bool,
     FinDist.uniform_pmf]
 
+/-- With pay 4 both efforts tie. Revenue 10 at one effort does not guarantee profit 6
+when the other effort earns only 7. The exact guaranteed profit is 3. -/
+example (p : ℝ) :
+    GuaranteesProfit output id (fun _ ↦ 0) 4 (fun x ↦ if x then 10 else 7)
+      (fun _ ↦ 4) p ↔ p ≤ 3 := by
+  have hic (a : Bool) : EffortIC output id (fun _ ↦ 0) (fun _ ↦ 4) a := by
+    rw [effortIC_iff]
+    intro b
+    simp [agentUtility, output, FinDist.expect_pure]
+  constructor
+  · intro h
+    have hp := h.2 false (hic false)
+    norm_num [principalPayoff, output, FinDist.expect_pure] at hp
+    exact hp
+  · intro hp
+    refine ⟨⟨false, hic false, ?_⟩, fun a _ ↦ hp.trans ?_⟩
+    · norm_num [Participates, agentUtility, output, FinDist.expect_pure]
+    · cases a <;> norm_num [principalPayoff, output, FinDist.expect_pure]
+
 end RedundantSignalTest
