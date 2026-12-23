@@ -20,6 +20,36 @@ open MathEconLib.Probability MathEconLib.Probability.FinDist MathEconLib.Probabi
 
 namespace MathEconLibTest.MarkovMixing
 
+section Signatures
+
+variable {S : Type*} [Fintype S] [DecidableEq S]
+
+noncomputable example (P : S → FinDist S) : ℕ → S → FinDist S := blockRows P
+
+example (P : S → FinDist S) (k : ℕ) (μ : FinDist S) :
+    iterStep P k μ = finMixture μ (blockRows P k) :=
+  iterStep_eq_finMixture_blockRows P k μ
+
+variable [Nonempty S]
+
+example (P : S → FinDist S) (μ π : FinDist S)
+    (hπ : finMixture π P = π) {k b n : ℕ} (hn : k * b ≤ n) :
+    (∑ s, |(iterStep P n μ).pmf s - π.pmf s|) / 2 ≤ dobrushin (blockRows P k) ^ b :=
+  tv_iterStep_le_pow_of_mul_le P μ π hπ hn
+
+example (P : S → FinDist S) (μ π : FinDist S)
+    (hπ : finMixture π P = π) (k n : ℕ) :
+    (∑ s, |(iterStep P n μ).pmf s - π.pmf s|) / 2 ≤ dobrushin (blockRows P k) ^ (n / k) :=
+  tv_iterStep_le_pow_div P μ π hπ k n
+
+example (P : S → FinDist S) (π : FinDist S)
+    (hπ : finMixture π P = π) {k b : ℕ} {ε : ℝ} (h : dobrushin (blockRows P k) ^ b ≤ ε)
+    (μ : FinDist S) {n : ℕ} (hn : k * b ≤ n) :
+    (∑ s, |(iterStep P n μ).pmf s - π.pmf s|) / 2 ≤ ε :=
+  tv_iterStep_le_of_block_power P π hπ h μ hn
+
+end Signatures
+
 private noncomputable def shift (s : Bool × Bool) : FinDist (Bool × Bool) :=
   pure (s.2, false)
 
