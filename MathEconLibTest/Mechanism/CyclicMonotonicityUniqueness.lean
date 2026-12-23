@@ -7,6 +7,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 module
 
 public import MathEconLib.Mechanism
+public import MathEconLibTest.Mechanism.TwoTypeBuyer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -19,7 +20,8 @@ the one from high to low is `0`. The high type can therefore be charged any amou
 the criterion rejects uniqueness, both for one agent and for DSIC mechanisms.
 
 A constant outcome rule is the opposite case. On an arbitrary type space every misreport loss is
-zero, so the zero schedule is the only implementing schedule that vanishes at the anchor.
+zero, so the zero schedule is the only implementing schedule that vanishes at the anchor. Two agents with constant outcome also illustrate that the charge offset without
+normalization may depend on the other agent's report.
 -/
 
 @[expose] public section
@@ -31,12 +33,7 @@ namespace MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
 
 section TwoTypes
 
-/-- A purchase is worth `2` to the high type `true` and `0` to the low type `false`. No purchase
-is worth `0`. -/
-def value (t buy : Bool) : ℝ := if buy then (if t then 2 else 0) else 0
-
-/-- Buy exactly at the high type. -/
-def buyIfHigh (t : Bool) : Bool := t
+open TwoTypeBuyer
 
 /-- Charging `2` on purchase implements the rule. -/
 theorem truthful_two (t s : Bool) :
@@ -140,5 +137,63 @@ theorem existsUnique_payment_const (a : T) :
   linarith
 
 end ConstantRule
+
+section OpponentOffsets
+
+private abbrev Types (_ : Bool) := ℝ × ℝ
+private def outcome (_ : Profile Types) : Unit := ()
+private def zeroValue (_ : Bool) (_ : ℝ × ℝ) (_ : Unit) : ℝ := 0
+private def anchor : Profile Types := fun _ ↦ (0, 0)
+private def offset (i : Bool) (r : Profile Types) : ℝ := (r (!i)).1 + (r (!i)).2
+private def unshifted : DirectMechanism Bool Types Unit := ⟨outcome, fun _ _ ↦ 0⟩
+private def shifted : DirectMechanism Bool Types Unit := ⟨outcome, fun i r ↦ -offset i r⟩
+
+private theorem isDSIC_unshifted : IsDSIC (.ofPrivate zeroValue) unshifted := by
+  rw [isDSIC_ofPrivate_iff]
+  simp [zeroValue, unshifted, Mechanism.payment]
+
+private theorem isDSIC_shifted : IsDSIC (.ofPrivate zeroValue) shifted := by
+  rw [isDSIC_ofPrivate_iff]
+  intro i r t
+  cases i <;> simp [zeroValue, shifted, offset, Mechanism.payment, Function.update]
+
+private theorem sliceCM : SliceCyclicallyMonotone zeroValue outcome :=
+  (exists_isDSIC_iff_sliceCyclicallyMonotone _ _).1 ⟨_, isDSIC_unshifted⟩
+
+private theorem roundTrip (i : Bool) (r : Profile Types) (t : Types i) :
+    Quiver.pathPotential (Quiver.Complete.weight
+      (misreportLoss (zeroValue i) fun s ↦ outcome (Function.update r i s))) ⟨anchor i⟩ ⟨t⟩ +
+    Quiver.pathPotential (Quiver.Complete.weight
+      (misreportLoss (zeroValue i) fun s ↦ outcome (Function.update r i s))) ⟨t⟩ ⟨anchor i⟩ = 0 := by
+  simpa only [outcome] using
+    (existsUnique_payment_iff (cyclicallyMonotone_const (zeroValue i) ()) (anchor i)).1
+      (existsUnique_payment_const (zeroValue i) () (anchor i)) t
+
+/-- Zero charges at the anchor select a unique transfer on every slice. -/
+example :
+    ∃! τ : (i : Bool) → Profile Types → ℝ, IsDSIC (.ofPrivate zeroValue) ⟨outcome, τ⟩ ∧
+      ∀ i (r : Profile Types), Mechanism.payment ⟨outcome, τ⟩ i (Function.update r i (anchor i)) = 0 :=
+  (existsUnique_transfer_iff sliceCM anchor).2 roundTrip
+
+/-- Without normalization the charge difference is the same along each own-report slice. -/
+example (i : Bool) (r : Profile Types) :
+    ∃ c : ℝ, (∀ t : Types i, shifted.payment i (Function.update r i t) =
+        unshifted.payment i (Function.update r i t) + c) ∧ c = offset i r := by
+  obtain ⟨c, hc⟩ := (forall_transfer_payment_eq_add_const_iff sliceCM anchor).2 roundTrip
+    shifted.transfer unshifted.transfer isDSIC_shifted isDSIC_unshifted i r
+  refine ⟨c, hc, ?_⟩
+  have ht := hc (r i)
+  simpa [shifted, unshifted, Function.update_eq_self] using ht.symm
+
+/-- The difference need not be constant across opponents' reports. -/
+example :
+    ¬ ∃ c : ℝ, ∀ r : Profile Types, shifted.payment false r = unshifted.payment false r + c := by
+  rintro ⟨c, hc⟩
+  have h₀ := hc anchor
+  have h₃ := hc (fun i ↦ if i then (1, 2) else (0, 0))
+  norm_num [shifted, unshifted, offset, anchor] at h₀ h₃
+  linarith
+
+end OpponentOffsets
 
 end MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness

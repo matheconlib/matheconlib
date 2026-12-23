@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Mechanism.CyclicMonotonicity.Efficiency
 public import MathEconLibExamples.Mechanism.SecondPriceRochet
+public import MathEconLibTest.Mechanism.TwoTypeBuyer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -44,14 +45,11 @@ end SecondPrice
 
 section NonUniqueness
 
-/-- The buyer's value for the good: `2` at the high type `true`, `0` at the low type. -/
-def typeValue (t : Bool) : ℝ := if t then 2 else 0
+/-- The shared two-type valuation for a mechanism with one bidder. -/
+def value (_ : Unit) (t buy : Bool) : ℝ := TwoTypeBuyer.value t buy
 
-/-- The buyer values a purchase at its type value and no purchase at `0`. -/
-def value (_ : Unit) (t : Bool) (buy : Bool) : ℝ := if buy then typeValue t else 0
-
-/-- Buy exactly at the high type. -/
-def buyIfHigh (r : Unit → Bool) : Bool := r ()
+/-- The shared allocation rule on a one-bidder report profile. -/
+def buyIfHigh (r : Unit → Bool) : Bool := TwoTypeBuyer.buyIfHigh (r ())
 
 /-- Charge `c` on purchase and nothing otherwise. -/
 def priced (c : ℝ) : DirectMechanism Unit (fun _ ↦ Bool) Bool where
@@ -69,7 +67,8 @@ theorem isDSIC_priced {c : ℝ} (h₀ : 0 ≤ c) (h₂ : c ≤ 2) :
   rintro ⟨⟩ r t
   rw [payment_priced, payment_priced]
   cases hr : r () <;> cases t <;>
-    simp [priced, buyIfHigh, value, typeValue, hr] <;> linarith
+    simp [priced, buyIfHigh, value, TwoTypeBuyer.value, TwoTypeBuyer.buyIfHigh, hr] <;>
+    linarith
 
 /-- Both prices charge nothing at the low type. -/
 theorem payment_priced_low (c : ℝ) (r : Unit → Bool) :
@@ -98,7 +97,7 @@ theorem payment_rochet_high :
   apply le_antisymm
   · have hb := (payment_rochet_bounds hcm (fun _ ↦ false) (fun _ ↦ true) ()).2
     refine hb.trans_eq ?_
-    norm_num [misreportLoss, value, typeValue, buyIfHigh]
+    norm_num [misreportLoss, value, TwoTypeBuyer.value, TwoTypeBuyer.buyIfHigh, buyIfHigh]
   · have hle := payment_le_payment_rochet (isDSIC_priced (c := 2) (by norm_num) le_rfl)
       (fun _ ↦ false) (fun _ r ↦ payment_priced_low 2 r) () (fun _ ↦ true)
     change _ ≤ (rochet value buyIfHigh (fun _ ↦ false)).payment () (fun _ ↦ true) at hle
