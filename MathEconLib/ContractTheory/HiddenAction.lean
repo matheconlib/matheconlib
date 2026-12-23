@@ -64,8 +64,10 @@ to downstream clients.
   *Econometrica* **51**(1), 7–45. [DOI: 10.2307/1912246](https://doi.org/10.2307/1912246).
 * Andreu Mas-Colell, Michael D. Whinston, and Jerry R. Green (1995), *Microeconomic Theory*,
   Oxford University Press, §14.B.
-* Eden Saig, Inbal Talgam-Cohen, and Nir Tolkowsky (2026), *Multitask Contracts: Realizing the
-  Value of Bundling*, §2. <https://arxiv.org/html/2612.06008v1#S2>.
+* Eden Saig, Inbal Talgam-Cohen, and Yael Tolkowsky (2026), *Multitask Contracts: Realizing the
+  Value of Bundling*, §2. <https://arxiv.org/html/2612.06008v1#S2>. Section 2 allows a general
+  joint outcome law across tasks, whereas `MathEconLibExamples.ContractTheory.HiddenAction` uses
+  its independent-task specialization via `FinDist.productD`.
 
 ## Tags
 
