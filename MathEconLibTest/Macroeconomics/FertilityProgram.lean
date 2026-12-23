@@ -11,16 +11,15 @@ import Mathlib.Tactic.NormNum
 /-!
 # Fixed-schooling fertility program tests
 
-The examples umbrella exposes both the exact solution characterization and weak
-income monotonicity. The household spends one-half unit of time per child.
+The examples umbrella exposes the exact solution characterization, weak income monotonicity
+and strict increase from the floor to the cutoff. The household spends one-half unit of time
+per child.
 -/
 
 -- The example's fixtures and checks are local to this module.
 set_option linter.privateModule false
 
 namespace MathEconLib.Examples.Macroeconomics.GalorWeil.FertilityProgram
-
-open MathEconLibExamples.Macroeconomics.GalorWeil
 
 private noncomputable def household : Fertility := ⟨1 / 2, 1, 1 / 2⟩
 
@@ -41,5 +40,13 @@ example {b : ℝ} (hb : 0 < b) (n : ℝ) :
 
 example : household.quantity (4 / 3) ≤ household.quantity 3 :=
   monotoneOn_quantity regular (by norm_num [household]) (by norm_num [household]) (by norm_num)
+
+example {F : Fertility} {z n : ℝ} (hz : 0 < z) :
+    F.Feasible z n ↔ 0 ≤ n ∧ n * F.k ≤ 1 - F.c / z :=
+  Fertility.feasible_iff_time_le hz
+
+example : household.quantity 1 < household.quantity 2 :=
+  household.quantity_strict_income_from_floor regular (by norm_num [household]) (by norm_num)
+    (by norm_num [household])
 
 end MathEconLib.Examples.Macroeconomics.GalorWeil.FertilityProgram

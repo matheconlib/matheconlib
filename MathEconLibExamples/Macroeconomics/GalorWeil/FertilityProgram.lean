@@ -34,7 +34,6 @@ monotonicity of the unique optimal quantity.
 
 namespace MathEconLib.Examples.Macroeconomics.GalorWeil.FertilityProgram
 
-open MathEconLibExamples.Macroeconomics.GalorWeil (Fertility)
 open MathEconLib.Choice MathEconLib.ComparativeStatics MathEconLib.Optimization
 open MathEconLib.Preferences Set
 
@@ -77,13 +76,7 @@ private noncomputable def feasibleQuantities (F : Fertility) (z : ℝ) : Set ℝ
 
 private theorem feasible_iff_mem_quantities {F : Fertility} {z n : ℝ}
     (hz : 0 < z) (hk : 0 < F.k) : F.Feasible z n ↔ n ∈ feasibleQuantities F z := by
-  constructor
-  · intro h
-    exact ⟨h.1, (le_div_iff₀ hk).mpr (Fertility.feasible_time_le hz h)⟩
-  · intro h
-    have ht : n * F.k ≤ 1 - F.c / z := (le_div_iff₀ hk).mp h.2
-    have hc : F.c / z ≤ 1 - n * F.k := by linarith
-    exact ⟨h.1, by simpa [mul_comm] using (div_le_iff₀ hz).mp hc⟩
+  simp only [Fertility.feasible_iff_time_le hz, feasibleQuantities, mem_Icc, le_div_iff₀ hk]
 
 private noncomputable def quantityUtility (F : Fertility) (n : ℝ) : ℝ :=
   (1 - n * F.k) ^ (1 - F.γ) * n ^ F.γ

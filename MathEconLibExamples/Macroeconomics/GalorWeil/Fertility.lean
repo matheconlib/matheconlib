@@ -155,10 +155,16 @@ noncomputable def utility (F : Fertility) (z b n : ℝ) : ℝ :=
 def IsChoice (F : Fertility) (z b n : ℝ) : Prop :=
   F.Feasible z n ∧ ∀ m, F.Feasible z m → F.utility z b m ≤ F.utility z b n
 
+/-- At positive potential income, feasibility is nonnegativity and the normalized time bound. -/
+theorem feasible_iff_time_le {F : Fertility} {z n : ℝ} (hz : 0 < z) :
+    F.Feasible z n ↔ 0 ≤ n ∧ n * F.k ≤ 1 - F.c / z := by
+  unfold Feasible
+  refine and_congr_right fun _ ↦ ?_
+  rw [le_sub_comm, div_le_iff₀ hz, mul_comm]
+
 lemma feasible_time_le {F : Fertility} {z n : ℝ} (hz : 0 < z)
-    (hf : F.Feasible z n) : n * F.k ≤ 1 - F.c / z := by
-  have := (div_le_iff₀ hz).mpr (by simpa [mul_comm] using hf.2)
-  nlinarith
+    (hf : F.Feasible z n) : n * F.k ≤ 1 - F.c / z :=
+  ((feasible_iff_time_le hz).mp hf).2
 
 /-- Feasibility requires income to cover subsistence when child-rearing cost is nonnegative. -/
 lemma feasible_income {F : Fertility} {z n : ℝ} (hk : 0 ≤ F.k)
@@ -172,12 +178,11 @@ lemma quantity_feasible {F : Fertility} {z : ℝ} (h : F.Regular)
   have hz0 := h.2.2.1.trans_le hz
   have hs : 0 ≤ Parent.childTime F.γ F.c z :=
     le_min h.1.le (sub_nonneg.mpr ((div_le_one hz0).mpr hz))
+  apply (feasible_iff_time_le hz0).mpr
   refine ⟨div_nonneg hs h.2.2.2.le, ?_⟩
   unfold quantity
   rw [div_mul_cancel₀ _ h.2.2.2.ne']
-  have hm : Parent.childTime F.γ F.c z ≤ 1 - F.c / z := min_le_right _ _
-  have hd : F.c / z ≤ 1 - Parent.childTime F.γ F.c z := by linarith
-  simpa [mul_comm] using (div_le_iff₀ hz0).mp hd
+  exact min_le_right _ _
 
 lemma boundary_quantity {F : Fertility} (h : F.Regular) : F.quantity F.c = 0 := by
   simp [quantity, Parent.childTime, div_self h.2.2.1.ne', min_eq_right h.1.le]
