@@ -31,6 +31,7 @@ public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
+public import MathEconLibExamples.DynamicProgramming.PaidInspection
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
