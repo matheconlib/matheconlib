@@ -148,17 +148,25 @@ theorem cost_sub_cost_eq (η v w : ι → ℝ) (μ : ℝ)
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   rw [hcost, hsplit, hzero, mul_zero, zero_add]
 
+/-- The cap multiplier of a clipped coordinate is nonnegative and vanishes in product
+with the unused capacity. -/
+theorem clipped_cap_multiplier {η c μ : ℝ} (hη : 0 < η) :
+    0 ≤ μ - η * min c (μ / η) ∧ (μ - η * min c (μ / η)) * (c - min c (μ / η)) = 0 := by
+  have hmul : η * (μ / η) = μ := by field_simp
+  rcases le_total c (μ / η) with h | h
+  · rw [min_eq_left h]
+    refine ⟨sub_nonneg.mpr ?_, by rw [sub_self, mul_zero]⟩
+    exact (mul_le_mul_of_nonneg_left h hη.le).trans_eq hmul
+  · rw [min_eq_right h, hmul, sub_self, zero_mul]
+    exact ⟨le_rfl, rfl⟩
+
 /-- One coordinate's multiplier term is nonnegative when `w` is at most the cap. -/
 theorem multiplier_term_nonneg {η c μ w : ℝ} (hη : 0 < η) (hw : w ≤ c) :
     0 ≤ (μ - η * min c (μ / η)) * (min c (μ / η) - w) := by
-  rcases le_total c (μ / η) with h | h
-  · rw [min_eq_left h]
-    have hηc : η * c ≤ μ := by
-      rw [le_div_iff₀ hη] at h
-      linarith [mul_comm c η]
-    exact mul_nonneg (by linarith) (by linarith)
-  · have hcancel : η * (μ / η) = μ := by field_simp
-    rw [min_eq_right h, hcancel, sub_self, zero_mul]
+  obtain ⟨hnonneg, hcomp⟩ := clipped_cap_multiplier (c := c) (μ := μ) hη
+  rw [show min c (μ / η) - w = (c - w) - (c - min c (μ / η)) by ring,
+    mul_sub, hcomp, sub_zero]
+  exact mul_nonneg hnonneg (sub_nonneg.mpr hw)
 
 /-- The loss of an allocation that respects the caps, relative to the clipped allocation, is at
 least its weighted squared distance from that allocation. -/

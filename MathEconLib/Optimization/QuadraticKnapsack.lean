@@ -7,7 +7,6 @@ module
 
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
 public import MathEconLib.Optimization.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -49,16 +48,6 @@ theorem isOptimal_iff_mem_solutions {η c v : ι → ℝ} {X : ℝ} :
   rw [isOptimal_iff_forall, ConstrainedProgram.mem_solutions_iff, isMaxOn_iff]
   simp only [mem_feasible_toConstrainedProgram_iff]
   simp [toConstrainedProgram]
-
-private theorem clipped_cap_multiplier {η c μ : ℝ} (hη : 0 < η) :
-    0 ≤ μ - η * min c (μ / η) ∧ (μ - η * min c (μ / η)) * (c - min c (μ / η)) = 0 := by
-  have hmul : η * (μ / η) = μ := by field_simp
-  rcases le_total c (μ / η) with h | h
-  · rw [min_eq_left h]
-    refine ⟨sub_nonneg.mpr ?_, by rw [sub_self, mul_zero]⟩
-    exact (mul_le_mul_of_nonneg_left h hη.le).trans_eq hmul
-  · rw [min_eq_right h, hmul, sub_self, zero_mul]
-    exact ⟨le_rfl, rfl⟩
 
 /-- The clipped allocation solves the program by Lagrangian maximality over the feasible set. -/
 theorem clipped_mem_solutions {η c : ι → ℝ} {μ X : ℝ} (hη : ∀ k, 0 < η k)
