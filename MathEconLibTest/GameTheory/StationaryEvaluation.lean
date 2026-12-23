@@ -36,7 +36,7 @@ private noncomputable def stay (_ : Unit) (_ : Fin 3 → Unit) : FinDist Unit :=
 
 private noncomputable def still (_ : Unit) (_ : Fin 3) : FinDist Unit := FinDist.pure ()
 
-private def half : ℝ≥0 := ⟨1 / 2, by norm_num⟩
+private noncomputable def half : ℝ≥0 := ⟨1 / 2, by norm_num⟩
 
 private lemma half_lt_one : half < 1 := by
   rw [← NNReal.coe_lt_coe, NNReal.coe_one]
@@ -65,10 +65,10 @@ example :
   refine ⟨?_, ?_, ?_⟩
   · funext s
     simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const, NNReal.coe_one,
-      one_mul, mul_zero, zero_add]
+      mul_zero, zero_add]
   · funext s
     simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const, NNReal.coe_one,
-      one_mul, mul_zero, zero_add]
+      one_mul, zero_add]
   · intro h
     have := congrFun h ()
     norm_num at this
