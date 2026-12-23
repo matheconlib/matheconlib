@@ -143,7 +143,7 @@ noncomputable def dobrushin [Nonempty S] (P : S → FinDist T) : ℝ :=
   ((Finset.univ : Finset (S × S)).sup' Finset.univ_nonempty
         (fun ij ↦ ∑ t, |(P ij.1).pmf t - (P ij.2).pmf t|) / 2)
 
-/-- The coefficient is bounded by `c` exactly when every row pair has L1 distance at most `2 * c`. -/
+/-- The coefficient is at most `c` iff every row pair has L1 distance at most `2 * c`. -/
 theorem dobrushin_le_iff_row_pair_bound [Nonempty S] (P : S → FinDist T) (c : ℝ) :
     dobrushin P ≤ c ↔ ∀ i j, (∑ t, |(P i).pmf t - (P j).pmf t|) ≤ 2 * c := by
   unfold dobrushin
