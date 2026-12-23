@@ -49,9 +49,9 @@ Contrivance of Money*, *Journal of Political Economy* **66**(6), 467–482.
 Henry Aaron (1966), *The Social Insurance Paradox*, *Canadian Journal of Economics and Political
 Science* **32**(3), 371–374. [DOI: 10.2307/139995](https://doi.org/10.2307/139995).
 
-Hans-Werner Sinn (2000), *Why a Funded Pension System is Useful and Why It is Not Useful*,
-*International Tax and Public Finance* **7**, 389–410, Section 2.
-[DOI: 10.1023/A:1008736717606](https://doi.org/10.1023/A:1008736717606).
+Hans-Werner Sinn (2000), *Why a Funded Pension System is Needed and Why It is Not Needed*,
+*International Tax and Public Finance* **7**(4), 389–410, Section 5, Propositions 1–2.
+[DOI: 10.1023/A:1008760717038](https://doi.org/10.1023/A:1008760717038).
 The zero-sum identity is stated here for a constant growth factor.
 -/
 
