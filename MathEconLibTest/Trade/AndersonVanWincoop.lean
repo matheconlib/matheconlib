@@ -39,6 +39,7 @@ example : AVW.crossTrade 3 3 1 = 3 / 2 := by
   symm
   apply AVW.crossTrade_eq <;> norm_num
 
+/-- Domestic delivery costs one unit and international delivery costs two. -/
 def cost (i j : Bool) : ℝ := if i = j then 1 else 2
 
 example : ∃ P : Bool → ℝ, AVW.Equilibrium (fun _ => 3) cost 2 P ∧

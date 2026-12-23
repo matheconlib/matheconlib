@@ -23,6 +23,7 @@ The rationalized formula is regular at a unit ratio.
 noncomputable section
 namespace MathEconLib.Examples.Trade.AVW
 
+/-- Shipments in either direction for incomes y and z and kernel ratio ρ. -/
 def crossTrade (y z ρ : ℝ) :=
   2*y*z / (y + z + Real.sqrt ((y-z)^2 + 4*ρ*y*z))
 
@@ -43,6 +44,7 @@ theorem crossTrade_eq {x y z ρ : ℝ} (hx : 0 < x) (hy : x < y) (hz : x < z)
   rw [crossTrade, eq_div_iff (by positivity)]
   linarith
 
+/-- Product of domestic kernel entries divided by the product of cross-border entries. -/
 def kernelRatio (K : Bool → Bool → ℝ) :=
   K false false * K true true / (K false true * K true false)
 

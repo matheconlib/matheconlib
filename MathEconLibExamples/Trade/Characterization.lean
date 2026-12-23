@@ -22,6 +22,7 @@ positive origin and destination multipliers. The result concerns exact fit.
 namespace MathEconLib.Examples.Trade
 variable {I J : Type*} {X Y K H : I → J → ℝ}
 
+/-- Each two-by-two rectangle matches the kernel's cross-products after clearing denominators. -/
 def Tetrads (X K : I → J → ℝ) : Prop :=
   ∀ i i' j j', X i j * X i' j' * K i j' * K i' j =
     X i j' * X i' j * K i j * K i' j'

@@ -24,15 +24,23 @@ variable {I J : Type*}
 
 /-- Rectangle of two origins and two destinations. -/
 structure CellPair (I J : Type*) where
+  /-- First origin. -/
   i : I
+  /-- Second origin. -/
   k : I
+  /-- First destination. -/
   j : J
+  /-- Second destination. -/
   l : J
 
+/-- The four-cell contrast that removes additive origin and destination effects. -/
 def cross (t : CellPair I J) (x : I → J → ℝ) : ℝ :=
   x t.i t.j + x t.k t.l - x t.i t.l - x t.k t.j
 
+/-- Convert a log kernel to positive bilateral weights. -/
 def expKernel (x : I → J → ℝ) (i : I) (j : J) := Real.exp (x i j)
+
+/-- Take the logarithm of each flow. Identification results require positive flows. -/
 def logs (X : I → J → ℝ) (i : I) (j : J) := Real.log (X i j)
 
 /-- All the identifying content of a positive table after unrestricted
@@ -67,6 +75,7 @@ theorem cross_index (d b : I → J → ℝ) (β γ : ℝ) (t : CellPair I J) :
   unfold cross index
   ring
 
+/-- Determinant of the two contrast rows for the distance and border covariates. -/
 def det (d b : I → J → ℝ) (s t : CellPair I J) : ℝ :=
   cross s d * cross t b - cross t d * cross s b
 

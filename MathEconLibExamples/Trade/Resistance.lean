@@ -31,9 +31,11 @@ def structuralFlows (Y : I → ℝ) (E : J → ℝ) (W : ℝ) (K : I → J → �
     (O : I → ℝ) (D : J → ℝ) (i : I) (j : J) : ℝ :=
   Y i / O i * (E j / (W * D j)) * K i j
 
+/-- Row totals equal origin incomes and column totals equal destination expenditures. -/
 def Margins [Fintype I] [Fintype J] (X : I → J → ℝ) (Y : I → ℝ) (E : J → ℝ) : Prop :=
   (∀ i, (∑ j, X i j) = Y i) ∧ ∀ j, (∑ i, X i j) = E j
 
+/-- Outward and inward resistance equations for a given kernel and world total. -/
 def Resistance [Fintype I] [Fintype J] (Y : I → ℝ) (E : J → ℝ) (W : ℝ)
     (K : I → J → ℝ) (O : I → ℝ) (D : J → ℝ) : Prop :=
   (∀ i, O i = ∑ j, E j / (W * D j) * K i j) ∧
