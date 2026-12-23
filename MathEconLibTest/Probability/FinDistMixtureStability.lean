@@ -11,6 +11,7 @@ import MathEconLib
 # Sharp mixture stability through the public import
 
 The two employment rows give a tight bound for every initial employment-share gap.
+The expectation bounds also apply when the row and outcome types differ.
 -/
 
 set_option linter.privateModule false
@@ -64,5 +65,25 @@ example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] [DecidableEq S]
       (∑ t, |(finMixture (pure i) P).pmf t - (finMixture (pure j) P).pmf t|) =
         dobrushin P * ∑ s, |(pure i).pmf s - (pure j).pmf s| :=
   exists_pure_finMixture_eq_dobrushin P
+
+example {T : Type*} [Fintype T] (p q : FinDist T) (f : T → ℝ) {d : ℝ}
+    (h : ∀ x y, f x - f y ≤ d) :
+    |p.expect f - q.expect f| ≤ ((∑ t, |p.pmf t - q.pmf t|) / 2) * d :=
+  abs_expect_sub_expect_le_of_forall_sub_le p q f h
+
+example {T : Type*} [Fintype T] (p q : FinDist T) (f : T → ℝ) :
+    |p.expect f - q.expect f| ≤
+      ((∑ t, |p.pmf t - q.pmf t|) / 2) * Metric.diam (Set.range f) :=
+  abs_expect_sub_expect_le_mul_diam p q f
+
+example {S T : Type*} [Fintype S] [Fintype T] [Nonempty S] (P : S → FinDist T) (f : T → ℝ) :
+    Metric.diam (Set.range fun i ↦ (P i).expect f) ≤ dobrushin P * Metric.diam (Set.range f) :=
+  diam_range_expect_le_dobrushin_mul_diam P f
+
+/-- A three-row employment model with two outcomes contracts payoff spread. -/
+example (f : Bool → ℝ) :
+    let P (i : Fin 3) := employmentRows (decide (i = 0))
+    Metric.diam (Set.range fun i ↦ (P i).expect f) ≤ dobrushin P * Metric.diam (Set.range f) :=
+  diam_range_expect_le_dobrushin_mul_diam _ f
 
 end MathEconLib.Probability.FinDist
