@@ -28,7 +28,7 @@ variable {R B Y V : Type*} [Semiring R] [AddCommGroup B] [Module R B]
 
 /-- In a solvable system with unrestricted coefficients a linear target is point
 identified exactly when it vanishes on the kernel of the observation map. -/
-theorem pointIdentified_linear_iff (A : B →ₗ[R] Y) (L : B →ₗ[R] V) (p : Y)
+theorem isPointIdentified_linear_iff (A : B →ₗ[R] Y) (L : B →ₗ[R] V) (p : Y)
     (hs : ∃ x, A x = p) :
     IsPointIdentified Set.univ A L p ↔ A.ker ≤ L.ker := by
   rw [isPointIdentified_iff]
