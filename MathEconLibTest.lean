@@ -131,6 +131,8 @@ import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.ConstraintQualifications
 import MathEconLibTest.Optimization.LinearConstraints
 import MathEconLibTest.Optimization.NonnegativeVariables
+import MathEconLibTest.Optimization.Sufficiency
+import MathEconLibTest.Optimization.SufficiencyCompatibility
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile

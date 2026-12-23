@@ -67,6 +67,7 @@ public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Analysis.Convex.FirstOrder
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -195,6 +196,7 @@ public import MathEconLib.Optimization.Basic
 public import MathEconLib.Optimization.ConstraintQualifications
 public import MathEconLib.Optimization.LinearConstraints
 public import MathEconLib.Optimization.NonnegativeVariables
+public import MathEconLib.Optimization.Sufficiency
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
