@@ -19,7 +19,7 @@ boundary, and a change in the time cost. Children are a divisible quantity.
 set_option linter.privateModule false
 
 noncomputable section
-open MathEconLibExamples.Macroeconomics.GalorWeil
+open MathEconLib.Examples.Macroeconomics.GalorWeil
 
 namespace MathEconLibTest.Macroeconomics.Fertility
 
@@ -38,6 +38,19 @@ example (F : Fertility) (h : F.Regular) {z k₁ k₂ : ℝ} (hz : F.c < z)
       ({ F with k := k₁ } : Fertility).quantity z :=
   F.quantity_strict_cost h hz hk hlt
 
+/-- Feasibility helpers require no preference-weight assumptions. -/
+example {F : Fertility} {z n : ℝ} (hk : 0 ≤ F.k) (hz : 0 < z)
+    (hf : F.Feasible z n) : F.c ≤ z :=
+  Fertility.feasible_income hk hz hf
+
+example {F : Fertility} {n : ℝ} (hc : 0 < F.c) (hk : 0 < F.k)
+    (hf : F.Feasible F.c n) : n = 0 :=
+  Fertility.boundary_feasible_zero hc hk hf
+
+-- Negative income shows why the raw budget predicate alone is not time feasibility.
+example : (⟨1 / 2, 1, 1⟩ : Fertility).Feasible (-1) 2 ∧ (1 : ℝ) < 2 * 1 := by
+  norm_num [Fertility.Feasible]
+
 private def household : Fertility := ⟨3 / 10, 1, 1 / 10⟩
 
 private theorem regular : household.Regular := by norm_num [household, Fertility.Regular]
@@ -52,7 +65,7 @@ example {b : ℝ} (hb : 0 < b) (n : ℝ) :
     (household.IsChoice (10 / 7) b n ↔ n = 3) := by
   constructor
   · intro hf
-    have := Fertility.feasible_income regular (by norm_num : (0 : ℝ) < 9 / 10) hf
+    have := Fertility.feasible_income regular.2.2.2.le (by norm_num : (0 : ℝ) < 9 / 10) hf
     norm_num [household] at this
   · rw [Fertility.isChoice_iff regular (by norm_num : (0 : ℝ) < 1) hb,
         Fertility.isChoice_iff regular (by norm_num : (0 : ℝ) < 10 / 9) hb,
