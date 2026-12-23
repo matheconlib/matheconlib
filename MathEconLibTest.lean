@@ -38,6 +38,8 @@ import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
+import MathEconLibTest.ContractTheory.HiddenAction
+import MathEconLibTest.ContractTheory.HiddenActionExamples
 import MathEconLibTest.Decision.Annuity
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
@@ -126,6 +128,8 @@ import MathEconLibTest.Mechanism.TruthfulNash
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
+import MathEconLibTest.Optimization.Basic
+import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
