@@ -94,6 +94,20 @@ theorem regret_unique_maximizer :
     fin_cases i <;> norm_num [phase0Value, phase0Deviation]
   · norm_num [phase0Value, phase0Deviation]
 
+/-- Boundary control: every non-maximizer's regret is at most the
+second-largest value `111/6475` (attained at `i = 2`), so the maximizer
+is separated by a strict margin, not merely unique. -/
+theorem regret_second_le :
+    (∀ i, i ≠ 0 → phase0Deviation i - phase0Value i ≤ 111 / 6475) ∧
+      phase0Deviation 2 - phase0Value 2 = 111 / 6475 := by
+  constructor
+  · intro i hi
+    fin_cases i <;> norm_num [phase0Value, phase0Deviation] at hi ⊢
+  · norm_num [phase0Value, phase0Deviation]
+
+/-- Separation margin between the largest and second-largest regrets. -/
+theorem regret_gap : (128 / 6475 : ℚ) - 111 / 6475 = 17 / 6475 := by norm_num
+
 /-- Rescaled regret into [-1,1] is 32/6475. -/
 theorem regret_rescaled : (128 / 6475 : ℚ) / 4 = 32 / 6475 := by norm_num
 
