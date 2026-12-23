@@ -21,6 +21,19 @@ open MathEconLib.Probability MathEconLib.Decision MathEconLib.ContractTheory.Hid
 
 namespace RedundantSignalTest
 
+/-- The shared constructor assigns the same joint law as the original mixture, including at
+outputs of zero probability. -/
+example {A X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+    (P : A → FinDist X) (Q : X → FinDist Y) (a : A) :
+    jointSignal P Q a = (P a).finMixture (fun x ↦ (Q x).map (Prod.mk x)) := by
+  apply FinDist.ext
+  rintro ⟨x, y⟩
+  rw [jointSignal, FinDist.jointLaw_pmf, FinDist.finMixture_pmf, Finset.sum_eq_single x]
+  · simp [FinDist.map_apply, Finset.filter_eq']
+  · intro x' _ hx'
+    simp [FinDist.map_apply, hx']
+  · simp
+
 private noncomputable def output (a : Bool) : FinDist Bool := FinDist.pure a
 
 private noncomputable def signal (_ : Bool) : FinDist Bool := FinDist.uniform
