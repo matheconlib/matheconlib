@@ -16,7 +16,8 @@ The mechanism umbrella exposes the potential theorem for weighted quiver paths, 
 characterization for one agent and for dominant-strategy incentive compatibility, the anchored
 Rochet construction with its outcome, anchor and maximality lemmas, and the DSIC core's
 equal-outcome payment lemma. The same import exposes the duplicate-free criterion and
-finite path attainment, including for the payment on an individual agent's report slice.
+finite path attainment, including for the payment on an individual agent's report slice,
+and the finite criterion for anchored payment uniqueness.
 -/
 
 open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
@@ -105,3 +106,24 @@ example {X : Type*} (v : Unit → X → ℝ) (f : Unit → X) :
     (exists_payment_iff_cyclicallyMonotone _ _).mp
       ⟨fun _ ↦ 0, by rintro ⟨⟩ ⟨⟩; exact le_rfl⟩
   exact h.exists_nodup_pathPotential_eq () ()
+
+section FiniteUniqueness
+
+open Quiver.Complete
+
+variable {S X : Type*} [Finite S] {v : S → X → ℝ} {f : S → X}
+
+example (h : CyclicallyMonotone v f) (a t : S) :
+    Quiver.pathPotential (weight (misreportLoss v f)) ⟨a⟩ ⟨t⟩ +
+        Quiver.pathPotential (weight (misreportLoss v f)) ⟨t⟩ ⟨a⟩ = 0 ↔
+      ∃ l m : List S, l.Nodup ∧ m.Nodup ∧
+        ((path a l t).comp (path t m a)).addWeight (weight (misreportLoss v f)) = 0 :=
+  h.pathPotential_add_eq_zero_iff_exists_nodup_round_trip a t
+
+example (h : CyclicallyMonotone v f) (a : S) :
+    (∃! p : S → ℝ, (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧ p a = 0) ↔
+      ∀ t, ∃ l m : List S, l.Nodup ∧ m.Nodup ∧
+        ((path a l t).comp (path t m a)).addWeight (weight (misreportLoss v f)) = 0 :=
+  existsUnique_payment_iff_forall_exists_zero_weight_round_trip h a
+
+end FiniteUniqueness

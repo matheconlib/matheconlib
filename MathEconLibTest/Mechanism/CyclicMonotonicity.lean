@@ -20,8 +20,9 @@ Two negative controls show that pairwise monotonicity does not imply implementab
 two-good, three-type control of issue #221, run through a complete one-buyer direct mechanism,
 and a three-type, three-outcome example from the standalone formalization. Their cycles are
 lists of types turned into closed paths of the complete quiver by `Quiver.Complete.path`. A
-finite two-good rule checks attainment of a path minimum. A posted price on a real type space
-checks that Rochet's theorem applies without finiteness.
+finite two-good rule checks attainment of a path minimum, and zero-weight round trips give
+unique anchored payments in a three-report example. A posted price on a real type space checks
+that Rochet's theorem applies without finiteness.
 `MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport` pins the public signatures.
 -/
 
@@ -120,6 +121,38 @@ example : ∃ l : List (Fin 3), l.Nodup ∧
   norm_num [misreportLoss, finiteValue, finiteType, finiteQuantity]
 
 end FiniteMinimum
+
+section FiniteUniqueness
+
+/-- Each type values its assigned outcome and one other outcome at zero. The third outcome is
+worth `-1`. The edges `0 → 1`, `1 → 2` and `2 → 0` all have zero misreport loss. -/
+private def zeroRoundTripValue : Fin 3 → Fin 3 → ℝ := ![![0, -1, 0], ![0, 0, -1], ![-1, 0, 0]]
+
+private theorem cyclicallyMonotone_zeroRoundTrip : CyclicallyMonotone zeroRoundTripValue id := by
+  refine (exists_payment_iff_cyclicallyMonotone _ _).1 ⟨fun _ ↦ 0, ?_⟩
+  intro t s
+  fin_cases t <;> fin_cases s <;> norm_num [zeroRoundTripValue]
+
+/-- The two direct edges between `0` and `2` have positive total weight. -/
+example : ((path (0 : Fin 3) [] 2).comp (path 2 [] 0)).addWeight
+    (weight (misreportLoss zeroRoundTripValue id)) = 1 := by
+  norm_num [Quiver.Path.addWeight_comp, misreportLoss, zeroRoundTripValue]
+
+/-- The round trip through report `1` certifies uniqueness even at `2`, where the direct
+round trip has positive weight. -/
+example : ∃! p : Fin 3 → ℝ,
+    (∀ t s, zeroRoundTripValue t s - p s ≤ zeroRoundTripValue t t - p t) ∧ p 0 = 0 := by
+  refine (existsUnique_payment_iff_forall_exists_zero_weight_round_trip
+    cyclicallyMonotone_zeroRoundTrip 0).2 fun t ↦ ?_
+  fin_cases t
+  · refine ⟨[], [], by simp, by simp, ?_⟩
+    norm_num [Quiver.Path.addWeight_comp, misreportLoss, zeroRoundTripValue]
+  · refine ⟨[], [2], by simp, by simp, ?_⟩
+    norm_num [Quiver.Path.addWeight_comp, misreportLoss, zeroRoundTripValue]
+  · refine ⟨[1], [], by simp, by simp, ?_⟩
+    norm_num [Quiver.Path.addWeight_comp, misreportLoss, zeroRoundTripValue]
+
+end FiniteUniqueness
 
 section ThreeTypeExample
 
