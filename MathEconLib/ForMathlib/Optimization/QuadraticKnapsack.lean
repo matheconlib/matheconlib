@@ -41,8 +41,8 @@ Given positive weights `η : ι → ℝ`, caps `c : ι → ℝ` and a target `X`
   equalizes `η k * v k`, half the marginal cost `2 * η k * v k`, across coordinates whose cap is
   slack, and capped coordinates have `η k * v k` at most that level. The multiplier `μ` is this
   common level, half the common marginal cost.
-* `not_isOptimal_const`: a constant allocation is not optimal when two coordinates with slack caps
-  have different weights.
+* `not_isOptimal_const`: with positive weights, a positive constant allocation is suboptimal if two
+  coordinates have slack caps and unequal weights.
 * `isOptimal_proportional`: with weights `a / V k` and caps `ρ * V k`, the optimum is
   proportional to `V`.
 
@@ -52,10 +52,13 @@ The label type `ι` is any finite type, including an empty one. Optimality is st
 ## Reading as optimal execution
 
 Selling a fixed order of `X` shares over trading periods `k`, risk-neutrally, with known linear
-temporary-impact coefficients `η k` and participation caps `c k`, is exactly this problem (the
-risk-neutral case of Almgren and Chriss with caps). Then `not_isOptimal_const` says uniform slicing
-is not optimal, and `isOptimal_proportional`, with `η k = a / V k` for expected volume `V k` and
-`c k = ρ * V k` for a participation rate `ρ`, says the optimum is VWAP. The worked example is
+temporary-impact coefficients `η k` and participation caps `c k`, is a capped, period-dependent
+adaptation of Almgren and Chriss (2001, §1.5 and §2.1). Their constant-coefficient baseline has a
+uniform optimum. Then `not_isOptimal_const` says: with positive weights, a positive constant
+allocation is suboptimal if two coordinates have slack caps and unequal weights. At zero target,
+uniform slicing is optimal even with unequal weights and slack caps. And `isOptimal_proportional`,
+with `η k = a / V k` for expected volume `V k` and `c k = ρ * V k` for a participation rate `ρ`,
+says the optimum is VWAP. The worked example is
 `MathEconLibExamples/Optimization/Liquidation.lean`. Risk aversion, permanent or transient
 impact, and price dynamics are not covered.
 
@@ -160,8 +163,8 @@ theorem multiplier_term_nonneg {η c μ w : ℝ} (hη : 0 < η) (hw : w ≤ c) :
   · have hcancel : η * (μ / η) = μ := by field_simp
     rw [min_eq_right h, hcancel, sub_self, zero_mul]
 
-/-- The loss of an allocation that respects the caps, relative to the clipped allocation, is at
-least its weighted squared distance from that allocation. -/
+/-- For positive weights and equal totals, a cap-respecting allocation's extra cost over the
+clipped allocation is at least their weighted squared distance. -/
 theorem sum_sq_le_cost_sub {η c w : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k)
     (hw : ∀ k, w k ≤ c k) (hsum : ∑ k, w k = ∑ k, clipped η c μ k) :
     ∑ k, η k * (w k - clipped η c μ k) ^ 2 ≤
@@ -330,9 +333,10 @@ theorem IsOptimal.mul_le_mul_of_lt_cap {η c v : ι → ℝ} {X : ℝ} (hη : �
   rw [hslack i hi]
   exact hle j
 
-/-- **Constant allocations.** If two coordinates with slack caps have different weights, the
-constant allocation `u > 0` is not optimal. In the execution reading, uniform slicing is not
-optimal. -/
+/-- **Constant allocations.** With positive weights, a positive constant allocation is suboptimal
+if two coordinates have slack caps and unequal weights. In the execution reading, uniform slicing
+is then not optimal. At zero target, uniform slicing is optimal even with unequal weights and
+slack caps. -/
 theorem not_isOptimal_const {η c : ι → ℝ} {X u : ℝ} (hη : ∀ k, 0 < η k) (hu : 0 < u)
     {i j : ι} (hi : u < c i) (hj : u < c j) (hij : η i ≠ η j) :
     ¬ IsOptimal η c X (fun _ ↦ u) := by

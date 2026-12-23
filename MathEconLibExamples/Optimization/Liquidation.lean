@@ -28,8 +28,9 @@ With two periods, coefficients `(1, 2)`, slack caps `(3, 3)` and target `3`, uni
 feasible but not optimal (`uniform_not_isOptimal`), since the slack periods have different
 coefficients.
 
-This is the risk-neutral case of Almgren and Chriss (2001) with per-period participation caps; risk
-aversion, permanent and transient impact, and price dynamics are not modeled.
+This is a capped, period-dependent adaptation of Almgren and Chriss (2001, §1.5 and §2.1). Their
+constant-coefficient baseline has a uniform optimum. Risk aversion, permanent and transient impact,
+and price dynamics are not modeled.
 
 ## References
 
