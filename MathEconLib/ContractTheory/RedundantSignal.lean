@@ -69,15 +69,9 @@ theorem jointSignal_strict_savings_iff (a : A)
     (P a).expect t < (jointSignal P Q a).expect w ↔
       ∃ x, 0 < (P a).pmf x ∧ t x < (Q x).expect (w ∘ Prod.mk x) := by
   rw [expect_jointSignal]
-  constructor
-  · intro h
-    by_contra! hn
-    exact h.not_ge ((P a).expect_mono_of_support _ _ fun x hx ↦
-      hn x (Finset.mem_filter.mp hx).2)
-  · rintro ⟨x, hx, h⟩
-    simp only [FinDist.expect_eq_sum, smul_eq_mul]
-    exact Finset.sum_lt_sum (fun i _ ↦ mul_le_mul_of_nonneg_left (hle i) ((P a).nonneg i))
-      ⟨x, Finset.mem_univ _, mul_lt_mul_of_pos_left h hx⟩
+  simpa only [FinDist.support, Finset.mem_filter, Finset.mem_univ, true_and] using
+    (P a).expect_lt_iff_of_le_on_support t (fun x ↦ (Q x).expect (w ∘ Prod.mk x))
+      (fun x _ ↦ hle x)
 
 /-- A feasible output-only wage preserves weak IC and participation at every outside option
 and weakly reduces expected wages under every effort. Only supported signal wages matter. -/

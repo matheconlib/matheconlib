@@ -72,17 +72,15 @@ theorem Participates.joint_wage_eq_iff
   have htI : ∀ x, 0 < (P a).pmf x → t x ∈ I := fun x _ ↦ (ht x).1
   have hle := fun x ↦ (ht x).le_expect hI hr hm (hw x)
   have hmin := hp'.le_expect_wage hI hr hm hb he htI
+  have hcmp := (P a).expect_eq_iff_of_le_on_support t (fun x ↦ (Q x).expect (w ∘ Prod.mk x))
+    (fun x _ ↦ hle x)
+  simp only [FinDist.support, Finset.mem_filter, Finset.mem_univ, true_and] at hcmp
   rw [← hp'.expect_wage_eq_iff hI hr hm hb he htI, expect_jointSignal]
   constructor
   · intro h
-    refine ⟨(((P a).expect_mono _ _ hle).trans h.le).antisymm hmin, fun x hx ↦ ?_⟩
-    refine (hle x).antisymm (le_of_not_gt fun hlt ↦ ?_)
-    have hs := (jointSignal_strict_savings_iff P Q (w := w) (t := t) a hle).mpr ⟨x, hx, hlt⟩
-    rw [expect_jointSignal, h] at hs
-    exact hs.not_ge hmin
+    have heq := ((P a).expect_mono _ _ hle).antisymm (h.le.trans hmin)
+    exact ⟨heq.trans h, hcmp.mp heq⟩
   · rintro ⟨h, heq⟩
-    exact ((P a).expect_mono_of_support _ _ fun x hx ↦
-      (heq x (Finset.mem_filter.mp hx).2).ge).antisymm ((P a).expect_mono _ _ hle)
-      |>.trans h
+    exact (hcmp.mpr heq).symm.trans h
 
 end MathEconLib.ContractTheory.HiddenAction
