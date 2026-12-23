@@ -39,12 +39,14 @@ example (u v b : ℝ → ℝ) (β p R W c₁ : ℝ) :
   annuityUtility_eq_mixedUtility_one u v b β p R W c₁
 
 example (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ : ℝ}
-    (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R) (hc : c₁ < W) :
+    (hv : MonotoneOn v (Ioi 0)) (hβ : 0 ≤ β) (hp0 : 0 < p) (hp1 : p ≤ 1) (hR : 0 < R)
+    (hc : c₁ < W) :
     bondUtility u v (fun _ => b₀) β p R W c₁ ≤ annuityUtility u v (fun _ => b₀) β p R W c₁ :=
   bondUtility_le_annuityUtility u v b₀ hv hβ hp0 hp1 hR hc
 
 example (u v : ℝ → ℝ) (b₀ : ℝ) {β p R W c₁ : ℝ}
-    (hv : StrictMonoOn v (Ioi 0)) (hβ : 0 < β) (hp0 : 0 < p) (hp1 : p < 1) (hR : 0 < R) (hc : c₁ < W) :
+    (hv : StrictMonoOn v (Ioi 0)) (hβ : 0 < β) (hp0 : 0 < p) (hp1 : p < 1) (hR : 0 < R)
+    (hc : c₁ < W) :
     bondUtility u v (fun _ => b₀) β p R W c₁ < annuityUtility u v (fun _ => b₀) β p R W c₁ :=
   bondUtility_lt_annuityUtility u v b₀ hv hβ hp0 hp1 hR hc
 

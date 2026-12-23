@@ -39,9 +39,10 @@ and strictly when `v` is strictly monotone on positive consumption, `β > 0`, su
 only a fraction `θ < 1` of savings in annuities, so full annuitization is optimal. Hence the
 household's best utility with annuities is at least its best utility with bonds, strictly so if its
 best bond plan saves. A best annuity plan exists whenever `u` is continuous on `[0, W]` and `v` is
-continuous (`exists_isMaxOn_annuityUtility`), so the value theorems always have a plan to apply to. A bequest motive can reverse the comparison when second-period consumption
-gives no extra utility: if `v` is constant and `b` strictly monotone on nonnegative bequests, the
-bond strictly beats the annuity whenever the household saves and survival is uncertain.
+continuous (`exists_isMaxOn_annuityUtility`), so the value theorems always have a plan to apply to.
+A bequest motive can reverse the comparison when second-period consumption gives no extra utility:
+if `v` is constant and `b` strictly monotone on nonnegative bequests, the bond strictly beats the
+annuity whenever the household saves and survival is uncertain.
 
 Loads on annuity prices and many-period lives are not treated.
 
