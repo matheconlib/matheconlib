@@ -81,7 +81,7 @@ example :
     intro w
     funext s
     simp only [StrategicGame.StationaryEvaluation.step, FinDist.expect_const,
-      NNReal.coe_zero, mul_zero, add_zero]
+      NNReal.coe_zero, zero_mul, add_zero]
   rw [hstep]
   exact (StrategicGame.StationaryEvaluation.eq_value_of_step_eq _ _ _ _ zero_lt_one
     (hstep (fun _ ↦ 1))).symm
@@ -96,13 +96,15 @@ private noncomputable def only (_ : Fin 2) (_ : Fin 1) : FinDist Unit :=
 
 private def vtab : Fin 2 → ℝ := fun s ↦ if s = 0 then 2 else 1
 
-private def eps : Fin 2 → ℝ := fun s ↦ if s = 0 then 0 else -1 / 2
+private noncomputable def eps : Fin 2 → ℝ := fun s ↦ if s = 0 then 0 else -1 / 2
 
 private lemma row_home (w : Fin 2 → ℝ) (s : Fin 2) :
     (StrategicGame.mixedTransitionRow (I := Fin 1) (A := fun _ _ ↦ Unit) home only s).expect
       w = w s := by
-  simp only [StrategicGame.mixedTransitionRow, only, FinDist.productD_pure,
-    FinDist.finMixture_pure_left, home, FinDist.expect_pure]
+  have hσ : only s = fun _ ↦ FinDist.pure () := rfl
+  have hP : home s (fun _ ↦ ()) = FinDist.pure s := rfl
+  rw [StrategicGame.mixedTransitionRow, hσ, FinDist.productD_pure,
+    FinDist.finMixture_pure_left, hP, FinDist.expect_pure]
 
 private lemma transport_home (w : Fin 2 → ℝ) (s : Fin 2) :
     transport (I := Fin 1) (A := fun _ _ ↦ Unit) home only w s = w s :=
@@ -120,15 +122,16 @@ private lemma transport_home_iterate (t : ℕ) :
 private lemma step_vtab (s : Fin 2) :
     StrategicGame.StationaryEvaluation.step (I := Fin 1) (A := fun _ _ ↦ Unit) home only
       (fun _ _ ↦ 0) half vtab s = (1 / 2 : ℝ) * vtab s := by
+  have hc : ((half : ℝ≥0) : ℝ) = 1 / 2 := rfl
   simp only [StrategicGame.StationaryEvaluation.step, row_home, FinDist.expect_const,
-    half, NNReal.coe_mk, zero_add]
+    zero_add, hc]
 
 private lemma residual_le_eps :
     residual (I := Fin 1) (A := fun _ _ ↦ Unit) home only (fun _ _ ↦ 0) half vtab ≤ eps := by
   intro s
   have hs : residual (I := Fin 1) (A := fun _ _ ↦ Unit) home only (fun _ _ ↦ 0) half vtab
       s = -(1 / 2 : ℝ) * vtab s := by
-    show StrategicGame.StationaryEvaluation.step (I := Fin 1) (A := fun _ _ ↦ Unit) home
+    change StrategicGame.StationaryEvaluation.step (I := Fin 1) (A := fun _ _ ↦ Unit) home
         only (fun _ _ ↦ 0) half vtab s - vtab s = _
     rw [step_vtab]
     ring
@@ -143,7 +146,8 @@ private lemma value_home_zero :
   have h : StrategicGame.StationaryEvaluation.step (I := Fin 1) (A := fun _ _ ↦ Unit) home
       only (fun _ _ ↦ 0) half (fun _ ↦ 0) = fun _ ↦ 0 := by
     funext s
-    simp [StrategicGame.StationaryEvaluation.step, row_home]
+    simp only [StrategicGame.StationaryEvaluation.step, row_home, FinDist.expect_const,
+      mul_zero, add_zero]
   exact (StrategicGame.StationaryEvaluation.eq_value_of_step_eq _ _ _ _ half_lt_one
     h).symm
 
@@ -155,9 +159,10 @@ private lemma price_one :
       (transport (I := Fin 1) (A := fun _ _ ↦ Unit) home only)^[t] eps 1 =
         (1 / 2 : ℝ) ^ t * (-1 / 2) := by
     intro t
-    rw [transport_home_iterate t]
-    norm_num [eps]
-  rw [tsum_congr hterm, ← tsum_mul_right,
+    have hε : eps 1 = -1 / 2 := by simp [eps]
+    have hc : ((half : ℝ≥0) : ℝ) = 1 / 2 := rfl
+    rw [transport_home_iterate t, hε, hc]
+  rw [tsum_congr hterm, _root_.tsum_mul_right,
     (hasSum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num : (1 / 2 : ℝ) < 1)).tsum_eq]
   norm_num
@@ -171,7 +176,8 @@ example :
   have hb := value_le_add_tsum_of_residual_le home only (fun _ _ ↦ 0) half half_lt_one
     residual_le_eps (1 : Fin 2)
   rw [price_one] at hb
-  refine ⟨hb, by norm_num [half]⟩
+  have hc : ((half : ℝ≥0) : ℝ) = 1 / 2 := rfl
+  refine ⟨hb, by rw [hc]; norm_num⟩
 
 -- Audit the dependencies of the public declarations in CI.
 #print axioms StrategicGame.StationaryEvaluation.hasSum_value_sub
