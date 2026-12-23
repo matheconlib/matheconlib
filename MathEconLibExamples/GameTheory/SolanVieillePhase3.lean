@@ -102,7 +102,10 @@ theorem regret_second_le :
       phase0Deviation 2 - phase0Value 2 = 111 / 6475 := by
   constructor
   · intro i hi
-    fin_cases i <;> norm_num [phase0Value, phase0Deviation] at hi ⊢
+    fin_cases i <;>
+      first
+        | exact absurd rfl hi
+        | norm_num [phase0Value, phase0Deviation]
   · norm_num [phase0Value, phase0Deviation]
 
 /-- Separation margin between the largest and second-largest regrets. -/
