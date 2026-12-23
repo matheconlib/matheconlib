@@ -47,10 +47,8 @@ Only wages on the target's support enter this comparison. -/
 theorem Participates.le_expect_wage (hp : Participates P u c outside t a)
     (hI : Convex ℝ I) (hr : LotteryRiskAverse u I) (hm : StrictMonoOn u I)
     (hb : b ∈ I) (he : u b = outside + c a) (ht : ∀ x, 0 < (P a).pmf x → t x ∈ I) :
-    b ≤ (P a).expect t := by
-  apply (hm.le_iff_le hb (FinDist.expect_mem_of_convex hI (P a) ht)).mp
-  rw [he]
-  exact (le_sub_iff_add_le.mp hp).trans (hr.expect_comp_le (P a) t ht)
+    b ≤ (P a).expect t :=
+  hr.le_expect_of_utility_le hI hm hb ht (he.le.trans (le_sub_iff_add_le.mp hp))
 
 /-- A reservation wage implements a cost minimizer with binding participation and minimizes
 expected transfers among feasible participating implementations of the same effort. -/
