@@ -9,6 +9,8 @@ import MathEconLibTest.Auction.PaymentUniqueness
 import MathEconLibTest.Auction.SignalValueBoundaries
 import MathEconLibTest.Auction.SignalValueEnv
 import MathEconLibTest.Auction.SignalWeights
+import MathEconLibTest.Auction.WeightedEventComparison
+import MathEconLibTest.Auction.WeightedEventComparisonPublicImport
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport
@@ -49,12 +51,14 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
+import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
+import MathEconLibTest.ForMathlib.WeightedSum
 import MathEconLibTest.GameTheory.ActionMaps
 import MathEconLibTest.GameTheory.BayesCorrelatedNull
 import MathEconLibTest.GameTheory.BayesCorrelatedPublicImport
@@ -85,6 +89,7 @@ import MathEconLibTest.GameTheory.Transport
 import MathEconLibTest.GameTheory.VectorPayoffs
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
+import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Macroeconomics.Solow
 import MathEconLibTest.Manual.BeckerResearch
@@ -116,6 +121,8 @@ import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniquenessPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
@@ -139,6 +146,7 @@ import MathEconLibTest.Pricing.Compatibility
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
+import MathEconLibTest.Probability.FinDistIncreasingConcave
 import MathEconLibTest.Probability.FinDistKernelCompatibility
 import MathEconLibTest.Probability.FinDistLorenz
 import MathEconLibTest.Probability.FinDistMapPublicImport
