@@ -32,6 +32,10 @@ example (P : SellerPreferenceProfile Φ.seller) (s : S) :
 
 example : Φ.FeasibleOn D ↔ ∀ P ∈ D, Set.InjOn Φ.seller (Φ.outcome P) := Iff.rfl
 
+example (P : SellerPreferenceProfile Φ.seller) :
+    Φ.market P =
+      Market.ofSellerPreferences Φ.buyer Φ.seller Φ.choiceB Φ.buyer_eq_of_mem P := rfl
+
 example (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D :=
   h.weakGroupStrategyProofOn
 

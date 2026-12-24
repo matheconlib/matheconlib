@@ -190,12 +190,8 @@ theorem strategyProofOn_iff_singleton :
         ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
   constructor
   · intro h P hP s P' hP' hout
-    have hP'eq : P' = Function.update P s (P' s) := by
-      funext t
-      by_cases hts : t = s
-      · subst hts
-        simp
-      · rw [Function.update_of_ne hts, hout t hts]
+    have hP'eq : P' = Function.update P s (P' s) :=
+      Function.eq_update_iff.mpr ⟨rfl, fun t ht ↦ hout t (Set.mem_singleton_iff.not.mpr ht)⟩
     rw [hP'eq] at hP' ⊢
     exact h P hP s (P' s) hP'
   · intro h P hP s r hr
