@@ -19,7 +19,7 @@ The available actions may depend on the state and the player.
 is missing in a state should not be replaced by a copy of another one. The chosen actions are
 public, so the players can use such copies to randomize together, and this can create new uniform
 equilibrium payoffs
-([example](https://github.com/elazarg/UniformEquilibrium/blob/22f6ed14afb62eac34b679ada02b63fae9869693/UniformEquilibrium/Diagnostics/Uniform/PaddedDuplicateLotterySeparation.lean#L1152)).
+([average-payoff example from a fixed initial state](https://github.com/elazarg/UniformEquilibrium/blob/22f6ed14afb62eac34b679ada02b63fae9869693/UniformEquilibrium/Diagnostics/Uniform/PaddedDuplicateLotterySeparation.lean#L1119-L1161)).
 
 Rewards keep their original units, and `Game` does not carry a bound on them. With finitely many
 states, players and actions, the reward tables always have one, so results that need a bound can
@@ -56,8 +56,8 @@ variable {I : Type*} {S : Type*} [Fintype S]
 /-- One simultaneous choice of available actions, one for each player, at state `s`. -/
 abbrev JointAction (A : S → I → Type*) (s : S) := ∀ i, A s i
 
-/-- A stochastic game with finitely many states (Shapley 1953), with any number of players and
-arbitrary real rewards. At state `s`, player `i` chooses from `A s i`. -/
+/-- A stochastic game with finitely many states and any number of players (Schiffner 2026, §1).
+Rewards are arbitrary real numbers. At state `s`, player `i` chooses from `A s i`. -/
 structure Game (A : S → I → Type*) where
   /-- Distribution of the next state, given the current state and joint action. -/
   transition : ∀ s, JointAction A s → FinDist S
