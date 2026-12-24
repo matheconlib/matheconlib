@@ -82,9 +82,12 @@ import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
+import MathEconLibTest.GameTheory.Stochastic.Abel
 import MathEconLibTest.GameTheory.Stochastic.Machine
+import MathEconLibTest.GameTheory.Stochastic.PayoffBounds
 import MathEconLibTest.GameTheory.Stochastic.Payoffs
 import MathEconLibTest.GameTheory.Stochastic.Strategies
+import MathEconLibTest.GameTheory.Stochastic.UniformTransfer
 import MathEconLibTest.GameTheory.Strategic
 import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
