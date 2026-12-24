@@ -5,6 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 import Mathlib.Tactic.Ring
 
@@ -17,6 +18,7 @@ changes in treatment effects. No comparison calendar or control eligibility is a
 
 @[expose] public section
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Probability
 
 namespace MathEconLib.Examples.Econometrics.StaggeredDiD
@@ -40,17 +42,13 @@ noncomputable def mean (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i
 /-- A conditional mean only depends on values in its cohort. -/
 theorem mean_congr (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
     {f g : Ω → ℝ} (he : ∀ i, D.cohort i = c → f i = g i) :
-    mean D c h f = mean D c h g := by
-  unfold mean
-  rw [FinDist.expect_conditionalOn, FinDist.expect_conditionalOn]
-  congr 1
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [he i (Finset.mem_filter.mp hi).2]
+    mean D c h f = mean D c h g :=
+  FinDist.expect_conditionalOn_congr D.law {i | D.cohort i = c} h he
 
 /-- The conditional mean of a difference is the difference of conditional means. -/
 theorem mean_sub (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
-    (f g : Ω → ℝ) : mean D c h (f - g) = mean D c h f - mean D c h g := by
-  simp only [mean, FinDist.expect_eq_sum, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+    (f g : Ω → ℝ) : mean D c h (f - g) = mean D c h f - mean D c h g :=
+  FinDist.expect_sub (D.law.conditionalOn {i | D.cohort i = c} h) f g
 
 /-- The mean effect of a cohort's own adoption history relative to never adopting. -/
 noncomputable def effect (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
@@ -63,6 +61,12 @@ theorem effect_eq_zero (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i
     effect D c h s = 0 := by
   rw [effect, mean_sub, mean_congr D c h he, sub_self]
 
+/-- At a fixed date, consistency equates the observed outcome with selection by adoption cohort. -/
+theorem observed_eq_select (t : ℤ)
+    (consistent : ∀ i, D.observed t i = D.potential (D.cohort i) t i) :
+    D.observed t = PotentialResponse.select (fun g i ↦ D.potential g t i) D.cohort :=
+  funext consistent
+
 /-- Consistency decomposes each observed change into its untreated change and the
 change in its own treatment effect. This holds even for previously treated cohorts. -/
 theorem change_eq (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c})
@@ -72,8 +76,9 @@ theorem change_eq (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c}
       mean D c h (D.potential none t - D.potential none b) +
         (effect D c h t - effect D c h b) := by
   have obs (s : ℤ) (hs : s = b ∨ s = t) :
-      mean D c h (D.observed s) = mean D c h (D.potential c s) :=
-    mean_congr D c h fun i hi ↦ by rw [consistent s hs i, hi]
+      mean D c h (D.observed s) = mean D c h (D.potential c s) := by
+    rw [observed_eq_select D s (consistent s hs)]
+    exact mean_congr D c h fun i hi ↦ by simp only [PotentialResponse.select_apply, hi]
   simp only [effect, mean_sub, obs t (.inr rfl), obs b (.inl rfl)]
   ring
 
