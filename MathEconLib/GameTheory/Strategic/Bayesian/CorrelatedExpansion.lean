@@ -346,7 +346,9 @@ theorem isExpandedBNE_followRecommendation_iff [Fintype Ω] [∀ i, DecidableEq 
 
 /-- **Information-expansion characterization of Bayes correlated equilibrium.** A decision rule
 is obedient exactly when some finite information expansion has a Bayes–Nash equilibrium that
-induces it in every state. -/
+induces it in every state. The extra-signal types `E i` may be restricted to the action
+universe `uA`: the forward implication uses the recommendation expansion with `E = A`,
+and the reverse implication is valid for extra signals in any universe. -/
 theorem isObedient_iff_exists_isExpandedBNE_induces [Fintype Ω] (G : Ω → StrategicGame I A ℝ)
     (ψ : FinDist Ω) (π : Ω → FinDist (∀ j, T j)) (σ : Ω → (∀ j, T j) → FinDist (∀ j, A j)) :
     IsObedient G ψ π σ ↔ ∃ (E : I → Type uA) (_ : ∀ i, Fintype (E i)) (q : Expansion π E)
