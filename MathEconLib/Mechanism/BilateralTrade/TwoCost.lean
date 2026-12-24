@@ -41,6 +41,21 @@ buyer's value gives the theorem.
 * `BuyerOffer.two_thirds_mul_firstBestGains_le_max`: the better of the two reserves obtains two
   thirds of the first best. The maximum is taken after integrating, so one reserve chosen in
   advance delivers the guarantee.
+* `BuyerOffer.two_sub_mul_firstBestGains_le`, `BuyerOffer.two_sub_mul_integral_firstBestGains_le`
+  and `BuyerOffer.two_sub_div_mul_firstBestGains_le_max`: the refinement when the low cost has
+  mass `α`. Counting the reserve `c₁` with weight `2 - α` and the reserve `c₂` with weight `1 - α`
+  covers `2 - α` times the first best, so the better reserve obtains the fraction
+  `(2 - α) / (3 - 2 * α)` of it. This is `2 / 3` at `α = 0`, `3 / 4` at `α = 1 / 2` and `1` at
+  `α = 1`.
+
+## A fixed mass of the low cost
+
+The two costs carry all the mass (`real_singleton_add_real_singleton_of_ae_eq_or_eq`), so the
+price `c₂` is accepted for sure and earns `v - c₂`. A buyer who names a lower price under the
+reserve `c₁` therefore earns at least `v - c₂` from the low-cost seller alone, while the trade she
+gives up is worth `(1 - α) * (v - c₂)`. The loss under the reserve `c₁` is thus at most `1 - α`
+times the gains it keeps, and the reserve `c₂` recovers the lost trade. With `α = 0` in the
+weights this is the comparison behind the two-thirds bound.
 
 ## Assumptions
 
@@ -59,8 +74,10 @@ integrability of the realized gains from that of the first best.
 ## Scope
 
 Theorem 1 of the source also states that the constant `2 / 3` cannot be improved. That part is not
-formalized here. `MathEconLibExamples/Mechanism/BuyerOffer.lean` checks one instance on which no
-reserve obtains more than `0.668` of the first best. The existence of a best response is not
+formalized here. The refinement at a fixed mass of the low cost is not stated in the source, and
+this file does not show that its constant cannot be improved.
+`MathEconLibExamples/Mechanism/BuyerOffer.lean` checks one instance on which no reserve obtains
+more than `0.668` of the first best. The existence of a best response is not
 addressed either: the statements are about the best responses they are given.
 
 ## References
@@ -255,5 +272,116 @@ theorem two_thirds_mul_firstBestGains_le_max (hc : c₁ < c₂)
   have hmaxH := le_max_right (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
     (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ))
   linarith
+
+/-! ### A fixed mass of the low cost -/
+
+/-- The two costs of a two-cost seller carry all the mass. -/
+theorem real_singleton_add_real_singleton_of_ae_eq_or_eq (hc : c₁ ≠ c₂)
+    (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂) :
+    (costLaw : Measure ℝ).real {c₁} + (costLaw : Measure ℝ).real {c₂} = 1 := by
+  simpa using (integral_eq_of_ae_eq_or_eq hc hcost fun _ ↦ (1 : ℝ)).symm
+
+/-- **The two-cost bound at a fixed mass of the low cost, at one value of the buyer.** Write `α`
+for the mass of the cost `c₁`. Then `2 - α` times the gains under the reserve `c₁` plus `1 - α`
+times the gains under the reserve `c₂` cover `2 - α` times the first-best gains, for all best
+responses `oL` and `oH` under the two reserves. -/
+theorem two_sub_mul_firstBestGains_le (hc : c₁ < c₂)
+    (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂) (v : ℝ) {oL oH : Offer}
+    (hL : IsBestResponse costLaw (Ici c₁) v oL) (hH : IsBestResponse costLaw (Ici c₂) v oH) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) * firstBestGains costLaw v ≤
+      (2 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v oL +
+        (1 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v oH := by
+  have hf₁ : 0 ≤ (costLaw : Measure ℝ).real {c₁} := measureReal_nonneg
+  have hf₂ : 0 ≤ (costLaw : Measure ℝ).real {c₂} := measureReal_nonneg
+  have hsum := real_singleton_add_real_singleton_of_ae_eq_or_eq hc.ne hcost
+  -- Staying out and the two costs themselves are offers that the best responses must beat. With
+  -- total mass one, the price `c₂` earns `v - c₂`.
+  have hL₀ := hL.profit_nonneg
+  have hL₁ := hL.profit_some_le (self_mem_Ici : c₁ ∈ Ici c₁)
+  have hL₂ := hL.profit_some_le (mem_Ici.2 hc.le : c₂ ∈ Ici c₁)
+  have hH₀ := hH.profit_nonneg
+  have hH₂ := hH.profit_some_le (self_mem_Ici : c₂ ∈ Ici c₂)
+  rw [cdf_of_ae_eq_or_eq hc.ne hcost, ite_eq_left le_rfl, ite_eq_right hc.not_ge, add_zero] at hL₁
+  rw [cdf_of_ae_eq_or_eq hc.ne hcost, ite_eq_left hc.le, ite_eq_left le_rfl, hsum, mul_one]
+    at hL₂ hH₂
+  have hf₂' : 0 ≤ 1 - (costLaw : Measure ℝ).real {c₁} := by linarith
+  have h2 : 0 ≤ 2 - (costLaw : Measure ℝ).real {c₁} := by linarith
+  have hβ : (costLaw : Measure ℝ).real {c₂} = 1 - (costLaw : Measure ℝ).real {c₁} := by linarith
+  rw [firstBestGains_of_ae_eq_or_eq hc.ne hcost, mul_max_of_nonneg _ _ hf₁,
+    mul_max_of_nonneg _ _ hf₂, mul_zero, mul_zero]
+  have hmax₁ := max_cases ((costLaw : Measure ℝ).real {c₁} * (v - c₁)) 0
+  have hmax₂ := max_cases ((costLaw : Measure ℝ).real {c₂} * (v - c₂)) 0
+  -- Each best response trades with no cost, with the lower cost only, or with both.
+  rcases profit_gains_cases hc hcost v hL.mem_allowed with
+    ⟨hπL, hgL⟩ | ⟨hπL, hgL, -⟩ | ⟨hπL, hgL⟩ <;>
+  rcases profit_gains_cases hc hcost v
+      (Offer.allowed_mono (Ici_subset_Ici.2 hc.le) hH.mem_allowed) with
+    ⟨hπH, hgH⟩ | ⟨-, -, hH'⟩ | ⟨hπH, hgH⟩ <;>
+  first
+  | exact absurd hH.mem_allowed hH'
+  | rw [hgL, hgH]
+    rcases hmax₁ with ⟨e₁, e₁'⟩ | ⟨e₁, e₁'⟩ <;>
+    rcases hmax₂ with ⟨e₂, e₂'⟩ | ⟨e₂, e₂'⟩ <;>
+    rw [e₁, e₂] <;>
+    rw [hβ] at * <;>
+    generalize (costLaw : Measure ℝ).real {c₁} = α at * <;>
+    generalize profit costLaw v oL = πL at * <;>
+    generalize profit costLaw v oH = πH at * <;>
+    nlinarith
+
+/-- **The two-cost bound at a fixed mass of the low cost, in expectation.** The offers `σL v` and
+`σH v` are best responses for almost every value under the buyer's law. -/
+theorem two_sub_mul_integral_firstBestGains_le (hc : c₁ < c₂)
+    (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) *
+        ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      (2 - (costLaw : Measure ℝ).real {c₁}) *
+          ∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ) +
+        (1 - (costLaw : Measure ℝ).real {c₁}) *
+          ∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ) := by
+  have key : ∫ v, (2 - (costLaw : Measure ℝ).real {c₁}) * firstBestGains costLaw v
+        ∂(valueLaw : Measure ℝ) ≤
+      ∫ v, ((2 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v (σL v) +
+        (1 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v (σH v))
+        ∂(valueLaw : Measure ℝ) := by
+    refine integral_mono_ae (h₀.const_mul _) ((h₁.const_mul _).add (h₂.const_mul _)) ?_
+    filter_upwards [hL, hH] with v hLv hHv using
+      two_sub_mul_firstBestGains_le hc hcost v hLv hHv
+  rwa [integral_const_mul, integral_add (h₁.const_mul _) (h₂.const_mul _), integral_const_mul,
+    integral_const_mul] at key
+
+/-- **The two-cost guarantee at a fixed mass of the low cost.** If the cost `c₁` has mass `α`,
+the better of the reserves `c₁` and `c₂` obtains at least the fraction `(2 - α) / (3 - 2 * α)` of
+the first-best expected gains from trade. The fraction is `2 / 3` at `α = 0`, `3 / 4` at
+`α = 1 / 2` and `1` at `α = 1`. -/
+theorem two_sub_div_mul_firstBestGains_le_max (hc : c₁ < c₂)
+    (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) / (3 - 2 * (costLaw : Measure ℝ).real {c₁}) *
+        ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+        (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) := by
+  have hf₁ : 0 ≤ (costLaw : Measure ℝ).real {c₁} := measureReal_nonneg
+  have hf₂ : 0 ≤ (costLaw : Measure ℝ).real {c₂} := measureReal_nonneg
+  have hsum := real_singleton_add_real_singleton_of_ae_eq_or_eq hc.ne hcost
+  have key := two_sub_mul_integral_firstBestGains_le valueLaw hc hcost hL hH h₀ h₁ h₂
+  have hmaxL := le_max_left (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+    (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ))
+  have hmaxH := le_max_right (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+    (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ))
+  rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_left hmaxL
+      (by linarith : (0 : ℝ) ≤ 2 - (costLaw : Measure ℝ).real {c₁}),
+    mul_le_mul_of_nonneg_left hmaxH
+      (by linarith : (0 : ℝ) ≤ 1 - (costLaw : Measure ℝ).real {c₁})]
 
 end MathEconLib.BilateralTrade.BuyerOffer
