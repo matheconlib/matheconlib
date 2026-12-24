@@ -5,10 +5,14 @@ maintainer-curated roster.
 
 ## When routing runs
 
-Route a PR when it opens ready for review or when a draft PR is marked ready.
-Later pushes, edits to the title or description, comments, and CI updates
-belong to the existing review round. When an already-routed PR reopens,
-continue that round with the same reviewer selections.
+Route a PR when it opens ready for review or when a draft is marked ready.
+An open, ready PR outside the backlog with no routing record can also start
+its first review round on a push, an edit to its title or description, a
+change to its base branch, a review submission or dismissal, a reopen, or
+removal of the `backlog` label.
+
+If the PR already has a routing record, these events continue the existing
+round with the recorded reviewer selections.
 
 Route a design issue when it receives the `ready for review` label. Draft and
 backlog items get no automated reviewer requests or assignments.
