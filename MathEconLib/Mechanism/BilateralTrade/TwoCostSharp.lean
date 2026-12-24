@@ -32,6 +32,7 @@ most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of `ε ^ 2 * (3 - 2 * ε)`, a
 * `BuyerOffer.exists_forall_reserve_integral_gains_le`: for every `ρ > 2 / 3` there are a two-cost
   seller and a buyer law with positive first best such that every reserve, with every selection of
   offers that is a best response for almost every value, obtains at most `ρ` times the first best.
+  The gains of every such selection are integrable.
 * `BuyerOffer.exists_max_integral_gains_lt`: for every `ρ > 2 / 3` there is an instance that meets
   every hypothesis of `two_thirds_mul_firstBestGains_le_max`, with best responses exhibited under
   both reserves, on which the better reserve obtains strictly less than `ρ` times the first best.
@@ -39,8 +40,9 @@ most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of `ε ^ 2 * (3 - 2 * ε)`, a
 
 ## Scope
 
-The first statement is about reserves, as Theorem 1 of the source is. The source proves the same
-upper bound for arbitrary price menus (Theorem 17(b)). That is not formalized here.
+The first statement is about reserves, as Theorem 1 of the source is. The source also bounds
+arbitrary price menus, with either side making the offer, on a different family of instances
+(Theorem 17(b)). That is not formalized here.
 
 The first statement quantifies over the best responses it is given. It does not assert that a
 best response exists under every reserve. The second statement exhibits best responses under the
@@ -212,8 +214,9 @@ private theorem isBestResponse_reserve_zero {v : ℝ} (hv : 0 ≤ v) (hpref : v 
     rw [profit_cost]
     split_ifs <;> linarith
 
-/-- Under the reserve `1`, a buyer with value at most `1` stays out, and a buyer with a higher
-value names the price `1`. -/
+/-- Under the reserve `1`, this best response stays out for values below `1` and names the price
+`1` for values at least `1`. At the value `1` both choices earn zero, and this one names the
+price. -/
 private theorem isBestResponse_reserve_one (v : ℝ) :
     IsBestResponse (twoPointLaw a h0 h1 0 1) (Ici 1) v (if 1 ≤ v then some 1 else none) := by
   split_ifs with hv
@@ -312,16 +315,16 @@ private theorem integral_gains_sharp_le (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (r
     rw [hL, mul_zero, zero_add]
     linarith
 
-/-- A parameter for which the instance stays below the ratio `ρ`. -/
+/-- A parameter for which the instance stays strictly below the ratio `ρ`. -/
 private theorem exists_parameter {ρ : ℝ} (hρ : 2 / 3 < ρ) :
-    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 2 ∧ ε ^ 2 * (2 - ε ^ 2) ≤ ρ * (ε ^ 2 * (3 - 2 * ε)) := by
-  obtain ⟨ε, hε0, hε1, hε⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 2 ∧ 2 - ε ^ 2 ≤ ρ * (3 - 2 * ε) := by
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 2 ∧ ε ^ 2 * (2 - ε ^ 2) < ρ * (ε ^ 2 * (3 - 2 * ε)) := by
+  obtain ⟨ε, hε0, hε1, hε⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 2 ∧ 2 - ε ^ 2 < ρ * (3 - 2 * ε) := by
     rcases le_or_gt 1 ρ with h | h
     · exact ⟨1 / 2, by norm_num, le_rfl, by norm_num; linarith⟩
     · refine ⟨(3 * ρ - 2) / 2, by linarith, by linarith, ?_⟩
       nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 3 * ρ - 2) (by linarith : (0 : ℝ) ≤ 1 - ρ),
-        sq_nonneg ((3 * ρ - 2) / 2)]
-  exact ⟨ε, hε0, hε1, by nlinarith [mul_le_mul_of_nonneg_left hε (sq_nonneg ε)]⟩
+        pow_pos (by linarith : (0 : ℝ) < (3 * ρ - 2) / 2) 2]
+  exact ⟨ε, hε0, hε1, by nlinarith [mul_lt_mul_of_pos_left hε (pow_pos hε0 2)]⟩
 
 end sharp
 
@@ -330,7 +333,8 @@ end sharp
 /-- **Bellam (2026), Theorem 1, the upper bound.** For every `ρ > 2 / 3` there are a two-cost
 seller and a buyer law, with positive and integrable first-best gains, such that every reserve
 obtains at most `ρ` times the first-best expected gains from trade, for every selection of offers
-that is a best response for almost every value under the buyer's law. -/
+that is a best response for almost every value under the buyer's law. The gains of every such
+selection are integrable under that law. -/
 theorem exists_forall_reserve_integral_gains_le {ρ : ℝ} (hρ : 2 / 3 < ρ) :
     ∃ costLaw valueLaw : ValueDistribution,
       (∀ᵐ c ∂(costLaw : Measure ℝ), c = 0 ∨ c = 1) ∧
@@ -338,15 +342,16 @@ theorem exists_forall_reserve_integral_gains_le {ρ : ℝ} (hρ : 2 / 3 < ρ) :
       0 < ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ∧
       ∀ (r : ℝ) (σ : ℝ → Offer),
         (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) →
-          ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤
-            ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
+          Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) ∧
+            ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤
+              ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
   obtain ⟨ε, hε0, hε1, hε⟩ := exists_parameter hρ
   refine ⟨sharpCost ε hε0 hε1, sharpValue ε hε0 hε1, ae_cost, integrable_twoPointLaw _, ?_,
-    fun r σ hσ ↦ ?_⟩
+    fun r σ hσ ↦ ⟨integrable_twoPointLaw _, ?_⟩⟩
   · rw [integral_firstBestGains_sharp]
     exact mul_pos (pow_pos hε0 2) (by linarith)
   · rw [integral_firstBestGains_sharp]
-    exact (integral_gains_sharp_le hε0 hε1 r hσ).trans hε
+    exact (integral_gains_sharp_le hε0 hε1 r hσ).trans hε.le
 
 /-- **The constant in the two-thirds bound is sharp.** For every `ρ > 2 / 3` there is an instance
 that satisfies every hypothesis of `two_thirds_mul_firstBestGains_le_max`, with costs `0` and `1`,
@@ -363,7 +368,7 @@ theorem exists_max_integral_gains_lt {ρ : ℝ} (hρ : 2 / 3 < ρ) :
       max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
           (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) <
         ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
-  obtain ⟨ε, hε0, hε1, hε⟩ := exists_parameter (by linarith : 2 / 3 < (ρ + 2 / 3) / 2)
+  obtain ⟨ε, hε0, hε1, hε⟩ := exists_parameter hρ
   have hh := one_lt_highValue hε0 hε1
   have hpref := highValue_pref hε0 hε1
   have hεε : 0 ≤ ε * ε := mul_nonneg hε0.le hε0.le
@@ -376,14 +381,12 @@ theorem exists_max_integral_gains_lt {ρ : ℝ} (hρ : 2 / 3 < ρ) :
       IsBestResponse (sharpCost ε hε0 hε1) (Ici 1) v
         ((fun v ↦ if 1 ≤ v then some 1 else none : ℝ → Offer) v) :=
     ae_twoPointLaw (isBestResponse_reserve_one _) (isBestResponse_reserve_one _)
-  have hpos : 0 < ε ^ 2 * (3 - 2 * ε) := mul_pos (pow_pos hε0 2) (by linarith)
   refine ⟨sharpCost ε hε0 hε1, sharpValue ε hε0 hε1, fun _ ↦ some 0,
     fun v ↦ if 1 ≤ v then some 1 else none, ae_cost, hL, hH, integrable_twoPointLaw _,
     integrable_twoPointLaw _, integrable_twoPointLaw _, ?_⟩
   rw [integral_firstBestGains_sharp]
   have hLle := integral_gains_sharp_le hε0 hε1 0 hL
   have hHle := integral_gains_sharp_le hε0 hε1 1 hH
-  refine (max_le hLle hHle).trans_lt (hε.trans_lt ?_)
-  exact mul_lt_mul_of_pos_right (by linarith) hpos
+  exact (max_le hLle hHle).trans_lt hε
 
 end MathEconLib.BilateralTrade.BuyerOffer
