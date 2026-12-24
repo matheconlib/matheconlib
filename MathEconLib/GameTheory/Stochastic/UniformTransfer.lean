@@ -64,14 +64,34 @@ theorem abs_stream_le_of_forall {B : ℝ}
 
 end Game
 
+/-- **Stream-level Abel transport, at one state and player.** If the averages of
+profile `σ`'s payoff stream at `(s, i)` are at most the averages of profile `τ`'s plus
+`ε` at every horizon `n ≥ N`, and one bound `B` covers the streams of every profile,
+then the normalized discounted payoffs at `(s, i)` obey the same comparison at every
+rate `l ∈ (0, 1)`, with the explicit prefix error `2 * B * N * l`.
+
+This is `discounted_le_add_of_average_le_add` (PR #1050) applied to the two streams at
+`(s, i)`; the bound `B` is the one provided by `Game.stage_bound` (PR #1049). The
+uniform form `discounted_le_add_of_average_le_add_uniform` is the same statement with
+the average hypothesis at every state and player, and the equilibrium corollary
+`uniform_transfer_certificate` consumes this pointwise form, since a deviation
+certificate at player `i` controls the averages only at that player. -/
+theorem discounted_le_add_of_average_le_add_at
+    {B ε : ℝ} {N : ℕ} (hε : 0 ≤ ε) (σ τ : Profile A)
+    (hB : ∀ (ρ : Profile A) (s : S) (i : I) (t : ℕ), |G.stream s ρ i t| ≤ B)
+    (s : S) (i : I)
+    (havg : ∀ n : ℕ, N ≤ n →
+      average (G.stream s σ i) n ≤ average (G.stream s τ i) n + ε)
+    {l : ℝ} (hl : l ∈ Set.Ioo 0 1) :
+    discounted (G.stream s σ i) l ≤ discounted (G.stream s τ i) l + (ε + 2 * B * N * l) :=
+  discounted_le_add_of_average_le_add (fun t ↦ hB σ s i t) (fun t ↦ hB τ s i t) hε
+    (fun n hn ↦ havg n hn) hl.1 hl.2.le
+
 /-- **Stream-level Abel transport.** If the averages of profile `σ`'s payoff streams are
 at most the averages of profile `τ`'s plus `ε` at every horizon `n ≥ N`, uniformly over
 initial states and players, and one bound `B` covers the streams of every profile, then
 the normalized discounted payoffs obey the same comparison at every rate `l ∈ (0, 1)`,
-with the explicit prefix error `2 * B * N * l`.
-
-This applies `discounted_le_add_of_average_le_add` (PR #1050) state by state and player
-by player; the bound `B` is the one provided by `Game.stage_bound` (PR #1049). -/
+with the explicit prefix error `2 * B * N * l`. -/
 theorem discounted_le_add_of_average_le_add_uniform
     {B ε : ℝ} {N : ℕ} (hε : 0 ≤ ε) (σ τ : Profile A)
     (hB : ∀ (ρ : Profile A) (s : S) (i : I) (t : ℕ), |G.stream s ρ i t| ≤ B)
@@ -79,8 +99,7 @@ theorem discounted_le_add_of_average_le_add_uniform
       average (G.stream s σ i) n ≤ average (G.stream s τ i) n + ε)
     (s : S) (i : I) {l : ℝ} (hl : l ∈ Set.Ioo 0 1) :
     discounted (G.stream s σ i) l ≤ discounted (G.stream s τ i) l + (ε + 2 * B * N * l) :=
-  discounted_le_add_of_average_le_add (fun t ↦ hB σ s i t) (fun t ↦ hB τ s i t) hε
-    (fun n hn ↦ havg s i n hn) hl.1 hl.2.le
+  discounted_le_add_of_average_le_add_at G hε σ τ hB s i (fun n hn ↦ havg s i n hn) hl
 
 /-- The average-side uniform certificate: from every initial state, no unilateral
 deviation from `σ` gains more than `ε` on any average of length at least `N`. One cutoff
@@ -108,7 +127,7 @@ theorem uniform_transfer_certificate {N : ℕ} {ε : ℝ} (hε : 0 ≤ ε) (σ :
     ∃ B : ℝ, 0 ≤ B ∧ UniformTransferCertificate G σ B N ε := by
   obtain ⟨B, hB0, hBall⟩ := Game.stage_bound G
   refine ⟨B, hB0, fun s i τ hτ l hl ↦ ?_⟩
-  exact discounted_le_add_of_average_le_add_uniform G hε τ σ
-    (fun ρ s i t ↦ hBall ρ i t [] s) (fun s i n hn ↦ hσ s i τ hτ n hn) s i hl
+  exact discounted_le_add_of_average_le_add_at G hε τ σ
+    (fun ρ s i t ↦ hBall ρ i t [] s) s i (fun n hn ↦ hσ s i τ hτ n hn) hl
 
 end MathEconLib.GameTheory.Stochastic
