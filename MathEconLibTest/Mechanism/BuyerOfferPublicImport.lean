@@ -56,7 +56,7 @@ example (h : IsBestResponse costLaw menu v o) : 0 ≤ profit costLaw v o := h.pr
 /-- Under the empty menu the buyer stays out. -/
 example : IsBestResponse costLaw ∅ v o ↔ o = none := isBestResponse_empty
 
-/-- Under a fixed price the buyer trades at that price or stays out. -/
+/-- Under a fixed price, every best response either names that price or stays out. -/
 example (h : IsBestResponse costLaw {p} v o) : o = none ∨ o = some p := by
   cases o with
   | none => exact Or.inl rfl
@@ -111,9 +111,9 @@ example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c�
 /-! ### The buyer's tie at the high reserve
 
 Under the reserve `c₂`, the buyer with value `c₂` earns zero from naming the reserve and zero from
-staying out, and nothing else earns more. So both are best responses, against any cost law. They
-differ in gains: naming the reserve trades with the low-cost seller, and staying out trades with
-no one. The two-thirds bound at that value holds with either. -/
+staying out, and nothing else earns more. So both are best responses, against any cost law. Under
+a two-cost law with positive mass at `c₁`, naming `c₂` yields positive gains from trading with the
+low-cost seller. Staying out yields zero. The two-thirds bound at that value holds with either. -/
 
 public section
 
