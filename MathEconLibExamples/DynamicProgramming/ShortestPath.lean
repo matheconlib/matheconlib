@@ -11,14 +11,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
-@[expose] public section
-
-noncomputable section
-
-open MathEconLib.Probability NNReal
-
-namespace MathEconLib.DynamicProgramming.StochasticBellman
-
 /-! ## Consumer: job search with eventual exit
 
 Two states: `0` is exited (absorbing, no further cost) and `1` is searching.
@@ -28,6 +20,16 @@ with unit cost; the value is `-κ / p`. Loan workout and inventory depletion
 have the same shape — a positive per-period exit/depletion chance bounded
 below off an absorbing state — and are named consumers of the same
 certificate, not separate builds. -/
+
+@[expose] public section
+
+noncomputable section
+
+open MathEconLib.Probability NNReal
+
+namespace MathEconLib.DynamicProgramming.StochasticBellman
+
+
 
 section JobSearch
 
