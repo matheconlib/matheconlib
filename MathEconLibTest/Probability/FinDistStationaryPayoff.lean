@@ -5,7 +5,7 @@ Authors: Sven Benson
 -/
 module
 
-import MathEconLib.Probability.FinDist.StationaryPayoff
+public import MathEconLib.Probability.FinDist.StationaryPayoff
 
 /-!
 # Stationary earnings after a retention policy
@@ -17,7 +17,10 @@ employment, so only the employed fee matters.
 
 open MathEconLib.Probability FinDist
 
-private theorem earnings (μ ν : FinDist Bool) (Q : Bool → FinDist Bool)
+namespace MathEconLibTest.StationaryPayoff
+
+/-- Compare net earnings after a retention fee to independent baseline employment. -/
+public theorem earnings (μ ν : FinDist Bool) (Q : Bool → FinDist Bool)
     (hν : finMixture ν Q = ν) (w fee : Bool → ℝ) :
     ν.expect (fun s ↦ w s - fee s) - μ.expect w =
       ν.expect (fun s ↦ (Q s).expect w - μ.expect w - fee s) := by
@@ -29,7 +32,7 @@ private theorem earnings (μ ν : FinDist Bool) (Q : Bool → FinDist Bool)
 
 example (fee : Bool → ℝ) :
     let w : Bool → ℝ := fun s ↦ if s then 100 else 0
-    (FinDist.pure true : FinDist Bool).expect (fun s ↦ w s - fee s) - (FinDist.pure false).expect w =
+    (FinDist.pure true).expect (fun s ↦ w s - fee s) - (FinDist.pure false).expect w =
       100 - fee true := by
   intro w
   rw [earnings _ _ _ (finMixture_const (FinDist.pure true) (FinDist.pure true))]
@@ -52,3 +55,5 @@ example (w : Bool → ℝ) (hw : w true ≤ 80) :
       subst s
       simpa using hw)
   rwa [expect_const (FinDist.pure true)] at h
+
+end MathEconLibTest.StationaryPayoff
