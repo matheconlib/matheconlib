@@ -167,7 +167,7 @@ theorem not_beneficiary_lt_of_helper_eq {P P' : SellerPreferenceProfile mechanis
 
 /-- **Weak group strategy-proofness** on all strict report profiles. -/
 theorem weakGroupStrategyProofOn_univ : mechanism.WeakGroupStrategyProofOn Set.univ := by
-  intro P _ T hT P' _ hout hlt
+  rintro P T P' hT ⟨_, _, hout⟩ hlt
   by_cases hhelper : helper ∈ T
   · have h := hlt helper hhelper
     rw [assignment_helper, assignment_helper] at h
@@ -248,7 +248,7 @@ theorem deviation_not_strictly_improves_helper :
 both sellers weakly better off and the beneficiary strictly better off. -/
 theorem not_strongGroupStrategyProofOn_univ :
     ¬ mechanism.StrongGroupStrategyProofOn Set.univ := fun h ↦
-  h truthful trivial Set.univ deviation trivial (fun _ hs ↦ (hs trivial).elim)
+  h truthful Set.univ deviation ⟨trivial, trivial, fun _ hs ↦ (hs trivial).elim⟩
     ⟨fun s _ ↦ deviation_weakly_improves s, beneficiary, trivial,
       deviation_strictly_improves_beneficiary⟩
 

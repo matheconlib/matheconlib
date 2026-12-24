@@ -41,7 +41,7 @@ example : mechanism.assignment truthful beneficiary = none ∧
 /-- Weak group strategy-proofness rules out the same deviation as a strict improvement for all. -/
 example : ¬ ∀ s ∈ (Set.univ : Set Bool),
     (truthful s).lt (mechanism.assignment truthful s) (mechanism.assignment deviation s) :=
-  weakGroupStrategyProofOn_univ truthful trivial Set.univ ⟨helper, trivial⟩ deviation trivial
-    (fun _ hs ↦ (hs trivial).elim)
+  weakGroupStrategyProofOn_univ truthful Set.univ deviation ⟨helper, trivial⟩
+    ⟨trivial, trivial, fun _ hs ↦ (hs trivial).elim⟩
 
 end MathEconLibTest.Matching.WeakGroupStrategyProofness

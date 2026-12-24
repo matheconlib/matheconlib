@@ -43,6 +43,7 @@ using her true preference `P s`; reports of sellers outside `T` are arbitrary an
 * `Market.sellerAssignment`: a seller's contract in an outcome, or the outside option.
 * `ProposerMechanism`, `ProposerMechanism.market`, `ProposerMechanism.assignment`.
 * `ProposerMechanism.FeasibleOn`: many-to-one feasibility at every admissible profile.
+* `ProposerMechanism.IsCoalitionalDeviationOn`: an admissible change of reports by a coalition.
 * `ProposerMechanism.WeakGroupStrategyProofOn`, `ProposerMechanism.StrongGroupStrategyProofOn`,
   `ProposerMechanism.StrategyProofOn`.
 
@@ -149,18 +150,25 @@ predicates. Feasibility makes the picked contract her unique assignment. -/
 def FeasibleOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
   ∀ P ∈ D, (Φ.market P).ManyToOneFeasible (Φ.outcome P)
 
+/-- `P'` is a **coalitional deviation** from `P` by `T` on `D`: both profiles are admissible, and
+only members of `T` may change their reports. Members may keep their reports, and `T` may be
+empty. -/
+def IsCoalitionalDeviationOn (D : Set (SellerPreferenceProfile Φ.seller)) (T : Set S)
+    (P P' : SellerPreferenceProfile Φ.seller) : Prop :=
+  P ∈ D ∧ P' ∈ D ∧ ∀ s ∉ T, P' s = P s
+
 /-- **Weak group strategy-proofness** on `D`. For every admissible true profile `P`, nonempty
 coalition `T` and admissible `P'` agreeing with `P` outside `T`, some member of `T` does not
 strictly prefer her assignment at `P'` to that at `P`, by her true preference `P s`. -/
 def WeakGroupStrategyProofOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
-  ∀ P ∈ D, ∀ T : Set S, T.Nonempty → ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
+  ∀ P T P', T.Nonempty → Φ.IsCoalitionalDeviationOn D T P P' →
     ¬ ∀ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s)
 
 /-- **Strong group strategy-proofness** on `D`. No admissible deviation by a coalition `T`
 makes every member weakly better off, by her true preference `P s`, and some member strictly
 better off. Members may keep their reports, so an unchanged assignment is a weak improvement. -/
 def StrongGroupStrategyProofOn (D : Set (SellerPreferenceProfile Φ.seller)) : Prop :=
-  ∀ P ∈ D, ∀ T : Set S, ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
+  ∀ P T P', Φ.IsCoalitionalDeviationOn D T P P' →
     ¬ ((∀ s ∈ T, (P s).le (Φ.assignment P s) (Φ.assignment P' s)) ∧
       ∃ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s))
 
@@ -176,8 +184,8 @@ variable {Φ} {D : Set (SellerPreferenceProfile Φ.seller)}
 /-- Strong group strategy-proofness implies weak group strategy-proofness. -/
 theorem StrongGroupStrategyProofOn.weakGroupStrategyProofOn
     (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D := by
-  rintro P hP T ⟨s, hs⟩ P' hP' hout hlt
-  exact h P hP T P' hP' hout
+  rintro P T P' ⟨s, hs⟩ hdev hlt
+  exact h P T P' hdev
     ⟨fun t ht ↦ @le_of_lt _ (P t).toPreorder _ _ (hlt t ht), s, hs, hlt s hs⟩
 
 variable [DecidableEq S]
@@ -186,23 +194,23 @@ variable [DecidableEq S]
 deviation by `{s}` is exactly a unilateral misreport by `s`. -/
 theorem strategyProofOn_iff_singleton :
     Φ.StrategyProofOn D ↔
-      ∀ P ∈ D, ∀ s, ∀ P' ∈ D, (∀ t ∉ ({s} : Set S), P' t = P t) →
+      ∀ P s P', Φ.IsCoalitionalDeviationOn D {s} P P' →
         ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
   constructor
-  · intro h P hP s P' hP' hout
+  · rintro h P s P' ⟨hP, hP', hout⟩
     have hP'eq : P' = Function.update P s (P' s) :=
       Function.eq_update_iff.mpr ⟨rfl, fun t ht ↦ hout t (Set.mem_singleton_iff.not.mpr ht)⟩
     rw [hP'eq] at hP' ⊢
     exact h P hP s (P' s) hP'
   · intro h P hP s r hr
-    refine h P hP s _ hr fun t ht ↦ ?_
+    refine h P s _ ⟨hP, hr, fun t ht ↦ ?_⟩
     exact Function.update_of_ne (Set.mem_singleton_iff.not.mp ht) r P
 
 /-- Weak group strategy-proofness implies strategy-proofness, through singleton coalitions. -/
 theorem WeakGroupStrategyProofOn.strategyProofOn (h : Φ.WeakGroupStrategyProofOn D) :
     Φ.StrategyProofOn D :=
-  strategyProofOn_iff_singleton.mpr fun P hP s P' hP' hout hlt ↦
-    h P hP {s} (Set.singleton_nonempty s) P' hP' hout fun t ht ↦ by
+  strategyProofOn_iff_singleton.mpr fun P s P' hdev hlt ↦
+    h P {s} P' (Set.singleton_nonempty s) hdev fun t ht ↦ by
       rw [Set.mem_singleton_iff.mp ht]
       exact hlt
 
