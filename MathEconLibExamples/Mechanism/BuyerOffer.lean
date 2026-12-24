@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Mechanism.BilateralTrade.TwoCost
 public import Mathlib.Probability.Distributions.Bernoulli
+import MathEconLib.Mechanism.BilateralTrade.TwoCostSharp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -420,37 +421,23 @@ theorem gains_le_of_isBestResponse_menu (menu : Set ℝ) {σ : ℝ → Offer}
     (hhigh : IsBestResponse tightCost menu highValue (σ highValue)) :
     ∫ v, gains tightCost v (σ v) ∂(tightValue : Measure ℝ) ≤
       668 / 1000 * ∫ v, firstBestGains tightCost v ∂(tightValue : Measure ℝ) := by
-  rw [integral_firstBestGains, integral_tightValue]
-  generalize σ lowValue = oL at hlow ⊢
-  generalize σ highValue = oH at hhigh ⊢
-  have hLfb := gains_tightCost_le_firstBestGains (v := lowValue) oL
-  have hHfb := gains_tightCost_le_firstBestGains (v := highValue) oH
-  rw [firstBestGains_tightCost] at hLfb hHfb
-  rw [lowValue] at hlow hLfb ⊢
-  rw [highValue] at hhigh hHfb ⊢
-  norm_num at hLfb hHfb
-  by_cases hm : ∃ p ∈ menu, p ∈ Icc (0 : ℝ) (1 / 1000)
-  · -- Even the high buyer prefers this affordable offer to trading with both costs.
-    obtain ⟨p, hp, hp₀, hp₁⟩ := hm
-    have hcmp := hhigh.profit_some_le hp
-    rw [← profit_some, profit_tightCost, ite_eq_left hp₀,
-      ite_eq_right (not_le.2 (by linarith)), add_zero] at hcmp
-    cases oH with
-    | none => rw [gains_none]; linarith
-    | some q =>
-      rw [profit_tightCost] at hcmp
-      rw [gains_tightCost]
-      split_ifs at hcmp ⊢ <;> linarith
-  · -- Without such an offer, the low buyer can only stay out or trade with probability zero.
-    cases oL with
-    | none => rw [gains_none]; linarith
-    | some p =>
-      have hπ := hlow.profit_nonneg
-      have hp := Offer.some_mem_allowed.1 hlow.mem_allowed
-      have hbad : ¬ (0 ≤ p ∧ p ≤ 1 / 1000) := fun h ↦ hm ⟨p, hp, h⟩
-      rw [profit_tightCost] at hπ
-      rw [gains_tightCost]
-      rcases not_and_or.mp hbad with h | h <;> split_ifs at hπ ⊢ <;> linarith
+  have hcost : (tightCost : Measure ℝ) =
+      bernoulliMeasure 0 1 ⟨(1 / 1000 : ℝ), by norm_num, by norm_num⟩ := by
+    simp [tightCost, coe_twoPoint]
+  have highValue_eq : highValue = 1 + (1 / 1000 : ℝ) - (1 / 1000 : ℝ) ^ 2 := by
+    norm_num [highValue]
+  have hvalue : (tightValue : Measure ℝ) =
+      bernoulliMeasure (1 / 1000 : ℝ) (1 + (1 / 1000 : ℝ) - (1 / 1000 : ℝ) ^ 2)
+        ⟨1 - (1 / 1000 : ℝ), by norm_num, by norm_num⟩ := by
+    rw [tightValue, coe_twoPoint, highValue_eq]
+    congr 1
+    apply Subtype.ext
+    norm_num
+  have hbound := integral_gains_le_of_bernoulli_laws (ε := (1 / 1000 : ℝ)) (by norm_num)
+    (by norm_num) hcost hvalue menu (ae_twoPoint hlow hhigh)
+  refine hbound.trans ?_
+  rw [integral_firstBestGains]
+  norm_num
 
 /-- **The two-thirds bound is nearly sharp on this instance.** Every reserve, with every selection
 of best responses at the two values of the buyer, obtains at most `0.668` of the first-best gains
