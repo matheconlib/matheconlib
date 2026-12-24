@@ -43,7 +43,7 @@ The proofs use the `V`-weighted sup-norm contraction in attainment form: at a
 state maximizing `(u - z) / V`, the drift makes the Bellman difference
 strictly smaller than the weighted maximum unless that maximum is
 nonpositive. No Banach fixed-point argument is used, and existence of a
-solution is not asserted in general; the consumer below exhibits its
+solution is not asserted in general; the separate job-search example exhibits its
 solution in closed form.
 
 ## References
