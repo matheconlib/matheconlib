@@ -30,13 +30,17 @@ closed map (`isClosedMap_fst_of_compactSpace`). Its image is the lower inverse o
 every value of `F` lies in `K`.
 
 The converse direction, closedness of the graph of a compact-valued upper hemicontinuous map into
-a Hausdorff space, is separate upstream work (MathEconLib issue #187, Mathlib PR #47164). The
-lemma here asks for a closed graph and a common compact range instead.
+a Hausdorff space, is separate upstream work
+([MathEconLib issue #187](https://github.com/matheconlib/matheconlib/issues/187),
+[Mathlib PR #47164](https://github.com/leanprover-community/mathlib4/pull/47164)). The lemma here
+asks for a closed graph and a common compact range instead.
 
 ## References
 
 * Claude Berge, *Topological Spaces*, Oliver and Boyd, 1963, Chapter VI.
 * Alexis Akira Toda, *Essential Mathematics for Economics*, CRC Press, 2025, Chapter 12.
+  [DOI: 10.1201/9781032698953](https://doi.org/10.1201/9781032698953).
+  [Chapter 12 slides on correspondences and the maximum theorem](https://raw.githubusercontent.com/alexisakira/EME/main/EME_slides.pdf#page=305).
 -/
 
 @[expose] public section
