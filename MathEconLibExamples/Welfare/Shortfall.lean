@@ -75,4 +75,92 @@ theorem deductible_covered_iff (loss : α → ℝ) (deductible premium : ℝ) :
   simpa only [hneg, htail] using
     shortfall_le_iff d (fun i ↦ -loss i) (-deductible) premium
 
+section Targeting
+
+variable {S : Type*} (label : α → S) (income : α → ℝ) (line : ℝ)
+
+/-- Largest individual shortfall among households sharing a recorded label.
+The floor is guaranteed even to households of zero probability. -/
+noncomputable def groupPayment (i : α) : ℝ := by
+  classical
+  exact (Finset.univ.filter fun j ↦ label j = label i).sup'
+    ⟨i, by simp⟩ (fun j ↦ max (line - income j) 0)
+
+private theorem payment_le_iff (i : α) (c : ℝ) :
+    groupPayment label income line i ≤ c ↔
+      ∀ j, label j = label i → max (line - income j) 0 ≤ c := by
+  classical
+  simp [groupPayment, Finset.sup'_le_iff]
+
+private theorem gap_le_payment (i : α) :
+    max (line - income i) 0 ≤ groupPayment label income line i :=
+  (payment_le_iff label income line i _).mp le_rfl i rfl
+
+/-- The extra per-capita budget due to observing only the label. -/
+noncomputable def targetingCost : ℝ :=
+  d.expect fun i ↦ groupPayment label income line i - max (line - income i) 0
+
+/-- The least feasible group budget equals the individual budget plus expected excess
+payments. Equal labels must receive equal transfers. -/
+theorem groupFloor_feasible_iff (budget : ℝ) :
+    (∃ pay : α → ℝ, (∀ i j, label i = label j → pay i = pay j) ∧
+      (∀ i, 0 ≤ pay i) ∧ (∀ i, line ≤ income i + pay i) ∧ d.expect pay ≤ budget) ↔
+      d.expect (fun i ↦ max (line - income i) 0) +
+        targetingCost d label income line ≤ budget := by
+  rw [targetingCost, expect_sub, add_comm _ (_ - _), sub_add_cancel]
+  constructor
+  · rintro ⟨pay, hsame, h0, hf, hb⟩
+    refine (d.expect_mono _ pay ?_).trans hb
+    intro i
+    apply (payment_le_iff label income line i _).mpr
+    intro j hj
+    rw [← hsame j i hj]
+    exact max_le (by linarith only [hf j]) (h0 j)
+  · intro hb
+    refine ⟨groupPayment label income line, ?_, ?_, ?_, hb⟩
+    · intro i j hij
+      apply le_antisymm
+      · exact (payment_le_iff label income line i _).mpr fun k hk ↦
+          (payment_le_iff label income line j _).mp le_rfl k (hk.trans hij)
+      · exact (payment_le_iff label income line j _).mpr fun k hk ↦
+          (payment_le_iff label income line i _).mp le_rfl k (hk.trans hij.symm)
+    · exact fun i ↦ (le_max_right _ _).trans (gap_le_payment label income line i)
+    · intro i
+      have h := (le_max_left _ _).trans (gap_le_payment label income line i)
+      linarith only [h]
+
+/-- Finer administrative information can only reduce the extra cost. -/
+theorem targetingCost_le_of_refines {T : Type*} (fine : α → T)
+    (href : ∀ i j, fine i = fine j → label i = label j) :
+    targetingCost d fine income line ≤ targetingCost d label income line := by
+  unfold targetingCost
+  refine d.expect_mono _ _ fun i ↦ sub_le_sub ?_ le_rfl
+  exact (payment_le_iff fine income line i _).mpr fun j hj ↦
+    (payment_le_iff label income line i _).mp le_rfl j (href j i hj)
+
+/-- Free targeting requires each positive-weight household to have a maximal
+shortfall in its group. With full support this means equal shortfalls within groups. -/
+theorem targetingCost_eq_zero_iff :
+    targetingCost d label income line = 0 ↔
+      ∀ i, 0 < d.pmf i → ∀ j, label j = label i →
+        max (line - income j) 0 ≤ max (line - income i) 0 := by
+  let excess := fun i ↦ groupPayment label income line i - max (line - income i) 0
+  have hn (i : α) : 0 ≤ excess i := sub_nonneg.mpr (gap_le_payment label income line i)
+  change d.expect excess = 0 ↔ _
+  rw [expect_eq_sum, Finset.sum_eq_zero_iff_of_nonneg
+    (fun i _ ↦ smul_nonneg (d.nonneg i) (hn i))]
+  constructor
+  · intro h i hi
+    have hz := (smul_eq_zero.mp (h i (Finset.mem_univ i))).resolve_left hi.ne'
+    exact (payment_le_iff label income line i _).mp (sub_eq_zero.mp hz).le
+  · intro h i _
+    rcases eq_or_lt_of_le (d.nonneg i) with hi | hi
+    · rw [← hi, zero_smul]
+    · have hz : excess i = 0 :=
+        sub_eq_zero.mpr (le_antisymm ((payment_le_iff label income line i _).mpr
+          (h i hi)) (gap_le_payment label income line i))
+      rw [hz, smul_zero]
+
+end Targeting
+
 end MathEconLib.Probability.FinDist.Examples
