@@ -126,6 +126,8 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
 public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
+public import MathEconLib.Identification
+public import MathEconLib.Identification.Linear
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
