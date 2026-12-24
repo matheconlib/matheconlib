@@ -21,6 +21,7 @@ ratios and the zero-complier regression. This module contains only `example`s an
 -- This module only contains `example`s, which are never public.
 set_option linter.privateModule false
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Probability MathEconLib.Examples.Econometrics
 
 namespace EconometricsCompatibility
@@ -37,6 +38,14 @@ example : M.toBinaryInstrumentData.regressor =
 
 example : M.toBinaryInstrumentData.outcome = M.observedOutcome :=
   rfl
+
+example : M.observedTreatment = PotentialResponse.select M.potentialTreatment M.instrument :=
+  rfl
+
+example : M.observedOutcome =
+    PotentialResponse.select (PotentialResponse.comp M.potentialOutcome M.potentialTreatment)
+      M.instrument :=
+  M.observedOutcome_eq_select_comp
 
 open scoped Classical in
 example : M.InstrumentIndependent ↔
