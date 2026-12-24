@@ -44,10 +44,11 @@ Closedness cannot be dropped. Against a seller whose cost is certainly `0`, a bu
 who may name any price in `Set.Ioi 0` earns `1 - p`, and no price attains the supremum `1`
 (checked in `MathEconLibTest/Mechanism/BestResponseExistencePublicImport.lean`).
 
-The condition on low prices is needed for the argument as it stands: a closed menu that is
-unbounded below, against a cost law with a heavy lower tail, leaves `(v - p) * P(c ≤ p)` without a
-compact set to maximize over. No example in this file or its tests shows that a best response can
-then fail to exist.
+Some condition on low prices is needed, and the one used here is sufficient but not necessary.
+If the cost is `-4 ^ k` with probability `2 ^ (-k)` for `k = 1, 2, …`, the price `-4 ^ k` is
+accepted with probability `2 ^ (1 - k)` and earns `(v + 4 ^ k) * 2 ^ (1 - k)`, which is unbounded
+in `k` at every value `v`. So no offer from the closed menu `Set.univ` is a best response. This
+example is not formalized.
 
 Nothing is assumed about the sign of costs, prices or the value, and the cost law is arbitrary in
 the first two existence statements.
