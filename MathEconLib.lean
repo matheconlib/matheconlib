@@ -28,6 +28,7 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
