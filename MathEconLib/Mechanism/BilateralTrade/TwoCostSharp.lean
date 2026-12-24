@@ -21,9 +21,9 @@ For `0 < ε ≤ 1 / 2`, let the cost be `0` with probability `ε` and `1` otherw
 buyer's value be `ε` with probability `1 - ε` and `1 + ε - ε ^ 2` with probability `ε`. Three
 trades have positive gains: the low buyer with the low cost, the high buyer with the low cost, and
 the high buyer with the high cost. The first and the third need different prices. A reserve of at
-most `ε` admits a price that the low buyer accepts to name, and the high buyer then also names a
-price below `1`, because she prefers every price in `[0, ε]` to the price `1`. So the trade with
-the high cost is lost. A reserve above `ε` shuts out the low buyer. Either way the gains are at
+most `ε` leaves the low buyer a price that she is willing to name, and the high buyer then also
+names a price below `1`, because she prefers every price in `[0, ε]` to the price `1`. So the trade
+with the high cost is lost. A reserve above `ε` shuts out the low buyer. Either way the gains are at
 most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of `ε ^ 2 * (3 - 2 * ε)`, and the ratio tends to
 `2 / 3` as `ε` tends to `0`.
 
