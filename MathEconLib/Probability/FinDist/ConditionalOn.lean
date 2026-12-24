@@ -1,7 +1,8 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Jingyuan Li, Michel Hua, Ritik Jain, Bo Cowgill.
+All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Jingyuan Li
+Authors: Daniel Lyng, Jingyuan Li, Michel Hua, Ritik Jain, Bo Cowgill
 -/
 module
 
@@ -32,6 +33,8 @@ separate totalized conditional distribution returns the original distribution on
   equals the prior.
 * `FinDist.probEvent_mul_condProb`, `FinDist.probEvent_mul_conditionalOnOrSelf_apply`: Event mass
   times conditional mass is the mass restricted to the event, including on zero-mass events.
+* `FinDist.exists_eq_mixture_pure`: Decomposition into a point mass and the conditional
+  distribution on its complement.
 
 ## Tags
 
@@ -64,6 +67,28 @@ lemma probEvent_eq_sum_filter (d : FinDist α) (e : Set α) [DecidablePred (· �
 lemma probEvent_eq_sum_ite (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
     d.probEvent e = ∑ x, if x ∈ e then d x else 0 := by
   rw [probEvent_eq_sum_filter, Finset.sum_filter]
+
+/- Event bounds moved from Michel Hua's Lorenz development (#595), with signatures unchanged. -/
+/-- Event mass is at most one. -/
+theorem probEvent_le_one (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
+    d.probEvent e ≤ 1 := by
+  rw [probEvent_eq_sum_ite, ← d.sum_one]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  split_ifs
+  · exact le_rfl
+  · exact d.nonneg a
+
+/-- Event mass is monotone in the event. -/
+theorem probEvent_mono (d : FinDist α) {e e' : Set α} [DecidablePred (· ∈ e)]
+    [DecidablePred (· ∈ e')] (h : e ⊆ e') : d.probEvent e ≤ d.probEvent e' := by
+  rw [probEvent_eq_sum_ite, probEvent_eq_sum_ite]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  by_cases h1 : a ∈ e
+  · simp only [ite_eq_left h1, ite_eq_left (h h1), le_refl]
+  · rw [ite_eq_right h1]
+    split_ifs
+    · exact d.nonneg a
+    · exact le_rfl
 
 /-- The conditional mass of `x` given `e`, equal to `d x / d.probEvent e` when `x ∈ e` and `e` has
 positive probability, and zero otherwise. -/
@@ -188,6 +213,40 @@ lemma probEvent_mul_conditionalOnOrSelf_apply (d : FinDist α) (e : Set α)
       probEvent_mul_condProb]
   · have hzero : d.probEvent e = 0 := le_antisymm (not_lt.mp hpos) (d.probEvent_nonneg e)
     rw [← d.probEvent_mul_condProb e x, hzero, zero_mul, zero_mul]
+
+/-- If `d a < 1`, then `d` mixes the point mass at `a`, with weight `d a`, and a distribution `r`
+that vanishes at `a` and wherever `d` does. -/
+lemma exists_eq_mixture_pure [DecidableEq α] (d : FinDist α) (a : α) (ha : d.pmf a < 1) :
+    ∃ r : FinDist α, r.pmf a = 0 ∧ (∀ b, d.pmf b = 0 → r.pmf b = 0) ∧
+      d = FinDist.mixture ⟨d.pmf a, d.nonneg a, ha.le⟩ (FinDist.pure a) r := by
+  let e : Set α := {b | b ≠ a}
+  let inst : DecidablePred (· ∈ e) := fun b ↦ inferInstanceAs (Decidable (b ≠ a))
+  have hfilter : Finset.univ.filter (fun b ↦ b ∈ e) = Finset.univ.erase a := by
+    ext b
+    simp [e]
+  have hprob : d.probEvent e = 1 - d.pmf a := by
+    rw [FinDist.probEvent_eq_sum_filter, hfilter]
+    have hsum := Finset.sum_erase_add Finset.univ d.pmf (Finset.mem_univ a)
+    rw [d.sum_one] at hsum
+    exact eq_sub_of_add_eq hsum
+  have hpos : 0 < d.probEvent e := hprob ▸ sub_pos.mpr ha
+  let r := d.conditionalOn e hpos
+  have hmass (b : α) : (1 - d.pmf a) * r.pmf b = if b ∈ e then d.pmf b else 0 := by
+    rw [← hprob]
+    exact d.probEvent_mul_conditionalOnOrSelf_apply e b
+  have hzero (b : α) (hb : b = a ∨ d.pmf b = 0) : r.pmf b = 0 := by
+    have hprod : (1 - d.pmf a) * r.pmf b = 0 := (hmass b).trans (by
+      rcases hb with hb | hb
+      · simp [e, hb]
+      · rw [hb]
+        split <;> rfl)
+    exact (mul_eq_zero.mp hprod).resolve_left (sub_pos.mpr ha).ne'
+  refine ⟨r, hzero _ (Or.inl rfl), fun b hb ↦ hzero b (Or.inr hb), ?_⟩
+  refine FinDist.ext _ _ fun b ↦ ?_
+  simp only [FinDist.mixture_pmf, FinDist.pure_pmf, hmass]
+  by_cases hb : b = a
+  · simp [hb, e]
+  · simp [hb, Ne.symm hb, e]
 
 /-- **Conditional event probability as a ratio.** On a positive-mass conditioning event `A`, the
 mass that the conditional distribution `d.conditionalOn A` assigns to an event `B` is
