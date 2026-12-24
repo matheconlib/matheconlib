@@ -44,6 +44,7 @@ import MathEconLibTest.Decision.ExpectedUtilityAPI
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
+import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.MixedLogitAutomobile
 import MathEconLibTest.Econometrics.PetrinFull
