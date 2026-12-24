@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Sven Hardy Benson
 -/
 module
 
@@ -22,6 +22,7 @@ coordinate has zero probability.
 
 ## Main statements
 
+* `FinDist.productD_pure`: Independent point masses recover the profile point mass.
 * `FinDist.marginalD_sum_one`: Coordinate marginals sum to one.
 * `FinDist.condProbD_sum_one_of_pos`: Positive-marginal conditionals sum to one.
 * `FinDist.marginalD_mul_condProbD`: Conditional masses recover joint masses.
@@ -51,6 +52,15 @@ noncomputable def productD (d : ∀ i, FinDist (β i)) : FinDist (∀ i, β i) :
     exact (Finset.prod_univ_sum (fun _ ↦ Finset.univ) (fun i b ↦ d i b)).symm
   rw [h]
   exact Finset.prod_eq_one (fun i _ ↦ (d i).sum_one)
+
+/-- Independent point masses at the coordinates of a profile form the point mass at that profile. -/
+lemma productD_pure (x : ∀ i, β i) :
+    productD (fun i ↦ FinDist.pure (x i)) = FinDist.pure x := by
+  apply eq_pure_of_pmf_eq_one
+  calc
+    (productD (fun i ↦ FinDist.pure (x i))).pmf x =
+        ∏ i, (FinDist.pure (x i)).pmf (x i) := rfl
+    _ = 1 := Finset.prod_eq_one (fun i _ ↦ pure_pmf_self (x i))
 
 /-- Marginal mass of a coordinate value under a distribution on dependent finite profiles. -/
 noncomputable def marginalD (d : FinDist (∀ i, β i)) (i : ι) (b : β i) : ℝ :=

@@ -1,0 +1,21 @@
+name: Reviewer router review event
+
+# A review was submitted or dismissed on a pull request. This workflow does
+# nothing itself. It runs with a read-only token and no secrets, also for a
+# pull request from a fork, and its completion starts the refresh job of
+# reviewer_router.yaml from the default branch, which records the verdict in
+# the routing record.
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Signal the reviewer router
+        run: echo "A review was submitted or dismissed. The reviewer router refreshes its record."
