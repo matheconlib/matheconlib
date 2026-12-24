@@ -81,6 +81,16 @@ example :
       select panelOutcome (fun _ ↦ none) () 1 = 0 :=
   ⟨rfl, rfl, rfl, rfl⟩
 
+-- The recorded date-1 outcome agrees with the response at the realized cohort.
+private def recordedAtOne : Unit → Nat :=
+  fun _ ↦ 1
+
+example :
+    recordedAtOne = fun i ↦ select panelOutcome (fun _ ↦ some 2) i 1 := by
+  have hcons (i : Unit) : recordedAtOne i = panelOutcome (some 2) i 1 := rfl
+  funext i
+  simpa only [select_apply] using hcons i
+
 /-! ## Interference: choose one allocation per state -/
 
 private def profileOutcome :
@@ -96,7 +106,8 @@ private def assignment (ω : Bool) (j : Bool) : Bool :=
 -- The response retains the whole assignment and induced treatment profile.
 example (ω : Bool) :
     select (comp profileOutcome (fun z ω ↦ (z, profileReceipt z ω))) assignment ω =
-      profileOutcome (assignment ω, profileReceipt (assignment ω) ω) ω := rfl
+      profileOutcome (assignment ω, profileReceipt (assignment ω) ω) ω :=
+  congrFun (select_comp profileOutcome (fun z s ↦ (z, profileReceipt z s)) assignment) ω
 
 -- In state true, the untreated unit false has outcome true due to unit true's receipt.
 example :
