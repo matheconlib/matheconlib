@@ -25,8 +25,8 @@ the gap `8` into `2` from the weighted squared distance and `6` from the binding
 (`alternative_gap`). Uniform slicing `(5/3, 5/3, 5/3)` breaks the first cap.
 
 With two periods, coefficients `(1, 2)`, slack caps `(3, 3)` and target `3`, uniform slicing is
-feasible but not optimal (`uniform_not_isOptimal`), since the slack periods have different
-coefficients.
+feasible (`uniform_isFeasible`) but not optimal (`uniform_not_isOptimal`), since the slack
+periods have different coefficients.
 
 This is a capped, period-dependent adaptation of Almgren and Chriss (2001, §1.5 and §2.1). Their
 constant-coefficient baseline has a uniform optimum. Risk aversion, permanent and transient impact,
@@ -116,6 +116,12 @@ theorem uniform_not_isFeasible : ¬ IsFeasible caps 5 (fun _ ↦ 5 / 3) := by
   rintro ⟨-, hcap, -⟩
   have := hcap 0
   norm_num [caps] at this
+
+/-- With two periods, slack caps `(3, 3)` and target `3`, uniform slicing is feasible. -/
+theorem uniform_isFeasible : IsFeasible (![3, 3] : Fin 2 → ℝ) 3 (fun _ ↦ 3 / 2) := by
+  refine ⟨fun _ ↦ by norm_num, fun k ↦ ?_, ?_⟩
+  · fin_cases k <;> norm_num
+  · norm_num [Fin.sum_univ_two]
 
 /-- With two periods of different coefficients and slack caps, uniform slicing is not optimal. -/
 theorem uniform_not_isOptimal :
