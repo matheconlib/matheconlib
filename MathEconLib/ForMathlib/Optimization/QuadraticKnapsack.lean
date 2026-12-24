@@ -101,6 +101,14 @@ theorem clipped_zero {η c : ι → ℝ} (hc : ∀ k, 0 ≤ c k) : clipped η c 
   funext k
   rw [clipped_apply, zero_div, min_eq_right (hc k), Pi.zero_apply]
 
+/-- With positive weights, the clipped allocation equals the caps exactly when the multiplier
+is at least every weighted cap. -/
+theorem clipped_eq_cap_iff {η c : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k) :
+    clipped η c μ = c ↔ ∀ k, η k * c k ≤ μ := by
+  rw [funext_iff]
+  exact forall_congr' fun k ↦ by
+    rw [clipped_apply, min_eq_left_iff, le_div_iff₀ (hη k), mul_comm]
+
 variable [Fintype ι]
 
 /-- The weighted quadratic cost `∑ k, η k * (v k) ^ 2` of the allocation `v`. -/
@@ -208,16 +216,13 @@ theorem exists_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k) 
   have hM : 0 ≤ M := Finset.sum_nonneg fun k _ ↦ mul_nonneg (hη k).le (hc k)
   have hcont : Continuous fun μ : ℝ ↦ ∑ k, clipped η c μ k :=
     continuous_finsetSum _ fun k _ ↦ continuous_const.min (continuous_id.div_const (η k))
-  have h0 : ∑ k, clipped η c 0 k = 0 :=
-    Finset.sum_eq_zero fun k _ ↦ by
-      rw [clipped_apply, zero_div, min_eq_right (hc k)]
-  have hMval : ∑ k, clipped η c M k = ∑ k, c k := by
-    refine Finset.sum_congr rfl fun k _ ↦ min_eq_left ?_
-    rw [le_div_iff₀ (hη k)]
-    have hle : η k * c k ≤ M :=
-      Finset.single_le_sum (f := fun j ↦ η j * c j)
-        (fun j _ ↦ mul_nonneg (hη j).le (hc j)) (Finset.mem_univ k)
-    linarith [mul_comm (c k) (η k)]
+  have h0 : ∑ k, clipped η c 0 k = 0 := by
+    rw [clipped_zero hc]
+    simp
+  have hcap : clipped η c M = c := (clipped_eq_cap_iff hη).mpr fun k ↦
+    Finset.single_le_sum (f := fun j ↦ η j * c j)
+      (fun j _ ↦ mul_nonneg (hη j).le (hc j)) (Finset.mem_univ k)
+  have hMval : ∑ k, clipped η c M k = ∑ k, c k := by rw [hcap]
   obtain ⟨μ, ⟨hμ₀, -⟩, hμ⟩ :=
     intermediate_value_Icc hM hcont.continuousOn ⟨h0.symm ▸ hX₀, hMval.symm ▸ hX⟩
   exact ⟨μ, hμ₀, hμ⟩
@@ -237,6 +242,13 @@ theorem exists_isFeasible_iff {c : ι → ℝ} {X : ℝ} :
     obtain ⟨μ, hμ, hμX⟩ := exists_multiplier (η := fun _ ↦ 1) (fun _ ↦ one_pos) hc hX₀ hX
     exact ⟨_, isFeasible_clipped (fun _ ↦ one_pos) hc hμ hμX⟩
 
+private theorem eq_clipped_of_isOptimal {η c v : ι → ℝ} {μ X : ℝ}
+    (hη : ∀ k, 0 < η k) (hv : IsOptimal η c X v)
+    (hclip : IsFeasible c X (clipped η c μ)) : v = clipped η c μ := by
+  by_contra hne
+  have hlt := cost_clipped_lt hη hv.1.2.1 (hv.1.2.2.trans hclip.2.2.symm) hne
+  exact (not_lt_of_ge (hv.cost_le hclip)) hlt
+
 /-- **Characterization.** For nonnegative caps, an allocation is optimal iff it is the clipped
 allocation at some multiplier `μ ≥ 0` at which it sums to `X`. No bounds on the target are
 assumed: an optimal allocation is feasible, which forces `0 ≤ X ≤ ∑ k, c k`. -/
@@ -248,11 +260,7 @@ theorem isOptimal_iff {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
   · intro hv
     obtain ⟨-, hX₀, hX⟩ := exists_isFeasible_iff.mp ⟨v, hv.1⟩
     obtain ⟨μ, hμ, hμX⟩ := exists_multiplier hη hc hX₀ hX
-    refine ⟨μ, hμ, hμX, ?_⟩
-    by_contra hne
-    have hlt := cost_clipped_lt hη hv.1.2.1 (hv.1.2.2.trans hμX.symm) hne
-    have hle := hv.cost_le (isFeasible_clipped hη hc hμ hμX)
-    linarith
+    exact ⟨μ, hμ, hμX, eq_clipped_of_isOptimal hη hv (isFeasible_clipped hη hc hμ hμX)⟩
   · rintro ⟨μ, hμ, hμX, rfl⟩
     exact isOptimal_clipped hη hc hμ hμX
 
@@ -262,11 +270,8 @@ theorem existsUnique_isOptimal {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < �
     (hc : ∀ k, 0 ≤ c k) (hX₀ : 0 ≤ X) (hX : X ≤ ∑ k, c k) :
     ∃! v, IsOptimal η c X v := by
   obtain ⟨μ, hμ, hμX⟩ := exists_multiplier hη hc hX₀ hX
-  refine ⟨clipped η c μ, isOptimal_clipped hη hc hμ hμX, fun w hw ↦ ?_⟩
-  by_contra hne
-  have hlt := cost_clipped_lt hη hw.1.2.1 (hw.1.2.2.trans hμX.symm) hne
-  have hle := hw.cost_le (isFeasible_clipped hη hc hμ hμX)
-  linarith
+  exact ⟨clipped η c μ, isOptimal_clipped hη hc hμ hμX, fun _ hw ↦
+    eq_clipped_of_isOptimal hη hw (isFeasible_clipped hη hc hμ hμX)⟩
 
 /-- With target `0`, the zero allocation is the only feasible one. -/
 theorem IsFeasible.eq_zero {c v : ι → ℝ} (hv : IsFeasible c 0 v) : v = 0 := by
