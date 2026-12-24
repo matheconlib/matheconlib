@@ -12,8 +12,8 @@ public import MathEconLib
 
 These checks import only `MathEconLib`. They pin `BuyerOffer.IsBestResponse` and the statements of
 the two-thirds bound for two-cost sellers, at one value and in expectation. Boundary cases cover
-the empty menu, a fixed price, the seller's acceptance at a tie, and integrability under a lower
-bound on costs.
+the empty menu, a fixed price, the seller's acceptance at a tie, integrability under a lower
+bound on costs, and the buyer's tie between naming the high reserve and staying out.
 -/
 
 open MeasureTheory ProbabilityTheory Set
@@ -107,6 +107,68 @@ example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c�
     (hL : IsBestResponse costLaw (Ici c₁) v oL) (hH : IsBestResponse costLaw (Ici c₂) v oH) :
     2 * firstBestGains costLaw v ≤ 2 * gains costLaw v oL + gains costLaw v oH :=
   two_mul_firstBestGains_le hc hcost v hL hH
+
+/-! ### The buyer's tie at the high reserve
+
+Under the reserve `c₂`, the buyer with value `c₂` earns zero from naming the reserve and zero from
+staying out, and nothing else earns more. So both are best responses, against any cost law. They
+differ in gains: naming the reserve trades with the low-cost seller, and staying out trades with
+no one. The two-thirds bound at that value holds with either. -/
+
+public section
+
+namespace MathEconLibTest.Mechanism.BuyerOfferPublicImport
+
+/-- No offer at or above the reserve `c₂` earns a positive profit at the value `c₂`. -/
+theorem profit_le_zero_at_reserve (costLaw : ValueDistribution) (c₂ : ℝ) {o : Offer}
+    (ho : o ∈ Offer.allowed (Ici c₂)) : profit costLaw c₂ o ≤ 0 := by
+  cases o with
+  | none => exact le_rfl
+  | some p =>
+    rw [profit_some]
+    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (Offer.some_mem_allowed.1 ho))
+      (cdf_nonneg _ _)
+
+/-- Staying out is a best response at `v = c₂` under the reserve `c₂`. -/
+theorem isBestResponse_none_at_reserve (costLaw : ValueDistribution) (c₂ : ℝ) :
+    IsBestResponse costLaw (Ici c₂) c₂ none :=
+  isBestResponse_iff.2
+    ⟨Offer.none_mem_allowed _, fun _ ho ↦ profit_le_zero_at_reserve costLaw c₂ ho⟩
+
+/-- Naming the reserve is a best response there too. -/
+theorem isBestResponse_some_at_reserve (costLaw : ValueDistribution) (c₂ : ℝ) :
+    IsBestResponse costLaw (Ici c₂) c₂ (some c₂) := by
+  refine isBestResponse_iff.2 ⟨Offer.some_mem_allowed.2 self_mem_Ici, fun o ho ↦ ?_⟩
+  rw [profit_some, sub_self, zero_mul]
+  exact profit_le_zero_at_reserve costLaw c₂ ho
+
+end MathEconLibTest.Mechanism.BuyerOfferPublicImport
+
+end
+
+/-- Against a two-cost seller the two offers have different gains whenever the low cost has
+positive probability. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂) :
+    gains costLaw c₂ none = 0 ∧
+      gains costLaw c₂ (some c₂) = (costLaw : Measure ℝ).real {c₁} * (c₂ - c₁) := by
+  refine ⟨rfl, ?_⟩
+  rw [gains_some_of_ae_eq_or_eq hc.ne hcost, ite_eq_left hc.le, ite_eq_left le_rfl, sub_self,
+    mul_zero, add_zero]
+
+/-- The two-thirds bound at `v = c₂` when the buyer stays out under the high reserve, for every
+best response `oL` under the low reserve. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : IsBestResponse costLaw (Ici c₁) c₂ oL) :
+    2 * firstBestGains costLaw c₂ ≤ 2 * gains costLaw c₂ oL + gains costLaw c₂ none :=
+  two_mul_firstBestGains_le hc hcost c₂ hL
+    (MathEconLibTest.Mechanism.BuyerOfferPublicImport.isBestResponse_none_at_reserve costLaw c₂)
+
+/-- The same bound when she names the high reserve instead. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : IsBestResponse costLaw (Ici c₁) c₂ oL) :
+    2 * firstBestGains costLaw c₂ ≤ 2 * gains costLaw c₂ oL + gains costLaw c₂ (some c₂) :=
+  two_mul_firstBestGains_le hc hcost c₂ hL
+    (MathEconLibTest.Mechanism.BuyerOfferPublicImport.isBestResponse_some_at_reserve costLaw c₂)
 
 /-- The same bound in expectation, with best responses for almost every value. -/
 example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
