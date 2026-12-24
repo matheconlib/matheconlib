@@ -117,6 +117,8 @@ import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
+import MathEconLibTest.Mechanism.BuyerOfferGainsPublicImport
+import MathEconLibTest.Mechanism.BuyerOfferMenusPublicImport
 import MathEconLibTest.Mechanism.BuyerOfferPublicImport
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
