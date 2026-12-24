@@ -177,11 +177,14 @@ theorem martingale_min_of_condExp_succ [IsFiniteMeasure P]
   · simp [min_eq_right hn, min_eq_right (hn.trans n.le_succ)]
 
 
-/-- **A one-period density for period `t` under `ν`**: an `𝓕 (t+1)`-measurable weight `Z` valued
-in `[0, 1]`, `ν`-almost surely positive, against which the increment `S (t+1) − S t` is fair for
-every bounded `𝓕 t`-measurable position `g`: `∫ g • (Z • (S (t+1) − S t)) dν = 0`. It is a
-one-period equivalent martingale measure conditional on `𝓕 t`, up to normalisation, which is not
-asked (see the module docstring). -/
+/-- **Bounded-instrument equations for period `t` under `ν`**: an `𝓕 (t+1)`-measurable weight `Z`
+valued in `[0, 1]`, `ν`-almost surely positive, with `∫ g • (Z • (S (t+1) − S t)) dν = 0` for
+every bounded `𝓕 t`-measurable instrument `g`. The structure does not include integrability of
+the increment. When the prices are integrable under `ν`, the equations say that the increment has
+zero conditional mean given `𝓕 t` under the measure weighted by `Z`. Without integrability they
+can hold because the integral of a nonintegrable function is zero by convention. The construction
+below first makes the prices integrable. The weights are not normalized. Normalization comes once,
+after pasting. -/
 structure IsOnePeriodDensity (𝓕 : Filtration ℕ m0) (ν : Measure Ω) (S : ℕ → Ω → F) (t : ℕ)
     (Z : Ω → ℝ) : Prop where
   meas : StronglyMeasurable[𝓕 (t + 1)] Z

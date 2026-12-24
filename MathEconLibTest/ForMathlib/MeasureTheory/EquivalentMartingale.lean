@@ -10,8 +10,9 @@ import MathEconLib
 /-!
 # Public statements for the discrete-time fundamental theorem
 
-Pin the two strategy classes in the finite-horizon statements and integrability of the
-conditional centering witness through `import MathEconLib`.
+Pin the two strategy classes in the finite-horizon statements, no arbitrage for unbounded
+predictable holdings under a martingale law, and integrability of the conditional centering
+witness through `import MathEconLib`.
 -/
 
 open MeasureTheory
@@ -43,6 +44,14 @@ example (hS : ∀ t ≤ T, StronglyMeasurable[𝓕 t] (S t))
   exists_equivalent_martingale_le_smul hS hna
 
 end General
+
+example {Ω F : Type*} {m : MeasurableSpace Ω} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [CompleteSpace F] {Q : Measure Ω} [IsFiniteMeasure Q] {𝓕 : Filtration ℕ m} {S : ℕ → Ω → F}
+    {T : ℕ} (hM : Martingale S 𝓕 Q)
+    (h : ℕ → Ω → F) (hh : ∀ t < T, StronglyMeasurable[𝓕 t] (h t))
+    (hn : 0 ≤ᵐ[Q] (fun ω ↦ ∑ t ∈ Finset.range T, ⟪h t ω, S (t + 1) ω - S t ω⟫_ℝ)) :
+    (fun ω ↦ ∑ t ∈ Finset.range T, ⟪h t ω, S (t + 1) ω - S t ω⟫_ℝ) =ᵐ[Q] 0 :=
+  hM.ae_eq_zero_of_nonneg_sum_inner_sub h hh hn
 
 example {Ω F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] {m m1 m0 : MeasurableSpace Ω}
