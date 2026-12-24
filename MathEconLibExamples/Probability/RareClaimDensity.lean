@@ -111,6 +111,33 @@ theorem nonunique : ¬∃! M : Measure ℕ, IsProbabilityMeasure M ∧ M ≪ law
   rw [hR, law_zero] at he
   norm_num at he
 
+/-- The state-zero claim is a limit of traded payoffs under `law`, where the span is dense. It is
+not one under every equivalent martingale law, because its expectation is `1 / 2` under `law` and
+`1 / 4` under another such law, so the claim has no common price. -/
+theorem stateZero_mem_closure_law_not_forall :
+    (∃ g ∈ closure (information.tradingSpan asset law : Set (Lp ℝ 1 law)),
+      g =ᵐ[law] ({0} : Set ℕ).indicator 1) ∧
+    ¬∀ (Q : Measure ℕ) (_ : IsProbabilityMeasure Q), Q ≪ law → law ≪ Q →
+      (∀ n, Martingale (asset n) information Q) →
+        ∃ g ∈ closure (information.tradingSpan asset Q : Set (Lp ℝ 1 Q)),
+          g =ᵐ[Q] ({0} : Set ℕ).indicator 1 := by
+  have hi : Integrable (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) law :=
+    (integrable_const (1 : ℝ)).indicator (measurableSet_singleton 0)
+  refine ⟨⟨hi.toL1 _, by rw [dense_law.closure_eq]; exact mem_univ _, hi.coeFn_toL1⟩, fun h ↦ ?_⟩
+  obtain ⟨a, ha, -⟩ := (existsUnique_price_iff_mem_closure_tradingSpan
+    ⟨law, inferInstance, Measure.AbsolutelyContinuous.rfl, Measure.AbsolutelyContinuous.rfl,
+      law_martingale⟩ _).mpr h
+  have hq : (1 / 4 : ℝ) ∈ Ioc 0 (1 / 2) := by constructor <;> norm_num
+  rw [← prices] at hq
+  obtain ⟨M, hM, h₁, h₂, hm, he⟩ := hq
+  have e₁ := (ha law inferInstance Measure.AbsolutelyContinuous.rfl
+    Measure.AbsolutelyContinuous.rfl law_martingale).2
+  have e₂ := (ha M hM h₁ h₂ hm).2
+  rw [integral_indicator_one (measurableSet_singleton 0)] at e₁ e₂
+  rw [law_zero] at e₁
+  rw [he] at e₂
+  linarith
+
 end
 
 end MathEconLib.Examples.RareClaims
