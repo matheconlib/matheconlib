@@ -6,7 +6,7 @@ Authors: Saurav Bellam
 module
 
 public import MathEconLib.Mechanism.BilateralTrade.TwoCost
-import Mathlib.Probability.Distributions.Bernoulli
+public import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -20,15 +20,16 @@ file shows that no larger constant works (Bellam 2026, Theorem 1, the upper boun
 For `0 < ε ≤ 1 / 2`, let the cost be `0` with probability `ε` and `1` otherwise, and let the
 buyer's value be `ε` with probability `1 - ε` and `1 + ε - ε ^ 2` with probability `ε`. Three
 trades have positive gains: the low buyer with the low cost, the high buyer with the low cost, and
-the high buyer with the high cost. The first and the third need different prices. A reserve of at
-most `ε` leaves the low buyer a price that she is willing to name, and the high buyer then also
-names a price below `1`, because she prefers every price in `[0, ε]` to the price `1`. So the trade
-with the high cost is lost. A reserve above `ε` shuts out the low buyer. Either way the gains are at
-most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of `ε ^ 2 * (3 - 2 * ε)`, and the ratio tends to
-`2 / 3` as `ε` tends to `0`.
+the high buyer with the high cost. The first and the third need different prices. If the menu
+meets `[0, ε]`, the high buyer prefers an available price below `1` to every price at least `1`, so
+the trade with the high cost is lost. If the menu misses `[0, ε]`, no best response of the low buyer
+induces trade. Either way the gains are at most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of
+`ε ^ 2 * (3 - 2 * ε)`. The ratio tends to `2 / 3` as `ε` tends to `0`.
 
 ## Main statements
 
+* `BuyerOffer.exists_forall_menu_integral_gains_le`: for every `ρ > 2 / 3` the same pair of laws
+  works for every common buyer price menu and every almost-sure selection of best responses.
 * `BuyerOffer.exists_forall_reserve_integral_gains_le`: for every `ρ > 2 / 3` there are a two-cost
   seller and a buyer law with positive first best such that every reserve, with every selection of
   offers that is a best response for almost every value, obtains at most `ρ` times the first best.
@@ -39,21 +40,19 @@ most `ε ^ 2 * (2 - ε ^ 2)`, against a first best of `ε ^ 2 * (3 - 2 * ε)`, a
 
 ## Scope
 
-The first statement is about reserves, as Theorem 1 of the source is. The source proves the same
-upper bound for arbitrary price menus (Theorem 17(b)). That is not formalized here.
+The common-menu statement covers buyer-offering for one menu shared by all buyer types.
+Bellam (2026), Theorem 17(b), bounds gains for both buyer-offering and seller-offering.
+The bounds quantify over best responses supplied almost surely under the buyer's law. The endpoint
+statement exhibits best responses under the two reserves `0` and `1` of the lower bound.
 
-The first statement quantifies over the best responses it is given. It does not assert that a
-best response exists under every reserve. The second statement exhibits best responses under the
-reserves `0` and `1`, which are the two reserves of the lower bound.
-
-The laws of the instance are private to this file. The worked example
-`MathEconLibExamples/Mechanism/BuyerOffer.lean` checks the member `ε = 1 / 1000` of the family by
-direct computation.
+The worked example in `MathEconLibExamples/Mechanism/BuyerOffer.lean` applies
+`BuyerOffer.integral_gains_le_of_bernoulli_laws` at `ε = 1 / 1000`.
 
 ## References
 
 Saurav Bellam (2026), *Improved Welfare Bounds for Buyer-Offering with a Reserve in Bilateral
-Trade*, Theorem 1 (Section 3.1). [arXiv:2612.03036](https://arxiv.org/abs/2612.03036).
+Trade*, Theorem 1 (Section 3.1) and Theorem 17(b) (Appendix G).
+[arXiv:2612.03036v2](https://arxiv.org/abs/2612.03036v2).
 
 The proofs port `tight_two_gft` from `Brproofs/Tight2.lean` in the ancillary files of that paper,
 by the same author, and add the choice of `ε` for a given `ρ`. There the bound is derived from a
@@ -148,55 +147,43 @@ private theorem firstBestGains_cost (v : ℝ) :
   rw [firstBestGains_of_ae_eq_or_eq zero_ne_one ae_cost, real_singleton_left zero_ne_one,
     real_singleton_right zero_ne_one, sub_zero]
 
-/-- No offer creates more gains than the first best. -/
-private theorem gains_cost_le_firstBestGains {v : ℝ} (hv : 0 ≤ v) (o : Offer) :
-    gains (twoPointLaw a h0 h1 0 1) v o ≤ firstBestGains (twoPointLaw a h0 h1 0 1) v := by
-  have ha1 : 0 ≤ 1 - a := sub_nonneg.2 h1
-  rw [firstBestGains_cost, max_eq_left hv]
-  have h₁ : (1 - a) * (v - 1) ≤ (1 - a) * max (v - 1) 0 :=
-    mul_le_mul_of_nonneg_left (le_max_left _ _) ha1
-  have h₂ : 0 ≤ (1 - a) * max (v - 1) 0 := mul_nonneg ha1 (le_max_right _ _)
-  have h₃ : 0 ≤ a * v := mul_nonneg h0 hv
-  cases o with
-  | none => rw [gains_none]; linarith
-  | some p =>
-    rw [gains_cost]
-    split_ifs <;> linarith
-
-/-- If the reserve admits a price that the high buyer prefers to the price `1`, she names a price
-below `1` and misses the seller with cost `1`. -/
-private theorem gains_high_le {x h r : ℝ} (ha0 : 0 < a) (hx0 : 0 < x) (hx1 : x < 1) (hh : 1 < h)
-    (hpref : h - 1 < (h - x) * a) (hr : r ≤ x) {o : Offer}
-    (ho : IsBestResponse (twoPointLaw a h0 h1 0 1) (Ici r) h o) :
+/-- If the menu contains a price the high buyer prefers to the price `1`, her gains are
+at most those from trading with the low cost. -/
+private theorem gains_high_le {x h p : ℝ} {menu : Set ℝ} (ha0 : 0 < a) (hh : 1 < h)
+    (hx1 : x < 1) (hp : p ∈ menu) (hp0 : 0 ≤ p) (hpx : p ≤ x)
+    (hpref : h - 1 < (h - x) * a) {o : Offer}
+    (ho : IsBestResponse (twoPointLaw a h0 h1 0 1) menu h o) :
     gains (twoPointLaw a h0 h1 0 1) h o ≤ a * h := by
-  have hm0 : (0 : ℝ) ≤ max r 0 := le_max_right r 0
-  have hmx : max r 0 ≤ x := max_le hr hx0.le
-  have hcmp := ho.profit_le (Offer.some_mem_allowed.2 (le_max_left r 0 : max r 0 ∈ Ici r))
-  rw [profit_cost, ite_eq_left hm0, ite_eq_right (not_le.2 (lt_of_le_of_lt hmx hx1)), add_zero]
-    at hcmp
-  have h₁ : (h - x) * a ≤ (h - max r 0) * a :=
-    mul_le_mul_of_nonneg_right (sub_le_sub_left hmx h) ha0.le
+  have hcmp := ho.profit_le (Offer.some_mem_allowed.2 hp)
+  rw [profit_cost, ite_eq_left hp0, ite_eq_right (not_le.2 (hpx.trans_lt hx1)), add_zero] at hcmp
+  have h₁ : (h - x) * a ≤ (h - p) * a :=
+    mul_le_mul_of_nonneg_right (sub_le_sub_left hpx h) ha0.le
   have hah : 0 ≤ a * h := mul_nonneg ha0.le (by linarith)
   cases o with
   | none => rw [gains_none]; exact hah
-  | some p =>
+  | some q =>
     rw [profit_cost] at hcmp
     rw [gains_cost]
     split_ifs at hcmp ⊢ <;> linarith
 
-/-- A reserve above the low buyer's value shuts her out. -/
-private theorem gains_low_eq_zero {x r : ℝ} (ha0 : 0 < a) (hx0 : 0 < x) (hr : x < r) {o : Offer}
-    (ho : IsBestResponse (twoPointLaw a h0 h1 0 1) (Ici r) x o) :
+/-- Without a feasible price between zero and her value, the low buyer has zero gains. -/
+private theorem gains_low_eq_zero {x : ℝ} {menu : Set ℝ} (ha0 : 0 < a)
+    (hm : ¬ ∃ p ∈ menu, p ∈ Icc 0 x) {o : Offer}
+    (ho : IsBestResponse (twoPointLaw a h0 h1 0 1) menu x o) :
     gains (twoPointLaw a h0 h1 0 1) x o = 0 := by
-  have hπ := ho.profit_nonneg
   cases o with
   | none => rfl
   | some p =>
-    exfalso
-    have hp : r ≤ p := Offer.some_mem_allowed.1 ho.mem_allowed
-    have hneg : (x - p) * a < 0 := mul_neg_of_neg_of_pos (by linarith) ha0
-    rw [profit_cost] at hπ
-    split_ifs at hπ <;> linarith
+    by_cases hp0 : 0 ≤ p
+    · exfalso
+      have hp := Offer.some_mem_allowed.1 ho.mem_allowed
+      have hxp : x < p := lt_of_not_ge fun h ↦ hm ⟨p, hp, hp0, h⟩
+      have hmargin := sub_neg.mpr hxp
+      have hneg := mul_neg_of_neg_of_pos hmargin ha0
+      have hπ := ho.profit_nonneg
+      rw [profit_cost, ite_eq_left hp0] at hπ
+      split_ifs at hπ <;> linarith
+    · rw [gains_cost, ite_eq_right hp0, ite_eq_right (show ¬ 1 ≤ p by linarith), add_zero]
 
 /-- Under the reserve `0`, the price `0` is a best response whenever the price `1` is no better. -/
 private theorem isBestResponse_reserve_zero {v : ℝ} (hv : 0 ≤ v) (hpref : v - 1 ≤ v * a) :
@@ -274,11 +261,12 @@ private theorem integral_firstBestGains_sharp (hε0 : 0 < ε) (hε1 : ε ≤ 1 /
     max_eq_left (by linarith : (0 : ℝ) ≤ 1 + ε - ε ^ 2 - 1)]
   ring
 
-/-- Every reserve, with every selection of best responses, obtains at most `ε ^ 2 * (2 - ε ^ 2)`
-on the instance. -/
-private theorem integral_gains_sharp_le (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (r : ℝ) {σ : ℝ → Offer}
+/-- Every common price menu, with any selection of best responses, obtains at most
+`ε ^ 2 * (2 - ε ^ 2)` on the instance. -/
+private theorem integral_gains_sharp_le (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2)
+    (menu : Set ℝ) {σ : ℝ → Offer}
     (hσ : ∀ᵐ v ∂(sharpValue ε hε0 hε1 : Measure ℝ),
-      IsBestResponse (sharpCost ε hε0 hε1) (Ici r) v (σ v)) :
+      IsBestResponse (sharpCost ε hε0 hε1) menu v (σ v)) :
     ∫ v, gains (sharpCost ε hε0 hε1) v (σ v) ∂(sharpValue ε hε0 hε1 : Measure ℝ) ≤
       ε ^ 2 * (2 - ε ^ 2) := by
   have hh := one_lt_highValue hε0 hε1
@@ -288,29 +276,50 @@ private theorem integral_gains_sharp_le (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (r
   rw [sharpCost] at hlow hhigh ⊢
   generalize σ ε = oL at hlow ⊢
   generalize σ (1 + ε - ε ^ 2) = oH at hhigh ⊢
-  have hLfb := gains_cost_le_firstBestGains (h0 := hε0.le) (h1 := by linarith) hε0.le oL
-  have hHfb := gains_cost_le_firstBestGains (h0 := hε0.le) (h1 := by linarith)
-    (by linarith : (0 : ℝ) ≤ 1 + ε - ε ^ 2) oH
+  have hcost : ∀ᵐ c ∂(twoPointLaw ε hε0.le (by linarith) 0 1 : Measure ℝ), 0 ≤ c :=
+    ae_twoPointLaw le_rfl zero_le_one
+  have hLfb := gains_le_firstBestGains hcost ε oL
+  have hHfb := gains_le_firstBestGains hcost (1 + ε - ε ^ 2) oH
   rw [firstBestGains_cost, max_eq_left hε0.le, max_eq_right (by linarith : ε - 1 ≤ 0)] at hLfb
   rw [firstBestGains_cost, max_eq_left (by linarith : (0 : ℝ) ≤ 1 + ε - ε ^ 2),
     max_eq_left (by linarith : (0 : ℝ) ≤ 1 + ε - ε ^ 2 - 1)] at hHfb
   have hε2 : 0 ≤ ε ^ 2 * (ε - ε ^ 2) :=
     mul_nonneg (sq_nonneg ε) (by nlinarith [mul_pos hε0 (by linarith : (0 : ℝ) < 1 - ε)])
-  rcases le_or_gt r ε with hr | hr
-  · -- The reserve lets the low buyer in. The high buyer then names a price below `1`.
-    have hH := gains_high_le hε0 hε0 (by linarith) hh (highValue_pref hε0 hε1) hr hhigh
+  by_cases hm : ∃ p ∈ menu, p ∈ Icc 0 ε
+  · -- The high buyer prefers the affordable offer to trading with both costs.
+    obtain ⟨p, hp, hp0, hpε⟩ := hm
+    have hH := gains_high_le hε0 hh (by linarith) hp hp0 hpε (highValue_pref hε0 hε1) hhigh
     have s₁ := mul_le_mul_of_nonneg_left hLfb (by linarith : (0 : ℝ) ≤ 1 - ε)
     have s₂ := mul_le_mul_of_nonneg_left hH (by linarith : (0 : ℝ) ≤ 1 - (1 - ε))
     have e : (1 - ε) * (ε * ε + (1 - ε) * 0) + (1 - (1 - ε)) * (ε * (1 + ε - ε ^ 2)) =
         ε ^ 2 * (2 - ε ^ 2) := by ring
     linarith
-  · -- The reserve shuts the low buyer out.
-    have hL := gains_low_eq_zero hε0 hε0 hr hlow
+  · -- The low buyer stays out or names a price with zero acceptance probability.
+    have hL := gains_low_eq_zero hε0 hm hlow
     have s₂ := mul_le_mul_of_nonneg_left hHfb (by linarith : (0 : ℝ) ≤ 1 - (1 - ε))
     have e : (1 - (1 - ε)) * (ε * (1 + ε - ε ^ 2) + (1 - ε) * (1 + ε - ε ^ 2 - 1)) =
         ε ^ 2 * (2 - ε ^ 2) - ε ^ 2 * (ε - ε ^ 2) := by ring
     rw [hL, mul_zero, zero_add]
     linarith
+
+/-- The seller costs are `0` and `1` with probabilities `ε` and `1 - ε`. The buyer values are `ε`
+and `1 + ε - ε ^ 2` with probabilities `1 - ε` and `ε`. Every common buyer price menu obtains at
+most `ε ^ 2 * (2 - ε ^ 2)` in expected gains for every selection of offers that is a best response
+almost surely under the buyer's law. -/
+theorem integral_gains_le_of_bernoulli_laws (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2)
+    {costLaw valueLaw : ValueDistribution}
+    (hcost : (costLaw : Measure ℝ) = bernoulliMeasure 0 1 ⟨ε, hε0.le, by linarith⟩)
+    (hvalue : (valueLaw : Measure ℝ) =
+      bernoulliMeasure ε (1 + ε - ε ^ 2) ⟨1 - ε, by linarith, by linarith⟩)
+    (menu : Set ℝ) {σ : ℝ → Offer}
+    (hσ : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw menu v (σ v)) :
+    ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤ ε ^ 2 * (2 - ε ^ 2) := by
+  have hc : costLaw = sharpCost ε hε0 hε1 :=
+    ProbabilityMeasure.toMeasure_injective hcost
+  have hv : valueLaw = sharpValue ε hε0 hε1 :=
+    ProbabilityMeasure.toMeasure_injective hvalue
+  rw [hc, hv] at hσ ⊢
+  exact integral_gains_sharp_le hε0 hε1 menu hσ
 
 /-- A parameter for which the instance stays below the ratio `ρ`. -/
 private theorem exists_parameter {ρ : ℝ} (hρ : 2 / 3 < ρ) :
@@ -327,6 +336,28 @@ end sharp
 
 /-! ### The constant two thirds cannot be improved -/
 
+/-- For every `ρ > 2 / 3` there are a two-cost seller and a buyer law with positive, integrable
+first-best gains such that every common buyer price menu obtains at most `ρ` times the first best.
+Realized gains are integrable and satisfy the bound for every selection of offers that is a
+best response for almost every value under the buyer's law. -/
+theorem exists_forall_menu_integral_gains_le {ρ : ℝ} (hρ : 2 / 3 < ρ) :
+    ∃ costLaw valueLaw : ValueDistribution,
+      (∀ᵐ c ∂(costLaw : Measure ℝ), c = 0 ∨ c = 1) ∧
+      Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ) ∧
+      0 < ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ∧
+      ∀ (menu : Set ℝ) (σ : ℝ → Offer),
+        (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw menu v (σ v)) →
+          Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) ∧
+          (∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ)) ≤
+            ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
+  obtain ⟨ε, hε0, hε1, hε⟩ := exists_parameter hρ
+  refine ⟨sharpCost ε hε0 hε1, sharpValue ε hε0 hε1, ae_cost, integrable_twoPointLaw _, ?_,
+    fun menu σ hσ ↦ ⟨integrable_twoPointLaw _, ?_⟩⟩
+  · rw [integral_firstBestGains_sharp]
+    exact mul_pos (pow_pos hε0 2) (by linarith)
+  · rw [integral_firstBestGains_sharp]
+    exact (integral_gains_sharp_le hε0 hε1 menu hσ).trans hε
+
 /-- **Bellam (2026), Theorem 1, the upper bound.** For every `ρ > 2 / 3` there are a two-cost
 seller and a buyer law, with positive and integrable first-best gains, such that every reserve
 obtains at most `ρ` times the first-best expected gains from trade, for every selection of offers
@@ -340,13 +371,8 @@ theorem exists_forall_reserve_integral_gains_le {ρ : ℝ} (hρ : 2 / 3 < ρ) :
         (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) →
           ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤
             ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
-  obtain ⟨ε, hε0, hε1, hε⟩ := exists_parameter hρ
-  refine ⟨sharpCost ε hε0 hε1, sharpValue ε hε0 hε1, ae_cost, integrable_twoPointLaw _, ?_,
-    fun r σ hσ ↦ ?_⟩
-  · rw [integral_firstBestGains_sharp]
-    exact mul_pos (pow_pos hε0 2) (by linarith)
-  · rw [integral_firstBestGains_sharp]
-    exact (integral_gains_sharp_le hε0 hε1 r hσ).trans hε
+  obtain ⟨costLaw, valueLaw, hcost, hfb, hpos, hmenu⟩ := exists_forall_menu_integral_gains_le hρ
+  exact ⟨costLaw, valueLaw, hcost, hfb, hpos, fun r σ hσ ↦ (hmenu (Ici r) σ hσ).2⟩
 
 /-- **The constant in the two-thirds bound is sharp.** For every `ρ > 2 / 3` there is an instance
 that satisfies every hypothesis of `two_thirds_mul_firstBestGains_le_max`, with costs `0` and `1`,
@@ -381,8 +407,8 @@ theorem exists_max_integral_gains_lt {ρ : ℝ} (hρ : 2 / 3 < ρ) :
     fun v ↦ if 1 ≤ v then some 1 else none, ae_cost, hL, hH, integrable_twoPointLaw _,
     integrable_twoPointLaw _, integrable_twoPointLaw _, ?_⟩
   rw [integral_firstBestGains_sharp]
-  have hLle := integral_gains_sharp_le hε0 hε1 0 hL
-  have hHle := integral_gains_sharp_le hε0 hε1 1 hH
+  have hLle := integral_gains_sharp_le hε0 hε1 (Ici 0) hL
+  have hHle := integral_gains_sharp_le hε0 hε1 (Ici 1) hH
   refine (max_le hLle hHle).trans_lt (hε.trans_lt ?_)
   exact mul_lt_mul_of_pos_right (by linarith) hpos
 
