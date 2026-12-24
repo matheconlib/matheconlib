@@ -76,6 +76,10 @@ example : ∀ {ι : Type u} [Fintype ι] {η c : ι → ℝ} {X : ℝ}, (∀ k, 
 
 /-! ## Endpoint targets -/
 
+example : ∀ {ι : Type u} {η c : ι → ℝ} {μ : ℝ}, (∀ k, 0 < η k) →
+    (clipped η c μ = c ↔ ∀ k, η k * c k ≤ μ) :=
+  @clipped_eq_cap_iff
+
 example : ∀ {ι : Type u} [Fintype ι] {η c : ι → ℝ}, (∀ k, 0 < η k) → (∀ k, 0 ≤ c k) →
     IsOptimal η c 0 0 :=
   @isOptimal_zero
