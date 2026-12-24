@@ -48,6 +48,7 @@ import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.MixedLogitAutomobile
 import MathEconLibTest.Econometrics.PetrinFull
+import MathEconLibTest.Econometrics.PetrinStagedGMM
 import MathEconLibTest.Econometrics.PetrinSurveyAdjoint
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
