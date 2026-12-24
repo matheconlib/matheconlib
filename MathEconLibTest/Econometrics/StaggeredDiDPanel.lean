@@ -22,9 +22,15 @@ numbers. The checks use the panel's actual conditional cohort means.
 
 set_option linter.privateModule false
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Probability MathEconLib.Examples.Econometrics.StaggeredDiD
 
 namespace MathEconLibTest.Econometrics.StaggeredDiDPanel
+
+example {Ω : Type*} [Fintype Ω] (D : Panel Ω) (t : ℤ)
+    (consistent : ∀ i, D.observed t i = D.potential (D.cohort i) t i) :
+    D.observed t = PotentialResponse.select (fun g i ↦ D.potential g t i) D.cohort :=
+  observed_eq_select D t consistent
 
 private def cohort (i : Fin 3) : Option ℤ :=
   if i = 0 then some 1 else if i = 1 then some 2 else none
@@ -55,6 +61,11 @@ private theorem mean_type (i : Fin 3) (f : Fin 3 → ℝ) :
 -- Consistency and a common zero untreated path hold by construction.
 example (t : ℤ) (i : Fin 3) :
     panel.observed t i = panel.potential (panel.cohort i) t i := rfl
+
+-- Selecting the late adopter's response at date 2 recovers its recorded outcome.
+example : panel.observed 2 1 = 4 := by
+  rw [observed_eq_select panel 2 (fun _ ↦ rfl)]
+  norm_num [PotentialResponse.select_apply, panel, cohort, potential]
 
 example (t : ℤ) (i : Fin 3) : panel.potential none t i = 0 := by
   simp [panel, potential]
