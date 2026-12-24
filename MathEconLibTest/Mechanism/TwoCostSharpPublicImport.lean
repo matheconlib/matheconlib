@@ -29,8 +29,9 @@ example (hρ : 2 / 3 < ρ) :
       0 < ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ∧
       ∀ (r : ℝ) (σ : ℝ → Offer),
         (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) →
-          ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤
-            ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) :=
+          Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) ∧
+            ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ) ≤
+              ρ * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) :=
   exists_forall_reserve_integral_gains_le hρ
 
 example (hρ : 2 / 3 < ρ) :
@@ -58,7 +59,7 @@ example :
             668 / 1000 * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
   obtain ⟨costLaw, valueLaw, -, -, hpos, h⟩ :=
     exists_forall_reserve_integral_gains_le (ρ := 668 / 1000) (by norm_num)
-  exact ⟨costLaw, valueLaw, hpos, h⟩
+  exact ⟨costLaw, valueLaw, hpos, fun r σ hσ ↦ (h r σ hσ).2⟩
 
 /-- The lower and the upper bound on one instance: the better of the two reserves obtains at
 least two thirds of the first best and less than `ρ` times it. -/
