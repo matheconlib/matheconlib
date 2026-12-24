@@ -191,7 +191,7 @@ theorem le_of_bellman_le {u z : S → ℝ}
   classical
   rcases isEmpty_or_nonempty S with hE | hNE
   · exact (hE.false s).elim
-  · haveI := hNE
+  · have := hNE
     obtain ⟨s₀, -, hs₀⟩ := Finset.exists_max_image Finset.univ
       (fun t => (u t - z t) / C.potential t) Finset.univ_nonempty
     -- `R` is the maximum weighted ratio `(u - z) / potential`.
@@ -254,7 +254,7 @@ theorem le_of_le_bellman {u z : S → ℝ}
   classical
   rcases isEmpty_or_nonempty S with hE | hNE
   · exact (hE.false s).elim
-  · haveI := hNE
+  · have := hNE
     obtain ⟨s₀, -, hs₀⟩ := Finset.exists_max_image Finset.univ
       (fun t => (z t - u t) / C.potential t) Finset.univ_nonempty
     set R : ℝ := (z s₀ - u s₀) / C.potential s₀ with hR
