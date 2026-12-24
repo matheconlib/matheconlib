@@ -83,6 +83,7 @@ import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Stochastic.Machine
+import MathEconLibTest.GameTheory.Stochastic.PayoffBounds
 import MathEconLibTest.GameTheory.Stochastic.Payoffs
 import MathEconLibTest.GameTheory.Stochastic.Strategies
 import MathEconLibTest.GameTheory.Strategic
