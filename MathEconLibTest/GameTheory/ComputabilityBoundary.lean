@@ -35,15 +35,15 @@ marked `existenceOnly`. -/
 example :
     let G : StrategicGame (Fin 2) (fun _ ↦ Fin 2) ℝ :=
       ⟨fun _ _ ↦ 0⟩
-    (StrategicGame.exists_equilibriumClaim G).status =
+    (StrategicGame.existsEquilibriumClaim G).status =
       ComputabilityStatus.existenceOnly ∧
-    G.IsFiniteMixedNash (StrategicGame.exists_equilibriumClaim G).profile :=
-  ⟨StrategicGame.exists_equilibriumClaim_status _,
+    G.IsFiniteMixedNash (StrategicGame.existsEquilibriumClaim G).profile :=
+  ⟨StrategicGame.existsEquilibriumClaim_status _,
    StrategicGame.EquilibriumClaim.isNash_of_status _⟩
 
 -- Audit the dependencies of the public declarations in CI.
-#print axioms StrategicGame.exists_equilibriumClaim
-#print axioms StrategicGame.exists_equilibriumClaim_status
+#print axioms StrategicGame.existsEquilibriumClaim
+#print axioms StrategicGame.existsEquilibriumClaim_status
 #print axioms StrategicGame.EquilibriumClaim.isNash_of_status
 #print axioms StrategicGame.EquilibriumAlgorithm.toClaim_status
 #print axioms StrategicGame.existenceOnly_ne_effective

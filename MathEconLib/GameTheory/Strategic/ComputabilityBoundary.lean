@@ -30,7 +30,7 @@ machine-distinguishable in MathEconLib:
 `ComputabilityStatus` is the marker: an `EquilibriumClaim` bundles a
 profile, its equilibrium proof, and its status, so a downstream theorem
 can declare, in its statement, which side of the boundary it uses.
-`exists_equilibriumClaim` shows the existing existence theorem wearing
+`existsEquilibriumClaim` shows the existing existence theorem wearing
 the `existenceOnly` marker; `EquilibriumAlgorithm.toClaim` produces
 `effective` claims. No result in this file promotes an `existenceOnly`
 claim to an `effective` one: the promotion would be exactly the extra
@@ -48,7 +48,7 @@ reduction itself is not constructed here.
 
 * `ComputabilityStatus`: the two-sided marker, with `DecidableEq`.
 * `EquilibriumClaim`: profile + equilibrium proof + status.
-* `exists_equilibriumClaim`: finite equilibrium existence, marked
+* `existsEquilibriumClaim`: finite equilibrium existence, marked
   `existenceOnly`.
 * `EquilibriumAlgorithm`: a computable, uniformly correct equilibrium
   finder — the extra data on the effective side.
@@ -95,7 +95,7 @@ this is `StrategicGame.exists_isFiniteMixedNash` wearing the marker.
 The construction is `noncomputable` — the fixed-point proof supplies no
 procedure, and the profile is extracted by classical choice — and the
 marker records exactly that. -/
-noncomputable def exists_equilibriumClaim {ι : Type*} {A : ι → Type*} [Fintype ι]
+noncomputable def existsEquilibriumClaim {ι : Type*} {A : ι → Type*} [Fintype ι]
     [DecidableEq ι] [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
     (G : StrategicGame ι A ℝ) : EquilibriumClaim G :=
   let h := G.exists_isFiniteMixedNash
@@ -103,10 +103,10 @@ noncomputable def exists_equilibriumClaim {ι : Type*} {A : ι → Type*} [Finty
 
 /-- The claim produced by the existence theorem carries the
 `existenceOnly` marker, by construction. -/
-theorem exists_equilibriumClaim_status {ι : Type*} {A : ι → Type*} [Fintype ι]
+theorem existsEquilibriumClaim_status {ι : Type*} {A : ι → Type*} [Fintype ι]
     [DecidableEq ι] [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)]
     (G : StrategicGame ι A ℝ) :
-    (exists_equilibriumClaim G).status = ComputabilityStatus.existenceOnly :=
+    (existsEquilibriumClaim G).status = ComputabilityStatus.existenceOnly :=
   rfl
 
 /-- The marker never changes the mathematics: whatever its status, a
