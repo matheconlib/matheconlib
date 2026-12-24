@@ -52,12 +52,13 @@ theorem switchGame_stage (b : Bool) (t : ℕ) (h : History (fun _ _ : Unit => Bo
     have jl : jointLaw (always b) h () = FinDist.pure (fun _ ↦ b) :=
       FinDist.productD_pure _
     rw [Game.stage, jl, FinDist.expect_pure]
+    rfl
   | succ t ih =>
     have jl : jointLaw (always b) h () = FinDist.pure (fun _ ↦ b) :=
       FinDist.productD_pure _
     have next (a : JointAction (fun _ _ : Unit => Bool) ()) :
         switchGame.transition () a = FinDist.pure () := rfl
-    simp only [Game.stage, jl, next, FinDist.expect_pure, ih, FinDist.expect_const]
+    simp only [Game.stage, jl, next, ih, FinDist.expect_const]
 
 theorem switchGame_stream (b : Bool) (t : ℕ) :
     switchGame.stream () (always b) () t = cond b 1 0 :=
