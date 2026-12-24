@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yannik Ole Schiffner. All rights reserved.
+Copyright (c) 2026 Yannik Ole Schiffner, Elazar Gershuni. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yannik Ole Schiffner
+Authors: Yannik Ole Schiffner, Elazar Gershuni
 -/
 module
 
@@ -15,8 +15,15 @@ At each stage the players observe the current state and simultaneously choose ac
 and the joint action determine every player's reward and the distribution of the next state.
 The available actions may depend on the state and the player.
 
-`Game` does not carry a bound on the rewards. With finitely many states, players and actions, the
-reward tables always have one, so results that need a bound can derive it.
+`A s i` is meant to be the type of actions that player `i` really has in state `s`. An action that
+is missing in a state should not be replaced by a copy of another one. The chosen actions are
+public, so the players can use such copies to randomize together, and this can create new uniform
+equilibrium payoffs
+([example](https://github.com/elazarg/UniformEquilibrium/blob/22f6ed14afb62eac34b679ada02b63fae9869693/UniformEquilibrium/Diagnostics/Uniform/PaddedDuplicateLotterySeparation.lean#L1152)).
+
+Rewards keep their original units, and `Game` does not carry a bound on them. With finitely many
+states, players and actions, the reward tables always have one, so results that need a bound can
+derive it.
 
 ## Main definitions
 
@@ -30,8 +37,12 @@ reward tables always have one, so results that need a bound can derive it.
 * Yannik Ole Schiffner (2026), *Uniform equilibrium in finite stochastic games*, §1.
   [DOI: 10.5281/zenodo.25498111](https://doi.org/10.5281/zenodo.25498111). Adapted from
   [`Game.lean`](https://github.com/yannikoleschiffner-afk/uniform-equilibrium-lean/blob/d6477649313542ebe722899ced3696ddeeeffc1b/lean/UniformEquilibrium/Game.lean)
-  in the author's Lean library, with `FinDist` and `StrategicGame` in place of its own types and
+  in the paper's Lean library, with `FinDist` and `StrategicGame` in place of its own types and
   without its reward bound.
+
+## Tags
+
+finite stochastic games, transition probabilities, stage games
 -/
 
 @[expose] public section
