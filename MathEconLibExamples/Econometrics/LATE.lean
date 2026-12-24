@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -18,8 +19,9 @@ import Mathlib.Tactic.LinearCombination
 
 Each unit has a potential treatment `D(z)` for each value `z` of a binary instrument and a
 potential outcome `Y(d)` for each treatment status `d`. The observed treatment is `D(Z)` and the
-observed outcome is `Y(D(Z))`. Writing potential outcomes as functions of treatment alone builds
-in the exclusion restriction: the instrument affects outcomes only through treatment.
+observed outcome is `Y(D(Z))`. These two operations use the shared `PotentialResponse` interface.
+Writing potential outcomes as functions of treatment alone builds in the exclusion restriction:
+the instrument affects outcomes only through treatment.
 
 Units fall into four types by their potential treatments: compliers (`D(0) = 0`, `D(1) = 1`),
 always-takers, never-takers, and defiers (`D(0) = 1`, `D(1) = 0`). The theorem of Imbens and
@@ -32,9 +34,8 @@ The development reuses `BinaryInstrumentData` from the bounded-exclusion example
 its `groupMean`, `contrast`, `firstStage`, `reducedForm`, and `waldRatio`, and nothing else from
 that file. The observed data of a potential-outcomes model are a binary-instrument law whose
 regressor is the treatment indicator, so `waldRatio` is the same estimand in both developments.
-The total-expectation and conditioning lemmas used along the way are general facts about `FinDist`,
-derived from the existing `FinDist.expect_mixture` and `FinDist.expect_eq_sum_support`, and are
-private to this file.
+Group-mean congruence uses `FinDist.expect_conditionalOn_congr`. The other finite-law helpers are
+private to this file and follow from `FinDist.expect_mixture` and `FinDist.expect_eq_sum_support`.
 
 ## Main definitions
 
@@ -96,6 +97,7 @@ The complier, always-taker, never-taker, and defier classification.
 
 @[expose] public section
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Probability
 
 namespace MathEconLib.Examples.Econometrics
@@ -117,17 +119,6 @@ private theorem expect_congr_of_pmf_pos (d : FinDist α) {f g : α → ℝ}
     (h : ∀ x, 0 < d.pmf x → f x = g x) : d.expect f = d.expect g := by
   rw [FinDist.expect_eq_sum_support, FinDist.expect_eq_sum_support]
   exact Finset.sum_congr rfl fun x hx ↦ by rw [h x (Finset.mem_filter.mp hx).2]
-
-/-- A conditional expectation given a positive-probability event depends only on the values of the
-function on that event. -/
-private theorem expect_conditionalOn_congr (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
-    (hpos : 0 < d.probEvent e) {f g : α → ℝ} (h : ∀ x ∈ e, f x = g x) :
-    (d.conditionalOn e hpos).expect f = (d.conditionalOn e hpos).expect g :=
-  expect_congr_of_pmf_pos _ fun x hx ↦ h x <| by
-    by_contra hne
-    rw [FinDist.pmf_eq_coe, FinDist.conditionalOn_apply,
-      FinDist.condProb_eq_zero_of_notMem _ _ hne] at hx
-    exact lt_irrefl _ hx
 
 /-- An event and its complement have total probability one. -/
 private theorem probEvent_add_probEvent (d : FinDist α) (e e' : Set α) [DecidablePred (· ∈ e)]
@@ -261,11 +252,19 @@ def boolIndicator (b : Bool) : ℝ :=
 
 /-- The observed treatment `D(Z)`. -/
 def observedTreatment (ω : Ω) : Bool :=
-  M.potentialTreatment (M.instrument ω) ω
+  PotentialResponse.select M.potentialTreatment M.instrument ω
 
 /-- The observed outcome `Y(D(Z))`. -/
 def observedOutcome (ω : Ω) : ℝ :=
-  M.potentialOutcome (M.observedTreatment ω) ω
+  PotentialResponse.select M.potentialOutcome M.observedTreatment ω
+
+/-- Selecting the outcome at the observed treatment agrees with selecting the composed response
+at the realized instrument. -/
+theorem observedOutcome_eq_select_comp :
+    M.observedOutcome =
+      PotentialResponse.select (PotentialResponse.comp M.potentialOutcome M.potentialTreatment)
+        M.instrument :=
+  (PotentialResponse.select_comp M.potentialOutcome M.potentialTreatment M.instrument).symm
 
 /-- The observed data: the instrument, the treatment indicator as regressor, and the outcome. -/
 noncomputable def toBinaryInstrumentData : BinaryInstrumentData Ω where
@@ -339,7 +338,7 @@ potential counterpart at `z`. -/
 private theorem groupMean_congr (z : Bool) {X Y : Ω → ℝ}
     (h : ∀ ω, M.instrument ω = z → X ω = Y ω) :
     M.toBinaryInstrumentData.groupMean z X = M.toBinaryInstrumentData.groupMean z Y :=
-  expect_conditionalOn_congr _ _ _ fun ω hω ↦ h ω hω
+  FinDist.expect_conditionalOn_congr _ _ _ fun ω hω ↦ h ω hω
 
 /-- Under independence, the group mean of a function of potential treatments and outcomes is its
 unconditional mean. -/
@@ -574,7 +573,8 @@ theorem defierPopulation_waldRatio : defierPopulation.toBinaryInstrumentData.wal
   simp only [BinaryInstrumentData.waldRatio, BinaryInstrumentData.reducedForm,
     BinaryInstrumentData.firstStage, BinaryInstrumentData.contrast, defierPopulation,
     randomized_groupMean]
-  simp only [toBinaryInstrumentData, observedTreatment, observedOutcome, randomized,
+  simp only [toBinaryInstrumentData, observedTreatment, observedOutcome_eq_select_comp,
+    PotentialResponse.select_apply, PotentialResponse.comp_apply, randomized,
     Fin.sum_univ_three, defierTreatment, defierOutcome]
   norm_num [boolIndicator]
 
