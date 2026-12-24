@@ -74,3 +74,41 @@ example :
     simpa [δ₀, δ₁, BuyerOffer.firstBestGains] using hall (fun _ ↦ o) (ha ho) (hi _)
   · have h := hall (fun _ ↦ none) (ha hout) (hi _)
     norm_num [δ₀, δ₁, BuyerOffer.firstBestGains, gains] at h
+
+/-- One reserve guarantees two thirds for every a.e. best-response selection with integrable
+gains. On the same instance, each reserve admits such a selection with expected gains below
+`ρ` times the first best. -/
+example {ρ : ℝ} (hρ : 2 / 3 < ρ) :
+    ∃ costLaw valueLaw : ValueDistribution,
+      (∀ᵐ c ∂(costLaw : Measure ℝ), c = 0 ∨ c = 1) ∧
+      Integrable (BuyerOffer.firstBestGains costLaw) (valueLaw : Measure ℝ) ∧
+      0 < ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ∧
+      (∃ r ∈ ({0, 1} : Set ℝ), ∀ σ : ℝ → Offer,
+        (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) →
+        Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) →
+        2 / 3 * ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+          ∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ)) ∧
+      ∀ r ∈ ({0, 1} : Set ℝ), ∃ σ : ℝ → Offer,
+        (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) ∧
+        Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) ∧
+        (∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ)) <
+          ρ * ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
+  obtain ⟨costLaw, valueLaw, σL, σH, hcost, hL, hH, h₀, h₁, h₂, hlt⟩ :=
+    exists_max_integral_gains_lt hρ
+  have hupper : ∀ r ∈ ({0, 1} : Set ℝ), ∃ σ : ℝ → Offer,
+      (∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici r) v (σ v)) ∧
+      Integrable (fun v ↦ gains costLaw v (σ v)) (valueLaw : Measure ℝ) ∧
+      (∫ v, gains costLaw v (σ v) ∂(valueLaw : Measure ℝ)) <
+        ρ * ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
+    intro r hr
+    rcases (show r = 0 ∨ r = 1 by simpa using hr) with rfl | rfl
+    · exact ⟨σL, hL, h₁, (le_max_left _ _).trans_lt hlt⟩
+    · exact ⟨σH, hH, h₂, (le_max_right _ _).trans_lt hlt⟩
+  obtain ⟨r, hr, -, hall⟩ :=
+    exists_reserve_forall_bestResponses valueLaw zero_lt_one hcost hL hH h₀ h₁ h₂
+  obtain ⟨σ, hσ, hiσ, hltσ⟩ := hupper r hr
+  have hgap := (hall σ hσ hiσ).trans_lt hltσ
+  have hpos : 0 < ∫ v, BuyerOffer.firstBestGains costLaw v ∂(valueLaw : Measure ℝ) := by
+    by_contra! hnonpos
+    exact hgap.not_ge (mul_le_mul_of_nonpos_right hρ.le hnonpos)
+  exact ⟨costLaw, valueLaw, hcost, h₀, hpos, ⟨r, hr, hall⟩, hupper⟩
