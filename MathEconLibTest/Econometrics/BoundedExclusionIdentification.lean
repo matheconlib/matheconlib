@@ -26,3 +26,15 @@ example (β : ℝ) :
       (fun m ω => m.1 + m.2.1 * D.regressor ω + m.2.2 ω) (fun m => m.2.1) D.outcome ↔
         |D.reducedForm - β * D.firstStage| ≤ δ := by
   rw [← D.identifiedSlopes_eq_identifiedSet, D.mem_identifiedSlopes_iff]
+
+example (S : Set ℝ) : D.identifiedSlopesWith S =
+    identifiedSet {m : ℝ × ℝ × (Ω → ℝ) | D.contrast m.2.2 ∈ S}
+      (fun m ω ↦ m.1 + m.2.1 * D.regressor ω + m.2.2 ω) (fun m ↦ m.2.1) D.outcome :=
+  D.identifiedSlopesWith_eq_identifiedSet S
+
+open BoundedExclusionExamples in
+example :
+    identifiedSet {m : ℝ × ℝ × (Fin 4 → ℝ) | sample.contrast m.2.2 ∈ ({-1, 1} : Set ℝ)}
+      (fun m ω ↦ m.1 + m.2.1 * sample.regressor ω + m.2.2 ω) (fun m ↦ m.2.1) sample.outcome =
+        {-3, -1} := by
+  rw [← sample.identifiedSlopesWith_eq_identifiedSet, sample_identifiedSlopesWith_twoPoint]
