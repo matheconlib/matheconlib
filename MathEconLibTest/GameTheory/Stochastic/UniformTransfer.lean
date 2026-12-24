@@ -92,7 +92,7 @@ two constant streams reduces, via `discounted_const`, to an inequality between
 constants. -/
 example {l : ℝ} (hl : l ∈ Set.Ioo 0 1) :
     (1 : ℝ) ≤ 0 + (1 + 2 * 1 * 1 * l) := by
-  have key := switchGame.discounted_le_add_of_average_le_add_uniform (B := 1) (ε := 1)
+  have key := discounted_le_add_of_average_le_add_uniform (G := switchGame) (B := 1) (ε := 1)
     (N := 1) (σ := always true) (τ := always false) (by norm_num)
     (fun ρ s i t ↦ switchGame_stream_abs_le ρ s i t)
     (fun s i n hn ↦ by
@@ -156,7 +156,7 @@ example : discounted spike 0 = 0 := by simp [discounted]
 /-- Always playing `true` is average-certified with `ε = 0` at any cutoff: the
 incumbent's stream is constantly `1`, and no deviation's stream ever exceeds `1`. -/
 theorem switchGame_average_certificate (N : ℕ) :
-    switchGame.UniformAverageCertificate (always true) N 0 := by
+    UniformAverageCertificate switchGame (always true) N 0 := by
   intro s i τ _ n hn
   have hle : ∀ t, switchGame.stream () τ () t ≤ 1 :=
     fun t ↦ le_trans (le_abs_self _) (switchGame_stream_abs_le τ () () t)
@@ -182,8 +182,8 @@ theorem switchGame_average_certificate (N : ℕ) :
 every unilateral deviation, with error `2 * B * 1 * l` for the bound `B` of
 `Game.stage_bound`. -/
 example : ∃ B : ℝ, 0 ≤ B ∧
-    switchGame.UniformTransferCertificate (always true) B 1 0 :=
-  switchGame.uniform_transfer_certificate (N := 1) (ε := 0) (by norm_num) _
+    UniformTransferCertificate switchGame (always true) B 1 0 :=
+  uniform_transfer_certificate (G := switchGame) (N := 1) (ε := 0) (by norm_num) _
     (switchGame_average_certificate 1)
 
 end MathEconLibTest.GameTheory.Stochastic

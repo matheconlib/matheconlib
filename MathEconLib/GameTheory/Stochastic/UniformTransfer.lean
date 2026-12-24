@@ -104,11 +104,11 @@ in the average sense with cutoff `N`, then `σ` is `(ε + 2 * B * N * l)`-good a
 unilateral deviations in the discounted sense for every `l ∈ (0, 1)`, with the same
 cutoff `N` and with `B` the uniform stream bound of `Game.stage_bound` (PR #1049). -/
 theorem uniform_transfer_certificate {N : ℕ} {ε : ℝ} (hε : 0 ≤ ε) (σ : Profile A)
-    (hσ : G.UniformAverageCertificate σ N ε) :
-    ∃ B : ℝ, 0 ≤ B ∧ G.UniformTransferCertificate σ B N ε := by
-  obtain ⟨B, hB0, hBall⟩ := G.stage_bound
+    (hσ : UniformAverageCertificate G σ N ε) :
+    ∃ B : ℝ, 0 ≤ B ∧ UniformTransferCertificate G σ B N ε := by
+  obtain ⟨B, hB0, hBall⟩ := Game.stage_bound G
   refine ⟨B, hB0, fun s i τ hτ l hl ↦ ?_⟩
-  exact G.discounted_le_add_of_average_le_add_uniform hε τ σ
+  exact discounted_le_add_of_average_le_add_uniform G hε τ σ
     (fun ρ s i t ↦ hBall ρ i t [] s) (fun s i n hn ↦ hσ s i τ hτ n hn) s i hl
 
 end MathEconLib.GameTheory.Stochastic
