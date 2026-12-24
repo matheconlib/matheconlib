@@ -77,7 +77,7 @@ theorem switchGame_stream_abs_le (ρ : Profile (fun _ _ : Unit => Bool)) (s : Un
     (i : Unit) (t : ℕ) : |switchGame.stream s ρ i t| ≤ 1 := by
   apply switchGame.abs_stream_le_of_forall (B := 1) (σ := ρ)
   intro s i a
-  show |(cond (a ()) (1 : ℝ) 0)| ≤ 1
+  change |(cond (a ()) (1 : ℝ) 0)| ≤ 1
   cases h : a () <;> norm_num [h]
 
 /-! ### Positive control: constant streams through the transport lemma -/
@@ -109,9 +109,10 @@ example {l : ℝ} (hl : l ∈ Set.Ioo 0 1) :
 /-- The single-spike stream: value `2` at date `0`, zero afterwards. -/
 def spike : ℕ → ℝ := fun t ↦ if t = 0 then 2 else 0
 
+theorem spike_eq_zero {b : ℕ} (hb : b ≠ 0) : spike b = 0 := by simp [spike, hb]
+
 theorem spike_sum {n : ℕ} (hn : 0 < n) : ∑ t ∈ Finset.range n, spike t = 2 := by
-  refine Finset.sum_eq_single 0 (fun b _ hb ↦ ?_) (fun h ↦ ?_)
-  · exact if_neg hb
+  refine Finset.sum_eq_single 0 (fun b _ hb ↦ spike_eq_zero hb) (fun h ↦ ?_)
   · exact (h (Finset.mem_range.mpr hn)).elim
 
 /-- The spike satisfies the average hypothesis at `ε = 1` for all `n ≥ 2`:
@@ -134,7 +135,7 @@ theorem spike_discounted : discounted spike (3 / 4 : ℝ) = 3 / 2 := by
   rw [tsum_eq_single 0 (f := fun t : ℕ ↦ (3 / 4 : ℝ) * (1 - 3 / 4) ^ t * spike t)]
   · norm_num [spike]
   · intro b hb
-    simp only [spike, if_neg hb, mul_zero]
+    simp only [spike_eq_zero hb, mul_zero]
 
 /-- **The transport with error `ε` alone is false.** The spike satisfies the average
 hypothesis at `ε = 1`, `N = 2` (`spike_average`), yet at `l = 3 / 4` its discounted
