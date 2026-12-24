@@ -90,7 +90,16 @@ private theorem payment_le_iff (i : α) (c : ℝ) :
     groupPayment label income line i ≤ c ↔
       ∀ j, label j = label i → max (line - income j) 0 ≤ c := by
   classical
-  simp [groupPayment, Finset.sup'_le_iff]
+  unfold groupPayment
+  constructor
+  · intro h j hj
+    apply le_trans _ h
+    apply Finset.le_sup'
+    simp [hj]
+  · intro h
+    refine Finset.sup'_le _ _ ?_
+    intro j hj
+    exact h j (Finset.mem_filter.mp hj).2
 
 private theorem gap_le_payment (i : α) :
     max (line - income i) 0 ≤ groupPayment label income line i :=
