@@ -48,7 +48,9 @@ import MathEconLibTest.Decision.ExpectedUtilityAPI
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
+import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
@@ -120,6 +122,8 @@ import MathEconLibTest.Mechanism.BuyerOfferPublicImport
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
+import MathEconLibTest.Mechanism.CyclicMonotonicityUniquenessPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
