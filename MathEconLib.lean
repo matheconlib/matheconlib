@@ -209,6 +209,8 @@ public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.ObservableMixture
+public import MathEconLib.Probability.FinDist.OverlapCertificate
+public import MathEconLib.Probability.FinDist.OverlapLedger
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.ScoreRegretTotalVariation
