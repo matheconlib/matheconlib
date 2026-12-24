@@ -94,8 +94,9 @@ private theorem payment_le_iff (i : α) (c : ℝ) :
   constructor
   · intro h j hj
     apply le_trans _ h
-    apply Finset.le_sup'
-    simp [hj]
+    have hm : j ∈ Finset.univ.filter (fun a ↦ label a = label i) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
+    exact Finset.le_sup' (fun a ↦ max (line - income a) 0) hm
   · intro h
     refine Finset.sup'_le _ _ ?_
     intro j hj
