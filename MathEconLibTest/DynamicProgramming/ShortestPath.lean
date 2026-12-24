@@ -6,16 +6,18 @@ Authors: Sven Benson
 import MathEconLib
 import MathEconLibExamples.DynamicProgramming.ShortestPath
 
-set_option linter.privateModule false
-
-open MathEconLib.DynamicProgramming.StochasticBellman
-
 /-! Signature and control examples for
 `MathEconLib/DynamicProgramming/ShortestPath.lean`: the drift-certificate
 uniqueness theorem, the sharp statewise residual bound, the job-search
 consumer with numeric controls (`p = 1/2`, `κ = 3`, so the value at the
 searching state is `-6`, the potential there is `2`, and the sharpness
 error is `3 * 2 = 6`), and the self-loop counterexample. -/
+
+set_option linter.privateModule false
+
+open MathEconLib.DynamicProgramming.StochasticBellman
+
+
 
 /-- (1) Uniqueness under a drift certificate, at the general signature. -/
 example {S A : Type*} [Fintype S] [DecidableEq S] {M : Model S A}
