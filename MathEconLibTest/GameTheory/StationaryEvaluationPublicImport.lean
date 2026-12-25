@@ -65,12 +65,31 @@ example (hβ : β < 1) :
     ContractingWith β (StrategicGame.StationaryEvaluation.step P σ r β) :=
   StrategicGame.StationaryEvaluation.step_contractingWith P σ r β hβ
 
-/-- The value table is the unique fixed point of one period of play. -/
+/-- The value table is a fixed point of one period of play. -/
 example (hβ : β < 1) :
     StrategicGame.StationaryEvaluation.step P σ r β
         (StrategicGame.StationaryEvaluation.value P σ r β hβ) =
       StrategicGame.StationaryEvaluation.value P σ r β hβ :=
   StrategicGame.StationaryEvaluation.step_value P σ r β hβ
+
+/-- The fixed point is unique. -/
+example (hβ : β < 1) {v : S → ℝ} (h : StrategicGame.StationaryEvaluation.step P σ r β v = v) :
+    v = StrategicGame.StationaryEvaluation.value P σ r β hβ :=
+  StrategicGame.StationaryEvaluation.eq_value_of_step_eq P σ r β hβ h
+
+/-- A supersolution bounds the value. -/
+example (hβ : β < 1) {w : S → ℝ} (h : StrategicGame.StationaryEvaluation.step P σ r β w ≤ w) :
+    StrategicGame.StationaryEvaluation.value P σ r β hβ ≤ w :=
+  StrategicGame.StationaryEvaluation.value_le_of_step_le P σ r β hβ h
+
+/-- A profile cannot improve if its step does not improve the reference value. -/
+example (hβ : β < 1) (τ : ∀ s, StrategicGame.FiniteMixedStrategy (A s))
+    (h : ∀ s, StrategicGame.StationaryEvaluation.step P τ r β
+        (StrategicGame.StationaryEvaluation.value P σ r β hβ) s ≤
+      StrategicGame.StationaryEvaluation.value P σ r β hβ s) :
+    StrategicGame.StationaryEvaluation.value P τ r β hβ ≤
+      StrategicGame.StationaryEvaluation.value P σ r β hβ :=
+  StrategicGame.StationaryEvaluation.value_le_of_step_le_value P σ r β hβ τ h
 
 /-- One period of play is monotone in the continuation table. -/
 example : Monotone (StrategicGame.StationaryEvaluation.step P σ r β) :=
