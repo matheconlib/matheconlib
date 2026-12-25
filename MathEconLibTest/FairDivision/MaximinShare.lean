@@ -13,8 +13,8 @@ import Mathlib.Tactic.NormNum
 /-!
 # Maximin share checks
 
-Public API pins and concrete checks of the gap from proportional share and the bound for
-signed item weights.
+Public API pins and concrete checks of the gap from proportional share, the bound for
+signed item weights, and the MMS guarantee of a proportional allocation.
 -/
 
 -- This module only contains examples and private definitions.
@@ -48,11 +48,26 @@ example (w : I → Good → ℝ) (i : I) :
     mmsValue G w i ≤ bundleValue w i G / Fintype.card I :=
   mmsValue_le_proportional_share_additive G w i
 
+example (A : Alloc G I) (w : I → Good → ℝ) :
+    IsProportional G w A ↔ ∀ i, bundleValue w i G / Fintype.card I ≤ bundleValue w i (bundle A i) :=
+  Iff.rfl
+
+example (A : Alloc G I) (w : I → Good → ℝ) (α : ℝ) :
+    IsAlphaMMS α G w A ↔ ∀ i, α * mmsValue G w i ≤ bundleValue w i (bundle A i) :=
+  Iff.rfl
+
+example {w : I → Good → ℝ} (hw : NonnegOn G w) (i : I) : 0 ≤ mmsValue G w i :=
+  hw.mmsValue_nonneg i
+
+example {A : Alloc G I} {w : I → Good → ℝ} {α : ℝ}
+    (h : IsProportional G w A) (hw : NonnegOn G w) (hα : α ≤ 1) : IsAlphaMMS α G w A :=
+  h.isAlphaMMS_additive hw hα
+
 end Compatibility
 
 private abbrev one : Finset (Fin 1) := {0}
 
-private abbrev unitValue : Fin 2 → Fin 1 → ℝ := fun _ _ ↦ 1
+private abbrev unitValue {Good : Type*} : Fin 2 → Good → ℝ := fun _ _ ↦ 1
 
 /-- One unit-valued good and two agents give zero MMS and a positive proportional share. -/
 example (i : Fin 2) : mmsValue one unitValue i = 0 ∧
@@ -74,6 +89,11 @@ example (i : Fin 2) : mmsValue one unitValue i = 0 ∧
 
 private abbrev two : Finset (Fin 2) := Finset.univ
 
+private abbrev splitAlloc : Alloc two (Fin 2) := fun g ↦ g
+
+private theorem bundle_splitAlloc (j : Fin 2) : bundle splitAlloc j = {j} := by
+  fin_cases j <;> decide
+
 private abbrev choreValue : Fin 2 → Fin 2 → ℝ := fun _ _ ↦ -1
 
 /-- Splitting two items of value `-1` attains the proportional-share bound. -/
@@ -82,11 +102,17 @@ example (i : Fin 2) : mmsValue two choreValue i = -1 := by
     norm_num [two, choreValue, bundleValue, Fin.sum_univ_two]
   have hupper := mmsValue_le_proportional_share_additive two choreValue i
   rw [hshare] at hupper
-  let A : Alloc two (Fin 2) := fun g ↦ g
-  have hbundle (j : Fin 2) : bundle A j = {j} := by
-    fin_cases j <;> decide
-  have hlower : -1 ≤ minBundleValue A choreValue i :=
-    (le_minBundleValue_iff A choreValue i).2 fun j ↦ by simp [hbundle j, bundleValue, choreValue]
-  exact le_antisymm hupper (hlower.trans (le_mmsValue A choreValue i))
+  have hlower : -1 ≤ minBundleValue splitAlloc choreValue i :=
+    (le_minBundleValue_iff splitAlloc choreValue i).2 fun j ↦ by
+      simp [bundle_splitAlloc, bundleValue, choreValue]
+  exact le_antisymm hupper (hlower.trans (le_mmsValue splitAlloc choreValue i))
+
+/-- Splitting two unit-valued goods is proportional and gives each agent its full MMS. -/
+example : IsAlphaMMS 1 two unitValue splitAlloc := by
+  have hp : IsProportional two unitValue splitAlloc := by
+    intro i
+    norm_num [two, bundle_splitAlloc, bundleValue, unitValue, Fin.sum_univ_two]
+  have hw : NonnegOn two unitValue := fun _ _ _ ↦ zero_le_one
+  exact hp.isAlphaMMS_additive hw le_rfl
 
 end FairDivisionMaximinShare
