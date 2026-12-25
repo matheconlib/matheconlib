@@ -77,6 +77,7 @@ import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.StochasticContinuation
+import MathEconLibTest.GameTheory.StochasticContinuationPublicImport
 import MathEconLibTest.GameTheory.Strategic
 import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
