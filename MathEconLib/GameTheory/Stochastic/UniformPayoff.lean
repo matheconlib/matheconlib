@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yannik Ole Schiffner. All rights reserved.
+Copyright (c) 2026 Yannik Ole Schiffner, Elazar Gershuni. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yannik Ole Schiffner
+Authors: Yannik Ole Schiffner, Elazar Gershuni
 -/
 module
 
@@ -48,14 +48,18 @@ does not ask for exact equilibrium or for credible punishments.
   a two-player game, a fixed initial state and long averages, bounding deviations by the target.
   [DOI: 10.1007/BF01770978](https://doi.org/10.1007/BF01770978).
 * Eilon Solan (2022), *A Course in Stochastic Game Theory*, Cambridge University Press.
-  Definitions 9.3 and 9.6 in the [author's version](http://www.math.tau.ac.il/~eilons/book.pdf)
+  Definitions 9.3 and 9.6 in the [author's version](https://www.math.tau.ac.il/~eilons/book.pdf)
   define uniform `ε`-equilibria and these payoffs for finitely many players, with both evaluations.
   [DOI: 10.1017/9781009029704](https://doi.org/10.1017/9781009029704).
 * Yannik Ole Schiffner (2026), *Uniform equilibrium in finite stochastic games*, §1.
   [DOI: 10.5281/zenodo.25498111](https://doi.org/10.5281/zenodo.25498111). The Lean
-  statement is adapted from the author's
+  statement is adapted from the paper's
   [`Statement.lean`](https://github.com/yannikoleschiffner-afk/uniform-equilibrium-lean/blob/d6477649313542ebe722899ced3696ddeeeffc1b/uniform-equilibrium/Statement.lean),
   without its normalization of rewards to `[-1, 1]`.
+
+## Tags
+
+finite stochastic games, uniform equilibrium payoff, approximate equilibrium
 -/
 
 @[expose] public noncomputable section

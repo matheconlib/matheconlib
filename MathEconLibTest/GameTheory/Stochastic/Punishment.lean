@@ -5,6 +5,7 @@ Authors: Elazar Gershuni
 -/
 module
 
+public import MathEconLibTest.GameTheory.Stochastic.Repeated
 public import MathEconLibTest.GameTheory.Stochastic.Strategies
 
 /-!
@@ -27,9 +28,8 @@ abbrev Choices (_ : Unit) (_ : Bool) := Bool
 
 /-- Joint cooperation pays two each and joint defection one each. A player who defects alone gets
 three, and the other player gets zero. -/
-def dilemma : Game Choices where
-  transition _ _ := FinDist.pure ()
-  stageGame _ := ⟨fun i a ↦ if a i then (if a (!i) then 2 else 0) else (if a (!i) then 3 else 1)⟩
+def dilemma : Game Choices := repeated
+  ⟨fun i a ↦ if a i then (if a (!i) then 2 else 0) else (if a (!i) then 3 else 1)⟩
 
 /-- Both players have always cooperated. -/
 def clean (h : History Choices) : Bool := h.all fun z ↦ z.2 true && z.2 false
@@ -75,7 +75,7 @@ theorem update_defect (f : Bool → History Choices → Bool) (i : Bool) :
 theorem stream_grim (i : Bool) (t : ℕ) : dilemma.stream () grim i t = 2 := by
   suffices H : ∀ h, clean h → dilemma.stage grim i t h () = 2 from H [] rfl
   induction t with
-  | zero => intro h hh; rw [grim, stage_follow_zero]; simp [dilemma, hh]
+  | zero => intro h hh; rw [grim, stage_follow_zero]; simp [dilemma, repeated, hh]
   | succ t ih =>
     intro h hh
     rw [grim, stage_follow_succ]
@@ -84,7 +84,7 @@ theorem stream_grim (i : Bool) (t : ℕ) : dilemma.stream () grim i t = 2 := by
 theorem stream_cooperate (i : Bool) (t : ℕ) : dilemma.stream () cooperate i t = 2 := by
   suffices H : ∀ h, dilemma.stage cooperate i t h () = 2 from H []
   induction t with
-  | zero => intro h; rw [cooperate, stage_follow_zero]; simp [dilemma]
+  | zero => intro h; rw [cooperate, stage_follow_zero]; simp [dilemma, repeated]
   | succ t ih => intro h; rw [cooperate, stage_follow_succ]; exact ih _
 
 /-- Under grim trigger, the first stage is a defection by player `i` with probability zero. -/
@@ -99,16 +99,17 @@ theorem stream_defect_grim (i : Bool) (t : ℕ) :
     dilemma.stream () (Function.update grim i (defect i)) i t = if t = 0 then 3 else 1 := by
   rw [grim, update_defect]
   have punished (t : ℕ) (h : History Choices) (hh : clean h = false) :
-      dilemma.stage (follow (Function.update (fun _ h ↦ clean h) i fun _ ↦ false)) i t h () = 1 := by
+      dilemma.stage (follow (Function.update (fun _ h ↦ clean h) i fun _ ↦ false)) i t h () =
+        1 := by
     induction t generalizing h with
-    | zero => rw [stage_follow_zero]; simp [dilemma, hh]
+    | zero => rw [stage_follow_zero]; simp [dilemma, repeated, hh]
     | succ t ih =>
       rw [stage_follow_succ]
       refine ih _ ?_
       change (_ && clean h) = false
       rw [hh, Bool.and_false]
   cases t with
-  | zero => rw [Game.stream, stage_follow_zero]; simp [dilemma, clean]
+  | zero => rw [Game.stream, stage_follow_zero]; simp [dilemma, repeated, clean]
   | succ t =>
     rw [Game.stream, stage_follow_succ, punished _ _ (by cases i <;> simp [clean])]
     simp
@@ -120,7 +121,7 @@ theorem stream_defect_cooperate (i : Bool) (t : ℕ) :
   suffices H : ∀ h, dilemma.stage (follow (Function.update (fun _ _ ↦ true) i fun _ ↦ false))
       i t h () = 3 from H []
   induction t with
-  | zero => intro h; rw [stage_follow_zero]; simp [dilemma]
+  | zero => intro h; rw [stage_follow_zero]; simp [dilemma, repeated]
   | succ t ih => intro h; rw [stage_follow_succ]; exact ih _
 
 /-- Over four stages, defecting against grim trigger loses one half per stage. -/
