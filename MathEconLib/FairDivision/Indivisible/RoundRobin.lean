@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.FairDivision.Indivisible.Fairness
+public import MathEconLib.FairDivision.Indivisible.PickingSequence
 
 /-!
 # Greedy picking sequences and round-robin EF1
@@ -16,6 +17,9 @@ records which good is picked at each position: every available good is picked ex
 the current agent picks a most valuable good among those still available. Ties are resolved
 arbitrarily, so results about all greedy traces hold for every tie-breaking rule. The trace has a
 single derived allocation, `GreedyTrace.alloc`.
+
+A prefix-balanced order (`IsPrefixBalanced`) keeps the pick counts of any two agents within one
+at every prefix. Under nonnegative additive valuations, greedy picking in such an order is EF1.
 
 In the round-robin order through `n > 0` agents, listed by `e : Fin n ≃ I`, position `t` belongs
 to agent `e (t % n)`. Agent `j`'s pick in one round can be matched with agent `i`'s pick in the
@@ -37,6 +41,8 @@ Pareto efficiency, envy-freeness, or envy-freeness up to any good.
 
 * `nonempty_greedyTrace`: every picking sequence has a greedy run.
 * `GreedyTrace.pick_mem_maximizers`: each pick is a maximizer on the remaining goods.
+* `GreedyTrace.isEF1_of_isPrefixBalanced`: greedy picking in a prefix-balanced order is EF1.
+* `roundRobinTurn_isPrefixBalanced`: the round-robin order is prefix-balanced.
 * `GreedyTrace.isEF1`: every greedy round-robin run is envy-free up to one good.
 * `GreedyTrace.card_bundle_le_add_one`: round-robin bundle sizes differ by at most one.
 * `exists_isEF1`: an EF1 allocation exists for every finite nonempty set of agents.
@@ -196,20 +202,19 @@ theorem bundleValue_erase_le [DecidableEq Good] (hw : NonnegOn G w) {i j : I} (t
         obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hs
         simpa using (hf t (hJ t ht).1 (hJ t ht).2).1
 
-/-- The counting form of `bundleValue_erase_le`. -/
-private theorem card_bundle_le_add_one_of_injOn {i j : I} (t₀ : Fin G.card)
-    (f : Fin G.card → Fin G.card)
-    (hf : ∀ t, turn t = j → t ≠ t₀ → turn (f t) = i)
-    (hinj : Set.InjOn f {t | turn t = j ∧ t ≠ t₀}) :
-    (bundle τ.alloc j).card ≤ (bundle τ.alloc i).card + 1 := by
-  rw [bundle_alloc, bundle_alloc, Finset.card_map, Finset.card_map]
-  set J := (Finset.univ.filter fun t ↦ turn t = j).erase t₀ with hJdef
-  have hJ : ∀ t ∈ J, turn t = j ∧ t ≠ t₀ := by simp [hJdef, and_comm]
-  have h : J.card ≤ (Finset.univ.filter fun s ↦ turn s = i).card :=
-    Finset.card_le_card_of_injOn f
-      (fun t ht ↦ by simpa using hf t (hJ t ht).1 (hJ t ht).2)
-      fun a ha b hb h ↦ hinj (hJ a ha) (hJ b hb) h
-  exact Finset.pred_card_le_card_erase.trans h |> Nat.le_add_of_sub_le
+/-- Greedy picking in a prefix-balanced order is envy-free up to one good for nonnegative
+additive valuations. -/
+theorem isEF1_of_isPrefixBalanced [DecidableEq Good] (hw : NonnegOn G w)
+    (hturn : IsPrefixBalanced turn) : IsEF1 G w τ.alloc := by
+  intro i j hj
+  have hj' : ∃ t, turn t = j := by
+    obtain ⟨g, hg⟩ := hj
+    rw [τ.bundle_alloc] at hg
+    obtain ⟨t, ht, -⟩ := Finset.mem_map.1 hg
+    exact ⟨t, (Finset.mem_filter.1 ht).2⟩
+  obtain ⟨t₀, ht₀, f, hf, hinj⟩ := hturn.exists_injOn_turn_le i j hj'
+  refine ⟨τ.pick t₀, ?_, τ.bundleValue_erase_le hw t₀ f hf hinj⟩
+  rw [coe_mem_bundle, alloc_pick, ht₀]
 
 end GreedyTrace
 
@@ -255,38 +260,51 @@ private theorem exists_previousRound {n m : ℕ} (e : Fin n ≃ I) (hn : 0 < n) 
     apply Fin.ext
     rw [← Nat.div_add_mod a n, ← Nat.div_add_mod b n, hdiv, hmod a ha, hmod b hb]
 
+/-- In every round-robin prefix, the numbers of turns of any two agents differ by at most one. -/
+theorem roundRobinTurn_isPrefixBalanced [DecidableEq I] {n m : ℕ}
+    (e : Fin n ≃ I) (hn : 0 < n) : IsPrefixBalanced (roundRobinTurn (m := m) e hn) := by
+  intro t i j
+  let turnsJ := Finset.univ.filter (fun s ↦ s ≤ t ∧ roundRobinTurn e hn s = j)
+  let turnsI := Finset.univ.filter (fun s ↦ s ≤ t ∧ roundRobinTurn e hn s = i)
+  change turnsJ.card ≤ turnsI.card + 1
+  obtain hJ | ⟨s, hs⟩ := turnsJ.eq_empty_or_nonempty
+  · simp [hJ]
+  have hsj : roundRobinTurn e hn s = j := (Finset.mem_filter.1 hs).2.2
+  have hmod : (s : ℕ) % n = e.symm j := by
+    simpa [roundRobinTurn] using congrArg (fun k ↦ (e.symm k : ℕ)) hsj
+  let t₀ : Fin m := ⟨e.symm j, hmod ▸ (Nat.mod_le _ _).trans_lt s.2⟩
+  obtain ⟨f, hf, hinj⟩ := exists_previousRound e hn i j t₀ rfl
+  have hmem {u : Fin m} (hu : u ∈ turnsJ.erase t₀) :
+      u ≤ t ∧ roundRobinTurn e hn u = j ∧ u ≠ t₀ := by
+    simp only [turnsJ, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and] at hu
+    exact ⟨hu.2.1, hu.2.2, hu.1⟩
+  have hcard : (turnsJ.erase t₀).card ≤ turnsI.card := by
+    refine Finset.card_le_card_of_injOn f (fun u hu ↦ ?_) (fun a ha b hb hab ↦ ?_)
+    · obtain ⟨hut, huj, hune⟩ := hmem hu
+      obtain ⟨hfi, hfu⟩ := hf u huj hune
+      simp [turnsI, hfu.trans hut, hfi]
+    · exact hinj (hmem ha).2 (hmem hb).2 hab
+  exact Nat.le_add_of_sub_le (Finset.pred_card_le_card_erase.trans hcard)
+
 namespace GreedyTrace
 
 variable [DecidableEq I] {n : ℕ} {e : Fin n ≃ I} {hn : 0 < n}
   (τ : GreedyTrace G w (roundRobinTurn e hn))
 
-/-- An agent who receives anything already picks in the first round. -/
-private theorem exists_first_turn {j : I} (hj : (bundle τ.alloc j).Nonempty) :
-    ∃ t₀ : Fin G.card, (t₀ : ℕ) = e.symm j ∧ roundRobinTurn e hn t₀ = j := by
-  obtain ⟨g, hg⟩ := hj
-  rw [τ.bundle_alloc] at hg
-  obtain ⟨t, ht, -⟩ := Finset.mem_map.1 hg
-  have htj : (t : ℕ) % n = e.symm j := by
-    simpa [roundRobinTurn] using congrArg (fun k ↦ (e.symm k : ℕ)) (Finset.mem_filter.1 ht).2
-  refine ⟨⟨e.symm j, htj ▸ (Nat.mod_le _ _).trans_lt t.2⟩, rfl, ?_⟩
-  simp [roundRobinTurn, Nat.mod_eq_of_lt (e.symm j).2]
-
 /-- Every greedy round-robin run is envy-free up to one good, whatever the tie-breaking. -/
-theorem isEF1 [DecidableEq Good] (hw : NonnegOn G w) : IsEF1 G w τ.alloc := by
-  intro i j hj
-  obtain ⟨t₀, ht₀, hturn⟩ := τ.exists_first_turn hj
-  obtain ⟨f, hf, hinj⟩ := exists_previousRound e hn i j t₀ ht₀
-  refine ⟨τ.pick t₀, ?_, τ.bundleValue_erase_le hw t₀ f hf hinj⟩
-  rw [coe_mem_bundle, alloc_pick, hturn]
+theorem isEF1 [DecidableEq Good] (hw : NonnegOn G w) : IsEF1 G w τ.alloc :=
+  τ.isEF1_of_isPrefixBalanced hw (roundRobinTurn_isPrefixBalanced e hn)
 
 /-- In a round-robin run no agent receives more than one good beyond any other agent. -/
 theorem card_bundle_le_add_one (i j : I) :
     (bundle τ.alloc j).card ≤ (bundle τ.alloc i).card + 1 := by
-  obtain hj | hj := (bundle τ.alloc j).eq_empty_or_nonempty
-  · simp [hj]
-  obtain ⟨t₀, ht₀, -⟩ := τ.exists_first_turn hj
-  obtain ⟨f, hf, hinj⟩ := exists_previousRound e hn i j t₀ ht₀
-  exact τ.card_bundle_le_add_one_of_injOn t₀ f (fun t ht hne ↦ (hf t ht hne).1) hinj
+  rw [τ.bundle_alloc, τ.bundle_alloc, Finset.card_map, Finset.card_map]
+  obtain hu | ⟨s, -⟩ := (Finset.univ : Finset (Fin G.card)).eq_empty_or_nonempty
+  · simp [hu]
+  have hpos : 0 < G.card := Nat.zero_lt_of_lt s.isLt
+  let t : Fin G.card := ⟨G.card - 1, by omega⟩
+  have ht (u : Fin G.card) : u ≤ t := Fin.le_def.2 (Nat.le_sub_one_of_lt u.isLt)
+  simpa only [ht, true_and] using roundRobinTurn_isPrefixBalanced e hn t i j
 
 end GreedyTrace
 

@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.FairDivision.Indivisible.Basic
 public import MathEconLib.FairDivision.Indivisible.Fairness
+public import MathEconLib.FairDivision.Indivisible.PickingSequence
 public import MathEconLib.FairDivision.Indivisible.RoundRobin
 
 /-!

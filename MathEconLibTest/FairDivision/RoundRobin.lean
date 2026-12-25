@@ -21,6 +21,7 @@ all runs, so it holds for every tie-breaking rule.
 * One good and two agents: an empty bundle, EF1 but not envy-free.
 * Zero-valued goods: conservation and EF1 for every run, and two runs with different allocations.
 * Three goods with heterogeneous weights: the unique run and its envy comparisons.
+* Alternating round orders: a forward round followed by a reverse round is prefix-balanced.
 * Boundaries: a concentrated allocation is not EF1; with chores round-robin need not be EF1;
   weights outside the available goods are irrelevant; there may be no goods, or more agents than
   goods.
@@ -288,5 +289,23 @@ example : ∃ A : Alloc one (Fin 4), IsEF1 one (fun _ _ ↦ 1) A :=
   exists_isEF1 fun _ _ _ ↦ zero_le_one
 
 end Boundaries
+
+section SnakeDraft
+
+abbrev four : Finset (Fin 4) := Finset.univ
+
+/-- The first round visits agents in forward order and the next round reverses it. -/
+abbrev snake : Fin 4 → Fin 2 := ![0, 1, 1, 0]
+
+private theorem snake_isPrefixBalanced : IsPrefixBalanced snake := by
+  intro t i j
+  fin_cases t <;> fin_cases i <;> fin_cases j <;> decide
+
+example : ∃ τ : GreedyTrace four (fun _ _ ↦ (1 : ℝ)) snake,
+    IsEF1 four (fun _ _ ↦ 1) τ.alloc := by
+  obtain ⟨τ⟩ := nonempty_greedyTrace four (fun _ _ ↦ (1 : ℝ)) snake
+  exact ⟨τ, τ.isEF1_of_isPrefixBalanced (fun _ _ _ ↦ zero_le_one) snake_isPrefixBalanced⟩
+
+end SnakeDraft
 
 end FairDivisionRoundRobin
