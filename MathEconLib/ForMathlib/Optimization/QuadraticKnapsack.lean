@@ -19,8 +19,8 @@ import Mathlib.Tactic.Ring
 
 Given positive weights `η : ι → ℝ`, caps `c : ι → ℝ` and a target `X`, minimize
 `∑ k, η k * (v k) ^ 2` over allocations `v` with `0 ≤ v k ≤ c k` for every `k` and
-`∑ k, v k = X`. When feasible, the optimum is the clipped allocation `k ↦ min (c k) (μ / η k)` at a multiplier
-`μ ≥ 0` (the water-filling solution).
+`∑ k, v k = X`. When feasible, the optimum is the clipped allocation `k ↦ min (c k) (μ / η k)` at a
+multiplier `μ ≥ 0` (the water-filling solution).
 
 ## Main results
 
