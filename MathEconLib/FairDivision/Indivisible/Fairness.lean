@@ -9,7 +9,7 @@ public import MathEconLib.FairDivision.Indivisible.Basic
 public import MathEconLib.Preferences.Representation.Basic
 
 /-!
-# Envy-freeness for indivisible goods
+# Envy-freeness and proportionality for indivisible goods
 
 `IsEF` asks that no agent value another agent's bundle above its own. With indivisible goods this
 can be impossible, and `IsEF1` relaxes it: for every distinct pair of agents `i ≠ j`, whenever
@@ -27,6 +27,8 @@ Fairness is separate from feasibility, which `Alloc` guarantees by construction.
 The comparisons are stated for arbitrary preferences over bundles (`IsEnvyFreeWith` and
 `IsEF1With`), so ordinal agents need not have additive valuations. `IsEF` and `IsEF1` are the
 additive cases, with `additivePreference w` as the preference represented by bundle values.
+Proportionality (`IsProportional`) compares each agent's own bundle value to an equal share of
+that agent's value of all available goods.
 
 ## Main definitions
 
@@ -34,6 +36,7 @@ additive cases, with `additivePreference w` as the preference represented by bun
   preferences over bundles.
 * `additivePreference w i`: agent `i`'s preference over bundles given by its additive value.
 * `IsEF`, `IsEF1`: the additive cases.
+* `IsProportional`: every agent's bundle value is at least its proportional share.
 
 ## Main statements
 
@@ -54,11 +57,12 @@ additive cases, with `additivePreference w` as the preference represented by bun
   [DOI: 10.1016/j.artint.2023.103965](https://doi.org/10.1016/j.artint.2023.103965).
 * Lean 4 prior art: `EconCSLib` contributors (2026),
   [`EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness`](https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/Fairness.lean#L63-L73)
-  (commit `7cf3a05`).
+  (commit `7cf3a05`, including
+  [`IsProportional`](https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/Fairness.lean#L89-L99)).
 
 ## Tags
 
-fair division, envy-freeness, EF1, indivisible goods
+fair division, envy-freeness, EF1, indivisible goods, proportionality
 -/
 
 @[expose] public section
@@ -92,6 +96,10 @@ def IsEF (G : Finset Good) (w : I → Good → ℝ) (A : Alloc G I) : Prop :=
 theorem isEF_iff :
     IsEF G w A ↔ ∀ i j, bundleValue w i (bundle A j) ≤ bundleValue w i (bundle A i) :=
   Iff.rfl
+
+/-- Proportionality: every agent receives at least an equal share of its value of all goods. -/
+def IsProportional [Fintype I] (G : Finset Good) (w : I → Good → ℝ) (A : Alloc G I) : Prop :=
+  ∀ i, bundleValue w i G / Fintype.card I ≤ bundleValue w i (bundle A i)
 
 variable [DecidableEq Good]
 

@@ -5,7 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.FairDivision.Indivisible.Basic
+public import MathEconLib.FairDivision.Indivisible.Fairness
 
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Fintype.Pi
@@ -18,12 +18,18 @@ agent's own item weights for every bundle. The agent's maximin share is the maxi
 minima over all complete allocations. Empty bundles are allowed. The evaluating agent witnesses
 that there is at least one bundle and at least one complete allocation.
 
+`IsAlphaMMS` asks that each agent receive at least the fraction `α` of its maximin share.
+The usual approximation range is `0 ≤ α ≤ 1`. With nonnegative item weights, proportionality
+implies this guarantee for every `α ≤ 1`.
+
 ## Main statements
 
 * `le_mmsValue`: every complete allocation's least bundle value is at most the maximin share.
 * `exists_minBundleValue_eq_mmsValue`: a complete allocation attains the maximin share.
 * `mmsValue_le_proportional_share_additive`: the maximin share is at most the proportional share,
   including for signed item weights.
+* `NonnegOn.mmsValue_nonneg`: nonnegative weights on the available goods give nonnegative MMS.
+* `IsProportional.isAlphaMMS_additive`: proportionality implies the fractional MMS guarantee.
 
 ## References
 
@@ -32,7 +38,8 @@ that there is at least one bundle and at least one complete allocation.
   [DOI: 10.1086/664613](https://doi.org/10.1086/664613).
 * Lean 4 prior art: EconCSLib contributors,
   [`EconCSLib.SocialChoice.FairDivision.Indivisible.MMS`](https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/MMS.lean)
-  (commit `7cf3a05`, `mmsValue` and `mmsValue_le_proportional_share_additive`).
+  (commit `7cf3a05`, `mmsValue`, `mmsValue_le_proportional_share_additive`, `IsAlphaMMS`, and
+  `IsProportional.isAlphaMMS_additive`).
 
 ## Tags
 
@@ -54,6 +61,10 @@ noncomputable def mmsValue (G : Finset Good) (w : I → Good → ℝ) (i : I) : 
   classical
   exact Finset.univ.sup' ⟨(fun _ ↦ i : Alloc G I), Finset.mem_univ _⟩
     (fun A ↦ minBundleValue A w i)
+
+/-- Every agent receives at least `α` times its maximin share in the complete allocation `A`. -/
+def IsAlphaMMS (α : ℝ) (G : Finset Good) (w : I → Good → ℝ) (A : Alloc G I) : Prop :=
+  ∀ i, α * mmsValue G w i ≤ bundleValue w i (bundle A i)
 
 theorem minBundleValue_le (A : Alloc G I) (w : I → Good → ℝ) (i j : I) :
     minBundleValue A w i ≤ bundleValue w i (bundle A j) :=
@@ -91,5 +102,23 @@ theorem mmsValue_le_proportional_share_additive (G : Finset Good) (w : I → Goo
     _ ≤ ∑ j : I, bundleValue w i (bundle A j) :=
       Finset.sum_le_sum fun j _ ↦ minBundleValue_le A w i j
     _ = bundleValue w i G := sum_bundleValue_bundle A w i
+
+/-- With nonnegative item weights on the available goods, every agent's MMS is nonnegative. -/
+theorem NonnegOn.mmsValue_nonneg {w : I → Good → ℝ} (hw : NonnegOn G w) (i : I) :
+    0 ≤ mmsValue G w i := by
+  obtain ⟨A, hA⟩ := exists_minBundleValue_eq_mmsValue G w i
+  rw [← hA]
+  exact (le_minBundleValue_iff A w i).2 fun j ↦ hw.bundleValue_nonneg (bundle_subset A j)
+
+/-- For nonnegative item weights, a proportional allocation gives each agent at least
+`α` times its maximin share for every `α ≤ 1`. -/
+theorem IsProportional.isAlphaMMS_additive {w : I → Good → ℝ} {A : Alloc G I} {α : ℝ}
+    (h : IsProportional G w A) (hw : NonnegOn G w) (hα : α ≤ 1) : IsAlphaMMS α G w A := by
+  intro i
+  calc α * mmsValue G w i ≤ 1 * mmsValue G w i :=
+        mul_le_mul_of_nonneg_right hα (hw.mmsValue_nonneg i)
+    _ = mmsValue G w i := one_mul _
+    _ ≤ bundleValue w i G / Fintype.card I := mmsValue_le_proportional_share_additive G w i
+    _ ≤ bundleValue w i (bundle A i) := h i
 
 end MathEconLib.FairDivision
