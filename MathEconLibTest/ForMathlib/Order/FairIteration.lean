@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Benson
 -/
 module
-import MathEconLib
+public import MathEconLib
 
 /-! Adoption deadline and missing-fairness regression tests. -/
 
