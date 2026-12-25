@@ -84,8 +84,10 @@ import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Stochastic.Machine
 import MathEconLibTest.GameTheory.Stochastic.Payoffs
+import MathEconLibTest.GameTheory.Stochastic.Punishment
 import MathEconLibTest.GameTheory.Stochastic.Repeated
 import MathEconLibTest.GameTheory.Stochastic.Strategies
+import MathEconLibTest.GameTheory.Stochastic.UniformPayoff
 import MathEconLibTest.GameTheory.Strategic
 import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
