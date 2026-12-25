@@ -19,10 +19,17 @@ accidental change to a hypothesis or conclusion fails the build. This module con
 -- This module only contains `example`s, which are never public.
 set_option linter.privateModule false
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Identification MathEconLib.Probability
 open MathEconLib.Examples.Econometrics.BinaryEncouragement
 
 namespace EconometricsCompatibility
+
+example (z : Bool) (t : ResponseType) :
+    recorded z t =
+      (receipt t z,
+        PotentialResponse.comp (fun d r ↦ outcome r d) (fun arm r ↦ receipt r arm) z t) :=
+  rfl
 
 /-! ### Identification with one-sided noncompliance -/
 
