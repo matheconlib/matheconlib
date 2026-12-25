@@ -36,13 +36,14 @@ Include the following information.
 - **Reuse permission.** Both upstream files identify
   [Apache-2.0 at the pinned revision](https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LICENSE).
 - **Required attribution and notices.** The
-  [proposed file header](https://github.com/Svyable/matheconlib/blob/af43e5f72b41893feb345163aec59a02fb0aca2f/MathEconLib/DynamicProgramming/Bellman.lean#L1-L5)
+  [merged file header](https://github.com/matheconlib/matheconlib/blob/f26d9352463393c3b51fe5f30f4847acbda172d8/MathEconLib/DynamicProgramming/Bellman.lean#L1-L5)
   names Robert Kirkby and Sven Benson in the copyright and `Authors` lines
   and identifies the Apache 2.0 license.
 - **MathEconLib adaptation.** Sven Benson’s [PR #463](https://github.com/matheconlib/matheconlib/pull/463)
-  is under review. It proposes `FiniteDecisionProblem.bellman_contractingWith`,
-  `FiniteDecisionProblem.bellman_valueFunction`, and
-  `FiniteDecisionProblem.norm_iterate_sub_valueFunction_le`, among other results.
+  merged at `f26d9352`. The results include
+  [`FiniteDecisionProblem.bellman_contractingWith`](https://github.com/matheconlib/matheconlib/blob/f26d9352463393c3b51fe5f30f4847acbda172d8/MathEconLib/DynamicProgramming/Bellman.lean#L133-L136),
+  [`FiniteDecisionProblem.bellman_valueFunction`](https://github.com/matheconlib/matheconlib/blob/f26d9352463393c3b51fe5f30f4847acbda172d8/MathEconLib/DynamicProgramming/Bellman.lean#L142-L144), and
+  [`FiniteDecisionProblem.norm_iterate_sub_valueFunction_le`](https://github.com/matheconlib/matheconlib/blob/f26d9352463393c3b51fe5f30f4847acbda172d8/MathEconLib/DynamicProgramming/Bellman.lean#L157-L162).
 - **Scope.** The upstream development uses bounded continuous value functions
   and nonempty compact feasible sets with a hemicontinuous correspondence.
   The PR specializes the results to finite states and nonempty finite menus.
