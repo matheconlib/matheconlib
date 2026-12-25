@@ -5,6 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Identification
 public import MathEconLib.Probability.FinDist.Map
 import Mathlib.Tactic.FinCases
@@ -39,6 +40,7 @@ their formulation. The opening example and the joint set of targets come from th
 
 @[expose] public section
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Identification MathEconLib.Probability
 
 namespace MathEconLib.Examples.Econometrics.BinaryEncouragement
@@ -53,8 +55,12 @@ def receipt (t : ResponseType) (z : Bool) : Bool := if z then t.2.1 else t.1
 /-- The potential outcome under a treatment. -/
 def outcome (t : ResponseType) (d : Bool) : Bool := if d then t.2.2.2 else t.2.2.1
 
-/-- The treatment and outcome recorded in an arm. -/
-def recorded (z : Bool) (t : ResponseType) : Bool × Bool := (receipt t z, outcome t (receipt t z))
+/-- The treatment and outcome recorded in an arm, composing the outcome response with
+treatment receipt. -/
+def recorded (z : Bool) (t : ResponseType) : Bool × Bool :=
+  let treatment : PotentialResponse Bool ResponseType Bool := fun arm r ↦ receipt r arm
+  let response : PotentialResponse Bool ResponseType Bool := fun d r ↦ outcome r d
+  (treatment z t, PotentialResponse.comp response treatment z t)
 
 /-- The law of treatment and outcome in each arm. Both arms draw from one law of response types, as
 random assignment implies. -/
