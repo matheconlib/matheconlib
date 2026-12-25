@@ -117,7 +117,7 @@ orders. [Probability](../MathEconLib/Probability/) · [Statistics](../MathEconLi
 ### Econometrics
 
 Identification, estimation, and empirical applications, including the
-bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econometrics/)
+bounded-exclusion example. [Causal inference](../MathEconLib/CausalInference/) · [Econometrics examples](../MathEconLibExamples/Econometrics/)
 
 - bocowgill
 - kajitetsuya
