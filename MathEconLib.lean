@@ -72,6 +72,9 @@ public import MathEconLib.FairDivision.Indivisible.Fairness
 public import MathEconLib.FairDivision.Indivisible.RoundRobin
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
+public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
