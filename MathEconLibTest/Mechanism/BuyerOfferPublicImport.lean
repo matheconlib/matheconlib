@@ -13,7 +13,9 @@ public import MathEconLib
 These checks import only `MathEconLib`. They pin `BuyerOffer.IsBestResponse` and the statements of
 the two-thirds bound for two-cost sellers, at one value and in expectation. Boundary cases cover
 the empty menu, a fixed price, the seller's acceptance at a tie, integrability under a lower
-bound on costs, and the buyer's tie between naming the high reserve and staying out.
+bound on costs, and the buyer's tie between naming the high reserve and staying out. The last
+section pins the refinement at a fixed mass of the low cost and applies it at the masses `0` and
+`1 / 2`.
 -/
 
 open MeasureTheory ProbabilityTheory Set
@@ -206,3 +208,73 @@ example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c�
         (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) :=
   two_thirds_mul_firstBestGains_le_max valueLaw hc hcost (ae_of_all _ hL) (ae_of_all _ hH)
     h₀ h₁ h₂
+
+/-! ### A fixed mass of the low cost -/
+
+example (hc : c₁ ≠ c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂) :
+    (costLaw : Measure ℝ).real {c₁} + (costLaw : Measure ℝ).real {c₂} = 1 :=
+  real_singleton_add_real_singleton_of_ae_eq_or_eq hc hcost
+
+/-- The weighted bound at one value of the buyer. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : IsBestResponse costLaw (Ici c₁) v oL) (hH : IsBestResponse costLaw (Ici c₂) v oH) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) * firstBestGains costLaw v ≤
+      (2 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v oL +
+        (1 - (costLaw : Measure ℝ).real {c₁}) * gains costLaw v oH :=
+  two_sub_mul_firstBestGains_le hc hcost v hL hH
+
+/-- The weighted bound in expectation. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) *
+        ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      (2 - (costLaw : Measure ℝ).real {c₁}) *
+          ∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ) +
+        (1 - (costLaw : Measure ℝ).real {c₁}) *
+          ∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ) :=
+  two_sub_mul_integral_firstBestGains_le valueLaw hc hcost hL hH h₀ h₁ h₂
+
+/-- The guarantee of the better reserve when the low cost has a given mass. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    (2 - (costLaw : Measure ℝ).real {c₁}) / (3 - 2 * (costLaw : Measure ℝ).real {c₁}) *
+        ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+        (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) :=
+  two_sub_div_mul_firstBestGains_le_max valueLaw hc hcost hL hH h₀ h₁ h₂
+
+/-- With equally likely costs, the better reserve obtains three quarters of the first best. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hα : (costLaw : Measure ℝ).real {c₁} = 1 / 2)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    3 / 4 * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+        (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) := by
+  have h := two_sub_div_mul_firstBestGains_le_max valueLaw hc hcost hL hH h₀ h₁ h₂
+  rwa [hα, show (2 - (1 / 2 : ℝ)) / (3 - 2 * (1 / 2)) = 3 / 4 by norm_num] at h
+
+/-- When the low cost has mass zero, the fraction is the two thirds of the uniform bound. -/
+example (hc : c₁ < c₂) (hcost : ∀ᵐ c ∂(costLaw : Measure ℝ), c = c₁ ∨ c = c₂)
+    (hα : (costLaw : Measure ℝ).real {c₁} = 0)
+    (hL : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₁) v (σL v))
+    (hH : ∀ᵐ v ∂(valueLaw : Measure ℝ), IsBestResponse costLaw (Ici c₂) v (σH v))
+    (h₀ : Integrable (firstBestGains costLaw) (valueLaw : Measure ℝ))
+    (h₁ : Integrable (fun v ↦ gains costLaw v (σL v)) (valueLaw : Measure ℝ))
+    (h₂ : Integrable (fun v ↦ gains costLaw v (σH v)) (valueLaw : Measure ℝ)) :
+    2 / 3 * ∫ v, firstBestGains costLaw v ∂(valueLaw : Measure ℝ) ≤
+      max (∫ v, gains costLaw v (σL v) ∂(valueLaw : Measure ℝ))
+        (∫ v, gains costLaw v (σH v) ∂(valueLaw : Measure ℝ)) := by
+  have h := two_sub_div_mul_firstBestGains_le_max valueLaw hc hcost hL hH h₀ h₁ h₂
+  rwa [hα, show (2 - (0 : ℝ)) / (3 - 2 * 0) = 2 / 3 by norm_num] at h
