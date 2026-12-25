@@ -51,6 +51,7 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.FairDivision.Compatibility
+import MathEconLibTest.FairDivision.MaximinShare
 import MathEconLibTest.FairDivision.RoundRobin
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
