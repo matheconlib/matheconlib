@@ -12,11 +12,11 @@ import MathEconLibExamples.Econometrics.BinaryEncouragement
 
 Compile-time checks of the public statements of
 `MathEconLibExamples.Econometrics.BinaryEncouragement`. Each pin fixes a declaration's type, so an
-accidental change to a hypothesis or conclusion fails the build. This module contains only
-`example`s and belongs to `MathEconLibTest`.
+accidental change to a hypothesis or conclusion fails the build. The last section applies the
+theorems to a table that no law produces. This module belongs to `MathEconLibTest`.
 -/
 
--- This module only contains `example`s, which are never public.
+-- This module contains only `example`s and private declarations.
 set_option linter.privateModule false
 
 open MathEconLib.Identification MathEconLib.Probability
@@ -103,5 +103,33 @@ example (r₀ r₁ : FinDist Bool) :
 example {Target : Type*} (T : FinDist ResponseType → Target) :
     identifiedSet Set.univ arms T impossible = ∅ :=
   impossible_identifiedSet T
+
+/-! ### An impossible experiment with a positive first stage -/
+
+/-- Nobody in the control arm has treatment or a positive outcome. Everybody in the encouraged arm
+has a positive outcome, and half are treated. -/
+private noncomputable def incompatible : Bool → FinDist (Bool × Bool)
+  | false => FinDist.pure (false, false)
+  | true => ⟨fun x ↦ if x.2 then 1 / 2 else 0, fun x ↦ by positivity, by
+      norm_num [Fintype.sum_prod_type]⟩
+
+private theorem incompatible_control (x : Bool × Bool) :
+    incompatible false x = if (false, false) = x then 1 else 0 := FinDist.pure_apply _ x
+
+private theorem incompatible_encouraged (x : Bool × Bool) :
+    incompatible true x = if x.2 then 1 / 2 else 0 := rfl
+
+private theorem incompatible_joint :
+    identifiedSet Set.univ arms (fun P ↦ (ate P, treatableShare P)) incompatible = ∅ := by
+  rw [identifiedSet_ate_treatableShare (by simp [incompatible_control])]
+  refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
+  have h := hx.1 true
+  norm_num [incompatible_encouraged, incompatible_control] at h
+
+example : 0 < incompatible true (true, true) + incompatible true (true, false) := by
+  norm_num [incompatible_encouraged]
+
+example : identifiedSet Set.univ arms (fun P ↦ (late P, ate P)) incompatible = ∅ :=
+  identifiedSet_eq_empty_iff.mpr (identifiedSet_eq_empty_iff.mp incompatible_joint)
 
 end EconometricsCompatibility

@@ -7,7 +7,6 @@ module
 
 public import MathEconLib.Identification
 public import MathEconLib.Probability.FinDist.Map
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -16,7 +15,8 @@ import Mathlib.Tactic.NormNum
 
 An experiment encourages one arm to take a binary treatment and observes a binary outcome.
 A response type records treatment receipt in each arm and the outcome under each treatment.
-Encouragement affects outcomes only through treatment.
+Encouragement affects outcomes only through treatment. The data are the laws of treatment and
+outcome within each arm, so both arms are taken to have positive probability.
 
 Suppose nobody in the control arm receives treatment. The model includes defiers, but such data
 give them probability zero. The average treatment effect need not be point identified, because
@@ -27,13 +27,23 @@ never-takers. The data restrict the effect and `q` jointly, which their separate
 
 The share of compliers equals the observed share treated with encouragement. When it is positive,
 the effect on compliers is point identified. When it is zero, that effect is undefined, but the
-interval for the average treatment effect remains sharp.
+interval for the average treatment effect remains sharp. The formula for the effect on compliers is
+the ratio of the arms' differences in mean outcomes and in treatment shares, as in the theorem of
+Imbens and Angrist (1994), which rules out defiers by assumption.
 
 ## References
 
+Guido W. Imbens and Joshua D. Angrist (1994), [Identification and Estimation of Local Average
+Treatment Effects](https://doi.org/10.2307/2951620).
+
 Alexander Balke and Judea Pearl (1997), [Bounds on Treatment Effects from Studies with Imperfect
-Compliance](https://doi.org/10.1080/01621459.1997.10474074), §2. The finite response types follow
-their formulation. The opening example and the joint set of targets come from the discussion of
+Compliance](https://doi.org/10.1080/01621459.1997.10474074), §§2–3. The finite response types follow
+§2. The two inequalities that a compatible law requires are the inequalities (6) of §3 when nobody
+in the control arm is treated. They are also among the inequalities (7), which hold under
+monotonicity. Section 3 also states that, under monotonicity, the width of the bounds is the rate of
+noncompliance.
+
+The opening example and the joint set of targets come from the discussion of
 [the econometrics roadmap](https://github.com/matheconlib/matheconlib/issues/914).
 -/
 
@@ -80,8 +90,9 @@ noncomputable def alwaysTakerShare (P : FinDist ResponseType) : ℝ :=
 noncomputable def complierShare (P : FinDist ResponseType) : ℝ :=
   P.expect fun t ↦ if t.1 = false ∧ t.2.1 = true then 1 else 0
 
-/-- The average treatment effect among compliers. It is meaningful only when their share is
-positive, which the theorems below assume. -/
+/-- The average treatment effect among compliers. Without compliers it is undefined, and Lean's
+convention for division by zero makes this value zero. The theorems below therefore assume that
+their share is positive. -/
 noncomputable def late (P : FinDist ResponseType) : ℝ :=
   (P.expect fun t ↦ if t.1 = false ∧ t.2.1 = true then effect t else 0) / complierShare P
 
@@ -199,14 +210,10 @@ theorem identifiedSet_ate {p : Bool → FinDist (Bool × Bool)}
 /-- The share of compliers is the share treated with encouragement. -/
 theorem complierShare_eq {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0) :
     complierShare P = arms P true (true, true) + arms P true (true, false) := by
-  have nn := P.nonneg
-  have t1 := hP true
-  have t0 := hP false
-  simp only [Prod.forall, Bool.forall_bool, FinDist.pmf_eq_coe] at nn
-  casesm* _ ∧ _
-  simp [arms_apply, recorded, receipt, outcome, Fintype.sum_prod_type] at t1 t0
+  have hz (b c d : Bool) : P (true, b, c, d) = 0 :=
+    eq_zero_of_receipt hP (by simp [receipt])
   simp [complierShare, arms_apply, FinDist.expect_eq_sum, recorded, receipt, outcome,
-    Fintype.sum_prod_type]
+    Fintype.sum_prod_type, hz]
   linarith
 
 /-- When somebody is treated with encouragement, the effect on compliers is the difference in mean
@@ -216,14 +223,10 @@ theorem late_eq {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) =
     late P = (arms P true (true, true) + arms P true (false, true) - arms P false (false, true)) /
       (arms P true (true, true) + arms P true (true, false)) := by
   rw [late, complierShare_eq hP, div_left_inj₀ hpos.ne']
-  have nn := P.nonneg
-  have t1 := hP true
-  have t0 := hP false
-  simp only [Prod.forall, Bool.forall_bool, FinDist.pmf_eq_coe] at nn
-  casesm* _ ∧ _
-  simp [arms_apply, recorded, receipt, outcome, Fintype.sum_prod_type] at t1 t0
+  have hz (b c d : Bool) : P (true, b, c, d) = 0 :=
+    eq_zero_of_receipt hP (by simp [receipt])
   simp [arms_apply, FinDist.expect_eq_sum, recorded, receipt, outcome, effect,
-    Fintype.sum_prod_type]
+    Fintype.sum_prod_type, hz]
   linarith
 
 /-- When some law fits the data and somebody is treated with encouragement, the effect on compliers
@@ -257,11 +260,8 @@ noncomputable def trial : Bool → FinDist (Bool × Bool)
   | true => ⟨fun x ↦ if x.1 = x.2 then 1 / 2 else 0, fun x ↦ by positivity, by
       norm_num [Fintype.sum_prod_type]⟩
 
-private theorem pure_apply (a x : Bool × Bool) :
-    FinDist.pure a x = if a = x then 1 else 0 := rfl
-
 private theorem trial_control (x : Bool × Bool) :
-    trial false x = if (false, false) = x then 1 else 0 := pure_apply _ x
+    trial false x = if (false, false) = x then 1 else 0 := FinDist.pure_apply _ x
 
 private theorem trial_encouraged (x : Bool × Bool) :
     trial true x = if x.1 = x.2 then 1 / 2 else 0 := rfl
@@ -274,8 +274,8 @@ theorem trial_joint :
   ext x
   norm_num [trial_control, trial_encouraged, and_comm]
 
-/-- Treatment has effect one on every complier, while the average treatment effect can be anything
-from one half to one. -/
+/-- The average treatment effect among compliers is one, while the average treatment effect in the
+population can be anything from one half to one. -/
 theorem trial_late_ate :
     identifiedSet Set.univ arms (fun P ↦ (late P, ate P)) trial = {1} ×ˢ Set.Icc (1 / 2) 1 := by
   rw [identifiedSet_late_ate (by simp [trial_control])
@@ -362,6 +362,6 @@ theorem impossible_identifiedSet {Target : Type*} (T : FinDist ResponseType → 
   rw [identifiedSet_eq_empty_iff]
   rintro ⟨P, -, hP⟩
   have := (h.subset (mem_identifiedSet.mpr ⟨P, Set.mem_univ _, hP, rfl⟩)).1 true
-  norm_num [impossible, pure_apply] at this
+  norm_num [impossible, FinDist.pure_apply] at this
 
 end MathEconLib.Examples.Econometrics.BinaryEncouragement
