@@ -37,20 +37,34 @@ example {p : Bool → FinDist (Bool × Bool)} (hp : ∀ y, p false (true, y) = 0
         x.1 = p true (true, true) - p false (false, true) + x.2} :=
   identifiedSet_ate_treatableShare hp
 
-example {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0) :
-    late P = (arms P true (true, true) + arms P true (false, true) - arms P false (false, true)) /
-      (arms P true (true, true) + arms P true (true, false)) :=
-  late_eq hP
-
 example {p : Bool → FinDist (Bool × Bool)} (hp : ∀ y, p false (true, y) = 0)
     (hc : ∀ y, p true (false, y) ≤ p false (false, y)) :
+    identifiedSet Set.univ arms ate p =
+      Set.Icc (p true (true, true) - p false (false, true))
+        (p true (true, true) - p false (false, true) +
+          (p true (false, false) + p true (false, true))) :=
+  identifiedSet_ate hp hc
+
+example {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0) :
+    complierShare P = arms P true (true, true) + arms P true (true, false) :=
+  complierShare_eq hP
+
+example {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0)
+    (hpos : 0 < arms P true (true, true) + arms P true (true, false)) :
+    late P = (arms P true (true, true) + arms P true (false, true) - arms P false (false, true)) /
+      (arms P true (true, true) + arms P true (true, false)) :=
+  late_eq hP hpos
+
+example {p : Bool → FinDist (Bool × Bool)} (hp : ∀ y, p false (true, y) = 0)
+    (hc : ∀ y, p true (false, y) ≤ p false (false, y))
+    (hpos : 0 < p true (true, true) + p true (true, false)) :
     identifiedSet Set.univ arms (fun P ↦ (late P, ate P)) p =
       {(p true (true, true) + p true (false, true) - p false (false, true)) /
           (p true (true, true) + p true (true, false))} ×ˢ
         Set.Icc (p true (true, true) - p false (false, true))
           (p true (true, true) - p false (false, true) +
             (p true (false, false) + p true (false, true))) :=
-  identifiedSet_late_ate hp hc
+  identifiedSet_late_ate hp hc hpos
 
 /-! ### The experiment with a positive effect -/
 
@@ -67,6 +81,22 @@ example :
     identifiedSet Set.univ arms (fun P ↦ (alwaysTakerShare P, ate P)) trial =
       {0} ×ˢ Set.Icc (1 / 2) 1 :=
   trial_alwaysTakerShare_ate
+
+/-! ### The experiment without compliers -/
+
+example {r : FinDist Bool} {P : FinDist ResponseType} (hP : arms P = untreated r) :
+    complierShare P = 0 :=
+  untreated_complierShare hP
+
+example (r : FinDist Bool) :
+    identifiedSet Set.univ arms ate (untreated r) = Set.Icc (-r true) (1 - r true) :=
+  untreated_ate r
+
+/-! ### The experiment with perfect compliance -/
+
+example (r₀ r₁ : FinDist Bool) :
+    identifiedSet Set.univ arms ate (compliant r₀ r₁) = {r₁ true - r₀ true} :=
+  compliant_ate r₀ r₁
 
 /-! ### The impossible experiment -/
 

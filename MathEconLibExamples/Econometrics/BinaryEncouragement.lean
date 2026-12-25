@@ -16,13 +16,18 @@ import Mathlib.Tactic.NormNum
 
 An experiment encourages one arm to take a binary treatment and observes a binary outcome.
 A response type records treatment receipt in each arm and the outcome under each treatment.
-Defiers are allowed. Encouragement affects outcomes only through treatment.
+Encouragement affects outcomes only through treatment.
 
-Suppose nobody in the control arm receives treatment. The effect on compliers is then point
-identified. The average treatment effect is not, because treated outcomes of never-takers are
-unobserved. It exceeds an observed quantity by the share `q` of never-takers whose outcome would be
-one if treated, and `q` can be anything from zero to the share of never-takers. The data therefore
-restrict the two targets jointly, which their separate ranges do not show.
+Suppose nobody in the control arm receives treatment. The model includes defiers, but such data
+give them probability zero. The average treatment effect need not be point identified, because
+treated outcomes of never-takers are unobserved. It exceeds an observed quantity by the share `q` of
+never-takers whose outcome would be one if treated, and `q` can be anything from zero to the share
+of never-takers. The width of the sharp interval for the effect is therefore the share of
+never-takers. The data restrict the effect and `q` jointly, which their separate ranges do not show.
+
+The share of compliers equals the observed share treated with encouragement. When it is positive,
+the effect on compliers is point identified. When it is zero, that effect is undefined, but the
+interval for the average treatment effect remains sharp.
 
 ## References
 
@@ -75,7 +80,8 @@ noncomputable def alwaysTakerShare (P : FinDist ResponseType) : ℝ :=
 noncomputable def complierShare (P : FinDist ResponseType) : ℝ :=
   P.expect fun t ↦ if t.1 = false ∧ t.2.1 = true then 1 else 0
 
-/-- The average treatment effect among compliers. It is meaningful when their share is positive. -/
+/-- The average treatment effect among compliers. It is meaningful only when their share is
+positive, which the theorems below assume. -/
 noncomputable def late (P : FinDist ResponseType) : ℝ :=
   (P.expect fun t ↦ if t.1 = false ∧ t.2.1 = true then effect t else 0) / complierShare P
 
@@ -169,45 +175,78 @@ theorem identifiedSet_ate_treatableShare {p : Bool → FinDist (Bool × Bool)}
       linarith
     · simp [treatableShare, FinDist.expect_eq_sum, hP, Fintype.sum_prod_type, mass]
 
-/-- The effect on compliers is the difference in mean outcomes between the arms divided by the
-share treated with encouragement. -/
-theorem late_eq {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0) :
-    late P = (arms P true (true, true) + arms P true (false, true) - arms P false (false, true)) /
-      (arms P true (true, true) + arms P true (true, false)) := by
+/-- When some law fits the data, the average treatment effect can be anything in an interval as wide
+as the share untreated with encouragement. Compliers need not exist. -/
+theorem identifiedSet_ate {p : Bool → FinDist (Bool × Bool)}
+    (hp : ∀ y, p false (true, y) = 0) (hc : ∀ y, p true (false, y) ≤ p false (false, y)) :
+    identifiedSet Set.univ arms ate p =
+      Set.Icc (p true (true, true) - p false (false, true))
+        (p true (true, true) - p false (false, true) +
+          (p true (false, false) + p true (false, true))) := by
+  have joint (x) := Set.ext_iff.mp (identifiedSet_ate_treatableShare hp) x
+  simp only [mem_identifiedSet, Set.mem_univ, true_and, Set.mem_ofPred_eq] at joint
+  ext e
+  simp only [mem_identifiedSet, Set.mem_univ, true_and]
+  constructor
+  · rintro ⟨P, rfl, rfl⟩
+    obtain ⟨_, ⟨h0, h1⟩, h⟩ := (joint _).mp ⟨P, rfl, rfl⟩
+    constructor <;> dsimp only at * <;> linarith
+  · rintro ⟨h0, h1⟩
+    obtain ⟨P, hP, h⟩ := (joint (e, e - (p true (true, true) - p false (false, true)))).mpr
+      ⟨hc, ⟨by dsimp only; linarith, by dsimp only; linarith⟩, by dsimp only; linarith⟩
+    exact ⟨P, hP, (Prod.ext_iff.mp h).1⟩
+
+/-- The share of compliers is the share treated with encouragement. -/
+theorem complierShare_eq {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0) :
+    complierShare P = arms P true (true, true) + arms P true (true, false) := by
   have nn := P.nonneg
   have t1 := hP true
   have t0 := hP false
   simp only [Prod.forall, Bool.forall_bool, FinDist.pmf_eq_coe] at nn
   casesm* _ ∧ _
   simp [arms_apply, recorded, receipt, outcome, Fintype.sum_prod_type] at t1 t0
-  unfold late complierShare
-  congr 1 <;>
-    simp [arms_apply, FinDist.expect_eq_sum, recorded, receipt, outcome, effect,
-      Fintype.sum_prod_type] <;> linarith
+  simp [complierShare, arms_apply, FinDist.expect_eq_sum, recorded, receipt, outcome,
+    Fintype.sum_prod_type]
+  linarith
 
-/-- When some law fits the data, the effect on compliers is a single number and the average
-treatment effect is an interval. Every pair of the two is attained. -/
+/-- When somebody is treated with encouragement, the effect on compliers is the difference in mean
+outcomes between the arms divided by the share treated with encouragement. -/
+theorem late_eq {P : FinDist ResponseType} (hP : ∀ y, arms P false (true, y) = 0)
+    (hpos : 0 < arms P true (true, true) + arms P true (true, false)) :
+    late P = (arms P true (true, true) + arms P true (false, true) - arms P false (false, true)) /
+      (arms P true (true, true) + arms P true (true, false)) := by
+  rw [late, complierShare_eq hP, div_left_inj₀ hpos.ne']
+  have nn := P.nonneg
+  have t1 := hP true
+  have t0 := hP false
+  simp only [Prod.forall, Bool.forall_bool, FinDist.pmf_eq_coe] at nn
+  casesm* _ ∧ _
+  simp [arms_apply, recorded, receipt, outcome, Fintype.sum_prod_type] at t1 t0
+  simp [arms_apply, FinDist.expect_eq_sum, recorded, receipt, outcome, effect,
+    Fintype.sum_prod_type]
+  linarith
+
+/-- When some law fits the data and somebody is treated with encouragement, the effect on compliers
+is a single number and the average treatment effect is an interval. Every pair of the two is
+attained. -/
 theorem identifiedSet_late_ate {p : Bool → FinDist (Bool × Bool)}
-    (hp : ∀ y, p false (true, y) = 0) (hc : ∀ y, p true (false, y) ≤ p false (false, y)) :
+    (hp : ∀ y, p false (true, y) = 0) (hc : ∀ y, p true (false, y) ≤ p false (false, y))
+    (hpos : 0 < p true (true, true) + p true (true, false)) :
     identifiedSet Set.univ arms (fun P ↦ (late P, ate P)) p =
       {(p true (true, true) + p true (false, true) - p false (false, true)) /
           (p true (true, true) + p true (true, false))} ×ˢ
         Set.Icc (p true (true, true) - p false (false, true))
           (p true (true, true) - p false (false, true) +
             (p true (false, false) + p true (false, true))) := by
-  have joint (x) := Set.ext_iff.mp (identifiedSet_ate_treatableShare hp) x
-  simp only [mem_identifiedSet, Set.mem_univ, true_and, Set.mem_ofPred_eq] at joint
+  rw [← identifiedSet_ate hp hc]
   ext ⟨l, e⟩
   simp only [mem_identifiedSet, Set.mem_univ, true_and, Set.mem_prod, Set.mem_singleton_iff,
     Prod.mk.injEq]
   constructor
   · rintro ⟨P, rfl, rfl, rfl⟩
-    obtain ⟨_, ⟨h0, h1⟩, h⟩ := (joint _).mp ⟨P, rfl, rfl⟩
-    exact ⟨late_eq hp, by constructor <;> dsimp only at * <;> linarith⟩
-  · rintro ⟨rfl, h0, h1⟩
-    obtain ⟨P, rfl, h⟩ := (joint (e, e - (p true (true, true) - p false (false, true)))).mpr
-      ⟨hc, ⟨by dsimp only; linarith, by dsimp only; linarith⟩, by dsimp only; linarith⟩
-    exact ⟨P, rfl, late_eq hp, (Prod.ext_iff.mp h).1⟩
+    exact ⟨late_eq hp hpos, P, rfl, rfl⟩
+  · rintro ⟨rfl, P, rfl, rfl⟩
+    exact ⟨P, rfl, late_eq hp hpos, rfl⟩
 
 /-! ### An experiment with a positive effect -/
 
@@ -240,7 +279,7 @@ from one half to one. -/
 theorem trial_late_ate :
     identifiedSet Set.univ arms (fun P ↦ (late P, ate P)) trial = {1} ×ˢ Set.Icc (1 / 2) 1 := by
   rw [identifiedSet_late_ate (by simp [trial_control])
-    (by norm_num [trial_control, trial_encouraged])]
+    (by norm_num [trial_control, trial_encouraged]) (by norm_num [trial_encouraged])]
   norm_num [trial_control, trial_encouraged]
 
 /-- The same laws that leave the average treatment effect in an interval contain no
@@ -267,6 +306,48 @@ theorem trial_alwaysTakerShare_ate :
   · rintro ⟨rfl, he⟩
     obtain ⟨P, hP, _, h'⟩ := (h (1, e)).mpr ⟨rfl, he⟩
     exact ⟨P, hP, zero hP, h'⟩
+
+/-! ### An experiment without compliers -/
+
+/-- Nobody is treated in either arm, and both arms have the outcome law `r`. -/
+noncomputable def untreated (r : FinDist Bool) : Bool → FinDist (Bool × Bool) :=
+  fun _ ↦ r.map (Prod.mk false)
+
+private theorem untreated_apply (r : FinDist Bool) (z d y : Bool) :
+    untreated r z (d, y) = if d then 0 else r y := by
+  cases d <;> cases y <;> simp [untreated, FinDist.map_apply, Finset.sum_filter]
+
+/-- Every law producing this table has no compliers, so their average effect is undefined. -/
+theorem untreated_complierShare {r : FinDist Bool} {P : FinDist ResponseType}
+    (hP : arms P = untreated r) : complierShare P = 0 := by
+  rw [complierShare_eq (by simp [hP, untreated_apply])]
+  simp [hP, untreated_apply]
+
+/-- The average treatment effect is still sharply bounded, by an interval of width one. -/
+theorem untreated_ate (r : FinDist Bool) :
+    identifiedSet Set.univ arms ate (untreated r) = Set.Icc (-r true) (1 - r true) := by
+  have h : r true + r false = 1 := by simpa using r.sum_one
+  rw [identifiedSet_ate (by simp [untreated_apply]) (by simp [untreated_apply])]
+  simp only [untreated_apply, ite_true, Bool.false_eq_true, ite_false]
+  congr 1 <;> linarith
+
+/-! ### An experiment with perfect compliance -/
+
+/-- Nobody is treated in the control arm, everybody is treated in the encouraged arm, and the arms
+have outcome laws `r₀` and `r₁`. -/
+noncomputable def compliant (r₀ r₁ : FinDist Bool) (z : Bool) : FinDist (Bool × Bool) :=
+  (if z then r₁ else r₀).map (Prod.mk z)
+
+private theorem compliant_apply (r₀ r₁ : FinDist Bool) (z d y : Bool) :
+    compliant r₀ r₁ z (d, y) = if d = z then (if z then r₁ else r₀) y else 0 := by
+  cases z <;> cases d <;> cases y <;> simp [compliant, FinDist.map_apply, Finset.sum_filter]
+
+/-- Without never-takers, the average treatment effect is point identified by the difference in mean
+outcomes. -/
+theorem compliant_ate (r₀ r₁ : FinDist Bool) :
+    identifiedSet Set.univ arms ate (compliant r₀ r₁) = {r₁ true - r₀ true} := by
+  rw [identifiedSet_ate (by simp [compliant_apply]) (by simp [compliant_apply])]
+  simp [compliant_apply]
 
 /-! ### An impossible experiment -/
 
