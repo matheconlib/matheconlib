@@ -6,6 +6,10 @@ Authors: Sven Benson
 module
 import MathEconLib
 
+/-! Adoption deadline and missing-fairness regression tests. -/
+
+@[expose] public section
+
 namespace MathEconLibTest
 
 /-- A two-firm adoption network: the first firm is seeded, the second
@@ -33,8 +37,8 @@ theorem pairAdoption_lfp : pairAdoption.lfp = Set.univ := by
 are active by the end of two such delays. -/
 theorem pairAdoption_by_two_delays (x : ℕ → Set Bool) (d : ℕ)
     (hstart : x 0 = ∅) (hmono : Monotone x)
-    (hstep : ∀ n, x (n+1) ⊆ pairAdoption (x n))
-    (hdelay : ∀ n, pairAdoption (x n) ⊆ x (n+d)) :
+    (hstep : ∀ n, x (n + 1) ⊆ pairAdoption (x n))
+    (hdelay : ∀ n, pairAdoption (x n) ⊆ x (n + d)) :
     x (2*d) = Set.univ := by
   have h := pairAdoption.eq_lfp_of_bounded_delay_set
     (fun _ _ ha => Or.inl (Or.inl ha)) x d hstart hmono hstep hdelay
@@ -43,7 +47,7 @@ theorem pairAdoption_by_two_delays (x : ℕ → Set Bool) (d : ℕ)
   exact h
 
 /-- Dropping progress allows a sound, growing, forever-idle trace. -/
-example : ∀ n : ℕ, (∅ : Set Bool) ⊆ pairAdoption ∅ := fun _ => Set.empty_subset _
+example : ∀ _n : ℕ, (∅ : Set Bool) ⊆ pairAdoption ∅ := fun _ => Set.empty_subset _
 
 example : ¬ (∀ n : ℕ, ∃ m ≥ n, pairAdoption ∅ ⊆ (∅ : Set Bool)) := by
   intro h
