@@ -199,7 +199,7 @@ private theorem exactFloor (p : ℝ) :
     rw [tied, tied]
   constructor
   · intro h
-    simpa only [jointProfit, Bool.false_eq_true, if_false] using h.2 false (hic false)
+    simpa only [jointProfit, Bool.false_eq_true, ite_false] using h.2 false (hic false)
   · intro hp
     refine ⟨⟨false, hic false, ?_⟩, fun a _ ↦ hp.trans ?_⟩
     · exact (tied false).ge
