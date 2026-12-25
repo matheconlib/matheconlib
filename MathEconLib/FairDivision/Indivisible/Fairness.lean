@@ -39,8 +39,10 @@ additive cases, with `additivePreference w` as the preference represented by bun
 
 * `isEF_iff`, `isEF1_iff`: the additive predicates as inequalities between bundle values.
 * `additivePreference_le_iff`: comparisons under `additivePreference`.
-* `IsEF.isEF1`: envy-freeness implies envy-freeness up to one good.
-* `bundleValue_bundle_le_of_eq_empty`: no agent envies an empty bundle.
+* `IsEF.isEF1`: under nonnegative weights on the available goods (`NonnegOn G w`), envy-freeness
+  implies envy-freeness up to one good.
+* `bundleValue_bundle_le_of_eq_empty`: under nonnegative weights on the available goods
+  (`NonnegOn G w`), no agent envies an empty bundle.
 
 ## References
 

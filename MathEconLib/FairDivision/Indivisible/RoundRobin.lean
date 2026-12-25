@@ -19,9 +19,10 @@ single derived allocation, `GreedyTrace.alloc`.
 
 In the round-robin order through `n > 0` agents, listed by `e : Fin n ≃ I`, position `t` belongs
 to agent `e (t % n)`. Agent `j`'s pick in one round can be matched with agent `i`'s pick in the
-round before it. That earlier pick is at least as valuable to `i`, so after removing `j`'s first
-pick, agent `i` does not envy `j`. Partial final rounds, an empty set of goods and more agents
-than goods need no separate treatment.
+round before it, and that earlier pick is at least as valuable to `i`. Under `NonnegOn G w`, the
+evaluating agent's unmatched picks contribute nonnegative value. After removing `j`'s first pick,
+the matched picks therefore suffice to show that `i` weakly prefers its own bundle. Partial final
+rounds, an empty set of goods and more agents than goods need no separate treatment.
 
 The results concern sincere greedy picking. They make no claim about strategic behaviour,
 Pareto efficiency, envy-freeness, or envy-freeness up to any good.
@@ -38,9 +39,13 @@ Pareto efficiency, envy-freeness, or envy-freeness up to any good.
 * `nonempty_greedyTrace`: every picking sequence has a greedy run.
 * `GreedyTrace.pick_mem_maximizers`: each pick is a maximizer on the remaining goods.
 * `GreedyTrace.alloc_pick`: each picked good is assigned to the agent whose turn it was.
-* `GreedyTrace.isEF1`: every greedy round-robin run is envy-free up to one good.
+* `GreedyTrace.bundleValue_erase_le`: under `NonnegOn G w`, matching `j`'s remaining picks
+  injectively to no-later picks of `i` bounds `j`'s reduced bundle value by `i`'s bundle value.
+* `GreedyTrace.isEF1`: under `NonnegOn G w`, every greedy round-robin run is envy-free up to one
+  good.
 * `GreedyTrace.card_bundle_le_add_one`: round-robin bundle sizes differ by at most one.
-* `exists_isEF1`: an EF1 allocation exists for every finite nonempty set of agents.
+* `exists_isEF1`: under `NonnegOn G w`, an EF1 allocation exists for every finite nonempty set of
+  agents.
 
 ## References
 
@@ -169,9 +174,10 @@ theorem bundle_alloc (i : I) :
   · rintro ⟨t, ht, rfl⟩
     exact ⟨(τ.pick t).2, by simpa using ht⟩
 
-/-- Suppose every position of `j` other than `t₀` is matched injectively with a position of `i`
-that does not come later. Then `i` values its own bundle at least as highly as the bundle of `j`
-without the good picked at `t₀`. -/
+/-- Suppose weights are nonnegative on the available goods (`NonnegOn G w`) and every position of
+`j` other than `t₀` is matched injectively with a position of `i` that does not come later. Under
+`NonnegOn G w`, `i`'s unmatched picks contribute nonnegative value, so `i` values its own bundle
+at least as highly as the bundle of `j` without the good picked at `t₀`. -/
 theorem bundleValue_erase_le [DecidableEq Good] (hw : NonnegOn G w) {i j : I} (t₀ : Fin G.card)
     (f : Fin G.card → Fin G.card)
     (hf : ∀ t, turn t = j → t ≠ t₀ → turn (f t) = i ∧ f t ≤ t)
@@ -184,18 +190,14 @@ theorem bundleValue_erase_le [DecidableEq Good] (hw : NonnegOn G w) {i j : I} (t
     Finset.sum_map, Finset.sum_map]
   set J := (Finset.univ.filter fun t ↦ turn t = j).erase t₀ with hJdef
   have hJ : ∀ t ∈ J, turn t = j ∧ t ≠ t₀ := by simp [hJdef, and_comm]
-  calc ∑ t ∈ J, w i (v t) ≤ ∑ t ∈ J, w i (v (f t)) := by
-        refine Finset.sum_le_sum fun t ht ↦ ?_
-        obtain ⟨hturn, hle⟩ := hf t (hJ t ht).1 (hJ t ht).2
-        exact hturn ▸ τ.greedy hle
-    _ = ∑ s ∈ J.image f, w i (v s) :=
-        (Finset.sum_image (f := fun s ↦ w i (v s)) fun a ha b hb h ↦
-          hinj (hJ a ha) (hJ b hb) h).symm
-    _ ≤ ∑ s ∈ Finset.univ.filter fun s ↦ turn s = i, w i (v s) := by
-        refine Finset.sum_le_sum_of_subset_of_nonneg (fun s hs ↦ ?_)
-          fun s _ _ ↦ hw i _ (τ.pick s).2
-        obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hs
-        simpa using (hf t (hJ t ht).1 (hJ t ht).2).1
+  refine Finset.sum_le_sum_of_injOn f (fun _ ha _ hb hab ↦ hinj (hJ _ ha) (hJ _ hb) hab)
+    ?_ ?_ (fun s _ _ ↦ hw i _ (τ.pick s).2)
+  · intro s hs
+    obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hs
+    simpa using (hf t (hJ t ht).1 (hJ t ht).2).1
+  · intro t ht
+    obtain ⟨hturn, hle⟩ := hf t (hJ t ht).1 (hJ t ht).2
+    exact hturn ▸ τ.greedy hle
 
 /-- The counting form of `bundleValue_erase_le`. -/
 private theorem card_bundle_le_add_one_of_injOn {i j : I} (t₀ : Fin G.card)
@@ -272,7 +274,8 @@ private theorem exists_first_turn {j : I} (hj : (bundle τ.alloc j).Nonempty) :
   refine ⟨⟨e.symm j, htj ▸ (Nat.mod_le _ _).trans_lt t.2⟩, rfl, ?_⟩
   simp [roundRobinTurn, Nat.mod_eq_of_lt (e.symm j).2]
 
-/-- Every greedy round-robin run is envy-free up to one good, whatever the tie-breaking. -/
+/-- Under `NonnegOn G w`, every greedy round-robin run is envy-free up to one good, whatever the
+tie-breaking. -/
 theorem isEF1 [DecidableEq Good] (hw : NonnegOn G w) : IsEF1 G w τ.alloc := by
   intro i j _ hj
   obtain ⟨t₀, ht₀, hturn⟩ := τ.exists_first_turn hj
