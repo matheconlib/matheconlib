@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 
 Given positive weights `η : ι → ℝ`, caps `c : ι → ℝ` and a target `X`, minimize
 `∑ k, η k * (v k) ^ 2` over allocations `v` with `0 ≤ v k ≤ c k` for every `k` and
-`∑ k, v k = X`. The optimum is the clipped allocation `k ↦ min (c k) (μ / η k)` at a multiplier
+`∑ k, v k = X`. When feasible, the optimum is the clipped allocation `k ↦ min (c k) (μ / η k)` at a multiplier
 `μ ≥ 0` (the water-filling solution).
 
 ## Main results
@@ -29,22 +29,26 @@ Given positive weights `η : ι → ℝ`, caps `c : ι → ℝ` and a target `X`
 * `cost_sub_cost_eq`: an exact loss identity. If `v = clipped η c μ`, then any allocation `w`
   with the same total costs
   `∑ k, η k * (w k - v k) ^ 2 + 2 * ∑ k, (μ - η k * v k) * (v k - w k)` more than `v`.
-  Under the caps both sums are nonnegative, so the multiplier `μ` is a certificate of optimality
+  When `w` respects the caps both sums are nonnegative. For nonnegative caps and `μ ≥ 0`,
+  a clipped allocation meeting the target is therefore optimal
   (`isOptimal_clipped`), and the identity gives the exact loss of any other allocation.
-* `isOptimal_iff`: for nonnegative caps, an allocation is optimal iff it is `clipped η c μ` for
+* `isOptimal_iff`: for positive weights and nonnegative caps, an allocation is optimal iff
+  it is `clipped η c μ` for
   some `μ ≥ 0` at which it meets the target; `existsUnique_isOptimal` states existence and
   uniqueness when a feasible allocation exists. The multiplier comes from the intermediate value
   theorem. The allocation is unique; the multiplier need not be.
-* `isOptimal_zero`, `isOptimal_cap`: the endpoint targets. At `X = 0` the zero allocation is the
+* `isOptimal_zero`, `isOptimal_cap`: for nonnegative caps and positive weights, at `X = 0`
+  the zero allocation is the
   only feasible one (multiplier `0`); at full capacity the caps are.
 * `IsOptimal.mul_eq_mul_of_lt_cap`, `IsOptimal.mul_le_mul_of_lt_cap`: an optimal allocation
   equalizes `η k * v k`, half the marginal cost `2 * η k * v k`, across coordinates whose cap is
   slack, and capped coordinates have `η k * v k` at most that level. The multiplier `μ` is this
   common level, half the common marginal cost.
-* `not_isOptimal_const`: with positive weights, a positive constant allocation is suboptimal if two
+* `not_isOptimal_const`: with positive weights, a positive constant allocation cannot be
+  optimal if two
   coordinates have slack caps and unequal weights.
-* `isOptimal_proportional`: with weights `a / V k` and caps `ρ * V k`, the optimum is
-  proportional to `V`.
+* `isOptimal_proportional`: for `V k > 0`, `a > 0`, `ρ ≥ 0` and `0 ≤ X ≤ ρ * ∑ k, V k`,
+  weights `a / V k` and caps `ρ * V k` give an optimum proportional to `V`.
 
 The label type `ι` is any finite type, including an empty one. Optimality is stated with Mathlib's
 `IsMinOn` over the feasible set.
@@ -54,11 +58,11 @@ The label type `ι` is any finite type, including an empty one. Optimality is st
 Selling a fixed order of `X` shares over trading periods `k`, risk-neutrally, with known linear
 temporary-impact coefficients `η k` and participation caps `c k`, is a capped, period-dependent
 adaptation of Almgren and Chriss (2001, §1.5 and §2.1). Their constant-coefficient baseline has a
-uniform optimum. Then `not_isOptimal_const` says: with positive weights, a positive constant
-allocation is suboptimal if two coordinates have slack caps and unequal weights. At zero target,
-uniform slicing is optimal even with unequal weights and slack caps. And `isOptimal_proportional`,
-with `η k = a / V k` for expected volume `V k` and `c k = ρ * V k` for a participation rate `ρ`,
-says the optimum is VWAP. The worked example is
+uniform optimum. With positive weights, a feasible positive uniform schedule costs strictly
+more than the optimum if two slack periods have unequal weights. At zero target, nonnegative
+caps make zero the unique feasible schedule and hence optimal. For expected volumes `V k > 0`,
+`a > 0`, `ρ ≥ 0` and `0 ≤ X ≤ ρ * ∑ k, V k`, setting `η k = a / V k` and `c k = ρ * V k`
+gives an optimal schedule proportional to expected volume. The worked example is
 `MathEconLibExamples/Optimization/Liquidation.lean`. Risk aversion, permanent or transient
 impact, and price dynamics are not covered.
 
@@ -96,7 +100,7 @@ theorem clipped_nonneg {η c : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k) (h
     (hμ : 0 ≤ μ) (k : ι) : 0 ≤ clipped η c μ k :=
   le_min (hc k) (div_nonneg hμ (hη k).le)
 
-/-- At multiplier `0` the clipped allocation is zero. -/
+/-- With nonnegative caps the clipped allocation at zero is zero. -/
 theorem clipped_zero {η c : ι → ℝ} (hc : ∀ k, 0 ≤ c k) : clipped η c 0 = 0 := by
   funext k
   rw [clipped_apply, zero_div, min_eq_right (hc k), Pi.zero_apply]
@@ -125,7 +129,7 @@ theorem IsOptimal.cost_le {η c v w : ι → ℝ} {X : ℝ} (hv : IsOptimal η c
     (hw : IsFeasible c X w) : cost η v ≤ cost η w :=
   (isOptimal_iff_forall.mp hv).2 w hw
 
-/-- The clipped allocation is feasible as soon as it meets the target. -/
+/-- With positive weights, nonnegative caps and `μ ≥ 0`, hitting the target gives feasibility. -/
 theorem isFeasible_clipped {η c : ι → ℝ} {μ X : ℝ} (hη : ∀ k, 0 < η k)
     (hc : ∀ k, 0 ≤ c k) (hμ : 0 ≤ μ) (hX : ∑ k, clipped η c μ k = X) :
     IsFeasible c X (clipped η c μ) :=
@@ -151,7 +155,7 @@ theorem cost_sub_cost_eq (η v w : ι → ℝ) (μ : ℝ)
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   rw [hcost, hsplit, hzero, mul_zero, zero_add]
 
-/-- One coordinate's multiplier term is nonnegative when `w` is at most the cap. -/
+/-- For a positive weight, the multiplier term is nonnegative when `w` respects the cap. -/
 theorem multiplier_term_nonneg {η c μ w : ℝ} (hη : 0 < η) (hw : w ≤ c) :
     0 ≤ (μ - η * min c (μ / η)) * (min c (μ / η) - w) := by
   rcases le_total c (μ / η) with h | h
@@ -175,8 +179,8 @@ theorem sum_sq_le_cost_sub {η c w : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η
     Finset.sum_nonneg fun k _ ↦ multiplier_term_nonneg (hη k) (hw k)
   linarith
 
-/-- **Certificate of optimality.** A multiplier `μ ≥ 0` at which the clipped allocation sums to
-`X` certifies that this allocation is optimal. -/
+/-- With positive weights and nonnegative caps, any `μ ≥ 0` whose clipped allocation sums
+to `X` certifies optimality. -/
 theorem isOptimal_clipped {η c : ι → ℝ} {μ X : ℝ} (hη : ∀ k, 0 < η k)
     (hc : ∀ k, 0 ≤ c k) (hμ : 0 ≤ μ) (hX : ∑ k, clipped η c μ k = X) :
     IsOptimal η c X (clipped η c μ) := by
@@ -186,8 +190,8 @@ theorem isOptimal_clipped {η c : ι → ℝ} {μ X : ℝ} (hη : ∀ k, 0 < η 
     Finset.sum_nonneg fun k _ ↦ mul_nonneg (hη k).le (sq_nonneg _)
   linarith
 
-/-- Any allocation that respects the caps, has the same total, and differs from the clipped
-allocation costs strictly more. -/
+/-- With positive weights, any different allocation respecting the caps and having the same
+total as the clipped allocation costs strictly more. -/
 theorem cost_clipped_lt {η c w : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k)
     (hw : ∀ k, w k ≤ c k) (hsum : ∑ k, w k = ∑ k, clipped η c μ k)
     (hne : w ≠ clipped η c μ) :
@@ -199,8 +203,8 @@ theorem cost_clipped_lt {η c w : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k)
       ⟨k, Finset.mem_univ k, mul_pos (hη k) (sq_pos_of_ne_zero (sub_ne_zero.mpr hk))⟩
   linarith
 
-/-- **Existence of the multiplier.** If the caps are nonnegative and can absorb the target, some
-`μ ≥ 0` makes the clipped allocation sum to `X`. -/
+/-- With positive weights, nonnegative caps and `0 ≤ X ≤ ∑ k, c k`, some `μ ≥ 0` makes
+the clipped allocation sum to `X`. -/
 theorem exists_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k) (hc : ∀ k, 0 ≤ c k)
     (hX₀ : 0 ≤ X) (hX : X ≤ ∑ k, c k) :
     ∃ μ, 0 ≤ μ ∧ ∑ k, clipped η c μ k = X := by
@@ -237,9 +241,8 @@ theorem exists_isFeasible_iff {c : ι → ℝ} {X : ℝ} :
     obtain ⟨μ, hμ, hμX⟩ := exists_multiplier (η := fun _ ↦ 1) (fun _ ↦ one_pos) hc hX₀ hX
     exact ⟨_, isFeasible_clipped (fun _ ↦ one_pos) hc hμ hμX⟩
 
-/-- **Characterization.** For nonnegative caps, an allocation is optimal iff it is the clipped
-allocation at some multiplier `μ ≥ 0` at which it sums to `X`. No bounds on the target are
-assumed: an optimal allocation is feasible, which forces `0 ≤ X ≤ ∑ k, c k`. -/
+/-- With positive weights and nonnegative caps, an allocation is optimal iff it is clipped
+at some `μ ≥ 0` and meets the target. Feasibility then implies the bounds on the target. -/
 theorem isOptimal_iff {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
     (hc : ∀ k, 0 ≤ c k) :
     IsOptimal η c X v ↔
@@ -256,8 +259,8 @@ theorem isOptimal_iff {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
   · rintro ⟨μ, hμ, hμX, rfl⟩
     exact isOptimal_clipped hη hc hμ hμX
 
-/-- **Existence and uniqueness.** When a feasible allocation exists, exactly one allocation is
-optimal. -/
+/-- With positive weights, nonnegative caps and `0 ≤ X ≤ ∑ k, c k`, there is exactly one
+optimal allocation. -/
 theorem existsUnique_isOptimal {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
     (hc : ∀ k, 0 ≤ c k) (hX₀ : 0 ≤ X) (hX : X ≤ ∑ k, c k) :
     ∃! v, IsOptimal η c X v := by
@@ -268,13 +271,13 @@ theorem existsUnique_isOptimal {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < �
   have hle := hw.cost_le (isFeasible_clipped hη hc hμ hμX)
   linarith
 
-/-- With target `0`, the zero allocation is the only feasible one. -/
+/-- Every feasible allocation at target zero is zero. -/
 theorem IsFeasible.eq_zero {c v : ι → ℝ} (hv : IsFeasible c 0 v) : v = 0 := by
   funext k
   have h := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hv.1 j).mp hv.2.2 k (Finset.mem_univ k)
   simpa using h
 
-/-- With target equal to total capacity, the caps are the only feasible allocation. -/
+/-- Every feasible allocation at total capacity equals the vector of caps. -/
 theorem IsFeasible.eq_cap {c v : ι → ℝ} (hv : IsFeasible c (∑ k, c k) v) : v = c := by
   funext k
   have hsum : ∑ j, (c j - v j) = 0 := by
@@ -283,7 +286,8 @@ theorem IsFeasible.eq_cap {c v : ι → ℝ} (hv : IsFeasible c (∑ k, c k) v) 
     (Finset.mem_univ k)
   linarith
 
-/-- **Zero target.** The zero allocation is optimal for target `0`, certified by multiplier `0`. -/
+/-- With positive weights and nonnegative caps, multiplier zero certifies the zero allocation
+at target zero. -/
 theorem isOptimal_zero {η c : ι → ℝ} (hη : ∀ k, 0 < η k) (hc : ∀ k, 0 ≤ c k) :
     IsOptimal η c 0 0 := by
   rw [← clipped_zero (η := η) hc]
@@ -291,15 +295,14 @@ theorem isOptimal_zero {η c : ι → ℝ} (hη : ∀ k, 0 < η k) (hc : ∀ k, 
   rw [clipped_zero hc]
   simp
 
-/-- **Full capacity.** The caps are optimal for target `∑ k, c k`, being the only feasible
-allocation. -/
+/-- With nonnegative caps and any weights, the caps are optimal at total capacity. -/
 theorem isOptimal_cap {η c : ι → ℝ} (hc : ∀ k, 0 ≤ c k) :
     IsOptimal η c (∑ k, c k) c := by
   refine isOptimal_iff_forall.mpr ⟨⟨hc, fun _ ↦ le_rfl, rfl⟩, fun w hw ↦ ?_⟩
   rw [hw.eq_cap]
 
-/-- In an optimal allocation, every coordinate with a slack cap has `η k * v k`, half its marginal
-cost, equal to a common multiplier `μ ≥ 0`, which bounds `η k * v k` at every coordinate. -/
+/-- With positive weights, an optimal allocation has a multiplier `μ ≥ 0` bounding `η k * v k`
+from above, with equality wherever the cap is slack. -/
 theorem IsOptimal.exists_mul_eq {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
     (hv : IsOptimal η c X v) :
     ∃ μ, 0 ≤ μ ∧ (∀ k, v k < c k → η k * v k = μ) ∧ ∀ k, η k * v k ≤ μ := by
@@ -316,16 +319,16 @@ theorem IsOptimal.exists_mul_eq {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 
           mul_le_mul_of_nonneg_left (min_le_right _ _) (hη k).le
       _ = μ := by rw [mul_div_assoc', mul_div_cancel_left₀ μ (hη k).ne']
 
-/-- An optimal allocation equalizes `η k * v k`, and hence the marginal cost `2 * η k * v k`,
-across coordinates whose cap is slack. -/
+/-- With positive weights, an optimal allocation equalizes marginal costs `2 * η k * v k`
+across coordinates with slack caps. -/
 theorem IsOptimal.mul_eq_mul_of_lt_cap {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
     (hv : IsOptimal η c X v) {i j : ι} (hi : v i < c i) (hj : v j < c j) :
     η i * v i = η j * v j := by
   obtain ⟨μ, -, hslack, -⟩ := hv.exists_mul_eq hη
   rw [hslack i hi, hslack j hj]
 
-/-- In an optimal allocation, no coordinate has marginal cost above that of a coordinate with a
-slack cap; in particular, capped coordinates have `η k * v k` at most the multiplier. -/
+/-- With positive weights, no marginal cost in an optimal allocation exceeds that of a
+coordinate with a slack cap. -/
 theorem IsOptimal.mul_le_mul_of_lt_cap {η c v : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
     (hv : IsOptimal η c X v) {i j : ι} (hi : v i < c i) :
     η j * v j ≤ η i * v i := by
@@ -333,10 +336,8 @@ theorem IsOptimal.mul_le_mul_of_lt_cap {η c v : ι → ℝ} {X : ℝ} (hη : �
   rw [hslack i hi]
   exact hle j
 
-/-- **Constant allocations.** With positive weights, a positive constant allocation is suboptimal
-if two coordinates have slack caps and unequal weights. In the execution reading, uniform slicing
-is then not optimal. At zero target, uniform slicing is optimal even with unequal weights and
-slack caps. -/
+/-- With positive weights, a positive constant allocation cannot be optimal if two slack
+coordinates have unequal weights. -/
 theorem not_isOptimal_const {η c : ι → ℝ} {X u : ℝ} (hη : ∀ k, 0 < η k) (hu : 0 < u)
     {i j : ι} (hi : u < c i) (hj : u < c j) (hij : η i ≠ η j) :
     ¬ IsOptimal η c X (fun _ ↦ u) := by
@@ -344,10 +345,9 @@ theorem not_isOptimal_const {η c : ι → ℝ} {X u : ℝ} (hη : ∀ k, 0 < η
   have h := hv.mul_eq_mul_of_lt_cap hη (i := i) (j := j) hi hj
   exact hij (mul_right_cancel₀ hu.ne' h)
 
-/-- **Proportional allocation.** With weights `η k = a / V k` and caps `c k = ρ * V k` for a
-positive vector `V`, the optimal allocation is `X / ∑ j, V j` times `V`, and no cap binds below
-the feasibility limit. In the execution reading (`V` expected volume, `ρ` a participation rate),
-this is VWAP. -/
+/-- For `V k > 0`, `a > 0`, `ρ ≥ 0` and `0 ≤ X ≤ ρ * ∑ k, V k`, weights `a / V k` and caps
+`ρ * V k` give an optimal allocation proportional to `V`. In execution this is a schedule
+proportional to expected volume. -/
 theorem isOptimal_proportional {V : ι → ℝ} {a ρ X : ℝ} (hV : ∀ k, 0 < V k)
     (ha : 0 < a) (hρ : 0 ≤ ρ) (hX₀ : 0 ≤ X) (hX : X ≤ ρ * ∑ k, V k) :
     IsOptimal (fun k ↦ a / V k) (fun k ↦ ρ * V k) X
