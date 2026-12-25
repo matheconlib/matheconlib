@@ -40,7 +40,8 @@ theorem recenterBonus_value :
     cases a <;> norm_num [score,recenterBonusModel,FinDist.expect_pure]
   · have h := score_le_bellman recenterBonusModel (1/2) (fun _ ↦ 2) s
       (a := true) (by simp [recenterBonusModel])
-    simpa [score,recenterBonusModel,FinDist.expect_pure] using h
+    norm_num [score,recenterBonusModel,FinDist.expect_pure] at h
+    exact h
 
 theorem recenterBonus_shifted_value :
     valueFunction (recenterBonusModel.recenter (1/2) recenterTrial) (1/2) (by norm_num) =
