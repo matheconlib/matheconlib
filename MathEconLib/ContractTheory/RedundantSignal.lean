@@ -56,7 +56,8 @@ theorem agentUtility_jointSignal (c : A → ℝ)
   rw [agentUtility, agentUtility, expect_jointSignal]
   exact congrArg (· - c a) (congrArg (P a).expect (funext fun x ↦ (ht x).2))
 
-/-- Expected wage savings are the expected row risk premium. -/
+/-- Expected wage savings equal the expected row wage reduction. When each `t x` is a row
+certainty equivalent, the corresponding reduction is the conditional risk premium. -/
 theorem jointSignal_savings (a : A) (w : X × Y → ℝ) (t : X → ℝ) :
     (jointSignal P Q a).expect w - (P a).expect t =
       (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x) - t x) := by
