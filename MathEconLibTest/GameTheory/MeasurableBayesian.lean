@@ -87,9 +87,10 @@ lemma truthful_integrable : game.IncumbentPayoffsIntegrable prior truthful := by
 lemma deviations_integrable : game.HasIntegrableInterimDeviations prior beliefs truthful :=
   game.hasIntegrableInterimDeviations_of_bdd prior beliefs measurable_payoff truthful payoff_bounded
 
-/-- Truthful action maximizes utility at every own type. -/
-lemma truthful_interim : game.IsAEInterimBestResponse prior beliefs truthful := by
-  intro i
+/-- Truthful action maximizes finite conditional utility almost everywhere. -/
+lemma truthful_interim :
+    game.IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs truthful := by
+  refine ⟨deviations_integrable, fun i ↦ ?_⟩
   apply Filter.Eventually.of_forall
   intro θ a
   rw [interimPayoffAction_truthful]
@@ -100,21 +101,23 @@ lemma truthful_interim : game.IsAEInterimBestResponse prior beliefs truthful := 
 
 /-- Almost-everywhere interim optimality yields an ex-ante equilibrium. -/
 theorem truthful_isBNE : game.IsBNE prior truthful :=
-  game.isBNE_of_ae_interim prior beliefs measurable_payoff truthful truthful_integrable
-    truthful_interim
+  truthful_interim.isBNE game prior beliefs measurable_payoff truthful_integrable
 
 /-- Truthful action is an interim best response simultaneously against all actions on a set of full
 marginal measure. -/
-theorem truthful_interim_from_isBNE : game.IsAEInterimBestResponse prior beliefs truthful :=
-  game.ae_interim_of_isBNE prior beliefs measurable_payoff truthful truthful_isBNE
-    deviations_integrable
+theorem truthful_interim_from_isBNE :
+    game.IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs truthful :=
+  ((game.hasIntegrableInterimDeviations_and_isBNE_iff prior beliefs measurable_payoff truthful).mp
+    ⟨deviations_integrable, truthful_isBNE⟩).2
 
 /-- Ex-ante equilibrium is equivalent to integrable incumbent payoffs and almost-everywhere interim
 optimality. -/
 example : game.IsBNE prior truthful ↔
     game.IncumbentPayoffsIntegrable prior truthful ∧
-      game.IsAEInterimBestResponse prior beliefs truthful :=
-  game.isBNE_iff_ae_interim prior beliefs measurable_payoff truthful deviations_integrable
+      game.IsAEInterimBestResponseWithIntegrablePayoffs prior beliefs truthful :=
+  ⟨fun h ↦ (game.hasIntegrableInterimDeviations_and_isBNE_iff
+    prior beliefs measurable_payoff truthful).mp ⟨deviations_integrable, h⟩,
+    fun ⟨hint, h⟩ ↦ h.isBNE game prior beliefs measurable_payoff hint⟩
 
 end MathEconLibTest.GameTheory.ContinuousBayesianExample
 
