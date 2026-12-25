@@ -84,6 +84,33 @@ theorem forall_expect_instrument_smul_eq_zero_iff [Finite I] (e : Ω → V) :
     · rw [← hp, zero_smul, smul_zero]
     · rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hp, h i hp, smul_zero, smul_zero]
 
+/-- Zero conditional means on every positive-probability cell force all instrument
+moments to vanish. The realized signal values form a finite range, even when the
+label type is infinite. -/
+theorem forall_expect_instrument_smul_eq_zero_of_forall_conditional_expect_eq_zero
+    (e : Ω → V)
+    (h : ∀ i : I, ∀ hp : 0 < d.probEvent {ω | s ω = i},
+      (d.conditionalOn {ω | s ω = i} hp).expect e = 0) :
+    ∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0 := by
+  intro z
+  let t (ω : Ω) : Set.range s := ⟨s ω, ω, rfl⟩
+  have ht (j : Set.range s) : {ω | t ω = j} = {ω | s ω = j.val} := by
+    ext ω
+    exact Subtype.ext_iff
+  have hzero (j : Set.range s) (hj : 0 < d.probEvent {ω | t ω = j}) :
+      (d.conditionalOn {ω | t ω = j} hj).expect e = 0 := by
+    have hj' : 0 < d.probEvent {ω | s ω = j.val} := by simpa only [ht j] using hj
+    have he : d.probEvent {ω | s ω = j.val} •
+        (d.conditionalOnOrSelf {ω | s ω = j.val}).expect e = 0 := by
+      rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hj', h j.val hj', smul_zero]
+    rw [d.probEvent_smul_expect_conditionalOnOrSelf] at he
+    rw [d.conditionalOn_eq_conditionalOnOrSelf _ hj]
+    apply (smul_eq_zero.mp _).resolve_left hj.ne'
+    rw [d.probEvent_smul_expect_conditionalOnOrSelf]
+    have hf (x : Ω) : t x = j ↔ s x = j.val := Subtype.ext_iff
+    simpa only [Set.mem_ofPred_eq, hf] using he
+  exact (d.forall_expect_instrument_smul_eq_zero_iff t e).mpr hzero (z ∘ Subtype.val)
+
 end Vector
 
 variable [Fintype I]

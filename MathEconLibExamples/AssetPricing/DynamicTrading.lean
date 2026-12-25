@@ -154,6 +154,37 @@ theorem conditional_mean_zero [DecidableEq S] (d : FinDist Ω)
   d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero
     (s i) (g i) (by simpa only [smul_eq_mul] using h i) a ha
 
+omit [Fintype I] in
+private theorem instrument_moments_iff_conditional_mean_zero [DecidableEq S] (d : FinDist Ω) :
+    (∀ i (z : S → ℝ), d.expect (fun ω ↦ z (s i ω) * g i ω) = 0) ↔
+      ∀ i (a : S), ∀ ha : 0 < d.probEvent {ω | s i ω = a},
+        (d.conditionalOn {ω | s i ω = a} ha).expect (g i) = 0 := by
+  refine ⟨conditional_mean_zero s g d, ?_⟩
+  intro h i
+  simpa only [smul_eq_mul] using
+    d.forall_expect_instrument_smul_eq_zero_of_forall_conditional_expect_eq_zero (s i) (g i) (h i)
+
+/-- No arbitrage is equivalent to existence of a full-support law with zero conditional
+mean increments on every positive-probability signal cell. -/
+theorem noArbitrage_iff_exists_conditional_mean_zero [Nonempty Ω] [DecidableEq S] :
+    (∀ h, 0 ≤ gains s g h → gains s g h = 0) ↔
+      ∃ d : FinDist Ω, (∀ ω, 0 < d ω) ∧
+        ∀ i (a : S), ∀ ha : 0 < d.probEvent {ω | s i ω = a},
+          (d.conditionalOn {ω | s i ω = a} ha).expect (g i) = 0 := by
+  rw [noArbitrage_iff_exists s g]
+  simp_rw [instrument_moments_iff_conditional_mean_zero s g]
+
+/-- Under no arbitrage, the full-support law with zero conditional mean increments on
+positive-probability cells is unique exactly when every terminal claim can be replicated. -/
+theorem existsUnique_iff_surjective_conditional_mean_zero [Nonempty Ω] [DecidableEq S]
+    (hna : ∀ h, 0 ≤ gains s g h → gains s g h = 0) :
+    (∃! d : FinDist Ω, (∀ ω, 0 < d ω) ∧
+        ∀ i (a : S), ∀ ha : 0 < d.probEvent {ω | s i ω = a},
+          (d.conditionalOn {ω | s i ω = a} ha).expect (g i) = 0) ↔
+      Function.Surjective (wealth s g) := by
+  rw [← existsUnique_iff_surjective s g hna]
+  simp_rw [instrument_moments_iff_conditional_mean_zero s g]
+
 section Tree
 
 /-- At date zero the signal is constant. At date one it reveals the first move. -/
@@ -195,6 +226,35 @@ theorem unique_law_tree :
     ∃! d : FinDist (Bool × Bool), (∀ ω, 0 < d ω) ∧
       ∀ i (z : Bool → ℝ), d.expect (fun ω ↦ z (history i ω) * step i ω) = 0 :=
   (existsUnique_iff_surjective history step noArbitrage_tree).mpr replicate_tree
+
+/-- The two-step walk has a unique pricing law even with natural-number signal labels. -/
+example :
+    let signals (i : Bool) (ω : Bool × Bool) : ℕ := (history i ω).toNat
+    ∃! d : FinDist (Bool × Bool), (∀ ω, 0 < d ω) ∧
+      ∀ i (a : ℕ), ∀ ha : 0 < d.probEvent {ω | signals i ω = a},
+        (d.conditionalOn {ω | signals i ω = a} ha).expect (step i) = 0 := by
+  let signals (i : Bool) (ω : Bool × Bool) : ℕ := (history i ω).toNat
+  have hna : ∀ h, 0 ≤ gains signals step h → gains signals step h = 0 := by
+    apply (noArbitrage_iff_exists_conditional_mean_zero signals step).mpr
+    refine ⟨FinDist.uniform, ?_, ?_⟩
+    · intro ω
+      change 0 < FinDist.uniform.pmf ω
+      rw [FinDist.uniform_pmf]
+      norm_num [Fintype.card_prod]
+    · exact conditional_mean_zero signals step FinDist.uniform
+        (fun i z ↦ fair_uniform i (fun a ↦ z a.toNat))
+  apply (existsUnique_iff_surjective_conditional_mean_zero signals step hna).mpr
+  intro y
+  obtain ⟨⟨a, z⟩, hy⟩ := replicate_tree y
+  let decode (n : ℕ) : Bool := decide (n ≠ 0)
+  have hdecode (b : Bool) : decode b.toNat = b := by cases b <;> rfl
+  refine ⟨(a, fun i n ↦ z i (decode n)), funext fun ω ↦ ?_⟩
+  calc
+    wealth signals step (a, fun i n ↦ z i (decode n)) ω = wealth history step (a, z) ω := by
+      change a + (∑ i, z i (decode ((history i ω).toNat)) * step i ω) =
+        a + (∑ i, z i (history i ω) * step i ω)
+      simp only [hdecode]
+    _ = y ω := congrFun hy ω
 
 /-- The value of an arbitrary replicated claim equals its uniform expectation. -/
 theorem price_of_replication (p : ℝ × (Bool → Bool → ℝ)) (y : Bool × Bool → ℝ)
