@@ -91,10 +91,10 @@ theorem value_restrictMenu_le (β : ℝ≥0) (hβ : β < 1)
   have hV : score M β V j a≤V j :=
     (score_le_bellman M β V j (hsub j ha)).trans_eq (congrFun (fixed M β hβ) j)
   have hE : (M.row j a).expect W-(M.row j a).expect V ≤ W j-V j := by
-    rw [←FinDist.expect_sub]
-    simpa only [FinDist.expect_const] using
-      (M.row j a).expect_mono (W-V) (fun _ => W j-V j)
-        (fun i => hj i (Finset.mem_univ _))
+    rw [← FinDist.expect_sub, ← (M.row j a).expect_const (W j - V j)]
+    apply FinDist.expect_mono
+    intro i
+    exact hj i (Finset.mem_univ _)
   have hE' := mul_le_mul_of_nonneg_left hE β.coe_nonneg
   have hβ' : (β:ℝ)<1 := by exact_mod_cast hβ
   have hlt : (β:ℝ)*(W j-V j)<W j-V j := by
@@ -106,7 +106,7 @@ theorem value_restrictMenu_le (β : ℝ≥0) (hβ : β < 1)
 pays for pruning. This is the sharp normalized inequality at all states. -/
 theorem normalized_pruning_loss_le (β : ℝ≥0) (hβ : β < 1)
     (K : S → Finset A) (hK : ∀ s, (K s).Nonempty) {ε : ℝ}
-    (hretain : ∀ s, ∃ a∈K s, valueFunction M β hβ s-ε≤
+    (hretain : ∀ s, ∃ a ∈ K s, valueFunction M β hβ s - ε ≤
       score M β (valueFunction M β hβ) s a) (s : S) :
     (1-(β:ℝ))*(valueFunction M β hβ s-
       valueFunction (M.restrictMenu K hK) β hβ s) ≤ ε := by
@@ -120,10 +120,10 @@ theorem normalized_pruning_loss_le (β : ℝ≥0) (hβ : β < 1)
   have hW : score M β W j a≤W j :=
     (score_le_bellman R β W j ha).trans_eq (congrFun (fixed R β hβ) j)
   have hE : (M.row j a).expect V-(M.row j a).expect W ≤ V j-W j := by
-    rw [←FinDist.expect_sub]
-    simpa only [FinDist.expect_const] using
-      (M.row j a).expect_mono (V-W) (fun _ => V j-W j)
-        (fun i => hj i (Finset.mem_univ _))
+    rw [← FinDist.expect_sub, ← (M.row j a).expect_const (V j - W j)]
+    apply FinDist.expect_mono
+    intro i
+    exact hj i (Finset.mem_univ _)
   have hE' := mul_le_mul_of_nonneg_left hE β.coe_nonneg
   have hjbound : (1-(β:ℝ))*(V j-W j)≤ε := by
     unfold score at hV hW
@@ -133,7 +133,7 @@ theorem normalized_pruning_loss_le (β : ℝ≥0) (hβ : β < 1)
 
 theorem pruning_loss_le (β : ℝ≥0) (hβ : β < 1)
     (K : S → Finset A) (hK : ∀ s, (K s).Nonempty) {ε : ℝ}
-    (hretain : ∀ s, ∃ a∈K s, valueFunction M β hβ s-ε≤
+    (hretain : ∀ s, ∃ a ∈ K s, valueFunction M β hβ s - ε ≤
       score M β (valueFunction M β hβ) s a) (s : S) :
     valueFunction M β hβ s-valueFunction (M.restrictMenu K hK) β hβ s ≤
       ε/(1-(β:ℝ)) := by
@@ -146,10 +146,10 @@ theorem pruning_loss_le (β : ℝ≥0) (hβ : β < 1)
 action per state whose singleton menus also preserve the value. -/
 theorem prune_to_singleton (β : ℝ≥0) (hβ : β < 1)
     (K : S → Finset A) (hK : ∀ s, (K s).Nonempty) (hsub : ∀ s, K s ⊆ M.menu s)
-    (hval : valueFunction (M.restrictMenu K hK) β hβ=valueFunction M β hβ) :
+    (hval : valueFunction (M.restrictMenu K hK) β hβ = valueFunction M β hβ) :
     ∃ p : S → A, (∀ s,p s∈K s) ∧
       valueFunction (M.restrictMenu (fun s => {p s}) (fun _ => Finset.singleton_nonempty _))
-        β hβ=valueFunction M β hβ := by
+        β hβ = valueFunction M β hβ := by
   classical
   have h := (value_restrictMenu_eq_iff M β hβ K hK hsub).mp hval
   choose p hp hscore using h
