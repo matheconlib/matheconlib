@@ -38,6 +38,7 @@ public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.GameTheory.BayesCorrelated
+public import MathEconLibExamples.GameTheory.DominatedStrategies
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
@@ -79,6 +80,9 @@ Concrete economic models illustrate the library's definitions and results.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
   levels are `-1` and `1`.
+* A row strictly dominated only by a mixture can be deleted: the reduced game's uniform
+  equilibrium lifts to a mixed equilibrium of the full game, though no retained deviation matches
+  the deleted row's payoff exactly.
 * A Becker-inspired crime-choice model gives a threshold rule and deterrence results
   for individuals and aggregate crime under a fixed type distribution.
 * A two-couple marriage market has distinct stable outcomes whose lattice join,
