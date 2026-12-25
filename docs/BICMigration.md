@@ -44,6 +44,15 @@ equilibrium API, with jointly measurable payoffs and integrable truthful
 realized utilities. The reverse implication to pointwise BIC is not asserted:
 an a.e. equilibrium cannot determine incentives or beliefs at null types.
 
+On the full type and report spaces, `isBIC_iff_isPointwiseInterimBestResponse`
+identifies quasilinear `IsBIC` with guarded pointwise interim best response
+in the induced game at the truthful strategy. The
+[reciprocal-payoff regression](../MathEconLibTest/GameTheory/PointwiseInterimNonintegrability.lean)
+shows that a Bayesian game can satisfy `IsBNE` at the incumbent while the
+pointwise guard fails at a type of probability one. The deviation has a
+nonintegrable payoff. The ex-ante equilibrium comparison omits that deviation,
+while the pointwise guard requires its conditional payoff to be integrable.
+
 ## Scalar auctions and IPV
 
 `Auction.BIC B` is the quasilinear mechanism predicate on the auction's stated
