@@ -19,10 +19,28 @@ theorems to a table that no law produces. This module belongs to `MathEconLibTes
 -- This module contains only `example`s and private declarations.
 set_option linter.privateModule false
 
+open MathEconLib.CausalInference (PotentialResponse)
 open MathEconLib.Identification MathEconLib.Probability
 open MathEconLib.Examples.Econometrics.BinaryEncouragement
 
 namespace EconometricsCompatibility
+
+example (z : Bool) (t : ResponseType) :
+    recorded z t =
+      (receipt t z,
+        PotentialResponse.comp (fun d r ↦ outcome r d) (fun arm r ↦ receipt r arm) z t) :=
+  rfl
+
+-- A fixed instrument selects one arm of the schedules before any law is specified.
+example (z : Bool) (t : ResponseType) :
+    let D : PotentialResponse Bool ResponseType Bool := fun arm r ↦ receipt r arm
+    let Y : PotentialResponse Bool ResponseType Bool := fun d r ↦ outcome r d
+    let Z : ResponseType → Bool := fun _ ↦ z
+    recorded z t =
+      (PotentialResponse.select D Z t,
+        PotentialResponse.select Y (PotentialResponse.select D Z) t) := by
+  intro D Y Z
+  exact congrArg (Prod.mk (receipt t z)) (congrFun (PotentialResponse.select_comp Y D Z) t)
 
 /-! ### Identification with one-sided noncompliance -/
 
