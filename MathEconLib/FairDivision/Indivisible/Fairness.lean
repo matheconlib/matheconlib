@@ -12,13 +12,15 @@ public import MathEconLib.Preferences.Representation.Basic
 # Envy-freeness for indivisible goods
 
 `IsEF` asks that no agent value another agent's bundle above its own. With indivisible goods this
-can be impossible, and `IsEF1` relaxes it: whenever the envied bundle is nonempty, removing a
-suitable good from it removes the envy.
+can be impossible, and `IsEF1` relaxes it: for every distinct pair of agents `i ≠ j`, whenever
+`j`'s bundle is nonempty, removing a suitable good from it removes `i`'s envy.
 
-The guard on nonempty bundles matters. An empty bundle cannot be envied when the weights are
-nonnegative on `G` (`NonnegOn`), so the guarded predicate then expresses the intended property.
-With negative weights (chores) the guard is not equivalent to a disjunctive formulation, and no
-claim is made about that case.
+The distinct-agent condition `i ≠ j` matters for arbitrary preferences over bundles (`IsEF1With`),
+where a lone agent who strictly prefers `∅` to its own singleton bundle is not asked to drop a
+good from itself; under `NonnegOn`, monotonicity already makes the self-pair automatic. The guard
+on nonempty bundles also matters: an empty bundle cannot be envied when weights satisfy `NonnegOn`,
+whereas with negative weights (chores) the guard is not equivalent to a disjunctive formulation,
+and no claim is made about that case.
 
 Fairness is separate from feasibility, which `Alloc` guarantees by construction.
 
@@ -39,14 +41,20 @@ additive cases, with `additivePreference w` as the preference represented by bun
 * `additivePreference_le_iff`: comparisons under `additivePreference`.
 * `IsEF.isEF1`: envy-freeness implies envy-freeness up to one good.
 * `bundleValue_bundle_le_of_eq_empty`: no agent envies an empty bundle.
-* `isEF1_iff_forall_ne`: the comparison of an agent with itself is automatic.
 
 ## References
 
-Georgios Amanatidis, Haris Aziz, Georgios Birmpas, Aris Filos-Ratsikas, Bo Li, Hervé Moulin,
-Alexandros A. Voudouris, and Xiaowei Wu (2023), *Fair division of indivisible goods: Recent
-progress and open questions*, *Artificial Intelligence* **322**, 103965.
-[DOI: 10.1016/j.artint.2023.103965](https://doi.org/10.1016/j.artint.2023.103965).
+* Richard J. Lipton, Evangelos Markakis, Elchanan Mossel, and Amin Saberi (2004),
+  *On approximately fair allocations of indivisible goods*, in *Proceedings of the 5th ACM
+  Conference on Electronic Commerce (EC '04)*, pages 125-131.
+  [DOI: 10.1145/988772.988792](https://doi.org/10.1145/988772.988792).
+* Georgios Amanatidis, Haris Aziz, Georgios Birmpas, Aris Filos-Ratsikas, Bo Li, Hervé Moulin,
+  Alexandros A. Voudouris, and Xiaowei Wu (2023), *Fair division of indivisible goods: Recent
+  progress and open questions*, *Artificial Intelligence* **322**, 103965.
+  [DOI: 10.1016/j.artint.2023.103965](https://doi.org/10.1016/j.artint.2023.103965).
+* Lean 4 prior art: `EconCSLib` contributors (2026),
+  [`EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness`](https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/Fairness.lean#L63-L73)
+  (commit `7cf3a05`).
 
 ## Tags
 
@@ -87,21 +95,21 @@ theorem isEF_iff :
 
 variable [DecidableEq Good]
 
-/-- Envy-freeness up to one good under preferences over bundles: for every nonempty bundle of
-agent `j`, some good in it can be removed so that agent `i` weakly prefers its own bundle to the
-remainder. -/
+/-- Envy-freeness up to one good under preferences over bundles: for every other agent `j` with a
+nonempty bundle, some good in it can be removed so that agent `i` weakly prefers its own bundle
+to the remainder. -/
 def IsEF1With (R : I → Preference (Finset Good)) (A : Alloc G I) : Prop :=
-  ∀ i j, (bundle A j).Nonempty →
+  ∀ i j, i ≠ j → (bundle A j).Nonempty →
     ∃ g ∈ bundle A j, (R i).le ((bundle A j).erase g) (bundle A i)
 
-/-- Envy-freeness up to one good: for every nonempty bundle of agent `j`, some good in it can be
-removed so that agent `i` no longer prefers the remainder to its own bundle. -/
+/-- Envy-freeness up to one good: for every other agent `j` with a nonempty bundle, some good in
+it can be removed so that agent `i` no longer prefers the remainder to its own bundle. -/
 def IsEF1 (G : Finset Good) (w : I → Good → ℝ) (A : Alloc G I) : Prop :=
   IsEF1With (additivePreference w) A
 
 /-- Envy-freeness up to one good is witnessed by inequalities between bundle values. -/
 theorem isEF1_iff :
-    IsEF1 G w A ↔ ∀ i j, (bundle A j).Nonempty →
+    IsEF1 G w A ↔ ∀ i j, i ≠ j → (bundle A j).Nonempty →
       ∃ g ∈ bundle A j,
         bundleValue w i ((bundle A j).erase g) ≤ bundleValue w i (bundle A i) :=
   Iff.rfl
@@ -114,18 +122,7 @@ theorem bundleValue_bundle_le_of_eq_empty (hw : NonnegOn G w) (i : I) {j : I}
   simpa only [hj, bundleValue_empty] using hw.bundleValue_nonneg (bundle_subset A i)
 
 theorem IsEF.isEF1 (h : IsEF G w A) (hw : NonnegOn G w) : IsEF1 G w A := by
-  intro i j ⟨g, hg⟩
+  intro i j _ ⟨g, hg⟩
   exact ⟨g, hg, (hw.bundleValue_mono (Finset.erase_subset _ _) (bundle_subset A j)).trans (h i j)⟩
-
-/-- Comparing an agent's bundle with itself is automatic under nonnegative weights. -/
-theorem isEF1_iff_forall_ne (hw : NonnegOn G w) :
-    IsEF1 G w A ↔ ∀ i j, i ≠ j → (bundle A j).Nonempty →
-      ∃ g ∈ bundle A j,
-        bundleValue w i ((bundle A j).erase g) ≤ bundleValue w i (bundle A i) := by
-  refine ⟨fun h i j _ ↦ h i j, fun h i j hj ↦ ?_⟩
-  obtain rfl | hij := eq_or_ne i j
-  · obtain ⟨g, hg⟩ := hj
-    exact ⟨g, hg, hw.bundleValue_mono (Finset.erase_subset _ _) (bundle_subset A i)⟩
-  · exact h i j hij hj
 
 end MathEconLib.FairDivision

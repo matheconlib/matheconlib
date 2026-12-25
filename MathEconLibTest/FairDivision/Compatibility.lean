@@ -48,15 +48,20 @@ example (A : Alloc G I) : IsEF G w A ↔ IsEnvyFreeWith (additivePreference w) A
 example (A : Alloc G I) : IsEF1 G w A ↔ IsEF1With (additivePreference w) A := Iff.rfl
 
 example (R : I → Preference (Finset Good)) (A : Alloc G I) :
-    IsEF1With R A ↔ ∀ i j, (bundle A j).Nonempty →
+    IsEF1With R A ↔ ∀ i j, i ≠ j → (bundle A j).Nonempty →
       ∃ g ∈ bundle A j, (R i).le ((bundle A j).erase g) (bundle A i) := Iff.rfl
 
 example (i : I) : additivePreference w i = Preference.ofUtility (bundleValue w i) := rfl
 
 example (A : Alloc G I) :
-    IsEF1 G w A ↔ ∀ i j, (bundle A j).Nonempty →
+    IsEF1 G w A ↔ ∀ i j, i ≠ j → (bundle A j).Nonempty →
       ∃ g ∈ bundle A j,
         bundleValue w i ((bundle A j).erase g) ≤ bundleValue w i (bundle A i) := isEF1_iff
+
+omit [DecidableEq I] [DecidableEq Good] in
+example {turn : Fin G.card → I} (τ : GreedyTrace G w turn) (t : Fin G.card) :
+    τ.alloc (τ.pick t) = turn t :=
+  τ.alloc_pick t
 
 example {turn : Fin G.card → I} (τ : GreedyTrace G w turn) (s : Fin G.card) :
     (τ.pick s : Good) ∈

@@ -37,6 +37,7 @@ Pareto efficiency, envy-freeness, or envy-freeness up to any good.
 
 * `nonempty_greedyTrace`: every picking sequence has a greedy run.
 * `GreedyTrace.pick_mem_maximizers`: each pick is a maximizer on the remaining goods.
+* `GreedyTrace.alloc_pick`: each picked good is assigned to the agent whose turn it was.
 * `GreedyTrace.isEF1`: every greedy round-robin run is envy-free up to one good.
 * `GreedyTrace.card_bundle_le_add_one`: round-robin bundle sizes differ by at most one.
 * `exists_isEF1`: an EF1 allocation exists for every finite nonempty set of agents.
@@ -273,7 +274,7 @@ private theorem exists_first_turn {j : I} (hj : (bundle τ.alloc j).Nonempty) :
 
 /-- Every greedy round-robin run is envy-free up to one good, whatever the tie-breaking. -/
 theorem isEF1 [DecidableEq Good] (hw : NonnegOn G w) : IsEF1 G w τ.alloc := by
-  intro i j hj
+  intro i j _ hj
   obtain ⟨t₀, ht₀, hturn⟩ := τ.exists_first_turn hj
   obtain ⟨f, hf, hinj⟩ := exists_previousRound e hn i j t₀ ht₀
   refine ⟨τ.pick t₀, ?_, τ.bundleValue_erase_le hw t₀ f hf hinj⟩

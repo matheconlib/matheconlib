@@ -239,7 +239,7 @@ example : ¬ IsEF1 three unit (fun _ ↦ (0 : Fin 2)) := by
   intro h
   have h0 : bundle (I := Fin 2) (G := three) (fun _ ↦ 0) 0 = three := by decide
   have h1 : bundle (I := Fin 2) (G := three) (fun _ ↦ 0) 1 = ∅ := by decide
-  obtain ⟨g, hg, hle⟩ := isEF1_iff.1 h 1 0 (h0 ▸ Finset.univ_nonempty)
+  obtain ⟨g, hg, hle⟩ := isEF1_iff.1 h 1 0 (by decide) (h0 ▸ Finset.univ_nonempty)
   rw [h1, h0] at hle
   rw [h0] at hg
   norm_num [bundleValue, Finset.card_erase_of_mem hg] at hle
@@ -255,7 +255,7 @@ theorem chores_not_isEF1 (τ : GreedyTrace three (fun _ _ ↦ -1) order) :
   have h1 : (bundle τ.alloc 1).card = 1 := by
     rw [τ.bundle_alloc, Finset.card_map]
     decide
-  obtain ⟨g, hg, hle⟩ := isEF1_iff.1 h 0 1 (Finset.card_pos.1 (by omega))
+  obtain ⟨g, hg, hle⟩ := isEF1_iff.1 h 0 1 (by decide) (Finset.card_pos.1 (by omega))
   have herase : (bundle τ.alloc 1).erase g = ∅ := by
     rw [← Finset.card_eq_zero, Finset.card_erase_of_mem hg, h1]
   rw [herase] at hle
@@ -271,6 +271,14 @@ example : IsEnvyFreeWith
   intro i j
   rw [Preference.ofUtility_le_iff]
   fin_cases i <;> fin_cases j <;> decide
+
+/-- For a single agent, `IsEF1With` holds vacuously even when the agent strictly prefers `∅` to
+its own nonempty bundle. -/
+example : IsEF1With
+    (fun _ : Fin 1 ↦ Preference.ofUtility fun B : Finset (Fin 1) ↦ -(B.card : ℝ))
+    (fun _ : ↥one ↦ (0 : Fin 1)) := by
+  intro i j hij
+  exact absurd (Subsingleton.elim i j) hij
 
 /-- Only weights on the available goods matter. -/
 example : ∃ A : Alloc ({0, 1} : Finset (Fin 3)) Bool,
