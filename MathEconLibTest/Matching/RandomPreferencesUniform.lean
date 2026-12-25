@@ -18,6 +18,11 @@ open RankProfile
 open MathEconLibExamples.Matching.RandomPreferences
 open scoped BigOperators
 
+example (μ : PMF (RankProfile 2 2)) :
+    expectedAverageProposerRank μ (fun p ↦ p.toMarriageMarket.galeShapleyComputable) =
+      1 + (1 / 2 : ℝ) * (μ.toMeasure {p | SameFirstChoice p}).toReal :=
+  expectedAverageProposerRank_eq_one_add_half μ
+
 example : expectedAverageProposerRank (uniformProfile 2 2)
     (fun p ↦ p.toMarriageMarket.galeShapleyComputable) = (5 : ℝ) / 4 :=
   MathEconLibExamples.Matching.RandomPreferences.expectedAverageProposerRank_two
