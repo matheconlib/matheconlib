@@ -49,7 +49,9 @@ theorem score_recenter (β : ℝ≥0) (v w : S → ℝ) (s : S) (a : A) :
     score (M.recenter β v) β w s a = score M β (fun t ↦ v t + w t) s a - v s := by
   change score M β v s a - v s + (β : ℝ) * (M.row s a).expect w = _
   unfold score
-  rw [(M.row s a).expect_add v w]
+  have hadd : (M.row s a).expect (fun t ↦ v t + w t) =
+      (M.row s a).expect v + (M.row s a).expect w := (M.row s a).expect_add v w
+  rw [hadd]
   ring
 
 /-- Exact conjugacy of stochastic Bellman operators, with all ties retained. -/
