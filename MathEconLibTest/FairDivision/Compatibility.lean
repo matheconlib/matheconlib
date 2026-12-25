@@ -74,6 +74,19 @@ example {n : ℕ} (e : Fin n ≃ I) (hn : 0 < n) (τ : GreedyTrace G w (roundRob
     (i j : I) : (bundle τ.alloc j).card ≤ (bundle τ.alloc i).card + 1 :=
   τ.card_bundle_le_add_one i j
 
+example {m : ℕ} (turn : Fin m → I) :
+    IsPrefixBalanced turn ↔ ∀ (t : Fin m) (i j : I),
+      (Finset.univ.filter (fun s ↦ s ≤ t ∧ turn s = j)).card ≤
+        (Finset.univ.filter (fun s ↦ s ≤ t ∧ turn s = i)).card + 1 := Iff.rfl
+
+example {turn : Fin G.card → I} (τ : GreedyTrace G w turn) (hw : NonnegOn G w)
+    (hturn : IsPrefixBalanced turn) : IsEF1 G w τ.alloc :=
+  τ.isEF1_of_isPrefixBalanced hw hturn
+
+example {n m : ℕ} (e : Fin n ≃ I) (hn : 0 < n) :
+    IsPrefixBalanced (roundRobinTurn (m := m) e hn) :=
+  roundRobinTurn_isPrefixBalanced e hn
+
 example [Finite I] [Nonempty I] (hw : NonnegOn G w) : ∃ A : Alloc G I, IsEF1 G w A :=
   exists_isEF1 hw
 
