@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yannik Ole Schiffner. All rights reserved.
+Copyright (c) 2026 Yannik Ole Schiffner, Elazar Gershuni. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yannik Ole Schiffner
+Authors: Yannik Ole Schiffner, Elazar Gershuni
 -/
 module
 
@@ -36,7 +36,11 @@ the stream alone, so comparisons between them do not involve the game.
   [DOI: 10.5281/zenodo.25498111](https://doi.org/10.5281/zenodo.25498111). Adapted from
   [`Game.lean`](https://github.com/yannikoleschiffner-afk/uniform-equilibrium-lean/blob/d6477649313542ebe722899ced3696ddeeeffc1b/lean/UniformEquilibrium/Game.lean)
   and [`Abel.lean`](https://github.com/yannikoleschiffner-afk/uniform-equilibrium-lean/blob/d6477649313542ebe722899ced3696ddeeeffc1b/lean/UniformEquilibrium/Abel.lean)
-  in the author's Lean library, where the evaluations are called `avg` and `disc`.
+  in the paper's Lean library, where the evaluations are called `avg` and `disc`.
+
+## Tags
+
+finite stochastic games, expected rewards, average payoffs, discounted payoffs
 -/
 
 @[expose] public noncomputable section
