@@ -55,7 +55,8 @@ all other players.
 
 ## Tags
 
-finite stochastic games, transition probabilities, stage games
+finite stochastic games, transition probabilities, stage games, public histories,
+behavioral strategies
 -/
 
 @[expose] public section
@@ -69,8 +70,9 @@ variable {I : Type*} {S : Type*} [Fintype S]
 /-- One simultaneous choice of available actions, one for each player, at state `s`. -/
 abbrev JointAction (A : S → I → Type*) (s : S) := ∀ i, A s i
 
-/-- A stochastic game with finitely many states and any number of players (Schiffner 2026, §1).
-Rewards are arbitrary real numbers. At state `s`, player `i` chooses from `A s i`. -/
+/-- A stochastic game with finitely many states (Schiffner 2026, §1). Rewards are arbitrary real
+numbers. At state `s`, player `i` chooses from `A s i`. The player and action types may be infinite
+here; the paper takes players, states and actions from nonempty finite sets. -/
 structure Game (A : S → I → Type*) where
   /-- Distribution of the next state, given the current state and joint action. -/
   transition : ∀ s, JointAction A s → FinDist S
