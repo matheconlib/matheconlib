@@ -86,6 +86,11 @@ end
 
 variable {D : Set (Profile N fun _ => X)} [TripleRich D] {F : SocialWelfareFunction D}
 
+example (hP : IsPareto F) (hI : IsIIA F) :
+    IsDictatorial F ↔ HasFiniteWinningSplit F a b := by
+  have answer := arrow hab hac hbc hP hI
+  exact answer
+
 example [Infinite N] (hP : IsPareto F) (hI : IsIIA F) :
     IsDictatorial F ↔ HasFiniteWinningSplit F a b := by
   have answer := arrow hab hac hbc hP hI

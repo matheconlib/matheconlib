@@ -24,8 +24,8 @@ nonimposition, supply IIA and optionally nonnullity to rule out universal indiff
 On the full weak domain strong Pareto and IIA
 determine a priority order with a terminal tie break.
 
-For infinite electorates, Pareto and IIA give an equivalence between dictatorship and a
-finite winning split. Supplying a winning split works regardless of electorate size.
+Without a finiteness proof, Pareto and IIA give an equivalence between dictatorship and
+a finite winning split. Supplying a winning split works regardless of electorate size.
 
 The named results in the imported modules can also be used independently of this interface.
 -/
@@ -97,8 +97,9 @@ instance arrowFiniteWitness [TripleRich D] {F : SocialWelfareFunction D} :
       (IsDictatorial F) where
   apply hab hac hbc hp h := (isDictatorial_iff_hasFiniteWinningSplit hab hac hbc hp h.1).2 h.2
 
-/-- On an infinite electorate, the finite winning split is a criterion, not an assumption. -/
-instance arrowInfinite [Infinite N] [TripleRich D] {F : SocialWelfareFunction D} :
+/-- When finiteness is unavailable, give the exact criterion. The finite method has
+priority whenever the caller has a proof of finiteness. -/
+instance (priority := low) arrowCriterion [TripleRich D] {F : SocialWelfareFunction D} :
     ArrowMethod a b c (IsPareto F) (IsIIA F)
       (IsDictatorial F ↔ HasFiniteWinningSplit F a b) where
   apply := isDictatorial_iff_hasFiniteWinningSplit

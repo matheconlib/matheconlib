@@ -44,8 +44,9 @@ can be infinite. The three inequalities exhibit distinct alternatives explicitly
 The analogy to Julia’s multiple dispatch is at **elaboration time**. The type of the rule
 records the domain. [`ArrowMethod`](../MathEconLib/SocialChoice/ArrowDispatch.lean)
 uses the types of both supplied proofs, the domain instances and the electorate size
-to infer the conclusion. The caller supplies the voting axioms. Lean checks the proof
-selected for that combination. There is no runtime search through preference profiles.
+to infer the conclusion. For Pareto and IIA the finite method has priority. The general
+criterion applies when a proof of finiteness is unavailable. The caller supplies the voting axioms.
+Lean checks the proof selected for that combination. There is no runtime search through preference profiles.
 
 The table lists the two inputs after `hab hac hbc`. A row with two assumptions in
 one column takes a single conjunction, for example `And.intro hT hI`. The common
@@ -62,7 +63,7 @@ finite rows use `TripleRich`. Strict, unrestricted weak and mixed domains supply
 | Finite, top raising | Strict pairwise nonimposition | Global positive association and IIA | Dictator |
 | Finite, all weak profiles | Strong Pareto | IIA | Priority order with a fixed final ranking |
 | Finite, all weak profiles | Strong Pareto | Preservation of unanimous ties and IIA | Priority order preserving unanimous ties |
-| Infinite | Pareto | IIA | Dictator if and only if there is a finite winning split on the specified pair |
+| Size unspecified or infinite | Pareto | IIA | Dictator if and only if there is a finite winning split on the specified pair |
 | Any size | Pareto | IIA and a finite winning split | Dictator |
 
 [The client tests](../MathEconLibTest/SocialChoice/ArrowDispatch.lean) exercise every
