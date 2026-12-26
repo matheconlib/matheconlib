@@ -82,8 +82,8 @@ example (m : M) : mkt.symm.preferenceW m = mkt.preferenceM m := by simp
 
 example (w : W) : mkt.symm.preferenceM w = mkt.preferenceW w := by simp
 
-/-- Opposite rankings on the two sides ensure acceptability need not be mutual: men use
-`WithBot ℕ`, where being single is worst, and women use `WithTop ℕ`, where it is best. -/
+/-- Both sides prefer partners with larger indices, yet acceptability need not be mutual.
+Being single is worst for men (`WithBot ℕ`) and best for women (`WithTop ℕ`). -/
 def asymmetric : MarriageMarket ℕ ℕ where
   prefM _ := inferInstanceAs (LinearOrder (WithBot ℕ))
   prefW _ := inferInstanceAs (LinearOrder (WithTop ℕ))
