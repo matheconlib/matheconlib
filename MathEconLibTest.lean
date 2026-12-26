@@ -41,8 +41,12 @@ import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
+import MathEconLibTest.ContractTheory.FixedWage
+import MathEconLibTest.ContractTheory.FixedWageCompat
 import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
+import MathEconLibTest.ContractTheory.RedundantSignal
+import MathEconLibTest.ContractTheory.WageDecomposition
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
