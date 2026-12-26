@@ -42,6 +42,7 @@ public import MathEconLibExamples.Energy.Dispatch
 public import MathEconLibExamples.Energy.FairnessCost
 public import MathEconLibExamples.Energy.FairnessFrontier
 public import MathEconLibExamples.Energy.FairnessPolicy
+public import MathEconLibExamples.Energy.QuantitativeFairness
 public import MathEconLibExamples.Energy.RevealedFairness
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
