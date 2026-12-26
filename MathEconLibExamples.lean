@@ -39,6 +39,7 @@ public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.MarginalOrders
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.TicTacToe
