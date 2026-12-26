@@ -26,6 +26,10 @@ The proof takes an extreme maximizer and perturbs any dependence of its active c
 
 The balanced-collection criterion motivating the application is due to Bondareva
 (1963) and Shapley (1967), On balanced sets and cores, doi:10.1002/nav.3800140404.
+For the size bound on minimal balanced collections and the resulting certificate,
+see Meir, Rosenschein and Malizia (2011), *Subsidies, Stability, and Restricted
+Cooperation in Coalitional Games*, Lemma 5 and Corollary 6,
+doi:10.5591/978-1-57735-516-8/IJCAI11-060.
 -/
 
 @[expose] public noncomputable section
