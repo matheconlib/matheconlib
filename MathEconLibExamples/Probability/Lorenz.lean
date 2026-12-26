@@ -5,6 +5,7 @@ Authors: Michel Hua, Sven Hardy Benson
 -/
 module
 
+public import MathEconLib.Probability.FinDist.Gini
 public import MathEconLib.Probability.FinDist.Lorenz
 import Mathlib.Tactic.IntervalCases
 
@@ -311,5 +312,15 @@ theorem unequalCutoff_mean : unequalCutoffLaw.expect unequalCutoffValue = 1 := b
   have h₁ : unequalCutoffLaw 1 = (1 : ℝ) / 4 := rfl
   rw [expect_eq_sum, Fin.sum_univ_two]
   norm_num [unequalCutoffValue, smul_eq_mul, pmf_eq_coe, h₀, h₁]
+
+/-- The unequal-weight example has Gini coefficient `3 / 4`: the two outcomes differ by four, the
+pair carries weight `2 * (3 / 4) * (1 / 4)`, and the mean is one. -/
+theorem unequalCutoff_gini : unequalCutoffLaw.gini unequalCutoffValue = 3 / 4 := by
+  have h₀ : unequalCutoffLaw 0 = (3 : ℝ) / 4 := rfl
+  have h₁ : unequalCutoffLaw 1 = (1 : ℝ) / 4 := rfl
+  rw [unequalCutoffLaw.gini_eq_sum_abs unequalCutoffValue (by rw [unequalCutoff_mean]; norm_num),
+    unequalCutoff_mean]
+  simp only [Fin.sum_univ_two]
+  norm_num [unequalCutoffValue, h₀, h₁]
 
 end MathEconLib.Probability.LorenzExamples
