@@ -266,7 +266,7 @@ private theorem singleton_weights_eq (w : Finset I → ℝ) (hw : feasible w)
     have hrest : ∑ T ∈ univ.erase ({i} : Finset I), w T * col T i = 0 := by
       have h := add_sum_erase univ (fun T => w T * col T i) (mem_univ ({i} : Finset I))
       rw [hw.2.2 i] at h
-      simpa [col, hone] using h
+      simpa [col, hone, sub_eq_zero] using h
     have hz := (sum_eq_zero_iff_of_nonneg
       (fun T _ => mul_nonneg (hw.1 T) (by unfold col; split <;> norm_num))).mp hrest S
         (mem_erase.mpr ⟨hne, mem_univ S⟩)
@@ -298,7 +298,8 @@ example (n : ℕ) :
       claim singletonWorth w = n ∧
       (univ.filter fun S => 0 < w S).card = n ∧
       (∀ z : Finset (Fin n) → ℝ, feasible z → claim singletonWorth z ≤ claim singletonWorth w) ∧
-      ∀ z : Finset (Fin n) → ℝ, feasible z → claim singletonWorth z = claim singletonWorth w → z = w := by
+      ∀ z : Finset (Fin n) → ℝ, feasible z →
+        claim singletonWorth z = claim singletonWorth w → z = w := by
   obtain ⟨w, hw, _, hmax⟩ := sparse_max (singletonWorth : Finset (Fin n) → ℝ)
   have he := singleton_weights_eq w hw hmax
   refine ⟨w, hw, ?_, ?_, hmax, ?_⟩
