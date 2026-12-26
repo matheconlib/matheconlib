@@ -21,7 +21,7 @@ the equilibrium, checks all four cells, and rules out explaining the second tabl
 with a unit kernel and new origin and destination factors alone.
 
 For arbitrary incomes $y,z$ write $r=K_{11}K_{22}/(K_{12}K_{21})$. Balanced
-trade implies equal shipments $x$ in both directions. Cancelling country
+trade implies equal bilateral sales $x$ in both directions. Cancelling country
 factors gives $(y-x)(z-x)=rx^2$. The [two-region solution](../MathEconLibExamples/Trade/TwoRegion.lean)
 is well defined even at $r=1$.
 
