@@ -45,6 +45,8 @@ families by `d` gives a KKT certificate for the transformed program.
 * `ConstrainedProgram.mem_solutions_iff`: solutions are feasible `IsMaxOn` points.
 * `ConstrainedProgram.solutions_mapObjective`: solutions are invariant under strictly increasing
   transformations of the objective.
+* `ConstrainedProgram.hasFDerivAt_lagrangian`: the derivative of the Lagrangian from the
+  derivatives of the objective and the constraints.
 * `ConstrainedProgram.mem_solutions_of_isMaxOn_lagrangian`: a feasible maximizer of the Lagrangian
   with nonnegative multipliers and complementary slackness solves the program.
 * `ConstrainedProgram.IsKKTPoint.mapObjective`: if the objective is Fréchet differentiable at a
@@ -180,6 +182,16 @@ structure IsKKTPoint (lam : I → ℝ) (mu : J → ℝ) (x : X) : Prop where
   nonneg : ∀ i, 0 ≤ lam i
   /-- Each inactive inequality constraint has a zero multiplier. -/
   complementary : ∀ i, lam i * P.ineq i x = 0
+
+/-- The Lagrangian's derivative is the multiplier-weighted sum of the derivatives of the
+objective and the constraints. -/
+theorem hasFDerivAt_lagrangian {x : X} {f' : StrongDual ℝ X} {g' : I → StrongDual ℝ X}
+    {h' : J → StrongDual ℝ X} (hf : HasFDerivAt P.objective f' x)
+    (hg : ∀ i, HasFDerivAt (P.ineq i) (g' i) x) (hh : ∀ j, HasFDerivAt (P.eq j) (h' j) x)
+    (lam : I → ℝ) (mu : J → ℝ) :
+    HasFDerivAt (P.lagrangian lam mu) (f' + ∑ i, lam i • g' i + ∑ j, mu j • h' j) x :=
+  (hf.add (HasFDerivAt.fun_sum fun i _ ↦ (hg i).const_mul (lam i))).add
+    (HasFDerivAt.fun_sum fun j _ ↦ (hh j).const_mul (mu j))
 
 /-- Multipliers are cardinal. At a KKT point where the objective is Fréchet differentiable, a
 transformation with derivative `d > 0` at the objective value gives a KKT point of the
