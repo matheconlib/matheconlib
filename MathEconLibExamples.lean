@@ -36,9 +36,10 @@ public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.AR1Repurchase
 public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.DynamicChoice
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
-public import MathEconLibExamples.Econometrics.PricingErrors
+public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
