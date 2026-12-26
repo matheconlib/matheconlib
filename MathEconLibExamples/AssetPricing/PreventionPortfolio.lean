@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -191,8 +192,8 @@ theorem orbital_example :
     · norm_num [Fin.sum_univ_two, splitBudget]
   refine ⟨hx, (optimal_iff _ _ _ hx).2 ?_, ?_⟩
   · intro i
-    norm_num [score, total, benefits, outage, splitBudget, Fin.sum_univ_two]
-    split <;> norm_num
+    by_cases hi : i = 0 <;>
+      norm_num [score, total, benefits, outage, splitBudget, Fin.sum_univ_two, hi]
   · norm_num [value, total, benefits, outage, splitBudget, Fin.sum_univ_two]
 
 end MathEconLibExamples.AssetPricing.PreventionPortfolio
