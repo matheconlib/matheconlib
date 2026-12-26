@@ -56,6 +56,7 @@ theorem retains_iff (loss : T → C → ℝ) (share : C → ℝ) (hs : ∀ c, 0 
 def annual (loss : T → C → ℝ) (share : C → ℝ) (t : T) : ℝ :=
   max 0 (univ.sup' univ_nonempty fun c => loss t c / share c)
 
+omit [LinearOrder T] [Nonempty T] in
 /-- The annual rule attains the minimum total cost for separate seasonal tests. -/
 theorem annual_iff (loss : T → C → ℝ) (share : C → ℝ) (hs : ∀ c, 0 < share c) (B : ℝ) :
     (∃ g : T → ℝ, (∑ t, g t) ≤ B ∧ ∀ t, 0 ≤ g t ∧ ∀ c, loss t c ≤ g t * share c) ↔
@@ -82,6 +83,7 @@ theorem reserve_le_annual (loss : T → C → ℝ) (share : C → ℝ) (hs : ∀
       exact mul_le_mul_of_nonneg_right
         (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun t _ _ => hp t) (hs c).le
 
+omit [LinearOrder T] [Nonempty T] in
 /-- An upgrade financed separately costs at most the original annual program
 exactly up to the present value of the seasonal grants it avoids. -/
 theorem upgrade_iff (before after : T → C → ℝ) (share : C → ℝ)
