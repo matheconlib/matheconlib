@@ -14,6 +14,7 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 Its equivalence with positive-multiplier `AfriatInequalities` requires only finitely
 many observations; prices and bundles need no sign restrictions in this algebraic
 statement. The dataset corollary retains the restrictions of `Dataset`.
+Reindexing and finite-character results apply to arbitrary observation types.
 
 The proof constructs geometric utility levels using cardinalities of reachability
 sets. This is a classical noncomputable witness construction, not an executable
@@ -30,7 +31,8 @@ Econometrica **50**(4), 945–973.
 [DOI: 10.2307/1912771](https://doi.org/10.2307/1912771).
 
 Ported from Victor H. Aguiar's Apache-2.0 Lean development
-[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), module `GARP`.
+[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), modules `GARP` and
+`RenyData` (reindexing and finite character).
 The finite classical Afriat result is covered; the pairwise WGARP and infinite-data
 extensions are outside this module's scope.
 -/
@@ -43,7 +45,7 @@ open scoped BigOperators
 
 namespace MathEconLib.RevealedPreference
 
-variable {L : ℕ} {T : Type*}
+variable {L : ℕ} {T S : Type*}
 
 /-- Direct revealed preference for arbitrary observed prices and choices. -/
 def DirectlyRevealedPreferred (p q : T → Bundle L) (s t : T) : Prop :=
@@ -65,11 +67,7 @@ def GraphGARP (p q : T → Bundle L) : Prop :=
   ∀ s t, RevealedPreferred p q s t → ¬ StrictlyCheaperAt p q t s
 
 /-- GARP for an observed consumer dataset. -/
-def SatisfiesGARP (D : Dataset L T) : Prop :=
-  GraphGARP D.price D.choice
-
-/-- Short dataset-level name used in theorem statements. -/
-abbrev GARP (D : Dataset L T) : Prop := SatisfiesGARP D
+abbrev GARP (D : Dataset L T) : Prop := GraphGARP D.price D.choice
 
 theorem directlyRevealedPreferred_iff_expenditureGap_nonneg (D : Dataset L T) (s t : T) :
     DirectlyRevealedPreferred D.price D.choice s t ↔ 0 ≤ expenditureGap D s t := by
@@ -84,7 +82,7 @@ theorem strictlyCheaperAt_iff_expenditureGap_pos (D : Dataset L T) (s t : T) :
 /-- Dataset GARP expressed using the expenditure gap of the reverse comparison. -/
 theorem garp_dataset_iff (D : Dataset L T) :
     GARP D ↔ ∀ s t, RevealedPreferred D.price D.choice s t → ¬ 0 < expenditureGap D t s := by
-  simp only [GARP, SatisfiesGARP, GraphGARP, strictlyCheaperAt_iff_expenditureGap_pos]
+  simp only [GARP, GraphGARP, strictlyCheaperAt_iff_expenditureGap_pos]
 
 theorem directlyRevealedPreferred_revealedPreferred (p q : T → Bundle L) {s t : T}
     (h : DirectlyRevealedPreferred p q s t) : RevealedPreferred p q s t :=
@@ -107,6 +105,55 @@ theorem revealedPreferred_mono (p q : T → Bundle L) (V : T → ℝ)
   · exact le_rfl
   · intro a b hab _hbc ih
     exact ih.trans (hV hab)
+
+/-- A revealed-preference path maps to the original observations under any
+reindexing, without injectivity or finiteness assumptions. -/
+theorem revealedPreferred_reindex (p q : T → Bundle L) (f : S → T)
+    {s t : S} (hst : RevealedPreferred (p ∘ f) (q ∘ f) s t) :
+    RevealedPreferred p q (f s) (f t) := by
+  exact Relation.ReflTransGen.lift f (fun _ _ h => h) s t hst
+
+/-- Every subfamily of GARP-consistent observations remains GARP-consistent. -/
+theorem graphGARP_reindex (p q : T → Bundle L) (f : S → T)
+    (hgarp : GraphGARP p q) : GraphGARP (p ∘ f) (q ∘ f) := by
+  intro s t hst
+  exact hgarp (f s) (f t) (revealedPreferred_reindex p q f hst)
+
+/-- A revealed-preference path uses only finitely many observations. -/
+theorem exists_finset_revealedPreferred (p q : T → Bundle L)
+    {s t : T} (hst : RevealedPreferred p q s t) :
+    ∃ (F : Finset T) (hs : s ∈ F) (ht : t ∈ F),
+      RevealedPreferred (fun z : F => p z) (fun z : F => q z)
+        ⟨s, hs⟩ ⟨t, ht⟩ := by
+  classical
+  refine Relation.ReflTransGen.head_induction_on hst ?_ ?_
+  · exact ⟨{t}, Finset.mem_singleton_self t, Finset.mem_singleton_self t,
+      Relation.ReflTransGen.refl⟩
+  · intro a b hab _hbc ih
+    obtain ⟨F, hb, ht, hF⟩ := ih
+    let G := insert a F
+    let embed : F → G := fun z => ⟨z, Finset.mem_insert_of_mem z.property⟩
+    have haG : a ∈ G := Finset.mem_insert_self a F
+    have hbG : b ∈ G := Finset.mem_insert_of_mem hb
+    have htG : t ∈ G := Finset.mem_insert_of_mem ht
+    have hG : RevealedPreferred (fun z : G => p z) (fun z : G => q z)
+        ⟨b, hbG⟩ ⟨t, htG⟩ :=
+      revealedPreferred_reindex (fun z : G => p z) (fun z : G => q z) embed hF
+    have habG : DirectlyRevealedPreferred (fun z : G => p z) (fun z : G => q z)
+        ⟨a, haG⟩ ⟨b, hbG⟩ := hab
+    exact ⟨G, haG, htG, hG.head habG⟩
+
+/-- GARP is a finite-character restriction even for arbitrary observation sets.
+This is a graph statement, not an infinite-data utility sufficiency theorem. -/
+theorem graphGARP_iff_all_finite_restrictions (p q : T → Bundle L) :
+    GraphGARP p q ↔
+      ∀ F : Finset T, GraphGARP (fun z : F => p z) (fun z : F => q z) := by
+  constructor
+  · intro hgarp F
+    exact graphGARP_reindex p q Subtype.val hgarp
+  · intro hfinite s t hst hcheap
+    obtain ⟨F, hs, ht, hF⟩ := exists_finset_revealedPreferred p q hst
+    exact hfinite F ⟨s, hs⟩ ⟨t, ht⟩ hF hcheap
 
 /-- The finite set reachable from an observation. -/
 private noncomputable def reachFinset [Fintype T] (p q : T → Bundle L) (s : T) : Finset T := by

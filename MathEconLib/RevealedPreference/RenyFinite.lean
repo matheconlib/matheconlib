@@ -35,44 +35,6 @@ namespace MathEconLib.RevealedPreference
 
 variable {L : ℕ} {T : Type*}
 
-/-- A nonzero nonnegative price vector assigns positive weight to some good. -/
-theorem exists_positive_coordinate_of_nonnegative_ne_zero
-    {p : Bundle L} (hp : Nonnegative p) (hne : p ≠ 0) :
-    ∃ i, 0 < p i := by
-  by_contra hnone
-  apply hne
-  funext i
-  have hle : p i ≤ 0 := by
-    apply le_of_not_gt
-    intro hi
-    exact hnone ⟨i, hi⟩
-  exact le_antisymm hle (hp i)
-
-/-- With a nonzero nonnegative price, raising every good strictly raises
-expenditure, even if some goods have zero price. -/
-theorem dot_lt_of_all_coordinates_lt
-    {p x y : Bundle L} (hp : Nonnegative p) (hne : p ≠ 0)
-    (hxy : ∀ i, x i < y i) : dot p x < dot p y := by
-  unfold dot
-  apply Finset.sum_lt_sum
-  · intro i _hi
-    exact mul_le_mul_of_nonneg_left (hxy i).le (hp i)
-  · obtain ⟨i, hi⟩ := exists_positive_coordinate_of_nonnegative_ne_zero hp hne
-    exact ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_left (hxy i) hi⟩
-
-/-- Each nonzero nonnegative support price gives the semistrict commodity
-comparison required by Reny's finite and infinite statements. -/
-theorem globalAfriatSupport_lt_of_all_coordinates_lt
-    (p q : T → Bundle L) (U lam : T → ℝ)
-    (hprice : RenyPriceAdmissible p) (hpos : PositiveMultipliers lam)
-    (t : T) {x y : Bundle L} (hxy : ∀ i, x i < y i) :
-    globalAfriatSupport U lam p q t x < globalAfriatSupport U lam p q t y := by
-  have hdot := dot_lt_of_all_coordinates_lt (hprice t).1 (hprice t).2 hxy
-  unfold globalAfriatSupport
-  have hscaled := mul_lt_mul_of_pos_left
-    (sub_lt_sub_right hdot (dot (p t) (q t))) (hpos t)
-  linarith
-
 /-- The finite lower envelope preserves semistrict increase because each of
 the finitely many supports is strictly increasing in this comparison. -/
 theorem globalAfriatUtility_semiStrictlyIncreasingOnNonnegative
@@ -85,7 +47,8 @@ theorem globalAfriatUtility_semiStrictlyIncreasingOnNonnegative
   rw [Finset.lt_inf'_iff]
   intro t _ht
   exact (Finset.inf'_le _ (Finset.mem_univ t)).trans_lt
-    (globalAfriatSupport_lt_of_all_coordinates_lt p q U lam hprice hpos t hxy)
+    (globalAfriatSupport_lt_of_all_coordinates_lt U lam p q t
+      (hprice t).1 (hprice t).2 (hpos t) hxy)
 
 /-- A positive Afriat certificate yields both weak and strict affordability
 comparisons for raw data, without assuming positive prices or nonzero choices. -/
@@ -96,16 +59,6 @@ theorem globalAfriatUtility_renyRationalizes [Fintype T] [Nonempty T]
   intro t y _hy
   exact ⟨globalAfriatUtility_le_observed_of_dot_le U lam p q hA t (hpos t).le,
     globalAfriatUtility_lt_observed_of_dot_lt U lam p q hA t (hpos t)⟩
-
-/-- The full regular finite-Afriat conclusion under Reny's raw-data
-admissibility conventions. -/
-def HasFiniteRegularRenyRationalization (p q : T → Bundle L) : Prop :=
-  ∃ u : Utility L,
-    Continuous u ∧
-    ConcaveOn ℝ Set.univ u ∧
-    MonotoneOn u {x | Nonnegative x} ∧
-    SemiStrictlyIncreasingOnNonnegative u ∧
-    RenyRationalizes p q u
 
 /-- Finite GARP yields continuous, concave, nondecreasing, semistrictly
 increasing utility. This includes empty observations and zero-price goods. -/

@@ -17,13 +17,15 @@ public import Mathlib.Topology.Order.Compact
 
 This proves Theorem 1 of Philip J. Reny (2015), *A Characterization of Rationalizable
 Consumer Behavior*, Econometrica 83(1), 175--192, DOI: 10.3982/ECTA12345,
-with the prescribed-gap compactness architecture of Yannai A. Gonczarowski,
+through a GKS-inspired adaptation of the prescribed-gap compactness architecture of
+Yannai A. Gonczarowski,
 Scott Duke Kominers and Ran I. Shorrer (2025), *To infinity and beyond:
 A general framework for scaling economic theories*, Theoretical Economics
 20(2), 511--542, DOI: 10.3982/TE5878, Theorem 8.
 The compact space consists of ordinary real-valued utilities in a unit cube;
 no nonstandard-real representation or continuity conclusion is used.
-The proof adapts the source argument using finite scalar utility threshold steps,
+This is not a formalization of Reny's original utility construction. The proof
+adapts the GKS argument using finite scalar utility threshold steps,
 rather than formalizing its encoded propositional utility syntax. This module
 covers the consumer-rationalization application, not all applications in that paper.
 Utility is represented on all real bundles, with its economic requirements restricted
@@ -245,25 +247,6 @@ private theorem regular_rationalization_of_satisfying_constraints (p q : T → B
     (fun t y hy hb => hv (.budget t y) hy hb) hstrict
 
 end InfiniteAfriat
-
-/-- Reny's infinite-data regularity: nondecreasing, quasiconcave and strictly
-increasing when every coordinate increases. Continuity, concavity and unique
-maximization are deliberately not part of this conclusion. -/
-def HasRegularRenyRationalization (p q : T → Bundle L) : Prop :=
-  ∃ u : Utility L,
-    MonotoneOn u {x | Nonnegative x} ∧
-    QuasiconcaveOn ℝ {x | Nonnegative x} u ∧
-    SemiStrictlyIncreasingOnNonnegative u ∧ RenyRationalizes p q u
-
-/-- Finite regular rationalization entails the regularity required by the
-infinite-data theorem, without any assumption on the observation type. -/
-theorem finiteRegularRenyRationalization_implies_regularRenyRationalization
-    (p q : T → Bundle L) (h : HasFiniteRegularRenyRationalization p q) :
-    HasRegularRenyRationalization p q := by
-  obtain ⟨u, _hcontinuous, hconcave, hmono, hsemi, hrat⟩ := h
-  refine ⟨u, hmono, ?_, hsemi, hrat⟩
-  exact Convex.quasiconcaveOn_restrict hconcave.quasiconcaveOn
-    (Set.subset_univ _) (convex_nonnegative_bundles L)
 
 /-- Reny's infinite-data sufficiency theorem, with arbitrary observation
 cardinality. The proof uses fixed positive gaps and standard-real compactness

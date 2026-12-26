@@ -15,8 +15,9 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 These definitions follow Reny's 2015 rationalization convention, including
 strict utility comparisons for strictly cheaper bundles. The observation type
 is arbitrary. Admissibility is stated separately from the raw observations:
-zero-price goods and zero choices are allowed. No infinite-data sufficiency
-theorem is asserted in this file.
+zero-price goods and zero choices are allowed. The finite and infinite regularity
+predicates and their implication are available here without the compactness proof.
+No infinite-data sufficiency theorem is asserted in this file.
 
 Mathematical reference: Philip J. Reny, "A Characterization of Rationalizable
 Consumer Behavior", Econometrica 83 (2015), 175–192, doi:10.3982/ECTA12345.
@@ -24,7 +25,8 @@ Consumer Behavior", Econometrica 83 (2015), 175–192, doi:10.3982/ECTA12345.
 ## References and Lean provenance
 
 Ported from Victor H. Aguiar's Apache-2.0 Lean development
-[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), module `RenyData`.
+[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), modules `RenyData`,
+`RenyFinite`, and `InfiniteAfriat` (regularity predicates and their bridge).
 -/
 
 @[expose] public section
@@ -33,7 +35,7 @@ set_option autoImplicit false
 
 namespace MathEconLib.RevealedPreference
 
-variable {L : ℕ} {T S : Type*}
+variable {L : ℕ} {T : Type*}
 
 /-- Prices may have zero coordinates, but a price vector is not identically zero. -/
 def RenyPriceAdmissible (p : T → Bundle L) : Prop :=
@@ -89,6 +91,35 @@ def SemiStrictlyIncreasingOnNonnegative (u : Utility L) : Prop :=
   ∀ x y, Nonnegative x → Nonnegative y →
     (∀ i, x i < y i) → u x < u y
 
+/-- The full regular finite-Afriat conclusion under Reny's raw-data
+admissibility conventions. -/
+def HasFiniteRegularRenyRationalization (p q : T → Bundle L) : Prop :=
+  ∃ u : Utility L,
+    Continuous u ∧
+    ConcaveOn ℝ Set.univ u ∧
+    MonotoneOn u {x | Nonnegative x} ∧
+    SemiStrictlyIncreasingOnNonnegative u ∧
+    RenyRationalizes p q u
+
+/-- Reny's infinite-data regularity: nondecreasing, quasiconcave and strictly
+increasing when every coordinate increases. Continuity, concavity and unique
+maximization are deliberately not part of this conclusion. -/
+def HasRegularRenyRationalization (p q : T → Bundle L) : Prop :=
+  ∃ u : Utility L,
+    MonotoneOn u {x | Nonnegative x} ∧
+    QuasiconcaveOn ℝ {x | Nonnegative x} u ∧
+    SemiStrictlyIncreasingOnNonnegative u ∧ RenyRationalizes p q u
+
+/-- Finite regular rationalization entails the regularity required by the
+infinite-data theorem, without any assumption on the observation type. -/
+theorem finiteRegularRenyRationalization_implies_regularRenyRationalization
+    (p q : T → Bundle L) (h : HasFiniteRegularRenyRationalization p q) :
+    HasRegularRenyRationalization p q := by
+  obtain ⟨u, _hcontinuous, hconcave, hmono, hsemi, hrat⟩ := h
+  refine ⟨u, hmono, ?_, hsemi, hrat⟩
+  exact Convex.quasiconcaveOn_restrict hconcave.quasiconcaveOn
+    (Set.subset_univ _) (convex_Ici (0 : Bundle L))
+
 /-- A Reny rationalization propagates weak utility comparisons along revealed
 preference paths, even when the observation type is infinite. -/
 theorem revealedPreferred_mono_of_renyRationalizes
@@ -110,54 +141,5 @@ theorem graphGARP_of_renyRationalizes
   have hweak := revealedPreferred_mono_of_renyRationalizes p q u hchoice hrat hst
   have hstrict : u (q s) < u (q t) := (hrat t (q s) (hchoice s)).2 hcheap
   exact (not_lt_of_ge hweak) hstrict
-
-/-- A revealed-preference path maps to the original observations under any
-reindexing, without injectivity or finiteness assumptions. -/
-theorem revealedPreferred_reindex (p q : T → Bundle L) (f : S → T)
-    {s t : S} (hst : RevealedPreferred (p ∘ f) (q ∘ f) s t) :
-    RevealedPreferred p q (f s) (f t) := by
-  exact Relation.ReflTransGen.lift f (fun _ _ h => h) s t hst
-
-/-- Every subfamily of GARP-consistent observations remains GARP-consistent. -/
-theorem graphGARP_reindex (p q : T → Bundle L) (f : S → T)
-    (hgarp : GraphGARP p q) : GraphGARP (p ∘ f) (q ∘ f) := by
-  intro s t hst
-  exact hgarp (f s) (f t) (revealedPreferred_reindex p q f hst)
-
-/-- A revealed-preference path uses only finitely many observations. -/
-theorem exists_finset_revealedPreferred (p q : T → Bundle L)
-    {s t : T} (hst : RevealedPreferred p q s t) :
-    ∃ (F : Finset T) (hs : s ∈ F) (ht : t ∈ F),
-      RevealedPreferred (fun z : F => p z) (fun z : F => q z)
-        ⟨s, hs⟩ ⟨t, ht⟩ := by
-  classical
-  refine Relation.ReflTransGen.head_induction_on hst ?_ ?_
-  · exact ⟨{t}, Finset.mem_singleton_self t, Finset.mem_singleton_self t,
-      Relation.ReflTransGen.refl⟩
-  · intro a b hab _hbc ih
-    obtain ⟨F, hb, ht, hF⟩ := ih
-    let G := insert a F
-    let embed : F → G := fun z => ⟨z, Finset.mem_insert_of_mem z.property⟩
-    have haG : a ∈ G := Finset.mem_insert_self a F
-    have hbG : b ∈ G := Finset.mem_insert_of_mem hb
-    have htG : t ∈ G := Finset.mem_insert_of_mem ht
-    have hG : RevealedPreferred (fun z : G => p z) (fun z : G => q z)
-        ⟨b, hbG⟩ ⟨t, htG⟩ :=
-      revealedPreferred_reindex (fun z : G => p z) (fun z : G => q z) embed hF
-    have habG : DirectlyRevealedPreferred (fun z : G => p z) (fun z : G => q z)
-        ⟨a, haG⟩ ⟨b, hbG⟩ := hab
-    exact ⟨G, haG, htG, hG.head habG⟩
-
-/-- GARP is a finite-character restriction even for arbitrary observation sets.
-This is a graph statement, not an infinite-data utility sufficiency theorem. -/
-theorem graphGARP_iff_all_finite_restrictions (p q : T → Bundle L) :
-    GraphGARP p q ↔
-      ∀ F : Finset T, GraphGARP (fun z : F => p z) (fun z : F => q z) := by
-  constructor
-  · intro hgarp F
-    exact graphGARP_reindex p q Subtype.val hgarp
-  · intro hfinite s t hst hcheap
-    obtain ⟨F, hs, ht, hF⟩ := exists_finset_revealedPreferred p q hst
-    exact hfinite F ⟨s, hs⟩ ⟨t, ht⟩ hF hcheap
 
 end MathEconLib.RevealedPreference

@@ -24,7 +24,8 @@ International Economic Review **8**(1), 67–77.
 [DOI: 10.2307/2525382](https://doi.org/10.2307/2525382).
 
 Ported from Victor H. Aguiar's Apache-2.0 Lean development
-[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), module `GlobalAfriat`.
+[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), modules `GlobalAfriat` and
+`RenyFinite` (nonnegative-price support comparisons).
 -/
 
 @[expose] public section
@@ -191,7 +192,7 @@ theorem globalAfriatSupport_strictlyIncreasing
     (U lam : T → ℝ) (p q : T → Bundle L) (t : T)
     (hp : ∀ i, 0 < p t i) (hlam : 0 < lam t) :
     StrictlyIncreasing (globalAfriatSupport U lam p q t) := by
-  intro x z hxz
+  intro z x hxz
   have hdot : dot (p t) z < dot (p t) x :=
     dot_strictlyIncreasing_of_pos hp hxz
   have hscaled :
@@ -199,6 +200,18 @@ theorem globalAfriatSupport_strictlyIncreasing
         lam t * (dot (p t) x - dot (p t) (q t)) :=
     mul_lt_mul_of_pos_left (sub_lt_sub_right hdot _) hlam
   exact add_lt_add_right hscaled _
+
+/-- A nonnegative nonzero price and a positive multiplier at `t` make its
+support increase when every coordinate increases. Other observations and the
+signs of the compared bundles are unrestricted. -/
+theorem globalAfriatSupport_lt_of_all_coordinates_lt
+    (U lam : T → ℝ) (p q : T → Bundle L) (t : T)
+    (hp : Nonnegative (p t)) (hne : p t ≠ 0) (hlam : 0 < lam t)
+    {x y : Bundle L} (hxy : ∀ i, x i < y i) :
+    globalAfriatSupport U lam p q t x < globalAfriatSupport U lam p q t y := by
+  have hdot := dot_lt_of_all_coordinates_lt hp hne hxy
+  exact add_lt_add_right
+    (mul_lt_mul_of_pos_left (sub_lt_sub_right hdot _) hlam) _
 
 /-- The lower envelope remains strictly increasing because all of its finite
 support planes increase strictly. -/

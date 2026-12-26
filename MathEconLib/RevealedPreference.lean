@@ -11,6 +11,7 @@ public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
 public import MathEconLib.RevealedPreference.InfiniteAfriat
+public import MathEconLib.RevealedPreference.WGARP
 
 /-!
 # Finite and infinite revealed preference
@@ -30,6 +31,10 @@ quasiconcave, and semistrictly increasing; rationalization includes strict compa
 for strictly cheaper alternatives. The proof fixes positive rational-pair margins
 before taking finite subfamilies and applies compactness in an ordinary real utility
 cube. No continuity, concavity, or uniqueness conclusion is asserted for infinite data.
+
+`WGARP` reuses finite Afriat on each pair of observations to characterize WGARP by
+continuous, strictly increasing, sign-asymmetric numerical preferences and finite
+coherent coalitional multi-utility. Its choice interface accommodates cyclic preferences.
 
 See the leaf modules for hypotheses, sources, and proof provenance, and
 `MathEconLibExamples.RevealedPreference` for checked applications.

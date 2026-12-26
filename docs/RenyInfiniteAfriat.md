@@ -23,6 +23,9 @@ are permitted. Continuity, concavity, and unique demand are not conclusions.
 
 ## Rationalization interfaces
 
+Import `MathEconLib.RevealedPreference.RenyData` for both regularity predicates
+and their bridge without importing the infinite-data compactness proof.
+
 `RenyRationalizes.weakUtilityRationalizes` forgets the strict-affordability
 clause. `weakUtilityRationalizes_iff_utilityRationalizes` identifies
 `WeakUtilityRationalizes` on a `Dataset` with the existing `UtilityRationalizes`
@@ -60,11 +63,20 @@ conclusions, and the terminal `infinite_reny_characterization` remain unchanged.
 The margin theorem is in the `InfiniteAfriat` namespace; the other declarations
 are in `MathEconLib.RevealedPreference`.
 
+The module cleanup preserves declaration names and characterization statements.
+The review-requested generalization of
+`globalAfriatSupport_lt_of_all_coordinates_lt` changes its argument order to
+`U lam p q t` and replaces global price admissibility and multiplier positivity
+with `Nonnegative (p t)`, `p t ≠ 0`, and `0 < lam t`. This allows geometry-only
+clients to compare one support without restricting other observations.
+
 ## Proof dependencies
 
 1. The merged finite GARP certificate and Afriat envelope API gives a finite
-   continuous concave rationalization. `RenyFinite` supplies the additional
-   nonnegative-price monotonicity and semistrictness lemmas and handles empty data.
+   continuous concave rationalization. `Basic` supplies the nonnegative-price
+   expenditure lemmas and `AfriatGeometry` the support comparisons, with hypotheses
+   only at the selected observation. `GARP` supplies reindexing and finite character.
+   `RenyFinite` assembles the semistrict finite rationalization and handles empty data.
 2. Countability of rational strong pairs gives one positive margin
    schedule whose mass over every finite set is at most one half, using Mathlib's
    `Set.Countable.exists_pos_forall_sum_le`.
@@ -107,6 +119,11 @@ claims. Run the repository's import checks, `lake build`, and
 `python3 scripts/check-proof-integrity.py` for acceptance.
 
 ## Sources and scope
+
+The proof is a GKS-inspired adaptation of Reny's characterization, not a
+formalization of Reny's original utility construction. Formalizing that original
+argument, a reusable economics-facing GKS interface with a concrete client, and
+broader budget-slack and price-theory infrastructure are separate follow-ups.
 
 Philip J. Reny (2015), *A Characterization of Rationalizable Consumer Behavior*,
 Econometrica **83**(1), 175–192, Theorem 1,
