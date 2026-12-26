@@ -18,6 +18,7 @@ import MathEconLibTest.Choice.CompactPublicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
 import MathEconLibTest.Choice.MatchingConditionsImport
+import MathEconLibTest.Choice.MixedLogitPublicImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
@@ -51,6 +52,7 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.FrischWaughLovell
+import MathEconLibTest.Econometrics.MixedLogitAutomobile
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential

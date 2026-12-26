@@ -45,6 +45,13 @@ public import MathEconLib.Choice.Matching.SubstituteEnvelope
 public import MathEconLib.Choice.Matching.WeakSubstitutability
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.Choice.PathIndependentMinorant
+public import MathEconLib.Choice.Stochastic.MixedLogit
+public import MathEconLib.Choice.Stochastic.MixedLogit.Basic
+public import MathEconLib.Choice.Stochastic.MixedLogit.Logit
+public import MathEconLib.Choice.Stochastic.MixedLogit.Mixture
+public import MathEconLib.Choice.Stochastic.MixedLogit.Normalization
+public import MathEconLib.Choice.Stochastic.MixedLogit.Population
+public import MathEconLib.Choice.Stochastic.MixedLogit.Recovery
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
