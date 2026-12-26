@@ -134,7 +134,7 @@ theorem sparse_max (v : Finset I → ℝ) :
       ∀ z, feasible z → claim v z ≤ claim v w := by
   have hn : {w : Finset I → ℝ | feasible w}.Nonempty := by
     by_cases hI : Nonempty I
-    · letI := hI
+    · let := hI
       have hne : (univ : Finset I) ≠ ∅ := univ_nonempty.ne_empty
       refine ⟨fun S => if S = univ then 1 else 0, fun S => ?_, ?_, fun i => ?_⟩
       · by_cases h : S = univ <;> simp [h]
@@ -144,7 +144,7 @@ theorem sparse_max (v : Finset I → ℝ) :
         · intro S _ hs
           simp [hs]
         · simp
-    · letI : IsEmpty I := not_nonempty_iff.mp hI
+    · let : IsEmpty I := not_nonempty_iff.mp hI
       exact ⟨fun _ => 0, fun _ => le_rfl, rfl, fun i => isEmptyElim i⟩
   have hc : Continuous (claim v) := by unfold claim; fun_prop
   obtain ⟨u, hu, hmax⟩ := compact_weights.exists_isMaxOn hn hc.continuousOn
@@ -207,8 +207,10 @@ private theorem singleton_feasible : feasible (singletonWorth : Finset I → ℝ
     · simp
 
 -- Only singleton coalitions have positive worth in this game.
+omit [DecidableEq I] in
 private theorem singleton_claim (w : Finset I → ℝ) :
     claim singletonWorth w = ∑ i : I, w {i} := by
+  classical
   let A := univ.image (fun i : I => ({i} : Finset I))
   have hA (S : Finset I) : S ∈ A ↔ S.card = 1 := by
     simp only [A, mem_image, mem_univ, true_and]
