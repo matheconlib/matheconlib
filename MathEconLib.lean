@@ -231,6 +231,12 @@ public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StochasticDominance
+public import MathEconLib.Production.CounterfactualProfit
+public import MathEconLib.Production.FiniteTechnology
+public import MathEconLib.Production.ProfitObservations
+public import MathEconLib.Production.Recession
+public import MathEconLib.Production.Recovery
+public import MathEconLib.Production.RichPrices
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
