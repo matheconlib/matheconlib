@@ -47,7 +47,7 @@ theorem average_mix (π : FinDist S) (u : S → A → ℝ) (K L : S → FinDist 
   exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 private theorem joint_mix (π : FinDist S) (u : S → A → ℝ)
-    (K L : S → FinDist A) (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (hab : a+b = 1) :
+    (K L : S → FinDist A) (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1) :
     ∃ M, information π M ≤ a * information π K + b * information π L ∧
       average π u M = a * average π u K + b * average π u L := by
   let t : unitInterval := ⟨a, ha.le, by linarith⟩
@@ -115,9 +115,9 @@ theorem least_information_price [Nonempty A] (π : FinDist S) (u : S → A → �
 /-- Concavity in available nats, stated directly for optimal policies.
 No price is needed at zero. -/
 theorem value_concave (π : FinDist S) (u : S → A → ℝ)
-    {C D a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a+b = 1)
+    {C D a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     {K L M : S → FinDist A} (hk : information π K ≤ C) (hl : information π L ≤ D)
-    (hm : PricedOptimum (information π) (average π u) (a*C + b*D) M) :
+    (hm : PricedOptimum (information π) (average π u) (a * C + b * D) M) :
     a * average π u K + b * average π u L ≤ average π u M := by
   obtain ⟨N, hi, he⟩ := joint_mix π u K L a b ha hb hab
   exact he.ge.trans (hm.2.1 N (hi.trans (add_le_add
