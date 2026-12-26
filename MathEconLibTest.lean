@@ -55,6 +55,7 @@ import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
+import MathEconLibTest.ForMathlib.LogicalCompactness.Compatibility
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
@@ -162,9 +163,15 @@ import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
+import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
+import MathEconLibTest.RevealedPreference.GARP
 import MathEconLibTest.RevealedPreference.Geometry
+import MathEconLibTest.RevealedPreference.InfiniteAfriat
+import MathEconLibTest.RevealedPreference.MonotoneGeometry
+import MathEconLibTest.RevealedPreference.RenyCompatibility
+import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime

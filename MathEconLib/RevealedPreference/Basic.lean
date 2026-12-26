@@ -40,7 +40,8 @@ International Economic Review **8**(1), 67–77.
 
 Ported from Victor H. Aguiar's Apache-2.0 Lean development
 [WGARP Lean](https://github.com/vaguiarl/wgarp-lean), modules
-`Data`, `AffineBasics`, and the interior-budget lemma from `Necessity`.
+`Data`, `AffineBasics`, the interior-budget lemma from `Necessity`, and the
+nonnegative-price expenditure lemmas from `RenyFinite`.
 The finite classical Afriat result is covered; the pairwise WGARP and infinite-data
 extensions are outside this module's scope.
 -/
@@ -148,6 +149,31 @@ theorem dot_strictlyIncreasing_of_pos
   · intro i _hi
     exact mul_le_mul_of_nonneg_left (hle i) (hp i).le
   · exact ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_left hi (hp i)⟩
+
+/-- A nonzero nonnegative price vector assigns positive weight to some good. -/
+theorem exists_positive_coordinate_of_nonnegative_ne_zero
+    {p : Bundle L} (hp : Nonnegative p) (hne : p ≠ 0) :
+    ∃ i, 0 < p i := by
+  by_contra hnone
+  apply hne
+  funext i
+  have hle : p i ≤ 0 := by
+    apply le_of_not_gt
+    intro hi
+    exact hnone ⟨i, hi⟩
+  exact le_antisymm hle (hp i)
+
+/-- With a nonzero nonnegative price, raising every good strictly raises
+expenditure, even if some goods have zero price. -/
+theorem dot_lt_of_all_coordinates_lt
+    {p x y : Bundle L} (hp : Nonnegative p) (hne : p ≠ 0)
+    (hxy : ∀ i, x i < y i) : dot p x < dot p y := by
+  unfold dot
+  apply Finset.sum_lt_sum
+  · intro i _hi
+    exact mul_le_mul_of_nonneg_left (hxy i).le (hp i)
+  · obtain ⟨i, hi⟩ := exists_positive_coordinate_of_nonnegative_ne_zero hp hne
+    exact ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_left (hxy i) hi⟩
 
 /-- Observed expenditure is strictly increasing under strict dominance. -/
 theorem expenditure_strictlyIncreasing

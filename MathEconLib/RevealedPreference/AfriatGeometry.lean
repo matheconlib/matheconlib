@@ -13,8 +13,9 @@ public import MathEconLib.RevealedPreference.Basic
 This module is independent of GARP and its certificate construction. Prices and
 observed bundles are unrestricted arrays. Continuity, concavity, and interpolation
 need no sign restrictions; strict increase requires positive prices and multipliers,
-with no nonnegativity assumption on observed bundles. Weak budget maximization needs
-only nonnegative multipliers. The finite lower envelope requires nonempty observations.
+with no nonnegativity assumption on observed bundles. Coordinatewise monotonicity allows
+nonnegative prices and multipliers. Weak budget maximization needs only nonnegative
+multipliers. The finite lower envelope requires nonempty observations.
 
 ## References and provenance
 
@@ -23,7 +24,8 @@ International Economic Review **8**(1), 67–77.
 [DOI: 10.2307/2525382](https://doi.org/10.2307/2525382).
 
 Ported from Victor H. Aguiar's Apache-2.0 Lean development
-[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), module `GlobalAfriat`.
+[WGARP Lean](https://github.com/vaguiarl/wgarp-lean), modules `GlobalAfriat` and
+`RenyFinite` (nonnegative-price support comparisons).
 -/
 
 @[expose] public section
@@ -154,6 +156,36 @@ theorem globalAfriatUtility_concaveOn [Fintype T] [Nonempty T]
   rw [← heq]
   exact henvelope
 
+/-- A nonnegative price vector defines a coordinatewise nondecreasing linear
+functional; the bundles themselves need not be nonnegative. -/
+theorem dot_monotone_of_nonnegative {p : Bundle L} (hp : Nonnegative p) :
+    Monotone (dot p) := by
+  intro x y hxy
+  exact dotProduct_le_dotProduct_of_nonneg_left hxy hp
+
+/-- A nonnegative multiplier and nonnegative prices at `t` make its affine
+support coordinatewise nondecreasing. Other observations are unrestricted. -/
+theorem globalAfriatSupport_monotone
+    (U lam : T → ℝ) (p q : T → Bundle L) (t : T)
+    (hp : Nonnegative (p t)) (hlam : 0 ≤ lam t) :
+    Monotone (globalAfriatSupport U lam p q t) := by
+  intro x y hxy
+  exact add_le_add le_rfl
+    (mul_le_mul_of_nonneg_left
+      (sub_le_sub_right (dot_monotone_of_nonnegative hp hxy) _) hlam)
+
+/-- Nonnegative prices and multipliers make the finite envelope coordinatewise
+nondecreasing. Zero multipliers and zero-price goods are allowed. -/
+theorem globalAfriatUtility_monotone [Fintype T] [Nonempty T]
+    (U lam : T → ℝ) (p q : T → Bundle L)
+    (hp : ∀ t, Nonnegative (p t)) (hlam : ∀ t, 0 ≤ lam t) :
+    Monotone (globalAfriatUtility U lam p q) := by
+  intro x y hxy
+  apply le_globalAfriatUtility_of_le_supports
+  intro t
+  exact (globalAfriatUtility_le_support U lam p q t x).trans
+    (globalAfriatSupport_monotone U lam p q t (hp t) (hlam t) hxy)
+
 /-- A positive multiplier and strictly positive price vector make a global
 support plane strictly increasing. -/
 theorem globalAfriatSupport_strictlyIncreasing
@@ -168,6 +200,18 @@ theorem globalAfriatSupport_strictlyIncreasing
         lam t * (dot (p t) x - dot (p t) (q t)) :=
     mul_lt_mul_of_pos_left (sub_lt_sub_right hdot _) hlam
   exact add_lt_add_right hscaled _
+
+/-- A nonnegative nonzero price and a positive multiplier at `t` make its
+support increase when every coordinate increases. Other observations and the
+signs of the compared bundles are unrestricted. -/
+theorem globalAfriatSupport_lt_of_all_coordinates_lt
+    (U lam : T → ℝ) (p q : T → Bundle L) (t : T)
+    (hp : Nonnegative (p t)) (hne : p t ≠ 0) (hlam : 0 < lam t)
+    {x y : Bundle L} (hxy : ∀ i, x i < y i) :
+    globalAfriatSupport U lam p q t x < globalAfriatSupport U lam p q t y := by
+  have hdot := dot_lt_of_all_coordinates_lt hp hne hxy
+  exact add_lt_add_right
+    (mul_lt_mul_of_pos_left (sub_lt_sub_right hdot _) hlam) _
 
 /-- The lower envelope remains strictly increasing because all of its finite
 support planes increase strictly. -/

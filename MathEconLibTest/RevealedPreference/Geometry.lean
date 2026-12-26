@@ -18,8 +18,16 @@ prices, or nonnegative observed choices. Strict increase adds positive prices.
 set_option linter.privateModule false
 
 assert_not_exists MathEconLib.RevealedPreference.GraphGARP
+assert_not_exists MathEconLib.RevealedPreference.RenyPriceAdmissible
 
 open MathEconLib.RevealedPreference
+
+-- Only the selected support has sign restrictions; no finite observation type is needed.
+example {L : ℕ} {T : Type*} (U lam : T → ℝ) (p q : T → Bundle L) (t : T)
+    (hp : Nonnegative (p t)) (hne : p t ≠ 0) (hlam : 0 < lam t)
+    {x y : Bundle L} (hxy : ∀ i, x i < y i) :
+    globalAfriatSupport U lam p q t x < globalAfriatSupport U lam p q t y :=
+  globalAfriatSupport_lt_of_all_coordinates_lt U lam p q t hp hne hlam hxy
 
 example {L : ℕ} {T : Type*} [Fintype T] [Nonempty T]
     (U lam : T → ℝ) (p q : T → Bundle L) :
