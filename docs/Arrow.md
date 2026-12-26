@@ -19,6 +19,34 @@ is also anonymous. For an infinite electorate the witness uses classical choice 
 ignore every finite change in votes. It makes no claim of anonymity under all permutations
 or of being a computable voting algorithm.
 
+## Why multiple dispatch for Arrow?
+
+Suppose two committees use the same three projects and the same two voters. In the
+first committee only Alice must rank strictly. In the second only Bob must rank
+strictly. A profile in which Bob is indifferent among all projects and Alice ranks
+strictly is admissible in the first committee alone. Exchanging their ballots gives
+the reverse example. **Neither domain contains the other.** The last
+[client test](../MathEconLibTest/SocialChoice/ArrowDispatch.lean) proves both
+directions. A rule on either domain need only be defined on its admissible profiles.
+
+The question an economist asks in either case is the same. Given the ballots the
+committee accepts and the axioms its rule satisfies, what can we conclude about
+who decides? Arrow's theorem is a useful test of how a library should organize
+[a result with several formulations](https://plato.stanford.edu/entries/arrows-theorem/).
+
+* **For nested assumptions, prove the implication once.** On a nonempty electorate
+  with the full weak domain, `IsStrongPareto.isPareto` derives ordinary Pareto.
+  A client that only needs ordinary Pareto can use that lemma directly.
+* **For incomparable domains, isolate the common argument.** Both committees allow
+  the three-alternative comparisons required by `TripleRich`. Each domain supplies
+  this property. The same decisive-coalition proof then works within either domain.
+  The [restricted-domain example](#a-domain-check-that-changes-the-answer) shows
+  what breaks when those comparisons are missing.
+* **When the premises change the conclusion, make that visible to the caller.**
+  Under IIA, strict pairwise nonimposition allows a voter whose strict preferences
+  society systematically reverses. Pareto rules out that reversal on these domains.
+  The caller can use `arrow` in both cases. The conclusion records the difference.
+
 ## Calling the theorem
 
 ```lean
@@ -33,24 +61,40 @@ example [Finite N] {F : SocialWelfareFunction (mixedProfiles S X)}
     (hP : IsPareto F) (hI : IsIIA F) : IsDictatorial F := by
   have answer := arrow hab hac hbc hP hI
   exact answer
+
+example [Finite N] {F : SocialWelfareFunction (mixedProfiles S X)}
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hN : IsPairwiseNonimposed F) (hI : IsIIA F) :
+    IsDictatorial F ∨ IsInverselyDictatorial F := by
+  have answer := arrow hab hac hbc hN hI
+  exact answer
 ```
 
 The members of `S` rank strictly. Everyone else may tie. The choices `S = ∅` and
-`S = Set.univ` give the unrestricted weak and strict domains, respectively. The two
-domains requiring just voter 1 or just voter 2 to rank strictly are incomparable.
-Lean proves richness for both with the same construction. The set of alternatives
-can be infinite. The three inequalities exhibit distinct alternatives explicitly.
+`S = Set.univ` give the unrestricted weak and strict domains, respectively. Both
+calls work for either committee above. The three inequalities exhibit distinct
+alternatives explicitly. The set of alternatives can be infinite.
 
-The analogy to Julia’s multiple dispatch is at **elaboration time**. The type of the rule
-records the domain. [`ArrowMethod`](../MathEconLib/SocialChoice/ArrowDispatch.lean)
-uses the types of both supplied proofs, the domain instances and the electorate size
-to infer the conclusion. For Pareto and IIA the finite method has priority. The general
-criterion applies when a proof of finiteness is unavailable. The caller supplies the voting axioms.
-Lean checks the proof selected for that combination. There is no runtime search through preference profiles.
+[Julia’s multiple dispatch](https://docs.julialang.org/en/v1/manual/methods/)
+selects a method using the types of several arguments. Here Lean performs
+[instance synthesis](https://lean-lang.org/doc/reference/latest/Type-Classes/Instance-Synthesis/)
+while elaborating the proof. The rule carries its domain in its type. The two
+premise types select an [`ArrowMethod`](../MathEconLib/SocialChoice/ArrowDispatch.lean),
+subject to the available domain and electorate instances. Its conclusion is an
+`outParam`. In each example, Lean infers the type of `answer` before `exact` checks
+it against the goal. The caller still supplies the proofs of the voting axioms.
+
+For Pareto and IIA, Lean gives priority to dictatorship when it can synthesize
+`Finite N`. Otherwise the lower-priority method gives the finite winning split
+criterion. An unknown electorate size can therefore be left open. To use the
+criterion even in a finite electorate, call `isDictatorial_iff_hasFiniteWinningSplit`
+directly. Named theorems remain available independently of dispatch.
 
 The table lists the two inputs after `hab hac hbc`. A row with two assumptions in
 one column takes a single conjunction, for example `And.intro hT hI`. The common
-finite rows use `TripleRich`. Strict, unrestricted weak and mixed domains supply it.
+finite rows and both arbitrary-electorate rows require `TripleRich`. Strict,
+unrestricted weak and mixed domains supply it. The two strong Pareto rows
+specialize directly to the unrestricted weak domain.
 
 | Electorate and domain | First proof | Second proof | Conclusion |
 |---|---|---|---|
@@ -102,10 +146,6 @@ A single observed choice with an unknown tie breaker can lose this information.
   all weak and strict individual support for that comparison is retained. This implies
   IIA for complete social orders. Global raising holds rankings among the other alternatives
   fixed, so the corresponding method takes IIA separately and needs admissible top raises.
-
-Nested implications are ordinary lemmas. For example, `IsPairwisePositiveAssociation.isIIA`
-and `IsStrongPareto.isPareto` with a nonempty electorate derive the weaker hypotheses.
-The methods expose the useful conclusions without duplicating the proofs.
 
 ## Why one split vote is enough
 
@@ -170,10 +210,15 @@ is what makes the difference.
    including ties. For global raising, show [`TopRaisingRich`](../MathEconLib/SocialChoice/ArrowAxioms.lean)
    instead. The [mixed-domain instances](../MathEconLib/SocialChoice/MixedProfiles.lean)
    illustrate the constructions.
-3. Reuse `arrow` with the proofs furnished by the application. For an abstract electorate
-   without a size assumption, use `isDictatorial_iff_hasFiniteWinningSplit` or
-   `isPareto_isIIA_iff_unique_ultrafilter_refinement` directly. Add a new method only
-   when the inputs determine a distinct, useful conclusion.
+3. Call `arrow` with the application's proofs. A new domain that supplies the required
+   properties already works with the existing methods. A named theorem such as
+   `isPareto_isIIA_iff_unique_ultrafilter_refinement` can give additional structure.
+4. Add a method only when the premises warrant a distinct conclusion. Prove a named
+   theorem first, then make the instance a short application of that theorem. Test
+   that the public import infers the result without a type annotation. If methods
+   overlap, document the priority and test both cases. If the same inputs support
+   two equally useful conclusions, keep separately named theorems so the caller
+   can choose.
 
 The interface concerns ordinal social welfare functions. It does not cover randomized
 rules, approximate independence, strategic implementation or every restricted domain.
@@ -209,10 +254,11 @@ infrastructure for classical results. No claim of priority is made.
 * [Fishburn (1970)](https://doi.org/10.1016/0022-0531(70)90015-3) and
   [Kirman and Sondermann (1972)](https://doi.org/10.1016/0022-0531(72)90106-8)
   motivate the infinite-electorate and decisive-coalition results.
-* [Wilson (1972)](https://doi.org/10.1016/0022-0531(72)90051-8) and
-  [Holliday and Kelley (2020)](https://doi.org/10.1007/s00355-020-01238-2)
-  give context for nonimposition and reversed rankings. The exact domain and
-  nonimposition hypotheses here are specified above.
+* Murakami (1968) studies dictatorship or inverse dictatorship under strict
+  nonimposition. See [Holliday and Kelley (2020)](https://doi.org/10.1007/s00355-020-01238-2)
+  for the distinction between strict nonimposition and the nonimposition and
+  nonnullity hypotheses in [Wilson (1972)](https://doi.org/10.1016/0022-0531(72)90051-8).
+  The Lean results assume complete and transitive social preferences throughout.
 * [Ou-Yang (2015)](https://doi.org/10.1016/j.econlet.2015.09.033) studies hierarchy
   and strong Pareto. The two Lean equivalences distinguish the fixed final ranking
   from a requirement that unanimous ties stay ties.

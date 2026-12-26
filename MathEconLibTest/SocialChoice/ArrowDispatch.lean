@@ -121,4 +121,28 @@ example (S : Set N) :
       Nontrivial N ∧ (Infinite N ∨ ∀ z : X, z = a ∨ z = b) :=
   exists_nondictatorial_iff_infinite_or_binary hab (linearProfiles_subset_mixedProfiles S)
 
+-- Requiring different voters to rank strictly gives genuinely incomparable domains.
+omit hab hac hbc in
+example :
+    ¬ mixedProfiles ({true} : Set Bool) (Fin 3) ⊆ mixedProfiles {false} (Fin 3) ∧
+    ¬ mixedProfiles ({false} : Set Bool) (Fin 3) ⊆ mixedProfiles {true} (Fin 3) := by
+  have separate (i j : Bool) (hij : i ≠ j) :
+      ¬ mixedProfiles ({i} : Set Bool) (Fin 3) ⊆ mixedProfiles {j} (Fin 3) := by
+    let strict := CompletePreference.ofUtility (fun x : Fin 3 => x.val)
+    let tied := CompletePreference.ofUtility (fun _ : Fin 3 => (0 : ℕ))
+    let P : Profile Bool (fun _ => Fin 3) := fun k => if k = i then strict else tied
+    have hs : Std.Antisymm strict.le :=
+      ⟨fun x y hxy hyx => Fin.ext (Nat.le_antisymm hxy hyx)⟩
+    have hP : P ∈ mixedProfiles ({i} : Set Bool) (Fin 3) := by
+      intro k hk
+      have hk' : k = i := hk
+      subst k
+      simpa [P] using hs
+    intro hsub
+    have ht : Std.Antisymm tied.le := by
+      simpa [P, hij.symm] using hsub hP j (Set.mem_singleton j)
+    exact (by decide : (0 : Fin 3) ≠ 1)
+      (ht.antisymm 0 1 (Nat.le_refl 0) (Nat.le_refl 0))
+  exact ⟨separate true false (by decide), separate false true (by decide)⟩
+
 end MathEconLib.SocialChoice.Tests
