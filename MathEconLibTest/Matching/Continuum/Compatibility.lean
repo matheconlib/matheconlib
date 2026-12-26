@@ -77,6 +77,22 @@ example (f : MatchingMap μ ν) (u : PartnerUtilities A B)
     f.PointwiseStable u ↔ mkt.IsStableMatching f.toMeasurableEquiv.toEquiv.toPEquiv :=
   f.pointwiseStable_iff_classical u mkt hpref
 
+-- Exact representations on both sides give agreement, including at the outside option.
+example (f : MatchingMap μ ν) (u : PartnerUtilities A B) (mkt : MarriageMarket A B)
+    (hleft : ∀ a, (mkt.preferenceM a).toPreference.IsRepresentedBy
+      (fun x ↦ x.elim (u.outsideLeft a) (u.left a)))
+    (hright : ∀ b, (mkt.preferenceW b).toPreference.IsRepresentedBy
+      (fun x ↦ x.elim (u.outsideRight b) (u.right b))) :
+    (f.PointwiseStable u ↔ mkt.IsStableMatching f.toMeasurableEquiv.toEquiv.toPEquiv) ∧
+      ∀ a b, f.IsBlockingPair u a b ↔
+        mkt.IsBlockingPair f.toMeasurableEquiv.toEquiv.toPEquiv a b := by
+  have hpref : mkt.toPartnerComparisons = u.toPartnerComparisons := by
+    rw [mkt.toPartnerComparisons_eq_ofPreferences, PartnerUtilities.toPartnerComparisons]
+    exact congrArg₂ PartnerComparisons.ofPreferences
+      (funext fun a ↦ (Preference.isRepresentedBy_iff_eq_ofUtility _ _).mp (hleft a))
+      (funext fun b ↦ (Preference.isRepresentedBy_iff_eq_ofUtility _ _).mp (hright b))
+  exact ⟨f.pointwiseStable_iff_classical u mkt hpref, f.isBlockingPair_iff_classical u mkt hpref⟩
+
 -- Classical blocking retains its original conjunction, definitionally.
 example (mkt : MathEconLib.Matching.MarriageMarket A B) (f : A ≃. B) (a : A) (b : B) :
     mkt.IsBlockingPair f a b ↔ mkt.BlocksM f a b ∧ mkt.BlocksW f b a := Iff.rfl

@@ -182,6 +182,18 @@ theorem acceptableW_iff_preferenceW_lt (w : W) (partner : M) :
 @[simp] theorem preferenceW_symm (m : M) :
     mkt.symm.preferenceW m = mkt.preferenceM m := rfl
 
+/-- The strict partner comparisons are those of the two complete preference profiles. -/
+theorem toPartnerComparisons_eq_ofPreferences :
+    mkt.toPartnerComparisons =
+      PartnerComparisons.ofPreferences
+        (fun m ↦ (mkt.preferenceM m).toPreference)
+        (fun w ↦ (mkt.preferenceW w).toPreference) := by
+  apply PartnerComparisons.ext
+  · funext m x y
+    exact propext (mkt.ltM_iff_preferenceM_lt m x y)
+  · funext w x y
+    exact propext (mkt.ltW_iff_preferenceW_lt w x y)
+
 /-! ## Relabeling populations -/
 
 section Relabel

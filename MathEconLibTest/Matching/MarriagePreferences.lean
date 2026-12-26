@@ -82,6 +82,13 @@ example (m : M) : mkt.symm.preferenceW m = mkt.preferenceM m := by simp
 
 example (w : W) : mkt.symm.preferenceM w = mkt.preferenceW w := by simp
 
+example :
+    mkt.toPartnerComparisons =
+      PartnerComparisons.ofPreferences
+        (fun m ↦ (mkt.preferenceM m).toPreference)
+        (fun w ↦ (mkt.preferenceW w).toPreference) :=
+  mkt.toPartnerComparisons_eq_ofPreferences
+
 /-- Opposite rankings on the two sides ensure acceptability need not be mutual: men use
 `WithBot ℕ`, where being single is worst, and women use `WithTop ℕ`, where it is best. -/
 def asymmetric : MarriageMarket ℕ ℕ where
