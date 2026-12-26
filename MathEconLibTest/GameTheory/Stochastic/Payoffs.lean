@@ -17,6 +17,9 @@ afterwards. This checks the date convention and the order of transitions and rew
 A second machine starts only half the time when its owner tries. If the owner tries with
 probability one half, the expected reward at date one is one quarter, which checks the expectations
 over actions and over transitions together.
+
+If the owner starts the first machine with probability `p`, it pays nothing at once and `p` in
+expectation one stage later.
 -/
 
 @[expose] public noncomputable section
@@ -142,5 +145,34 @@ theorem stream_tryHalf : unreliable.stream false tryHalf () 1 = 1 / 4 := by
   rw [FinDist.expect_uniform, Fintype.expect_eq_sum_div_card]
   simp [unreliable, FinDist.expect_uniform, FinDist.expect_pure, Fin.sum_univ_two]
   norm_num
+
+/-! ### Starting the machine with probability `p` -/
+
+/-- While the machine is stopped, start it with probability `p`. -/
+def startWith (p : unitInterval) : Profile Actions := fun _ _ s ↦
+  match s with
+  | false => FinDist.mixture p (FinDist.pure (1 : Fin 2)) (FinDist.pure (0 : Fin 2))
+  | true => FinDist.pure (0 : Fin 1)
+
+/-- The next stage finds the machine running with probability `p`. -/
+example (p : unitInterval) :
+    (jointLaw (startWith p) [] false).expect
+      (fun a ↦ (machine.transition false a).pmf true) = (p : ℝ) := by
+  rw [jointLaw_expect_unit]
+  change (FinDist.mixture p (FinDist.pure (1 : Fin 2)) (FinDist.pure (0 : Fin 2))).expect _ = _
+  simp [FinDist.expect_mixture, FinDist.expect_pure, machine]
+
+/-- The start pays nothing at once. -/
+example (p : unitInterval) : machine.stream false (startWith p) () 0 = 0 :=
+  FinDist.expect_const (jointLaw (startWith p) [] false) 0
+
+/-- One stage later the expected reward is `p`. -/
+theorem stream_startWith (p : unitInterval) : machine.stream false (startWith p) () 1 = p := by
+  have reward (h : History Actions) (s : Bool) :
+      machine.stage (startWith p) () 0 h s = if s then 1 else 0 := FinDist.expect_const _ _
+  rw [Game.stream, Game.stage, jointLaw_expect_unit]
+  simp only [reward]
+  change (FinDist.mixture p (FinDist.pure (1 : Fin 2)) (FinDist.pure (0 : Fin 2))).expect _ = _
+  simp [FinDist.expect_mixture, FinDist.expect_pure, machine]
 
 end MathEconLibTest.GameTheory.Stochastic
