@@ -52,8 +52,10 @@ jobs:
           python3 scripts/tests/test_reviewer_features.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
-      - name: Test documentation Worker
-        run: node --test website/worker/index.test.js
+      - name: Test documentation Worker and deployment boundaries
+        run: |
+          node --test website/worker/index.test.js
+          python3 scripts/tests/test_upload_docs.py
       - name: Cache project build artifacts
         uses: actions/cache@v5
         with:
@@ -75,12 +77,26 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: true
           mk_all-check: false
-      - name: Regenerate import lists (same-repo PRs only)
+      - name: Check whether the PR head permits convenience commits
+        id: head_branch
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          encoded_ref=$(jq -rn --arg ref "$HEAD_REF" '$ref | @uri')
+          protected=$(gh api "repos/$GITHUB_REPOSITORY/branches/$encoded_ref" --jq '.protected')
+          case "$protected" in
+            true|false) echo "protected=$protected" >> "$GITHUB_OUTPUT" ;;
+            *) echo '::error::Could not determine branch protection.'; exit 1 ;;
+          esac
+      - name: Regenerate import lists (unprotected same-repo PRs only)
+        if: steps.head_branch.outputs.protected == 'false'
         run: |
           bash scripts/update-imports.sh
-      - name: Check import lists (fork PRs and pushes)
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+      - name: Check import lists (protected branches, fork PRs and pushes)
+        if: steps.head_branch.outputs.protected != 'false'
         run: |
           if ! bash scripts/update-imports.sh --check; then
             echo "::error::Import-list verification failed. Run locally: bash scripts/update-imports.sh, then commit MathEconLib.lean and MathEconLibTest.lean."
@@ -94,8 +110,8 @@ jobs:
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
       - name: Run environment linters
         run: lake lint
-      - name: Commit verified import lists (same-repo PRs only)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Commit verified import lists (unprotected same-repo PRs only)
+        if: steps.head_branch.outputs.protected == 'false'
         run: |
           git add MathEconLib.lean MathEconLibTest.lean
           if git diff --staged --quiet; then exit 0; fi

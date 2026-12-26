@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.Competition.FirmSupport
+public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.ForMathlib.NormalizedConeSeparation
 import Mathlib.Tactic.Linarith
 
