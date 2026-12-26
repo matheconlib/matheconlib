@@ -31,7 +31,7 @@ multiplier `μ ≥ 0` (the water-filling solution).
   `∑ k, η k * (w k - v k) ^ 2 + 2 * ∑ k, (μ - η k * v k) * (v k - w k)` more than `v`.
   When `w` respects the caps both sums are nonnegative. For nonnegative caps and `μ ≥ 0`,
   a clipped allocation meeting the target is therefore optimal
-  (`isOptimal_clipped`), and the identity gives the exact loss of any other allocation.
+  (`isOptimal_clipped`), and the identity gives the exact loss of any other allocation with the same total.
 * `isOptimal_iff`: for positive weights and nonnegative caps, an allocation is optimal iff
   it is `clipped η c μ` for
   some `μ ≥ 0` at which it meets the target; `existsUnique_isOptimal` states existence and
@@ -85,8 +85,9 @@ open Finset
 
 variable {ι : Type*}
 
-/-- The clipped allocation at multiplier `μ`: each coordinate takes `μ / η k`, the amount at which
-its half-marginal cost `η k * v k` equals `μ`, clipped at its cap `c k`. -/
+/-- At multiplier `μ`, coordinate `k` receives `min (c k) (μ / η k)`.
+For `η k ≠ 0`, the unclipped amount `μ / η k` has half-marginal cost `μ`.
+At zero weight, the allocation in that coordinate is `min (c k) 0`. -/
 def clipped (η c : ι → ℝ) (μ : ℝ) : ι → ℝ := fun k ↦ min (c k) (μ / η k)
 
 theorem clipped_apply (η c : ι → ℝ) (μ : ℝ) (k : ι) :
