@@ -56,6 +56,7 @@ import MathEconLibTest.Econometrics.DiDComparison
 import MathEconLibTest.Econometrics.DiDInference
 import MathEconLibTest.Econometrics.DiDModules
 import MathEconLibTest.Econometrics.DiDSharedControl
+import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
