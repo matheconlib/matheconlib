@@ -68,8 +68,12 @@ public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
+public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
+public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
@@ -124,6 +128,8 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
+public import MathEconLib.GeneralEquilibrium.PureExchange.HouseholdProgram
+public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
@@ -193,6 +199,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Preferences
@@ -209,6 +216,7 @@ public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
+public import MathEconLib.Probability.FinDist.Instruments
 public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Map
