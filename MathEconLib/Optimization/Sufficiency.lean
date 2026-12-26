@@ -36,8 +36,8 @@ The proof has two steps.
 
 1. **The variational inequality.** On the feasible set the objective lies below the Lagrangian,
    with equality at `x`. The Lagrangian is stationary at `x`, so the derivative `f'` of the
-   objective is nonpositive in every direction tangent to the feasible set. If the feasible set is
-   star-shaped at `x`, then `f' (y - x) ≤ 0` for every feasible `y`.
+   objective is nonpositive in every direction tangent to the feasible set. If the feasible part
+   of `D` is star-shaped at `x`, then `f' (y - x) ≤ 0` for every feasible `y ∈ D`.
 2. **From derivatives to values.** `QuasiconcaveOn.le_of_hasFDerivWithinAt_nonpos` turns
    `f' (y - x) ≤ 0` into `f y ≤ f x`, given a point `z` of the domain, feasible or not, with
    `f' (z - x) < 0`. When `f' = λ p` for a price vector `p` and `λ > 0`, this is the cheaper-point
@@ -52,7 +52,8 @@ The proof has two steps.
   objective at `x`. The objective need only be continuous elsewhere.
 * Only inequality constraints with a nonzero multiplier need be quasiconcave. Equality constraints
   need not be affine: it suffices that each `μⱼ hⱼ` be quasiconcave. Alternatively, no condition is
-  put on individual constraints if the feasible set is star-shaped at `x`, for example convex.
+  put on individual constraints if the feasible part of `D` is star-shaped at `x`, for example
+  convex.
 * The objective and constraints need these properties only on a convex set `D`, such as the positive
   orthant. The conclusion then concerns feasible points in `D`.
 * The carrier is any real normed space.
@@ -65,8 +66,8 @@ at `0`.
 * `ConstrainedProgram.IsKKTPoint.apply_nonpos_of_mem_posTangentConeAt`: step 1 for tangent
   directions.
 * `ConstrainedProgram.IsKKTPoint.isMaxOn_of_quasiconcaveOn`: sufficiency on a convex set `D`.
-* `ConstrainedProgram.IsKKTPoint.isMaxOn_of_quasiconcaveOn_of_starConvex`: the same with a
-  star-shaped feasible set in place of quasiconcave constraints.
+* `ConstrainedProgram.IsKKTPoint.isMaxOn_of_quasiconcaveOn_of_starConvex`: the same with the
+  feasible part of `D` star-shaped at `x` in place of quasiconcave constraints.
 * `ConstrainedProgram.IsKKTPoint.mem_solutions_of_quasiconcaveOn`: a KKT point with a nonzero
   objective derivative is a global solution.
 * `ConstrainedProgram.IsKKTPoint.mem_solutions_of_quasiconcaveOn_univ`: EME Theorem 12.9 without
