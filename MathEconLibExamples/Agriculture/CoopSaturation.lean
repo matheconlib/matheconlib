@@ -48,7 +48,7 @@ theorem average_bound [AddGroup G] {W : ℕ → ℝ} {x : G → ℝ} {p : ℝ}
     rw [Finset.card_map, hS, Finset.sum_map] at h
     exact h
   have total (i : G) : ∑ t, x (t + i) = (Fintype.card G : ℝ) * p :=
-    ((Equiv.addRight i).sum_comp x).trans he
+    (Equiv.sum_comp (Equiv.addRight i) x).trans he
   have h := Finset.sum_le_sum (s := Finset.univ) fun t _ => lower t
   rw [Finset.sum_comm] at h
   simp only [total, Finset.sum_const, Finset.card_univ, hS, nsmul_eq_mul] at h
