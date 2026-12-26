@@ -60,6 +60,7 @@ public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.ContractTheory.HiddenAction
 public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.Continuity
+public import MathEconLib.Decision.CropBasisRisk
 public import MathEconLib.Decision.ExpectedUtility
 public import MathEconLib.Decision.Independence
 public import MathEconLib.Decision.Lottery
