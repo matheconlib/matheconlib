@@ -8,11 +8,11 @@ module
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Algebra.BigOperators.Field
-public import Mathlib.Tactic.Continuity
-public import Mathlib.Tactic.FieldSimp
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Continuity
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
 
 /-!
 # Simplex least squares with an unpenalized intercept
@@ -39,6 +39,17 @@ noncomputable def loss (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
 /-- Global optimality over all simplex weights and real intercepts. -/
 def IsFit (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ) (w : FinDist I) (a : ℝ) : Prop :=
   ∀ (v : FinDist I) (b : ℝ), loss x y ridge w a ≤ loss x y ridge v b
+
+/-- The fit predicate is ordinary minimization on the weight-intercept product. -/
+theorem isFit_iff_isMinOn (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
+    (w : FinDist I) (a : ℝ) :
+    IsFit x y ridge w a ↔
+      IsMinOn (fun p : FinDist I × ℝ ↦ loss x y ridge p.1 p.2) Set.univ (w, a) := by
+  constructor
+  · intro h p _
+    exact h p.1 p.2
+  · intro h v b
+    exact h (Set.mem_univ (v, b))
 
 /-- The intercept minimizing squared error for fixed weights. -/
 noncomputable def intercept (x : I → J → ℝ) (y : J → ℝ) (w : FinDist I) : ℝ :=
@@ -96,18 +107,25 @@ theorem exists_fit (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
   refine ⟨w, intercept x y w, fun v b ↦ ?_⟩
   exact (hw (Set.mem_univ v)).trans (loss_intercept_le x y ridge v b)
 
-/-- Positive ridge identifies the weights even if the predictor columns are collinear. -/
-theorem IsFit.weights_unique (x : I → J → ℝ) (y : J → ℝ) {ridge : ℝ}
-    (hr : 0 < ridge) {w v : FinDist I} {a b : ℝ}
-    (hw : IsFit x y ridge w a) (hv : IsFit x y ridge v b) : w = v := by
+/-- Exact midpoint loss identity, separating prediction and weight distances.
+No sign restriction on the ridge coefficient is needed for this identity. -/
+theorem loss_midpoint (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
+    (w v : FinDist I) (a b : ℝ) :
+    4 * loss x y ridge
+      (FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩ w v) ((a + b) / 2) =
+      2 * loss x y ridge w a + 2 * loss x y ridge v b -
+      (∑ j, ((a + w.expect (fun i ↦ x i j)) -
+        (b + v.expect (fun i ↦ x i j)))^2) -
+      ridge * ∑ i, (w.pmf i - v.pmf i)^2 := by
   let t : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
   let m := FinDist.mixture t w v
+  change 4 * loss x y ridge m ((a + b) / 2) = _
   have he (j : J) :
       (((a + b) / 2 + m.expect (fun i ↦ x i j) - y j)^2) =
       ((a + w.expect (fun i ↦ x i j) - y j)^2) / 2 +
       ((b + v.expect (fun i ↦ x i j) - y j)^2) / 2 -
-      ((a + w.expect (fun i ↦ x i j) - y j) -
-        (b + v.expect (fun i ↦ x i j) - y j))^2 / 4 := by
+      ((a + w.expect (fun i ↦ x i j)) -
+        (b + v.expect (fun i ↦ x i j)))^2 / 4 := by
     dsimp [m]
     rw [FinDist.expect_mixture]
     simp only [t, smul_eq_mul]
@@ -116,18 +134,21 @@ theorem IsFit.weights_unique (x : I → J → ℝ) (y : J → ℝ) {ridge : ℝ}
       (w.pmf i - v.pmf i)^2 / 4 := by
     change ((1 / 2 : ℝ) * w.pmf i + (1 - 1 / 2) * v.pmf i)^2 = _
     ring
-  have hid : 4 * loss x y ridge m ((a + b) / 2) =
-      2 * loss x y ridge w a + 2 * loss x y ridge v b -
-      (∑ j, ((a + w.expect (fun i ↦ x i j) - y j) -
-        (b + v.expect (fun i ↦ x i j) - y j))^2) -
-      ridge * ∑ i, (w.pmf i - v.pmf i)^2 := by
-    simp only [loss, he, hp, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.sum_div]
-    ring
+  simp only [loss, he, hp, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    ← Finset.sum_div]
+  ring
+
+/-- Positive ridge identifies the weights even if the predictor columns are collinear. -/
+theorem IsFit.weights_unique (x : I → J → ℝ) (y : J → ℝ) {ridge : ℝ}
+    (hr : 0 < ridge) {w v : FinDist I} {a b : ℝ}
+    (hw : IsFit x y ridge w a) (hv : IsFit x y ridge v b) : w = v := by
+  let t : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
+  let m := FinDist.mixture t w v
+  have hid := loss_midpoint x y ridge w v a b
   have h1 := hw m ((a + b) / 2)
   have h2 := hv m ((a + b) / 2)
-  have hsq : 0 ≤ ∑ j, ((a + w.expect (fun i ↦ x i j) - y j) -
-      (b + v.expect (fun i ↦ x i j) - y j))^2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hsq : 0 ≤ ∑ j, ((a + w.expect (fun i ↦ x i j)) -
+      (b + v.expect (fun i ↦ x i j)))^2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hdist : (∑ i, (w.pmf i - v.pmf i)^2) = 0 := by
     have hn : 0 ≤ ∑ i, (w.pmf i - v.pmf i)^2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     nlinarith

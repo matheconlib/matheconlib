@@ -6,6 +6,8 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Fit
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # Ties in unregularized simplex least squares
@@ -33,23 +35,8 @@ theorem IsFit.zero_iff {x : I → J → ℝ} {y : J → ℝ} {w : FinDist I} {a 
   · intro hv
     let t : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
     let m := FinDist.mixture t w v
-    have he (j : J) :
-        (((a + b) / 2 + m.expect (fun i ↦ x i j) - y j)^2) =
-        ((a + w.expect (fun i ↦ x i j) - y j)^2) / 2 +
-        ((b + v.expect (fun i ↦ x i j) - y j)^2) / 2 -
-        ((a + w.expect (fun i ↦ x i j)) -
-          (b + v.expect (fun i ↦ x i j)))^2 / 4 := by
-      dsimp [m]
-      rw [FinDist.expect_mixture]
-      simp only [t, smul_eq_mul]
-      ring
-    have hid : 4 * loss x y 0 m ((a + b) / 2) =
-        2 * loss x y 0 w a + 2 * loss x y 0 v b -
-        (∑ j, ((a + w.expect (fun i ↦ x i j)) -
-          (b + v.expect (fun i ↦ x i j)))^2) := by
-      simp only [loss, he, zero_mul, add_zero, Finset.sum_sub_distrib,
-        Finset.sum_add_distrib, ← Finset.sum_div]
-      ring
+    have hid := loss_midpoint x y 0 w v a b
+    simp only [zero_mul, sub_zero] at hid
     have h1 := hw m ((a + b) / 2)
     have h2 := hv m ((a + b) / 2)
     have hn : 0 ≤ ∑ j, ((a + w.expect (fun i ↦ x i j)) -

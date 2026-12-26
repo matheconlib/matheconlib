@@ -5,8 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLibExamples.Econometrics.SyntheticDiD.Basic
-public import MathEconLibExamples.Econometrics.SyntheticDiD.Fit
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Donors
 
 /-!
 # Fitting synthetic difference in differences
@@ -29,12 +28,7 @@ open MathEconLib.Probability
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD
 
 variable {C I B A : Type*} [Fintype C] [Fintype I] [Fintype B] [Fintype A]
-variable (ω : FinDist C) (ν : FinDist I) (l : FinDist B) (π : FinDist A)
-
-/-- Match treated pre outcomes with a weighted donor average and a free intercept. -/
-def unitFit (ν : FinDist I) (Y : Panel C I B A) (r : ℝ) (ω : FinDist C) (a : ℝ) : Prop :=
-  IsFit (fun c b ↦ Y (.inl c) (.inl b)) (fun b ↦ ν.expect (fun i ↦ Y (.inr i) (.inl b)))
-    r ω a
+variable (ν : FinDist I) (l : FinDist B) (π : FinDist A)
 
 /-- Match each donor's post average with its weighted pre outcomes and a free intercept. -/
 def timeFit (π : FinDist A) (Y : Panel C I B A) (s : ℝ) (l : FinDist B) (b : ℝ) : Prop :=
@@ -46,28 +40,33 @@ def estimates (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A) (r s : ℝ) 
   {θ | ∃ (ω : FinDist C) (l : FinDist B) (a b : ℝ),
     unitFit ν Y r ω a ∧ timeFit π Y s l b ∧ contrast ω ν l π Y = θ}
 
+/-- A fitted time vector indexes the donor-only estimates. This is a union
+over all time solutions, with no implicit rule to break ties. -/
+theorem mem_estimates_iff_donor (Y : Panel C I B A) (r s θ : ℝ) :
+    θ ∈ estimates ν π Y r s ↔
+      ∃ (v : FinDist B) (b : ℝ), timeFit π Y s v b ∧ θ ∈ donorEstimates ν v π Y r := by
+  constructor
+  · rintro ⟨w, v, a, b, hw, hv, hx⟩
+    exact ⟨v, b, hv, w, a, hw, hx⟩
+  · rintro ⟨v, b, hv, w, a, hw, hx⟩
+    exact ⟨w, v, a, b, hw, hv, hx⟩
+
 /-- The estimator is defined for any data with donors and pre dates. -/
 theorem estimates_nonempty [Nonempty C] [Nonempty B] (Y : Panel C I B A) (r s : ℝ) :
     (estimates ν π Y r s).Nonempty := by
-  obtain ⟨w, a, hw⟩ := exists_fit (fun (c : C) (b : B) ↦ Y (.inl c) (.inl b))
-    (fun b ↦ ν.expect (fun i ↦ Y (.inr i) (.inl b))) r
   obtain ⟨v, b, hv⟩ := exists_fit (fun (t : B) (c : C) ↦ Y (.inl c) (.inl t))
     (fun c ↦ π.expect (fun a ↦ Y (.inl c) (.inr a))) s
-  exact ⟨_, w, v, a, b, hw, hv, rfl⟩
+  obtain ⟨θ, hθ⟩ := donorEstimates_nonempty ν v π Y r
+  exact ⟨θ, (mem_estimates_iff_donor ν π Y r s θ).mpr ⟨v, b, hv, hθ⟩⟩
 
 /-- With strictly positive penalties the fitted contrast is unique. -/
 theorem estimates_unique (Y : Panel C I B A) {r s : ℝ} (hr : 0 < r) (hs : 0 < s) :
     (estimates ν π Y r s).Subsingleton := by
-  rintro _ ⟨w, v, a, b, hw, hv, rfl⟩ _ ⟨w', v', a', b', hw', hv', rfl⟩
-  have ew : w = w' := IsFit.weights_unique _ _ hr hw hw'
-  have ev : v = v' := IsFit.weights_unique _ _ hs hv hv'
-  rw [ew, ev]
-
-omit [Fintype A] in
-/-- A change confined to treated post outcomes cannot change the unit fit. -/
-theorem unitFit_treatment (Y : Panel C I B A) (τ : I → A → ℝ) (r a : ℝ) :
-    unitFit ν (Y + treatment τ) r ω a ↔ unitFit ν Y r ω a := by
-  simp only [unitFit, Pi.add_apply, treatment, add_zero]
+  intro x hx y hy
+  obtain ⟨v, b, hv, h⟩ := (mem_estimates_iff_donor ν π Y r s x).mp hx
+  obtain ⟨v', b', hv', h'⟩ := (mem_estimates_iff_donor ν π Y r s y).mp hy
+  rw [IsFit.weights_unique _ _ hs hv' hv] at h'
+  exact donorEstimates_unique ν v π Y hr h h'
 
 omit [Fintype I] in
 /-- A change confined to treated post outcomes cannot change the time fit. -/
@@ -81,12 +80,11 @@ theorem estimates_treatment (Y : Panel C I B A) (τ : I → A → ℝ) (r s : �
     estimates ν π (Y + treatment τ) r s =
       (fun x ↦ x + ν.expect (fun i ↦ π.expect (τ i))) '' estimates ν π Y r s := by
   ext θ
-  simp only [estimates, Set.mem_ofPred_eq, unitFit_treatment, timeFit_treatment,
-    contrast_add, contrast_treatment, Set.mem_image]
+  simp only [mem_estimates_iff_donor, timeFit_treatment, donorEstimates_treatment, Set.mem_image]
   constructor
-  · rintro ⟨w, v, a, b, hw, hv, hθ⟩
-    exact ⟨_, ⟨w, v, a, b, hw, hv, rfl⟩, hθ⟩
-  · rintro ⟨_, ⟨w, v, a, b, hw, hv, rfl⟩, hθ⟩
-    exact ⟨w, v, a, b, hw, hv, hθ⟩
+  · rintro ⟨v, b, hv, x, hx, hθ⟩
+    exact ⟨x, ⟨v, b, hv, hx⟩, hθ⟩
+  · rintro ⟨x, ⟨v, b, hv, hx⟩, hθ⟩
+    exact ⟨v, b, hv, x, hx, hθ⟩
 
 end MathEconLib.Examples.Econometrics.SyntheticDiD

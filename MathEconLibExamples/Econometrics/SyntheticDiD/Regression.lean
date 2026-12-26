@@ -31,10 +31,6 @@ private lemma regression_expect_mul {X : Type*} [Fintype X] (w : FinDist X)
   change w.expect (s • f) = s • w.expect f
   exact w.expect_smul s f
 
-private lemma regression_expect_add {X : Type*} [Fintype X] (w : FinDist X)
-    (f g : X → ℝ) : w.expect (fun x ↦ f x + g x) = w.expect f + w.expect g :=
-  w.expect_add f g
-
 private lemma regression_expect_square_shift {X : Type*} [Fintype X]
     (w : FinDist X) (f : X → ℝ) (s : ℝ) :
     w.expect (fun x ↦ (f x - s) ^ 2) =
@@ -43,7 +39,7 @@ private lemma regression_expect_square_shift {X : Type*} [Fintype X]
       (fun x ↦ (f x ^ 2 - (2 * s) * f x) + s ^ 2) := by
     funext x
     ring
-  rw [he, regression_expect_add, FinDist.expect_sub, regression_expect_mul,
+  rw [he, expect_add', FinDist.expect_sub, regression_expect_mul,
     FinDist.expect_const]
 
 /-- The average squared residual in a product-weighted block. -/
@@ -57,7 +53,7 @@ private lemma blockLoss_shift {X T : Type*} [Fintype X] [Fintype T]
       2 * s * w.expect (fun x ↦ q.expect (R x)) + s ^ 2 := by
   unfold blockLoss
   simp_rw [regression_expect_square_shift]
-  rw [regression_expect_add, FinDist.expect_sub, regression_expect_mul,
+  rw [expect_add', FinDist.expect_sub, regression_expect_mul,
     FinDist.expect_const]
 
 variable {C I B A : Type*} [Fintype C] [Fintype I] [Fintype B] [Fintype A]

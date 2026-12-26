@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Identification
+import Mathlib.Tactic.Linarith
 
 /-!
 # One common effect across synthetic DiD donor pools
@@ -21,6 +22,8 @@ Arbitrary donor maps allow overlapping pools; injectivity is not required.
 open MathEconLib.Probability
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD
+
+open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 
 /-- Retain all treated rows and select donor rows through an arbitrary map. -/
 def restrictDonors {C D I B A : Type*} (e : D → C) (Y : Panel C I B A) : Panel D I B A
@@ -43,6 +46,19 @@ def donorPoolEffects (δ : K → ℝ) : Set ℝ :=
   {θ | ∃ (Z : Panel C I B A) (τ : I → A → ℝ),
     Y = Z + treatment τ ∧ ν.expect (fun i ↦ π.expect (τ i)) = θ ∧
       ∀ k, everyFit (δ k) (estimates ν π (restrictDonors (e k) Z) (r k) (s k))}
+
+/-- Every donor-pool restriction is imposed on the same full untreated panel. -/
+def poolRule (δ : K → ℝ) : BlockRule C I B A where
+  treated := ν
+  post := π
+  accepts Z := ∀ k, everyFit (δ k) (estimates ν π (restrictDonors (e k) Z) (r k) (s k))
+
+/-- Donor-pool effects are exactly the shared model's ATT identified set. -/
+theorem identify_pool_att (δ : K → ℝ) :
+    identify (poolRule e ν π r s δ) (Effect.att (postMean ν π Y)) Y =
+      donorPoolEffects e ν π Y r s δ := by
+  ext θ
+  exact mem_block_att_iff (poolRule e ν π r s δ) Y θ
 
 /-- Sharp observable characterization; every admissible effect has a common-world witness. -/
 theorem mem_donorPoolEffects_iff (δ : K → ℝ) (θ : ℝ) :
@@ -77,17 +93,17 @@ theorem donorPoolEffects_eq_Icc (δ lo hi : ℝ)
     (lower : IsLeast (pooledEstimates e ν π Y r s) lo)
     (upper : IsGreatest (pooledEstimates e ν π Y r s) hi) :
     donorPoolEffects e ν π Y r s (fun _ ↦ δ) = Set.Icc (hi - δ) (lo + δ) := by
+  rw [← set_commonRadius_eq_Icc (pooledEstimates e ν π Y r s) δ lo hi lower upper]
   ext θ
-  rw [mem_donorPoolEffects_iff, Set.mem_Icc]
+  rw [mem_donorPoolEffects_iff]
+  change (∀ k, ∀ x ∈ estimates ν π (restrictDonors (e k) Y) (r k) (s k),
+    |x - θ| ≤ δ) ↔ ∀ x, (∃ k, x ∈ estimates ν π (restrictDonors (e k) Y) (r k) (s k)) →
+      |x - θ| ≤ δ
   constructor
-  · intro h
-    obtain ⟨klo, hlo⟩ := lower.1
-    obtain ⟨khi, hhi⟩ := upper.1
-    exact ⟨by linarith [(abs_le.mp (h khi hi hhi)).2],
-      by linarith [(abs_le.mp (h klo lo hlo)).1]⟩
-  · rintro ⟨hl, hu⟩ k x hx
-    have hx' : x ∈ pooledEstimates e ν π Y r s := ⟨k, hx⟩
-    exact abs_le.mpr ⟨by linarith [lower.2 hx'], by linarith [upper.2 hx']⟩
+  · rintro h x ⟨k, hx⟩
+    exact h k x hx
+  · intro h k x hx
+    exact h x ⟨k, hx⟩
 
 /-- The smallest common tolerance is half the spread across all fits and donor pools. -/
 theorem donorPools_compatible_iff (δ lo hi : ℝ)

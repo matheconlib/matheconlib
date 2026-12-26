@@ -24,6 +24,30 @@ open MathEconLib.Examples.Econometrics.SyntheticDiD
 #check finite_donor_pool_bounds
 ~~~
 
+## Which module should I import?
+
+Follow the [synthetic DiD plan on the econometrics roadmap](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-8102388182)
+by starting with donor weights and adding time fitting only if the design calls for it.
+Each row below gives an import under `MathEconLibExamples.Econometrics.SyntheticDiD`.
+The short import above exposes all of them.
+
+| Research question | Module | What the researcher supplies |
+|---|---|---|
+| What does a given pair of weights estimate? | [Contrasts](../MathEconLibExamples/Econometrics/SyntheticDiD/Contrasts.lean) | A [panel](../MathEconLibExamples/Econometrics/SyntheticDiD/Basic.lean) and four weight vectors |
+| Which estimates fit the donors at fixed pre dates and weights? | [Donors](../MathEconLibExamples/Econometrics/SyntheticDiD/Donors.lean) | A pre-period distribution and a donor penalty |
+| What if we also fit the pre-period weights? | [Estimator](../MathEconLibExamples/Econometrics/SyntheticDiD/Estimator.lean) | A second penalty, possibly zero |
+| How does the published estimator relate to regression? | [Paper](../MathEconLibExamples/Econometrics/SyntheticDiD/Paper.lean) | A common adoption block and enough pre dates for the tuning rule |
+| Which observations are eligible? | [Adoption](../MathEconLibExamples/Econometrics/SyntheticDiD/Adoption.lean) | A cohort, calendar, comparison group and anticipation horizon |
+| Which effects can the same observations support? | [BlockModel](../MathEconLibExamples/Econometrics/SyntheticDiD/BlockModel.lean) and [DonorPools](../MathEconLibExamples/Econometrics/SyntheticDiD/DonorPools.lean) | Restrictions on the untreated panel and a target |
+| How does sampling error affect a fit chosen from the data? | [Sampling](../MathEconLibExamples/Econometrics/SyntheticDiD/Sampling.lean) | A simultaneous bound for the donor-by-date comparisons |
+
+The [roadmap](https://github.com/matheconlib/matheconlib/issues/914) separates
+attainable targets (EC1), potential outcomes (EC2), coverage (EC11) and estimator
+inference (EC12). Sections 3 and 4 apply EC1 and EC2 through the
+[shared DiD interfaces](https://github.com/matheconlib/matheconlib/pull/1327).
+Section 6 transfers a supplied simultaneous bound in the spirit of EC11.
+Its calibration under a particular sampling design remains separate.
+
 ## 1. Fit the estimator
 
 The starting point is Arkhangelsky, Athey, Hirshberg, Imbens and Wager,
@@ -59,6 +83,15 @@ and every minimizer has this coefficient. Zero weights are allowed.
 Individual fixed effects can be nonunique. The proof projects onto the
 space of weighted fitted values, then uses a residual perturbation to
 identify the treatment coefficient.
+
+At a fixed $\lambda$, `donorEstimates` fits only $w$ and the donor intercept.
+`mem_estimates_iff_donor` takes the union of those answers over all optimal
+$\lambda$. This preserves every tied fit. In the example below, fixing
+$\lambda$ and using the paper's donor penalty gives the single answer
+$\lambda_1-\lambda_2$. Fitting $\lambda$ can produce an entire interval.
+Both stages reuse [Fit](../MathEconLibExamples/Econometrics/SyntheticDiD/Fit.lean).
+`isFit_iff_isMinOn` connects the objective to Mathlib minimization, and
+`loss_midpoint` supplies a single quadratic identity for both weight problems.
 
 `paperEstimates` uses uniform $\nu,\pi$, $s=0$, and
 $r=|B|\sqrt{|I||A|}\,\widehat{\sigma}^2$. The variance pools all pre-treatment
@@ -109,6 +142,15 @@ separately. This also diagnoses dependence on dates when the fit is unique.
 
 ## 3. Say what makes the target causal
 
+**Calendar and potential outcomes (EC2).** `Adoption.Block` holds the
+adoption cohort fixed across dates when evaluating `PotentialResponse.select`.
+Consistency links that response to the observed outcome. Limited anticipation
+is a separate condition on the cells used as untreated comparisons.
+In the [constructed adoption test](../MathEconLibTest/Econometrics/SyntheticDiDAdoption.lean),
+every choice of donor and pre-period weights recovers the effect 2.
+Allowing one period of anticipation removes the 2007 cohort as a control in
+2006 and removes 2005 as a clean pre date for the 2006 cohort.
+
 Let $Y=Y^0+\mathbf 1_{I\times A}\tau$ with unrestricted real outcomes and
 possibly heterogeneous effects. The target $\theta=\sum_{i,a}\nu_i\pi_a\tau_{ia}$
 is fixed across fits. Neither fitting problem uses treated post outcomes.
@@ -138,6 +180,13 @@ The `DriftRule` instance uses the common `MeanModel` and `identify`
 interface from [the DiD toolkit](DiDControlSensitivity.md). The estimand and
 the observational model are separate. Choose the maintained restriction
 explicitly. A change in tolerance is an ordinary argument to the same model.
+
+**Attainability (EC1).** `BlockRule` uses `identifiedSet` through the shared
+`identify` interface. A single admissible panel must realize all components of
+a joint target. In `joint_effect_mean`, the treated post mean is 4. At zero
+drift for some optimal fit, the attainable pairs of effect and untreated mean
+are exactly $(x,4-x)$ for $x\in[-1,1]$. An effect of 1 and an untreated mean
+of 5 are each possible separately. Their combination would predict 6.
 
 ## 4. Compare donor pools on one panel
 
@@ -216,6 +265,46 @@ $g$ is the weight gradient of the full objective. With positive ridge,
 the gradient gap divided by the penalty. These are exact-real statements.
 A floating-point implementation needs its own error checks.
 
-Build the examples with `lake build MathEconLibTest.Econometrics.SyntheticDiD`.
-The scope is finite-panel optimization and sensitivity. Sampling theory,
-bootstrap consistency and data-dependent confidence intervals remain separate.
+## 6. Transfer a simultaneous error bound
+
+Fix the treated weights $\nu$ and post weights $\pi$. For each donor $c$
+and pre date $b$, compare the treated change with that donor's change.
+Write $\widehat d_{cb}$ for this sample comparison and $d_{cb}$ for its
+population counterpart. `contrast_eq_cells` proves
+
+$$
+\widehat d_{cb}=\sum_{a\in A}\pi_a(\bar Y_{Ia}-Y_{ca})-(\bar Y_{Ib}-Y_{cb}),
+\qquad D(w,\lambda,Y)=\sum_{c,b} w_c\lambda_b\widehat d_{cb}.
+$$
+
+Suppose the proposed effect $\theta$ satisfies $|d_{cb}-\theta|\le\delta_{cb}$
+for **every** donor and pre date. On the joint event that all sampling
+errors satisfy $|\widehat d_{cb}-d_{cb}|\le r_{cb}$,
+`weighted_contrast_error_le` yields
+
+$$
+|D(w,\lambda,Y)-\theta|\le
+\sum_{c,b} w_c\lambda_b(\delta_{cb}+r_{cb}).
+$$
+
+The researcher can choose both weight vectors after seeing the sample.
+The proof holds for every pair of convex weights on the fixed donor and date
+lists. In fact, `mem_band_iff_all_product_weights` recovers each underlying
+restriction by putting all mass on one donor and one date. This explains
+why a drift bound only at the optimal fit in section 3 is insufficient here.
+
+If the joint sampling event fails with probability at most $\epsilon$,
+`simultaneous_contrast_failure_le_of_joint` bounds the outer probability
+of any failure by the same $\epsilon$, simultaneously over weights, drift
+budgets and compatible targets. Marginal error bars alone do not supply that
+premise. The result requires no independence between the sample and fitted
+weights. It leaves the sampling design, covariance estimation and critical
+values to a separate argument. The county table reports no confidence intervals.
+
+## Build the examples
+
+~~~sh
+lake build MathEconLibExamples.Econometrics.SyntheticDiD \
+  MathEconLibTest.Econometrics.SyntheticDiD \
+  MathEconLibTest.Econometrics.SyntheticDiDAdoption
+~~~

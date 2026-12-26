@@ -5,7 +5,13 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLibExamples.Econometrics.SyntheticDiD
+import MathEconLibExamples.Econometrics.SyntheticDiD.Bounds
+import MathEconLibExamples.Econometrics.SyntheticDiD.Paper
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # A fitted synthetic DiD sign reversal
@@ -110,6 +116,23 @@ theorem contrast_formula (l : FinDist (Fin 3)) :
   change l 0 + (l 1 + l 2) = 1 at h
   simp [contrast, point, panel, FinDist.expect, Fin.sum_univ_succ]
   linarith
+
+/-- Holding calendar weights fixed, fitting donors alone gives a single number.
+Allowing the time optimizer to vary is a distinct step. -/
+theorem fixed_dates (l : FinDist (Fin 3)) :
+    donorEstimates point l point panel (9 / 2) = {l 0 - l 1} := by
+  have hw : unitFit point panel (9 / 2) FinDist.uniform 1 := by
+    have h := uniform_isFit (9 / 2) (by norm_num)
+    unfold x y at h
+    simpa only [unitFit, point, FinDist.expect_pure] using h
+  have he : l 0 - l 1 ∈ donorEstimates point l point panel (9 / 2) :=
+    ⟨_, _, hw, contrast_formula l⟩
+  ext θ
+  constructor
+  · intro h
+    exact donorEstimates_unique point l point panel (by norm_num : (0 : ℝ) < 9 / 2) h he
+  · rintro rfl
+    exact he
 
 /-- Every number in `[-1,1]`, and no other number, is an exactly fitted estimate. -/
 theorem estimates_eq_interval (r : ℝ) (hr : 0 ≤ r) :
@@ -242,6 +265,35 @@ example : effects point point panel (9 / 2) 0 (everyFit 1) = {0} := by
   rw [effects_everyFit_eq _ _ _ _ _ 1 (-1) 1 (by rw [h]; exact isLeast_Icc (by norm_num))
     (by rw [h]; exact isGreatest_Icc (by norm_num))]
   norm_num
+
+open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
+
+/-- One admissible world must attain both the effect and the untreated mean.
+Every marginal value is feasible in its own interval, but the two values must add to four. -/
+theorem joint_effect_mean :
+    identify (⟨point, point, 9 / 2, 0, someFit 0⟩ : DriftRule (Fin 2) Unit (Fin 3) Unit)
+      (Joint.attMean 4) panel =
+    (fun x : ℝ ↦ (x, 4 - x)) '' Set.Icc (-1) 1 := by
+  let d : DriftRule (Fin 2) Unit (Fin 3) Unit := ⟨point, point, 9 / 2, 0, someFit 0⟩
+  have hp : postMean point point panel = 4 := by
+    simp [postMean, point, FinDist.expect_pure, panel]
+  have ht : identify d (Effect.att 4) panel = Set.Icc (-1) 1 := by
+    rw [← hp]
+    change effects point point panel (9 / 2) 0 (someFit 0) = _
+    rw [effects_someFit_zero, estimates_eq_interval _ (by norm_num)]
+  rw [identify_joint_eq, ← ht, identify_att_eq, Set.image_image]
+  simp only [sub_sub_cancel, d]
+
+/-- Individually feasible marginal values need not form an attainable pair. -/
+example :
+    ((1, 5) : ℝ × ℝ) ∉ identify
+      (⟨point, point, 9 / 2, 0, someFit 0⟩ : DriftRule (Fin 2) Unit (Fin 3) Unit)
+      (Joint.attMean 4) panel := by
+  rw [joint_effect_mean]
+  rintro ⟨x, _, h⟩
+  have hx : x = 1 := congrArg Prod.fst h
+  have hy : 4 - x = 5 := congrArg Prod.snd h
+  linarith
 
 end
 end MathEconLibTest.Econometrics.SyntheticDiD

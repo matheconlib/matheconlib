@@ -69,9 +69,14 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
 public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.Econometrics.SyntheticDiD
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Adoption
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Attainment
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Basic
+public import MathEconLibExamples.Econometrics.SyntheticDiD.BlockModel
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Bounds
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Contrasts
 public import MathEconLibExamples.Econometrics.SyntheticDiD.DonorPools
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Donors
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Estimator
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Factors
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Fit
@@ -83,6 +88,7 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.Optimality
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Paper
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Range
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Regression
+public import MathEconLibExamples.Econometrics.SyntheticDiD.Sampling
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Ties
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons

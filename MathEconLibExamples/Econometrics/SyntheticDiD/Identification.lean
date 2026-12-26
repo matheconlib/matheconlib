@@ -6,7 +6,8 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Estimator
-public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityDispatch
+public import MathEconLibExamples.Econometrics.SyntheticDiD.BlockModel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityBand
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -34,10 +35,6 @@ open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 
 variable {C I B A : Type*} [Fintype C] [Fintype I] [Fintype B] [Fintype A]
 
-/-- Weighted treated follow-up mean. -/
-noncomputable def postMean (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A) : ℝ :=
-  ν.expect (fun i ↦ π.expect (fun a ↦ Y (.inr i) (.inr a)))
-
 /-- Conditions on all optimal untreated contrasts, with the two penalties fixed. -/
 structure DriftRule (C I B A : Type*) [Fintype I] [Fintype A] where
   treated : FinDist I
@@ -46,25 +43,24 @@ structure DriftRule (C I B A : Type*) [Fintype I] [Fintype A] where
   timePenalty : ℝ
   accepts : Set ℝ → Prop
 
-/-- One candidate world consists of an untreated panel and effects for the treated
-post block. Its observation map leaves the other three blocks fixed. -/
+/-- Interpret optimizer restrictions as a rule on the shared full untreated panel. -/
+def DriftRule.toBlockRule (d : DriftRule C I B A) : BlockRule C I B A where
+  treated := d.treated
+  post := d.post
+  accepts Z := d.accepts (estimates d.treated d.post Z d.unitPenalty d.timePenalty)
+
+/-- Drift restrictions use the shared block observation map and ATT target. -/
 noncomputable instance syntheticMeanModel :
     MeanModel (DriftRule C I B A) (Panel C I B A) (Panel C I B A × (I → A → ℝ)) where
-  admissible d := {w | d.accepts (estimates d.treated d.post w.1 d.unitPenalty d.timePenalty)}
-  observe _ w := w.1 + treatment w.2
-  untreated d w := postMean d.treated d.post w.1
+  admissible d := MeanModel.admissible d.toBlockRule
+  observe d := MeanModel.observe d.toBlockRule
+  untreated d := MeanModel.untreated d.toBlockRule
 
 variable (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A) (r s : ℝ)
 
 /-- Ask the same ATT question as in the multi-control sensitivity API. -/
 noncomputable def effects (accepts : Set ℝ → Prop) : Set ℝ :=
   identify (⟨ν, π, r, s, accepts⟩ : DriftRule C I B A) (Effect.att (postMean ν π Y)) Y
-
-omit [Fintype C] [Fintype B] in
-theorem postMean_treatment (τ : I → A → ℝ) :
-    postMean ν π (Y + treatment τ) =
-      postMean ν π Y + ν.expect (fun i ↦ π.expect (τ i)) := by
-  simp only [postMean, Pi.add_apply, treatment, expect_add']
 
 /-- Sharp characterization. Translate the full observable estimate set by the
 candidate effect. For sufficiency, assign that effect to every treated post cell. -/
@@ -121,19 +117,22 @@ theorem effects_eq_of_positive [Nonempty C] [Nonempty B] (hr : 0 < r) (hs : 0 < 
     obtain ⟨x, hx⟩ := estimates_nonempty ν π Y r s
     exact ⟨x, hx, h x hx⟩
 
+/-- A common absolute-deviation bound on any set depends only on its attained extrema. -/
+theorem set_commonRadius_eq_Icc (S : Set ℝ) (δ lo hi : ℝ)
+    (lower : IsLeast S lo) (upper : IsGreatest S hi) :
+    {θ : ℝ | ∀ x ∈ S, |x - θ| ≤ δ} = Set.Icc (hi - δ) (lo + δ) := by
+  have h := commonRadius_band_eq_Icc_of_extrema (fun x : S ↦ (x : ℝ)) δ
+    ⟨lo, lower.1⟩ ⟨hi, upper.1⟩ (fun x ↦ lower.2 x.2) (fun x ↦ upper.2 x.2)
+  simpa only [band, Set.ofPred_forall, Subtype.forall] using h
+
 /-- If the attainable estimates have extrema, robustness to all fits needs only
 the two endpoint checks. This result allows a disconnected set of estimates. -/
 theorem effects_everyFit_eq (δ lo hi : ℝ)
     (lower : IsLeast (estimates ν π Y r s) lo) (upper : IsGreatest (estimates ν π Y r s) hi) :
     effects ν π Y r s (everyFit δ) = Set.Icc (hi - δ) (lo + δ) := by
+  rw [← set_commonRadius_eq_Icc (estimates ν π Y r s) δ lo hi lower upper]
   ext θ
-  rw [mem_everyFit_iff, Set.mem_Icc]
-  constructor
-  · intro h
-    exact ⟨by linarith [(abs_le.mp (h hi upper.1)).2],
-      by linarith [(abs_le.mp (h lo lower.1)).1]⟩
-  · rintro ⟨hl, hu⟩ x hx
-    exact abs_le.mpr ⟨by linarith [lower.2 hx], by linarith [upper.2 hx]⟩
+  exact mem_everyFit_iff ν π Y r s δ θ
 
 /-- Observable lower bound on the common drift tolerance required for a
 nonempty causal identified set when all optimizing choices must be valid. -/

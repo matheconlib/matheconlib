@@ -6,6 +6,8 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Fit
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Numerical optimality certificates for simplex least squares

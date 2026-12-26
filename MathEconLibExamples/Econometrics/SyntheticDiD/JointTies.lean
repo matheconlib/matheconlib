@@ -7,6 +7,8 @@ module
 
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Estimator
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Ties
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Joint variation across optimal unit and time weights
