@@ -62,6 +62,7 @@ public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.Production.Capacity
 public import MathEconLibExamples.Production.Recovery
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
@@ -81,6 +82,8 @@ Concrete economic models illustrate the library's definitions and results.
   common supporting price and another is ruled out by a feasible deviation.
 * Two capacity technologies agree on profit at one price and disagree at another.
   Observing all strictly positive price directions recovers either technology.
+* A one-for-one technology earns its capacity at prices (1, 2). With zero capacity it
+  has constant returns. Positive finite capacity rules out additivity.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
