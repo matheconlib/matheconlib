@@ -62,6 +62,7 @@ public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.Resources.DynamicReserve
+public import MathEconLibExamples.Resources.ReserveCertificate
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
