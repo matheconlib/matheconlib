@@ -5,8 +5,9 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivitySharp
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityIdentification
 public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityInference
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityProjection
 
 /-!
 # Comparing several controls for the same group-time effect
@@ -14,7 +15,9 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityInference
 `Design.identifiedSet_eq` constructs a sharp identified set under bounded differences
 in counterfactual trends. `Design.compatible_iff` eliminates the treatment effect and
 the unobserved outcomes from the compatibility test. `Design.boundedSet_eq` adds a known
-interval of feasible outcomes. The inference result below allows shared target units.
+interval of feasible outcomes. `Design.identifiedSet_public_eq` uses the shared
+identification interface. `identifiedSet_with_trend_bounds` also applies to model
+classes whose target is a distribution. Sampling may reuse target units.
 
 The calendar does not identify a valid trend budget. The inference bound requires
 sampling assumptions beyond a deterministic set of cohort means.
@@ -27,8 +30,22 @@ open scoped NNReal
 
 namespace MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 
-variable {C Ω Ξ : Type*} [Fintype C] [Fintype Ω] {D : Panel Ω}
-  [MeasurableSpace Ξ] {μ : Measure Ξ} [IsProbabilityMeasure μ]
+variable {C Ω Ξ : Type*} [Fintype Ω] {D : Panel Ω}
+  [MeasurableSpace Ξ] {μ : Measure Ξ}
+
+/-- A simultaneous error guarantee for the contrasts transfers directly to coverage
+of the whole attainable set for every control-specific trend budget. The sampling
+design is responsible for proving the joint error guarantee for its own radii. -/
+theorem Design.public_failure_le_of_joint (A : Design D C)
+    {X r : C → Ξ → ℝ} {ε : ℝ}
+    (hjoint : μ.real {z | ∃ c, r c z < |X c z - A.contrast c|} ≤ ε) :
+    μ.real {z | ∃ δ : C → ℝ, ¬ MathEconLib.Identification.identifiedSet
+        (A.admissible δ) (observedSchedule D) A.att D.observed ⊆
+      band (fun c ↦ X c z) (fun c ↦ δ c + r c z)} ≤ ε := by
+  simp only [A.identifiedSet_public_eq]
+  exact simultaneous_band_failure_le_of_joint hjoint
+
+variable [Fintype C] [IsProbabilityMeasure μ]
 
 /-- A simultaneous confidence region for every sensitivity specification on the
 fixed control list. This bounds the outer probability of omitting any compatible

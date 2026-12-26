@@ -99,6 +99,32 @@ joint result across targets.
 
 ## Sampling and interpretation
 
+For the [econometrics roadmap](https://github.com/matheconlib/matheconlib/issues/914),
+the sampling module can change independently of identification. Fix the target,
+dates and control list. Let $d_c$ be the population contrasts and let each estimate
+$X_c$ have a possibly data-dependent radius $r_c$. The following two failures are
+the **same event**.
+
+1. For some choice of control-specific drift tolerances, the sample band with
+   radii $δ_c + r_c$ misses at least one feasible population effect.
+2. At least one comparison has $|X_c-d_c| > r_c$.
+
+The triangle inequality gives the coverage implication. For the converse, if
+comparison $c$ fails, choose $θ=d_c$ and $δ_j=|d_j-d_c|$ for every $j$. This
+nonnegative budget makes $θ$ feasible and the sample constraint at $c$ excludes it.
+The converse uses the freedom to vary each budget separately. For common budgets
+the coverage implication still applies. This is coverage of the entire identified
+set. Coverage of one attainable value alone would be a different guarantee.
+
+The [independent-cluster application](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityClusters.lean)
+uses a finite product law across clusters. Each cluster can contain dependent
+observations and can contribute to every comparison. For contrast $c$, assume
+deterministic weights $w_{ck}$, cluster scores in known intervals $[L_{ck},U_{ck}]$
+almost surely and weighted score expectations equal to $d_c$. Then
+$v_c=\sum_k w_{ck}^2(U_{ck}-L_{ck})^2/4$ is a valid variance proxy. This is one
+way of supplying the joint error bound. A cluster bootstrap or a variance estimator
+would require its own validity proof.
+
 For a prespecified finite list of comparisons under a common sampling law, suppose
 each centered estimation error is sub-Gaussian with fixed variance proxy vⱼ and choose
 positive error allocations αⱼ below one in advance. Set
@@ -111,15 +137,118 @@ for this fixed list. It does not license searching over untreated baselines or t
 without also accounting for that search. No appropriate variance proxies were
 established for the teaching sample.
 
+## Changing the target or the model
+
+The [identification module](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityIdentification.lean)
+uses [Tetsuya Kaji's attainable-target interface](https://github.com/matheconlib/matheconlib/pull/1024)
+and [Bo Cowgill's potential responses](https://github.com/matheconlib/matheconlib/pull/1053).
+For each candidate schedule, `observedSchedule` selects each unit's realized
+regime at every date. Matching the full recorded panel is distinct from imposing
+timing and drift restrictions. With at least one control and exact parallel
+trends, point identification holds exactly when all comparisons agree.
+If the target is both the ATT and the treated group's untreated follow-up mean,
+one schedule must realize both. Their joint set is
+$\{(θ,\bar Y_{gt}-θ):θ\in\Theta(δ)\}$. Taking a product of marginal intervals
+would generally include impossible pairs.
+
+### A common example with changes-in-changes
+
+In [Kaji's unequal-growth example](https://github.com/matheconlib/matheconlib/blob/8bd7dbcc44b2f7eeee2906cb60f2c211fa8876eb/MathEconLibExamples/Econometrics/ChangesInChanges.lean#L284-L337),
+controls start with equal mass at 0 and 1. The untreated transition sends those values
+to 1 and 3. Three quarters of treated units start at 1, where growth is larger.
+Applying the transition to their own baseline distribution predicts a mean of
+$5/2$. Applying the controls' average growth to the treated baseline predicts $9/4$.
+
+Suppose the changes-in-changes model must also satisfy a bound on the gap in
+mean growth. What is the smallest allowance consistent with the three observed
+laws? The answer is **one quarter**, including equality. The unique law remains
+attainable at and above that threshold. Below it, the combined model is empty.
+The result holds for the effect at any fixed treated post mean, since subtracting
+both predictions from the same number preserves their distance.
+
+The [projection theorem](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityProjection.lean)
+also works when a law is only partially identified. Keep exactly those attainable
+laws whose means satisfy every control's restriction. This requires checking
+integrability for means. It does not imply that the same mean identifies the law.
+The [small checked example](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-8102388182)
+uses #1216 separately, so none of these modules depends on an unmerged changes-in-changes API.
+
+### Multiple dispatch for nonnested assumptions
+
+Hold the observed distributions and the target fixed. Change the model the
+researcher is willing to defend. The [Lean interface](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityDispatch.lean)
+uses the call `identify rule query data`. Lean uses the types
+of the rule and the query to select the maps passed to `identifiedSet` at
+elaboration time. The researcher chooses the assumptions. Lean checks which
+values a compatible model can deliver. An empty set records an incompatible model.
+
+* A mean parallel-trends model specifies the missing mean. It leaves the distribution
+  otherwise unrestricted. Monotone changes-in-changes instead uses common outcome
+  functions and stable latent distributions within groups. These are **nonnested**
+  ways to complete the same data.
+* Either rule supports the untreated mean, the ATT given the treated follow-up mean,
+  and the pair. The changes-in-changes example also supplies a query for the whole
+  counterfactual distribution. The mean-only implementation has no such query.
+* Increasing a trend bound simply relaxes a restriction on the same worlds. Exact
+  parallel trends is the zero-bound case. Neither change needs another dispatch rule.
+
+For a hypothetical observed treated follow-up mean of $19/8$, the example above gives
+
+| Assumptions | Untreated mean | ATT |
+|---|---:|---:|
+| Parallel trends in means | $9/4$ | $+1/8$ |
+| Monotone changes-in-changes | $5/2$ | $-1/8$ |
+
+The models give strictly opposite signs exactly when the treated follow-up
+mean lies strictly between $9/4$ and $5/2$. If the researcher maintains that
+**one of these two models governs the whole population**, the sharp ATT set at
+$19/8$ is $\{-1/8,+1/8\}$. Its sign is undetermined, yet zero is impossible.
+Filling in the interval would add predictions neither model supports. A population
+mixing the two mechanisms would require a separate model.
+
+Requiring **both** restrictions is another question. In this example exact mean
+parallel trends contradicts the changes-in-changes law. The $1/4$ sensitivity
+threshold above is the minimum relaxation that makes the joint restrictions feasible.
+The numerical example is illustrative population arithmetic and carries no claim of
+statistical significance for the county data.
+
+### What weighting controls can and cannot buy
+
+For a fixed comparison window, impose separate bounds on every donor. For any
+convex weights $w$, the weighted contrast then differs from the effect by at most
+$\sum_c w_cδ_c$. Conversely, point masses recover every individual restriction.
+Checking every convex mix therefore adds no information under these assumptions.
+On the joint sampling event, the same bound with $δ_c+r_c$ holds even for
+sample-selected weights on that list. The
+[weights module](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityWeights.lean)
+does not justify restricting only the fitted mix or learning time weights. Those
+are separate questions for synthetic DiD.
+
 ## Lean entry points
 
 ```lean
 import MathEconLibExamples.Econometrics.DiDSensitivity
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityClusters
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityDispatch
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
+#check identify
+#check identify_trend_att
+#check identify_alternative_att
+#check identify_joint_eq
 #check Design.identifiedSet_eq
 #check Design.compatible_iff
 #check Design.common_compatible_iff
 #check Design.boundedSet_eq
+#check Design.identifiedSet_public_eq
+#check Design.joint_identifiedSet_public_eq
+#check Design.isPointIdentified_zero_iff
+#check identifiedSet_with_trend_bounds
+#check simultaneous_band_failure_event_eq
+#check Design.public_failure_le_of_joint
+#check Design.public_failure_le_of_bounded_clusters
+#check mem_band_iff_all_weights
+#check weighted_error_le
 #check Design.simultaneous_failure_le
 ```
 

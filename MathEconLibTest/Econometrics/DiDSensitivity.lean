@@ -6,6 +6,9 @@ Authors: Victor H. Aguiar
 module
 
 import MathEconLibExamples.Econometrics.DiDSensitivity
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityClusters
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityDispatch
+import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 
@@ -93,6 +96,55 @@ example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → 
     (θ : ℝ) (h : ∀ c, |A.contrast c - θ| ≤ δ c) :
     ∃ Y : Schedule Ω, A.Fits δ Y ∧ A.att Y = θ :=
   ⟨_, A.completion_fits h, A.att_completion θ⟩
+
+-- Disagreement under exact trends is incompatibility, even though each
+-- comparison alone yields a precise estimate.
+example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C)
+    (i j : C) (h : A.contrast i ≠ A.contrast j) :
+    ¬ MathEconLib.Identification.IsPointIdentified (A.admissible (fun _ ↦ 0))
+      (observedSchedule D) A.att D.observed :=
+  fun hp ↦ h ((A.isPointIdentified_zero_iff j).mp hp i)
+
+-- The ATT and the untreated mean are constrained by the same observation.
+example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ)
+    {θ m : ℝ} (h : (θ, m) ∈ MathEconLib.Identification.identifiedSet (A.admissible δ)
+      (observedSchedule D)
+      (fun Y ↦ (A.att Y, mean D (some A.g) A.hg (Y none A.t))) D.observed) :
+    θ + m = A.post := by
+  rw [A.joint_identifiedSet_public_eq] at h
+  obtain ⟨x, _, h⟩ := h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+  linarith
+
+-- The county example's separate donor restrictions also bound every convex mix.
+example (w : MathEconLib.Probability.FinDist Bool) {θ : ℝ}
+    (h : θ ∈ band d (fun _ ↦ 1 / 50)) : |w.expect d - θ| ≤ 1 / 50 := by
+  simpa only [MathEconLib.Probability.FinDist.expect_const] using mem_band_iff_all_weights.mp h w
+
+-- The same identification call returns scalars or linked pairs as requested.
+example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ) :
+    identify (TrendBounds.mk A δ) (Effect.att A.post) D.observed = band A.contrast δ :=
+  identify_trend_att A δ
+
+example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ)
+    {θ m : ℝ} (h : (θ, m) ∈ identify (TrendBounds.mk A δ) (Joint.attMean A.post) D.observed) :
+    θ + m = A.post := by
+  rw [identify_joint_eq] at h
+  obtain ⟨_, _, he⟩ := h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+  exact sub_add_cancel _ _
+
+-- A population governed by one of two models cannot simply average their predictions.
+example {R S O W V : Type*} [MeanModel R O W] [MeanModel S O V]
+    (r : R) (s : S) (data : O) (post : ℝ)
+    (hr : post ∉ identify r Untreated.mean data)
+    (hs : post ∉ identify s Untreated.mean data) :
+    0 ∉ identify (EitherModel.mk r s) (Effect.att post) data := by
+  rw [identify_att_eq, identify_alternative_mean]
+  rintro ⟨m, hm, he⟩
+  have heq : post = m := sub_eq_zero.mp he
+  subst m
+  exact hm.elim hr hs
 
 end
 end MathEconLibTest.Econometrics.DiDSensitivity
