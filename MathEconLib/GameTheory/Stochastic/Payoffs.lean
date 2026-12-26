@@ -5,8 +5,7 @@ Authors: Yannik Ole Schiffner, Elazar Gershuni
 -/
 module
 
-public import MathEconLib.GameTheory.Stochastic.Basic
-public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.GameTheory.Stochastic.PublicStepLaw
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
@@ -23,6 +22,7 @@ the stream alone, so comparisons between them do not involve the game.
 ## Main definitions
 
 * `Game.stage`: Expected reward a given number of stages after a history.
+* `Game.stage_succ_eq_expect_publicStepLaw`: One step of the recursion over the public step law.
 * `Game.stream`: Expected rewards by date from an initial state.
 * `average`: Mean of the first `n` terms.
 * `discounted`: Normalized discounted sum. The parameter `l` is the weight of the first stage, so
@@ -68,6 +68,15 @@ def stage (σ : Profile A) (i : I) : ℕ → History A → S → ℝ
   | 0, h, s => (jointLaw σ h s).expect ((G.stageGame s).payoff i)
   | t + 1, h, s => (jointLaw σ h s).expect fun a ↦
       (G.transition s a).expect fun s' ↦ stage σ i t (⟨s, a⟩ :: h) s'
+
+/-- The reward from one stage further ahead is the expectation of the continuation over the
+realized joint action and next state. -/
+theorem stage_succ_eq_expect_publicStepLaw (σ : Profile A) (i : I) (t : ℕ) (h : History A)
+    (s : S) :
+    G.stage σ i (t + 1) h s =
+      (G.publicStepLaw σ h s).expect fun (a, s') ↦ G.stage σ i t (⟨s, a⟩ :: h) s' := by
+  rw [expect_publicStepLaw]
+  rfl
 
 /-- Player `i`'s expected reward at each date when play starts in state `s`. -/
 def stream (s : S) (σ : Profile A) (i : I) (t : ℕ) : ℝ := G.stage σ i t [] s
