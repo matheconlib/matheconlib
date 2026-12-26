@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Algebra.BigOperators.Fin
@@ -99,6 +100,7 @@ theorem timing (G : ℝ) :
     Retains (fun t : Fin 2 => fun _ : Unit => if t = 0 then 100 else -100)
       (fun _ => 1) 0 := by
   norm_num [Retains, gap, sum_filter, Fin.sum_univ_two, Fin.forall_fin_two]
-  constructor <;> intro h <;> first | exact h.2 | exact ⟨by linarith, h⟩
+  intro h
+  linarith
 
 end MathEconLib.Examples.ContinuationFunding
