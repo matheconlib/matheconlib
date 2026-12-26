@@ -1,0 +1,8 @@
+Maximum absolute share error 1.46e-16
+Maximum moment error 3.11e-15
+Maximum Jacobian error versus PyBLP 7.04e-15
+Maximum forward versus adjoint error 8.88e-16
+Directional derivative error 2.4e-10
+forward seconds 0.181131 0.180064 0.179260 0.181783 0.184402 0.187282 0.184217 0.189646 0.187862
+adjoint seconds 0.048398 0.044425 0.044377 0.043756 0.044577 0.045561 0.045334 0.044499 0.044644
+Scalar micro-gradient speedup 4.13x
