@@ -78,6 +78,7 @@ public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniquene
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
+public import MathEconLib.ForMathlib.DirectionalCurvature
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
 public import MathEconLib.ForMathlib.Kakutani
@@ -235,6 +236,8 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.HomotheticIntegrability
+public import MathEconLib.RevealedPreference.UnitExpenditure
 public import MathEconLib.RevealedPreference.WGARP
 public import MathEconLib.RevealedPreference.WGARP.Basic
 public import MathEconLib.RevealedPreference.WGARP.Characterization
