@@ -64,6 +64,11 @@ public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.Trade.AndersonVanWincoop
+public import MathEconLibExamples.Trade.Armington
+public import MathEconLibExamples.Trade.Numeraire
+public import MathEconLibExamples.Trade.RealIncome
+public import MathEconLibExamples.Trade.TwoRegion
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
@@ -107,6 +112,11 @@ Concrete economic models illustrate the library's definitions and results.
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
   specialization has a unique Golden Rule saving share on the selected steady-state branch,
   including the zero-saving boundary.
+
+* Structural gravity with symmetric positive trade costs yields a unique common resistance
+  index for each region. The two-region specialization has a closed-form solution.
+  With fixed endowments, the CES model determines relative prices and relates changes
+  in real income to changes in domestic expenditure shares.
 
 ## Tags
 
