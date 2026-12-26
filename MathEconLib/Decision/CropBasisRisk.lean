@@ -6,6 +6,8 @@ Authors: Sven Hardy Benson
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FieldSimp
@@ -70,5 +72,57 @@ theorem no_triggers (m loss pay : K) : risk 0 0 m loss pay = m * loss ^ 2 := by
 example : payout (3 : ℚ) 1 100 = 75 ∧ risk (3 : ℚ) 1 1 100 75 = 17500 ∧
     risk (3 : ℚ) 1 1 100 100 = 20000 := by
   norm_num [payout, risk]
+
+variable {ι : Type*} (s : Finset ι) (h f m : ι → K)
+
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- With common loss and payout, fitting the pooled counts minimizes total district risk
+by `optimal_iff` whenever the aggregate trigger mass is positive. -/
+theorem risk_pool (loss pay : K) :
+    risk (∑ i ∈ s, h i) (∑ i ∈ s, f i) (∑ i ∈ s, m i) loss pay =
+      ∑ i ∈ s, risk (h i) (f i) (m i) loss pay := by
+  simp only [risk, Finset.sum_add_distrib, Finset.sum_mul]
+
+/-- Exact cost of imposing a common payout instead of fitting each district.
+A district with no triggers still incurs missed losses, which cancel in this comparison. -/
+theorem pooling_cost (hh : ∀ i ∈ s, 0 ≤ h i) (hf : ∀ i ∈ s, 0 ≤ f i) (loss pay : K) :
+    risk (∑ i ∈ s, h i) (∑ i ∈ s, f i) (∑ i ∈ s, m i) loss pay -
+      (∑ i ∈ s, risk (h i) (f i) (m i) loss (payout (h i) (f i) loss)) =
+      ∑ i ∈ s, (h i + f i) * (pay - payout (h i) (f i) loss) ^ 2 := by
+  rw [risk_pool, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rcases (add_nonneg (hh i hi) (hf i hi)).eq_or_lt with hz | ht
+  · have ha := hh i hi
+    have hb := hf i hi
+    have hz₁ : h i = 0 := by linarith
+    have hz₂ : f i = 0 := by linarith
+    simp [hz₁, hz₂, no_triggers]
+  · rw [risk_decomposition ht.ne', risk_decomposition ht.ne']
+    simp
+
+/-- At the optimal pooled payout this tests whether geographic disaggregation helps.
+Disagreement in an untriggered district alone has no value. -/
+theorem pooling_cost_pos_iff (hh : ∀ i ∈ s, 0 ≤ h i) (hf : ∀ i ∈ s, 0 ≤ f i)
+    (loss pay : K) :
+    (∑ i ∈ s, risk (h i) (f i) (m i) loss (payout (h i) (f i) loss)) <
+      risk (∑ i ∈ s, h i) (∑ i ∈ s, f i) (∑ i ∈ s, m i) loss pay ↔
+      ∃ i ∈ s, 0 < h i + f i ∧ pay ≠ payout (h i) (f i) loss := by
+  rw [← sub_pos, pooling_cost s h f m hh hf,
+    Finset.sum_pos_iff_of_nonneg (fun i hi => mul_nonneg (add_nonneg (hh i hi) (hf i hi))
+      (sq_nonneg _))]
+  constructor
+  · rintro ⟨i, hi, hp⟩
+    refine ⟨i, hi, ?_, ?_⟩
+    · exact pos_of_mul_pos_left hp (sq_nonneg _)
+    · intro he
+      simp [he] at hp
+  · rintro ⟨i, hi, ht, hp⟩
+    exact ⟨i, hi, mul_pos ht (sq_pos_of_ne_zero (sub_ne_zero.mpr hp))⟩
+
+-- Two districts with payouts 75 and 25. The pooled optimum of 50 costs 5,000 extra.
+example : payout (4 : ℚ) 4 100 = 50 ∧
+    risk (4 : ℚ) 4 2 100 50 -
+      (risk 3 1 1 100 (payout 3 1 100) + risk 1 3 1 100 (payout 1 3 100)) = 5000 := by
+  norm_num [risk, payout]
 
 end MathEconLib.CropBasisRisk
