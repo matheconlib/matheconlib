@@ -39,6 +39,7 @@ public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Energy.Curtailment
 public import MathEconLibExamples.Energy.Dispatch
+public import MathEconLibExamples.Energy.FairnessCost
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
