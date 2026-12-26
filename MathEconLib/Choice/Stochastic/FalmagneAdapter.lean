@@ -24,7 +24,8 @@ The ranking-law and Block–Marschak results are imported from the Apache-2.0
 formalization by Arthur Freitas Ramos, David Barros Hulak, and
 Ruy Jose Guerra Barretto de Queiroz,
 [Falmagne–Block–Marschak Lean](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean),
-commit `e6078b9b11af9010386207890fb79b792617e65e`.
+based on upstream commit `e6078b9b11af9010386207890fb79b792617e65e`.
+Lake uses the [Lean 4.36 port](https://github.com/vaguiarl/falmagne-block-marschak-lean/tree/841db4ad57a9c9235f85fcc0e5e548a337c66496).
 Their declarations remain in the `Falmagne` namespace.
 
 Jean-Claude Falmagne (1978), *A Representation Theorem for Finite Random Scale
@@ -57,6 +58,7 @@ lemma rankingChoice_choose (r : Order X) (A : Menus.Menu X) (x : ↥A.val) :
         ⟨(choose r A).property, contour_choice r A⟩ hx))
     rw [Falmagne.rankingChoice, ite_eq_right hn, FinDist.pure_pmf_of_ne h]
 
+/-- Embed a finite distribution on rankings as a finitely supported law on lists. -/
 noncomputable def toLaw (d : FinDist (Order X)) : Falmagne.RankingLaw X :=
   (Finsupp.equivFunOnFinite.symm d.pmf).embDomain (Function.Embedding.subtype _)
 
@@ -101,6 +103,7 @@ lemma law_sum (w : Falmagne.RankingLaw X) (hw : Falmagne.IsRankingLaw w)
   rw [Finsupp.sum_embDomain, Finsupp.sum_fintype _ _ (by intro r; simp)]
   rfl
 
+/-- Convert a normalized law supported on rankings to a finite distribution on rankings. -/
 noncomputable def ofLaw (w : Falmagne.RankingLaw X) (hw : Falmagne.IsRankingLaw w) :
     FinDist (Order X) :=
   ⟨fun r => w r.val, fun r => hw.1 r.val, by

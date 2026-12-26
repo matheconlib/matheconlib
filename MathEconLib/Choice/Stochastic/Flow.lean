@@ -42,7 +42,7 @@ open Menus FullMenus EconomicsNextProof
 variable {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
 
 /-- The finite coordinate type contains actual edges only. -/
-abbrev Edge (X : Type*) [DecidableEq X] := {e : X × Finset X // e.1 ∈ e.2}
+abbrev Edge (X : Type*) := {e : X × Finset X // e.1 ∈ e.2}
 
 /-- Restriction to valid edges; no condition on off-edge values is introduced. -/
 def edgeVector (q : X → Finset X → ℝ) : Edge X → ℝ := fun e => q e.1.1 e.1.2
@@ -192,6 +192,7 @@ lemma isUnitFlow_iff (q : X → Finset X → ℝ) :
     IsUnitFlow q ↔ Falmagne.IsFlow q 1 := by
   exact ⟨IsUnitFlow.toIsFlow, fun h => ⟨h.nonneg, h.source, h.conserve, sink_of_isFlow h⟩⟩
 
+/-- The valid-edge incidence vector of a complete ranking path. -/
 noncomputable def edgeVertex (r : Ranking.Order X) : Edge X → ℝ :=
   fun e => Falmagne.rankingEdge r.1 e.1.1 e.1.2
 

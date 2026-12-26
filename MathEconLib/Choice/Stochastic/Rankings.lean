@@ -24,6 +24,7 @@ open BigOperators MathEconLib.Probability
 namespace MathEconLib.Choice.Stochastic.Ranking
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
+/-- A ranking represented by a list containing each alternative exactly once. -/
 abbrev Order (X : Type*) [Fintype X] [DecidableEq X] :=
   {l : List X // l.Nodup ∧ l.toFinset = Finset.univ}
 

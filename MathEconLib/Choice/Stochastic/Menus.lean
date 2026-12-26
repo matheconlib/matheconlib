@@ -39,6 +39,7 @@ abbrev Rule {X : Type u} (D : Set (Menu X)) := (A : D) → FinDist ↥A.1.1
 
 variable {X : Type u} {D E : Set (Menu X)}
 
+/-- Restrict a stochastic choice rule to a smaller observed menu domain. -/
 def restrict (h : D ⊆ E) (p : Rule E) : Rule D := fun A => p ⟨A.1, h A.2⟩
 
 @[simp] theorem restrict_apply (h : D ⊆ E) (p : Rule E) (A : D) :

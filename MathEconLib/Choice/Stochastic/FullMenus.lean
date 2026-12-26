@@ -29,6 +29,7 @@ open MathEconLib.Probability
 
 variable {X : Type*} [DecidableEq X]
 
+/-- A stochastic choice rule defined on every nonempty finite menu. -/
 abbrev FullRule (X : Type*) := Rule (Set.univ : Set (Menu X))
 
 /-- The ordinary real-valued coordinates used by the Block–Marschak transform. -/

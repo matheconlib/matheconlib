@@ -78,6 +78,21 @@ the ranking-score theorem use this native interface. The Block–Marschak tests 
 upstream coefficient `Falmagne.blockMarschak`. The adapter converts between the native
 ranking lotteries and the upstream ranking laws. The proofs of Möbius inversion and path
 decomposition come from the Apache-2.0 formalization by Arthur Freitas Ramos, David Barros
-Hulak, and Ruy Jose Guerra Barretto de Queiroz. Lake pins their project at the revision linked below. The current toolchain is
-Lean 4.35.0 and Mathlib is at `56a0058` (v4.35.0). When updating those pins, rebuild the
-adapter and run the public-interface tests and the worked examples. [Pinned Falmagne formalization](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean/tree/e6078b9b11af9010386207890fb79b792617e65e)
+Hulak, and Ruy Jose Guerra Barretto de Queiroz.
+The [original proof](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean/tree/e6078b9b11af9010386207890fb79b792617e65e)
+uses Lean 4.35.0-rc2. MathEconLib pins the
+[compatibility fork](https://github.com/vaguiarl/falmagne-block-marschak-lean/tree/841db4ad57a9c9235f85fcc0e5e548a337c66496)
+to use Lean 4.36.0 and Mathlib `fc4f59e`. The port updates three strong-induction case names
+and preserves the theorem statements. The changes are proposed in
+[upstream PR #1](https://github.com/Arthur742Ramos/falmagne-block-marschak-lean/pull/1).
+
+When an upstream revision supports this toolchain, switch the URL and commit in
+`lakefile.toml` together, refresh the manifest, and check both import boundaries and
+the worked menu examples.
+
+```sh
+lake build +MathEconLib.Choice.Stochastic.FalmagneAdapter \
+  +MathEconLibTest.Choice.RankingScorePublicImport \
+  +MathEconLibTest.Choice.StochasticPublicImport \
+  +MathEconLibExamples.Choice.StochasticFlow
+```
