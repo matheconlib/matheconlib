@@ -41,6 +41,7 @@ public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
+public import MathEconLibExamples.GameTheory.SparseClaims
 public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
