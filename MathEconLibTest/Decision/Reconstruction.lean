@@ -31,3 +31,20 @@ example : reconstructionError (FinDist.uniform : FinDist Bool) FinDist.pure
     (fun _ ↦ FinDist.pure ()) (fun _ ↦ FinDist.uniform) = 1 / 2 := by
   norm_num [reconstructionError, FinDist.finMixture_pmf, FinDist.uniform_pmf,
     FinDist.pure_pmf, Fintype.sum_bool]
+
+/-- A decoder that always answers true fails on the false state, yet incurs
+zero error when all prior mass is on true. -/
+example :
+    let P := fun t : Bool ↦ FinDist.pure t
+    let Q := fun _ : Bool ↦ FinDist.pure ()
+    let K := fun _ : Unit ↦ FinDist.pure true
+    reconstructionError (FinDist.pure true) P Q K = 0 ∧
+      FinDist.finMixture (Q false) K ≠ P false := by
+  intro P Q K
+  constructor
+  · rw [reconstructionError_eq_zero_iff]
+    intro t ht
+    cases t <;> simp [P, Q, K] at *
+  · intro h
+    have he := congrArg (fun p : FinDist Bool ↦ p.pmf true) h
+    simp [P, Q, K] at he

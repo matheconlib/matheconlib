@@ -104,7 +104,8 @@ private theorem saddle (π : FinDist Θ) (P : Θ → FinDist Y) (Q : Θ → FinD
     · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
         ← Finset.mul_sum, hp.2, hq.2, mul_one, hab]
   have cx : Convex ℝ X := convex_pi fun _ _ ↦ cr
-  have kr : IsCompact rows := isCompact_stdSimplex ℝ Y
+  have kr : IsCompact rows :=
+    isCompact_iff_compactSpace.mpr (inferInstance : CompactSpace (FinDist Y))
   have kx : IsCompact X := isCompact_univ_pi fun _ ↦ kr
   have nb : B.Nonempty := ⟨0, le_rfl, fun _ _ ↦ zero_le_one⟩
   have cb : Convex ℝ B := convex_Icc _ _
@@ -196,5 +197,45 @@ theorem exists_reconstruction_iff (π : FinDist Θ) (P : Θ → FinDist Y)
   · intro h
     obtain ⟨K, v, hv, he⟩ := exists_reconstructionError_eq_decisionValue_sub π P Q
     exact ⟨K, he.trans_le (h v hv)⟩
+
+omit [Nonempty Y] in
+/-- Zero reconstruction error requires exact recovery only on the prior support. -/
+theorem reconstructionError_eq_zero_iff (π : FinDist Θ) (P : Θ → FinDist Y)
+    (Q : Θ → FinDist Z) (K : Z → FinDist Y) :
+    reconstructionError π P Q K = 0 ↔
+      ∀ t, 0 < π.pmf t → FinDist.finMixture (Q t) K = P t := by
+  let d := fun t y ↦ |(P t).pmf y - (FinDist.finMixture (Q t) K).pmf y|
+  have hn (t : Θ) : 0 ≤ π.pmf t * ((∑ y, d t y) / 2) :=
+    mul_nonneg (π.nonneg t) (div_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) zero_le_two)
+  unfold reconstructionError
+  rw [Finset.sum_eq_zero_iff_of_nonneg (fun t _ ↦ hn t)]
+  constructor
+  · intro h t ht
+    have hz := (mul_eq_zero.mp (h t (Finset.mem_univ t))).resolve_left ht.ne'
+    have hs : ∑ y, d t y = 0 := by linarith
+    apply FinDist.ext
+    intro y
+    have hy := (Finset.sum_eq_zero_iff_of_nonneg (f := d t)
+      (fun _ _ ↦ abs_nonneg _)).mp hs y (Finset.mem_univ y)
+    exact (sub_eq_zero.mp (abs_eq_zero.mp hy)).symm
+  · intro h t _
+    rcases (π.nonneg t).eq_or_lt with ht | ht
+    · rw [← ht, zero_mul]
+    · simp [d, h t ht]
+
+/-- Exact simulation on the prior support is equivalent to weakly improving
+every unit-interval decision with one action per original report. -/
+theorem exists_decoder_iff_decisionValue_le (π : FinDist Θ) (P : Θ → FinDist Y)
+    (Q : Θ → FinDist Z) :
+    (∃ K : Z → FinDist Y, ∀ t, 0 < π.pmf t → FinDist.finMixture (Q t) K = P t) ↔
+      ∀ v : Y → Θ → ℝ, v ∈ Set.Icc 0 1 → decisionValue π P v ≤ decisionValue π Q v := by
+  have hn (K : Z → FinDist Y) : 0 ≤ reconstructionError π P Q K :=
+    Finset.sum_nonneg fun t _ ↦ mul_nonneg (π.nonneg t)
+      (div_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) zero_le_two)
+  have he := exists_reconstruction_iff π P Q 0
+  simp only [sub_nonpos] at he
+  rw [← he]
+  exact exists_congr fun K ↦ (reconstructionError_eq_zero_iff π P Q K).symm.trans
+    ⟨fun h ↦ h.le, fun h ↦ le_antisymm h (hn K)⟩
 
 end MathEconLib.Decision
