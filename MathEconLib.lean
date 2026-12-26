@@ -63,6 +63,7 @@ public import MathEconLib.Decision.CertaintyEquivalent
 public import MathEconLib.Decision.ChannelInformation
 public import MathEconLib.Decision.Continuity
 public import MathEconLib.Decision.ExpectedUtility
+public import MathEconLib.Decision.GibbsIteration
 public import MathEconLib.Decision.Independence
 public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RateDistortion
