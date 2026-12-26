@@ -128,7 +128,7 @@ theorem required_mono (coarsen : S → T) :
   split
   · next h =>
       obtain ⟨a, ha, eq, pa⟩ := h
-      rw [if_pos ⟨a, ha, congrArg coarsen eq, pa⟩]
+      rw [ite_eq_left ⟨a, ha, congrArg coarsen eq, pa⟩]
   · split <;> simp
 
 end MathEconLib.Decision.AgentReview
