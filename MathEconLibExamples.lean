@@ -13,6 +13,7 @@ public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
+public import MathEconLibExamples.Choice.StochasticFlow
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.ComparativeStatics.Topkis
