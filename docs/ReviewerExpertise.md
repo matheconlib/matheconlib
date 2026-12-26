@@ -82,6 +82,7 @@ properties of stable outcomes. [Matching](../MathEconLib/Matching/)
 Demand, exchange economies, market clearing, and welfare results for equilibrium
 allocations. [General equilibrium](../MathEconLib/GeneralEquilibrium/) · [Welfare](../MathEconLib/Welfare/)
 
+- alexisakira
 - vaguiarl
 
 ### Industrial organization and pricing
@@ -128,6 +129,7 @@ bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econom
 Asset pricing, portfolio choice, and financial markets.
 [Asset pricing examples](../MathEconLibExamples/AssetPricing/)
 
+- alexisakira
 - lsy617004926
 
   Review discrete-time asset pricing and portfolio choice, including no-arbitrage
@@ -142,6 +144,7 @@ Asset pricing, portfolio choice, and financial markets.
 Reusable results in analysis, order theory, measure theory, and fixed points.
 [ForMathlib](../MathEconLib/ForMathlib/)
 
+- alexisakira
 - bocowgill
 - Ruizsolveall
 - scduko
