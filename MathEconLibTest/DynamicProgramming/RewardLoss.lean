@@ -25,6 +25,18 @@ example (r : S → A → ℝ) (π : S → A) (v w L U : S → ℝ)
       valueFunction { M with reward := r } β hβ s - v s + (U s - L s) :=
   policy_loss_le_of_reward_bounds M β hβ r π v w L U ha hv hw hl hu s
 
+example (m : ℝ) (hm : 0 ≤ m) :
+    ∃ (r : S → A → ℝ) (π : S → A) (w : S → ℝ),
+      (∀ s, π s ∈ M.menu s) ∧
+      policyStep { M with reward := r } β π (valueFunction { M with reward := r } β hβ) =
+        valueFunction { M with reward := r } β hβ ∧
+      (∀ s, ∀ a ∈ M.menu s, a ≠ π s →
+        gap { M with reward := r } β (valueFunction { M with reward := r } β hβ) s (π s) a = m) ∧
+      policyStep { M with reward := r + M.reward } β π w = w ∧
+      ∀ s, valueFunction M β hβ s + valueFunction { M with reward := -M.reward } β hβ s -
+        m / (1 - (β : ℝ)) ≤ valueFunction { M with reward := r + M.reward } β hβ s - w s :=
+  reward_loss_with_margin M β hβ m hm
+
 example :
     IsGreatest {loss : S → ℝ | ∃ (r : S → A → ℝ) (π : S → A) (w : S → ℝ),
       (∀ s, π s ∈ M.menu s) ∧

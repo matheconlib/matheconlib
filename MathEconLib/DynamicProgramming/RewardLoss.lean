@@ -20,7 +20,7 @@ between the largest and smallest discounted correction attainable from the start
 * Two tables bounding discounted corrections from above and below suffice to certify a
   policy even when it was only approximately optimal for the reported payoffs.
 * The exact worst loss over reported payoffs and their optimal policies is attained in
-  all states at once. The witness uses a tie in the reported model.
+  all states at once. Strictly optimal reported decisions can come arbitrarily close.
 * The bound vanishes everywhere exactly for a discounted potential difference on
   feasible actions. There are no restrictions on corrections outside the menus.
 
@@ -109,6 +109,74 @@ private theorem value_of_equal_scores (v : S → ℝ)
   obtain ⟨a, ha, he⟩ := attained M β v s
   exact he.trans (h s a ha)
 
+/-- Near-attainment with a prescribed action margin. For any positive `m`, the chosen
+action beats every distinct feasible rival by exactly `m` at the reported optimum.
+The loss falls short of the worst-case vector by at most `m / (1 - β)` in each state.
+This gives arbitrarily close examples with unique reported decisions. -/
+theorem reward_loss_with_margin (m : ℝ) (hm : 0 ≤ m) :
+    ∃ (r : S → A → ℝ) (π : S → A) (w : S → ℝ),
+      (∀ s, π s ∈ M.menu s) ∧
+      policyStep { M with reward := r } β π (valueFunction { M with reward := r } β hβ) =
+        valueFunction { M with reward := r } β hβ ∧
+      (∀ s, ∀ a ∈ M.menu s, a ≠ π s →
+        gap { M with reward := r } β (valueFunction { M with reward := r } β hβ) s (π s) a = m) ∧
+      policyStep { M with reward := r + M.reward } β π w = w ∧
+      ∀ s, valueFunction M β hβ s + valueFunction { M with reward := -M.reward } β hβ s -
+        m / (1 - (β : ℝ)) ≤ valueFunction { M with reward := r + M.reward } β hβ s - w s := by
+  classical
+  let N := { M with reward := -M.reward }
+  let W := valueFunction N β hβ
+  choose π ha he using attained N β W
+  let r := fun (i : S) (a : A) ↦ if a = π i then (0 : ℝ) else -m
+  let R := { M with reward := r }
+  have hs (i : S) (a : A) : score R β 0 i a = r i a := by
+    simp [score, R, show (0 : S → ℝ) = fun _ ↦ 0 from rfl, FinDist.expect_const]
+  have hz : valueFunction R β hβ = 0 := by
+    symm
+    apply (contracts R β hβ).fixedPoint_unique
+    funext i
+    obtain ⟨a, _, h⟩ := attained R β 0 i
+    have lo := score_le_bellman R β 0 i (a := π i) (ha i)
+    rw [hs] at lo
+    apply le_antisymm
+    · rw [h, hs]
+      by_cases h : a = π i <;> simp [r, h, hm]
+    · simpa [r] using lo
+  refine ⟨r, π, -W, ha, ?_, ?_, ?_, ?_⟩
+  · rw [hz]
+    funext i
+    exact (hs i (π i)).trans (by simp [r])
+  · intro i a _ hne
+    rw [hz, gap, hs, hs]
+    simp [r, hne]
+  · funext i
+    change r i (π i) + M.reward i (π i) + (β : ℝ) * (M.row i (π i)).expect (-W) = -W i
+    rw [show r i (π i) = 0 by simp [r], zero_add]
+    change score M β (-W) i (π i) = -W i
+    rw [neg_score]
+    exact congrArg Neg.neg ((he i).symm.trans (congrFun (fixed N β hβ) i))
+  · intro s
+    let D := valueFunction M β hβ
+    let T := { M with reward := r + M.reward }
+    let X := valueFunction T β hβ
+    let c := m / (1 - (β : ℝ))
+    have hb : (β : ℝ) < 1 := hβ
+    have hc : c * (1 - (β : ℝ)) = m := div_mul_cancel₀ _ (sub_pos.mpr hb).ne'
+    suffices D s - X s - c ≤ 0 by
+      change D s + W s - c ≤ X s - -W s
+      linarith
+    refine compare_rows M β hβ (fun i ↦ D i - X i - c) ?_ s
+    intro i
+    obtain ⟨a, hmem, hi⟩ := attained M β D i
+    have hd : D i = score M β D i a := (congrFun (fixed M β hβ) i).symm.trans hi
+    have hx : score T β X i a ≤ X i := score_le_value T β hβ i hmem
+    have hr : -m ≤ r i a := by
+      by_cases h : a = π i <;> simp [r, h, hm]
+    refine ⟨a, ?_⟩
+    rw [FinDist.expect_sub, FinDist.expect_sub, FinDist.expect_const]
+    dsimp only [score, T, Pi.add_apply] at hd hx
+    linarith only [hd, hx, hr, hc]
+
 /-- The greatest possible loss from optimizing the reported rewards and implementing
 the chosen policy under corrected rewards. Both auxiliary value functions use only
 the correction and the fixed menus and transitions. One report and one feasible
@@ -123,30 +191,26 @@ theorem worst_reward_loss :
       (valueFunction M β hβ + valueFunction { M with reward := -M.reward } β hβ) := by
   let N := { M with reward := -M.reward }
   let W := valueFunction N β hβ
-  constructor
-  · choose π ha he using attained N β W
-    have hz : valueFunction { M with reward := 0 } β hβ = 0 := by
-      apply value_of_equal_scores
-      intro s a _
-      simp [score, show (0 : S → ℝ) = fun _ ↦ 0 from rfl, FinDist.expect_const]
-    refine ⟨0, π, -W, ha, ?_, ?_, ?_⟩
-    · rw [hz]
-      funext s
-      simp [policyStep, score, show (0 : S → ℝ) = fun _ ↦ 0 from rfl, FinDist.expect_const]
-    · rw [zero_add]
-      funext s
-      change score M β (-W) s (π s) = -W s
-      rw [neg_score]
-      exact congrArg Neg.neg ((he s).symm.trans (congrFun (fixed N β hβ) s))
-    · rw [zero_add, sub_neg_eq_add]
-  · rintro _ ⟨r, π, w, ha, hv, hw, rfl⟩ s
+  have bound (r : S → A → ℝ) (π : S → A) (w : S → ℝ) (ha : ∀ s, π s ∈ M.menu s)
+      (hv : policyStep { M with reward := r } β π (valueFunction { M with reward := r } β hβ) =
+        valueFunction { M with reward := r } β hβ)
+      (hw : policyStep { M with reward := r + M.reward } β π w = w) (s : S) :
+      valueFunction { M with reward := r + M.reward } β hβ s - w s ≤
+        valueFunction M β hβ s + W s := by
     have h := policy_loss_le_of_reward_bounds M β hβ r π _ w (-W) (valueFunction M β hβ)
       ha hv hw (fun i a hi ↦ by
         rw [neg_score]
         exact neg_le_neg (score_le_value N β hβ i hi)) (fun i a hi ↦
           score_le_value M β hβ i hi) s
-    simpa only [sub_self, zero_add, Pi.neg_apply, Pi.sub_apply, Pi.add_apply, sub_neg_eq_add]
-      using h
+    simpa only [sub_self, zero_add, Pi.neg_apply, sub_neg_eq_add] using h
+  constructor
+  · obtain ⟨r, π, w, ha, hv, _, hw, hl⟩ := reward_loss_with_margin M β hβ 0 le_rfl
+    refine ⟨r, π, w, ha, hv, hw, ?_⟩
+    funext s
+    simp only [Pi.add_apply, Pi.sub_apply]
+    exact le_antisymm (by simpa only [zero_div, sub_zero] using hl s) (bound r π w ha hv hw s)
+  · rintro _ ⟨r, π, w, ha, hv, hw, rfl⟩
+    exact bound r π w ha hv hw
 
 /-- The exact loss vector also minimizes the width of any two tables satisfying
 the local inequalities. This gives a certificate using just the reported correction,
