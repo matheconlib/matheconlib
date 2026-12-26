@@ -13,8 +13,8 @@ public import MathEconLib.ComparativeStatics
 The `example`s in the first part restate each public declaration of
 `MathEconLib.ComparativeStatics.Topkis` with its full type, through the layer's umbrella only.
 
-`notIncreasingDifferences` shows that the bridge is one-way: it has the single crossing property
-but not increasing differences.
+Both implications of the bridge are one-way. `diamond` is quasisupermodular but not supermodular,
+and `notIncreasingDifferences` has the single crossing property but not increasing differences.
 -/
 
 @[expose] public section
@@ -68,7 +68,28 @@ example : ∀ {X : Type u} {T : Type v} {V : Type w} [AddCommMonoid V] [PartialO
           (ChoiceFunction.ofValue (fun x ↦ g (x, t')) S') :=
   @strongSetLE_ofValue_of_supermodular_prod
 
+example : ∀ {X : Type u} {T : Type v} {V : Type w} [AddCommMonoid V] [PartialOrder V]
+    [IsOrderedCancelAddMonoid V] [Lattice X] [Lattice T] {g : X × T → V},
+    (∀ p q, g p + g q ≤ g (p ⊔ q) + g (p ⊓ q)) → ∀ {S : T → Set X},
+      (∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t')) → ∀ {x : T → X},
+        (∀ t, ChoiceFunction.ofValue (fun y ↦ g (y, t)) (S t) = {x t}) → Monotone x :=
+  @monotone_of_ofValue_eq_singleton_of_supermodular_prod
+
 /-! ## The bridge is one-way -/
+
+/-- On the diamond `Bool × Bool`, the bottom is worth `0`, either atom alone `10`, and the top
+`11`. The two atoms are substitutes, but moving up always strictly helps. -/
+def diamond (p : Bool × Bool) : ℤ :=
+  (if p.1 then 10 else 0) + (if p.2 then 10 else 0) - (if p.1 && p.2 then 9 else 0)
+
+/-- `diamond` is quasisupermodular. -/
+example : Quasisupermodular (Preference.ofUtility diamond) := by
+  rw [quasisupermodular_ofUtility_iff]
+  decide
+
+/-- `diamond` is not supermodular: the two atoms are worth `20`, their meet and join `11`. -/
+example : ¬ ∀ x y : Bool × Bool, diamond x + diamond y ≤ diamond (x ⊔ y) + diamond (x ⊓ y) := by
+  decide
 
 /-- Choosing `true` pays `2` at the low parameter `false` and `1` at the high parameter `true`;
 choosing `false` pays `0`. The larger action stays strictly better, but its advantage shrinks. -/

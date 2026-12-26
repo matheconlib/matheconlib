@@ -38,6 +38,8 @@ introduces no new definitions.
 * `strongSetLE_ofValue_of_supermodular_prod`: the same conclusion from supermodularity on
   `X × T`.
 * `monotone_of_ofValue_eq_singleton_of_supermodular`: unique maximizers rise with the parameter.
+* `monotone_of_ofValue_eq_singleton_of_supermodular_prod`: the same from supermodularity on
+  `X × T`.
 
 ## Implementation notes
 
@@ -160,5 +162,17 @@ theorem strongSetLE_ofValue_of_supermodular_prod [Lattice X] [Lattice T] {g : X 
   refine strongSetLE_ofValue_of_supermodular (f := fun x t ↦ g (x, t)) (fun t x y ↦ ?_)
     (fun _ _ _ _ hxy ht ↦ increasingDifferences_of_supermodular_prod hg hxy ht) ht hS
   simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (x, t) (y, t)
+
+/-- Under supermodularity on the product lattice `X × T`, suppose every feasible set `S t` has
+the unique maximizer `x t` of `g (·, t)`, and the feasible sets rise in the strong set order with
+the parameter. Then `x` is monotone. -/
+theorem monotone_of_ofValue_eq_singleton_of_supermodular_prod [Lattice X] [Lattice T]
+    {g : X × T → V} (hg : ∀ p q, g p + g q ≤ g (p ⊔ q) + g (p ⊓ q)) {S : T → Set X}
+    (hS : ∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t')) {x : T → X}
+    (hx : ∀ t, ChoiceFunction.ofValue (fun y ↦ g (y, t)) (S t) = {x t}) : Monotone x := by
+  refine monotone_of_ofValue_eq_singleton_of_supermodular (f := fun y t ↦ g (y, t))
+    (fun t y z ↦ ?_)
+    (fun _ _ _ _ hyz ht ↦ increasingDifferences_of_supermodular_prod hg hyz ht) hS hx
+  simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (y, t) (z, t)
 
 end MathEconLib.ComparativeStatics
