@@ -29,8 +29,8 @@ derive it.
 A history lists the completed stages, most recent first, and the current state is supplied
 separately. Every finite list of stages is a history, including lists that the transitions make
 impossible. Strategies must therefore be specified there too, but expected payoffs give those
-histories weight zero. This way a strategy can be built or changed without proving that a history
-is reachable.
+histories weight zero when evaluating play from an initial state. This way a strategy can be built
+or changed without proving that a history is reachable.
 
 ## Main definitions
 

@@ -66,6 +66,10 @@ theorem jointLaw_startAt (k : ℕ) (h : History Actions) (s : Bool) :
     jointLaw (startAt k) h s = FinDist.pure (fun _ ↦ startAct k h s) :=
   jointLaw_pure (fun _ ↦ startAct k) h s
 
+/-- At the first stage, `startAt 1` waits. -/
+example : jointLaw (startAt 1) [] false =
+    FinDist.pure (fun _ ↦ (0 : Fin 2)) := jointLaw_startAt _ _ _
+
 /-- After one completed stage of waiting, `startAt 1` starts the machine. -/
 example : jointLaw (startAt 1) [⟨false, fun _ ↦ (0 : Fin 2)⟩] false =
     FinDist.pure (fun _ ↦ (1 : Fin 2)) := jointLaw_startAt _ _ _
