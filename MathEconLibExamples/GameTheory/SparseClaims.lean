@@ -50,7 +50,7 @@ private theorem compact_weights :
     IsCompact {w : Finset I → ℝ | feasible w} := by
   have hc : IsClosed {w : Finset I → ℝ | feasible w} := by
     unfold feasible
-    simp only [Set.setOf_and, Set.setOf_forall]
+    simp only [Set.ofPred_and, Set.ofPred_forall]
     exact (isClosed_iInter fun _ => isClosed_le continuous_const (by fun_prop)).inter
       ((isClosed_eq (by fun_prop) continuous_const).inter
         (isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const))
@@ -84,13 +84,15 @@ private theorem dependence (w : Finset I → ℝ)
     · exact (mem_filter.mp hm).2
     · exact False.elim (hs (by simp [d, hm]))
   · intro i
-    have he := congrFun hg i
-    simp only [sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at he
+    let p : (I → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i
+    have he := congrArg p hg
+    rw [map_sum, map_zero] at he
+    simp only [map_smul, smul_eq_mul] at he
     rw [← sum_subset (subset_univ A) (f := fun S => d S * col S i)
       (by intro S _ hs; simp [d, hs]), ← sum_finset_coe]
     refine Eq.trans (sum_congr rfl ?_) he
     intro S _
-    simp [d, S.property]
+    simp [d, S.property, p]
 
 private theorem small_step {w d : Finset I → ℝ} (hw : feasible w)
     (hd : ∀ S, d S ≠ 0 → 0 < w S) (hn : ∃ S, d S ≠ 0) :
@@ -113,13 +115,14 @@ private theorem perturb {w d : Finset I → ℝ} (hw : feasible w)
   have he : d ∅ = 0 := by
     by_contra h
     exact (hs ∅ h).ne hw.2.1.symm
-  refine ⟨fun S => ?_, by rw [he, hw.2.1, mul_zero, add_zero], fun i => ?_⟩
+  refine ⟨fun S => ?_, by simp [he, hw.2.1], fun i => ?_⟩
   · have h := ht S
     rw [← abs_mul] at h
     linarith [(abs_le.mp h).1]
   · simp only [add_mul, mul_assoc, sum_add_distrib, ← mul_sum, hw.2.2 i, hd i,
       mul_zero, add_zero]
 
+omit [DecidableEq I] in
 private theorem shift_claim (v w d : Finset I → ℝ) (t : ℝ) :
     claim v (fun S => w S + t * d S) = claim v w + t * claim v d := by
   simp only [claim, add_mul, mul_assoc, sum_add_distrib, mul_sum]
@@ -132,9 +135,13 @@ theorem sparse_max [Nonempty I] (v : Finset I → ℝ) :
   have hn : {w : Finset I → ℝ | feasible w}.Nonempty := by
     have hne : (univ : Finset I) ≠ ∅ := univ_nonempty.ne_empty
     refine ⟨fun S => if S = univ then 1 else 0, fun S => ?_, ?_, fun i => ?_⟩
-    · split <;> simp
+    · by_cases h : S = univ <;> simp [h]
     · simp [Ne.symm hne]
-    · simp [ite_mul, col]
+    · rw [sum_eq_single univ]
+      · simp [col]
+      · intro S _ hs
+        simp [hs]
+      · simp
   have hc : Continuous (claim v) := by unfold claim; fun_prop
   obtain ⟨u, hu, hmax⟩ := compact_weights.exists_isMaxOn hn hc.continuousOn
   let M := {w : Finset I → ℝ | feasible w} ∩ {w | claim v w = claim v u}
