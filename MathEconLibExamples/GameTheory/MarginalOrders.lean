@@ -106,7 +106,7 @@ theorem lottery (v : Finset I → ℝ) (hv : v ∅ = 0)
   constructor
   · rw [he]
     have ht (r : OrderOf I) : ∑ i, pay v r i = v univ := by
-      simpa only [hv, sub_zero] using
+      simpa only [pay, hv, sub_zero] using
         telescope v (fun i => (r i).val) (Fin.val_injective.comp r.injective) univ
     simp only [ht, FinDist.expect_const]
   · intro S
@@ -120,7 +120,7 @@ theorem shapley (v : Finset I → ℝ) (hv : v ∅ = 0)
     letI : Nonempty (OrderOf I) := ⟨Fintype.equivFin I⟩
     let x := fun i => (FinDist.uniform (α := OrderOf I)).expect fun r => pay v r i
     (∑ i, x i) = v univ ∧ ∀ S, v S ≤ ∑ i ∈ S, x i := by
-  letI : Nonempty (OrderOf I) := ⟨Fintype.equivFin I⟩
+  let _ : Nonempty (OrderOf I) := ⟨Fintype.equivFin I⟩
   exact lottery v hv hc FinDist.uniform
 
 end MathEconLib.Examples.MarginalOrders
