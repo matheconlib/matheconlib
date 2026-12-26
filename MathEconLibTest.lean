@@ -95,6 +95,7 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
+import MathEconLibTest.Macroeconomics.Fertility
 import MathEconLibTest.Macroeconomics.Solow
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
