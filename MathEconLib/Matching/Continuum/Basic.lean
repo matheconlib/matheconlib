@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Prod
+import MathEconLib.ForMathlib.ProbabilityMeasure.Map
 
 /-!
 # Balanced two-sided matching: maps and measures
@@ -155,13 +156,14 @@ noncomputable def toMatchingMeasure (f : MatchingMap μ ν) : MatchingMeasure μ
 /-- Inverting a matching map swaps the coordinates of its induced matching measure. -/
 @[simp] theorem toMatchingMeasure_symm (f : MatchingMap μ ν) :
     f.symm.toMatchingMeasure = f.toMatchingMeasure.symm :=
-  MatchingMeasure.ext_toMeasure <| calc
-    _ = (μ.toMeasure.map f).map f.symm.graphMap :=
-      congrArg (Measure.map f.symm.graphMap) f.measurePreserving.map_eq.symm
-    _ = μ.toMeasure.map (fun a ↦ (f a, a)) := by
-      simp [Measure.map_map f.symm.measurable_graphMap f.measurable, graphMap, Function.comp_def]
-    _ = _ := by
-      simp [Measure.map_map measurable_swap f.measurable_graphMap, graphMap, Function.comp_def]
+  MatchingMeasure.ext <| calc
+    ν.map f.symm.graphMap = (μ.map f).map f.symm.graphMap :=
+      congrArg (fun Q : ProbabilityMeasure B ↦ Q.map f.symm.graphMap)
+        (ProbabilityMeasure.toMeasure_injective f.measurePreserving.map_eq.symm)
+    _ = (μ.map f.graphMap).map Prod.swap := by
+      simp [ProbabilityMeasure.map_map f.symm.measurable_graphMap f.measurable,
+        ProbabilityMeasure.map_map measurable_swap f.measurable_graphMap, graphMap,
+        Function.comp_def]
 
 /-- Changing assignments on a population-null set does not change the matching measure. -/
 theorem toMatchingMeasure_congr {f g : MatchingMap μ ν} (h : f =ᵐ[μ.toMeasure] g) :
