@@ -52,6 +52,7 @@ public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
+public import MathEconLibExamples.Mechanism.BilateralTrade
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
 public import MathEconLibExamples.Mechanism.PriorityOptOut
@@ -99,6 +100,10 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+* With values and costs uniform on `[0, 1]`, no bilateral-trade mechanism is Bayesian incentive
+  compatible, interim individually rational, efficient and ex-ante budget balanced. An efficient
+  Bayesian incentive compatible mechanism with zero worst-type rents loses `1/6` in expectation.
+  The posted price `1/2` satisfies the other three properties but is not efficient.
 * In a two-action, two-outcome hidden-action contract model (`p_H = 3/4`, `p_L = 1/4`, `c_H = 1/2`,
   `c_L = 0`, `outside = 3/4`, `B = 2`), wages `(0, 3/2)`, `(3/2, 3/2)`, and `(1/2, 3/2)` separate
   high-effort IC, participation, and a reservation-level tie; a target-null boundary (`p_H = 1`,
