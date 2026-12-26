@@ -23,6 +23,7 @@ import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
 import MathEconLibTest.Choice.RationalInattention
 import MathEconLibTest.Choice.SubstituteEnvelope
+import MathEconLibTest.Choice.SupportCompression
 import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
 import MathEconLibTest.Choice.WeakPreferencesGame
