@@ -11,6 +11,7 @@ import MathEconLibTest.Auction.SignalValueEnv
 import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Auction.WeightedEventComparison
 import MathEconLibTest.Auction.WeightedEventComparisonPublicImport
+import MathEconLibTest.CausalInference.Compliance
 import MathEconLibTest.CausalInference.PotentialResponse
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
@@ -155,6 +156,7 @@ import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
