@@ -54,17 +54,23 @@ private lemma quantity_below_cutoff (F : Fertility) (hγ : F.γ < 1) {z : ℝ}
     (le_div_iff₀ hz).mpr (by nlinarith)
   exact congrArg (fun t : ℝ ↦ t / F.k) (min_eq_right (by linarith))
 
-/-- On the subsistence-constrained branch, income strictly raises fertility. -/
-theorem quantity_strict_income (F : Fertility) (hF : F.Regular) {z₁ z₂ : ℝ}
-    (hz₁ : F.c < z₁) (hzz : z₁ < z₂)
+/-- On the subsistence-constrained branch, fertility strictly rises from the floor to the cutoff. -/
+theorem quantity_strict_income_from_floor (F : Fertility) (hF : F.Regular) {z₁ z₂ : ℝ}
+    (hz₁ : F.c ≤ z₁) (hzz : z₁ < z₂)
     (hz₂ : z₂ ≤ F.c / (1 - F.γ)) : F.quantity z₁ < F.quantity z₂ := by
-  have hp₁ := hF.2.2.1.trans hz₁
+  have hp₁ := hF.2.2.1.trans_le hz₁
   have hp₂ := hp₁.trans hzz
   rw [quantity_below_cutoff F hF.2.1 hp₁ (hzz.le.trans hz₂),
     quantity_below_cutoff F hF.2.1 hp₂ hz₂]
   apply (div_lt_div_iff_of_pos_right hF.2.2.2).mpr
   have hd : F.c / z₂ < F.c / z₁ := div_lt_div_of_pos_left hF.2.2.1 hp₁ hzz
   linarith
+
+/-- On the subsistence-constrained branch, income strictly raises fertility. -/
+theorem quantity_strict_income (F : Fertility) (hF : F.Regular) {z₁ z₂ : ℝ}
+    (hz₁ : F.c < z₁) (hzz : z₁ < z₂)
+    (hz₂ : z₂ ≤ F.c / (1 - F.γ)) : F.quantity z₁ < F.quantity z₂ :=
+  F.quantity_strict_income_from_floor hF hz₁.le hzz hz₂
 
 /-- At income strictly above subsistence, higher time cost per child strictly lowers fertility. -/
 theorem quantity_strict_cost (F : Fertility) (hF : F.Regular) {z k₁ k₂ : ℝ}
