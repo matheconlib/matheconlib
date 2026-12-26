@@ -96,7 +96,11 @@ theorem Test.reduce {q : Test} {w v : ℝ} (h : q.fits w) (hl : q.floor ≤ v)
     rw [he] at hl
     exact (div_le_iff₀ hp).mp ((le_max_right _ _).trans hl)
 
-variable {T : Type*} [Fintype T] (q : T → Test)
+variable {T : Type*} (q : T → Test)
+
+section
+
+variable [Fintype T]
 
 /-- Insert zero so even the empty panel has a least candidate. -/
 def candidate : ℝ := (insert 0 (Finset.univ.image fun i ↦ (q i).floor)).max'
@@ -139,11 +143,14 @@ theorem least_iff :
     exact ⟨of_pairs q fun i j ↦ ⟨w, hw.2 i, hw.2 j⟩, fun _ h ↦ candidate_le q h⟩
   · exact fun h ↦ ⟨_, h.1⟩
 
+end
+
 /-- A single impossible choice can be cited twice. -/
-theorem rejection_iff :
+theorem rejection_iff [Finite T] :
     (¬ ∃ w, consistent q w) ↔ ∃ i j, ¬ ∃ w, (q i).fits w ∧ (q j).fits w := by
   constructor
   · intro h
+    letI := Fintype.ofFinite T
     by_contra hn
     apply h
     refine ⟨_, of_pairs q fun i j ↦ ?_⟩
@@ -157,7 +164,7 @@ theorem between {u v w : ℝ} (hu : consistent q u) (hw : consistent q w)
 
 /-- A common weight makes all observed ceilings optimal iff every pair can be
 explained by some weight for that pair. Fleets may differ across observations. -/
-theorem panel_iff {I : T → Type*} [∀ t, Fintype (I t)] [∀ t, Nonempty (I t)]
+theorem panel_iff [Finite T] {I : T → Type*} [∀ t, Fintype (I t)] [∀ t, Nonempty (I t)]
     (a c : (t : T) → I t → ℝ) (r x m : T → ℝ) (φ : T → ℝ → ℝ)
     (hx : ∀ t, x t ∈ Icc (r t) 1) (hc : ∀ t, ConvexOn ℝ (Icc (r t) 1) (φ t))
     (hd : ∀ t, HasDerivAt (φ t) (m t) (x t)) (hm : ∀ t, 0 ≤ m t) :
@@ -170,6 +177,7 @@ theorem panel_iff {I : T → Type*} [∀ t, Fintype (I t)] [∀ t, Nonempty (I t
   · rintro ⟨w, hw, h⟩ i j
     exact ⟨w, hw, h i, h j⟩
   · intro h
+    letI := Fintype.ofFinite T
     have he := fun t ↦ encode (a t) (c t) (hx t) (hc t) (hd t) (hm t)
     let tests := fun t ↦ Classical.choose (he t)
     have hf (t : T) (w : ℝ) : (tests t).fits w ↔ 0 ≤ w ∧ best t w :=
