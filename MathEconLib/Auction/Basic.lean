@@ -369,14 +369,17 @@ end IPV
 
 /-! ### Bidder problems -/
 
-/-- The interim decision problem of bidder `i` when opponents use the common strategy `σ`. A bid
-`b` yields expected allocation `A.q_strat σ i b` and expected payment `A.p_strat σ i b`. The
-bidder's type interval has endpoints `A.θmin i` and `A.θmax i`, and their prescribed strategy is
-also `σ`. Truthful reporting corresponds to `σ = id`.
+/-- The fixed marginal bidder problem when opponents use the common strategy `σ`. At each bid,
+`A.q_strat σ i` and `A.p_strat σ i` average over the unconditional opponent law. The stated type
+interval and prescribed strategy come from the auction and `σ`.
 
-The strategy need not be measurable. Both interim quantities are totalized Bochner integrals, equal
-to zero when their respective integrands are not integrable. A measurable strategy ensures
-allocation integrability under `halloc`; payment integrability is a separate condition. -/
+Under independent types, the marginal menu gives interim payoffs for the constant opponent beliefs
+when the allocation and payment integrands are integrable. With correlated types, conditional
+payoffs can depend on both the true type and the bid. Use `Auction.conditionalUtility` for
+truthful opponents or `GameTheory.BayesianGame.interimPayoffAction` for a strategy profile.
+
+Both marginal quantities are totalized Bochner integrals. Measurability of `σ` and the allocation
+bounds ensure allocation integrability. Payment integrability is a separate condition. -/
 noncomputable def toBidderProblem (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i))
     (σ : ℝ → ℝ) (i : Fin n) : BidderProblem where
   lowestType := A.θmin i
@@ -387,13 +390,13 @@ noncomputable def toBidderProblem (halloc : IsUnitIntervalAllocation A.rules (fu
   strategy := σ
 
 variable (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i)) in
-/-- The bidder problem's allocation at a bid equals the auction's interim allocation. -/
+/-- The bidder problem's allocation at a bid equals the auction's marginal allocation. -/
 @[simp] lemma toBidderProblem_winProb
     (σ : ℝ → ℝ) (i : Fin n) (b : ℝ) :
     (A.toBidderProblem halloc σ i).winProb b = A.q_strat σ i b := rfl
 
 variable (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i)) in
-/-- The bidder problem's cost at a bid equals the auction's interim payment. -/
+/-- The bidder problem's cost at a bid equals the auction's marginal payment. -/
 @[simp] lemma toBidderProblem_cost
     (σ : ℝ → ℝ) (i : Fin n) (b : ℝ) :
     (A.toBidderProblem halloc σ i).cost b = A.p_strat σ i b := rfl
@@ -405,12 +408,12 @@ variable (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i)) in
     (A.toBidderProblem halloc σ i).strategy v = σ v := rfl
 
 variable (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i)) in
-/-- `BidderProblem.q` equals the interim allocation `q` (direct mechanism). -/
+/-- `BidderProblem.q` equals the marginal allocation `q`. -/
 @[simp] lemma toBidderProblem_q (i : Fin n) (v : ℝ) :
     (A.toBidderProblem halloc id i).q v = A.q i v := rfl
 
 variable (halloc : IsUnitIntervalAllocation A.rules (fun o i => o i)) in
-/-- `BidderProblem.U` equals the interim utility `U` (direct mechanism). -/
+/-- `BidderProblem.U` equals the marginal utility `U`. -/
 @[simp] lemma toBidderProblem_U (i : Fin n) (v : ℝ) :
     (A.toBidderProblem halloc id i).U v = A.U i v := rfl
 
