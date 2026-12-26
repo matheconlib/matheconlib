@@ -239,7 +239,7 @@ private theorem singleton_weight_le (w : Finset I → ℝ) (hw : feasible w) (i 
   simpa [col] using h
 
 private theorem singleton_weights_eq (w : Finset I → ℝ) (hw : feasible w)
-    (hmax : ∀ z, feasible z → claim singletonWorth z ≤ claim singletonWorth w) :
+    (hmax : ∀ z : Finset I → ℝ, feasible z → claim singletonWorth z ≤ claim singletonWorth w) :
     w = singletonWorth := by
   have hle : (∑ i : I, w {i}) ≤ ∑ _ : I, (1 : ℝ) :=
     sum_le_sum fun i _ => singleton_weight_le w hw i
@@ -272,8 +272,10 @@ private theorem singleton_weights_eq (w : Finset I → ℝ) (hw : feasible w)
         (mem_erase.mpr ⟨hne, mem_univ S⟩)
     simpa [col, hi, singletonWorth, hs] using hz
 
+omit [DecidableEq I] in
 private theorem singleton_support :
     (univ.filter fun S : Finset I => 0 < singletonWorth S).card = Fintype.card I := by
+  classical
   have heq : (univ.filter fun S : Finset I => 0 < singletonWorth S) =
       univ.image (fun i : I => ({i} : Finset I)) := by
     ext S
@@ -281,7 +283,7 @@ private theorem singleton_support :
     by_cases h : S.card = 1
     · obtain ⟨i, rfl⟩ := card_eq_one.mp h
       simp [singletonWorth]
-    · simp only [singletonWorth, h, if_false, lt_irrefl, false_iff]
+    · simp only [singletonWorth, h, ite_false, lt_irrefl, false_iff]
       rintro ⟨i, rfl⟩
       simp at h
   rw [heq, card_image_of_injective]
@@ -295,8 +297,8 @@ example (n : ℕ) :
     ∃ w : Finset (Fin n) → ℝ, feasible w ∧
       claim singletonWorth w = n ∧
       (univ.filter fun S => 0 < w S).card = n ∧
-      (∀ z, feasible z → claim singletonWorth z ≤ claim singletonWorth w) ∧
-      ∀ z, feasible z → claim singletonWorth z = claim singletonWorth w → z = w := by
+      (∀ z : Finset (Fin n) → ℝ, feasible z → claim singletonWorth z ≤ claim singletonWorth w) ∧
+      ∀ z : Finset (Fin n) → ℝ, feasible z → claim singletonWorth z = claim singletonWorth w → z = w := by
   obtain ⟨w, hw, _, hmax⟩ := sparse_max (singletonWorth : Finset (Fin n) → ℝ)
   have he := singleton_weights_eq w hw hmax
   refine ⟨w, hw, ?_, ?_, hmax, ?_⟩
