@@ -96,12 +96,14 @@ theorem keeps_iff (lo hi : I → ℝ) (solo rest : I → Ω → ℝ) (B e : ℝ)
     exact ⟨by linarith [le_sup' (solo i) (mem_univ ω)],
       by linarith [le_sup' (rest i) (mem_univ ω)]⟩
 
+omit [Fintype Ω] in
 /-- Hard limits must permit a distribution of the budget. Given any feasible
 nonnegative tolerance, a smallest one is attained by a single robust payment plan. -/
-theorem least_tolerance (lo hi : I → ℝ) (solo rest : I → Ω → ℝ) (B : ℝ)
+theorem least_tolerance [Finite Ω] (lo hi : I → ℝ) (solo rest : I → Ω → ℝ) (B : ℝ)
     {e₀ : ℝ} (he : 0 ≤ e₀) (h : Keeps lo hi solo rest B e₀) :
     ∃ e, 0 ≤ e ∧ Keeps lo hi solo rest B e ∧
       ∀ t, 0 ≤ t → Keeps lo hi solo rest B t → e ≤ t := by
+  letI := Fintype.ofFinite Ω
   have hc : IsClosed {e | Keeps lo hi solo rest B e} := by
     simp only [keeps_iff, Set.ofPred_and, Set.ofPred_forall]
     unfold lower upper
