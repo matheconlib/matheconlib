@@ -92,7 +92,7 @@ private theorem dependence (w : Finset I → ℝ)
       (by intro S _ hs; simp [d, hs]), ← sum_finset_coe]
     refine Eq.trans (sum_congr rfl ?_) he
     intro S _
-    simp [d, S.property, p]
+    simp [d, p]
 
 private theorem small_step {w d : Finset I → ℝ} (hw : feasible w)
     (hd : ∀ S, d S ≠ 0 → 0 < w S) (hn : ∃ S, d S ≠ 0) :
