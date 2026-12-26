@@ -20,9 +20,11 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 # Finite ordinal rank profiles for marriage markets
 
 Strict complete rankings of the opposite population specialize the existing optional-partner
-orders. Smaller ranks are preferred, and every partner is preferred to remaining unmatched.
-The two population sizes are independent parameters. Incomplete acceptable lists and ties
-are not represented here; the underlying `MarriageMarket` permits unacceptable partners.
+orders. Each permutation stores zero-based positions. `RankProfile.rank` reports ordinal
+ranks starting at one, with smaller values preferred and every partner ahead of `none`.
+A `RankProfile` allows different population sizes and requires complete lists without ties.
+The separate `BalancedRankInput` adapter uses preference scores with larger values
+preferred. It allows unacceptable partners and requires equal population sizes.
 
 The adapter, side exchange, and assignment statistics are deterministic. This module depends
 on neither probability nor deferred acceptance. Applying the proposer statistics to `p.symm`
@@ -46,11 +48,11 @@ namespace MathEconLib.Matching.MarriageMarket
 
 open scoped BigOperators
 
-/-- Complete strict rank profiles for `m` men and `n` women, with zero-based ranks. -/
+/-- Complete strict rank profiles for `m` men and `n` women, with zero-based positions. -/
 structure RankProfile (m n : ℕ) where
-  /-- Each man's permutation assigns women distinct ranks. -/
+  /-- Each man's permutation assigns women distinct positions. -/
   manRank : Fin m → Equiv.Perm (Fin n)
-  /-- Each woman's permutation assigns men distinct ranks. -/
+  /-- Each woman's permutation assigns men distinct positions. -/
   womanRank : Fin n → Equiv.Perm (Fin m)
   deriving Inhabited, DecidableEq
 

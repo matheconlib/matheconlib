@@ -77,7 +77,7 @@ def market : MarriageMarket (Fin 2) (Fin 2) :=
   ⟨fun _ ↦ inferInstanceAs (LinearOrder (WithBot (Fin 2))),
     fun _ ↦ inferInstanceAs (LinearOrder (WithBot (Fin 2)))⟩
 
-/-- Partner ranks as utilities, with outside-option utility `-1`. -/
+/-- Partner indices as utilities, with outside-option utility `-1`. -/
 def utilities : PartnerUtilities (Fin 2) (Fin 2) :=
   ⟨fun _ b ↦ b.val, fun _ a ↦ a.val, fun _ ↦ -1, fun _ ↦ -1⟩
 

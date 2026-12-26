@@ -11,26 +11,32 @@ public import Mathlib.Data.List.Nodup
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
-# Balanced rank-list inputs for the existing marriage-market model
+# Preference scores for balanced marriage markets
 
 `BalancedRankInput` describes equal numbers of men and women. Each row gives
-numeric ranks for all participants on the other side, followed by the outside
-option; higher ranks are preferred. The general marriage-market model and the
-counting bounds also support unequal population sizes. This adapter does not.
+distinct natural-number scores for the partners, followed by a score for staying
+single (`none`). Larger scores are preferred. Scores may have gaps.
+
+For example, the row `[30, 10, 20]` puts partner `0` first, staying single second,
+and partner `1` last. The final column identifies the outside option regardless
+of its position in the preference order. `RankProfile.rank` reports
+one-based ordinal ranks with smaller values preferred and every partner acceptable.
+
+The general marriage-market model and counting bounds allow unequal population sizes.
 The name `RankInput` is reserved for a future adapter allowing unequal sides.
 
-`BalancedRankInput.leM_iff`, `ltM_iff`, `leW_iff` and `ltW_iff` equate numeric
-rank comparisons with the corresponding weak or strict market preferences.
+`BalancedRankInput.leM_iff`, `ltM_iff`, `leW_iff` and `ltW_iff` equate
+score comparisons with the corresponding weak or strict market preferences.
 -/
 
 @[expose] public section
 
 namespace MathEconLib.Matching.MarriageMarket
 
-/-- Position of an optional partner in a rank row: partner `i` sits at index
+/-- Column of an optional partner in a score row. Partner `i` sits at index
 `i` and the outside option at the last index `n`. This is
 `finSuccEquivLast.symm` (`optionIndex_eq_finSuccEquivLast_symm`); the direct
-pattern match keeps concrete rank lookups reducible. -/
+pattern match keeps concrete score lookups reducible. -/
 def optionIndex {n : Nat} : Option (Fin n) → Fin (n + 1)
   | none => Fin.last n
   | some i => i.castSucc
@@ -44,13 +50,12 @@ theorem optionIndex_injective {n : Nat} : Function.Injective (@optionIndex n) :=
   rw [optionIndex_eq_finSuccEquivLast_symm, optionIndex_eq_finSuccEquivLast_symm] at h
   exact finSuccEquivLast.symm.injective h
 
-/-- Total list lookup; the validity proofs below ensure that defaults are
+/-- Total score lookup. The validity proofs below ensure that defaults are
 never used for participants and their optional partners. -/
 def rankAt (rows : List (List Nat)) (i j : Nat) : Nat :=
   (rows.getD i []).getD j 0
 
-/-- The order on optional partners induced by one row of distinct ranks;
-higher ranks are preferred. -/
+/-- The order on optional partners induced by distinct scores. Larger scores are preferred. -/
 @[instance_reducible]
 def rankRowOrder {n : Nat} (row : List Nat) (hlen : row.length = n + 1)
     (hnd : row.Nodup) : LinearOrder (Option (Fin n)) :=
@@ -67,8 +72,8 @@ def rankRowOrder {n : Nat} (row : List Nat) (hlen : row.length = n + 1)
     apply Fin.ext
     exact congrArg (fun i : Fin row.length => i.val) hi)
 
-/-- Balanced explicit input lists. Each participant lists a distinct numeric
-rank for every partner and for remaining unmatched. -/
+/-- Balanced explicit input lists. Each participant lists a distinct preference
+score for every partner and for remaining unmatched. -/
 structure BalancedRankInput where
   men : List (List Nat)
   women : List (List Nat)
