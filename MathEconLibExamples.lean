@@ -29,6 +29,7 @@ public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.Continuity
 public import MathEconLibExamples.Decision.ExpectedUtility
 public import MathEconLibExamples.Decision.Independence
+public import MathEconLibExamples.Decision.LawCertaintyEquivalent
 public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
