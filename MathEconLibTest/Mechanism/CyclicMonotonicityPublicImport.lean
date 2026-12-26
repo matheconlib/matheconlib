@@ -14,7 +14,8 @@ import MathEconLib.Mechanism
 The mechanism umbrella exposes the potential theorem for weighted quiver paths, Rochet's
 characterization for one agent and for dominant-strategy incentive compatibility, the anchored
 Rochet construction with its outcome, anchor and maximality lemmas, and the DSIC core's
-equal-outcome payment lemma. No finiteness, nonemptiness or measurability hypotheses appear.
+equal-outcome payment lemma. It also exposes the scalar specialization and its payment corollary.
+No finiteness, nonemptiness or measurability hypotheses appear.
 -/
 
 open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
@@ -35,6 +36,14 @@ example {V : Type*} [Quiver V] {w : ∀ {i j : V}, (i ⟶ j) → ℝ} (h : Quive
 example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
     (∃ p : S → ℝ, ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔ CyclicallyMonotone v f :=
   exists_payment_iff_cyclicallyMonotone v f
+
+example {S : Type*} [LinearOrder S] (value : S ↪o ℝ) (quantity : S → ℝ) :
+    CyclicallyMonotone (fun t q ↦ value t * q) quantity ↔ Monotone quantity :=
+  scalar_cyclicallyMonotone_iff_monotone value quantity
+
+example (quantity : ℝ → ℝ) :
+    (∃ p : ℝ → ℝ, ∀ t s, t * quantity s - p s ≤ t * quantity t - p t) ↔ Monotone quantity :=
+  scalar_exists_payment_iff_monotone (OrderEmbedding.id ℝ) quantity
 
 example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) :
     (∃ τ : (i : I) → Profile T → ℝ, IsDSIC (.ofPrivate v) ⟨f, τ⟩) ↔
