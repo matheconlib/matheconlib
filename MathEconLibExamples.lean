@@ -44,6 +44,7 @@ public import MathEconLibExamples.Econometrics.DiDEventStudy
 public import MathEconLibExamples.Econometrics.DiDInference
 public import MathEconLibExamples.Econometrics.DiDParallel
 public import MathEconLibExamples.Econometrics.DiDSampling
+public import MathEconLibExamples.Econometrics.DiDSensitivity
 public import MathEconLibExamples.Econometrics.DiDStrata
 public import MathEconLibExamples.Econometrics.DiDUnified
 public import MathEconLibExamples.Econometrics.DiDWeighted
@@ -56,6 +57,15 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Draw
 public import MathEconLibExamples.Econometrics.StaggeredDiD.EventBridge
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityBand
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityClusters
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityDispatch
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityIdentification
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityInference
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityPanel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityProjection
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivitySharp
+public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
 public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.GameTheory.BayesCorrelated
