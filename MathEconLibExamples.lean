@@ -40,6 +40,7 @@ public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.MixedLogitGMM
 public import MathEconLibExamples.Econometrics.MixedLogitPosterior
 public import MathEconLibExamples.Econometrics.PricingErrors
+public import MathEconLibExamples.Econometrics.QuantalPricing
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
