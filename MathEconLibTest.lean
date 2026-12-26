@@ -132,6 +132,7 @@ import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
 import MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
 import MathEconLibTest.Mechanism.CyclicMonotonicityUniquenessPublicImport
 import MathEconLibTest.Mechanism.DeterministicIC
+import MathEconLibTest.Mechanism.DeterministicICTransport
 import MathEconLibTest.Mechanism.FeasibleEfficiency
 import MathEconLibTest.Mechanism.FeasibleEfficiencyPublicImport
 import MathEconLibTest.Mechanism.FirstAndSecondPay
