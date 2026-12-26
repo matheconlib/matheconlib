@@ -35,4 +35,6 @@ public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.WeakSubstitutes
 public import MathEconLib.Matching.Continuum
+public import MathEconLib.Matching.HousingMarket.Basic
+public import MathEconLib.Matching.HousingMarket.TopTradingCycles
 public import MathEconLib.Matching.PartnerComparisons
