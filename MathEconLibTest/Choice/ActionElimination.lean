@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Benson
 -/
 import MathEconLib.Choice.RationalInattention.ActionElimination
-import Mathlib.Tactic.NormNum
 
 /-!
 # Joint deletion and a binding but unused action
