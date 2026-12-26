@@ -29,23 +29,14 @@ theorem exists_normalized_support_iff_notMem_closedCone {E : Type*}
       u ∉ (PointedCone.hull ℝ Δ).closure := by
   constructor
   · rintro ⟨q, hu, hΔ⟩ hmem
-    let H : PointedCone ℝ E :=
-      { carrier := {d | q d ≤ 0}
-        zero_mem' := by simp
-        add_mem' := by
-          intro x y hx hy
-          change q (x + y) ≤ 0
-          rw [map_add]
-          exact add_nonpos hx hy
-        smul_mem' := by
-          intro c x hx
-          change q ((c : ℝ) • x) ≤ 0
-          rw [map_smul, smul_eq_mul]
-          exact mul_nonpos_of_nonneg_of_nonpos c.2 hx }
-    have hcone : PointedCone.hull ℝ Δ ≤ H := Submodule.span_le.mpr hΔ
-    have hclosed : IsClosed (H : Set E) := isClosed_le q.continuous continuous_const
-    have h : q u ≤ 0 := closure_minimal hcone hclosed hmem
-    linarith
+    let H := (ProperCone.positive ℝ ℝ).comap (-q)
+    have hcone : PointedCone.hull ℝ Δ ≤ H.toPointedCone :=
+      Submodule.span_le.mpr fun d hd ↦ by
+        change d ∈ H
+        simpa [H, ProperCone.mem_comap] using hΔ d hd
+    have huH : u ∈ H := closure_minimal hcone H.isClosed' hmem
+    have hle : (1 : ℝ) ≤ 0 := by simpa [H, ProperCone.mem_comap, hu] using huH
+    exact (not_le_of_gt zero_lt_one) hle
   · intro hout
     let C : ProperCone ℝ E := ⟨(PointedCone.hull ℝ Δ).closure, isClosed_closure⟩
     obtain ⟨f, hf, hu⟩ := C.hyperplane_separation_point (x₀ := u) hout
