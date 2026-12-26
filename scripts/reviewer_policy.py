@@ -1198,6 +1198,11 @@ def route(
             holders["subject"] = login
         elif group_is_subject and login in roster.area(primary).members:
             continue  # accounted for in the fan-out
+        elif snap["kind"] == "pr" and primary is None:
+            # While the subject is unclear a request someone else made fills no role: it
+            # may be for a second read or for one part of the change. Once a maintainer
+            # sets the subject, the reviewer takes the role that request fits.
+            extra_engaged.append(login)
         elif ("second_reader" not in holders and "second_reader" not in retry
               and (not role_reopened("second_reader") or eligible_replacement(login))):
             holders["second_reader"] = login
@@ -1682,6 +1687,14 @@ def route(
     if record.get("routed_once"):
         would_add_after_reopen = [m for m in named_new if m not in ever and m not in allowed and m not in recorded_again]
 
+    # People on the item who hold no role (asked by hand, through CODEOWNERS, or a
+    # reviewer who came by), with where their review stands: shown in the comment so
+    # that a maintainer sees every open request and every verdict. Someone in the
+    # core docs fan-out holds a role there, and is listed under it only.
+    others: list[dict[str, Any]] = []
+    for login in sorted((set(extra_engaged) | set(offroster)) - roles.keys()):
+        state, verdict = review_status(snap, login, None)
+        others.append(dict({"login": login, "holder_state": state}, **({"verdict": verdict} if verdict else {})))
     needs_refresh = sorted(m for m in engaged if m in members and holder_state(snap, m) == "stale")
     if engaged & set(snap["co_committers"]):
         flags.append("reviewer-also-committed")
@@ -1701,6 +1714,7 @@ def route(
         roles={m: roles[m] for m in sorted(roles)},
         offroster_engaged=sorted(offroster),
         extra_engaged=sorted(extra_engaged),
+        others=others,
         tombstoned={m: tomb[m] for m in sorted(tomb)},
         needs_refresh=needs_refresh,
         additions=additions,

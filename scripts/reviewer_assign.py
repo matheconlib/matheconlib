@@ -1554,6 +1554,11 @@ def public_report(
         lines.append(slot(
             "Architecture review" + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
         lines += uncovered_lines(arch, attention)
+    others = decision.get("others") or []
+    if others:
+        # Someone else asked them, or they reviewed unasked: they hold no role, but their
+        # request or verdict is shown.
+        lines.append("- Also on this pull request, outside these roles: " + "; ".join(standing(x) for x in others))
     if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
         attention[0] = True
         lines.append(

@@ -5,6 +5,7 @@ Authors: Jingyuan Li
 -/
 module
 
+public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ValueDistribution.StochasticDominance
 
 /-!
@@ -142,6 +143,90 @@ theorem integral_signedUtility_coinValue :
       ((integrable_dirac (by simp)).smul_measure (by simp)),
     integral_smul_measure, integral_smul_measure, integral_dirac, integral_dirac]
   norm_num [signedUtility]
+
+/-! ### The same comparison from likelihood-ratio order
+
+Against the reference measure `δ₀ + δ₁`, the point mass at `0` has density `(1, 0)` at `(0, 1)` and
+the fair coin has density `(1/2, 1/2)`. Both densities vanish elsewhere. These representatives
+satisfy the cross-product criterion, so `LikelihoodRatioLEOn.stochasticLE_withDensity` recovers
+`zeroValue_stochasticLE_coinValue`, and the demand and utility checks above follow from it. -/
+
+/-- The reference measure `δ₀ + δ₁`. -/
+noncomputable def reference : Measure ℝ := Measure.dirac 0 + Measure.dirac 1
+
+/-- The density of the point mass at `0` with respect to `reference`. -/
+noncomputable def zeroDensity (x : ℝ) : ℝ := if x = 0 then 1 else 0
+
+/-- The density of the fair coin with respect to `reference`. -/
+noncomputable def coinDensity (x : ℝ) : ℝ := if x = 0 ∨ x = 1 then 1 / 2 else 0
+
+/-- The chosen densities satisfy the likelihood-ratio criterion. -/
+theorem zeroDensity_likelihoodRatio_coinDensity : LikelihoodRatioLEOn zeroDensity coinDensity := by
+  intro x y hxy
+  by_cases hy : y = 0
+  · subst hy
+    by_cases hx : x = 0
+    · subst hx
+      simp [zeroDensity, coinDensity]
+    · have hx1 : x ≠ 1 := by linarith [lt_of_le_of_ne hxy hx]
+      simp [zeroDensity, coinDensity, hx, hx1]
+  · have hc : 0 ≤ coinDensity y := by unfold coinDensity; split_ifs <;> norm_num
+    have hz : 0 ≤ zeroDensity x := by unfold zeroDensity; split_ifs <;> norm_num
+    simpa [zeroDensity, hy] using mul_nonneg hc hz
+
+/-- Every real function is integrable against `reference`, which is a finite sum of point
+masses. -/
+theorem integrable_reference (f : ℝ → ℝ) : Integrable f reference :=
+  (integrable_dirac (by simp)).add_measure (integrable_dirac (by simp))
+
+/-- Integrals against `reference` add the values at `0` and `1`. -/
+theorem integral_reference (f : ℝ → ℝ) : ∫ x, f x ∂reference = f 0 + f 1 := by
+  rw [reference, integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp)),
+    integral_dirac, integral_dirac]
+
+/-- The density `zeroDensity` gives the point mass at `0`. -/
+theorem reference_withDensity_zeroDensity :
+    reference.withDensity (fun x => ENNReal.ofReal (zeroDensity x)) = (zeroValue : Measure ℝ) := by
+  change _ = Measure.dirac (0 : ℝ)
+  rw [reference, withDensity_add_measure, dirac_withDensity, dirac_withDensity]
+  simp [zeroDensity]
+
+/-- The density `coinDensity` gives the fair coin. -/
+theorem reference_withDensity_coinDensity :
+    reference.withDensity (fun x => ENNReal.ofReal (coinDensity x)) = (coinValue : Measure ℝ) := by
+  change _ = (2⁻¹ : ℝ≥0∞) • Measure.dirac (0 : ℝ) + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1
+  rw [reference, withDensity_add_measure, dirac_withDensity, dirac_withDensity]
+  simp [coinDensity]
+
+/-- **Checked application of the density bridge.** Likelihood-ratio order of the two densities
+gives the first-order comparison of the value distributions. -/
+theorem zeroValue_stochasticLE_coinValue_of_likelihoodRatio :
+    StochasticLE (zeroValue : Measure ℝ) (coinValue : Measure ℝ) := by
+  have h := zeroDensity_likelihoodRatio_coinDensity.stochasticLE_withDensity
+    (μ := reference)
+    (Filter.Eventually.of_forall fun x => by unfold zeroDensity; split_ifs <;> norm_num)
+    (Filter.Eventually.of_forall fun x => by unfold coinDensity; split_ifs <;> norm_num)
+    (integrable_reference _) (integrable_reference _)
+    (by rw [integral_reference]; norm_num [zeroDensity])
+    (by rw [integral_reference]; norm_num [coinDensity])
+  rwa [reference_withDensity_zeroDensity, reference_withDensity_coinDensity] at h
+
+/-- Demand at price `1` rises from `0` to `1 / 2` under the comparison derived from the densities.
+Both strict tails at `1` are zero (`measure_Ioi_one_eq_zero`), so the increase comes from buyers
+whose value equals the price. -/
+theorem probAtLeast_one_of_likelihoodRatio :
+    zeroValue.probAtLeast 1 ≤ coinValue.probAtLeast 1 ∧
+      zeroValue.probAtLeast 1 = 0 ∧ coinValue.probAtLeast 1 = 1 / 2 :=
+  ⟨probAtLeast_le_of_stochasticLE zeroValue_stochasticLE_coinValue_of_likelihoodRatio 1,
+    zeroValue_probAtLeast_one, coinValue_probAtLeast_one⟩
+
+/-- Expected signed utility rises from `-1` to `0` under the comparison derived from the
+densities. -/
+theorem integral_signedUtility_le_of_likelihoodRatio :
+    ∫ x, signedUtility x ∂(zeroValue : Measure ℝ) ≤
+      ∫ x, signedUtility x ∂(coinValue : Measure ℝ) :=
+  zeroValue_stochasticLE_coinValue_of_likelihoodRatio.integral_le measurable_signedUtility
+    monotone_signedUtility integrable_signedUtility_zeroValue integrable_signedUtility_coinValue
 
 /-! ### Boundary check -/
 
