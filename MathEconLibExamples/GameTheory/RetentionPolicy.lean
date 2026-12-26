@@ -103,7 +103,7 @@ theorem least_tolerance [Finite Ω] (lo hi : I → ℝ) (solo rest : I → Ω �
     {e₀ : ℝ} (he : 0 ≤ e₀) (h : Keeps lo hi solo rest B e₀) :
     ∃ e, 0 ≤ e ∧ Keeps lo hi solo rest B e ∧
       ∀ t, 0 ≤ t → Keeps lo hi solo rest B t → e ≤ t := by
-  letI := Fintype.ofFinite Ω
+  let _ := Fintype.ofFinite Ω
   have hc : IsClosed {e | Keeps lo hi solo rest B e} := by
     simp only [keeps_iff, Set.ofPred_and, Set.ofPred_forall]
     unfold lower upper
