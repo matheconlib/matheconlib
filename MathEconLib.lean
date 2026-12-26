@@ -84,7 +84,10 @@ public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.ConditionalCentering
+public import MathEconLib.ForMathlib.MeasureTheory.EquivalentMartingale
 public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
+public import MathEconLib.ForMathlib.MeasureTheory.MeasurableClusterPoint
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
