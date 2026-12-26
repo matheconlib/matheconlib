@@ -46,6 +46,7 @@ public import MathEconLib.Choice.Matching.WeakSubstitutability
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.Choice.PathIndependentMinorant
 public import MathEconLib.Choice.RationalInattention
+public import MathEconLib.Choice.RationalInattention.ActionElimination
 public import MathEconLib.Choice.RationalInattention.Basic
 public import MathEconLib.Choice.RationalInattention.CaplinDean
 public import MathEconLib.Choice.RationalInattention.Criterion
