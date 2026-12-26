@@ -23,7 +23,7 @@ measurability hypotheses of `PointwiseStable.toMatchingMeasure`.
 
 namespace MathEconLib.Matching.Continuum.MatchingMap
 
-open MeasureTheory
+open MeasureTheory Preferences
 
 variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
 variable {μ : ProbabilityMeasure A} {ν : ProbabilityMeasure B}
@@ -41,14 +41,17 @@ theorem isBlockingPair_iff_classical (f : MatchingMap μ ν) (u : PartnerUtiliti
 theorem pointwiseStable_iff_classical (f : MatchingMap μ ν) (u : PartnerUtilities A B)
     (mkt : MarriageMarket A B) (hpref : mkt.toPartnerComparisons = u.toPartnerComparisons) :
     f.PointwiseStable u ↔ mkt.IsStableMatching f.toMeasurableEquiv.toEquiv.toPEquiv := by
+  have hComparisons := mkt.toPartnerComparisons_eq_ofPreferences.symm.trans hpref
   have hIL (a : A) (b : B) : mkt.leM a none (some b) ↔ u.outsideLeft a ≤ u.left a b := by
-    have h := not_congr (Iff.of_eq (congrArg (fun p ↦ p.left a (some b) none) hpref))
-    simpa only [MarriageMarket.toPartnerComparisons, PartnerUtilities.toPartnerComparisons_left,
-      Option.elim_some, Option.elim_none, MarriageMarket.ltM, MarriageMarket.leM, not_lt] using h
+    have h := not_congr (Iff.of_eq (congrArg (fun p ↦ p.left a (some b) none) hComparisons))
+    simpa only [mkt.leM_iff_preferenceM_le, PartnerComparisons.ofPreferences_left,
+      PartnerUtilities.toPartnerComparisons_left, Option.elim_some, Option.elim_none,
+      CompletePreference.not_lt, not_lt] using h
   have hIR (b : B) (a : A) : mkt.leW b none (some a) ↔ u.outsideRight b ≤ u.right b a := by
-    have h := not_congr (Iff.of_eq (congrArg (fun p ↦ p.right b (some a) none) hpref))
-    simpa only [MarriageMarket.toPartnerComparisons, PartnerUtilities.toPartnerComparisons_right,
-      Option.elim_some, Option.elim_none, MarriageMarket.ltW, MarriageMarket.leW, not_lt] using h
+    have h := not_congr (Iff.of_eq (congrArg (fun p ↦ p.right b (some a) none) hComparisons))
+    simpa only [mkt.leW_iff_preferenceW_le, PartnerComparisons.ofPreferences_right,
+      PartnerUtilities.toPartnerComparisons_right, Option.elim_some, Option.elim_none,
+      CompletePreference.not_lt, not_lt] using h
   have hi : mkt.IndividuallyRational f.toMeasurableEquiv.toEquiv.toPEquiv ↔
       f.IndividuallyRational u := by
     constructor
