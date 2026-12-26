@@ -23,6 +23,7 @@ players observe before their next decision, even when two actions have the same 
 
 * `Game.expect_publicStepLaw`: Expectation under this law is the two nested finite expectations.
 * `Game.map_fst_publicStepLaw`: The action marginal is the profile's joint action law.
+* `Game.map_snd_publicStepLaw`: The state marginal mixes the transition rows over the action law.
 
 ## Tags
 
@@ -59,5 +60,13 @@ theorem map_fst_publicStepLaw (G : Game A) (σ : Profile A) (h : History A) (s :
   classical
   simp only [publicStepLaw, FinDist.map_eq_finMixture, FinDist.finMixture_assoc,
     FinDist.finMixture_pure_left, FinDist.finMixture_const, FinDist.finMixture_pure_right]
+
+/-- The next-state marginal mixes the transition rows over the current joint action law. -/
+theorem map_snd_publicStepLaw (G : Game A) (σ : Profile A) (h : History A) (s : S)
+    [DecidableEq S] : (G.publicStepLaw σ h s).map Prod.snd =
+      (jointLaw σ h s).finMixture (G.transition s) := by
+  classical
+  simp only [publicStepLaw, FinDist.map_eq_finMixture, FinDist.finMixture_assoc,
+    FinDist.finMixture_pure_left, FinDist.finMixture_pure_right]
 
 end MathEconLib.GameTheory.Stochastic.Game
