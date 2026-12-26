@@ -161,4 +161,22 @@ theorem strongSetLE_ofValue_of_supermodular_prod [Lattice X] [Lattice T] {g : X 
     (fun _ _ _ _ hxy ht ↦ increasingDifferences_of_supermodular_prod hg hxy ht) ht hS
   simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (x, t) (y, t)
 
+
+/-- Partial maximization preserves supermodularity when the feasible graph is a sublattice.
+For example, optimizing operating decisions leaves complementary investment decisions
+complementary. Menus may depend on the investments. Only feasible pairs need to satisfy the
+payoff inequality, and the optimum need not be unique. -/
+theorem supermodular_of_isGreatest_image [Lattice X] [Lattice T] {g : X × T → V}
+    {S : T → Set X} (hS : IsSublattice {p : X × T | p.1 ∈ S p.2})
+    (hg : ∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 →
+      g p + g q ≤ g (p ⊔ q) + g (p ⊓ q))
+    {v : T → V} (hv : ∀ t, IsGreatest ((fun x ↦ g (x, t)) '' S t) (v t)) (s t : T) :
+    v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) := by
+  obtain ⟨x, hx, hxs⟩ := (hv s).1
+  obtain ⟨y, hy, hyt⟩ := (hv t).1
+  rw [← hxs, ← hyt]
+  refine (hg (x, s) (y, t) hx hy).trans (add_le_add ?_ ?_)
+  · exact (hv (s ⊔ t)).2 ⟨x ⊔ y, hS.supClosed (a := (x, s)) (b := (y, t)) hx hy, rfl⟩
+  · exact (hv (s ⊓ t)).2 ⟨x ⊓ y, hS.infClosed (a := (x, s)) (b := (y, t)) hx hy, rfl⟩
+
 end MathEconLib.ComparativeStatics
