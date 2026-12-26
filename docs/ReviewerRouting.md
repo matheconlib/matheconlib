@@ -5,10 +5,14 @@ maintainer-curated roster.
 
 ## When routing runs
 
-Route a PR when it opens ready for review or when a draft PR is marked ready.
-Later pushes, edits to the title or description, comments, and CI updates
-belong to the existing review round. When an already-routed PR reopens,
-continue that round with the same reviewer selections.
+Route a PR when it opens ready for review or when a draft is marked ready.
+An open, ready PR outside the backlog with no routing record can also start
+its first review round on a push, an edit to its title or description, a
+change to its base branch, a review submission or dismissal, a reopen, or
+removal of the `backlog` label.
+
+If the PR already has a routing record, these events continue the existing
+round with the recorded reviewer selections.
 
 Route a design issue when it receives the `ready for review` label. Draft and
 backlog items get no automated reviewer requests or assignments.
@@ -137,6 +141,13 @@ head or design issue revision, and what needs another look. Rerun routing for
 that role only. Keep the recorded reviewer if still eligible and available,
 and reuse any outstanding request. Use the usual selection rules for that
 role if a replacement is needed.
+
+Manual workflow runs, including re-runs, require a merge maintainer and the
+default branch. The routing script checks the triggering user's GitHub ID
+against the human bypass actors in the [main merge ruleset](https://github.com/matheconlib/matheconlib/rules/26805968).
+When that allowlist changes, update `MERGE_MAINTAINER_IDS` in
+`scripts/reviewer_assign.py` as well. Automatic routing on PR and issue events
+continues for all contributors.
 
 If the subject is unclear or a reviewer slot cannot be filled, send it to a
 maintainer for manual triage with the reason.
