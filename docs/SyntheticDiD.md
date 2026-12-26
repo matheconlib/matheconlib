@@ -48,6 +48,8 @@ inference (EC12). Sections 3 and 4 apply EC1 and EC2 through the
 Section 6 transfers a supplied simultaneous bound in the spirit of EC11.
 Its calibration under a particular sampling design remains separate.
 
+For large donor pools, see the [closed form and boundary corrections](SyntheticDiDClosedForm.md).
+
 ## 1. Fit the estimator
 
 The starting point is Arkhangelsky, Athey, Hirshberg, Imbens and Wager,
