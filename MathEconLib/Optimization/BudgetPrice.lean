@@ -63,7 +63,8 @@ theorem exists_least_price
     have hd : 0 < cost v - cost u := by linarith
     obtain ⟨z, hz, hr⟩ := mix u v ((cost v - B) / (cost v - cost u))
       ((B - cost u) / (cost v - cost u)) (div_pos (sub_pos.mpr hv) hd)
-      (div_pos (sub_pos.mpr hu) hd) (by rw [← add_div]; exact (div_eq_one_iff_eq hd.ne').mpr (by ring))
+      (div_pos (sub_pos.mpr hu) hd)
+      (by rw [← add_div]; exact (div_eq_one_iff_eq hd.ne').mpr (by ring))
     have hc : cost z ≤ B := hz.trans (by
       rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_le_iff₀ hd]
       exact le_of_eq (by ring))
