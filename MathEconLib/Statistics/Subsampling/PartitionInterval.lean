@@ -65,7 +65,7 @@ theorem partition_interval_coverage (P : Sample Ω E)
     ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
       p - ε ≤ P.μ.real {ω | |estimate n (P.data n ω) - θ| ≤
         partitionRadius P estimate a n (b n) p ω} :=
-  centered_coverage_of_counts P estimate hmeas a θ hb hpos hratio F hweak
+  centered_coverage_of_counts P estimate hmeas a θ hb.grow hpos hratio F hweak
     (fun n ω j => estimate (b n) (partitionBlock P n (b n) ω j))
     (partition_nonempty hb) (partition_counts P (absoluteRoot estimate a θ)
       (measurable_absoluteRoot estimate hmeas a θ) hb) hp0 hp1 hq hcont

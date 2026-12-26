@@ -30,11 +30,14 @@ protect an entire identified set. A scalar estimator can use it directly.
 Start with [`mean_interval_coverage_of_pos`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L99-L106)
 and [`mean_partition_coverage`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L110-L121).
 Both reuse [`mean_root_weak`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L64-L80). Both proofs lead to
-[`centered_coverage_of_counts`](../MathEconLib/Statistics/Subsampling/Centered.lean#L149-L177).
+[`centered_coverage_of_counts`](../MathEconLib/Statistics/Subsampling/Centered.lean#L152-L180).
 Switching to disjoint blocks changes the array of estimates and replaces
 [`controlsCounts_iid`](../MathEconLib/Statistics/Subsampling/Asymptotic.lean#L63-L73)
 with [`partition_counts`](../MathEconLib/Statistics/Subsampling/Partition.lean#L49-L74).
-The shared coverage proof stays unchanged.
+The shared lemmas `centered_approximates` and `centered_coverage_of_counts`
+take block growth $b_n\to\infty$ directly. The design-specific interval
+wrappers retain `BlockRate`: fit and the vanishing sampling fraction supply
+their nonempty arrays and count bounds.
 
 Keep the two vanishing fractions distinct. The sampling fraction $b_n/n$ in
 [`BlockRate`](../MathEconLib/Statistics/Subsampling/Asymptotic.lean#L23-L34)
@@ -42,7 +45,7 @@ makes the effective block count diverge. For square-root scaling it also makes
 the centering perturbation negligible.
 The error fraction in [`Approximates`](../MathEconLib/Statistics/Subsampling/Transfer.lean#L31-L35)
 counts scores whose absolute error exceeds a fixed tolerance. It must vanish
-in probability. [`centered_approximates`](../MathEconLib/Statistics/Subsampling/Centered.lean#L99-L144)
+in probability. [`centered_approximates`](../MathEconLib/Statistics/Subsampling/Centered.lean#L100-L145)
 proves this for either block array using tightness and the scale ratio.
 
 The proof uses this condition in
@@ -87,7 +90,8 @@ so equality at the cutoff counts toward coverage.
    Each observation may itself be an entire cluster. For example, the observations
    could be independent household histories with arbitrary within-household
    dependence. Subsample households as units.
-2. Supply a measurable estimator for each sample size and a [`BlockRate`](../MathEconLib/Statistics/Subsampling/Asymptotic.lean).
+2. Supply a measurable estimator for each sample size. For the all-subsets
+   or partition wrapper, supply a [`BlockRate`](../MathEconLib/Statistics/Subsampling/Asymptotic.lean).
    This requires $b_n\le n$, $b_n\to\infty$ and $b_n/n\to0$. The library proves
    `sqrt_blockRate` for $b_n=\lfloor\sqrt n\rfloor$.
 3. Establish the weak limit of $a_n|\hat\theta_n-\theta|$, continuity of the
@@ -96,7 +100,10 @@ so equality at the cutoff counts toward coverage.
    handles every interior level for a distribution with zero singleton masses.
    The [Gaussian specialization](../MathEconLib/Statistics/Subsampling/Gaussian.lean)
    handles square-root scaling and a nondegenerate absolute Gaussian limit.
-4. Apply the theorem for the desired design.
+4. Apply the theorem for the desired design. A new finite-array design can
+   apply `centered_coverage_of_counts` using block growth, eventual nonemptiness
+   and its own `ControlsCounts` proof, together with the limit and scale
+   conditions above.
 
 | Design | Block evaluations | Lean theorem |
 | --- | ---: | --- |
@@ -198,9 +205,10 @@ handle atoms. Applying it to estimated scores requires a separate justification.
 Randomly sampled subsets, bootstrap resampling, selected block sizes and new
 dependence structures each need verification of their own assumptions.
 
-Run the two clients together from the repository root.
+Run both clients and the public import check from the repository root.
 
 ```sh
 lake build +MathEconLibTest.Econometrics.Subsampling \
+  +MathEconLibTest.Econometrics.SubsamplingPublicImport \
   +MathEconLibTest.Econometrics.RomanoShaikh
 ```

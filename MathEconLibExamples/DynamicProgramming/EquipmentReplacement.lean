@@ -6,6 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.DynamicProgramming.Bellman
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -91,5 +92,70 @@ theorem infeasible_reward_excluded (v : Bool → ℝ) :
         subst b
         exact le_rfl
     _ = 2 := by norm_num [FiniteDecisionProblem.objective, restricted]
+
+/-- Two Bellman updates from zero give 3 for a good machine and 0 for a bad one. -/
+def secondIterate : Bool → ℝ := fun s => if s then 3 else 0
+
+theorem secondIterate_eq :
+    replacement.bellman (1 / 2) (replacement.bellman (1 / 2) 0) = secondIterate := by
+  have h (v : Bool → ℝ) (hv : v true ≤ 2) (hz : v false = 0) (s : Bool) :
+      replacement.bellman (1 / 2) v s = replacement.objective (1 / 2) v s false := by
+    refine replacement.bellman_eq_of_isMax _ _ _ (a := false) (Finset.mem_univ _) ?_
+    intro b _
+    cases s <;> cases b <;>
+      norm_num [FiniteDecisionProblem.objective, replacement, hz]
+    linarith
+  have h₀ (s : Bool) := h 0 (by norm_num) rfl s
+  funext s
+  rw [h (replacement.bellman (1 / 2) 0)
+    (by rw [h₀]; norm_num [FiniteDecisionProblem.objective, replacement])
+    (by rw [h₀]; norm_num [FiniteDecisionProblem.objective, replacement]) s]
+  unfold FiniteDecisionProblem.objective
+  rw [h₀]
+  cases s <;> norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
+
+/-- The residual is nonzero but constant across states. -/
+theorem secondIterate_residual (s : Bool) :
+    secondIterate s - replacement.bellman (1 / 2) secondIterate s = -(1 / 2 : ℝ) := by
+  have h : replacement.bellman (1 / 2) secondIterate s =
+      replacement.objective (1 / 2) secondIterate s (!s) := by
+    refine replacement.bellman_eq_of_isMax _ _ _ (a := !s) (Finset.mem_univ _) ?_
+    intro b _
+    cases s <;> cases b <;>
+      norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
+  rw [h]
+  cases s <;> norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
+
+/-- Operate a good machine and replace a bad one. The certificate uses no exact solution. -/
+theorem secondIterate_policy (s : Bool) :
+    replacement.valueFunction (1 / 2) (by norm_num) s =
+      replacement.objective (1 / 2) (replacement.valueFunction (1 / 2) (by norm_num)) s (!s) := by
+  refine replacement.valueFunction_eq_objective_of_gap _ _ secondIterate (δ := 0) ?hr s
+    (a := !s) (Finset.mem_univ _) ?hg
+  case hg =>
+    intro b _
+    cases s
+    · right
+      cases b <;> norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
+    · left
+      cases b <;> norm_num [replacement]
+  case hr =>
+    intro x y
+    simp only [secondIterate_residual, sub_self, le_refl]
+
+/-- At the second iterate the chosen action strictly beats every distinct rival. -/
+theorem secondIterate_strict (s b : Bool) (hb : b ≠ (!s)) :
+    replacement.objective (1 / 2) (replacement.valueFunction (1 / 2) (by norm_num)) s b <
+      replacement.objective (1 / 2) (replacement.valueFunction (1 / 2) (by norm_num)) s (!s) := by
+  have hr (x y : Bool) :
+      (secondIterate x - replacement.bellman (1 / 2) secondIterate x) -
+      (secondIterate y - replacement.bellman (1 / 2) secondIterate y) ≤ 0 := by
+    simp only [secondIterate_residual, sub_self, le_refl]
+  apply sub_pos.mp
+  refine lt_of_lt_of_le ?_ (replacement.objective_gap_lower_bound (1 / 2) (by norm_num)
+    secondIterate hr s (!s) b)
+  cases s <;> cases b <;> first
+    | exact (hb rfl).elim
+    | norm_num [FiniteDecisionProblem.objective, replacement, secondIterate]
 
 end MathEconLib.DynamicProgramming.EquipmentReplacement
