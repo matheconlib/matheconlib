@@ -63,4 +63,24 @@ example : |score p q a b 1 1 - p.expect (a - b)| ≤ 2 * 3 := by
   · intro x; fin_cases x <;> norm_num [ratio]
   · intro x; fin_cases x <;> norm_num [b]
 
+-- With disjoint supports, equal source moments can give different target contrasts.
+example :
+    let target := FinDist.pure (1 : Fin 2)
+    let source := FinDist.pure (0 : Fin 2)
+    let noChange : Fin 2 → ℝ := 0
+    let changeOffSupport : Fin 2 → ℝ := ![0, 1]
+    ¬ Overlap target source ∧
+      (∀ x, source x * noChange x = source x * changeOffSupport x) ∧
+      target.expect (noChange - noChange) = 0 ∧
+      target.expect (noChange - changeOffSupport) = -1 := by
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h
+    have hsource := h 1 (by norm_num)
+    norm_num at hsource
+  · intro x
+    fin_cases x <;> norm_num
+  · norm_num [FinDist.expect_pure]
+  · norm_num [FinDist.expect_pure]
+
 end MathEconLibTest.Econometrics.DiDAdjustment
