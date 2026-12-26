@@ -37,7 +37,7 @@ def report (q : unitInterval) (state : Bool) : FinDist Bool :=
 /-- Negative squared shortfall for the two deliveries. -/
 def payoff (n d b x : ℝ) (state : Bool) : ℝ :=
   let z := if state then d else -d
-  -((n + z - (b + x)) ^ 2 + (n - z - (b - x)) ^ 2)
+  0 - ((n + z - (b + x)) ^ 2 + (n - z - (b - x)) ^ 2)
 
 /-- Each report must lead to two nonnegative deliveries. -/
 def Feasible (b : ℝ) (r : Bool → ℝ) : Prop := ∀ y, -b ≤ r y ∧ r y ≤ b
