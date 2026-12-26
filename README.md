@@ -2,7 +2,7 @@
 
 MathEconLib is an effort to build a shared formal foundation for economics in [Lean 4](https://lean-lang.org/), with the long-term scope of microeconomic theory, macroeconomic theory, and econometrics. Current development focuses on microeconomic theory and its mathematical foundations, building on [Mathlib](https://github.com/leanprover-community/mathlib4).
 
-[Project website](https://mathecon.dev) · [Beginner's manual](docs/BeginnersManual.md) · [Documentation](docs/) · [API reference](https://mathecon.dev/docs/) · [Contributing](CONTRIBUTING.md)
+[Project website](https://mathecon.dev) · [Beginner's manual](docs/BeginnersManual.md) · [Documentation](docs/) · [API reference](https://mathecon.dev/docs/) · [Contributing](CONTRIBUTING.md) · [Citing results](CITING.md)
 
 ## Getting started
 
