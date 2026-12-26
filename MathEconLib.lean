@@ -59,6 +59,7 @@ public import MathEconLib.Choice.RationalInattention.Payoff
 public import MathEconLib.Choice.RationalInattention.Population
 public import MathEconLib.Choice.RationalInattention.Revealed
 public import MathEconLib.Choice.RationalInattention.Signals
+public import MathEconLib.Choice.RationalInattention.SupportCompression
 public import MathEconLib.Choice.RationalInattention.Uniqueness
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
