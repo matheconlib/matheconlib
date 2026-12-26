@@ -53,6 +53,7 @@ public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.GroundwaterPumping
 public import MathEconLib.Competition.JointCaps
 public import MathEconLib.Competition.Permits
 public import MathEconLib.Competition.Pigou
