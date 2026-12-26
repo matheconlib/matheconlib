@@ -95,11 +95,12 @@ theorem measurable_centeredRadius (P : Sample Ω E)
     (a n) (a b) hp hp1
 
 /-- Tightness and a vanishing scale ratio establish the generic stability
-condition for full-sample centering. No blockwise independence is required here. -/
+condition for full-sample centering. Block growth suffices; fit, a vanishing
+sampling fraction, and blockwise independence are not required here. -/
 theorem centered_approximates (P : Sample Ω E)
     (estimate : (n : ℕ) → (Fin n → E) → ℝ)
     (hmeas : ∀ n, Measurable (estimate n)) (a : ℕ → ℝ) (θ : ℝ)
-    {b : ℕ → ℕ} (hb : BlockRate b)
+    {b : ℕ → ℕ} (hb : Tendsto b atTop atTop)
     (hpos : ∀ᶠ n in atTop, 0 < a n)
     (hratio : Tendsto (fun n => a (b n) / a n) atTop (𝓝 0))
     (F : ProbabilityMeasure ℝ)
@@ -120,7 +121,7 @@ theorem centered_approximates (P : Sample Ω E)
       simpa using hratio.mul_const M
     have hsmall : ∀ᶠ n in atTop, (a (b n) / a n) * M < t :=
       hlim.eventually (gt_mem_nhds ht)
-    filter_upwards [hM, hpos, hb.grow.eventually hpos, hsmall] with n hn han hab hsn
+    filter_upwards [hM, hpos, hb.eventually hpos, hsmall] with n hn han hab hsn
     have hsubset : {ω | γ ≤ badFraction
         (fun i => a (b n) * |T n ω i - θ|)
         (fun i => a (b n) * |T n ω i - estimate n (P.data n ω)|) t} ⊆
@@ -143,13 +144,15 @@ theorem centered_approximates (P : Sample Ω E)
       exact hn
     exact ((measureReal_mono hsubset).trans htail).trans_lt (half_lt_self hε)
 
-/-- Centered intervals attain at least `p` asymptotically under count control.
+/-- Centered intervals attain at least `p` asymptotically under count control
+and block growth. Design-specific fit and sampling-fraction conditions enter
+when establishing count control and eventual nonemptiness.
 The interval radius is the feasible block quantile divided by the full-sample
 normalization, so this conclusion is in the estimator's original units. -/
 theorem centered_coverage_of_counts (P : Sample Ω E)
     (estimate : (n : ℕ) → (Fin n → E) → ℝ)
     (hmeas : ∀ n, Measurable (estimate n)) (a : ℕ → ℝ) (θ : ℝ)
-    {b : ℕ → ℕ} (hb : BlockRate b)
+    {b : ℕ → ℕ} (hb : Tendsto b atTop atTop)
     (hpos : ∀ᶠ n in atTop, 0 < a n)
     (hratio : Tendsto (fun n => a (b n) / a n) atTop (𝓝 0))
     (F : ProbabilityMeasure ℝ)
@@ -172,7 +175,7 @@ theorem centered_coverage_of_counts (P : Sample Ω E)
     (fun n => (hR n).comp (Measurable.of_eval fun i => P.measurable i.val))
     _ _ hne (rootLaw P R hR) (fun n => rootLaw P R hR (b n)) F
     (fun n _ => rootLaw_apply P R hR n measurableSet_Iic)
-    hweak (hweak.comp hb.grow) hcounts
+    hweak (hweak.comp hb) hcounts
     (centered_approximates P estimate hmeas a θ hb hpos hratio F hweak T)
     hp0 hp1 hq hcont ε hε
   filter_upwards [hcal, hpos] with n hn han
@@ -216,7 +219,7 @@ theorem centered_interval_coverage (P : Sample Ω E)
     ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
       p - ε ≤ P.μ.real {ω | |estimate n (P.data n ω) - θ| ≤
         centeredRadius P estimate a n (b n) p ω} :=
-  centered_coverage_of_counts P estimate hmeas a θ hb hpos hratio F hweak
+  centered_coverage_of_counts P estimate hmeas a θ hb.grow hpos hratio F hweak
     (fun n ω s => estimate (b n) (P.block (n := n) ω s))
     (Eventually.of_forall fun n => subsets_nonempty (hb.fit n))
     (controlsCounts_iid P (absoluteRoot estimate a θ)
