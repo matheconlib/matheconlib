@@ -68,7 +68,8 @@ theorem bellman_optional (v : S → ℝ) (s : S) :
   · obtain ⟨a, ha, ea⟩ := attained F β v s
     obtain ⟨b, hb, eb⟩ := attained P β v s
     rw [ea, eb, ← paid_score F P fee β v s b]
-    exact max_le (score_le_bellman (optional F P fee) β v s (a := .inl a) (Finset.inl_mem_disjSum.mpr ha))
+    exact max_le
+      (score_le_bellman (optional F P fee) β v s (a := .inl a) (Finset.inl_mem_disjSum.mpr ha))
       (score_le_bellman (optional F P fee) β v s (Finset.inr_mem_disjSum.mpr hb))
 
 /-- A paid rule is optimal exactly up to the current premium. This tests a
@@ -157,7 +158,8 @@ theorem subscription_value :
     valueFunction (subscription P c) β hβ =
       fun s ↦ valueFunction P β hβ s - c / (1 - (β : ℝ)) := by
   let d := c / (1 - (β : ℝ))
-  have hd : d * (1 - (β : ℝ)) = c := div_mul_cancel₀ c (sub_pos.mpr (show (β : ℝ) < 1 from hβ)).ne'
+  have hd : d * (1 - (β : ℝ)) = c :=
+    div_mul_cancel₀ c (sub_pos.mpr (show (β : ℝ) < 1 from hβ)).ne'
   rw [eq_value_iff]
   funext s
   rw [bellman_sub_const]
