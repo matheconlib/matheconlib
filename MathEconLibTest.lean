@@ -94,6 +94,7 @@ import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
 import MathEconLibTest.GameTheory.Transport
 import MathEconLibTest.GameTheory.VectorPayoffs
+import MathEconLibTest.GameTheory.ZeroSumPublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
