@@ -1,13 +1,19 @@
-# When two eligible DiD controls disagree
+# What identifies a difference-in-differences effect?
+
+There are two ways to use this guide. To compare **identifying assumptions** on
+the same data, start with the [two-model example](DiDChangesInChanges.md).
+To compare **control groups** under one assumption, start with the counties below.
+
+## When two eligible controls disagree
 
 **Which effects could explain all the comparisons at once?** Hold the treated cohort,
 baseline, follow-up and outcome fixed. The same unobserved untreated change for the
 target must work against every proposed control. This fact makes the *joint* restrictions
 testable at the population level even though the target counterfactual is unobserved.
 
-This local follow-up to [MathEconLib #598](https://github.com/matheconlib/matheconlib/pull/598)
+This follow-up to [MathEconLib #598](https://github.com/matheconlib/matheconlib/pull/598)
 uses its existing `Window`, `Panel`, `change_eq` and sampling bounds.
-It leaves the parent contribution intact. The application example uses the
+The application example uses the
 [Callaway–Sant’Anna teaching dataset](https://bcallaway11.github.io/did/reference/mpdta.html).
 
 ## A sign reversal in log teen employment
@@ -44,7 +50,7 @@ $$
   anticipation the remaining interval is **[−0.027345, 0.012655]**. The dates and
   target are unchanged.
 
-**The minimum feasible tolerance is a diagnostic, not a calibration.** Selecting it
+**The minimum feasible tolerance measures disagreement.** Selecting it
 because it gives a singleton forces a point estimate by construction. Control
 agreement cannot rule out a common error relative to the treated group's true trend.
 The empirical numbers above use sample means. A difference in sample controls alone
@@ -170,8 +176,10 @@ The [projection theorem](../MathEconLibExamples/Econometrics/StaggeredDiD/Sensit
 also works when a law is only partially identified. Keep exactly those attainable
 laws whose means satisfy every control's restriction. This requires checking
 integrability for means. It does not imply that the same mean identifies the law.
-The [small checked example](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-8102388182)
-uses #1216 separately, so none of these modules depends on an unmerged changes-in-changes API.
+The [runnable Lean comparison](DiDChangesInChanges.md#run-the-comparison)
+uses #1216 separately. The DiD modules build independently of that draft.
+The [roadmap discussion](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-8102388182)
+includes a shorter check of the threshold.
 
 ### Multiple dispatch for nonnested assumptions
 
@@ -259,9 +267,25 @@ open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 * [Client tests using the six observed totals](../MathEconLibTest/Econometrics/DiDSensitivity.lean)
 
 Run `lake build MathEconLibTest.Econometrics.DiDSensitivity` from the repository.
-The client checks the rational arithmetic for submitted totals, with each county-year
-rounded to nine decimal places before summing. Raw data extraction and the Rust
-program are separately checked steps outside Lean.
+The tests cover the conditional arithmetic and generic dispatch results.
+The [optional draft client](DiDChangesInChanges.md) checks the two structural models.
+
+### Reconstructing the county inputs
+
+Use the [pinned panel](https://github.com/bcallaway11/did/blob/9ead26b9d37c7f2bc202bebc4f5e8220ab7e8c13/data/mpdta.rda)
+and group counties by `first.treat`. The value 0 denotes never treated in this
+panel. Round each county-year's `lemp` times $10^9$ to an integer before summing.
+For each row, subtract the 2004 total from the 2006 total and divide by the
+county count times $10^9$.
+
+| First treatment | Counties | 2004 total | 2006 total |
+|---|---:|---:|---:|
+| 2006 | 40 | 260715348653 | 262297382982 |
+| 0 | 309 | 1727927999427 | 1742418951152 |
+| 2007 | 131 | 761212589718 | 762926498297 |
+
+The Lean test takes these six totals and three counts as inputs. Extracting the
+source data and verifying the treatment calendar are separate checks.
 
 ## Relation to the literature
 
@@ -274,6 +298,7 @@ target. This is a narrower exercise with a constructive sharpness proof and a co
 simultaneous sampling bound. No claim of mathematical priority or replication of the
 published paper's estimates is made.
 
-Victor H. Aguiar's earlier design proposed a single-control sensitivity extension.
-AI assistance was used to develop the multi-control construction, write the proofs,
-implement the illustration and check the results.
+Victor H. Aguiar proposed the sensitivity extension and using multiple dispatch
+for nonnested DiD models. Tetsuya Kaji supplied the attainable-set framework and
+the changes-in-changes example. AI assistance was used to develop the multi-control
+construction, write the proofs, implement the illustration and check the results.
