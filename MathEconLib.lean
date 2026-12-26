@@ -28,6 +28,7 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
@@ -104,6 +105,7 @@ public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
+public import MathEconLib.GameTheory.Stochastic.Basic
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.GameTheory.Strategic.Bayesian.Correlated
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
@@ -130,6 +132,8 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
 public import MathEconLib.GeneralEquilibrium.PureExchange.HouseholdProgram
 public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
+public import MathEconLib.Identification
+public import MathEconLib.Identification.Linear
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
