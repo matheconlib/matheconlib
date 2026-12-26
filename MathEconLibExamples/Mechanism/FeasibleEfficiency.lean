@@ -5,8 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.Mechanism.Choice
-public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
+public import MathEconLib.Mechanism.Auctions.UnrestrictedEfficiency
 
 /-!
 # Feasible single-item total-value maximization
@@ -85,18 +84,15 @@ theorem unrestricted_improvement (x : Fin 1 → ℝ) :
 
 /-- No selection rule can satisfy the unrestricted legacy criterion for this environment. -/
 theorem not_isEfficient (M : DirectMechanism (Fin 1) (fun _ ↦ ℝ) (Fin 1 → ℝ)) :
-    ¬ DirectMechanism.IsEfficient (privateValues 1) M := by
-  intro h
-  have hle := (DirectMechanism.isEfficient_iff _ _).mp h (fun _ ↦ 1)
-    (fun i ↦ M.outcome (fun _ ↦ 1) i + 1)
-  exact (not_le_of_gt (unrestricted_improvement (M.outcome (fun _ ↦ 1)))) hle
+    ¬ DirectMechanism.IsEfficient (privateValues 1) M :=
+  not_isEfficient_unrestricted Nat.zero_lt_one M
 
 /-- Universal-set recovery reproduces the same unrestricted obstruction. -/
 theorem not_isTotalValueMaximizingOn_univ
     (M : DirectMechanism (Fin 1) (fun _ ↦ ℝ) (Fin 1 → ℝ)) :
     ¬ DirectMechanism.IsTotalValueMaximizingOn (privateValues 1) M Set.univ :=
-  fun h ↦ not_isEfficient M
-    ((DirectMechanism.isTotalValueMaximizingOn_univ_iff_isEfficient _ _).mp h)
+  MathEconLib.Mechanism.Auctions.FirstAndSecondPay.not_isTotalValueMaximizingOn_univ
+    Nat.zero_lt_one M
 
 /-- Over-allocation can satisfy every feasible comparison inequality, at every real profile. -/
 theorem rule_two_dominates_feasible (θ x : Fin 1 → ℝ) (hx : x ∈ feasible 1) :
