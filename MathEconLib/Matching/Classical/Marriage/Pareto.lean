@@ -31,7 +31,7 @@ variable {M W : Type*} (mkt : MarriageMarket M W)
 
 /-- Pull man `m`'s complete partner ranking back to partial matchings. -/
 def completeMatchingPreferenceM (m : M) : CompletePreference (M ≃. W) :=
-  (CompletePreference.ofLinearOrder (mkt.prefM m)).comap (fun μ ↦ μ m)
+  (mkt.preferenceM m).comap (fun μ ↦ μ m)
 
 /-- Man `m`'s ranking of partial matchings by the partner they assign him. -/
 def matchingPreferenceM (m : M) : Preference (M ≃. W) :=
@@ -46,16 +46,15 @@ theorem matchingPreferenceM_le (m : M) (μ ν : M ≃. W) :
 
 @[simp]
 theorem matchingPreferenceM_lt (m : M) (μ ν : M ≃. W) :
-    (mkt.matchingPreferenceM m).lt μ ν ↔ mkt.ltM m (μ m) (ν m) := by
-  let := mkt.prefM m
-  exact lt_iff_le_not_ge.symm
+    (mkt.matchingPreferenceM m).lt μ ν ↔ mkt.ltM m (μ m) (ν m) :=
+  (mkt.ltM_iff_preferenceM_lt m (μ m) (ν m)).symm
 
-/-- Two matchings are tied for a man exactly when they assign him the same partner. -/
+/-- A man is indifferent between two matchings exactly when they assign him the same partner
+or leave him single in both. -/
 @[simp]
 theorem matchingPreferenceM_antisymmRel_iff (m : M) (μ ν : M ≃. W) :
-    AntisymmRel (mkt.matchingPreferenceM m).le μ ν ↔ μ m = ν m := by
-  let := mkt.prefM m
-  exact le_antisymm_iff.symm
+    AntisymmRel (mkt.matchingPreferenceM m).le μ ν ↔ μ m = ν m :=
+  antisymmRel_iff_eq (r := (mkt.preferenceM m).le)
 
 /-- `MenWeaklyPrefer` takes the preferred matching first. -/
 theorem unanimousPreference_matchingPreferenceM_le_iff (μ ν : M ≃. W) :
