@@ -150,7 +150,7 @@ theorem rejection_iff [Finite T] :
     (¬ ∃ w, consistent q w) ↔ ∃ i j, ¬ ∃ w, (q i).fits w ∧ (q j).fits w := by
   constructor
   · intro h
-    letI := Fintype.ofFinite T
+    let _ := Fintype.ofFinite T
     by_contra hn
     apply h
     refine ⟨_, of_pairs q fun i j ↦ ?_⟩
@@ -177,7 +177,7 @@ theorem panel_iff [Finite T] {I : T → Type*} [∀ t, Fintype (I t)] [∀ t, No
   · rintro ⟨w, hw, h⟩ i j
     exact ⟨w, hw, h i, h j⟩
   · intro h
-    letI := Fintype.ofFinite T
+    let _ := Fintype.ofFinite T
     have he := fun t ↦ encode (a t) (c t) (hx t) (hc t) (hd t) (hm t)
     let tests := fun t ↦ Classical.choose (he t)
     have hf (t : T) (w : ℝ) : (tests t).fits w ↔ 0 ≤ w ∧ best t w :=
