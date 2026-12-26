@@ -76,11 +76,11 @@ private noncomputable def row (i : Fin 4) : FinDist (Fin 4) :=
 
 private noncomputable def law : FinDist (Fin 4) := FinDist.uniform
 
-private def reward (i : Fin 4) : ℝ := if i.val % 2 = 0 then 1 else -1
+private noncomputable def reward (i : Fin 4) : ℝ := if i.val % 2 = 0 then 1 else -1
 
-private def v (i : Fin 4) : ℝ := if i.val % 2 = 0 then 0 else -2
+private noncomputable def v (i : Fin 4) : ℝ := if i.val % 2 = 0 then 0 else -2
 
-private def w (i : Fin 4) : ℝ := v i + if i.val < 2 then 0 else 5
+private noncomputable def w (i : Fin 4) : ℝ := v i + if i.val < 2 then 0 else 5
 
 private theorem law_stationary : finMixture law row = law := by
   apply FinDist.ext
