@@ -61,6 +61,7 @@ public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
+public import MathEconLibExamples.Probability.QuadraticPayoff
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
