@@ -64,6 +64,8 @@ public import MathEconLib.Decision.ExpectedUtility
 public import MathEconLib.Decision.Independence
 public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
+public import MathEconLib.Demography.FertilityScaling
+public import MathEconLib.Demography.StablePopulation
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous

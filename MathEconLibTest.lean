@@ -46,6 +46,9 @@ import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
 import MathEconLibTest.Decision.RiskAversionExamples
+import MathEconLibTest.Demography.FertilityScaling
+import MathEconLibTest.Demography.StablePopulation
+import MathEconLibTest.Demography.StablePopulationExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
