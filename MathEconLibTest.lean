@@ -51,8 +51,8 @@ import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
-import MathEconLibTest.Econometrics.LATE
 import MathEconLibTest.Econometrics.FrischWaughLovell
+import MathEconLibTest.Econometrics.LATE
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
@@ -88,6 +88,8 @@ import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
+import MathEconLibTest.GameTheory.Stochastic.Machine
+import MathEconLibTest.GameTheory.Stochastic.Repeated
 import MathEconLibTest.GameTheory.Strategic
 import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
@@ -113,6 +115,7 @@ import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
+import MathEconLibTest.Matching.MarriagePreferences
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomPreferences
 import MathEconLibTest.Matching.RandomPreferencesUniform
