@@ -1,11 +1,13 @@
 /-
-Copyright (c) 2026 Ruiz Chen. All rights reserved.
+Copyright (c) 2026 Ruiz Chen, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Ruiz Chen
+Authors: Ruiz Chen, Sven Hardy Benson
 -/
 module
 
 public import Mathlib
+public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
+public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 
 /-! # Stochastic orders: the likelihood-ratio order and MLR ⇒ FOSD
 
@@ -20,67 +22,40 @@ public import Mathlib
 * `integral_mul_le_of_likelihoodRatioLE`: for densities of total mass one,
   `∫ g·p ≤ ∫ g·q` for monotone `g`.
 * `setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE`:
-  `(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`.
+  `(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`, the `Ioi t` case of the upper-set
+  comparison `LikelihoodRatioLEOn.setIntegral_mul_integral_le`.
 -/
 
 @[expose] public section
 
 open MeasureTheory
 
-/-- The likelihood-ratio order `p ≤lr q` on densities `p q : ℝ → ℝ`:
-for all `x ≤ y`, `q x * p y ≤ q y * p x`. Where `p` is positive this says
-`q / p` is nondecreasing.
-
-This is a pointwise relation on chosen density representatives, not an a.e.
-relation between the measures `p ∂μ` and `q ∂μ`; a measure-level version would
-quantify over representatives, or require the Radon-Nikodym derivative of one
-with respect to the other to admit a monotone version. -/
+/-- Real-line likelihood-ratio order, specialized from the shared algebra.
+The relation concerns chosen pointwise density representatives. -/
 def LikelihoodRatioLE (p q : ℝ → ℝ) : Prop :=
-  ∀ ⦃x y : ℝ⦄, x ≤ y → q x * p y ≤ q y * p x
+  LikelihoodRatioLEOn p q
 
 /-- The likelihood-ratio order is reflexive. -/
 theorem LikelihoodRatioLE.refl (p : ℝ → ℝ) : LikelihoodRatioLE p p :=
-  fun x y _ => (mul_comm (p x) (p y)).le
+  LikelihoodRatioLEOn.refl p
 
 /-- The likelihood-ratio order is preserved by nonnegative constant rescaling. -/
 theorem LikelihoodRatioLE.const_mul {p q : ℝ → ℝ} (hlr : LikelihoodRatioLE p q)
     {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
-    LikelihoodRatioLE (fun x => c * p x) (fun x => d * q x) := by
-  intro x y hxy
-  dsimp only
-  calc d * q x * (c * p y) = d * c * (q x * p y) := by ring
-    _ ≤ d * c * (q y * p x) :=
-        mul_le_mul_of_nonneg_left (hlr hxy) (mul_nonneg hd hc)
-    _ = d * q y * (c * p x) := by ring
+    LikelihoodRatioLE (fun x => c * p x) (fun x => d * q x) :=
+  LikelihoodRatioLEOn.const_mul hlr hc hd
 
 /-- `p ≤lr r · p` for nonnegative `p` and nondecreasing `r`. -/
 theorem LikelihoodRatioLE.of_monotone_mul {p r : ℝ → ℝ} (hp0 : 0 ≤ p)
-    (hr : Monotone r) : LikelihoodRatioLE p (fun x => r x * p x) := by
-  intro x y hxy
-  dsimp only
-  calc r x * p x * p y = r x * (p x * p y) := by ring
-    _ ≤ r y * (p x * p y) :=
-        mul_le_mul_of_nonneg_right (hr hxy) (mul_nonneg (hp0 x) (hp0 y))
-    _ = r y * p y * p x := by ring
+    (hr : Monotone r) : LikelihoodRatioLE p (fun x => r x * p x) :=
+  LikelihoodRatioLEOn.of_monotone_mul hp0 hr
 
-/-- For `p ≤lr q` and monotone `g`,
-`0 ≤ (g x - g y) * (q x * p y - p x * q y)`: both factors share the sign of
-`x - y`. -/
+/-- The pairwise product of differences is nonnegative for a monotone payoff. -/
 theorem LikelihoodRatioLE.sub_mul_sub_nonneg {p q g : ℝ → ℝ}
     (hlr : LikelihoodRatioLE p q)
     (hg : Monotone g) (x y : ℝ) :
-    0 ≤ (g x - g y) * (q x * p y - p x * q y) := by
-  rcases le_total x y with hxy | hxy
-  · -- both factors are ≤ 0
-    have h1 : g x ≤ g y := hg hxy
-    have h2 : q x * p y ≤ p x * q y := (hlr hxy).trans_eq (mul_comm _ _)
-    calc (0 : ℝ) ≤ (g y - g x) * (p x * q y - q x * p y) :=
-          mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
-      _ = (g x - g y) * (q x * p y - p x * q y) := by ring
-  · -- both factors are ≥ 0
-    have h1 : g y ≤ g x := hg hxy
-    have h2 : p x * q y ≤ q x * p y := (mul_comm (p x) (q y)).trans_le (hlr hxy)
-    exact mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
+    0 ≤ (g x - g y) * (q x * p y - p x * q y) :=
+  LikelihoodRatioLEOn.sub_mul_sub_nonneg hlr hg x y
 
 /-- MLR ⇒ FOSD, cross-multiplied form: if `p ≤lr q` are nonnegative densities
 and `g` is monotone, then `(∫ g·p) * (∫ q) ≤ (∫ g·q) * (∫ p)`. -/
@@ -162,28 +137,18 @@ theorem monotone_indicator_Ioi_one (t : ℝ) :
 
 /-- Upper tails compare under the likelihood-ratio order: if `p ≤lr q` are
 integrable densities, then for every `t`,
-`(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`. -/
+`(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`.
+
+This is the `Set.Ioi t` case of `LikelihoodRatioLEOn.setIntegral_mul_integral_le`, which holds
+for every measurable upper set and needs no σ-finiteness. The `[SigmaFinite μ]` argument is kept
+so that the statement is unchanged for existing callers. -/
+@[nolint unusedArguments]
 theorem setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE {μ : Measure ℝ}
     [SigmaFinite μ] {p q : ℝ → ℝ}
     (hlr : LikelihoodRatioLE p q)
     (hpi : Integrable p μ) (hqi : Integrable q μ) (t : ℝ) :
     (∫ x in Set.Ioi t, p x ∂μ) * (∫ x, q x ∂μ) ≤
-      (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) := by
-  have hind : ∀ h : ℝ → ℝ,
-      (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * h x)
-        = (Set.Ioi t).indicator h := by
-    intro h
-    funext x
-    by_cases hx : x ∈ Set.Ioi t
-    · simp [Set.indicator_of_mem hx]
-    · simp [Set.indicator_of_notMem hx]
-  have hgpi : Integrable (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * p x) μ := by
-    rw [hind p]; exact hpi.indicator measurableSet_Ioi
-  have hgqi : Integrable (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * q x) μ := by
-    rw [hind q]; exact hqi.indicator measurableSet_Ioi
-  have h := integral_mul_integral_le_of_likelihoodRatioLE hlr
-    (monotone_indicator_Ioi_one t) hpi hqi hgpi hgqi
-  rwa [hind p, hind q, integral_indicator measurableSet_Ioi,
-    integral_indicator measurableSet_Ioi] at h
+      (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) :=
+  LikelihoodRatioLEOn.setIntegral_mul_integral_le hlr hpi hqi measurableSet_Ioi (IsUpperSet.Ioi t)
 
 end
