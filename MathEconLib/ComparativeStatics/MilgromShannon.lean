@@ -300,6 +300,31 @@ theorem monotone_of_maximizers_eq_singleton {R : T → Preference X}
   simpa only [hx, strongSetLE_singleton_iff] using strongSetLE_maximizers hq hc ht (hS ht)
 
 
+private theorem exists_least_selection {M : T → Set X}
+    (hm : ∀ ⦃s t⦄, s ≤ t → StrongSetLE (M s) (M t))
+    (hfin : ∀ t, (M t).Finite) (hne : ∀ t, (M t).Nonempty)
+    {D : Set T} {x : T → X} (hx : MonotoneOn x D) (hobs : ∀ t ∈ D, x t ∈ M t) :
+    ∃ y : T → X, IsLeast {z | Monotone z ∧ Set.EqOn z x D ∧ ∀ t, z t ∈ M t} y := by
+  let A (t : T) := {a ∈ M t | ∀ s ∈ D, s ≤ t → x s ≤ a}
+  have hex (t : T) : ∃ a, Minimal (· ∈ A t) a := by
+    have hf := hfin t
+    obtain ⟨a, ha, hmax⟩ := hf.exists_maximal (hne t)
+    refine (hf.subset (show A t ⊆ M t from fun _ h ↦ h.1)).exists_minimal ⟨a, ha, ?_⟩
+    intro s hs hst
+    exact le_sup_left.trans (hmax ((hm hst).sup_mem (hobs s hs) ha) le_sup_right)
+  choose y hy using hex
+  have lower {s t : T} (hst : s ≤ t) {a : X} (ha : a ∈ A t) : y s ≤ a := by
+    have hmem : y s ⊓ a ∈ A s :=
+      ⟨(hm hst).inf_mem (hy s).1.1 ha.1, fun r hr hrs ↦
+        le_inf ((hy s).1.2 r hr hrs) (ha.2 r hr (hrs.trans hst))⟩
+    exact ((hy s).2 hmem inf_le_left).trans inf_le_right
+  refine ⟨y, ⟨fun s t h ↦ lower h (hy t).1, ?_, fun t ↦ (hy t).1.1⟩, ?_⟩
+  · intro t ht
+    exact le_antisymm (lower le_rfl ⟨hobs t ht, fun _ hs h ↦ hx hs ht h⟩)
+      ((hy t).1.2 t ht le_rfl)
+  · rintro z ⟨hz, heq, hzmem⟩ t
+    exact lower le_rfl ⟨hzmem t, fun s hs h ↦ (heq hs).symm.le.trans (hz h)⟩
+
 /-- A monotone choice of maximizers on any observed set of parameters extends to a monotone
 choice everywhere, even with ties. The extension can be taken pointwise least among all such
 extensions. Only the menus need to be finite.
@@ -316,28 +341,36 @@ theorem exists_least_monotone_maximizer_extension {R : T → CompletePreference 
     (hobs : ∀ t ∈ D, x t ∈ maximizers (R t) (S t)) :
     ∃ y : T → X, IsLeast {z | Monotone z ∧ Set.EqOn z x D ∧
       ∀ t, z t ∈ maximizers (R t) (S t)} y := by
+  exact exists_least_selection (M := fun t ↦ maximizers (R t) (S t))
+    (fun _ _ h ↦ strongSetLE_maximizers hq hc h (hS h))
+    (fun t ↦ (hfin t).subset (maximizers_subset _ _))
+    (fun t ↦ maximizers_nonempty_of_finite (R t) (hfin t) (hne t)) hx hobs
+
+/-- The pointwise greatest monotone optimal policy agreeing with the observations exists.
+Reverse both orders on the maximizer correspondence, keeping preferences unchanged. -/
+theorem exists_greatest_monotone_maximizer_extension {R : T → CompletePreference X}
+    (hq : ∀ t, Quasisupermodular (R t : Preference X))
+    (hc : SingleCrossing fun t ↦ (R t : Preference X)) {S : T → Set X}
+    (hS : ∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t'))
+    (hfin : ∀ t, (S t).Finite) (hne : ∀ t, (S t).Nonempty)
+    {D : Set T} {x : T → X} (hx : MonotoneOn x D)
+    (hobs : ∀ t ∈ D, x t ∈ maximizers (R t) (S t)) :
+    ∃ y : T → X, IsGreatest {z | Monotone z ∧ Set.EqOn z x D ∧
+      ∀ t, z t ∈ maximizers (R t) (S t)} y := by
   let M (t : T) := maximizers (R t) (S t)
   have hm : ∀ ⦃s t⦄, s ≤ t → StrongSetLE (M s) (M t) :=
     fun _ _ h ↦ strongSetLE_maximizers hq hc h (hS h)
-  let A (t : T) := {a ∈ M t | ∀ s ∈ D, s ≤ t → x s ≤ a}
-  have hex (t : T) : ∃ a, Minimal (· ∈ A t) a := by
-    have hf : (M t).Finite := (hfin t).subset (maximizers_subset _ _)
-    obtain ⟨a, ha, hmax⟩ := hf.exists_maximal (maximizers_nonempty_of_finite (R t) (hfin t) (hne t))
-    refine (hf.subset (show A t ⊆ M t from fun _ h ↦ h.1)).exists_minimal ⟨a, ha, ?_⟩
-    intro s hs hst
-    exact le_sup_left.trans (hmax ((hm hst).sup_mem (hobs s hs) ha) le_sup_right)
-  choose y hy using hex
-  have lower {s t : T} (hst : s ≤ t) {a : X} (ha : a ∈ A t) : y s ≤ a := by
-    have hmem : y s ⊓ a ∈ A s :=
-      ⟨(hm hst).inf_mem (hy s).1.1 ha.1, fun r hr hrs ↦
-        le_inf ((hy s).1.2 r hr hrs) (ha.2 r hr (hrs.trans hst))⟩
-    exact ((hy s).2 hmem inf_le_left).trans inf_le_right
-  refine ⟨y, ⟨fun s t h ↦ lower h (hy t).1, ?_, fun t ↦ (hy t).1.1⟩, ?_⟩
-  · intro t ht
-    exact le_antisymm (lower le_rfl ⟨hobs t ht, fun _ hs h ↦ hx hs ht h⟩)
-      ((hy t).1.2 t ht le_rfl)
-  · rintro z ⟨hz, heq, hzmem⟩ t
-    exact lower le_rfl ⟨hzmem t, fun s hs h ↦ (heq hs).symm.le.trans (hz h)⟩
+  have hd : ∀ ⦃s t : Tᵒᵈ⦄, s ≤ t → StrongSetLE (X := Xᵒᵈ) (M s) (M t) := by
+    intro s t h a ha b hb
+    rw [sup_comm, inf_comm]
+    exact ⟨(hm h).sup_mem hb ha, (hm h).inf_mem hb ha⟩
+  obtain ⟨y, ⟨hy, heq, hmem⟩, hmax⟩ := exists_least_selection (T := Tᵒᵈ) (X := Xᵒᵈ)
+    (M := M) hd (fun t ↦ (hfin t).subset (maximizers_subset _ _))
+    (fun t ↦ maximizers_nonempty_of_finite (R t) (hfin t) (hne t))
+    (D := D) (x := x) (fun _ hs _ ht h ↦ hx ht hs h) hobs
+  refine ⟨y, ⟨fun _ _ h ↦ hy h, heq, hmem⟩, ?_⟩
+  rintro z ⟨hz, hzD, hzmem⟩
+  exact hmax (a := z) ⟨fun _ _ h ↦ hz h, hzD, hzmem⟩
 
 end Preorder
 
