@@ -113,6 +113,7 @@ import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
+import MathEconLibTest.Matching.MarriageBlockingLemma
 import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.MarriagePreferences
 import MathEconLibTest.Matching.PublicImport
