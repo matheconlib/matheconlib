@@ -228,6 +228,7 @@ public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.Simplex
+public import MathEconLib.Probability.FinDist.StationaryResponse
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
