@@ -112,6 +112,7 @@ import MathEconLibTest.Matching.CountingFoundationsApplications
 import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
+import MathEconLibTest.Matching.GroupStrategyProofnessPublicImport
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
 import MathEconLibTest.Matching.MarriagePreferences
@@ -124,6 +125,7 @@ import MathEconLibTest.Matching.Relabel
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Matching.WeakGroupStrategyProofness
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
