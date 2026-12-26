@@ -52,6 +52,13 @@ lemma integrable_payoff [Fintype I] [∀ i, Finite (A i)] [∀ i, MeasurableSpac
     Integrable (G.payoff i) (Measure.pi (fun j ↦ (σ j : Measure (A j)))) :=
   .of_finite
 
+/-- Finite discrete measurable action spaces give integrable deviator payoffs under every
+unilateral replacement. -/
+lemma mixedDeviationsIntegrable_of_finite [Fintype I] [DecidableEq I] [∀ i, Finite (A i)]
+    [∀ i, MeasurableSpace (A i)] [∀ i, DiscreteMeasurableSpace (A i)] [NormedAddCommGroup V]
+    (G : StrategicGame I A V) (σ : MixedStrategy A) : G.MixedDeviationsIntegrable σ :=
+  fun i τ ↦ G.integrable_payoff i (Function.update σ i τ)
+
 variable [∀ i, Fintype (A i)]
 
 /-- Each player chooses nonnegative weights summing to one on their finite action space. -/
@@ -174,7 +181,7 @@ theorem isFiniteMixedNash_iff_isMixedNash [LE V] (G : StrategicGame I A V)
     (σ : FiniteMixedStrategy A) :
     G.IsFiniteMixedNash σ ↔ G.IsMixedNash (toProbability σ) := by
   rw [G.isMixedNash_iff_isNash_of_integrable (toProbability σ)
-    (fun i τ ↦ G.integrable_payoff i (Function.update (toProbability σ) i τ))]
+    (G.mixedDeviationsIntegrable_of_finite (toProbability σ))]
   exact isNash_iff_of_actionEquiv G.finiteMixedExtension G.mixedExtension
     (fun _ ↦ ProbabilityMeasure.equivStdSimplex.symm)
     (finiteMixedExtension_payoff_eq_mixedExtension G) σ
