@@ -57,6 +57,7 @@ namespace InfiniteAfriat
 /-- Every coordinate of this cube is an ordinary real interval. -/
 abbrev UtilityCube (L : ℕ) := Bundle L → Set.Icc (0 : ℝ) 1
 
+/-- The real-valued utility represented by a point of the unit cube. -/
 def cubeUtility (v : UtilityCube L) : Utility L := fun x => (v x : ℝ)
 
 /-- Closed requirements on a utility; mathematical side conditions are fixed
@@ -67,6 +68,8 @@ inductive Constraint (L : ℕ) (T : Type*) where
   | quasiconcave (x y : Bundle L) (a b : ℝ)
   | gap (r : RationalStrongPair L)
 
+/-- A cube utility meets the selected budget, monotonicity, quasiconcavity,
+or prescribed-gap constraint. -/
 def Satisfies (p q : T → Bundle L) (w : RationalStrongPair L → ℝ)
     (c : Constraint L T) (v : UtilityCube L) : Prop :=
   match c with
@@ -202,7 +205,7 @@ private theorem finite_constraints_satisfiable (hL : 0 < L) (p q : T → Bundle 
         (gap_mem_gapSupport s r hc) (hanchor r.lower r.lower_nonnegative)
         (hstrict r.lower r.upper r.lower_nonnegative r.upper_nonnegative r.lower_lt_upper)
 
-/-- One positive margin schedule is chosen for the full rational-pair
+/-- One positive-margin schedule is chosen for the full rational-pair
 family BEFORE quantifying over finite constraint subfamilies. Every finite
 witness satisfies those same prescribed margins. The schedule may vary
 across rational pairs; it may not be reselected or shrunk with `s`.
