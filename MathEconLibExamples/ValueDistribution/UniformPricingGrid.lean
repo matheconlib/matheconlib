@@ -19,7 +19,16 @@ which earns `1/4`.
 Suppose the seller may post only a price from the grid `{0, 1/3, 2/3, 1}`. Every price in
 `[0, 1]` lies within `1/6` of a grid price. The two interior prices tie at `2/9`, so the grid
 loses exactly `1/4 - 2/9 = 1/36`. The Lipschitz constant `uniformProfitLipschitzConst 0 1 0` is
-`1`, so the general certificate bounds the loss by `1 * 1/6 = 1/6`.
+`1`, so the general certificate bounds the loss by `1 * 1/6 = 1/6`. The stationary point `1/2`
+lies in `[0, 1]`, so the quadratic certificate bounds the loss by `(1/6) ^ 2 / 1 = 1/36`, which
+the grid attains.
+
+## Clipped optimum
+
+The quadratic certificate needs the stationary point to lie in `[0, 1]`. With continuation value
+`-2` the stationary point is `(1 + -2) / 2 = -1/2`, below `[0, 1]`, so `uniformOptimalPrice`
+clips the optimal price to `0`. Profit on feasible prices is `-2 + (p + 2) * (1 - p)`. Posting
+`1/6` loses exactly `7/36`, which exceeds the would-be quadratic bound `(0 - 1/6) ^ 2 = 1/36`.
 
 ## Main statements
 
@@ -28,6 +37,14 @@ loses exactly `1/4 - 2/9 = 1/36`. The Lipschitz constant `uniformProfitLipschitz
   maximize profit over the grid.
 * `profit_optimal_sub_profit_grid`: the exact loss is `1/36`.
 * `profit_optimal_sub_profit_grid_mem`: the certificate places the loss in `[0, 1/6]`.
+* `profit_optimal_sub_profit_grid_mem_sq`: the quadratic certificate places the loss in
+  `[0, 1/36]`.
+* `profit_optimal_sub_profit_grid_eq_sq_bound`: the loss equals the quadratic bound.
+* `uniformOptimalPrice_clipped`, `peak_not_mem_clipped`: with continuation value `-2`, the
+  stationary point is infeasible and the optimal price is clipped to `0`.
+* `clippedProfit_optimal_sub_clippedProfit_oneSixth`: posting `1/6` then loses exactly `7/36`.
+* `sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth`: that loss exceeds the
+  quadratic bound `1/36`.
 -/
 
 @[expose] public section
@@ -121,5 +138,54 @@ theorem profit_optimal_sub_profit_grid_mem :
 theorem profit_optimal_sub_profit_grid_lt :
     profit (uniformOptimalPrice 0 1 0) - profit (1/3) < 1/6 := by
   rw [profit_optimal_sub_profit_grid]; norm_num
+
+/-- The stationary point `(1 + 0) / 2 = 1/2` lies in `[0, 1]`, so the quadratic certificate bounds
+the loss by `(1/6) ^ 2 / (1 - 0) = 1/36`. -/
+theorem profit_optimal_sub_profit_grid_mem_sq :
+    profit (uniformOptimalPrice 0 1 0) - profit (1/3) ∈ Icc (0 : ℝ) (1/36) := by
+  have h := sellerProfit_uniformOptimalPrice_sub_mem_sq_of_isCover 0 1 (zero_lt_one' ℝ) 0 0
+    ⟨by norm_num, by norm_num⟩ isCover_grid grid_subset (by simp [grid])
+    isMaxOn_profit_grid_oneThird
+  norm_num at h
+  simpa [profit] using h
+
+/-- The quadratic certificate is tight here: the exact loss equals the bound `1/36`. -/
+theorem profit_optimal_sub_profit_grid_eq_sq_bound :
+    profit (uniformOptimalPrice 0 1 0) - profit (1/3) = ((1/6 : ℝ≥0) : ℝ) ^ 2 / (1 - 0) := by
+  rw [profit_optimal_sub_profit_grid]; norm_num
+
+/-! ### Clipped optimum -/
+
+/-- Seller profit for uniform values on `[0, 1]` with continuation value `-2` and zero cost. -/
+def clippedProfit (price : ℝ) : ℝ :=
+  (uniformInterval 0 1 (zero_lt_one' ℝ)).sellerProfit (postedPriceProblem 0 1 price) (-2) 0
+
+theorem clippedProfit_eq {price : ℝ} (hprice : price ∈ Icc (0 : ℝ) 1) :
+    clippedProfit price = -2 + (price + 2) * (1 - price) := by
+  rw [clippedProfit, sellerProfit_uniformInterval 0 1 (zero_lt_one' ℝ) price (-2) 0 hprice]
+  ring
+
+/-- The stationary point `(1 + -2) / 2 = -1/2` lies below the support. -/
+theorem peak_not_mem_clipped : (1 + -2) / 2 ∉ Icc (0 : ℝ) 1 := fun h ↦ by
+  norm_num at h
+
+/-- The optimal price is clipped to the lower endpoint `0`. -/
+theorem uniformOptimalPrice_clipped : uniformOptimalPrice 0 1 (-2) = 0 :=
+  uniformOptimalPrice_eq_left 0 1 (-2) (by norm_num)
+
+/-- Posting `1/6` loses exactly `7/36`. -/
+theorem clippedProfit_optimal_sub_clippedProfit_oneSixth :
+    clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) = 7/36 := by
+  rw [uniformOptimalPrice_clipped, clippedProfit_eq ⟨le_rfl, zero_le_one⟩,
+    clippedProfit_eq ⟨by norm_num, by norm_num⟩]
+  norm_num
+
+/-- Without a feasible stationary point the quadratic bound fails: the loss `7/36` exceeds
+`(0 - 1/6) ^ 2 / (1 - 0) = 1/36`. -/
+theorem sq_bound_lt_clippedProfit_optimal_sub_clippedProfit_oneSixth :
+    (uniformOptimalPrice 0 1 (-2) - 1/6) ^ 2 / (1 - 0) <
+      clippedProfit (uniformOptimalPrice 0 1 (-2)) - clippedProfit (1/6) := by
+  rw [clippedProfit_optimal_sub_clippedProfit_oneSixth, uniformOptimalPrice_clipped]
+  norm_num
 
 end MathEconLibExamples.ValueDistribution.UniformPricingGrid
