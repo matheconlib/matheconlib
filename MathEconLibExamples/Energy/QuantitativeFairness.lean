@@ -72,7 +72,8 @@ private theorem upper (h : gap i j ≤ e) (hj : gap j j ≤ e)
   · have hc := (max_le_iff.mp h).2
     rw [ite_eq_left ⟨hp.1, hp.2, ht⟩] at hc
     have hb := (div_le_iff₀ (add_pos_of_pos_of_nonneg hp.2 j.nonneg)).mp hc
-    simp [Test.floor, Test.relax, hp, max_mul_of_nonneg _ _ j.nonneg]
+    simp only [Test.floor, Test.relax, hp, and_self, ↓reduceIte,
+      max_mul_of_nonneg _ _ j.nonneg, zero_mul, sup_le_iff]
     refine ⟨hz, ?_⟩
     rw [div_mul_eq_mul_div]
     apply (div_le_iff₀ hp.2).mpr
@@ -113,7 +114,7 @@ theorem accepts_iff [Finite T] :
       exact sub_nonpos.mpr hu
     · have hl : (f j).floor ≤ candidate f :=
         S.le_max' _ (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩))
-      simp [f, Test.floor, Test.relax, ht, hp] at hl
+      simp only [Test.floor, Test.relax, ht, hp, and_self, ↓reduceIte, sup_le_iff, f] at hl
       exact (div_le_iff₀ hp).mp hl.2
 
 /-- A fixed pair certifies the exact minimum, including all smaller failures. -/
@@ -174,7 +175,15 @@ def deviation (c p a b : ℝ) : Test :=
 theorem deviation_iff (c p a b : ℝ) :
     ((deviation c p a b).relax e).fits w ↔ 0 ≤ w ∧ c + w * p ≤ a + w * b + e := by
   unfold deviation
-  split <;> simp [Test.relax, Test.fits] <;> intro <;> constructor <;> intro <;> linarith
+  split
+  · simp only [Test.fits, Test.relax, lt_self_iff_false, IsEmpty.forall_iff, zero_lt_one,
+      forall_const, true_and, and_congr_right_iff]
+    intro
+    constructor <;> intro <;> linarith
+  · simp only [Test.fits, Test.relax, zero_lt_one, forall_const, lt_self_iff_false,
+      IsEmpty.forall_iff, and_true, and_congr_right_iff]
+    intro
+    constructor <;> intro <;> linarith
 
 /-- For finite menus index each row by an observation and one available alternative.
 The worst two rows determine the minimum uniform objective regret. -/
