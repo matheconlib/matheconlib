@@ -6,6 +6,7 @@ Authors: Ruiz Chen, Scott Duke Kominers, Daniel Lyng, Jujian Zhang, Bo Cowgill
 -/
 module
 
+public import MathEconLib.Mechanism.AffineMaximizer
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 public import MathEconLib.Mechanism.Choice
@@ -76,6 +77,9 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.existsUnique_transfer_iff`: For a slice-cyclically monotone rule
   under private values, DSIC transfers with zero payment at an anchor report are unique exactly when
   the path potentials from the anchor to each report and back sum to zero on every slice.
+* `DirectMechanism.Quasilinear.isDSIC_affineGroves`: Weighted Groves transfers implement a rule on
+  the unrestricted quasilinear domain when its maximizing weights are strictly positive and its
+  offsets are own-report invariant.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
