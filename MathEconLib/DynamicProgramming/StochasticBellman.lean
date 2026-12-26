@@ -308,6 +308,50 @@ theorem bridge_gap {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
   apply le_of_mul_le_mul_left _ (sub_pos.mpr hc)
   linarith only [h, test i j]
 
+/-- At one discount, the signed residual span controls the error in an action
+gap. A common transition row or a zero discount removes the correction. -/
+theorem discounted_gap_lower_bound (hβ : β < 1) {k δ : ℝ} (hk : 0 ≤ k)
+    (mix : RowBound M k) (hc : (β : ℝ) * k < 1) (v : S → ℝ)
+    (hr : ∀ i j, (v i - bellman M β v i) - (v j - bellman M β v j) ≤ δ)
+    (s : S) (a b : A) :
+    gap M β v s a b - (β : ℝ) * tv (M.row s a) (M.row s b) * δ / (1 - (β : ℝ) * k) ≤
+      gap M β (valueFunction M β hβ) s a b := by
+  let z := fun i => (β : ℝ) * v i
+  have hs (i : S) : score M 1 z i = score M β v i := by
+    funext c
+    have he : (M.row i c).expect z = (β : ℝ) * (M.row i c).expect v :=
+      (M.row i c).expect_smul (β : ℝ) v
+    simp only [score, NNReal.coe_one, one_mul, he]
+  have hd (i : S) : defect M z β i = (β : ℝ) * (v i - bellman M β v i) := by
+    unfold defect bellman
+    rw [hs]
+    exact (mul_sub _ _ _).symm
+  apply bridge_gap M β hk mix z (valueFunction M β hβ) 0
+    (by intro i; rw [fixed, add_zero]) hc
+  intro i j
+  rw [hd, hd, ← mul_sub, show gap M 1 z s a b = gap M β v s a b by
+    rw [gap, hs, gap], sub_sub_cancel, mul_div_cancel₀ _ (sub_pos.mpr hc).ne']
+  have ht : 0 ≤ tv (M.row s a) (M.row s b) :=
+    div_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _) (by norm_num)
+  rw [← mul_assoc, mul_comm (tv _ _)]
+  exact mul_le_mul_of_nonneg_left (hr i j) (mul_nonneg β.coe_nonneg ht)
+
+/-- A feasible action attaining nonnegative certified gaps against its menu
+attains the optimal update. Equality permits ties. -/
+theorem score_eq_valueFunction_of_residual (hβ : β < 1) {k δ : ℝ} (hk : 0 ≤ k)
+    (mix : RowBound M k) (hc : (β : ℝ) * k < 1) (v : S → ℝ)
+    (hr : ∀ i j, (v i - bellman M β v i) - (v j - bellman M β v j) ≤ δ)
+    (s : S) {a : A} (ha : a ∈ M.menu s)
+    (test : ∀ b ∈ M.menu s,
+      (β : ℝ) * tv (M.row s a) (M.row s b) * δ / (1 - (β : ℝ) * k) ≤ gap M β v s a b) :
+    score M β (valueFunction M β hβ) s a = valueFunction M β hβ s := by
+  have he := congrFun (fixed M β hβ) s
+  refine (le_antisymm (score_le_bellman M β (valueFunction M β hβ) s ha) ?_).trans he
+  apply Finset.sup'_le
+  intro b hb
+  exact sub_nonneg.mp ((sub_nonneg.mpr (test b hb)).trans
+    (discounted_gap_lower_bound M β hβ hk mix hc v hr s a b))
+
 /-- Pairwise affine test at one endpoint for the requested margin. -/
 def MarginTest (v : S → ℝ) (k t : ℝ) (s : S) (a b : A) (m : ℝ) : Prop :=
   ∀ i j, tv (M.row s a) (M.row s b) * (defect M v t i - defect M v t j) ≤
