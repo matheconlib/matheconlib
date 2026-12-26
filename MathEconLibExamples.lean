@@ -66,6 +66,7 @@ public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
+public import MathEconLibExamples.Water.RiverFlow
 public import MathEconLibExamples.Welfare.Pareto
 
 /-!
