@@ -51,7 +51,8 @@ theorem rotating_earmarked (b : ℤ) :
     Finset.sup'_insert, Finset.sum_insert, Bool.forall_bool]
 
 /-- Simultaneous outages exceed the shared physical limit for every budget. -/
-theorem simultaneous_impossible (b : ℤ) : ¬ ∀ s, ∃ a, (districts true s).Covers a ∧ ∑ i, a i ≤ b := by
+theorem simultaneous_impossible (b : ℤ) :
+    ¬ ∀ s, ∃ a, (districts true s).Covers a ∧ ∑ i, a i ≤ b := by
   rw [adaptive_iff]
   norm_num [System.Fits, System.backup, districts, Finset.sum_insert]
 
