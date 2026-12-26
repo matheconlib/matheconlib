@@ -15,7 +15,8 @@ import Mathlib.Tactic.NormNum
 
 This example uses Sven Hardy Benson's three-observation sample with two copies of the constant
 regressor. Its normal equations say that the coefficients sum to four. The coefficient pairs
-`(4, 0)` and `(3, 1)` give different second coefficients, while the entire fitted vector is fixed.
+`(4, 0)` and `(3, 1)` give different second coefficients. The entire fitted vector is
+`4 • one`, and a scalar contrast is identified exactly when its two weights agree.
 -/
 
 -- The maps are local to this worked example, which has no public declarations.
@@ -35,6 +36,12 @@ private def coefficientSum : (ℝ × ℝ) →ₗ[ℝ] ℝ :=
 private def fittedVector : (ℝ × ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3) :=
   ((LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight one).comp coefficientSum
 
+private theorem coefficientSum_four_zero : coefficientSum (4, 0) = 4 := by
+  norm_num [coefficientSum]
+
+private theorem coefficientSum_three_one : coefficientSum (3, 1) = 4 := by
+  norm_num [coefficientSum]
+
 /-- The observational fiber is exactly the set of least-squares solutions for this sample. -/
 example (a b : ℝ) :
     IsLeastSquaresCoeff (Sum.elim (fun _ : Unit ↦ one) (fun _ : Unit ↦ one)) outcome
@@ -46,13 +53,28 @@ example (a b : ℝ) : fittedVector (a, b) = a • one + b • one := by
   change (a + b) • one = _
   exact add_smul a b one
 
-/-- The entire fitted vector is point identified by the normal equations. -/
-example : IsPointIdentified Set.univ coefficientSum fittedVector 4 := by
-  have feasible : ∃ c, coefficientSum c = 4 := ⟨(4, 0), by norm_num [coefficientSum]⟩
-  apply (isPointIdentified_linear_iff coefficientSum fittedVector 4 feasible).mpr
-  exact LinearMap.ker_le_ker_comp _ _
+/-- The normal equations determine the entire fitted vector through its factorization. -/
+example : identifiedSet Set.univ coefficientSum fittedVector 4 = {(4 : ℝ) • one} :=
+  identifiedSet_eq_singleton_of_comp_eq
+    (q := (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight one)
+    rfl ⟨(4, 0), Set.mem_univ _, coefficientSum_four_zero⟩
+
+/-- The weights on the two copies of the same regressor must agree for identification. -/
+example (u v : ℝ) :
+    IsPointIdentified Set.univ coefficientSum (fun c ↦ u * c.1 + v * c.2) 4 ↔ u = v := by
+  rw [isPointIdentified_iff]
+  constructor
+  · rintro ⟨c, _, _, hu⟩
+    have h := (hu (4, 0) (Set.mem_univ _) coefficientSum_four_zero).trans
+      (hu (3, 1) (Set.mem_univ _) coefficientSum_three_one).symm
+    dsimp at h
+    linarith
+  · rintro rfl
+    refine ⟨(4, 0), Set.mem_univ _, coefficientSum_four_zero, fun c _ hc ↦ ?_⟩
+    change c.1 + c.2 = 4 at hc
+    simp only [mul_zero, add_zero, ← mul_add, hc]
 
 /-- Two least-squares solutions attain different values of the second coefficient. -/
 example : ¬ IsPointIdentified Set.univ coefficientSum Prod.snd 4 :=
   not_isPointIdentified_of_ne (m₁ := (4, 0)) (m₂ := (3, 1)) (Set.mem_univ _)
-    (by norm_num [coefficientSum]) (Set.mem_univ _) (by norm_num [coefficientSum]) (by norm_num)
+    coefficientSum_four_zero (Set.mem_univ _) coefficientSum_three_one (by norm_num)
