@@ -96,4 +96,19 @@ theorem dispatch_fee (fee : ℝ) :
     FinDist.pure_pmf, dispatch]
   ring_nf
 
+/-- Independence is essential. A constant message carries no information, but if it
+arrives on time exactly in the normal state, silence reveals the disruption. -/
+theorem informative_silence :
+    let prior := FinDist.mixture (⟨1 / 2, by constructor <;> norm_num⟩ : unitInterval)
+      (FinDist.pure true) (FinDist.pure false)
+    let constant := fun _ : Bool ↦ FinDist.pure ()
+    decisionValue prior constant dispatch = -4 ∧
+      decisionValue prior
+        (fun w ↦ byDeadline constant (if w then 0 else 1) w) dispatch = -2 := by
+  dsimp only
+  have hu : (Finset.univ : Finset Bool) = {true, false} := by decide
+  have ho : (Finset.univ : Finset (Option Unit)) = {some (), none} := by decide
+  norm_num [decisionValue, signalPayoff, hu, ho, Finset.sup'_insert, byDeadline,
+    FinDist.finMixture_pure_left, FinDist.mixture, FinDist.pmf, FinDist.pure_pmf, dispatch]
+
 end MathEconLibExamples.DisruptionWarning
