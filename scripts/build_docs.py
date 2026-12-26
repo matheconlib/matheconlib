@@ -275,8 +275,18 @@ def save_cache(build_dir: Path, cache: Path, state: dict, repo: Path,
         shutil.copytree(staged, cache)
 
 
+def copy_tool_builds(source: Path, repo: Path) -> None:
+    """Copy available tool builds into already-resolved packages; Lake checks freshness."""
+    for name in DOC_TOOLS:
+        saved_tool = source / name
+        package = repo / ".lake/packages" / name
+        if saved_tool.is_dir() and package.is_dir():
+            shutil.copytree(saved_tool, package / ".lake/build", dirs_exist_ok=True)
+
+
 def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
-               library: str = DEFAULT_LIBRARY, docgen_revision: str | None = None) -> bool:
+               library: str = DEFAULT_LIBRARY, docgen_revision: str | None = None,
+               tool_builds: Path | None = None) -> bool:
     """Build and export docs; return whether the dependency cache needs uploading."""
     cache_needs_upload = False
     output = output.resolve()
@@ -340,10 +350,9 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
             restored_markers = dependency_analysis_markers(build_dir, library)
             # Clone sources first: restoring build-only package directories before
             # `lake update` would leave non-Git directories at Lake's clone paths.
-            for name in DOC_TOOLS:
-                saved_tool = cache / "tool-builds" / name
-                if saved_tool.is_dir():
-                    shutil.copytree(saved_tool, repo / ".lake/packages" / name / ".lake/build", dirs_exist_ok=True)
+            copy_tool_builds(cache / "tool-builds", repo)
+        if tool_builds is not None:
+            copy_tool_builds(tool_builds.resolve(), repo)
         subprocess.run([lake, "build", "dependencyDocInfo"], cwd=workspace, env=env, check=True)
         subprocess.run([lake, "build", library + ":docs"], cwd=workspace, env=env, check=True)
         database_info = validate_database(build_dir / "api-docs.db", library)
@@ -396,6 +405,7 @@ def main() -> int:
     parser.add_argument("--output-dir", required=True, type=Path, help="Directory for HTML, database, and provenance")
     parser.add_argument("--cache-dir", type=Path, help="Optional dependency documentation cache directory")
     parser.add_argument("--github-output", type=Path, help="Optional GitHub Actions step output file")
+    parser.add_argument("--tool-builds-dir", type=Path, help="Optional directory of previously built documentation tools")
     parser.add_argument("--project", type=Path, default=REPO_ROOT, help="Lake project directory (default: repository root)")
     parser.add_argument("--library", default=DEFAULT_LIBRARY, help="Library to document (default: MathEconLib)")
     parser.add_argument("--docgen-revision", metavar="SHA",
@@ -404,7 +414,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         cache_needs_upload = build_docs(args.output_dir, args.cache_dir, args.project, args.library,
-                                        args.docgen_revision)
+                                        args.docgen_revision, tool_builds=args.tool_builds_dir)
         if args.github_output is not None:
             with args.github_output.open("a", encoding="utf-8") as output_file:
                 output_file.write(f"cache_needs_upload={str(cache_needs_upload).lower()}\n")
