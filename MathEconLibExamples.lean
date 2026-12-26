@@ -40,6 +40,7 @@ public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.ProsecutorJudge
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.TicTacToe
@@ -99,6 +100,9 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+* In Kamenica and Gentzkow's prosecutor–judge example, the prosecutor's signal convicts with
+  probability `3/5`, no signal on any finite signal set does better, and following its
+  recommendation is obedient for the judge.
 * In a two-action, two-outcome hidden-action contract model (`p_H = 3/4`, `p_L = 1/4`, `c_H = 1/2`,
   `c_L = 0`, `outside = 3/4`, `B = 2`), wages `(0, 3/2)`, `(3/2, 3/2)`, and `(1/2, 3/2)` separate
   high-effort IC, participation, and a reservation-level tie; a target-null boundary (`p_H = 1`,
