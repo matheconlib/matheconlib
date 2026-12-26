@@ -111,15 +111,11 @@ theorem measurable_lintegral_enorm_deviation (i : I) (s : G.Strategy) :
   exact Measurable.lintegral_kernel_prod_right' (κ := κ)
     (G.measurable_interimPayoffActionIntegrand hmeas i s).eNorm
 
-/-- Globally bounded measurable payoffs are conditionally integrable for all actions on a common
-conull set of own types. -/
-lemma hasIntegrableInterimDeviations_of_bdd [SecondCountableTopology V] (s : G.Strategy)
-    (hbdd : ∀ i, ∃ C : ℝ, ∀ a θ, ‖G.payoff i a θ‖ ≤ C) :
-    G.HasIntegrableInterimDeviations μ B s := by
-  intro i
-  obtain ⟨C, hC⟩ := hbdd i
-  apply Filter.Eventually.of_forall
-  intro θᵢ aᵢ
+/-- A uniform bound on the player's measurable payoff gives an integrable conditional payoff
+at each own type and action under the selected beliefs. -/
+lemma integrable_interimPayoffAction_of_bdd [SecondCountableTopology V] (s : G.Strategy)
+    (i : I) (θᵢ : Θ i) (aᵢ : A i) (C : ℝ) (hC : ∀ a θ, ‖G.payoff i a θ‖ ≤ C) :
+    Integrable (G.interimPayoffActionIntegrand i θᵢ aᵢ s) (B.opponents i θᵢ) := by
   have hf : Measurable (G.interimPayoffActionIntegrand i θᵢ aᵢ s) :=
     (G.measurable_interimPayoffActionIntegrand hmeas i s).comp
       ((measurable_const (a := (θᵢ, aᵢ))).prodMk measurable_id)
@@ -128,6 +124,16 @@ lemma hasIntegrableInterimDeviations_of_bdd [SecondCountableTopology V] (s : G.S
   intro θo
   simpa only [interimPayoffActionIntegrand] using
     hC (Function.update (G.measurableActionProfile s (insert i θᵢ θo)) i aᵢ) (insert i θᵢ θo)
+
+/-- Globally bounded measurable payoffs are conditionally integrable for all actions on a common
+conull set of own types. -/
+lemma hasIntegrableInterimDeviations_of_bdd [SecondCountableTopology V] (s : G.Strategy)
+    (hbdd : ∀ i, ∃ C : ℝ, ∀ a θ, ‖G.payoff i a θ‖ ≤ C) :
+    G.HasIntegrableInterimDeviations μ B s := by
+  intro i
+  obtain ⟨C, hC⟩ := hbdd i
+  exact Filter.Eventually.of_forall fun θᵢ aᵢ ↦
+    G.integrable_interimPayoffAction_of_bdd μ B hmeas s i θᵢ aᵢ C hC
 
 end Integrability
 

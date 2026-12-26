@@ -25,11 +25,13 @@ open MathEconLib.GameTheory.BayesianPrior
 
 namespace MathEconLibTest.GameTheory.ContinuousBayesianExample
 
-/-- Every Gaussian-model conditional action payoff is a finite constant in opponents' types. -/
+/-- The Gaussian model has an integrable conditional payoff at every own type and action. -/
 lemma action_integrable (i : Unit) (t a : ℝ) :
     Integrable (game.interimPayoffActionIntegrand i t a truthful) (beliefs.opponents i t) := by
-  change Integrable (fun _ ↦ -min 1 ((a - t) ^ 2)) (beliefs.opponents i t)
-  exact integrable_const _
+  obtain ⟨C, hC⟩ := payoff_bounded i
+  refine game.integrable_interimPayoffAction_of_bdd prior beliefs measurable_payoff truthful
+    i t a C ?_
+  simpa only [Real.norm_eq_abs] using hC
 
 /-- The named comparison result certifies truthful play against every real action at every type. -/
 theorem truthful_pointwise : game.IsPointwiseInterimBestResponse prior beliefs truthful :=
