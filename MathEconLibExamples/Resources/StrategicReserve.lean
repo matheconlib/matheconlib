@@ -89,8 +89,9 @@ theorem lower (hp : ∀ i, 0 ≤ p i) (h : x ≤ y) :
   · rw [mul_zero, ← mul_sub]
     exact mul_nonneg (hp i) (sub_nonneg.mpr (min_le_min h le_rfl))
 
-private theorem step (f : Ω → ℝ) (b : ℝ) (hb : 0 < b) :
+private theorem step {α : Type*} [Finite α] (f : α → ℝ) (b : ℝ) (hb : 0 < b) :
     ∃ z, 0 < z ∧ z ≤ b ∧ ∀ i, 0 < f i → z ≤ f i := by
+  let _ := Fintype.ofFinite α
   let S := insert b ((Finset.univ.image f).filter fun u ↦ 0 < u)
   have hs : S.Nonempty := Finset.insert_nonempty _ _
   refine ⟨S.min' hs, ?_, S.min'_le b (Finset.mem_insert_self _ _), fun i hi ↦ ?_⟩
