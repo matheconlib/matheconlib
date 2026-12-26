@@ -31,6 +31,7 @@ import MathEconLibTest.ComparativeStatics.Counterexamples
 import MathEconLibTest.ComparativeStatics.Topkis
 import MathEconLibTest.Competition.Cap
 import MathEconLibTest.Competition.CapExamples
+import MathEconLibTest.Competition.CapValues
 import MathEconLibTest.Competition.Cournot
 import MathEconLibTest.Competition.JointCaps
 import MathEconLibTest.Competition.JointCapsExamples
