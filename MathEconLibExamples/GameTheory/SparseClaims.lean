@@ -127,21 +127,25 @@ private theorem shift_claim (v w d : Finset I → ℝ) (t : ℝ) :
     claim v (fun S => w S + t * d S) = claim v w + t * claim v d := by
   simp only [claim, add_mul, mul_assoc, sum_add_distrib, mul_sum]
 
-/-- A strongest objection to a proposed budget can use at most one coalition
-per player on average. No restrictions on the signs of the outside options. -/
-theorem sparse_max [Nonempty I] (v : Finset I → ℝ) :
+/-- Some feasible weighting attains the largest total claim with at most as many positively
+weighted coalitions as there are players. Coalition values may have any sign. -/
+theorem sparse_max (v : Finset I → ℝ) :
     ∃ w, feasible w ∧ (univ.filter fun S => 0 < w S).card ≤ Fintype.card I ∧
       ∀ z, feasible z → claim v z ≤ claim v w := by
   have hn : {w : Finset I → ℝ | feasible w}.Nonempty := by
-    have hne : (univ : Finset I) ≠ ∅ := univ_nonempty.ne_empty
-    refine ⟨fun S => if S = univ then 1 else 0, fun S => ?_, ?_, fun i => ?_⟩
-    · by_cases h : S = univ <;> simp [h]
-    · simp [Ne.symm hne]
-    · rw [sum_eq_single univ]
-      · simp [col]
-      · intro S _ hs
-        simp [hs]
-      · simp
+    by_cases hI : Nonempty I
+    · letI := hI
+      have hne : (univ : Finset I) ≠ ∅ := univ_nonempty.ne_empty
+      refine ⟨fun S => if S = univ then 1 else 0, fun S => ?_, ?_, fun i => ?_⟩
+      · by_cases h : S = univ <;> simp [h]
+      · simp [Ne.symm hne]
+      · rw [sum_eq_single univ]
+        · simp [col]
+        · intro S _ hs
+          simp [hs]
+        · simp
+    · letI : IsEmpty I := not_nonempty_iff.mp hI
+      exact ⟨fun _ => 0, fun _ => le_rfl, rfl, fun i => isEmptyElim i⟩
   have hc : Continuous (claim v) := by unfold claim; fun_prop
   obtain ⟨u, hu, hmax⟩ := compact_weights.exists_isMaxOn hn hc.continuousOn
   let M := {w : Finset I → ℝ | feasible w} ∩ {w | claim v w = claim v u}
@@ -175,11 +179,135 @@ theorem sparse_max [Nonempty I] (v : Finset I → ℝ) :
   exact (mul_ne_zero hp.ne' hS) (by linarith)
 
 /-- If a weighted objection succeeds, a sparse one succeeds. -/
-theorem sparse_objection [Nonempty I] (v : Finset I → ℝ) (B : ℝ)
+theorem sparse_objection (v : Finset I → ℝ) (B : ℝ)
     (h : ∃ z, feasible z ∧ B < claim v z) :
     ∃ w, feasible w ∧ (univ.filter fun S => 0 < w S).card ≤ Fintype.card I ∧ B < claim v w := by
   obtain ⟨z, hz, hb⟩ := h
   obtain ⟨w, hw, hs, hmax⟩ := sparse_max v
   exact ⟨w, hw, hs, hb.trans_le (hmax z hz)⟩
+
+
+private def singletonWorth (S : Finset I) : ℝ := if S.card = 1 then 1 else 0
+
+private theorem singleton_feasible : feasible (singletonWorth : Finset I → ℝ) := by
+  refine ⟨fun S => ?_, by simp [singletonWorth], fun i => ?_⟩
+  · unfold singletonWorth
+    split <;> norm_num
+  · rw [sum_eq_single ({i} : Finset I)]
+    · simp [singletonWorth, col]
+    · intro S _ hne
+      by_cases hs : S.card = 1
+      · obtain ⟨j, rfl⟩ := card_eq_one.mp hs
+        have hij : i ≠ j := by
+          intro h
+          subst j
+          exact hne rfl
+        simp [singletonWorth, col, hij]
+      · simp [singletonWorth, hs]
+    · simp
+
+-- Only singleton coalitions have positive worth in this game.
+private theorem singleton_claim (w : Finset I → ℝ) :
+    claim singletonWorth w = ∑ i : I, w {i} := by
+  let A := univ.image (fun i : I => ({i} : Finset I))
+  have hA (S : Finset I) : S ∈ A ↔ S.card = 1 := by
+    simp only [A, mem_image, mem_univ, true_and]
+    constructor
+    · rintro ⟨i, rfl⟩
+      simp
+    · intro h
+      obtain ⟨i, hi⟩ := card_eq_one.mp h
+      exact ⟨i, hi.symm⟩
+  unfold claim
+  rw [← sum_subset (subset_univ A) (f := fun S => w S * singletonWorth S)
+    (by
+      intro S _ hs
+      have hne : S.card ≠ 1 := fun h => hs ((hA S).mpr h)
+      simp [singletonWorth, hne])]
+  unfold A
+  rw [sum_image]
+  · simp [singletonWorth]
+  · intro i _ j _ h
+    simpa using h
+
+private theorem singleton_weight_le (w : Finset I → ℝ) (hw : feasible w) (i : I) :
+    w {i} ≤ 1 := by
+  have h := single_le_sum (f := fun S => w S * col S i)
+    (fun S _ => mul_nonneg (hw.1 S) (by unfold col; split <;> norm_num))
+    (mem_univ ({i} : Finset I))
+  rw [hw.2.2 i] at h
+  simpa [col] using h
+
+private theorem singleton_weights_eq (w : Finset I → ℝ) (hw : feasible w)
+    (hmax : ∀ z, feasible z → claim singletonWorth z ≤ claim singletonWorth w) :
+    w = singletonWorth := by
+  have hle : (∑ i : I, w {i}) ≤ ∑ _ : I, (1 : ℝ) :=
+    sum_le_sum fun i _ => singleton_weight_le w hw i
+  have hge := hmax singletonWorth singleton_feasible
+  rw [singleton_claim, singleton_claim] at hge
+  have heq : (∑ i : I, w {i}) = ∑ _ : I, (1 : ℝ) :=
+    le_antisymm hle (by simpa [singletonWorth] using hge)
+  have hzero : ∑ i : I, (1 - w {i}) = 0 := by
+    rw [sum_sub_distrib, heq, sub_self]
+  have hone (i : I) : w {i} = 1 := by
+    have h := (sum_eq_zero_iff_of_nonneg
+      (fun i _ => sub_nonneg.mpr (singleton_weight_le w hw i))).mp hzero i (mem_univ i)
+    linarith
+  funext S
+  by_cases hs : S.card = 1
+  · obtain ⟨i, rfl⟩ := card_eq_one.mp hs
+    simp [singletonWorth, hone]
+  · rcases S.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+    · simp [singletonWorth, hw.2.1]
+    have hne : S ≠ {i} := by
+      intro h
+      subst S
+      simp at hs
+    have hrest : ∑ T ∈ univ.erase ({i} : Finset I), w T * col T i = 0 := by
+      have h := add_sum_erase univ (fun T => w T * col T i) (mem_univ ({i} : Finset I))
+      rw [hw.2.2 i] at h
+      simpa [col, hone] using h
+    have hz := (sum_eq_zero_iff_of_nonneg
+      (fun T _ => mul_nonneg (hw.1 T) (by unfold col; split <;> norm_num))).mp hrest S
+        (mem_erase.mpr ⟨hne, mem_univ S⟩)
+    simpa [col, hi, singletonWorth, hs] using hz
+
+private theorem singleton_support :
+    (univ.filter fun S : Finset I => 0 < singletonWorth S).card = Fintype.card I := by
+  have heq : (univ.filter fun S : Finset I => 0 < singletonWorth S) =
+      univ.image (fun i : I => ({i} : Finset I)) := by
+    ext S
+    simp only [mem_filter, mem_univ, true_and, mem_image]
+    by_cases h : S.card = 1
+    · obtain ⟨i, rfl⟩ := card_eq_one.mp h
+      simp [singletonWorth]
+    · simp only [singletonWorth, h, if_false, lt_irrefl, false_iff]
+      rintro ⟨i, rfl⟩
+      simp at h
+  rw [heq, card_image_of_injective]
+  · simp
+  · intro i j h
+    simpa using h
+
+-- In the game with singleton worth one and all other worths zero, the strongest
+-- normalized balanced claim is unique and necessarily uses all n singletons.
+example (n : ℕ) :
+    ∃ w : Finset (Fin n) → ℝ, feasible w ∧
+      claim singletonWorth w = n ∧
+      (univ.filter fun S => 0 < w S).card = n ∧
+      (∀ z, feasible z → claim singletonWorth z ≤ claim singletonWorth w) ∧
+      ∀ z, feasible z → claim singletonWorth z = claim singletonWorth w → z = w := by
+  obtain ⟨w, hw, _, hmax⟩ := sparse_max (singletonWorth : Finset (Fin n) → ℝ)
+  have he := singleton_weights_eq w hw hmax
+  refine ⟨w, hw, ?_, ?_, hmax, ?_⟩
+  · rw [he, singleton_claim]
+    simp [singletonWorth]
+  · rw [he, singleton_support]
+    simp
+  · intro z hz hzmax
+    rw [he]
+    apply singleton_weights_eq z hz
+    intro u hu
+    exact (hmax u hu).trans_eq hzmax.symm
 
 end MathEconLib.Examples.SparseClaims
