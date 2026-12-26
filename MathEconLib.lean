@@ -239,6 +239,7 @@ public import MathEconLib.RevealedPreference.WGARP
 public import MathEconLib.RevealedPreference.WGARP.Basic
 public import MathEconLib.RevealedPreference.WGARP.Characterization
 public import MathEconLib.RevealedPreference.WGARP.Choice
+public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
