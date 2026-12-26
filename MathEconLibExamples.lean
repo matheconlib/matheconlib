@@ -38,6 +38,7 @@ public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Energy.Curtailment
+public import MathEconLibExamples.Energy.CurtailmentRelief
 public import MathEconLibExamples.Energy.Dispatch
 public import MathEconLibExamples.Energy.FairnessCost
 public import MathEconLibExamples.Energy.FairnessFrontier
