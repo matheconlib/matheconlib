@@ -38,6 +38,7 @@ import MathEconLibTest.Competition.Permits
 import MathEconLibTest.Competition.PermitsExamples
 import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
+import MathEconLibTest.Competition.PigouSpecialization
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.ContractTheory.HiddenAction
@@ -51,6 +52,9 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.FrischWaughLovell
+import MathEconLibTest.Firm.PriceSupport
+import MathEconLibTest.Firm.PriceSupportAPI
+import MathEconLibTest.Firm.PriceSupportExamples
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
@@ -175,3 +179,4 @@ import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Welfare.Pareto
+import MathEconLibTest.Welfare.PriceSupport

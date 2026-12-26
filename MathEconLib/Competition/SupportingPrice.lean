@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Michel Hua. All rights reserved.
+Copyright (c) 2026 Michel Hua, Victor H. Aguiar. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Michel Hua
+Authors: Michel Hua, Victor H. Aguiar
 -/
 module
 
 public import MathEconLib.Choice.Value
+public import MathEconLib.Welfare.PriceSupport
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
@@ -115,11 +116,23 @@ theorem welfare_le_of_isPriceResponse {p : E →ₗ[ℝ] ℝ} {a a' : (i : I) �
     (hs : P.damage (P.aggregate a) + p (P.aggregate a' - P.aggregate a) ≤
       P.damage (P.aggregate a')) :
     P.welfare a' ≤ P.welfare a := by
-  have hB := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (ha' i)
-  simp only [sum_sub_distrib] at hB
-  rw [map_sub] at hs
-  simp only [welfare, totalBenefit, aggregate, map_sum] at hs hB ⊢
-  linarith
+  -- Restrict comparisons to the aggregates on which this charge supports damage.
+  -- For a binding cap the combined charge may fail to support damage elsewhere.
+  let S := {z | P.damage (P.aggregate a) + p (z - P.aggregate a) ≤ P.damage z}
+  let F := P.feasibleProfiles ∩ P.aggregate ⁻¹' S
+  have hB : IsMaxOn (fun b ↦ P.totalBenefit b - p (P.aggregate b)) F a := by
+    intro b hb
+    change P.totalBenefit b - p (P.aggregate b) ≤ P.totalBenefit a - p (P.aggregate a)
+    simpa only [totalBenefit, aggregate, map_sum, sum_sub_distrib] using
+      Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h.isMaxOn i (hb.1 i)
+  have hD : IsMinOn (fun z ↦ P.damage z - p z) S (P.aggregate a) := by
+    intro z hz
+    change P.damage (P.aggregate a) + p (z - P.aggregate a) ≤ P.damage z at hz
+    rw [map_sub] at hz
+    change P.damage (P.aggregate a) - p (P.aggregate a) ≤ P.damage z - p z
+    linarith
+  have hmaps : Set.MapsTo P.aggregate F S := fun _ hb ↦ hb.2
+  exact Welfare.isMaxOn_welfare_of_schedule_support hmaps hB hD (show a' ∈ F from ⟨ha', hs⟩)
 
 /-- **Supporting-price theorem.** Responses to a price that supports the damage at their aggregate,
 on a set containing every attainable aggregate, maximize welfare over feasible profiles. -/
