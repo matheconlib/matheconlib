@@ -5,7 +5,7 @@ Authors: Sven Benson
 -/
 module
 
-import MathEconLib.Probability.FinDist.StationaryEnergy
+import MathEconLib
 
 /-!
 # Tests for stationary energy
@@ -37,3 +37,79 @@ example (v : Bool → ℝ) (h : v false ≠ v true) :
   refine ⟨fun i ↦ expect_pure i v, ?_⟩
   rintro ⟨_, hc⟩
   exact h ((hc false).trans (hc true).symm)
+
+section PublicAPI
+
+variable {α : Type*} [Fintype α] {μ : FinDist α} {P : α → FinDist α}
+
+example (hμ : finMixture μ P = μ) (v : α → ℝ) :
+    μ.expect (fun i ↦ (P i).expect fun j ↦ (v j - v i) ^ 2) =
+      2 * μ.expect (fun i ↦ v i * (v i - (P i).expect v)) :=
+  stationary_energy hμ v
+
+example (hμ : finMixture μ P = μ) {v : α → ℝ}
+    (hv : ∀ i, 0 < μ.pmf i → (P i).expect v = v i)
+    {i j : α} (hi : 0 < μ.pmf i) (hij : 0 < (P i).pmf j) : v j = v i :=
+  eq_on_stationary_edges_of_harmonic hμ hv hi hij
+
+example (hμ : finMixture μ P = μ) {r v w : α → ℝ} {g : ℝ}
+    (hv : ∀ i, 0 < μ.pmf i → r i + ((P i).expect v - v i) = g)
+    (hw : ∀ i, 0 < μ.pmf i → r i + ((P i).expect w - w i) = g)
+    {i j : α} (hi : 0 < μ.pmf i) (hij : 0 < (P i).pmf j) :
+    v j - v i = w j - w i :=
+  poisson_increment_eq hμ hv hw hi hij
+
+example (hμ : finMixture μ P = μ) {r v w : α → ℝ} {g : ℝ}
+    (hv : ∀ i, 0 < μ.pmf i → r i + ((P i).expect v - v i) = g)
+    (hw : ∀ i, 0 < μ.pmf i → r i + ((P i).expect w - w i) = g) :
+    μ.expect (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2) =
+      μ.expect (fun i ↦ (P i).expect fun j ↦ (w j - (P i).expect w) ^ 2) :=
+  poisson_variance_eq hμ hv hw
+
+end PublicAPI
+
+section TwoClosedClasses
+
+private noncomputable def row (i : Fin 4) : FinDist (Fin 4) :=
+  ⟨fun j ↦ if i.val / 2 = j.val / 2 then (1 : ℝ) / 2 else 0,
+    by intro j; split <;> norm_num, by fin_cases i <;> norm_num [Fin.sum_univ_succ]⟩
+
+private noncomputable def law : FinDist (Fin 4) := FinDist.uniform
+
+private def reward (i : Fin 4) : ℝ := if i.val % 2 = 0 then 1 else -1
+
+private def v (i : Fin 4) : ℝ := if i.val % 2 = 0 then 0 else -2
+
+private def w (i : Fin 4) : ℝ := v i + if i.val < 2 then 0 else 5
+
+private theorem law_stationary : finMixture law row = law := by
+  apply FinDist.ext
+  intro j
+  fin_cases j <;> norm_num [finMixture_pmf, law, uniform_pmf, row, Fin.sum_univ_succ]
+
+private theorem v_poisson (i : Fin 4) (_ : 0 < law.pmf i) :
+    reward i + ((row i).expect v - v i) = 0 := by
+  fin_cases i <;> norm_num [reward, row, v, expect_eq_sum, smul_eq_mul, Fin.sum_univ_succ]
+
+private theorem w_poisson (i : Fin 4) (_ : 0 < law.pmf i) :
+    reward i + ((row i).expect w - w i) = 0 := by
+  fin_cases i <;> norm_num [reward, row, v, w, expect_eq_sum, smul_eq_mul, Fin.sum_univ_succ]
+
+-- The two Poisson solutions have different offsets on their two closed classes.
+example : ¬ ∃ c : ℝ, ∀ i, w i = v i + c := by
+  rintro ⟨c, hc⟩
+  have h₀ := hc 0
+  have h₂ := hc 2
+  norm_num [w, v] at h₀ h₂
+  linarith
+
+-- Apply the general variance theorem to the actual stationary chain.
+example :
+    law.expect (fun i ↦ (row i).expect fun j ↦ (v j - (row i).expect v) ^ 2) = 1 ∧
+    law.expect (fun i ↦ (row i).expect fun j ↦ (w j - (row i).expect w) ^ 2) = 1 := by
+  have hvw := poisson_variance_eq law_stationary v_poisson w_poisson
+  have hv : law.expect (fun i ↦ (row i).expect fun j ↦ (v j - (row i).expect v) ^ 2) = 1 := by
+    norm_num [law, uniform_pmf, row, v, expect_eq_sum, smul_eq_mul, Fin.sum_univ_succ]
+  exact ⟨hv, hvw.symm.trans hv⟩
+
+end TwoClosedClasses
