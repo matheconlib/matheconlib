@@ -46,12 +46,14 @@ theorem agreement_iff (hs : states.Nonempty) {width : K} (hw : 0 ≤ width) :
       ⟨le_min (hok i hi) (hmax i hi), min_le_left _ _⟩, ?_⟩
     intro i _ j hj
     refine (min_le_right (benefit i) (cost a)).trans ?_
+    change cost a ≤ min (benefit j) (cost a) + width
     rcases le_total (benefit j) (cost a) with h | h
     · rw [min_eq_left h]
       exact hpair a ha j hj
     · rw [min_eq_right h]
       exact le_add_of_nonneg_right hw
 
+omit [Field K] [IsStrictOrderedRing K] in
 /-- A fixed transfer must cover the most expensive release even in the state with
 the smallest downstream benefit. -/
 theorem fixed_iff (hs : states.Nonempty) :
