@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
 module
+public import Mathlib.Data.Nat.Basic
 
 /-!
 # Cost recovery for a rural water system
