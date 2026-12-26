@@ -40,6 +40,7 @@ public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
+public import MathEconLibExamples.Macroeconomics.GalorWeil.FamilySeparation
 public import MathEconLibExamples.Macroeconomics.GalorWeil.FertilityPolicy
 public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
