@@ -64,7 +64,8 @@ private lemma tangent {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y) :
   · rw [← h, zero_mul, sub_zero]; exact hy.le
   have e := log_le_sub_one_of_pos (div_pos hy h)
   rw [log_div hy.ne' h.ne'] at e
-  exact (mul_le_mul_of_nonneg_left e hx).trans_eq (by rw [mul_sub, mul_div_cancel₀ _ h.ne', mul_one])
+  exact (mul_le_mul_of_nonneg_left e hx).trans_eq
+    (by rw [mul_sub, mul_div_cancel₀ _ h.ne', mul_one])
 
 theorem kl_nonneg (p : FinDist A) {q : FinDist A} (hq : ∀ a, 0 < q.pmf a) : 0 ≤ kl p q := by
   calc
