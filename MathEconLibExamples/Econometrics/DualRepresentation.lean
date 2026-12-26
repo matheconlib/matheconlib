@@ -58,11 +58,10 @@ section Cells
 variable {X : Type*} [Fintype X]
 
 /-- The weighted total of a function on the cells, as a linear map. -/
-def total (w : X → ℝ) : (X → ℝ) →ₗ[ℝ] ℝ where
-  toFun b := ∑ x, w x * b x
-  map_add' b b' := by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-  map_smul' r b := by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum, mul_left_comm]
+def total (w : X → ℝ) : (X → ℝ) →ₗ[ℝ] ℝ :=
+  dotProductBilin ℝ ℝ w
+
+theorem total_apply (w b : X → ℝ) : total w b = ∑ x, w x * b x := rfl
 
 omit [Fintype X] in
 /-- The observed outcome moments, when cell `x` has mass `s x` in the source. -/
@@ -92,21 +91,29 @@ theorem total_identified_iff (w s p : X → ℝ) (hp : ∃ b, cellMoments s b = 
       · simp [cellMoments, hz]
     have h := LinearMap.congr_fun hq (Pi.single x 1)
     rw [LinearMap.comp_apply, h0, map_zero] at h
-    simpa [total, Pi.single_apply] using h.symm
+    simpa [total_apply, Pi.single_apply] using h.symm
   · intro h
     refine ⟨total fun x => w x / s x, total_comp_cellMoments fun x => ?_⟩
     by_cases hx : s x = 0
     · rw [hx, mul_zero, h x hx]
     · exact div_mul_cancel₀ _ hx
 
-/-- The exact population AIPW error for the mean outcome in one treatment arm. Cell `x` has mass
-`c x`, true propensity `e x`, and true regression `b x`. The candidates are `e'` and `m`. The error
-is zero if, in every cell, at least one candidate is correct. -/
-theorem aipw_error (c e e' b m : X → ℝ) (he : ∀ x, e x ≠ 0) (he' : ∀ x, e' x ≠ 0) :
+/-- The exact population AIPW error for an arm mean standardized over the target cells. Cell `x` has
+mass `c x`, true propensity `e x`, and true regression `b x`. The candidates are `e'` and `m`. The
+error is zero if, in every target cell, at least one candidate is correct.
+
+The probability interpretation uses positive propensities on the cells with `c x ≠ 0`. Nonzero true
+propensities there give the exact dual used in the proof. The algebraic identity alone would only
+need the candidate `e'` to be nonzero there. -/
+theorem aipw_error (c e e' b m : X → ℝ) (he : ∀ x, c x ≠ 0 → e x ≠ 0)
+    (he' : ∀ x, c x ≠ 0 → e' x ≠ 0) :
     ∑ x, c x * (m x + e x * (b x - m x) / e' x) - ∑ x, c x * b x =
       ∑ x, c x * ((e' x - e x) * (m x - b x) / e' x) := by
   have hq₀ : total (fun x => (e x)⁻¹) ∘ₗ cellMoments (fun x => c x * e x) = total c :=
-    total_comp_cellMoments fun x => by field_simp [he x]
+    total_comp_cellMoments fun x => by
+      by_cases hc : c x = 0
+      · simp [hc]
+      · field_simp [he x hc]
   calc
     _ = total c m + total (fun x => (e' x)⁻¹)
           (cellMoments (fun x => c x * e x) b - cellMoments (fun x => c x * e x) m) -
@@ -121,9 +128,11 @@ theorem aipw_error (c e e' b m : X → ℝ) (he : ∀ x, e x ≠ 0) (he' : ∀ x
         ∑ x, (e' x)⁻¹ * (c x * e x * (m x - b x)) = _
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun x _ => ?_
-      have h := he x
-      have h' := he' x
-      field_simp
+      by_cases hc : c x = 0
+      · simp [hc]
+      · have h := he x hc
+        have h' := he' x hc
+        field_simp
 
 end Cells
 
@@ -131,9 +140,11 @@ section Instrument
 
 variable {X Z : Type*} [Fintype X] [Fintype Z]
 
-/-- In the model `E[Y | Z] = E[h(D) | Z]`, the weights are a function `q` of the instrument that
-averages back to the target weights `l`. Row `z` of `P` is the distribution of the treatment given
-`Z = z`, and `p z` is the mean outcome given `Z = z`. -/
+/-- In the model `E[Y | Z] = E[h(D) | Z]`, a target with weights `l` is identified exactly when some
+signed weights `q` on the conditional means satisfy `q ᵥ* P = l`. The target is then
+`∑ z, q z * p z`. The rows index the instrument values with positive mass. Row `z` of `P` is the
+distribution of the treatment given `Z = z`, and `p z` is the mean outcome given `Z = z`. In a
+population expectation, the multiplier on `Y` is `q z / Pr(Z = z)`. -/
 theorem instrument_identified_iff (P : Matrix Z X ℝ) (l : X → ℝ) (p : Z → ℝ)
     (hp : ∃ h, P.mulVecLin h = p) :
     IsPointIdentified Set.univ P.mulVecLin (total l) p ↔ ∃ q : Z → ℝ, q ᵥ* P = l := by
@@ -148,7 +159,7 @@ theorem instrument_identified_iff (P : Matrix Z X ℝ) (l : X → ℝ) (p : Z �
       ext j
       simp [Pi.single_apply, eq_comm]
     simp only [hs] at h
-    simpa [total, vecMul, dotProduct, mul_comm, Pi.single_apply] using h
+    simpa [total_apply, vecMul, dotProduct, mul_comm, Pi.single_apply] using h
   · rintro ⟨q, rfl⟩
     refine ⟨total q, LinearMap.ext fun h => ?_⟩
     exact dotProduct_mulVec q P h
@@ -163,16 +174,16 @@ theorem contrast_value (p : Fin 2 → ℝ) (hp : ∃ h, firstStage.mulVecLin h =
     identifiedSet Set.univ firstStage.mulVecLin (fun h => h 2 - h 0) p = {2 * (p 1 - p 0)} := by
   have hq : total ![-2, 2] ∘ₗ firstStage.mulVecLin = total ![-1, 0, 1] := by
     refine LinearMap.ext fun h => ?_
-    simp [total, firstStage, mulVec, dotProduct, Fin.sum_univ_succ]
+    simp [total_apply, firstStage, dotProduct, Fin.sum_univ_succ]
     ring
   have h := identifiedSet_eq_singleton_of_comp_eq hq (M := Set.univ) (p := p) (by simpa using hp)
   have hL : (total ![-1, 0, 1] : (Fin 3 → ℝ) → ℝ) = fun h => h 2 - h 0 := by
     ext h
-    simp [total, Fin.sum_univ_succ]
+    simp [total_apply, Fin.sum_univ_succ]
     ring
   rw [← hL, h]
   congr 1
-  simp [total, Fin.sum_univ_succ]
+  simp [total_apply, Fin.sum_univ_succ]
   ring
 
 /-- The level of the structural function at 0 is not identified by the same moments. -/

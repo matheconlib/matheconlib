@@ -7,8 +7,8 @@ module
 
 public import MathEconLib.Identification
 public import Mathlib.Algebra.Module.Submodule.Ker
-import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Tactic.Abel
 
 /-!
@@ -94,18 +94,15 @@ theorem isPointIdentified_linear_iff_exists_comp_eq (A : B →ₗ[K] Y) (L : B �
   rw [isPointIdentified_linear_iff A L p hs]
   constructor
   · intro h
-    obtain ⟨s, hs⟩ := A.rangeRestrict.exists_rightInverse_of_surjective A.range_rangeRestrict
-    obtain ⟨q, hq⟩ := (L ∘ₗ s).exists_extend
+    have hker : A.rangeRestrict.ker ≤ L.ker := by
+      simpa only [LinearMap.ker_rangeRestrict] using h
+    let f := A.rangeRestrict.liftOfSurjective A.surjective_rangeRestrict ⟨L, hker⟩
+    obtain ⟨q, hq⟩ := f.exists_extend
     refine ⟨q, LinearMap.ext fun x => ?_⟩
-    have hx : A (s (A.rangeRestrict x)) = A x :=
-      congrArg Subtype.val (LinearMap.congr_fun hs (A.rangeRestrict x))
-    have hk : s (A.rangeRestrict x) - x ∈ A.ker := by
-      rw [LinearMap.mem_ker, map_sub, hx, sub_self]
-    calc
-      q (A x) = L (s (A.rangeRestrict x)) := LinearMap.congr_fun hq (A.rangeRestrict x)
-      _ = L x := by rw [← sub_eq_zero, ← map_sub, LinearMap.mem_ker.mp (h hk)]
-  · rintro ⟨q, rfl⟩ x hx
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero]
+    exact (LinearMap.congr_fun hq (A.rangeRestrict x)).trans
+      (LinearMap.equivOfSurjective_apply A.surjective_rangeRestrict hker)
+  · rintro ⟨q, rfl⟩
+    exact A.ker_le_ker_comp q
 
 end DivisionRing
 
