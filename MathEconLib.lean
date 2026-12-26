@@ -108,6 +108,7 @@ public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Stochastic.Basic
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.GameTheory.Strategic.Bayesian.Correlated
+public import MathEconLib.GameTheory.Strategic.Bayesian.CorrelatedExpansion
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
 public import MathEconLib.GameTheory.Strategic.Bayesian.FiniteMeasurable
 public import MathEconLib.GameTheory.Strategic.Bayesian.Game
