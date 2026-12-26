@@ -21,7 +21,9 @@ the proof about block counts. Lean reuses the same central limit theorem,
 centering argument and coverage theorem. The two designs can still yield
 different critical values and precision in finite samples.
 
-The general results live in `MathEconLib.Statistics.Subsampling`.
+The general results live in `MathEconLib.Statistics.Subsampling`. The
+[Romano–Shaikh and CHT application](RomanoShaikh.md) uses this library to
+protect an entire identified set. A scalar estimator can use it directly.
 
 ## Where to start
 
@@ -203,9 +205,10 @@ handle atoms. Applying it to estimated scores requires a separate justification.
 Randomly sampled subsets, bootstrap resampling, selected block sizes and new
 dependence structures each need verification of their own assumptions.
 
-Run the focused checks from the repository root.
+Run both clients and the public import check from the repository root.
 
 ```sh
 lake build +MathEconLibTest.Econometrics.Subsampling \
-  +MathEconLibTest.Econometrics.SubsamplingPublicImport
+  +MathEconLibTest.Econometrics.SubsamplingPublicImport \
+  +MathEconLibTest.Econometrics.RomanoShaikh
 ```
