@@ -114,6 +114,7 @@ import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
+import MathEconLibTest.Matching.MarriagePreferences
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomPreferences
 import MathEconLibTest.Matching.RandomPreferencesUniform
