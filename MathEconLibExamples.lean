@@ -8,6 +8,9 @@ module
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
+public import MathEconLibExamples.AssetPricing.Bond
+public import MathEconLibExamples.AssetPricing.DynamicTrading
+public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
@@ -20,6 +23,7 @@ public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
+public import MathEconLibExamples.ContractTheory.HiddenAction
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.Continuity
@@ -30,8 +34,11 @@ public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.AR1Repurchase
+public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.DynamicChoice
+public import MathEconLibExamples.Econometrics.FrischWaughLovell
+public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
@@ -93,6 +100,11 @@ Concrete economic models illustrate the library's definitions and results.
 * On the outcomes `0 < 1 < 2`, the equal mixture of `1` and `2` dominates the equal mixture of
   `0` and `1`, so the signed utility `u i = i - 1` rises in expectation from `-1/2` to `1/2`. A
   lottery with a higher mean than the sure outcome `1` need not dominate it.
+* In a two-action, two-outcome hidden-action contract model (`p_H = 3/4`, `p_L = 1/4`, `c_H = 1/2`,
+  `c_L = 0`, `outside = 3/4`, `B = 2`), wages `(0, 3/2)`, `(3/2, 3/2)`, and `(1/2, 3/2)` separate
+  high-effort IC, participation, and a reservation-level tie; a target-null boundary (`p_H = 1`,
+  `p_L = 1/2`) exercises pointwise bounds off the target support, and a two-labeled-task client
+  (`Fin 2 → Bool`, `FinDist.productD`) checks bundled and task-asymmetric wages.
 
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
   specialization has a unique Golden Rule saving share on the selected steady-state branch,
