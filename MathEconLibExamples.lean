@@ -12,6 +12,9 @@ public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
+public import MathEconLibExamples.Choice.RationalInattention.Entry
+public import MathEconLibExamples.Choice.RationalInattention.Posterior
+public import MathEconLibExamples.Choice.RationalInattention.Revealed
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
