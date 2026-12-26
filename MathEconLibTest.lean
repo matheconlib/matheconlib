@@ -11,6 +11,7 @@ import MathEconLibTest.Auction.SignalValueEnv
 import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Auction.WeightedEventComparison
 import MathEconLibTest.Auction.WeightedEventComparisonPublicImport
+import MathEconLibTest.CausalInference.PotentialResponse
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport
@@ -93,6 +94,8 @@ import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
+import MathEconLibTest.GameTheory.Stochastic.Machine
+import MathEconLibTest.GameTheory.Stochastic.Repeated
 import MathEconLibTest.GameTheory.Strategic
 import MathEconLibTest.GameTheory.StrategicTransport
 import MathEconLibTest.GameTheory.TicTacToe
@@ -102,6 +105,8 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
+import MathEconLibTest.Identification
+import MathEconLibTest.Identification.Linear
 import MathEconLibTest.Macroeconomics.Solow
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
@@ -116,6 +121,7 @@ import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
+import MathEconLibTest.Matching.MarriagePreferences
 import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.RandomPreferences
 import MathEconLibTest.Matching.RandomPreferencesUniform
