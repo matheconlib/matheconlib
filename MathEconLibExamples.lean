@@ -25,6 +25,7 @@ public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.ContractTheory.HiddenAction
 public import MathEconLibExamples.Decision.BundleRiskAversion
+public import MathEconLibExamples.Decision.BusinessContinuity
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.Continuity
 public import MathEconLibExamples.Decision.ExpectedUtility
