@@ -138,6 +138,7 @@ import MathEconLibTest.Mechanism.TruthfulNash
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
+import MathEconLibTest.Optimization.Approximate
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Preferences.Basic
