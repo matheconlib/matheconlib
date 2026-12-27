@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Benson. All rights reserved.
+Copyright (c) 2026 Sven Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Benson
+Authors: Sven Benson, Bo Cowgill
 -/
 module
 
@@ -17,7 +17,7 @@ on the stationary support. Two absorbing classes need not share a common value.
 -- This regression-only module intentionally exports no declarations.
 set_option linter.privateModule false
 
-open MathEconLib.Probability FinDist
+open MathEconLib.Probability FinDist Filter Topology
 
 -- All mass stays at false. The transition true → false changes the value.
 example :
@@ -115,12 +115,33 @@ example : ¬ ∃ c : ℝ, ∀ i, w i = v i + c := by
   linarith
 
 -- Apply the general variance theorem to the actual stationary chain.
-example :
+private theorem variance_eq_one :
     law.expect (fun i ↦ (row i).expect fun j ↦ (v j - (row i).expect v) ^ 2) = 1 ∧
     law.expect (fun i ↦ (row i).expect fun j ↦ (w j - (row i).expect w) ^ 2) = 1 := by
   have hvw := poisson_variance_eq law_stationary v_poisson w_poisson
   have hv : law.expect (fun i ↦ (row i).expect fun j ↦ (v j - (row i).expect v) ^ 2) = 1 := by
     norm_num [law, uniform_pmf, row_apply, v, expect_eq_sum, smul_eq_mul, Fin.sum_univ_succ]
   exact ⟨hv, hvw.symm.trans hv⟩
+
+private noncomputable def secondMoment : ℕ → Fin 4 → ℝ → ℝ :=
+  Nat.rec (fun _ z ↦ z ^ 2) (fun _ f i z ↦ (row i).expect fun j ↦ f j (z + reward i))
+
+-- The rate is one using w. The smaller span of v gives an RMS error bound of two
+-- for the same variance, expressed using w.
+example :
+    Tendsto (fun n : ℕ ↦ law.expect (fun i ↦ secondMoment n i 0) / n) atTop (𝓝 1) ∧
+    ∀ n : ℕ, |√(law.expect fun i ↦ secondMoment n i 0) -
+      √(n * law.expect fun i ↦ (row i).expect fun j ↦ (w j - (row i).expect w) ^ 2)| ≤ 2 := by
+  refine ⟨?_, ?_⟩
+  · simpa only [variance_eq_one.2] using
+      reward_variance_rate law_stationary w_poisson secondMoment (fun _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+  · intro n
+    have span (i j : Fin 4) (_ : 0 < law.pmf i) (_ : 0 < law.pmf j) : |v j - v i| ≤ 2 := by
+      fin_cases i <;> fin_cases j <;> norm_num [v]
+    rw [← poisson_variance_eq law_stationary v_poisson w_poisson]
+    exact reward_rms_error law_stationary v_poisson (D := 2) (by norm_num)
+      span secondMoment (fun _ _ ↦ rfl) (fun _ _ _ ↦ rfl) n
+
+example : |w 2 - w 1| = 7 := by norm_num [w, v]
 
 end TwoClosedClasses

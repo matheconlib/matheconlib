@@ -16,6 +16,10 @@ The second moment of accumulated centered earnings is computed by backward
 recursion. Its square root differs from the square root of the horizon times
 the stationary innovation variance by at most the range of a Poisson potential.
 
+`FinDist.poisson_variance_eq` identifies the same variance for every Poisson
+solution for the centered reward on the stationary support. A smaller-range
+solution can improve the finite-horizon bound.
+
 The proof compares terminal squares before averaging. Adding the terminal
 potential and subtracting the initial one converts the sum into centered
 innovations. Their second moments add, even for periodic transitions.
