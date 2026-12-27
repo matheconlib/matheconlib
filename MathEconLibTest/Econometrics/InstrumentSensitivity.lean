@@ -3,11 +3,15 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
+module
+
 import MathEconLibExamples.Econometrics.InstrumentSensitivity
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-! # A redundant instrument label and the sharp first-stage radius -/
+
+set_option linter.privateModule false
 
 open MathEconLib.Probability MathEconLib.Examples.Econometrics.InstrumentSensitivity
 
