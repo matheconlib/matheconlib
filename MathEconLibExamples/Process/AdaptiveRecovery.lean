@@ -29,7 +29,7 @@ namespace MathEconLibExamples.Recovery
 
 open MathEconLib.Optimization.FiniteLP
 
-variable {I S K R J O P : Type*} {a : S → K → I} {o : S → O} {f : S → P}
+variable {I S K R J O P W : Type*} {a : S → K → I} {o : S → O} {f : S → P}
   {x y : I → ℝ}
 
 /-- Only the observed report may influence dispatch. -/
@@ -47,11 +47,11 @@ theorem agrees_id (a : S → K → I) (x : I → ℝ) : Agrees a id x := by
   subst t
   exact fun _ ↦ rfl
 
-variable [Fintype I] {G : S × J → I → ℝ} {H : R → I → ℝ}
-  {d : S × J → ℝ} {b : R → ℝ} {c : I → ℝ}
+variable [Fintype I] {G : W × J → I → ℝ} {H : R → I → ℝ}
+  {d : W × J → ℝ} {b : R → ℝ} {c : I → ℝ}
 
 /-- A cost-minimizing investment and dispatch plan for a given report. -/
-def Best (G : S × J → I → ℝ) (H : R → I → ℝ) (d : S × J → ℝ)
+def Best (G : W × J → I → ℝ) (H : R → I → ℝ) (d : W × J → ℝ)
     (b : R → ℝ) (c : I → ℝ) (a : S → K → I) (o : S → O) (x : I → ℝ) : Prop :=
   Secures G H d b x ∧ Agrees a o x ∧
     ∀ z, Secures G H d b z → Agrees a o z → total c x ≤ total c z
@@ -63,11 +63,13 @@ private theorem row (i j : I) (x : I → ℝ) [DecidableEq I] :
 
 /-- Any feasible report structure has an attaining optimum for nonnegative costs.
 Neither uniqueness nor a compact feasible region is required. -/
-theorem best_exists [Finite S] [Finite J] [Finite R] [Finite K]
+theorem best_exists [Finite W] [Finite S] [Finite J] [Finite R]
+    [Finite K]
     (hx : Secures G H d b x) (ho : Agrees a o x) (hc : ∀ i, 0 ≤ c i) :
     ∃ y, Best G H d b c a o y := by
   classical
   let _ := Fintype.ofFinite S
+  let _ := Fintype.ofFinite W
   let _ := Fintype.ofFinite J
   let _ := Fintype.ofFinite R
   let _ := Fintype.ofFinite K
