@@ -148,6 +148,7 @@ import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.CapacityLoss
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.FacilitySplit
 import MathEconLibTest.Optimization.ResilientCover
 import MathEconLibTest.Optimization.ServiceCover
 import MathEconLibTest.Preferences.Basic
