@@ -5,14 +5,13 @@ Authors: Victor H. Aguiar
 -/
 module
 
-
-import MathEconLibExamples.Econometrics.SubsampleMean
+import MathEconLibExamples.Econometrics.FairCoinSubsampling
 import Mathlib.Tactic.NormNum
 
 /-!
 # Regression checks for the standalone subsampling API
 
-The client imports the mean example alone. Neither choice of blocks needs
+The client imports the concrete fair-coin mean example. Neither choice of blocks needs
 a parameter set, a criterion process, or a step-down algorithm.
 -/
 
@@ -59,5 +58,12 @@ example {Ω : Type*} [MeasurableSpace Ω] (P : Sample Ω ℝ)
   · exact ha
   · rw [Set.mem_singleton_iff] at hr
     exact hr.symm ▸ hd
+
+-- The concrete witness is developed once in examples and exercised here.
+example (ε : ℝ) (hε : 0 < ε) :=
+  MathEconLib.Examples.Econometrics.FairCoinSubsampling.fair_interval_coverage ε hε
+
+example (ε : ℝ) (hε : 0 < ε) :=
+  MathEconLib.Examples.Econometrics.FairCoinSubsampling.fair_partition_coverage ε hε
 
 end SubsamplingCompatibility

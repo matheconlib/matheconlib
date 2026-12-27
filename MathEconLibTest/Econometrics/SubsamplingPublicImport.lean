@@ -59,6 +59,29 @@ example (P : Sample Ω E)
   centered_coverage_of_counts P estimate hmeas a θ hb hpos hratio F hweak
     T hne hcounts hp0 hp1 hq hcont
 
+example (P : Sample Ω E)
+    (estimate : (n : ℕ) → (Fin n → E) → ℝ)
+    (hmeas : ∀ n, Measurable (estimate n)) (a : ℕ → ℝ) (θ : ℝ)
+    {b : ℕ → ℕ} (hb : Tendsto b atTop atTop)
+    (hpos : ∀ᶠ n in atTop, 0 < a n)
+    (hratio : Tendsto (fun n => a (b n) / a n) atTop (𝓝 0))
+    (F : ProbabilityMeasure ℝ)
+    (hweak : Tendsto (rootLaw P (absoluteRoot estimate a θ)
+      (measurable_absoluteRoot estimate hmeas a θ)) atTop (𝓝 F))
+    (T : (n : ℕ) → Ω → ι n → ℝ) (hne : ∀ᶠ n in atTop, Nonempty (ι n))
+    (hcounts : ControlsCounts P.μ (fun n ω i => a (b n) * |T n ω i - θ|)
+      (fun n => rootLaw P (absoluteRoot estimate a θ)
+        (measurable_absoluteRoot estimate hmeas a θ) (b n)))
+    {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
+    (hq : IsLeast {x : ℝ | p ≤ (F : Measure ℝ).real (Set.Iic x)} q)
+    (hcont : ContinuousAt (fun x : ℝ => (F : Measure ℝ).real (Set.Iic x)) q) :
+    ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
+      P.μ.real {ω |
+        intervalRadius (estimate n (P.data n ω)) (T n ω) (a n) (a (b n)) p <
+          |estimate n (P.data n ω) - θ|} ≤ 1 - p + ε :=
+  centered_miss_of_counts P estimate hmeas a θ hb hpos hratio F hweak
+    T hne hcounts hp0 hp1 hq hcont
+
 example (P : Sample Ω E) (R : Root E)
     (hR : ∀ n, Measurable (R n)) {b : ℕ → ℕ} (hb : BlockRate b)
     (F : ProbabilityMeasure ℝ) (hweak : Tendsto (rootLaw P R hR) atTop (𝓝 F))

@@ -17,7 +17,18 @@ For a measurable real estimator, the feasible block absolute error differs from
 its population-centered counterpart by at most the scaled full-sample error.
 Weak convergence gives tightness, and a vanishing ratio of normalizations makes
 this perturbation negligible. A continuous smallest quantile crossing then
-provides asymptotic coverage for intervals in the estimator's original units.
+provides asymptotic lower coverage for intervals in the estimator's original units.
+The conclusion is at least the nominal level in the limit, not convergence to it.
+This specializes the subsampling method of Politis and Romano (1994) to real
+absolute-error roots with iid sampling in the all-subsets wrapper. The general
+count interface also supports other designs. Studentization and dependent-data
+results from the source are outside this module's scope.
+
+## References
+
+Dimitris N. Politis and Joseph P. Romano (1994), *Large Sample Confidence Regions
+Based on Subsamples under Minimal Assumptions*, Annals of Statistics **22**(4),
+2031–2050. [DOI: 10.1214/aos/1176325770](https://doi.org/10.1214/aos/1176325770).
 -/
 
 @[expose] public section
@@ -144,11 +155,50 @@ theorem centered_approximates (P : Sample Ω E)
       exact hn
     exact ((measureReal_mono hsubset).trans htail).trans_lt (half_lt_self hε)
 
-/-- Centered intervals attain at least `p` asymptotically under count control
-and block growth. Design-specific fit and sampling-fraction conditions enter
-when establishing count control and eventual nonemptiness.
-The interval radius is the feasible block quantile divided by the full-sample
-normalization, so this conclusion is in the estimator's original units. -/
+/-- Count control and block growth bound the outer probability of a centered
+interval miss. No measurability of the block estimates `T` is needed. Thus the
+bound also controls inner coverage, even for a nonmeasurable interval event. -/
+theorem centered_miss_of_counts (P : Sample Ω E)
+    (estimate : (n : ℕ) → (Fin n → E) → ℝ)
+    (hmeas : ∀ n, Measurable (estimate n)) (a : ℕ → ℝ) (θ : ℝ)
+    {b : ℕ → ℕ} (hb : Tendsto b atTop atTop)
+    (hpos : ∀ᶠ n in atTop, 0 < a n)
+    (hratio : Tendsto (fun n => a (b n) / a n) atTop (𝓝 0))
+    (F : ProbabilityMeasure ℝ)
+    (hweak : Tendsto (rootLaw P (absoluteRoot estimate a θ)
+      (measurable_absoluteRoot estimate hmeas a θ)) atTop (𝓝 F))
+    (T : (n : ℕ) → Ω → ι n → ℝ) (hne : ∀ᶠ n in atTop, Nonempty (ι n))
+    (hcounts : ControlsCounts P.μ (fun n ω i => a (b n) * |T n ω i - θ|)
+      (fun n => rootLaw P (absoluteRoot estimate a θ)
+        (measurable_absoluteRoot estimate hmeas a θ) (b n)))
+    {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
+    (hq : IsLeast {x : ℝ | p ≤ (F : Measure ℝ).real (Set.Iic x)} q)
+    (hcont : ContinuousAt (fun x : ℝ => (F : Measure ℝ).real (Set.Iic x)) q) :
+    ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
+      P.μ.real {ω |
+        intervalRadius (estimate n (P.data n ω)) (T n ω) (a n) (a (b n)) p <
+          |estimate n (P.data n ω) - θ|} ≤ 1 - p + ε := by
+  intro ε hε
+  let R := absoluteRoot estimate a θ
+  have hR := measurable_absoluteRoot estimate hmeas a θ
+  have hcal := transfer P.μ (fun n ω => R n (P.data n ω))
+    (fun n => (hR n).comp (Measurable.of_eval fun i => P.measurable i.val))
+    _ _ hne (rootLaw P R hR) (fun n => rootLaw P R hR (b n)) F
+    (fun n _ => rootLaw_apply P R hR n measurableSet_Iic)
+    hweak (hweak.comp hb) hcounts
+    (centered_approximates P estimate hmeas a θ hb hpos hratio F hweak T)
+    hp0 hp1 hq hcont ε hε
+  filter_upwards [hcal, hpos] with n hn han
+  convert hn using 1
+  congr 1
+  ext ω
+  simp only [Set.mem_ofPred_eq, intervalRadius, R, absoluteRoot, div_lt_iff₀ han,
+    mul_comm]
+
+/-- A lower bound on the outer measure of centered interval coverage, retained
+for compatibility. For arbitrary, possibly nonmeasurable block estimates, use
+`centered_miss_of_counts`, whose upper bound on outer miss is stronger. If the
+radius is measurable, this conclusion is an ordinary coverage guarantee. -/
 theorem centered_coverage_of_counts (P : Sample Ω E)
     (estimate : (n : ℕ) → (Fin n → E) → ℝ)
     (hmeas : ∀ n, Measurable (estimate n)) (a : ℕ → ℝ) (θ : ℝ)
@@ -169,35 +219,15 @@ theorem centered_coverage_of_counts (P : Sample Ω E)
       p - ε ≤ P.μ.real {ω | |estimate n (P.data n ω) - θ| ≤
         intervalRadius (estimate n (P.data n ω)) (T n ω) (a n) (a (b n)) p} := by
   intro ε hε
-  let R := absoluteRoot estimate a θ
-  have hR := measurable_absoluteRoot estimate hmeas a θ
-  have hcal := transfer P.μ (fun n ω => R n (P.data n ω))
-    (fun n => (hR n).comp (Measurable.of_eval fun i => P.measurable i.val))
-    _ _ hne (rootLaw P R hR) (fun n => rootLaw P R hR (b n)) F
-    (fun n _ => rootLaw_apply P R hR n measurableSet_Iic)
-    hweak (hweak.comp hb) hcounts
-    (centered_approximates P estimate hmeas a θ hb hpos hratio F hweak T)
-    hp0 hp1 hq hcont ε hε
-  filter_upwards [hcal, hpos] with n hn han
+  have hmiss := centered_miss_of_counts P estimate hmeas a θ hb hpos hratio F hweak
+    T hne hcounts hp0 hp1 hq hcont ε hε
+  filter_upwards [hmiss] with n hn
   let A := {ω | |estimate n (P.data n ω) - θ| ≤
     intervalRadius (estimate n (P.data n ω)) (T n ω) (a n) (a (b n)) p}
-  let Z := fun ω i => a (b n) * |T n ω i - estimate n (P.data n ω)|
-  let B := {ω | Quantile.empiricalCutoff (Z ω) p <
-    absoluteRoot estimate a θ n (P.data n ω)}
-  have hunion : A ∪ B = Set.univ := by
-    ext ω
-    simp only [Set.mem_union, Set.mem_univ, iff_true]
-    by_cases h : ω ∈ A
-    · exact Or.inl h
-    · right
-      change Quantile.empiricalCutoff (Z ω) p <
-        a n * |estimate n (P.data n ω) - θ|
-      change ¬ |estimate n (P.data n ω) - θ| ≤
-        Quantile.empiricalCutoff (Z ω) p / a n at h
-      exact (div_lt_iff₀ han).mp (lt_of_not_ge h) |>.trans_eq (mul_comm _ _)
-  have hsum := measureReal_union_le (μ := P.μ) A B
-  rw [hunion, probReal_univ] at hsum
-  change P.μ.real B ≤ 1 - p + ε at hn
+  have hsum := measureReal_union_le (μ := P.μ) A Aᶜ
+  rw [Set.union_compl_self, probReal_univ] at hsum
+  have hmiss' : P.μ.real Aᶜ ≤ 1 - p + ε := by
+    simpa only [A, Set.compl_ofPred, not_le] using hn
   change p - ε ≤ P.μ.real A
   linarith
 
