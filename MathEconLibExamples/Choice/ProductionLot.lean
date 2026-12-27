@@ -22,7 +22,8 @@ and `b` half the holding cost per unit per period. Average inventory is half a b
 We omit costs independent of batch size. Only feasible positive sizes have economic meaning.
 
 Following Ford W. Harris (1913),
-[How Many Parts to Make at Once](https://ideas.repec.org/a/inm/oropre/v38y1990i6p947-950.html),
+[How Many Parts to Make at Once](https://doi.org/10.1287/opre.38.6.947),
+reprinted in *Operations Research* 38(6), 947–950 (1990),
 we take the setup and carrying cost objective as given. We adapt it to a bounded integer menu.
 `mem_maximizers_iff` tests global optimality using at most two product comparisons.
 `cost_gap` prices any alternative, including a tie. No continuous relaxation is needed.
@@ -126,6 +127,17 @@ example : cost 20 1 6 - cost 20 1 4 = 1 / 3 := by norm_num [cost]
 
 /- A binding machine limit makes 3 optimal despite the cheaper infeasible lot of 4. -/
 example : 3 ∈ maximizers (Preference.ofUtility fun n ↦ -cost 20 1 n) (Set.Icc 1 3) := by
+  rw [mem_maximizers_iff (by decide) (by norm_num)]
+  norm_num [Set.mem_Icc]
+
+/- Some lot on the menu attains the minimum cost. -/
+example : (maximizers (Preference.ofUtility fun n ↦ -cost 20 1 n) (Set.Icc 1 10)).Nonempty :=
+  exists_optimal 20 1 (by decide)
+
+/- Raising setup expenditure from 20 to 30 cannot shorten an optimal run. -/
+example (r : ℕ) (hr : r ∈ maximizers (Preference.ofUtility fun n ↦ -cost 30 1 n) (Set.Icc 1 10)) :
+    5 ≤ r := by
+  refine optimal_mono (a := 20) (b := 1) (lo := 1) (hi := 10) (by decide) (by norm_num) ?_ hr
   rw [mem_maximizers_iff (by decide) (by norm_num)]
   norm_num [Set.mem_Icc]
 
