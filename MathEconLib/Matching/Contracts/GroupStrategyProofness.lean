@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Matching.Contracts.ManyToOne
-public import MathEconLib.Mechanism.Core.CoalitionalDeviation
+public import MathEconLib.Mechanism.Core.OrdinalGroupStrategyProofness
 
 /-!
 # Proposer-side group strategy-proofness
@@ -199,14 +199,32 @@ theorem strongGroupStrategyProofOn_iff_coalitionalDeviation :
   · intro h P hP T P' hP' hout
     exact h P P' T ⟨hP, hP', hout⟩
 
+/-- The contracts weak incentive condition is the ordinal condition for seller assignments. -/
+theorem weakGroupStrategyProofOn_iff_ordinal :
+    Φ.WeakGroupStrategyProofOn D ↔
+      Mechanism.WeakGroupStrategyProofOn D Φ.assignment (fun P s ↦ (P s).toPreorder) :=
+  weakGroupStrategyProofOn_iff_coalitionalDeviation
+
+/-- The contracts strong incentive condition is the ordinal condition for seller assignments. -/
+theorem strongGroupStrategyProofOn_iff_ordinal :
+    Φ.StrongGroupStrategyProofOn D ↔
+      Mechanism.StrongGroupStrategyProofOn D Φ.assignment (fun P s ↦ (P s).toPreorder) :=
+  strongGroupStrategyProofOn_iff_coalitionalDeviation
+
 /-- Strong group strategy-proofness implies weak group strategy-proofness. -/
 theorem StrongGroupStrategyProofOn.weakGroupStrategyProofOn
-    (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D := by
-  rintro P hP T ⟨s, hs⟩ P' hP' hout hlt
-  exact h P hP T P' hP' hout
-    ⟨fun t ht ↦ @le_of_lt _ (P t).toPreorder _ _ (hlt t ht), s, hs, hlt s hs⟩
+    (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D :=
+  weakGroupStrategyProofOn_iff_ordinal.mpr
+    (strongGroupStrategyProofOn_iff_ordinal.mp h).weakGroupStrategyProofOn
 
 variable [DecidableEq S]
+
+/-- The contracts strategy-proofness condition is the ordinal condition for singleton
+deviations. -/
+theorem strategyProofOn_iff_ordinal :
+    Φ.StrategyProofOn D ↔
+      Mechanism.SingletonStrategyProofOn D Φ.assignment (fun P s ↦ (P s).toPreorder) :=
+  Mechanism.singletonStrategyProofOn_iff_update.symm
 
 /-- Strategy-proofness is the singleton-coalition case of the coalitional convention: a
 deviation by `{s}` is exactly a unilateral misreport by `s`. -/
@@ -214,24 +232,18 @@ theorem strategyProofOn_iff_singleton :
     Φ.StrategyProofOn D ↔
       ∀ P ∈ D, ∀ s, ∀ P' ∈ D, (∀ t ∉ ({s} : Set S), P' t = P t) →
         ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := by
+  rw [strategyProofOn_iff_ordinal]
   constructor
   · intro h P hP s P' hP' hout
-    have hdev : Mechanism.IsCoalitionalDeviationOn D {s} P P' := ⟨hP, hP', hout⟩
-    have hP'eq := (Mechanism.isCoalitionalDeviationOn_singleton_iff.mp hdev).2.2
-    rw [hP'eq] at hP' ⊢
-    exact h P hP s (P' s) hP'
-  · intro h P hP s r hr
-    have hdev : Mechanism.IsCoalitionalDeviationOn D {s} P (Function.update P s r) :=
-      Mechanism.isCoalitionalDeviationOn_singleton_iff.mpr ⟨hP, hr, by simp⟩
-    exact h P hP s _ hr hdev.2.2
+    exact h P P' s ⟨hP, hP', hout⟩
+  · intro h P P' s hdev
+    exact h P hdev.1 s P' hdev.2.1 hdev.2.2
 
 /-- Weak group strategy-proofness implies strategy-proofness, through singleton coalitions. -/
 theorem WeakGroupStrategyProofOn.strategyProofOn (h : Φ.WeakGroupStrategyProofOn D) :
     Φ.StrategyProofOn D :=
-  strategyProofOn_iff_singleton.mpr fun P hP s P' hP' hout hlt ↦
-    h P hP {s} (Set.singleton_nonempty s) P' hP' hout fun t ht ↦ by
-      rw [Set.mem_singleton_iff.mp ht]
-      exact hlt
+  strategyProofOn_iff_ordinal.mpr
+    (weakGroupStrategyProofOn_iff_ordinal.mp h).singletonStrategyProofOn
 
 /-- Strong group strategy-proofness implies strategy-proofness. -/
 theorem StrongGroupStrategyProofOn.strategyProofOn (h : Φ.StrongGroupStrategyProofOn D) :

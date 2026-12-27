@@ -32,6 +32,16 @@ example (h : Φ.StrongGroupStrategyProofOn D) (hdev : IsCoalitionalDeviationOn D
       ∃ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s)) :=
   ProposerMechanism.strongGroupStrategyProofOn_iff_coalitionalDeviation.mp h P P' T hdev
 
+example (h : Φ.StrongGroupStrategyProofOn D) :
+    SingletonStrategyProofOn D Φ.assignment (fun Q s ↦ (Q s).toPreorder) :=
+  WeakGroupStrategyProofOn.singletonStrategyProofOn
+    (ProposerMechanism.strongGroupStrategyProofOn_iff_ordinal.mp h).weakGroupStrategyProofOn
+
+example [DecidableEq S]
+    (h : WeakGroupStrategyProofOn D Φ.assignment (fun Q s ↦ (Q s).toPreorder)) :
+    Φ.StrategyProofOn D :=
+  ProposerMechanism.strategyProofOn_iff_ordinal.mpr h.singletonStrategyProofOn
+
 end Contracts
 
 example {M W : Type*} (mkt reported : MarriageMarket M W) (T : Set M) :
