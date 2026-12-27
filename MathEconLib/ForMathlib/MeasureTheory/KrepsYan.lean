@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakBilin
 
 import MathEconLib.ForMathlib.MeasureTheory.PositiveSubspace
-import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Convex.Cone.Dual
 import Mathlib.Analysis.LocallyConvex.WeakDual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
@@ -61,23 +61,17 @@ namespace KrepsYan
 
 /-- Separate a point from a convex cone using the paired space. -/
 theorem separate {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
-    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : Set E) (h0 : 0 ∈ C)
-    (hc : Convex ℝ C) (hs : ∀ c : ℝ, 0 ≤ c → ∀ x ∈ C, c • x ∈ C)
-    (f : E) (hf : f ∉ @closure (WeakBilin B) _ C) :
-    ∃ z : F, (∀ x ∈ C, B x z ≤ 0) ∧ 0 < B f z := by
-  let C' : Set (WeakBilin B) := C
-  have hC : Convex ℝ C' := hc
-  obtain ⟨l, a, hl, hla⟩ := geometric_hahn_banach_closed_point (E := WeakBilin B)
-    hC.closure isClosed_closure hf
-  obtain ⟨z, rfl⟩ := LinearMap.dualEmbedding_surjective B l
-  have ha : 0 < a := by simpa using hl 0 (subset_closure h0)
-  refine ⟨z, ?_, ha.trans hla⟩
-  intro x hx
-  by_contra! h
-  have ht := hl _ (subset_closure (hs (a / B x z) (div_nonneg ha.le h.le) x hx))
-  change B ((a / B x z) • x) z < a at ht
-  rw [map_smul, LinearMap.smul_apply, smul_eq_mul, div_mul_cancel₀ _ h.ne'] at ht
-  exact lt_irrefl _ ht
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (C : PointedCone ℝ (WeakBilin B)) (x : WeakBilin B)
+    (hx : x ∉ closure (C : Set (WeakBilin B))) :
+    ∃ z : F, (∀ y ∈ C, B y z ≤ 0) ∧ 0 < B x z := by
+  let D : ProperCone ℝ (WeakBilin B) := Submodule.closure C
+  obtain ⟨ℓ, hℓ, hxℓ⟩ := D.hyperplane_separation_point hx
+  obtain ⟨z, hz⟩ := LinearMap.dualEmbedding_surjective B (-ℓ)
+  have he (y : WeakBilin B) : B y z = -ℓ y := DFunLike.congr_fun hz y
+  refine ⟨z, fun y hy ↦ ?_, ?_⟩
+  · exact (he y).trans_le (neg_nonpos.mpr (hℓ y (subset_closure hy)))
+  · rw [he]
+    exact neg_pos.mpr hxℓ
 
 /-- The order on `Lp` is the almost sure order. -/
 theorem smul_mono {x y : Lp ℝ ∞ P} (h : x ≤ y) {a : ℝ} (ha : 0 ≤ a) : a • x ≤ a • y := by
@@ -134,15 +128,17 @@ theorem separate_claim [IsFiniteMeasure P] (K : Submodule ℝ (Lp ℝ ∞ P))
     ∃ z : Lp ℝ 1 P, (∀ g ∈ K, Lp.integralPairing P g z = 0) ∧
       (∀ᵐ ω ∂P, 0 ≤ z ω) ∧ 0 < Lp.integralPairing P e z := by
   let C := {x : Lp ℝ ∞ P | ∃ g ∈ K, x ≤ g}
-  have h0 : 0 ∈ C := ⟨0, K.zero_mem, le_rfl⟩
-  have hc : Convex ℝ C := by
-    rintro x ⟨g, hg, hx⟩ y ⟨f, hf, hy⟩ a b ha hb _
-    exact ⟨_, K.add_mem (K.smul_mem a hg) (K.smul_mem b hf),
-      add_le_add (smul_mono hx ha) (smul_mono hy hb)⟩
-  have hs : ∀ a : ℝ, 0 ≤ a → ∀ x ∈ C, a • x ∈ C := by
-    rintro a ha x ⟨g, hg, hx⟩
-    exact ⟨_, K.smul_mem a hg, smul_mono hx ha⟩
-  obtain ⟨z, hz, hpos⟩ := separate (Lp.integralPairing P) C h0 hc hs e he
+  let D : PointedCone ℝ (WeakBilin (Lp.integralPairing P)) :=
+    { carrier := C
+      zero_mem' := ⟨0, K.zero_mem, le_rfl⟩
+      add_mem' := by
+        rintro _ _ ⟨g, hg, hx⟩ ⟨f, hf, hy⟩
+        have hxy := add_le_add (α := Lp ℝ ∞ P) hx hy
+        exact ⟨g + f, K.add_mem hg hf, hxy⟩
+      smul_mem' := by
+        rintro a _ ⟨g, hg, hx⟩
+        exact ⟨_, K.smul_mem (a : ℝ) hg, smul_mono hx a.property⟩ }
+  obtain ⟨z, hz, hpos⟩ := separate (Lp.integralPairing P) D e he
   refine ⟨z, ?_, ?_, hpos⟩
   · intro g hg
     have hl := hz (-g) ⟨-g, K.neg_mem hg, le_rfl⟩
