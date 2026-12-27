@@ -161,7 +161,8 @@ theorem profit_upper (k : ℝ) {y : Unit ⊕ Bool → ℝ}
   have hcap := hy.1.2 ()
   have hfirst := hy.2 true
   have hsecond := hy.2 false
-  norm_num [total, dotProduct, Matrix.mulVec, Matrix.of_apply, rates, Fintype.sum_sum_type] at hcap hfirst hsecond ⊢
+  norm_num [total, dotProduct, Matrix.mulVec, Matrix.of_apply, rates,
+    Fintype.sum_sum_type] at hcap hfirst hsecond ⊢
   linarith
 
 /-- Exercise the general attainment theorem on the loop, using a feasible
@@ -180,14 +181,12 @@ theorem attainment (k : ℝ) (hk : 0 ≤ k) :
       (rates k (2 * k) k) := by
     norm_num [FiniteLP.Balanced, Feasible, Matrix.mulVec, Matrix.of_apply, dotProduct, rates,
       Fintype.sum_sum_type, Sum.forall, Bool.forall_bool, hk]
-    all_goals linarith
   obtain ⟨y, p, q, hy, hp, he⟩ := exists_supported (c := rates 0 5 (-2))
     hfeas ⟨8 * k, fun z hz ↦ profit_upper k hz⟩
   have hsol := (ConstrainedProgram.mem_solutions_iff _).mp hy
   have hupper := profit_upper k (feasible_iff.mp hsol.1)
   have hval : total (rates 0 5 (-2)) (rates k (2 * k) k) = 8 * k := by
-    norm_num [total, dotProduct, rates, Fintype.sum_sum_type]
-    <;> ring
+    norm_num [total, dotProduct, rates, Fintype.sum_sum_type]; ring
   have hlower : 8 * k ≤ total (rates 0 5 (-2)) y := by
     rw [← hval]
     exact hsol.2 (feasible_iff.mpr hfeas)
