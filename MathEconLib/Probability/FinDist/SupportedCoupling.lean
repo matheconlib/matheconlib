@@ -30,10 +30,10 @@ its permitted set, which takes finitely many values and can serve as the type he
 exact for the outcome law. It need not preserve quantities that depend on the type itself, such as
 welfare. It is not formalized.
 
-When `R` is a preorder, a supported coupling moves each unit of mass upward, and the inequalities
-reduce to first-order stochastic dominance. For the laws of an outcome without and with a treatment,
-dominance says that some joint law has a monotone treatment response. It does not say that the
-response is monotone in the population.
+When `R` is a preorder, a supported coupling moves each unit of mass upward. On a finite preorder
+with measurable singletons, the inequalities reduce to first-order stochastic dominance. For the
+laws of an outcome without and with a treatment, dominance says that some joint law has a monotone
+treatment response. It does not say that the response is monotone in the population.
 
 ## Main statements
 
@@ -41,8 +41,9 @@ response is monotone in the population.
   subset inequalities hold.
 * `FinDist.exists_supported_coupling_iff_isMixture`: a supported coupling exists exactly when `ν` is
   a mixture of the outcome laws of deterministic selections.
-* `FinDist.stochasticLE_toMeasure_iff_exists_coupling`: on a finite preorder, `q` dominates `p`
-  exactly when some coupling of `p` and `q` puts all its mass on pairs `a ≤ b`.
+* `FinDist.stochasticLE_toMeasure_iff_exists_coupling`: on a finite preorder with measurable
+  singletons, `q` dominates `p` exactly when some coupling of `p` and `q` puts all its mass on pairs
+  `a ≤ b`.
 
 ## Implementation notes
 
@@ -210,38 +211,36 @@ theorem exists_supported_coupling_iff_isMixture [DecidableRel R] :
 
 end Relation
 
-/-- **Ordered couplings.** On a finite preorder, `q` first-order stochastically dominates `p`
-exactly when some joint law with marginals `p` and `q` gives positive mass only to pairs
-`a ≤ b`. -/
+/-- **Ordered couplings.** On a finite preorder with measurable singletons, `q` first-order
+stochastically dominates `p` exactly when some joint law with marginals `p` and `q` gives positive
+mass only to pairs `a ≤ b`. -/
 theorem stochasticLE_toMeasure_iff_exists_coupling [DecidableEq α] [Preorder α] [MeasurableSpace α]
     [MeasurableSingletonClass α] {p q : FinDist α} :
     StochasticLE p.toMeasure q.toMeasure ↔
       ∃ γ : FinDist (α × α), γ.map Prod.fst = p ∧ γ.map Prod.snd = q ∧
         ∀ a b, 0 < γ (a, b) → a ≤ b := by
   classical
-  have hsplit (d : FinDist α) (P : α → Prop) [DecidablePred P] :
-      ∑ a with P a, d a + ∑ a with ¬ P a, d a = 1 :=
-    (Finset.sum_filter_add_sum_filter_not _ _ _).trans d.sum_one
-  rw [exists_supported_coupling_iff_sum_le, stochasticLE_toMeasure_iff_probEvent_le]
   constructor
-  · intro h B
+  · intro h
+    rw [stochasticLE_toMeasure_iff_probEvent_le] at h
+    rw [exists_supported_coupling_iff_sum_le]
+    intro B
+    have hsplit (d : FinDist α) :
+        ∑ a with ∃ b ∈ B, a ≤ b, d a + ∑ a with ¬ ∃ b ∈ B, a ≤ b, d a = 1 :=
+      (Finset.sum_filter_add_sum_filter_not _ _ _).trans d.sum_one
     have h1 := h {a | ¬ ∃ b ∈ B, a ≤ b} fun a c hac ha ⟨b, hb, hcb⟩ ↦ ha ⟨b, hb, hac.trans hcb⟩
     simp only [probEvent_eq_sum_filter, Set.mem_ofPred_eq] at h1
     have h2 : ∑ b ∈ B, q b ≤ ∑ a with ∃ b ∈ B, a ≤ b, q a :=
       Finset.sum_le_sum_of_subset_of_nonneg
         (fun b hb ↦ Finset.mem_filter.2 ⟨Finset.mem_univ b, b, hb, le_rfl⟩)
         fun a _ _ ↦ q.nonneg a
-    linarith [hsplit p fun a ↦ ∃ b ∈ B, a ≤ b, hsplit q fun a ↦ ∃ b ∈ B, a ≤ b]
-  · intro h s _ hs
-    have h1 : ∑ a with a ∉ s, q a ≤ ∑ a with a ∉ s, p a := by
-      refine (h (Finset.univ.filter fun a ↦ a ∉ s)).trans ?_
-      refine Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ ?_) fun a _ _ ↦ p.nonneg a
-      obtain ⟨b, hb, hab⟩ := (Finset.mem_filter.1 ha).2
-      exact Finset.mem_filter.2
-        ⟨Finset.mem_univ a, fun has ↦ (Finset.mem_filter.1 hb).2 (hs hab has)⟩
-    rw [probEvent_eq_sum_filter, probEvent_eq_sum_filter]
-    have h3 := hsplit p (· ∈ s)
-    have h4 := hsplit q (· ∈ s)
-    linarith
+    linarith [hsplit p, hsplit q]
+  · rintro ⟨γ, rfl, rfl, hγ⟩
+    rw [stochasticLE_toMeasure_iff_expect_le]
+    intro u hu
+    rw [expect_map, expect_map]
+    refine γ.expect_mono_of_support _ _ fun x hx ↦ ?_
+    rw [support, Finset.mem_filter] at hx
+    exact hu (hγ x.1 x.2 hx.2)
 
 end MathEconLib.Probability.FinDist
