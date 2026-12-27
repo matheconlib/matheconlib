@@ -47,6 +47,7 @@ public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.LeontiefElimination
+public import MathEconLibExamples.Macroeconomics.LeontiefHawkinsSimon
 public import MathEconLibExamples.Macroeconomics.LeontiefProductivity
 public import MathEconLibExamples.Macroeconomics.LeontiefSavings
 public import MathEconLibExamples.Macroeconomics.Solow
