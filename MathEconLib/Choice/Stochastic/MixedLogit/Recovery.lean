@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Choice.Stochastic.MixedLogit.Basic
+import MathEconLib.ForMathlib.Analysis.Convex.StdSimplex
 import MathEconLib.ForMathlib.Schauder
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Order.Lattice
@@ -26,20 +27,6 @@ namespace MathEconLib.Choice.Stochastic.MixedLogit
 open scoped BigOperators
 
 variable {J : Type*} [Fintype J]
-
-private theorem compact_simplex : IsCompact (simplex J) := by
-  have hc : IsClosed (simplex J) := by
-    change IsClosed (Set.Ici (0 : J → ℝ) ∩ {x | ∑ j, x j = 1})
-    exact isClosed_Ici.inter (isClosed_eq
-      (continuous_finsetSum _ (fun j _ => continuous_apply j)) continuous_const)
-  apply (isCompact_Icc : IsCompact (Set.Icc (0 : J → ℝ) 1)).of_isClosed_subset hc
-  exact fun x hx => ⟨hx.1, (asFinDist x hx).pmf_le_one⟩
-
-private theorem convex_simplex : Convex ℝ (simplex J) := by
-  intro x hx y hy a b ha hb hab
-  refine ⟨fun j => add_nonneg (mul_nonneg ha (hx.1 j)) (mul_nonneg hb (hy.1 j)), ?_⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-    ← Finset.mul_sum, hx.2, hy.2, mul_one, hab]
 
 private theorem eq_of_share_le {x y : J → ℝ} (hx : x ∈ simplex J)
     (hy : y ∈ simplex J) (h : x ≤ y) : x = y := by
@@ -75,7 +62,7 @@ theorem ShareSystem.exists_inverse {F : (J → ℝ) → J → ℝ} (hF : ShareSy
     simp only [g, ← Finset.sum_div, Finset.sum_add_distrib, hx.2]
     exact div_self (hd x).ne'
   obtain ⟨x, hx, hg⟩ := hcg.exists_fixedPt_of_isConvex_isCompact
-    compact_simplex convex_simplex ⟨s, hs⟩ hgm
+    isCompact_nonneg_sum_eq_one convex_nonneg_sum_eq_one ⟨s, hs⟩ hgm
   have he (j : J) : x j + w x j = x j * (1 + a x) :=
     (div_eq_iff (hd x).ne').mp (congrFun hg j)
   refine ⟨x, hx, ?_⟩

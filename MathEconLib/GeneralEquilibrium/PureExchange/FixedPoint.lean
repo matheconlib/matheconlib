@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.ForMathlib.Kakutani
+import MathEconLib.ForMathlib.Analysis.Convex.StdSimplex
 
 /-!
 # A simultaneous capped-demand and price-response fixed point
@@ -60,21 +61,14 @@ lemma wealth_pos_of_mem_priceSimplex {e p : Bundle L}
 /-- The ambient price simplex is the range of the standard simplex's weights. -/
 private lemma priceSimplex_eq_range_weights :
     priceSimplex (L := L) = Set.range (fun p : Convexity.StdSimplex ℝ (Fin L) ↦
-      (p.weights : Bundle L)) := by
-  rw [Convexity.StdSimplex.range_toFun_comp_weights]
-  ext p
-  simp only [priceSimplex, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
-  rfl
+      (p.weights : Bundle L)) :=
+  setOf_nonneg_sum_eq_one_eq_range_stdSimplex_weights
 
-lemma isCompact_priceSimplex : IsCompact (priceSimplex (L := L)) := by
-  rw [priceSimplex_eq_range_weights]
-  exact isCompact_range (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin L)).continuous
+lemma isCompact_priceSimplex : IsCompact (priceSimplex (L := L)) :=
+  isCompact_nonneg_sum_eq_one
 
-lemma convex_priceSimplex : Convex ℝ (priceSimplex (L := L)) := by
-  rw [priceSimplex_eq_range_weights]
-  rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ a b ha hb hab
-  exact ⟨Convexity.convexCombPair a b ha hb hab p q, by
-    simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul]⟩
+lemma convex_priceSimplex : Convex ℝ (priceSimplex (L := L)) :=
+  convex_nonneg_sum_eq_one
 
 lemma priceSimplex_nonempty (hL : 0 < L) : (priceSimplex (L := L)).Nonempty := by
   rw [priceSimplex_eq_range_weights]
