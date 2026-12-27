@@ -3,7 +3,9 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import MathEconLib.Optimization.FiniteMenu
+module
+
+public import MathEconLib.Optimization.FiniteMenu
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
@@ -47,7 +49,7 @@ end
 /- The three runs consume 0, 1 and 3 hours against capacity 1. The best pure profit
 is 4. An optimal lottery earns 6. Its existence follows from the two price inequalities
 for idle and long runs and the matching upper certificate at price 6. -/
-private noncomputable def plant : ConstrainedProgram (Fin 3) Unit Empty where
+public noncomputable def plant : ConstrainedProgram (Fin 3) Unit Empty where
   objective i := if i = 0 then 0 else if i = 1 then 4 else 18
   ineq _ i := if i = 0 then 1 else if i = 1 then 0 else -2
   eq := Empty.elim
