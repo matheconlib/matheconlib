@@ -191,6 +191,7 @@ public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.Allocation
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
 public import MathEconLib.Mechanism.BilateralTrade.Basic
+public import MathEconLib.Mechanism.BilateralTrade.Compatibility
 public import MathEconLib.Mechanism.BilateralTrade.MyersonSatterthwaite
 public import MathEconLib.Mechanism.Choice
 public import MathEconLib.Mechanism.Core.Bayesian
