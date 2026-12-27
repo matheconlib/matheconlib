@@ -18,15 +18,12 @@ open MathEconLib.Matching
 variable {B S X : Type*} (Φ : ProposerMechanism B S X)
     (D : Set (SellerPreferenceProfile Φ.seller))
 
-example (T : Set S) (P P' : SellerPreferenceProfile Φ.seller) :
-    Φ.IsCoalitionalDeviationOn D T P P' ↔ P ∈ D ∧ P' ∈ D ∧ ∀ s ∉ T, P' s = P s := Iff.rfl
-
 example : Φ.WeakGroupStrategyProofOn D ↔
-    ∀ P T P', T.Nonempty → Φ.IsCoalitionalDeviationOn D T P P' →
+    ∀ P ∈ D, ∀ T : Set S, T.Nonempty → ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
       ¬ ∀ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s) := Iff.rfl
 
 example : Φ.StrongGroupStrategyProofOn D ↔
-    ∀ P T P', Φ.IsCoalitionalDeviationOn D T P P' →
+    ∀ P ∈ D, ∀ T : Set S, ∀ P' ∈ D, (∀ s ∉ T, P' s = P s) →
       ¬ ((∀ s ∈ T, (P s).le (Φ.assignment P s) (Φ.assignment P' s)) ∧
         ∃ s ∈ T, (P s).lt (Φ.assignment P s) (Φ.assignment P' s)) := Iff.rfl
 
@@ -52,7 +49,7 @@ example : Φ.StrategyProofOn D ↔
         ¬ (P s).lt (Φ.assignment P s) (Φ.assignment (Function.update P s r) s) := Iff.rfl
 
 example : Φ.StrategyProofOn D ↔
-    ∀ P s P', Φ.IsCoalitionalDeviationOn D {s} P P' →
+    ∀ P ∈ D, ∀ s, ∀ P' ∈ D, (∀ t ∉ ({s} : Set S), P' t = P t) →
       ¬ (P s).lt (Φ.assignment P s) (Φ.assignment P' s) :=
   ProposerMechanism.strategyProofOn_iff_singleton
 
