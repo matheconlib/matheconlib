@@ -50,7 +50,7 @@ theorem feedbackGain_nonneg (ha : ∀ i j, 0 ≤ A i j) (hp : Productive A)
 
 variable [Fintype K]
 
-omit [DecidableEq I] in
+omit [Fintype I] [DecidableEq I] in
 theorem feedback_update_nonneg (ha : ∀ i j, 0 ≤ A i j)
     (U : Matrix I K ℝ) (V : Matrix K I ℝ)
     (hu : ∀ i k, 0 ≤ U i k) (hv : ∀ k i, 0 ≤ V k i) :
@@ -67,7 +67,8 @@ theorem feedback_lift (ha : ∀ i j, 0 ≤ A i j) (hp : Productive A)
     V *ᵥ x = z ∧ x = (A + U * V) *ᵥ x + d := by
   intro x
   have hvx : V *ᵥ x = z := by
-    simpa only [x, mulVec_add, mulVec_mulVec, feedbackGain, add_comm, Matrix.mul_assoc] using hz.symm
+    simpa only [x, mulVec_add, mulVec_mulVec, feedbackGain, add_comm, Matrix.mul_assoc] using
+      hz.symm
   refine ⟨hvx, ?_⟩
   have he := (output_iff ha hp x (d + U *ᵥ z)).mpr rfl
   rw [add_mulVec, ← mulVec_mulVec, hvx]
@@ -140,8 +141,9 @@ theorem feedback_inverse (ha : ∀ i j, 0 ≤ A i j) (hp : Productive A)
       (1 - A)⁻¹ * U * (1 - feedbackGain A U V)⁻¹ * V * (1 - A)⁻¹ := by
   ext i j
   have h := congrFun (feedback_output ha hp U V hu hv hpG (Pi.single j 1)) i
-  simp only [mulVec_mulVec, Matrix.mul_assoc] at h
-  simpa only [mulVec_single_one, col_apply, Pi.add_apply, Matrix.add_apply, Matrix.mul_assoc] using h
+  simp only [mulVec_mulVec] at h
+  simpa only [mulVec_single_one, col_apply, Pi.add_apply, Matrix.add_apply, Matrix.mul_assoc]
+    using h
 
 /-- Two individually sustainable one-way links can jointly form a closed
 unit feedback cycle, so independent shock checks do not compose. -/
