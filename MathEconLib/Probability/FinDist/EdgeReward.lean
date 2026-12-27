@@ -56,7 +56,7 @@ theorem edge_variance_rate (hμ : finMixture μ P = μ)
     rw [← h]
     exact lt_of_lt_of_le (by simpa using he : 0 < if e.2 = e.2 then d.pmf e else 0)
       (Finset.single_le_sum (f := fun a ↦ if a.2 = e.2 then d.pmf a else 0)
-        (fun a _ ↦ by split; exact d.nonneg a; exact le_rfl) (Finset.mem_univ e))
+        (fun a _ ↦ by split <;> [exact d.nonneg a; exact le_rfl]) (Finset.mem_univ e))
   have hu (e : α × α) (he : 0 < d.pmf e) : (K e).expect u = v e.2 := by
     unfold K L
     rw [expect_map]
