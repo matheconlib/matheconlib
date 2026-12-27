@@ -884,7 +884,7 @@ section LpExponentInclusion
 
 open scoped ENNReal
 
-example : ∀ {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+noncomputable example : ∀ {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)],
     (p ≤ q) → Lp E q μ →L[ℝ] Lp E p μ :=
   @Lp.toLpOfExponentLE
