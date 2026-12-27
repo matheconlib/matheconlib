@@ -27,6 +27,7 @@ import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
 import MathEconLibTest.Choice.WeakPreferencesGame
 import MathEconLibTest.Choice.WeakPreferencesPublicImport
+import MathEconLibTest.ComparativeStatics.AdaptiveResilience
 import MathEconLibTest.ComparativeStatics.Compatibility
 import MathEconLibTest.ComparativeStatics.Counterexamples
 import MathEconLibTest.ComparativeStatics.IndustrialResilience

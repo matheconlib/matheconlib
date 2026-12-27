@@ -50,6 +50,7 @@ public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
+public import MathEconLib.ComparativeStatics.AdaptiveResilience
 public import MathEconLib.ComparativeStatics.IndustrialResilience
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.RobustResilience
