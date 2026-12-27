@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Bo Cowgill
 -/
 import MathEconLibExamples.Matching.WeakGroupStrategyProofness
 
@@ -21,6 +21,17 @@ open MathEconLib.Matching MathEconLibExamples.Matching.WeakGroupStrategyProofnes
 example : mechanism.FeasibleOn Set.univ ∧ mechanism.WeakGroupStrategyProofOn Set.univ ∧
     ¬ mechanism.StrongGroupStrategyProofOn Set.univ :=
   weak_and_not_strong
+
+/-- The same feasible mechanism separates the shared ordinal predicates on the full domain. -/
+example :
+    let preference (P : SellerPreferenceProfile mechanism.seller) (s : Bool) := (P s).toPreorder
+    mechanism.FeasibleOn Set.univ ∧
+      MathEconLib.Mechanism.WeakGroupStrategyProofOn Set.univ mechanism.assignment preference ∧
+      ¬ MathEconLib.Mechanism.StrongGroupStrategyProofOn Set.univ mechanism.assignment preference :=
+  ⟨weak_and_not_strong.1,
+    ProposerMechanism.weakGroupStrategyProofOn_iff_ordinal.mp weak_and_not_strong.2.1,
+    fun h ↦ weak_and_not_strong.2.2
+      (ProposerMechanism.strongGroupStrategyProofOn_iff_ordinal.mpr h)⟩
 
 /-- The violating deviation is a unilateral report change by the helper. -/
 example : deviation = Function.update truthful helper (accepts helper) := deviation_eq_update
