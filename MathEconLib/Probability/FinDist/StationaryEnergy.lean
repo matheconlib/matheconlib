@@ -16,6 +16,10 @@ Nevertheless their changes agree on each transition with positive stationary flo
 This makes the one-step innovations used in variance calculations independent of the
 choice of Poisson solution. Neither reversibility nor full support is needed.
 
+`FinDist.reward_variance_rate` identifies this variance as the limiting
+second moment per period of cumulative centered rewards. The bound in
+`FinDist.reward_rms_error` can use the range of any such potential.
+
 ## Main statements
 
 * `FinDist.stationary_energy`: the mean squared change equals twice the mean
