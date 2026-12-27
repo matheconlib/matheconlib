@@ -5,6 +5,8 @@ Authors: Sven Hardy Benson
 -/
 import MathEconLib.CausalInference.GrossFlow
 
+/-! # Switching bound and exit recovery for probability measures -/
+
 open MeasureTheory MathEconLib.CausalInference.GrossFlow
 
 variable {Ω C : Type*} [MeasurableSpace Ω] [MeasurableSpace C]
