@@ -877,3 +877,27 @@ example : ∀ {ι : Type u} {A : ι → Type v} {O : Type w}
     [P.expected.Continuous],
     ∃ a, (StrategicGame.ofOutcome G.mixed P.expected).IsNash a :=
   @OutcomeGame.exists_isNash_of_isCompact
+
+/-! ## Continuous exponent inclusion on probability spaces -/
+
+section LpExponentInclusion
+
+open scoped ENNReal
+
+noncomputable example : ∀ {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)],
+    (p ≤ q) → Lp E q μ →L[ℝ] Lp E p μ :=
+  @Lp.toLpOfExponentLE
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {μ : Measure Ω} [IsProbabilityMeasure μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+example (hpq : p ≤ q) (f : Lp E q μ) :
+    (Lp.toLpOfExponentLE hpq f).val = f.val :=
+  Lp.toLpOfExponentLE_val hpq f
+
+example (hpq : p ≤ q) :
+    ‖(Lp.toLpOfExponentLE hpq : Lp E q μ →L[ℝ] Lp E p μ)‖ ≤ 1 :=
+  Lp.norm_toLpOfExponentLE_le hpq
+
+end LpExponentInclusion
