@@ -14,7 +14,8 @@ import Mathlib.Tactic.NormNum
 open MathEconLib.Probability FinDist RewardVarianceTest
 
 example : rewardCov FinDist.uniform iid pay pay = 1 ∧
-    rewardCov FinDist.uniform RewardVarianceTest.flip (fun i ↦ pay i / 2) (fun i ↦ pay i / 2) = 0 := by
+    rewardCov FinDist.uniform RewardVarianceTest.flip
+      (fun i ↦ pay i / 2) (fun i ↦ pay i / 2) = 0 := by
   constructor
   · norm_num [rewardCov, surprise, iid, expect_eq_sum, Fintype.sum_bool, uniform_pmf, pay]
   · simp [rewardCov, surprise, RewardVarianceTest.flip, expect_pure, expect_const]
