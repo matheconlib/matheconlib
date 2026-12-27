@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar, jingyuanli-hk. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Jingyuan Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar, jingyuanli-hk
+Authors: Victor H. Aguiar, Jingyuan Li
 -/
 module
 
@@ -16,7 +16,7 @@ Independent fair ±1 draws have a finite second moment and positive variance.
 The two final theorems apply the all-subsets and partition mean coverage results
 at 95% with the square-root block schedule.
 
-The construction and proofs were supplied by `jingyuanli-hk` in the
+The construction and proofs were supplied by Jingyuan Li in the
 [review of PR #748](https://github.com/matheconlib/matheconlib/pull/748#pullrequestreview-6518300992).
 -/
 

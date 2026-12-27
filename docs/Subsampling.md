@@ -25,8 +25,8 @@ The general results live in `MathEconLib.Statistics.Subsampling`.
 
 ## Where to start
 
-Start with [`mean_interval_coverage_of_pos`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L110-L121)
-and [`mean_partition_coverage`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L64-L80).
+Start with [`mean_interval_coverage_of_pos`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L99-L106)
+and [`mean_partition_coverage`](../MathEconLibExamples/Econometrics/SubsampleMean.lean#L110-L121).
 Both reuse [`mean_root_weak`](../MathEconLibExamples/Econometrics/SubsampleMean.lean). Both proofs lead to
 [`centered_coverage_of_counts`](../MathEconLib/Statistics/Subsampling/Centered.lean).
 Switching to disjoint blocks changes the array of estimates and replaces
@@ -128,7 +128,7 @@ both at 95% using the same block schedule. The
 [fair-coin example](../MathEconLibExamples/Econometrics/FairCoinSubsampling.lean)
 constructs independent fair ±1 draws, proves the moment and variance premises,
 and applies both coverage theorems. Its construction was supplied by
-[jingyuanli-hk](https://github.com/matheconlib/matheconlib/pull/748#pullrequestreview-6518300992).
+[Jingyuan Li](https://github.com/matheconlib/matheconlib/pull/748#pullrequestreview-6518300992).
 The conclusion for each design is
 
 $$
