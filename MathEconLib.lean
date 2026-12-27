@@ -28,6 +28,7 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.Neyman
 public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
@@ -229,6 +230,7 @@ public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
+public import MathEconLib.Probability.FinDist.Permutation
 public import MathEconLib.Probability.FinDist.RewardVariance
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StationaryEnergy
