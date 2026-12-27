@@ -82,6 +82,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.FatouMartingale
 public import MathEconLib.ForMathlib.MeasureTheory.KrepsYan
 public import MathEconLib.ForMathlib.MeasureTheory.L1Dual
 public import MathEconLib.ForMathlib.MeasureTheory.LocalMartingaleUniqueness
+public import MathEconLib.ForMathlib.MeasureTheory.LpExponentInclusion
 public import MathEconLib.ForMathlib.MeasureTheory.MartingaleUniqueness
 public import MathEconLib.ForMathlib.MeasureTheory.MomentDensity
 public import MathEconLib.ForMathlib.MeasureTheory.MomentPerturbation

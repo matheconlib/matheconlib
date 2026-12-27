@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 
+import MathEconLib.ForMathlib.MeasureTheory.LpExponentInclusion
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.L2Space
@@ -29,16 +30,8 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q]
 
-private noncomputable def asL1 : Lp ℝ 2 Q →L[ℝ] Lp ℝ 1 Q :=
-  let L : Lp ℝ 2 Q →ₗ[ℝ] Lp ℝ 1 Q :=
-    { toFun := fun f ↦ ⟨f.val, Lp.antitone (p := 1) (q := 2) (by norm_num) f.property⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  LinearMap.mkContinuous L 1 (by
-    intro f
-    rw [one_mul, Lp.norm_def, Lp.norm_def]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-      (eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)))
+private noncomputable abbrev asL1 : Lp ℝ 2 Q →L[ℝ] Lp ℝ 1 Q :=
+  Lp.toLpOfExponentLE (by norm_num)
 
 private lemma asL1_indicatorConst {s : Set Ω} (hs : MeasurableSet s) (hQ : Q s ≠ ∞) (c : ℝ) :
     asL1 (indicatorConstLp 2 hs hQ c) = indicatorConstLp 1 hs hQ c := rfl

@@ -8,6 +8,7 @@ module
 public import MathEconLib.ForMathlib.MeasureTheory.WeakStarConvergence
 import MathEconLib.ForMathlib.Analysis.Convex.KreinSmulian
 import MathEconLib.ForMathlib.MeasureTheory.L1Dual
+import MathEconLib.ForMathlib.MeasureTheory.LpExponentInclusion
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -41,10 +42,8 @@ variable {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMe
     (∃ c : ℝ, ∀ n, ∀ᵐ ω ∂P, ‖u n ω‖ ≤ c) →
     (∀ᵐ ω ∂P, Tendsto (fun n ↦ u n ω) atTop (𝓝 (f ω))) → f ∈ K
 
-private noncomputable def toL1 : Lp ℝ ∞ P →ₗ[ℝ] Lp ℝ 1 P where
-  toFun f := ⟨f.val, Lp.antitone (p := 1) (q := ∞) le_top f.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+private noncomputable abbrev toL1 : Lp ℝ ∞ P →ₗ[ℝ] Lp ℝ 1 P :=
+  (Lp.toLpOfExponentLE le_top : Lp ℝ ∞ P →L[ℝ] Lp ℝ 1 P).toLinearMap
 
 private lemma toL1_notMem_closure {K : Set (Lp ℝ ∞ P)}
     (hs : Lp.ClosedUnderBoundedConvergence K) {x : Lp ℝ ∞ P} (hx : x ∉ K) :
