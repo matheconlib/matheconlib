@@ -72,7 +72,7 @@ Concrete economic models illustrate the library's definitions and results.
   reservation cutoff whose stability does not transfer back, and the empty market.
 * A feasible two-seller proposer mechanism is weakly group strategy-proof on every strict report
   profile, hence strategy-proof, but not strongly group strategy-proof: an always-unmatched seller
-  can change her report to match the other seller.
+  can change her report so the other seller receives her own contract.
 * Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
   cannot fall when the buyer's value interval and the seller's continuation value
   rise, even though the feasible price interval moves with them.

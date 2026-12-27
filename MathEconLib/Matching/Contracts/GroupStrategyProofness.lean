@@ -94,11 +94,7 @@ noncomputable def sellerAssignment (seller : X → S) (A : Set X) (s : S) :
 theorem sellerAssignment_eq_none_iff (seller : X → S) (A : Set X) (s : S) :
     sellerAssignment seller A s = none ↔ ∀ x ∈ A, seller x ≠ s := by
   unfold sellerAssignment
-  split_ifs with h
-  · simp only [false_iff, not_forall, not_not]
-    obtain ⟨x, hx, hxs⟩ := h
-    exact ⟨x, hx, hxs⟩
-  · simpa using h
+  split_ifs <;> simp_all [not_exists, not_and, not_forall]
 
 /-- On a feasible outcome, a seller's assignment is her unique contract there. -/
 theorem sellerAssignment_eq_some {seller : X → S} {A : Set X} (hA : Set.InjOn seller A)
