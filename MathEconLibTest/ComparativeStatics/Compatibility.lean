@@ -134,6 +134,27 @@ example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → Pref
         (∀ t, maximizers (R t) (S t) = {x t}) → Monotone x :=
   @monotone_of_maximizers_eq_singleton
 
+example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → Preference X},
+    (∀ t, Quasisupermodular (R t)) → SingleCrossing R → ∀ {S : T → Set X},
+    (∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t)) →
+    ∀ {D : Set T} {x y : T → X}, Monotone y → Set.EqOn y x D →
+    (∀ s, y s ∈ maximizers (R s) (S s)) → ∀ (t : T) (a : X),
+      (∃ z : T → X, Monotone z ∧ Set.EqOn z x D ∧
+        (∀ s, z s ∈ maximizers (R s) (S s)) ∧ z t = a) ↔
+        a ∈ maximizers (R t) (S t) ∧ (∀ s ∈ D, s ≤ t → x s ≤ a) ∧
+          (∀ s ∈ D, t ≤ s → a ≤ x s) :=
+  @exists_monotone_maximizer_eq_iff
+
+example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → Preference X},
+    (∀ t, Quasisupermodular (R t)) → SingleCrossing R → ∀ {S : T → Set X},
+    (∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t)) →
+    ∀ {D : Set T} {x y : T → X}, Monotone y → Set.EqOn y x D →
+    (∀ s, y s ∈ maximizers (R s) (S s)) →
+      (∃! z : T → X, Monotone z ∧ Set.EqOn z x D ∧ ∀ s, z s ∈ maximizers (R s) (S s)) ↔
+      ∀ t, ∀ a ∈ maximizers (R t) (S t), (∀ s ∈ D, s ≤ t → x s ≤ a) →
+        (∀ s ∈ D, t ≤ s → a ≤ x s) → a = y t :=
+  @unique_monotone_maximizer_iff
+
 /-! ## The paper's statement -/
 
 /-- Theorem 4 for a real-valued objective, with the paper's `≤` and `<` clauses. -/
