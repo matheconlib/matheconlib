@@ -62,8 +62,11 @@ private theorem plan_iff (y : F ⊕ K → ℝ) :
     Covers (system A B) (Sum.elim r (-u)) y ↔
       (∀ j, 0 ≤ y (.inr j)) ∧
       Adequate A r (u + B.mulVec (fun j => y (.inr j))) (fun i => y (.inl i)) := by
-  simp [Covers, Adequate, system, Matrix.mulVec, dotProduct,
-    Sum.forall, Fintype.sum_sum_type, ite_mul]
+  simp only [Covers, Sum.forall, Matrix.mulVec, dotProduct, system, Matrix.transpose_apply,
+    Matrix.of_apply, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, zero_mul,
+    Finset.sum_const_zero, add_zero, Pi.neg_apply, ite_mul, neg_mul, one_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, le_neg_add_iff_add_le,
+    add_neg_le_iff_le_add, Adequate, Pi.add_apply]
   constructor
   · rintro ⟨⟨hx, hz⟩, hr, hu⟩
     exact ⟨hz, hx, hr, fun i => by linarith [hu i]⟩
