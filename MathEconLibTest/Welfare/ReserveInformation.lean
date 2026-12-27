@@ -17,7 +17,7 @@ universe u v
 
 /-! ## API pins -/
 
-noncomputable example : ∀ {S : Type u} {I : Type v} [Fintype S] [Fintype I],
+noncomputable example : ∀ {S : Type u} {I : Type v} [Fintype S],
     FinDist S → (S → I → ℝ) → I → ℝ :=
   @meanWeight
 
@@ -56,7 +56,7 @@ example : ∀ {S : Type u} {I : Type v} [Fintype S] [Fintype I]
   @value_eq
 
 example : ∀ {S : Type u} {I : Type v} [Fintype S] [Fintype I]
-    {c v : I → ℝ} {w : S → I → ℝ} {X : ℝ} (d : FinDist S) (η : S → I → ℝ),
+    {η : S → I → ℝ} {c v : I → ℝ} {w : S → I → ℝ} {X : ℝ} (d : FinDist S),
     (∀ s i, 0 < η s i) → IsFeasible c X v → (∀ s, IsOptimal (η s) c X (w s)) →
     d.expect (fun s => ∑ i, η s i * (v i - w s i) ^ 2) ≤ savings d η v w :=
   @reallocation_le_savings
@@ -104,7 +104,10 @@ private theorem contingent_optimal (s : Bool) :
 
 private theorem savings_eq :
     savings reports weights fixed contingent = 1 / 4 := by
-  norm_num [savings, cost, mean_eq, fixed, contingent, reports, weights, FinDist.expect_eq_sum,
+  have hfixed : cost (meanWeight reports weights) fixed = 1 := by
+    norm_num [cost, mean_eq, fixed, Fintype.sum_bool]
+  rw [savings, hfixed]
+  norm_num [cost, contingent, reports, weights, FinDist.expect_eq_sum,
     FinDist.uniform_pmf, Fintype.sum_bool, smul_eq_mul]
 
 example : IsOptimal (meanWeight reports weights) (fun _ => 1) 1 fixed ∧
