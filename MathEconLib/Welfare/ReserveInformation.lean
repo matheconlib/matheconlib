@@ -51,8 +51,9 @@ theorem cost_meanWeight (v : I → ℝ) :
 
 variable {d η} {c v : I → ℝ} {w : S → I → ℝ} {X : ℝ}
 
-/-- Both benchmarks are attained. The contingent plan here is optimal even on
-null reports, although its expected cost does not depend on those choices. -/
+/-- With positive coefficients, nonnegative exposures and `0 ≤ X ≤ ∑ i, c i`, both benchmarks
+are attained. The contingent plan is optimal even on null reports, although its expected cost
+does not depend on those choices. -/
 theorem exists_optima (d : FinDist S) (hη : ∀ s i, 0 < η s i) (hc : ∀ i, 0 ≤ c i)
     (h₀ : 0 ≤ X) (hX : X ≤ ∑ i, c i) :
     ∃ (v : I → ℝ) (w : S → I → ℝ), IsOptimal (meanWeight d η) c X v ∧
@@ -84,8 +85,9 @@ theorem fee_iff (hv : IsOptimal (meanWeight d η) c X v)
     rw [← cost_meanWeight, ← cost_meanWeight]
     exact hv.cost_le hz
 
-/-- The exact value of adapting to reports, including the correction when
-some districts are already at their residual caps. -/
+/-- For arbitrary feasible plans and any `μ`, the exact savings split into squared reallocations
+and a multiplier term. These savings equal the value of information only when both plans
+are optimal for their respective objectives. -/
 theorem value_eq (d : FinDist S) (η : S → I → ℝ) (hv : IsFeasible c X v)
     (hw : ∀ s, IsFeasible c X (w s)) (μ : S → ℝ) :
     savings d η v w = d.expect (fun s =>
@@ -95,7 +97,8 @@ theorem value_eq (d : FinDist S) (η : S → I → ℝ) (hv : IsFeasible c X v)
   exact congrArg d.expect (funext fun s =>
     cost_sub_cost_eq (η s) (w s) v (μ s) (hv.2.2.trans (hw s).2.2.symm))
 
-/-- The squared reallocation term alone is a lower bound with optimal dispatch. -/
+/-- With positive coefficients and optimal contingent dispatch, the squared reallocation term
+alone is a lower bound on savings against any feasible commitment. -/
 theorem reallocation_le_savings (d : FinDist S) (hη : ∀ s i, 0 < η s i)
     (hv : IsFeasible c X v) (hw : ∀ s, IsOptimal (η s) c X (w s)) :
     d.expect (fun s => ∑ i, η s i * (v i - w s i) ^ 2) ≤ savings d η v w := by
@@ -107,8 +110,8 @@ theorem reallocation_le_savings (d : FinDist S) (hη : ∀ s i, 0 < η s i)
   rw [he]
   exact sum_sq_le_cost_sub (hη s) hv.2.1 (hv.2.2.trans hsum.symm)
 
-/-- Information has strictly positive value precisely when two reports of
-positive probability call for different residual allocations. A change in the
+/-- With positive coefficients, information has strictly positive value precisely when two reports
+of positive probability call for different optimal residual allocations. A change in the
 absolute size of expected losses need not change the optimal allocation. -/
 theorem value_pos_iff (hη : ∀ s i, 0 < η s i)
     (hv : IsOptimal (meanWeight d η) c X v) (hw : ∀ s, IsOptimal (η s) c X (w s)) :
