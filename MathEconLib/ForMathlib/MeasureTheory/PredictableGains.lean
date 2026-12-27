@@ -63,11 +63,12 @@ public theorem Martingale.integrable_condExp_inner_sub_eq_zero [CompleteSpace F]
   filter_upwards [he] with ω hω
   simp [hω]
 
-variable [CompleteSpace F] [IsProbabilityMeasure P]
+variable [CompleteSpace F]
 
 /-- If the wealth after the trade is integrable, its conditional expectation is the
 wealth before the trade. The position and the earlier wealth may be unbounded. -/
-public theorem Martingale.condExp_add_inner_sub (hM : Martingale S 𝓕 P) {t : ℕ}
+public theorem Martingale.condExp_add_inner_sub [IsFiniteMeasure P]
+    (hM : Martingale S 𝓕 P) {t : ℕ}
     {W : Ω → ℝ} {h : Ω → F} (hW : StronglyMeasurable[𝓕 t] W)
     (hh : StronglyMeasurable[𝓕 t] h)
     (hi : Integrable (fun ω ↦ W ω + ⟪h ω, S (t + 1) ω - S t ω⟫_ℝ) P) :
@@ -104,6 +105,8 @@ public theorem Martingale.condExp_add_inner_sub (hM : Martingale S 𝓕 P) {t : 
     exact (congrArg (_ + ·) hω).trans (add_zero _)
   filter_upwards [he] with ω hω
   exact mul_left_cancel₀ (ha ω).ne' hω
+
+variable [IsProbabilityMeasure P]
 
 /-- **Valuation of attainable payoffs.** If terminal wealth is integrable under a
 martingale probability, its expectation is the initial cash position. Only predictability
