@@ -41,6 +41,7 @@ public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.Energy.ELCC
 public import MathEconLibExamples.Energy.FirmCapacity
+public import MathEconLibExamples.Energy.StorageELCC
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
