@@ -272,23 +272,24 @@ open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 Every marginal value is feasible in its own interval, but the two values must add to four. -/
 theorem joint_effect_mean :
     identify (⟨point, point, 9 / 2, 0, someFit 0⟩ : DriftRule (Fin 2) Unit (Fin 3) Unit)
-      (Joint.attMean 4) panel =
+      Joint.attMean panel =
     (fun x : ℝ ↦ (x, 4 - x)) '' Set.Icc (-1) 1 := by
   let d : DriftRule (Fin 2) Unit (Fin 3) Unit := ⟨point, point, 9 / 2, 0, someFit 0⟩
   have hp : postMean point point panel = 4 := by
     simp [postMean, point, FinDist.expect_pure, panel]
-  have ht : identify d (Effect.att 4) panel = Set.Icc (-1) 1 := by
-    rw [← hp]
+  have ht : identify d Effect.att panel = Set.Icc (-1) 1 := by
     change effects point point panel (9 / 2) 0 (someFit 0) = _
     rw [effects_someFit_zero, estimates_eq_interval _ (by norm_num)]
+  change identify d Joint.attMean panel = (fun x : ℝ ↦ (x, 4 - x)) '' Set.Icc (-1) 1
   rw [identify_joint_eq, ← ht, identify_att_eq, Set.image_image]
-  simp only [sub_sub_cancel, d]
+  have hpost : TreatedMean.post d panel = 4 := hp
+  simp only [hpost, sub_sub_cancel]
 
 /-- Individually feasible marginal values need not form an attainable pair. -/
 example :
     ((1, 5) : ℝ × ℝ) ∉ identify
       (⟨point, point, 9 / 2, 0, someFit 0⟩ : DriftRule (Fin 2) Unit (Fin 3) Unit)
-      (Joint.attMean 4) panel := by
+      Joint.attMean panel := by
   rw [joint_effect_mean]
   rintro ⟨x, _, h⟩
   have hx : x = 1 := congrArg Prod.fst h

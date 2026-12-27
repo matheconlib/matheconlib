@@ -193,7 +193,7 @@ are exactly $(x,4-x)$ for $x\in[-1,1]$. An effect of 1 and an untreated mean
 of 5 are each possible separately. Their combination would predict 6.
 
 For the average treatment effect on the treated, `mem_block_att_iff` uses
-`Effect.att (postMean rule.treated rule.post Y)`. The treated post mean
+`identify rule Effect.att Y`. The treated post mean
 comes from the same observed panel `Y` and the same block weights used
 to define the effect. `identify_pool_att` preserves this choice when
 the donor pool changes. A caller need only supply the panel and design.

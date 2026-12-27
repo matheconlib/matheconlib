@@ -43,6 +43,10 @@ noncomputable instance blockMeanModel :
   observe _ w := w.1 + treatment w.2
   untreated rule w := postMean rule.treated rule.post w.1
 
+noncomputable instance blockTreatedMean :
+    TreatedMean (BlockRule C I B A) (Panel C I B A) where
+  post rule := postMean rule.treated rule.post
+
 /-- Treatment shifts the follow-up mean by its weighted average. -/
 theorem postMean_treatment (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A)
     (τ : I → A → ℝ) :
@@ -52,7 +56,7 @@ theorem postMean_treatment (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A)
 
 /-- ATT membership is witnessed by one compatible untreated panel and schedule. -/
 theorem mem_block_att_iff (rule : BlockRule C I B A) (Y : Panel C I B A) (θ : ℝ) :
-    θ ∈ identify rule (Effect.att (postMean rule.treated rule.post Y)) Y ↔
+    θ ∈ identify rule Effect.att Y ↔
       ∃ (Z : Panel C I B A) (τ : I → A → ℝ),
         Y = Z + treatment τ ∧ rule.treated.expect (fun i ↦ rule.post.expect (τ i)) = θ ∧
           rule.accepts Z := by

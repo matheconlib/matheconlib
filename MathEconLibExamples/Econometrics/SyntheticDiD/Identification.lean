@@ -52,15 +52,19 @@ def DriftRule.toBlockRule (d : DriftRule C I B A) : BlockRule C I B A where
 /-- Drift restrictions use the shared block observation map and ATT target. -/
 noncomputable instance syntheticMeanModel :
     MeanModel (DriftRule C I B A) (Panel C I B A) (Panel C I B A × (I → A → ℝ)) where
-  admissible d := MeanModel.admissible d.toBlockRule
-  observe d := MeanModel.observe d.toBlockRule
+  admissible d := DiDModel.admissible d.toBlockRule
+  observe d := DiDModel.observe d.toBlockRule
   untreated d := MeanModel.untreated d.toBlockRule
+
+noncomputable instance syntheticTreatedMean :
+    TreatedMean (DriftRule C I B A) (Panel C I B A) where
+  post d := TreatedMean.post d.toBlockRule
 
 variable (ν : FinDist I) (π : FinDist A) (Y : Panel C I B A) (r s : ℝ)
 
 /-- Ask the same ATT question as in the multi-control sensitivity API. -/
 noncomputable def effects (accepts : Set ℝ → Prop) : Set ℝ :=
-  identify (⟨ν, π, r, s, accepts⟩ : DriftRule C I B A) (Effect.att (postMean ν π Y)) Y
+  identify (⟨ν, π, r, s, accepts⟩ : DriftRule C I B A) Effect.att Y
 
 /-- Sharp characterization. Translate the full observable estimate set by the
 candidate effect. For sufficiency, assign that effect to every treated post cell. -/

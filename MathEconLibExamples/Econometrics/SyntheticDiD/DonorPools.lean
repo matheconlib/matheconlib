@@ -55,7 +55,7 @@ def poolRule (δ : K → ℝ) : BlockRule C I B A where
 
 /-- Donor-pool effects are exactly the shared model's ATT identified set. -/
 theorem identify_pool_att (δ : K → ℝ) :
-    identify (poolRule e ν π r s δ) (Effect.att (postMean ν π Y)) Y =
+    identify (poolRule e ν π r s δ) Effect.att Y =
       donorPoolEffects e ν π Y r s δ := by
   ext θ
   exact mem_block_att_iff (poolRule e ν π r s δ) Y θ
