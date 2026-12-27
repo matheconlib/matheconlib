@@ -11,6 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import MathEconLib.Statistics.LinearRegression
 
 /-!
 # The Frisch–Waugh–Lovell theorem
@@ -65,6 +67,8 @@ open scoped InnerProductSpace
 
 namespace MathEconLib.Examples.Econometrics
 
+open MathEconLib.Statistics
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
@@ -91,26 +95,19 @@ theorem isLeastSquaresCoeff_iff_mem_orthogonal (x : ι → E) (y : E) (c : ι �
     IsLeastSquaresCoeff x y c ↔ y - ∑ j, c j • x j ∈ (span ℝ (Set.range x))ᗮ :=
   (mem_orthogonal_span_range_iff x _).symm
 
+private theorem isLeastSquaresCoeff_linearCombination_iff (x : ι → E) (y : E) (c : ι → ℝ) :
+    IsLeastSquaresCoeff x y c ↔
+      LinearRegression.IsLeastSquaresCoeff (Fintype.linearCombination ℝ x) y c := by
+  rw [isLeastSquaresCoeff_iff_mem_orthogonal, LinearRegression.IsLeastSquaresCoeff,
+    Fintype.range_linearCombination, Fintype.linearCombination_apply]
+
 /-- **Least squares.** The coefficients `c` solve the normal equations iff their residual has the
 smallest norm among all coefficient vectors. -/
 theorem isLeastSquaresCoeff_iff_norm_le (x : ι → E) (y : E) (c : ι → ℝ) :
     IsLeastSquaresCoeff x y c ↔ ∀ c' : ι → ℝ, ‖y - ∑ j, c j • x j‖ ≤ ‖y - ∑ j, c' j • x j‖ := by
-  set K := span ℝ (Set.range x)
-  have hmem : ∀ c' : ι → ℝ, ∑ j, c' j • x j ∈ K := fun c' ↦
-    (mem_span_range_iff_exists_fun ℝ).mpr ⟨c', rfl⟩
-  rw [isLeastSquaresCoeff_iff_mem_orthogonal, mem_orthogonal',
-    ← norm_eq_iInf_iff_real_inner_eq_zero K (hmem c)]
-  constructor
-  · intro h c'
-    rw [h]
-    exact ciInf_le ⟨0, Set.forall_mem_range.mpr fun _ ↦ norm_nonneg _⟩
-      (⟨_, hmem c'⟩ : K)
-  · intro h
-    refine le_antisymm (le_ciInf fun w ↦ ?_) (ciInf_le ⟨0, Set.forall_mem_range.mpr
-      fun _ ↦ norm_nonneg _⟩ (⟨_, hmem c⟩ : K))
-    obtain ⟨w, hw⟩ := w
-    obtain ⟨c', rfl⟩ := (mem_span_range_iff_exists_fun ℝ).mp hw
-    exact h c'
+  rw [isLeastSquaresCoeff_linearCombination_iff]
+  simpa only [Fintype.linearCombination_apply] using
+    LinearRegression.isLeastSquaresCoeff_iff_norm_le (Fintype.linearCombination ℝ x) y c
 
 section FrischWaughLovell
 
@@ -168,23 +165,42 @@ theorem sum_elim_smul (c₁ : ι → ℝ) (c₂ : κ → ℝ) :
     ∑ s, Sum.elim c₁ c₂ s • Sum.elim x₁ x₂ s = ∑ i, c₁ i • x₁ i + ∑ k, c₂ k • x₂ k := by
   simp [Fintype.sum_sum_type]
 
+private theorem isLeastSquaresCoeff_sum_elim_iff (y : E) (c₁ : ι → ℝ) (c₂ : κ → ℝ) :
+    IsLeastSquaresCoeff (Sum.elim x₁ x₂) y (Sum.elim c₁ c₂) ↔
+      LinearRegression.IsLeastSquaresCoeff
+        ((Fintype.linearCombination ℝ x₁).coprod (Fintype.linearCombination ℝ x₂)) y (c₁, c₂) := by
+  rw [isLeastSquaresCoeff_iff_mem_orthogonal, LinearRegression.IsLeastSquaresCoeff,
+    LinearMap.range_coprod, Fintype.range_linearCombination, Fintype.range_linearCombination,
+    Set.Sum.elim_range, span_union, LinearMap.coprod_apply, Fintype.linearCombination_apply,
+    Fintype.linearCombination_apply, sum_elim_smul]
+
+private theorem starProjection_eq_of_eq {K K' : Submodule ℝ E} [K.HasOrthogonalProjection]
+    [K'.HasOrthogonalProjection] (h : K = K') : K.starProjection = K'.starProjection := by
+  subst K'
+  rfl
+
+private theorem residualMaker_linearCombination (x : ι → E) :
+    LinearRegression.residualMaker (Fintype.linearCombination ℝ x) = residualMaker x :=
+  starProjection_eq_of_eq (congrArg Submodule.orthogonal (Fintype.range_linearCombination ℝ x))
+
+private theorem residualMaker_comp_linearCombination :
+    (residualMaker x₁).toLinearMap.comp (Fintype.linearCombination ℝ x₂) =
+      Fintype.linearCombination ℝ (fun k ↦ residualMaker x₁ (x₂ k)) := by
+  apply LinearMap.ext
+  intro c
+  simp [Fintype.linearCombination_apply, map_sum, map_smul]
+
 /-- **Same residuals.** If `(c₁, c₂)` solves the long regression, its residual is the residual of
 regressing the residualized outcome on the residualized `x₂` with coefficients `c₂`. -/
 theorem residual_eq_of_isLeastSquaresCoeff {y : E} {c₁ : ι → ℝ} {c₂ : κ → ℝ}
     (h : IsLeastSquaresCoeff (Sum.elim x₁ x₂) y (Sum.elim c₁ c₂)) :
     y - (∑ i, c₁ i • x₁ i + ∑ k, c₂ k • x₂ k) =
       residualMaker x₁ y - ∑ k, c₂ k • residualMaker x₁ (x₂ k) := by
-  set r := y - (∑ i, c₁ i • x₁ i + ∑ k, c₂ k • x₂ k)
-  have hr : r ∈ (span ℝ (Set.range x₁))ᗮ :=
-    (mem_orthogonal_span_range_iff x₁ r).mpr fun i ↦ by
-      simpa [r, sum_elim_smul] using h (Sum.inl i)
-  have hfit : ∑ i, c₁ i • x₁ i ∈ span ℝ (Set.range x₁) :=
-    (mem_span_range_iff_exists_fun ℝ).mpr ⟨c₁, rfl⟩
-  have hsplit : y - ∑ k, c₂ k • x₂ k = r + ∑ i, c₁ i • x₁ i := by
-    simp only [r]
-    abel
-  rw [← residualMaker_sub_sum, hsplit, map_add, residualMaker_eq_self hr,
-    residualMaker_eq_zero hfit, add_zero]
+  rw [isLeastSquaresCoeff_sum_elim_iff] at h
+  simpa only [residualMaker_linearCombination, residualMaker_comp_linearCombination,
+    LinearMap.coprod_apply, Fintype.linearCombination_apply] using
+    LinearRegression.residual_eq_of_isLeastSquaresCoeff (Fintype.linearCombination ℝ x₁)
+      (Fintype.linearCombination ℝ x₂) h
 
 /-- **Frisch–Waugh–Lovell.** The coefficients `c₂` are the `x₂`-block of some least-squares
 coefficient vector for regressing `y` on `x₁` and `x₂` together iff they are least-squares
@@ -192,50 +208,20 @@ coefficients for regressing the residualized outcome on the residualized `x₂`.
 theorem frisch_waugh_lovell (y : E) (c₂ : κ → ℝ) :
     (∃ c₁, IsLeastSquaresCoeff (Sum.elim x₁ x₂) y (Sum.elim c₁ c₂)) ↔
       IsLeastSquaresCoeff (fun k ↦ residualMaker x₁ (x₂ k)) (residualMaker x₁ y) c₂ := by
-  constructor
-  · rintro ⟨c₁, h⟩ k
-    rw [← residual_eq_of_isLeastSquaresCoeff x₂ h]
-    set r := y - (∑ i, c₁ i • x₁ i + ∑ k, c₂ k • x₂ k)
-    have hr : r ∈ (span ℝ (Set.range x₁))ᗮ :=
-      (mem_orthogonal_span_range_iff x₁ r).mpr fun i ↦ by
-        simpa [r, sum_elim_smul] using h (Sum.inl i)
-    rw [← inner_residualMaker_left, residualMaker_eq_self hr]
-    simpa [r, sum_elim_smul] using h (Sum.inr k)
-  · intro h
-    have hr : residualMaker x₁ y - ∑ k, c₂ k • residualMaker x₁ (x₂ k) ∈
-        (span ℝ (Set.range x₁))ᗮ := by
-      rw [← residualMaker_sub_sum x₂ y c₂]
-      exact residualMaker_mem_orthogonal _
-    have hfit : y - ∑ k, c₂ k • x₂ k -
-        (residualMaker x₁ y - ∑ k, c₂ k • residualMaker x₁ (x₂ k)) ∈ span ℝ (Set.range x₁) := by
-      rw [← residualMaker_sub_sum x₂ y c₂]
-      exact sub_residualMaker_mem _
-    set r := residualMaker x₁ y - ∑ k, c₂ k • residualMaker x₁ (x₂ k)
-    obtain ⟨c₁, hc₁⟩ := (mem_span_range_iff_exists_fun ℝ).mp hfit
-    have hres : y - (∑ i, c₁ i • x₁ i + ∑ k, c₂ k • x₂ k) = r := by
-      rw [hc₁]
-      abel
-    refine ⟨c₁, fun s ↦ ?_⟩
-    rw [sum_elim_smul, hres]
-    cases s with
-    | inl i => exact (mem_orthogonal_span_range_iff x₁ r).mp hr i
-    | inr k =>
-      rw [Sum.elim_inr, ← residualMaker_eq_self hr, inner_residualMaker_left]
-      exact h k
+  simp_rw [isLeastSquaresCoeff_sum_elim_iff, isLeastSquaresCoeff_linearCombination_iff]
+  simpa only [residualMaker_linearCombination, residualMaker_comp_linearCombination] using
+    LinearRegression.frisch_waugh_lovell (Fintype.linearCombination ℝ x₁)
+      (Fintype.linearCombination ℝ x₂) y c₂
 
 /-- **Lovell (1963).** Residualizing the outcome is unnecessary: regressing `y` on the residualized
 `x₂` gives the same least-squares coefficients as regressing the residualized outcome. -/
 theorem isLeastSquaresCoeff_residualized_iff (y : E) (c₂ : κ → ℝ) :
     IsLeastSquaresCoeff (fun k ↦ residualMaker x₁ (x₂ k)) y c₂ ↔
       IsLeastSquaresCoeff (fun k ↦ residualMaker x₁ (x₂ k)) (residualMaker x₁ y) c₂ := by
-  have key : ∀ k, ⟪y - ∑ j, c₂ j • residualMaker x₁ (x₂ j), residualMaker x₁ (x₂ k)⟫_ℝ =
-      ⟪residualMaker x₁ y - ∑ j, c₂ j • residualMaker x₁ (x₂ j), residualMaker x₁ (x₂ k)⟫_ℝ := by
-    intro k
-    rw [show y - ∑ j, c₂ j • residualMaker x₁ (x₂ j) = (y - residualMaker x₁ y) +
-        (residualMaker x₁ y - ∑ j, c₂ j • residualMaker x₁ (x₂ j)) by abel, inner_add_left,
-      inner_right_of_mem_orthogonal (sub_residualMaker_mem y) (residualMaker_mem_orthogonal _),
-      zero_add]
-  exact forall_congr' fun k ↦ by rw [key]
+  simp_rw [isLeastSquaresCoeff_linearCombination_iff]
+  simpa only [residualMaker_linearCombination, residualMaker_comp_linearCombination] using
+    LinearRegression.isLeastSquaresCoeff_residualized_iff (Fintype.linearCombination ℝ x₁)
+      (Fintype.linearCombination ℝ x₂) y c₂
 
 end FrischWaughLovell
 
