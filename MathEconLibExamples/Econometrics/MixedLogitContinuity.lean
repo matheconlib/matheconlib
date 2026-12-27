@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.MixedLogitGMM
+import MathEconLib.ForMathlib.Analysis.Convex.StdSimplex
 import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
@@ -27,14 +28,6 @@ open scoped BigOperators
 
 variable {Θ M J T : Type*} [TopologicalSpace Θ] [Fintype J] [MeasurableSpace T]
 
-private theorem simplex_compact : IsCompact (simplex (Option J)) := by
-  have hc : IsClosed (simplex (Option J)) := by
-    change IsClosed (Set.Ici (0 : Option J → ℝ) ∩ {x | ∑ j, x j = 1})
-    exact isClosed_Ici.inter (isClosed_eq
-      (continuous_finsetSum _ (fun j _ => continuous_apply j)) continuous_const)
-  apply (isCompact_Icc : IsCompact (Set.Icc (0 : Option J → ℝ) 1)).of_isClosed_subset hc
-  exact fun x hx => ⟨hx.1, (asFinDist x hx).pmf_le_one⟩
-
 /-- Joint forward continuity implies continuity of the normalized utility inverse.
 No compactness or metric assumption on the parameter set is required. -/
 theorem utility_continuousOn (D : DemandModel Θ M J T) (m : M) (K : Set Θ)
@@ -44,7 +37,7 @@ theorem utility_continuousOn (D : DemandModel Θ M J T) (m : M) (K : Set Θ)
     ContinuousOn (fun θ => D.utility θ m) K := by
   let := D.probability
   let S := simplex (Option J)
-  let : CompactSpace S := isCompact_iff_compactSpace.mp simplex_compact
+  let : CompactSpace S := isCompact_iff_compactSpace.mp isCompact_nonneg_sum_eq_one
   let f : K → S := fun θ => ⟨attraction (D.utility θ.val m), attraction_mem_simplex _⟩
   let F : K × S → (Option J → ℝ) :=
     fun p => mixedShare D.law (D.tastes p.1.val m) p.2.val
