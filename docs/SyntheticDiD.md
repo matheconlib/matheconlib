@@ -21,6 +21,8 @@ open MathEconLib.Examples.Econometrics.SyntheticDiD
 #check estimates_eq_timeLP
 #check estimates_and_effects
 #check all_time_weights_iff
+#check mem_block_att_iff
+#check identify_pool_att
 #check finite_donor_pool_bounds
 ~~~
 
@@ -190,6 +192,12 @@ drift for some optimal fit, the attainable pairs of effect and untreated mean
 are exactly $(x,4-x)$ for $x\in[-1,1]$. An effect of 1 and an untreated mean
 of 5 are each possible separately. Their combination would predict 6.
 
+For the average treatment effect on the treated, `mem_block_att_iff` uses
+`Effect.att (postMean rule.treated rule.post Y)`. The treated post mean
+comes from the same observed panel `Y` and the same block weights used
+to define the effect. `identify_pool_att` preserves this choice when
+the donor pool changes. A caller need only supply the panel and design.
+
 ## 4. Compare donor pools on one panel
 
 Keep the same treated block, observations and target weights. Each donor
@@ -242,6 +250,11 @@ These are sample calculations with the stored outcomes, rounded here for
 display. They illustrate the Lean bounds. They do not establish the truth
 of no anticipation or any counterfactual restriction. The sample spread
 includes sampling error, so it cannot by itself reject a population model.
+
+[Reproduce the three fits and exact checks](https://github.com/vaguiarl/lean-did/tree/37c1c5b70b5465c0a1f5250a5b4d612972b95962/examples/synthetic-did)
+or see [how to reuse a fit across targets](SyntheticDiDClosedForm.md#scaling-a-panel-analysis).
+Rebuild the donor calculation when moving between rows of the table.
+Changing the comparison group changes the regression and the tuning rule.
 
 ## 5. Inspect the economic and numerical assumptions
 
@@ -308,5 +321,6 @@ values to a separate argument. The county table reports no confidence intervals.
 ~~~sh
 lake build MathEconLibExamples.Econometrics.SyntheticDiD \
   MathEconLibTest.Econometrics.SyntheticDiD \
-  MathEconLibTest.Econometrics.SyntheticDiDAdoption
+  MathEconLibTest.Econometrics.SyntheticDiDAdoption \
+  MathEconLibTest.Econometrics.SyntheticDiDClosedForm
 ~~~

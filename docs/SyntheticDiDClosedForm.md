@@ -142,6 +142,51 @@ Negative scores require a new fit on a different support. Changing donors,
 the ridge, post weights or the time design can invalidate preprocessing.
 In particular, the paper's ridge depends on the number of treated units.
 
+## Scaling a panel analysis
+
+Suppose a researcher wants an effect for each of several groups of stores
+using the same untreated stores as donors. First fix the comparison window,
+post weights, penalty and time solution. The following decisions apply to
+each new group. If group size enters the penalty, check it before reusing a fit.
+
+| What changed? | What can the client reuse? | What must the client check? |
+|---|---|---|
+| Only the treated post mean | The entire fit | Add the change in the post mean to the effect. |
+| The treated pre means | The time solution and all-donor affine rule | Check the coordinate bound. If it fails, scan all scores before changing support. |
+| Some donor scores are negative | The time solution | Solve on a revised support. Check every excluded donor for reentry and every included weight for nonnegativity. |
+| The donor pool or the calendar | The same Lean theorems | Rebuild the numerical inputs and check comparison eligibility again. |
+
+The [pinned numerical example](https://github.com/vaguiarl/lean-did/tree/37c1c5b70b5465c0a1f5250a5b4d612972b95962/examples/synthetic-did)
+uses the [county panel](SyntheticDiD.md#worked-comparison-with-county-data).
+On an Apple M1, fresh fits in Rust were **10.13–13.33×** faster than our
+projected-gradient implementation with a final solve on the estimated support.
+Both routes fit donor and time weights. For the 440-donor pool the median
+fell from 558 to 55 microseconds. These are in-memory timings across three
+pools with three pre-treatment dates. Speedups use paired medians.
+
+For **256 targets per pool**, both routes reuse the time fit. Each timed
+batch includes building the cache. The baseline scans scores and uses the
+projected solver for support changes. The accelerated version uses the bound
+and tries a small solve on a revised support. Across the pools the paired
+median speedups were **46.54–55.48×**. Of 768 targets, 406 passed the bound,
+142 more passed a full scan and 220 needed a new support. The largest
+absolute effect difference between the two routes was below $1.3\times10^{-14}$.
+The [timing controls](https://github.com/vaguiarl/lean-did/blob/37c1c5b70b5465c0a1f5250a5b4d612972b95962/examples/synthetic-did/measurements.txt)
+attribute most of the gain to solving for changed supports. The bound alone
+saved little. The resampled targets measure computational cost only.
+
+A separate simulation with 100,000 donors and three pre dates took 13.18 ms
+per direct fit versus 201.67 ms for the reference. It was designed to have
+positive weights. The cost of finding a support on a different panel can be
+much higher. In particular, the date enumeration used here does not scale
+to long histories.
+
+The [independent exact checks](https://github.com/vaguiarl/lean-did/blob/37c1c5b70b5465c0a1f5250a5b4d612972b95962/examples/synthetic-did/closed-exact.txt)
+also explain why the correction matters. For the 2007 donor group one date
+receives zero weight. Dropping the correction changes the estimate by about
+0.00081 log points. For the other two groups the correction is exactly zero
+on the stored outcomes.
+
 ## Using the proofs
 
 ~~~lean
@@ -158,6 +203,7 @@ open MathEconLib.Examples.Econometrics.SyntheticDiD
 #check residual_correction
 #check contrast_eq_timeRegressionEffect_of_interior
 #check contrast_eq_affine_prediction
+#check affine_score_nonneg
 ~~~
 
 The proofs use exact real arithmetic. A program that searches supports,
