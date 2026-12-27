@@ -150,9 +150,9 @@ example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → Pref
     (∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t)) →
     ∀ {D : Set T} {x y : T → X}, Monotone y → Set.EqOn y x D →
     (∀ s, y s ∈ maximizers (R s) (S s)) →
-      (∃! z : T → X, Monotone z ∧ Set.EqOn z x D ∧ ∀ s, z s ∈ maximizers (R s) (S s)) ↔
-      ∀ t, ∀ a ∈ maximizers (R t) (S t), (∀ s ∈ D, s ≤ t → x s ≤ a) →
-        (∀ s ∈ D, t ≤ s → a ≤ x s) → a = y t :=
+      ((∃! z : T → X, Monotone z ∧ Set.EqOn z x D ∧ ∀ s, z s ∈ maximizers (R s) (S s)) ↔
+        ∀ t, ∀ a ∈ maximizers (R t) (S t), (∀ s ∈ D, s ≤ t → x s ≤ a) →
+          (∀ s ∈ D, t ≤ s → a ≤ x s) → a = y t) :=
   @unique_monotone_maximizer_iff
 
 /-! ## The paper's statement -/
