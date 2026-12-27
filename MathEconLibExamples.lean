@@ -66,6 +66,7 @@ public import MathEconLibExamples.Process.ActivityNetwork
 public import MathEconLibExamples.Process.AdaptiveRecovery
 public import MathEconLibExamples.Process.NoisyRecovery
 public import MathEconLibExamples.Process.Recovery
+public import MathEconLibExamples.Process.RecoveryValue
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
