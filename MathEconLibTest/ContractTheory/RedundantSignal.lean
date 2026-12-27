@@ -21,6 +21,13 @@ open MathEconLib.Probability MathEconLib.Decision MathEconLib.ContractTheory.Hid
 
 namespace RedundantSignalTest
 
+universe uAction uOutput uSignal
+
+example : ∀ {A : Type uAction} {X : Type uOutput} {Y : Type uSignal} [Fintype X] [Fintype Y]
+    [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y) (a : A),
+    jointSignal P Q a = FinDist.jointLaw (P a) Q :=
+  @jointSignal_eq_jointLaw.{uAction, uOutput, uSignal}
+
 private noncomputable def output (a : Bool) : FinDist Bool := FinDist.pure a
 
 private noncomputable def signal (_ : Bool) : FinDist Bool := FinDist.uniform
