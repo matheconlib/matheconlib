@@ -55,13 +55,13 @@ theorem contrast_identified (p : ℝ × ℝ) (hs : ∃ v, moments v = p) :
 
 /-- The observed moments (3, 5) fix the contrast at −2. -/
 theorem contrast_value : identifiedSet Set.univ moments contrast (3, 5) = {-2} := by
+  let q := LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ
+  have hq : q ∘ₗ moments = contrast := LinearMap.ext fun v ↦ by
+    change (v.1 + v.2.1) - (v.2.1 + v.2.2) = v.1 - v.2.2
+    ring
   have h : moments (3, 0, 5) = (3, 5) := by norm_num [moments]
-  obtain ⟨t, ht⟩ := contrast_identified _ ⟨_, h⟩
-  have hm : contrast (3, 0, 5) ∈ identifiedSet Set.univ moments contrast (3, 5) :=
-    mem_identifiedSet.mpr ⟨_, Set.mem_univ _, h, rfl⟩
-  rw [ht, Set.mem_singleton_iff] at hm
-  rw [ht, ← hm]
-  norm_num [contrast]
+  rw [show (-2 : ℝ) = 3 - 5 by norm_num]
+  exact identifiedSet_eq_singleton_of_comp_eq hq ⟨(3, 0, 5), Set.mem_univ _, h⟩
 
 /-- The same moments permit both 3 and 2 for the first coefficient. -/
 theorem first_varies : ¬ IsPointIdentified Set.univ moments Prod.fst (3, 5) :=
