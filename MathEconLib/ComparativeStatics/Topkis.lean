@@ -38,6 +38,10 @@ introduces no new definitions.
 * `strongSetLE_ofValue_of_supermodular_prod`: the same conclusion from supermodularity on
   `X × T`.
 * `monotone_of_ofValue_eq_singleton_of_supermodular`: unique maximizers rise with the parameter.
+* `supermodular_of_isGreatest_image`: attained partial maximization preserves supermodularity
+  when the feasible graph is a sublattice.
+* `supermodular_of_isLUB_image`: the analogous supremal-value result for ordered additive
+  groups without assuming attainment (Topkis 1998, Theorem 2.7.6).
 
 ## Implementation notes
 
@@ -57,6 +61,10 @@ so it satisfies that stronger crossing condition even though increasing differen
 
 Donald M. Topkis (1978), *Minimizing a Submodular Function on a Lattice*, *Operations Research*
 **26**(2), 305–321. [DOI: 10.1287/opre.26.2.305](https://doi.org/10.1287/opre.26.2.305).
+
+Donald M. Topkis (1998), *Supermodularity and Complementarity*, Princeton University Press,
+Section 2.7.2, Theorem 2.7.6 (preservation under maximization).
+[DOI: 10.1515/9781400822539](https://doi.org/10.1515/9781400822539).
 
 Paul Milgrom and Chris Shannon (1994), *Monotone Comparative Statics*, *Econometrica* **62**(1),
 157–180. [DOI: 10.2307/2951479](https://doi.org/10.2307/2951479).
