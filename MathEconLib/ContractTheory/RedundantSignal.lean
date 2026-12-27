@@ -34,20 +34,29 @@ open MathEconLib.Probability MathEconLib.Decision
 
 namespace MathEconLib.ContractTheory.HiddenAction
 
-variable {A X Y : Type*} [Fintype X] [Fintype Y]
+variable {A X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+    (P : A → FinDist X) (Q : X → FinDist Y)
 
-/-- Joint observation law with an effort-independent signal row at each output.
-The decidable equality instances are retained for compatibility with the mixture constructor. -/
-noncomputable def jointSignal [DecidableEq X] [DecidableEq Y]
-    (P : A → FinDist X) (Q : X → FinDist Y) (a : A) : FinDist (X × Y) :=
-  FinDist.jointLaw (P a) Q
+/-- Joint observation law with an effort-independent signal row at each output. -/
+noncomputable def jointSignal (a : A) : FinDist (X × Y) :=
+  (P a).finMixture fun x ↦ (Q x).map (Prod.mk x)
 
-variable [DecidableEq X] [DecidableEq Y] (P : A → FinDist X) (Q : X → FinDist Y)
+/-- The joint observation law draws the output under effort `a` and then the signal from
+the row for that output. -/
+theorem jointSignal_eq_jointLaw (a : A) : jointSignal P Q a = FinDist.jointLaw (P a) Q := by
+  apply FinDist.ext
+  rintro ⟨x, y⟩
+  rw [jointSignal, FinDist.finMixture_pmf, FinDist.jointLaw_pmf, Finset.sum_eq_single x]
+  · simp [FinDist.map_apply, Finset.filter_eq']
+  · intro x' _ hx'
+    simp [FinDist.map_apply, hx']
+  · simp
 
 /-- Evaluate a joint payment by first averaging within output rows. -/
 theorem expect_jointSignal (a : A) (w : X × Y → ℝ) :
-    (jointSignal P Q a).expect w = (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x)) :=
-  FinDist.expect_jointLaw (P a) Q w
+    (jointSignal P Q a).expect w = (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x)) := by
+  rw [jointSignal_eq_jointLaw]
+  exact FinDist.expect_jointLaw (P a) Q w
 
 variable {u : ℝ → ℝ} {I : Set ℝ} {w : X × Y → ℝ} {t : X → ℝ}
 
