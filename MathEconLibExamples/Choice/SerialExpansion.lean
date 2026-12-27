@@ -23,9 +23,11 @@ stage has a constant positive price per unit of added capacity. A proposed rate 
 checked by buying just the shortfalls. To certify that no higher rate is affordable,
 exhibit one nonempty group of stages whose combined budget bound is tight.
 
-This finite special case of weak duality (Boyd and Vandenberghe, *Convex Optimization*,
-§5.2.2) needs no solver or choice of a unique bottleneck. The ordered field can be ℚ
-for exact project data. See [#1426](https://github.com/matheconlib/matheconlib/issues/1426).
+This finite special case of weak duality (Boyd and Vandenberghe (2004), *Convex Optimization*,
+§5.2.2, [DOI: 10.1017/CBO9780511804441](https://doi.org/10.1017/CBO9780511804441)) needs no
+solver or choice of a unique bottleneck. The ordered field can be ℚ for exact project data.
+See [#1426](https://github.com/matheconlib/matheconlib/issues/1426). Changes in the binding
+group as the budget varies are left to follow-up work.
 -/
 
 @[expose] public section
@@ -139,5 +141,13 @@ example : (13 : ℚ) ∈ Choice.maximizers (Preference.ofUtility id)
   · rw [mem_attainable_iff _ _ _ _ (by intro i; norm_num)]
     norm_num [spend, Fintype.sum_bool]
   · norm_num [bound, Fintype.sum_bool]
+
+/- The tight group prices a budget increase: two more units of money buy at most one more
+unit of throughput. -/
+example (r : ℚ) (hr : r ∈ attainable (fun _ : Bool ↦ 10) (fun _ ↦ 1) 8) : r - 13 ≤ 1 := by
+  have h := rate_change_le (fun _ : Bool ↦ (10 : ℚ)) (fun _ ↦ 1) 6 13 (by intro i; norm_num)
+    univ_nonempty (by norm_num [bound, Fintype.sum_bool]) (by norm_num) hr
+  norm_num [Fintype.sum_bool] at h ⊢
+  exact h
 
 end MathEconLib.Examples.Choice.SerialExpansion
