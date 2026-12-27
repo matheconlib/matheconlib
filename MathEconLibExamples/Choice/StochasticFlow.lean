@@ -69,9 +69,19 @@ theorem reversal_has_no_flow :
     ¬ ∃ q, Flow.IsUnitFlow q ∧ Flow.Recovers q reversal :=
   fun h => reversal_fails ((Flow.fullMenu_iff_flow reversal).mpr h)
 
+/-- The strict ranking zero, then one, then two. -/
+def ranking012 : Ranking.Order (Fin 3) := ⟨[0, 1, 2], by constructor <;> decide⟩
+
+/-- A point mass on this ranking passes every full-menu Block–Marschak test. -/
+theorem ranking012_blockMarschak_nonneg (x : Fin 3) (A : Finset (Fin 3))
+    (hx : x ∈ A) :
+    0 ≤ Falmagne.blockMarschak
+      (probOfFinset (mixedRule Set.univ Ranking.choose (FinDist.pure ranking012))) x A :=
+  (fullMenu_iff_blockMarschak _).mp ⟨FinDist.pure ranking012, rfl⟩ x A hx
+
 /-- A population sharing the order zero, one, two yields a unit flow on any menu domain. -/
 theorem ranking012_has_flow (D : Set (Menu (Fin 3))) :
-    let r : Ranking.Order (Fin 3) := ⟨[0, 1, 2], by constructor <;> decide⟩
+    let r := ranking012
     ∃ q, Flow.IsUnitFlow q ∧ Flow.Recovers q (mixedRule D Ranking.choose (FinDist.pure r)) := by
   dsimp only
   apply (Flow.partialMenu_iff_flow D _).mp
@@ -165,6 +175,22 @@ theorem ranking_cycle_bound (r : Ranking.Order (Fin 3)) :
   change r.val.idxOf 1 < r.val.idxOf 2 at b
   change r.val.idxOf 2 < r.val.idxOf 0 at c
   omega
+
+/-- The order zero, one, two attains the upper bound by winning the first two comparisons. -/
+theorem ranking012_cycle_score :
+    cycleScore (mixedRule binaryDomain Ranking.choose (FinDist.pure ranking012)) = 2 := by
+  classical
+  have hc (i : Fin 3) : (Ranking.choose ranking012 (binaryMenu i) : Fin 3) =
+      if i = 2 then 0 else i := by
+    have hm := (Ranking.choose ranking012 (binaryMenu i)).property
+    have hl := Ranking.choose_spec ranking012 (binaryMenu i) (if i = 2 then 0 else i)
+      (by fin_cases i <;> decide)
+    generalize (Ranking.choose ranking012 (binaryMenu i) : Fin 3) = c at hm hl ⊢
+    fin_cases i <;> fin_cases c <;> norm_num [ranking012, binaryMenu] at *
+  unfold cycleScore
+  rw [Fin.sum_univ_three]
+  norm_num [mixedRule, FinDist.finMixture_pure_left, Subtype.ext_iff,
+    observedPair, hc, winner]
 
 /-- Averaging each ranking's score under one common law preserves its bound. -/
 theorem cyclicRule_fails : ¬ IsCommonMixture Ranking.choose cyclicRule := by

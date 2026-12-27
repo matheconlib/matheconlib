@@ -45,8 +45,9 @@ open Menus FullMenus
 
 variable {X : Type*} [Fintype X] [DecidableEq X] [Nonempty X]
 
-/-- Partial data can be explained by rankings exactly when the missing menu
-probabilities admit one normalized, Block–Marschak-nonnegative completion. -/
+/-- Partial data admit one ranking lottery exactly when one normalized completion
+matches all observations and has nonnegative Block–Marschak coefficients for
+every menu `A` and every alternative `x ∈ A`. -/
 theorem partialMenu_iff_blockMarschak_completion (D : Set (Menu X)) (p : Rule D) :
     IsCommonMixture (Ranking.choose (X := X)) p ↔
       ∃ q : FullRule X, (∀ x A, x ∈ A → 0 ≤ Falmagne.blockMarschak (probOfFinset q) x A) ∧

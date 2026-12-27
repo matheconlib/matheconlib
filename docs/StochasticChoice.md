@@ -1,15 +1,17 @@
 # Finite random utility on observed menus
 
-Fix a finite nonempty set of alternatives. On each observed nonempty menu, the data specify a
-lottery over its members. One distribution over strict rankings must account for every observed
-menu. Four representations give equivalent population restrictions.
+Fix a finite nonempty set of alternatives. The data give choice probabilities on each
+observed nonempty menu. Each ranking chooses its best available alternative. Can one
+distribution over rankings reproduce every observed menu's probabilities? Its weights
+can represent population shares even when each person chooses deterministically.
+Four representations give equivalent population restrictions.
 
 | Representation | What to check |
 | --- | --- |
 | Ranking mixture (V) | The observed probabilities are a convex combination of the deterministic ranking profiles on the observed menus. |
 | Observable scores (H) | For every signed reward on menu–alternative pairs, the expected observed reward is at most the best single ranking's reward. |
 | Subset flow | One nonnegative unit flow on the subset graph reproduces the probabilities on all observed menus. |
-| Block–Marschak | With all menus observed, every Block–Marschak coefficient is nonnegative. On a partial domain, one normalized completion must satisfy the full set of inequalities. |
+| Block–Marschak | With all menus observed, every coefficient for an alternative $x \in A$ must be nonnegative. On a partial domain, one normalized completion must match all observations and have nonnegative coefficients for every menu $A$ and every $x \in A$. |
 
 For a nonempty finite dictionary, the H representation specializes the supporting-halfspace
 description of its convex hull. [Stoye (2019)](https://arxiv.org/abs/1810.10604)
@@ -38,7 +40,9 @@ $$
 A ranking chooses $x$ from $A$ precisely when every member of $A$ is still present on removing
 $x$. Conversely, decomposing a feasible flow into paths gives a common ranking lottery.
 On the full domain, Möbius inversion identifies each edge flow with its Block–Marschak
-coefficient. The lottery over whole paths can still be nonunique. For observations on a subset
+coefficient. Only $x \in A$ defines an edge out of $A$. The formula also returns values
+off the menu. For example, with one alternative chosen for sure, its coefficient at the
+empty set is $-1$. The lottery over whole paths can still be nonunique. For observations on a subset
 of menus, the equations form a linear feasibility test with auxiliary edge variables. The
 graph uses $2^n$ nodes and $n2^{n-1}$ edges on $n$ alternatives.
 [Falmagne (1978)](https://doi.org/10.1016/0022-2496(78)90048-2) · [Fiorini (2004)](https://doi.org/10.1016/j.jmp.2003.11.003) · [Turansick (2025), Section 3](https://arxiv.org/abs/2303.14249)
@@ -69,9 +73,10 @@ The [worked example](../MathEconLibExamples/Choice/StochasticFlow.lean) chooses 
 zero on their pair, then chooses zero when option two enters. Its Block–Marschak coefficient for
 zero on the pair is $-1$. Observing just that pair and the triple already rules out a unit flow.
 A second example uses only the three binary menus. A strict ranking can win at most two of
-three cyclic comparisons. The observed rule wins all three, so its expected score exceeds
-the bound for every ranking lottery. A point mass on a fixed ranking admits a unit flow on
-every observed menu family.
+three cyclic comparisons. The order $0 \succ 1 \succ 2$ wins the first two and loses
+the third, so the bound is sharp. The observed rule wins all three. A point mass on that
+same order admits a unit flow on every observed menu family and passes every full-menu
+Block–Marschak inequality for $x \in A$.
 
 The public ranking is a duplicate-free list containing every alternative. Ranking choices and
 the ranking-score theorem use this native interface. The Block–Marschak tests expose the

@@ -154,8 +154,9 @@ omit [Nonempty X] [Fintype X] in
 theorem probOfFinset_isChoiceRule (p : FullRule X) : Falmagne.IsChoiceRule (probOfFinset p) :=
   ⟨probOfFinset_nonneg p, fun _ _ hx => probOfFinset_of_not_mem p hx, probOfFinset_sum p⟩
 
-/-- A normalized rule is a common lottery over all strict rankings exactly when
-every signed, observable Block–Marschak coefficient is nonnegative. -/
+/-- A normalized full-menu rule admits one lottery over strict rankings exactly
+when the Block–Marschak coefficient is nonnegative for every menu `A` and every
+alternative `x ∈ A`. The test places no sign restriction on off-menu coefficients. -/
 theorem fullMenu_iff_blockMarschak (p : FullRule X) :
     IsCommonMixture (Ranking.choose (X := X)) p ↔
       ∀ x A, x ∈ A → 0 ≤ Falmagne.blockMarschak (probOfFinset p) x A :=
