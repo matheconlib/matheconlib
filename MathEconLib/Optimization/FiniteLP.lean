@@ -136,8 +136,8 @@ theorem prices (hx : Feasible A b x) (h : ∀ y, Feasible A b y → dotProduct c
     simpa [LinearMap.sum_apply, Fintype.sum_sum_type, a, row, coord, last] using e
   refine ⟨fun r ↦ q (.inl r), ⟨fun r ↦ hq _, fun i ↦ ?_⟩, ?_⟩
   · have e := ev (Pi.single i 1) 0
-    simp [dotProduct, Pi.single_apply, mul_ite, mul_comm (q (.inl _))] at e
     change c i ≤ ∑ r, A r i * q (.inl r)
+    simp [dotProduct, Pi.single_apply, mul_ite, mul_comm (q (.inl _))] at e
     linarith [hq (.inr (.inl i))]
   · have e := ev 0 1
     simp [dotProduct, mul_comm (q (.inl _))] at e
@@ -276,6 +276,10 @@ theorem strong_mixed (hx : Balanced A b S d x)
   change c i ≤ ∑ r, expand A S r i * u r at hcol
   change c i ≤ (∑ r, A r i * u (.inl r)) +
     ∑ j, S j i * (u (.inr (.inl j)) - u (.inr (.inr j)))
-  simpa [expand, Fintype.sum_sum_type, mul_add, Finset.sum_add_distrib, sub_eq_add_neg] using hcol
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcol
+  change c i ≤ (∑ r, A r i * u (.inl r)) +
+    ((∑ j, S j i * u (.inr (.inl j))) + ∑ j, (-S j i) * u (.inr (.inr j))) at hcol
+  simpa only [mul_sub, Finset.sum_sub_distrib, neg_mul, Finset.sum_neg_distrib,
+    sub_eq_add_neg] using hcol
 
 end MathEconLib.Optimization.FiniteLP
