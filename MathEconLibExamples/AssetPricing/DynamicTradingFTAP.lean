@@ -6,18 +6,20 @@ Authors: Bradford Cowgill
 module
 
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentMartingale
+public import MathEconLib.ForMathlib.MeasureTheory.MartingaleRepresentation
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 
 import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
-# Two formulations of the first FTAP on the two-step walk
+# The first and second FTAPs on the two-step walk
 
 The signals of `DynamicTrading` are the information available just before each trade:
 nothing at date zero, the first move at date one, and the full state at date two.
 The finite no-arbitrage result supplies the hypothesis of the general-state theorem.
 The uniform finite pricing law also gives a martingale after taking its associated measure.
+Finite replication implies that this law is unique. Its four states attain the support bound.
 -/
 
 @[expose] public section
@@ -144,5 +146,54 @@ private theorem martingale_of_fair (d : FinDist State)
 
 /-- The same uniform law used in the finite FTAP prices the walk at both dates. -/
 theorem martingale_uniform : Martingale price information law := martingale_of_fair _ fair_uniform
+
+private theorem price_min_two (t : ℕ) : price (min t 2) = price t := by
+  rcases le_or_gt t 2 with ht | ht
+  · rw [min_eq_left ht]
+  · funext ω
+    have h₀ : t ≠ 0 := by omega
+    have h₁ : t ≠ 1 := by omega
+    simp [price, min_eq_right ht.le, h₀, h₁]
+
+/-- The finite tree's replicating strategies imply uniqueness of its martingale law. -/
+theorem unique_martingale_law :
+    ∃! Q : Measure State, IsProbabilityMeasure Q ∧ Q ≪ law ∧ law ≪ Q ∧
+      Martingale (fun t ↦ price (min t 2)) information Q := by
+  have hm : Martingale (fun t ↦ price (min t 2)) information law := by
+    simpa only [price_min_two] using martingale_uniform
+  apply (existsUnique_equivalent_martingale_iff
+    ⟨law, inferInstance, Measure.AbsolutelyContinuous.rfl, Measure.AbsolutelyContinuous.rfl, hm⟩).2
+  intro y _
+  obtain ⟨⟨a, z⟩, hz⟩ := replicate_tree y
+  let h (t : ℕ) (ω : State) : ℝ :=
+    if t = 0 then z false (history false ω) else z true (history true ω)
+  refine ⟨a, h, ?_, ae_of_all _ fun ω ↦ ?_⟩
+  · intro t ht
+    have ht' : t = 0 ∨ t = 1 := by omega
+    rcases ht' with rfl | rfl
+    · rw [information_zero]
+      exact ((measurable_of_countable (z false)).comp
+        (comap_measurable (history false))).stronglyMeasurable
+    · rw [information_one]
+      exact ((measurable_of_countable (z true)).comp
+        (comap_measurable (history true))).stronglyMeasurable
+  · have hω := congrFun hz ω
+    change a + gains history step z ω = y ω at hω
+    simpa [h, Finset.sum_range_succ, first_increment, second_increment, gains, mul_comm, add_comm]
+      using hω.symm
+
+/-- The two-step walk attains the support bound `(1 + 1)^2` for one traded risk. -/
+theorem support_bound_attained : (law.map (id : State → State)).support.encard = 4 := by
+  have hle : (law.map (id : State → State)).support.encard ≤ 4 := by
+    simpa using encard_support_map_le_of_existsUnique_equivalent_martingale
+      unique_martingale_law (measurable_id : Measurable (id : State → State))
+  refine le_antisymm hle ?_
+  have hs : law.support = Set.univ := Set.eq_univ_of_forall fun ω ↦ by
+    apply (Measure.mem_support_iff_forall ω).2
+    intro U hU
+    exact (pos_iff_ne_zero.mpr (law_singleton_ne_zero ω)).trans_le
+      (measure_mono (Set.singleton_subset_iff.mpr (mem_of_mem_nhds hU)))
+  rw [Measure.map_id, hs, Set.encard_univ]
+  norm_num [Fintype.card_prod]
 
 end MathEconLib.Examples.DynamicTradingFTAP
