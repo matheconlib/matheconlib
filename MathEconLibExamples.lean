@@ -9,6 +9,7 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetPricing.Bond
+public import MathEconLibExamples.AssetPricing.SectorLimits
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
