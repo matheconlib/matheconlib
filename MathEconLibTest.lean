@@ -145,6 +145,7 @@ import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
+import MathEconLibTest.Optimization.CappedDispatch
 import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
