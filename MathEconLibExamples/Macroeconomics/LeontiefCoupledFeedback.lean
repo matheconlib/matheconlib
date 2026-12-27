@@ -140,7 +140,8 @@ theorem feedback_inverse (ha : ∀ i j, 0 ≤ A i j) (hp : Productive A)
       (1 - A)⁻¹ * U * (1 - feedbackGain A U V)⁻¹ * V * (1 - A)⁻¹ := by
   ext i j
   have h := congrFun (feedback_output ha hp U V hu hv hpG (Pi.single j 1)) i
-  simpa only [mulVec_mulVec, mulVec_single_one, Pi.add_apply, Matrix.add_apply, Matrix.mul_assoc] using h
+  simp only [mulVec_mulVec, Matrix.mul_assoc] at h
+  simpa only [mulVec_single_one, col_apply, Pi.add_apply, Matrix.add_apply, Matrix.mul_assoc] using h
 
 /-- Two individually sustainable one-way links can jointly form a closed
 unit feedback cycle, so independent shock checks do not compose. -/
