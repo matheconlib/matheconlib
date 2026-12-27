@@ -7,6 +7,8 @@ module
 
 public import MathEconLibExamples.Econometrics.PetrinSurveyAdjoint
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import MathEconLibExamples.Econometrics.PetrinCurvature
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -77,6 +79,25 @@ For common draw-specific price slopes, q_j (1[j=k]−q_k) is symmetric in j,k. -
 noncomputable def pricing [DecidableEq J] (w : I → ℝ) (own : Matrix J J ℝ)
     (a : I → ℝ) (q : I → J → ℝ) : Matrix J J ℝ :=
   fun j k => own j k * ∑ i, w i * a i * q i j * ((if j = k then 1 else 0) - q i k)
+
+/-- A firm's pricing block is invertible for a nonempty set of draws with positive weights
+and price sensitivities, positive product probabilities, and positive outside mass.
+The firm selects its products from the full menu and retains its denominator. -/
+theorem firm_pricing_inverse_mul {F : Type*} [Fintype F] [DecidableEq F]
+    [Nonempty I] (select : F ↪ J)
+    (w a : I → ℝ) (q : I → J → ℝ) (hw : ∀ i, 0 < w i) (ha : ∀ i, 0 < a i)
+    (hq : ∀ i j, 0 < q i j) (hout : ∀ i, (∑ j, q i j) < 1) :
+    let M := pricing w (fun _ _ => 1) a (fun i j => q i (select j))
+    M⁻¹ * M = 1 := by
+  classical
+  intro M
+  have hM : M = (PetrinCurvature.curvature w a q).submatrix select select := by
+    ext j k
+    simp only [M, pricing, one_mul, Matrix.submatrix_apply, PetrinCurvature.curvature_entry,
+      select.injective.eq_iff]
+  rw [hM]
+  exact Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp
+    (PetrinCurvature.firm_block_isUnit select select.injective w a q hw ha hq hout))
 
 omit [Fintype J] in
 /-- All three product-rule terms are retained: the slope and both probabilities
