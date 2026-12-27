@@ -3,7 +3,9 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import MathEconLib.Optimization.ResourceMenu
+module
+
+public import MathEconLib.Optimization.ResourceMenu
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
@@ -45,7 +47,7 @@ end
 
 /- Two jobs each earn one and use three units of their own resource. Idle earns zero.
 At unit budgets, every lottery earning at least two thirds must use all three plans. -/
-private noncomputable def jobs : ConstrainedProgram (Fin 3) Bool Empty where
+public noncomputable def jobs : ConstrainedProgram (Fin 3) Bool Empty where
   objective i := if i = 2 then 0 else 1
   ineq r i := if i = (if r then 1 else 0) then -2 else 1
   eq := Empty.elim
