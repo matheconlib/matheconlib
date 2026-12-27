@@ -42,6 +42,7 @@ noncomputable def expectLinearMap : (α → ℝ) →ₗ[ℝ] ℝ where
   map_smul' := d.expect_smul
 
 /-- Evaluating the expectation functional gives the expected value. -/
+@[simp]
 lemma expectLinearMap_apply (x : α → ℝ) : d.expectLinearMap x = d.expect x := rfl
 
 /-- Covariance with a fixed real-valued function, as a linear functional on the second function. -/
