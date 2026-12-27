@@ -50,9 +50,10 @@ theorem hits {c r : Finset I} (hc : valid hard keep terms c)
   exact hc.2 ⟨x, hx, fun i hi => h i (hc.1 hi) fun hr' => miss ⟨i, hr', hi⟩⟩
 
 /-- Completeness for the family of all conflicts. The retained set itself witnesses failure. -/
-theorem repairs_iff [DecidableEq I] {r : Finset I} (sub : r ⊆ terms) :
+theorem repairs_iff {r : Finset I} (sub : r ⊆ terms) :
     repairs hard keep terms r ↔
       ∀ c, valid hard keep terms c → ∃ i ∈ r, i ∈ c := by
+  classical
   refine ⟨fun hr _ hc => hits hard keep terms hc hr, fun hit => ⟨sub, ?_⟩⟩
   by_contra fail
   obtain ⟨i, hi, hc⟩ := hit (terms \ r) ⟨Finset.sdiff_subset, fun h => by
