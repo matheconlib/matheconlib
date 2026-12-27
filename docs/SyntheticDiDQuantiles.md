@@ -5,6 +5,10 @@ counterfactual distribution?** The answer can depend on the rank masses.
 Even after correcting a crossing, the mean may move. The example below
 separates those two restrictions and gives a sharp test for each.
 
+For fitting large panels, the [optimization guide](SyntheticDiDQuantileOptimization.md)
+gives a stopping criterion, a convergence rate and a separate bound on how much
+a different optimal weight vector could change the reported counterfactual.
+
 ## Start with a two-cell example
 
 Each row gives two values of a quantile step function. The lower value

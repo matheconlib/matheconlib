@@ -12,7 +12,10 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.Factors
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Optimality
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Paper
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Profile
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileCompression
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileConvergence
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileEstimator
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileGram
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Sampling
 public import MathEconLibExamples.Econometrics.SyntheticDiD.SmallSystem
 
@@ -30,6 +33,9 @@ Use this umbrella for the entire example or import one component directly.
 * `Bounds` connects attainable effects and optimization over tied weights.
 * `QuantileEstimator` fits distributional controls and checks whether donor
   pools support one missing quantile curve, optionally at a specified mean.
+* `QuantileConvergence` bounds the loss and time to a certified fit.
+  `QuantileGram` and `QuantileCompression` support large rank grids.
+  See `docs/SyntheticDiDQuantileOptimization.md` for prediction stability.
 * `Sampling` transfers a supplied joint error bound to adaptive weights.
 
 See `docs/SyntheticDiD.md` for assumptions, examples and the roadmap.
