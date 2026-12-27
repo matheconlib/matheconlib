@@ -17,9 +17,10 @@ after financing at the safe rate. Agents can borrow, lend and short without cons
 Their beliefs agree, their risk aversions may differ, and market supply is an aggregate
 excess payoff. An investor's wealth-independent safe component is omitted.
 
-This is a conditional pricing implication, with neither equilibrium existence nor
-uniqueness of asset holdings assumed as a conclusion. No market variance is cancelled.
-See [Sharpe (1964)](https://doi.org/10.1111/j.1540-6261.1964.tb02865.x).
+For a given space of financed payoffs and a supply in that space, the aggregate
+covariance identity characterizes the existence of clearing optimal demands.
+See [Sharpe (1964), Capital Asset Prices: A Theory of Market Equilibrium under
+Conditions of Risk](https://doi.org/10.1111/j.1540-6261.1964.tb02865.x).
 -/
 
 @[expose] public section
@@ -62,6 +63,31 @@ theorem clearing_price (hγ : ∀ i, 0 < γ i)
   rw [((demand_iff π S (hγ i).le _).mp (hopt i)).2 d hd, inv_mul_cancel_left₀ (hγ i).ne',
     cov_comm]
 
+-- The converse proof is adapted from @kajitetsuya's review of MathEconLib #1297.
+/-- Optimal demands clear a given supply exactly when the supply belongs to the
+traded space and satisfies the covariance identity. Each investor can hold the
+share of supply given by their fraction of aggregate risk tolerance. -/
+theorem exists_clearing_iff [Nonempty I] (S : Submodule ℝ (Ω → ℝ))
+    (hγ : ∀ i, 0 < γ i) (m : Ω → ℝ) :
+    (∃ x : I → Ω → ℝ, (∀ i, x i ∈ Choice.maximizers
+        (Preference.ofUtility (score π (γ i))) (S : Set (Ω → ℝ))) ∧ ∑ i, x i = m) ↔
+      m ∈ S ∧ ∀ d ∈ S, (∑ i, (γ i)⁻¹) * mean π d = cov π m d := by
+  constructor
+  · rintro ⟨x, hopt, clear⟩
+    exact ⟨clear ▸ S.sum_mem fun i _ ↦ (hopt i).1,
+      fun d hd ↦ clearing_price π hγ hopt clear hd⟩
+  · rintro ⟨hm, h⟩
+    have ht : 0 < ∑ i, (γ i)⁻¹ :=
+      Finset.sum_pos (fun i _ ↦ inv_pos.mpr (hγ i)) Finset.univ_nonempty
+    refine ⟨fun i ↦ ((γ i)⁻¹ / ∑ j, (γ j)⁻¹) • m, fun i ↦ ?_, ?_⟩
+    · refine (demand_iff π S (hγ i).le _).mpr ⟨S.smul_mem _ hm, fun d hd ↦ ?_⟩
+      rw [cov_comm, map_smul, cov_comm, ← h d hd, smul_eq_mul]
+      rw [div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ ht.ne',
+        mul_inv_cancel_left₀ (hγ i).ne']
+    · rw [← Finset.sum_smul]
+      simp only [div_eq_mul_inv]
+      rw [← Finset.sum_mul, mul_inv_cancel₀ ht.ne', one_smul]
+
 /-- CAPM in cross-multiplied form. Only a nonempty investor population and positive
 individual risk aversions are needed to cancel aggregate risk tolerance. -/
 theorem capm [Nonempty I] (hγ : ∀ i, 0 < γ i)
@@ -86,6 +112,39 @@ theorem zero_covariance [Nonempty I] (hγ : ∀ i, 0 < γ i)
   have ht : 0 < ∑ i, (γ i)⁻¹ :=
     Finset.sum_pos (fun i _ ↦ inv_pos.mpr (hγ i)) Finset.univ_nonempty
   exact (mul_eq_zero.mp ((clearing_price π hγ hopt clear hd).trans hz)).resolve_left ht.ne'
+
+/-- With equally likely market payoffs of zero and two, investors with risk
+aversions three and three halves optimally hold one third and two thirds of supply. -/
+theorem unequal_risk_aversion_clearing :
+    let prior := FinDist.mixture (⟨1 / 2, by constructor <;> norm_num⟩ : unitInterval)
+      (FinDist.pure true) (FinDist.pure false)
+    let market : Bool → ℝ := fun state ↦ if state then 2 else 0
+    let S := ℝ ∙ market
+    let riskAversion : Bool → ℝ := fun i ↦ if i then 3 else 3 / 2
+    let share : Bool → ℝ := fun i ↦ if i then 1 / 3 else 2 / 3
+    (∀ i, share i • market ∈ Choice.maximizers
+      (Preference.ofUtility (score prior (riskAversion i))) (S : Set (Bool → ℝ))) ∧
+        ∑ i, share i • market = market := by
+  intro prior market S riskAversion share
+  have hmean : mean prior market = 1 := by
+    norm_num [prior, market, mean, FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul]
+  have hvar : cov prior market market = 1 := by
+    rw [variance_eq, show prior.expect market = 1 from hmean]
+    norm_num [prior, market, FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul]
+  have hm : market ∈ S := Submodule.mem_span_singleton_self market
+  constructor
+  · intro i
+    have hγ : 0 ≤ riskAversion i := by cases i <;> norm_num [riskAversion]
+    have hshare : riskAversion i * share i = 1 := by
+      cases i <;> norm_num [riskAversion, share]
+    refine (demand_iff prior S hγ _).mpr ⟨S.smul_mem _ hm, fun d hd ↦ ?_⟩
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hd
+    rw [map_smul, map_smul, cov_comm prior (share i • market) market, map_smul, hmean, hvar]
+    simp only [smul_eq_mul, mul_one]
+    rw [mul_left_comm, hshare, mul_one]
+  · rw [Fintype.sum_bool]
+    change (1 / 3 : ℝ) • market + (2 / 3 : ℝ) • market = market
+    rw [← add_smul, show (1 / 3 : ℝ) + 2 / 3 = 1 by norm_num, one_smul]
 
 /-- A binding position limit matters. If only nonpositive positions in a sure unit
 payoff are feasible, zero is optimal despite the positive marginal gain from buying. -/
