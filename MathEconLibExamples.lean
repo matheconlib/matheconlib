@@ -70,6 +70,7 @@ public import MathEconLibExamples.Process.NoisyRecovery
 public import MathEconLibExamples.Process.Recovery
 public import MathEconLibExamples.Process.RecoveryBellman
 public import MathEconLibExamples.Process.RecoveryRisk
+public import MathEconLibExamples.Process.RecoveryRouting
 public import MathEconLibExamples.Process.RecoverySubscription
 public import MathEconLibExamples.Process.RecoveryValue
 public import MathEconLibExamples.RevealedPreference
