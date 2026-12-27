@@ -40,6 +40,10 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
 * `Quasisupermodular.isSublattice_maximizers`: maximizers on a sublattice form a sublattice.
 * `monotone_of_maximizers_eq_singleton`: unique maximizers on rising feasible sets rise with the
   parameter.
+* `exists_least_monotone_maximizer_extension`, `exists_greatest_monotone_maximizer_extension`:
+  pointwise extremal monotone optimal extensions of monotone optimal observations, under complete
+  quasisupermodular preferences with single crossing and nonempty finite menus rising in the
+  strong set order.
 
 ## Implementation notes
 
@@ -47,8 +51,8 @@ Maximizers are `Choice.maximizers`: the feasible alternatives weakly preferred t
 alternative. Ties are retained and existence is not assumed. Under an incomplete preference, a
 maximal alternative, one to which no feasible alternative is strictly preferred, need not be a
 maximizer, and even a nonempty finite feasible set can have no maximizer. A set of maximizers may
-be empty, and the empty set lies both below and above every set in the strong set order. No
-finiteness, completeness of the lattice, or topology is assumed.
+be empty, and the empty set lies both below and above every set in the strong set order. The
+strong-set-order comparison assumes no finiteness, completeness of the lattice, or topology.
 
 The paper states its conditions for real-valued objectives. Here they are stated for preferences,
 and the strict clauses use strict preference `≺[R]`. `quasisupermodular_ofUtility_iff` and
@@ -325,9 +329,11 @@ private theorem exists_least_selection {M : T → Set X}
   · rintro z ⟨hz, heq, hzmem⟩ t
     exact lower le_rfl ⟨hzmem t, fun s hs h ↦ (heq hs).symm.le.trans (hz h)⟩
 
-/-- A monotone choice of maximizers on any observed set of parameters extends to a monotone
-choice everywhere, even with ties. The extension can be taken pointwise least among all such
-extensions. Only the menus need to be finite.
+/-- Assume complete quasisupermodular preferences with single crossing and nonempty finite
+menus that rise in the strong set order. A monotone choice of maximizers on any observed set
+of parameters extends to a monotone choice everywhere, even with ties. The extension can be
+taken pointwise least among all such extensions. Neither the parameter preorder nor the
+observed set needs to be finite.
 
 At each parameter retain the maximizers above all observations at weakly lower parameters.
 A maximal maximizer survives by join closure. Taking a minimal survivor then gives the least
@@ -346,7 +352,10 @@ theorem exists_least_monotone_maximizer_extension {R : T → CompletePreference 
     (fun t ↦ (hfin t).subset (maximizers_subset _ _))
     (fun t ↦ maximizers_nonempty_of_finite (R t) (hfin t) (hne t)) hx hobs
 
-/-- The pointwise greatest monotone optimal policy agreeing with the observations exists.
+/-- Assume complete quasisupermodular preferences with single crossing and nonempty finite
+menus that rise in the strong set order. A monotone choice of maximizers on any observed set
+of parameters extends to a pointwise greatest monotone optimal policy agreeing with those
+observations. Neither the parameter preorder nor the observed set needs to be finite.
 Reverse both orders on the maximizer correspondence, keeping preferences unchanged. -/
 theorem exists_greatest_monotone_maximizer_extension {R : T → CompletePreference X}
     (hq : ∀ t, Quasisupermodular (R t : Preference X))
