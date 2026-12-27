@@ -54,7 +54,8 @@ def period (K h a : ℝ) : ℝ := max a (Real.sqrt (K / h))
 theorem cost_gap (ha : 0 < a) (ht : 0 < t) :
     (cost K h t - cost K h a) * (t * a) = (t - a) * (h * (t * a) - K) := by
   unfold cost
-  field_simp <;> ring
+  field_simp
+  ring
 
 /-- Every feasible deviation from the proposed period is strictly costly. -/
 theorem cost_lt (hK : 0 < K) (hh : 0 < h) (ha : 0 < a) (ht : a ≤ t)
