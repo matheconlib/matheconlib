@@ -5,7 +5,7 @@ Authors: Sven Benson
 -/
 module
 
-import MathEconLib.Optimization.BatchCycle
+public import MathEconLib.Optimization.BatchCycle
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -14,6 +14,10 @@ import Mathlib.Tactic.NormNum
 At half load, cleaning times 4 and 1.5 impose minimum periods 8 and 3.
 With setup cost 16 and inventory coefficient 1, the upgrade saves 2 per time unit.
 -/
+
+public section
+
+namespace MathEconLibTest.Optimization.BatchCycle
 
 open MathEconLib.Optimization.BatchCycle
 
@@ -27,7 +31,8 @@ example (t : ℝ) :
     (by norm_num) (by norm_num) (by norm_num)]
   norm_num [period, max_def, show Real.sqrt 16 = 4 by simpa using root]
 
-example (fee : ℝ) :
+/-- The plant can afford a recurring fee of at most two. -/
+theorem affordable_iff (fee : ℝ) :
     (∃ x : ℝ, 3 ≤ x ∧ cost 16 1 x + fee ≤ cost 16 1 (period 16 1 8)) ↔ fee ≤ 2 := by
   rw [fee_iff (K := 16) (h := 1) (b := 3)
     (by norm_num) (by norm_num) (by norm_num)]
@@ -37,3 +42,5 @@ example : ¬cost 16 1 (period 16 1 2) < cost 16 1 (period 16 1 4) := by
   rw [savings_iff (K := 16) (h := 1) (b := 2) (a := 4)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num), root]
   exact lt_irrefl _
+
+end MathEconLibTest.Optimization.BatchCycle
