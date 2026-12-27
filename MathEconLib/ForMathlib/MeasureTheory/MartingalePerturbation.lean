@@ -25,11 +25,12 @@ namespace MeasureTheory
 
 variable {Ω E : Type*} {m : MeasurableSpace Ω} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {𝓕 : Filtration ℕ m}
-    {P : Measure Ω} [IsProbabilityMeasure P] {S : ℕ → Ω → E}
+    {P : Measure Ω} {S : ℕ → Ω → E}
 
 /-- If a perturbation is observable at the start of a period it already has zero
 moments against that period's martingale increments. -/
-public theorem Martingale.setIntegral_smul_sub_eq_zero (hM : Martingale S 𝓕 P)
+public theorem Martingale.setIntegral_smul_sub_eq_zero [IsFiniteMeasure P]
+    (hM : Martingale S 𝓕 P)
     {t : ℕ} {z : Ω → ℝ} (hz : StronglyMeasurable[𝓕 t] z)
     (hb : ∃ C : ℝ, ∀ ω, ‖z ω‖ ≤ C) {A : Set Ω} (hA : MeasurableSet[𝓕 t] A) :
     (∫ ω in A, z ω • (S (t + 1) ω - S t ω) ∂P) = 0 := by
@@ -48,6 +49,8 @@ public theorem Martingale.setIntegral_smul_sub_eq_zero (hM : Martingale S 𝓕 P
   change (∫ ω in A, (z • (S (t + 1) - S t)) ω ∂P) = 0
   rw [← setIntegral_condExp (𝓕.le t) hz' hA]
   exact integral_eq_zero_of_ae (ae_restrict_of_ae he')
+
+variable [IsProbabilityMeasure P]
 
 /-- **The perturbation argument for uniqueness.** If the martingale law is unique at a
 finite horizon, a bounded mean-zero random variable with zero cross-moments against all
