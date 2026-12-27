@@ -38,6 +38,10 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
 * `singleCrossing_iff_lt`: for partially ordered actions and parameters, the paper's strict
   binders give the same condition.
 * `Quasisupermodular.isSublattice_maximizers`: maximizers on a sublattice form a sublattice.
+* `exists_monotone_maximizer_eq_iff`: a compatible monotone optimal policy can attain exactly
+  the maximizers satisfying the observation bounds at a given parameter.
+* `unique_monotone_maximizer_iff`: the observations identify the policy exactly when these
+  bounds leave only the given policy's choice at every parameter.
 * `monotone_of_maximizers_eq_singleton`: unique maximizers on rising feasible sets rise with the
   parameter.
 
@@ -232,8 +236,10 @@ theorem strongSetLE_maximizers {R : T → Preference X} (hq : ∀ t, Quasisuperm
   (hq t').strongSetLE_maximizers (fun _ _ h ↦ hc.weak h ht) (fun _ _ h ↦ hc.strict h ht) hS
 
 
-/-- Given one monotone optimal policy matching the data, a proposed choice at `t` is attainable
-exactly when it is optimal and respects all comparable observations. Menus can be infinite.
+/-- Suppose preferences are quasisupermodular and have single crossing, and menus rise in the
+strong set order. Given a monotone optimal policy `y` matching the data, a proposed choice at `t`
+is attainable exactly when it is optimal and respects all comparable observations. Menus can be
+infinite.
 Meet with the proposed action below `t`, then join with it above `t`. Both operations apply
 at parameters equivalent to `t` in the preorder. -/
 theorem exists_monotone_maximizer_eq_iff {R : T → Preference X}
@@ -293,8 +299,10 @@ theorem exists_monotone_maximizer_eq_iff {R : T → Preference X}
   · simp only [w, le_refl, ↓reduceIte]
     exact sup_eq_left.mpr inf_le_right
 
-/-- Observations identify a monotone optimal policy exactly when the two observation bounds
-leave no other maximizer at any parameter. No search over alternative policies is needed. -/
+/-- Suppose preferences are quasisupermodular and have single crossing, and menus rise in the
+strong set order. Given a compatible monotone optimal policy `y`, observations identify the policy
+exactly when the two observation bounds leave no other maximizer at any parameter. No search over
+alternative policies is needed. -/
 theorem unique_monotone_maximizer_iff {R : T → Preference X}
     (hq : ∀ t, Quasisupermodular (R t)) (hc : SingleCrossing R) {S : T → Set X}
     (hS : ∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t))
