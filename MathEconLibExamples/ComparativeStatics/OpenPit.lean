@@ -14,18 +14,26 @@ import Mathlib.Tactic.Linarith
 /-!
 # Price sensitivity of optimal open pits
 
-A pit is a finite collection of blocks. Removing a block needs removing all its
+A pit is a finite collection of blocks. Removing a block requires removing all its
 prerequisites, which may include unprofitable overburden. The mine sells all recovered
 output at one price. Costs and prerequisites stay fixed. There is no capacity constraint,
 discounting or production schedule.
 
-The closure model follows Lerchs and Grossmann (1965), *Optimal Design of Open-Pit Mines*.
+The closure model follows Lerchs and Grossmann (1965).
 For the connection to cuts see [Hochbaum (2001)](https://doi.org/10.1002/net.1012).
 Here we apply MEL's Topkis theorem to compare all optima without computing a cut.
 
-A price increase permits nested optimal choices. For a strict increase, any blocks lost
+Assume `0 ≤ output i` for every block. A price increase permits nested optimal choices.
+For a strict increase, any blocks lost
 between two optima must collectively have zero output and zero cost. With nonnegative
 costs, even a barren block with positive removal cost must therefore be retained.
+
+## References
+
+* H. Lerchs and I. F. Grossmann (1965), *Optimum Design of Open-Pit Mines*,
+  CIM Bulletin **58**(633), 47–54.
+* D. S. Hochbaum (2001), *A new–old algorithm for minimum-cut and maximum-flow in closure
+  graphs*, Networks **37**(4), 171–193. [DOI](https://doi.org/10.1002/net.1012).
 -/
 
 @[expose] public section
@@ -84,7 +92,8 @@ private theorem modular (output cost : B → R) (p : R) (s t : Finset B) :
 
 variable {needs : B → B → Prop} {output cost : B → R} {p q : R} {s t : Finset B}
 
-/-- The intersection is optimal at the lower price and the union at the higher price. -/
+/-- With nonnegative output, the intersection is optimal
+ at the lower price and the union at the higher price. -/
 theorem optimal_strongSetLE (ho : ∀ i, 0 ≤ output i) (hp : p ≤ q) :
     StrongSetLE (optimal needs output cost p) (optimal needs output cost q) := by
   apply strongSetLE_ofValue_of_supermodular
@@ -96,7 +105,8 @@ theorem optimal_strongSetLE (ho : ∀ i, 0 ≤ output i) (hp : p ≤ q) :
   unfold profit
   linarith only [mul_nonneg (sub_nonneg.mpr hru) (sub_nonneg.mpr h)]
 
-/-- At strictly higher prices, any discarded bundle breaks even at both prices. -/
+/-- With nonnegative output and strictly increasing prices, the discarded bundle has
+zero aggregate output and zero aggregate cost. -/
 theorem discarded_totals (ho : ∀ i, 0 ≤ output i) (hp : p < q)
     (hs : s ∈ optimal needs output cost p) (ht : t ∈ optimal needs output cost q) :
     (∑ i ∈ s \ t, output i) = 0 ∧ (∑ i ∈ s \ t, cost i) = 0 := by
@@ -120,7 +130,8 @@ theorem discarded_totals (ho : ∀ i, 0 ≤ output i) (hp : p < q)
   rw [hz] at h₁ h₃
   exact ⟨hz, by linarith only [h₁, h₂, h₃]⟩
 
-/-- Nonnegative costs rule out cancellation between discarded blocks. -/
+/-- With nonnegative output and costs, each block discarded after a strict price rise
+has zero output and zero cost. -/
 theorem discarded_block (ho : ∀ i, 0 ≤ output i) (hc : ∀ i, 0 ≤ cost i) (hp : p < q)
     (hs : s ∈ optimal needs output cost p) (ht : t ∈ optimal needs output cost q)
     {i : B} (hi : i ∈ s \ t) : output i = 0 ∧ cost i = 0 := by
@@ -129,17 +140,21 @@ theorem discarded_block (ho : ∀ i, 0 ≤ output i) (hc : ∀ i, 0 ≤ cost i) 
     (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ hc j)).mp k i hi⟩
 
 omit [DecidableEq B] in
-/-- If every block produces output or costs money to remove, all optimal pits nest
+/-- With nonnegative output, if each block produces output or costs money to remove,
+all optimal pits nest
 across strictly ordered prices, without any tie-breaking convention. -/
-theorem subset_of_price_lt (ho : ∀ i, 0 ≤ output i) (hc : ∀ i, 0 ≤ cost i)
+theorem subset_of_price_lt (ho : ∀ i, 0 ≤ output i)
     (hpos : ∀ i, 0 < output i ∨ 0 < cost i) (hp : p < q)
     (hs : s ∈ optimal needs output cost p) (ht : t ∈ optimal needs output cost q) :
     s ⊆ t := by
   classical
+  obtain ⟨h, k⟩ := discarded_totals ho hp hs ht
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ ho j)).mp h
+  have pos : ∀ j ∈ s \ t, 0 < cost j :=
+    fun j hj ↦ (hpos j).resolve_left (not_lt.mpr (hz j hj).le)
   intro i hi
   by_contra hn
-  obtain ⟨h, k⟩ := discarded_block ho hc hp hs ht (Finset.mem_sdiff.mpr ⟨hi, hn⟩)
-  exact (hpos i).elim (ne_of_gt · h) (ne_of_gt · k)
+  exact (Finset.sum_pos pos ⟨i, Finset.mem_sdiff.mpr ⟨hi, hn⟩⟩).ne' k
 
 -- A free barren block may disappear at a higher price.
 example :
