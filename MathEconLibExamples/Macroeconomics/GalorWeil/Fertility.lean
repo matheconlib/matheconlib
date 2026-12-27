@@ -160,7 +160,8 @@ lemma feasible_time_le {F : Fertility} {z n : ℝ} (hz : 0 < z)
   have := (div_le_iff₀ hz).mpr (by simpa [mul_comm] using hf.2)
   nlinarith
 
-/-- Feasibility requires income to cover subsistence when child-rearing cost is nonnegative. -/
+/-- With positive potential income and nonnegative time cost per child, feasibility implies
+that income covers subsistence. -/
 lemma feasible_income {F : Fertility} {z n : ℝ} (hk : 0 ≤ F.k)
     (hz : 0 < z) (hf : F.Feasible z n) : F.c ≤ z := by
   have ht := mul_nonneg hf.1 hk

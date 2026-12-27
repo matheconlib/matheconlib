@@ -28,6 +28,7 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
@@ -68,8 +69,12 @@ public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
+public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
+public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
+public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
@@ -100,6 +105,7 @@ public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
+public import MathEconLib.GameTheory.Stochastic.Basic
 public import MathEconLib.GameTheory.Strategic.Basic
 public import MathEconLib.GameTheory.Strategic.Bayesian.Correlated
 public import MathEconLib.GameTheory.Strategic.Bayesian.Finite
@@ -124,6 +130,10 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.GeneralEquilibrium.PureExchange.Demand
 public import MathEconLib.GeneralEquilibrium.PureExchange.Existence
 public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
+public import MathEconLib.GeneralEquilibrium.PureExchange.HouseholdProgram
+public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
+public import MathEconLib.Identification
+public import MathEconLib.Identification.Linear
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
@@ -193,6 +203,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Preferences
@@ -209,6 +220,7 @@ public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
+public import MathEconLib.Probability.FinDist.Instruments
 public import MathEconLib.Probability.FinDist.Kernel
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Map
@@ -227,6 +239,7 @@ public import MathEconLib.RevealedPreference.WGARP
 public import MathEconLib.RevealedPreference.WGARP.Basic
 public import MathEconLib.RevealedPreference.WGARP.Characterization
 public import MathEconLib.RevealedPreference.WGARP.Choice
+public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
