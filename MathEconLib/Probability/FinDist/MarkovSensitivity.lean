@@ -41,17 +41,29 @@ def PoissonCondition (P : α → FinDist α) (K : ℝ) : Prop :=
 /-- Compare two raw reward functions and their Poisson solutions. Only the
 comparison potential needs a supplied sup bound (choose its gauge freely). -/
 structure RewardPair (P Q : α → FinDist α) (ε H B : ℝ) where
+  /-- Raw reward under the reference kernel. -/
   reward : α → ℝ
+  /-- Raw reward under the comparison kernel. -/
   other : α → ℝ
+  /-- Reference centering constant. -/
   mean : ℝ
+  /-- Comparison centering constant. -/
   otherMean : ℝ
+  /-- Reference Poisson potential. -/
   v : α → ℝ
+  /-- Comparison Poisson potential. -/
   w : α → ℝ
+  /-- Reference equation for the centered reward. -/
   poisson : ∀ i, v i - (P i).expect v = reward i - mean
+  /-- Comparison equation for the centered reward. -/
   comparison : ∀ i, w i - (Q i).expect w = other i - otherMean
+  /-- Pointwise bound on the raw reward change. -/
   error : ∀ i, |reward i - other i| ≤ ε
+  /-- Sup norm certificate for the chosen comparison potential. -/
   size : ∀ i, |w i| ≤ H
+  /-- Uniform bound on reference increments. -/
   left : ∀ i j, |v j - (P i).expect v| ≤ B
+  /-- Uniform bound on comparison increments. -/
   right : ∀ i j, |w j - (Q i).expect w| ≤ B
 
 /-- Conditional product of two Poisson innovations. -/
