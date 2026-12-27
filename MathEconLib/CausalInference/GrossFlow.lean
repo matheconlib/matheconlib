@@ -15,7 +15,8 @@ Let types have a finite law `μ`, and let the instrument change from `z` to `z'`
 a treatment event shows only a net flow, the inflow minus the outflow. If no type of positive
 probability leaves the event, the increase in its probability is the inflow. If none enters it, the
 decrease is the outflow. Each statement needs its own direction only, and it applies to any event,
-including a threshold of a real-valued dose.
+including a threshold of a real-valued dose. The same identity holds with a weight on each type,
+such as the effect of a treatment or an indicator of a potential outcome.
 
 Now let `q : T → C` sort treatments into finitely many categories. The probability that a type
 switches category is a gross flow, which depends on the joint law of the two potential treatments.
@@ -36,7 +37,8 @@ with them, so that it equals `D z ω` when the instrument is `z`, and that the i
 independent of the type `ω`, as under randomized assignment. Then, for each `z` assigned with
 positive probability, the observed share of a treatment event among those with instrument `z` is its
 probability under the law of `D z`, and the results below apply to the observed shares. This step is
-`PotentialResponse.probEvent_observed_div_eq`. Nothing here concerns outcomes.
+`PotentialResponse.probEvent_observed_div_eq`. The weights in `NoExit.expect_enter_eq` are arbitrary
+functions of the type, and nothing here says when a weighted mean can be recovered from data.
 
 The law `μ` and the response `D` are given throughout. Equality in the bound on switching is a
 restriction on them. The joint law in `FinDist.exists_map_fst_map_snd_tv` attains the bound for any
@@ -48,6 +50,10 @@ at every contrast at once.
 
 * `PotentialResponse.NoExit.probEvent_enter_eq` and `PotentialResponse.NoExit.probEvent_exit_eq`:
   The flow into an event that no type leaves, and out of an event that no type enters.
+* `PotentialResponse.NoExit.expect_enter_eq`: The total weight of the types that enter an event that
+  no type leaves, for any weight on types.
+* `PotentialResponse.noExit_iff_probEvent_le`: If an event has a direction, it is the one in which
+  the probability of the event rises.
 * `PotentialResponse.probEvent_switch_sub_tv`: The gap between the switching probability and the
   total variation distance.
 * `PotentialResponse.tv_le_probEvent_switch`: Total variation is a lower bound on the switching
@@ -102,6 +108,46 @@ theorem NoExit.probEvent_exit_eq (h : NoExit D {ω | 0 < μ.pmf ω} A z' z) :
       μ.probEvent {ω | D z ω ∈ A} - μ.probEvent {ω | D z' ω ∈ A} := by
   rw [← h.probEvent_enter_eq]
   simp only [and_comm]
+
+/-- If no type of positive probability leaves an event, the total weight of the types that enter it
+is the increase in the weight on the event, for any weight `g` on types. The weight can be negative,
+so the total can fall while the probability of the event rises. With weight one, this is
+`NoExit.probEvent_enter_eq`. -/
+theorem NoExit.expect_enter_eq (h : NoExit D {ω | 0 < μ.pmf ω} A z z') (g : Ω → ℝ) :
+    μ.expect (fun ω ↦ if D z ω ∉ A ∧ D z' ω ∈ A then g ω else 0) =
+      μ.expect (fun ω ↦ if D z' ω ∈ A then g ω else 0) -
+        μ.expect (fun ω ↦ if D z ω ∈ A then g ω else 0) := by
+  simp only [FinDist.expect_eq_sum, ← Finset.sum_sub_distrib, ← smul_sub]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  rcases (μ.nonneg ω).eq_or_lt with h0 | h0
+  · have : μ ω = 0 := h0.symm
+    simp [this]
+  · have := h ω h0
+    congr 1
+    by_cases h₁ : D z ω ∈ A <;> by_cases h₂ : D z' ω ∈ A <;> simp_all
+
+/-- If an event has a common direction, its probabilities reveal the direction: no type of positive
+probability leaves the event exactly when its probability does not fall. When the probability does
+not change, both directions hold, and no type of positive probability crosses.
+
+The common direction is a maintained assumption. The probabilities alone cannot establish it, even
+when they differ, because a net change can hide flows in both directions. -/
+theorem noExit_iff_probEvent_le
+    (h : NoExit D {ω | 0 < μ.pmf ω} A z z' ∨ NoExit D {ω | 0 < μ.pmf ω} A z' z) :
+    NoExit D {ω | 0 < μ.pmf ω} A z z' ↔
+      μ.probEvent {ω | D z ω ∈ A} ≤ μ.probEvent {ω | D z' ω ∈ A} := by
+  constructor
+  · intro h
+    have hin := μ.probEvent_nonneg {ω | D z ω ∉ A ∧ D z' ω ∈ A}
+    rw [h.probEvent_enter_eq] at hin
+    linarith
+  · intro hle
+    rcases h with h | h
+    · exact h
+    · have hout := μ.probEvent_nonneg {ω | D z ω ∈ A ∧ D z' ω ∉ A}
+      rw [← probEvent_exit_eq_zero_iff]
+      rw [h.probEvent_exit_eq] at hout ⊢
+      linarith
 
 /-- With a common direction, the inflow to an event is the increase in its probability, or zero if
 its probability falls. -/

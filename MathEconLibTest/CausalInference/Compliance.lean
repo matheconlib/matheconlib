@@ -339,6 +339,127 @@ example : (FinDist.uniform : FinDist (Fin 3)).probEvent
   rw [probEvent_newly_meet _ _ (by norm_num)]
   norm_num [FinDist.probEvent_eq_sum_ite, Fin.sum_univ_three, dose]
 
+/-! ## Weighted flows
+
+With weight one, the weighted identity is the flow identity. With the treatment effect as the
+weight, and nobody leaving treatment, it gives the numerator of the instrumental-variables estimand
+of Imbens and Angrist (1994): the change in the mean outcome is the total effect on the types that
+enter treatment. -/
+
+section Weighted
+
+variable {Z Ω T : Type*} [Fintype Ω] {μ : FinDist Ω} {z z' : Z}
+
+example {D : PotentialResponse Z Ω T} {A : Set T} [DecidablePred (· ∈ A)]
+    (h : NoExit D {ω | 0 < μ.pmf ω} A z z') :
+    μ.probEvent {ω | D z ω ∉ A ∧ D z' ω ∈ A} =
+      μ.probEvent {ω | D z' ω ∈ A} - μ.probEvent {ω | D z ω ∈ A} := by
+  simpa [FinDist.probEvent_eq_sum_ite, FinDist.expect_eq_sum] using h.expect_enter_eq fun _ ↦ 1
+
+example {D : PotentialResponse Z Ω Bool} (Y : PotentialResponse Bool Ω ℝ)
+    (h : NoExit D {ω | 0 < μ.pmf ω} {true} z z') :
+    μ.expect (Y.comp D z') - μ.expect (Y.comp D z) =
+      μ.expect fun ω ↦ if D z ω ∉ ({true} : Set Bool) ∧ D z' ω ∈ ({true} : Set Bool) then
+        Y true ω - Y false ω else 0 := by
+  rw [h.expect_enter_eq fun ω ↦ Y true ω - Y false ω]
+  simp only [FinDist.expect_eq_sum, ← Finset.sum_sub_distrib, ← smul_sub]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  congr 1
+  cases h₁ : D z ω <;> cases h₂ : D z' ω <;> simp [h₁, h₂]
+
+end Weighted
+
+/-! A worked case has three equally likely types. The first is always treated and has weight seven.
+The other two enter treatment and have weights two and minus five. The treatment share rises, but
+the weight on the treated falls by one, which is the total weight of the entrants. -/
+
+private def joining : PotentialResponse Bool (Fin 3) Bool :=
+  move ![true, false, false] ![true, true, true]
+
+private theorem joining_noExit :
+    NoExit joining {ω | 0 < (FinDist.uniform : FinDist (Fin 3)).pmf ω} {true} false true := by
+  simp [NoExit, joining, move, Fin.forall_fin_succ]
+
+/-- The total weight of the entrants. -/
+example : (FinDist.uniform : FinDist (Fin 3)).expect (fun ω ↦
+    if joining false ω ∉ ({true} : Set Bool) ∧ joining true ω ∈ ({true} : Set Bool) then
+      ![(7 : ℝ), 2, -5] ω else 0) = -1 := by
+  norm_num [FinDist.expect_eq_sum, Fin.sum_univ_three, joining, move, ← FinDist.pmf_eq_coe,
+    FinDist.uniform_pmf]
+
+/-- The change in the weight on the treated, through the identity. -/
+example : (FinDist.uniform : FinDist (Fin 3)).expect (fun ω ↦
+      if joining true ω ∈ ({true} : Set Bool) then ![(7 : ℝ), 2, -5] ω else 0) -
+    (FinDist.uniform : FinDist (Fin 3)).expect (fun ω ↦
+      if joining false ω ∈ ({true} : Set Bool) then ![(7 : ℝ), 2, -5] ω else 0) = -1 := by
+  rw [← joining_noExit.expect_enter_eq]
+  norm_num [FinDist.expect_eq_sum, Fin.sum_univ_three, joining, move, ← FinDist.pmf_eq_coe,
+    FinDist.uniform_pmf]
+
+/-- The treatment share rises. -/
+example : (FinDist.uniform : FinDist (Fin 3)).probEvent
+      {ω | joining false ω ∈ ({true} : Set Bool)} <
+    (FinDist.uniform : FinDist (Fin 3)).probEvent
+      {ω | joining true ω ∈ ({true} : Set Bool)} := by
+  norm_num [FinDist.probEvent_eq_sum_ite, Fin.sum_univ_three, joining, move,
+    ← FinDist.pmf_eq_coe, FinDist.uniform_pmf]
+
+/-! ## The shares reveal the direction
+
+Under eventwise monotonicity over all pairs, the treatment shares order the instrument values.
+Monotonicity is maintained here, and the shares cannot establish it. When two types exchange
+treatments, the shares are equal, but one type leaves. In `mixed` above, the share of `1` rises
+strictly, and one type still leaves it. -/
+
+example {Z Ω : Type*} [Fintype Ω] {μ : FinDist Ω} {D : PotentialResponse Z Ω Bool}
+    (h : EventwiseMonotone D {ω | 0 < μ.pmf ω} (fun _ _ ↦ True) fun b ↦ {b}) (z z' : Z) :
+    NoExit D {ω | 0 < μ.pmf ω} {true} z z' ↔
+      μ.probEvent {ω | D z ω ∈ ({true} : Set Bool)} ≤
+        μ.probEvent {ω | D z' ω ∈ ({true} : Set Bool)} :=
+  noExit_iff_probEvent_le (h trivial true)
+
+example : (FinDist.uniform : FinDist Bool).probEvent
+        {ω | move id not false ω ∈ ({true} : Set Bool)} ≤
+      (FinDist.uniform : FinDist Bool).probEvent {ω | move id not true ω ∈ ({true} : Set Bool)} ∧
+    ¬ NoExit (move id not) {ω | 0 < (FinDist.uniform : FinDist Bool).pmf ω} {true} false true := by
+  constructor
+  · simp [FinDist.probEvent_eq_sum_ite, move, ← FinDist.pmf_eq_coe, FinDist.uniform_pmf]
+  · simp [NoExit, move]
+
+example : (FinDist.uniform : FinDist (Fin 4)).probEvent {ω | mixed false ω ∈ ({1} : Set (Fin 3))} <
+      (FinDist.uniform : FinDist (Fin 4)).probEvent {ω | mixed true ω ∈ ({1} : Set (Fin 3))} ∧
+    ¬ NoExit mixed {ω | 0 < (FinDist.uniform : FinDist (Fin 4)).pmf ω} {1} false true := by
+  constructor
+  · norm_num [FinDist.probEvent_eq_sum_ite, Fin.sum_univ_four, mixed, move,
+      ← FinDist.pmf_eq_coe, FinDist.uniform_pmf]
+  · simp [NoExit, mixed, move, Fin.forall_fin_succ]
+
+/-! In a tie, both directions hold. One type is always treated and one never is, each with
+probability one half. A third type leaves treatment but has probability zero. The shares are equal,
+and no type of positive probability crosses. -/
+
+private noncomputable def tieLaw : FinDist (Fin 3) :=
+  ⟨![1 / 2, 1 / 2, 0], by simp [Fin.forall_fin_succ], by norm_num [Fin.sum_univ_three]⟩
+
+private def tie : PotentialResponse Bool (Fin 3) Bool :=
+  move ![true, false, true] ![true, false, false]
+
+private theorem tie_noExit : NoExit tie {ω | 0 < tieLaw.pmf ω} {true} true false := by
+  simp [NoExit, tie, move, Fin.forall_fin_succ]
+
+private theorem tie_share : tieLaw.probEvent {ω | tie false ω ∈ ({true} : Set Bool)} =
+    tieLaw.probEvent {ω | tie true ω ∈ ({true} : Set Bool)} := by
+  have h : tieLaw.pmf 2 = 0 := rfl
+  simp [FinDist.probEvent_eq_sum_ite, Fin.sum_univ_three, tie, move, ← FinDist.pmf_eq_coe, h]
+
+/-- One direction and equal shares give the other direction. -/
+example : NoExit tie {ω | 0 < tieLaw.pmf ω} {true} false true :=
+  (noExit_iff_probEvent_le (.inr tie_noExit)).2 tie_share.le
+
+/-- The type of probability zero still leaves. -/
+example : ¬ NoExit tie Set.univ {true} false true := by
+  simp [NoExit, tie, move, Fin.forall_fin_succ]
+
 /-! ## Applications through the public imports -/
 
 open MathEconLib.Examples.CausalInference.Encouragement in
