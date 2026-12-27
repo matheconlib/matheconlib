@@ -96,6 +96,7 @@ import MathEconLibTest.Matching.CountingFoundationsApplications
 import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.DistributiveMarriage
+import MathEconLibTest.Matching.GroupIncentiveWelfare
 import MathEconLibTest.Matching.GroupStrategyProofnessPublicImport
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
