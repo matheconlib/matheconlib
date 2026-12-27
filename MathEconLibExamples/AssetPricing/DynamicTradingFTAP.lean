@@ -5,6 +5,7 @@ Authors: Bradford Cowgill
 -/
 module
 
+public import MathEconLib.ForMathlib.MeasureTheory.CommonMartingaleMeasure
 public import MathEconLib.ForMathlib.MeasureTheory.EquivalentMartingale
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLibExamples.AssetPricing.DynamicTrading
@@ -12,12 +13,14 @@ public import MathEconLibExamples.AssetPricing.DynamicTrading
 import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
-# Two formulations of the first FTAP on the two-step walk
+# The first FTAP on the two-step walk
 
 The signals of `DynamicTrading` are the information available just before each trade:
 nothing at date zero, the first move at date one, and the full state at date two.
 The finite no-arbitrage result supplies the hypothesis of the general-state theorem.
 The uniform finite pricing law also gives a martingale after taking its associated measure.
+It follows that the weak-star closure of bounded payoffs dominated by finite sums of elementary
+gains contains no nonzero nonnegative payoff.
 -/
 
 @[expose] public section
@@ -26,7 +29,7 @@ namespace MathEconLib.Examples.DynamicTradingFTAP
 
 open MathEconLib.Probability MeasureTheory
 open DynamicTrading
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 local notation "State" => Bool × Bool
 
@@ -144,5 +147,23 @@ private theorem martingale_of_fair (d : FinDist State)
 
 /-- The same uniform law used in the finite FTAP prices the walk at both dates. -/
 theorem martingale_uniform : Martingale price information law := martingale_of_fair _ fair_uniform
+
+/-- Under the uniform law, the weak-star closure of bounded payoffs dominated by finite
+linear combinations of elementary gains contains no nonzero nonnegative payoff. -/
+theorem eq_zero_of_nonneg_mem_weakStarClosure (f : Lp ℝ ∞ law) (hf : 0 ≤ f)
+    (hmem : f ∈ Lp.weakStarClosure
+      {x | ∃ g ∈ Submodule.span ℝ
+        (information.elementaryIncrements (fun _ : Unit ↦ price) law), x ≤ g}) : f = 0 := by
+  have hbound (t : ℕ) (ω : State) : ‖price t ω‖ ≤ 5 := by
+    by_cases h₀ : t = 0
+    · norm_num [price, h₀, Real.norm_eq_abs]
+    obtain ⟨a, b⟩ := ω
+    by_cases h₁ : t = 1 <;> cases a <;> cases b <;>
+      norm_num [price, h₀, h₁, step, Real.norm_eq_abs]
+  exact (exists_equivalent_martingale_iff_weakStarClosure
+    (fun _ : Unit ↦ martingale_uniform.stronglyAdapted)
+    (fun _ t ↦ ⟨5, ae_of_all _ (hbound t)⟩)).mp
+      ⟨law, inferInstance, Measure.AbsolutelyContinuous.rfl, Measure.AbsolutelyContinuous.rfl,
+        fun _ ↦ martingale_uniform⟩ f hf hmem
 
 end MathEconLib.Examples.DynamicTradingFTAP
