@@ -82,7 +82,8 @@ Concrete economic models illustrate the library's definitions and results.
   reservation cutoff whose stability does not transfer back, and the empty market.
 * A housing market with three agents has a core allocation outside the strict core: two agents can
   swap houses so that one is as well off and the other strictly better off. Top trading cycles
-  gives that swap.
+  gives that swap, which is the only strict-core allocation. A misreport by one agent changes
+  another agent's house and leaves the misreporting agent strictly worse off.
 * Applying Milgrom and Shannon's Theorem 4 shows that the optimal uniform posted price
   cannot fall when the buyer's value interval and the seller's continuation value
   rise, even though the feasible price interval moves with them.

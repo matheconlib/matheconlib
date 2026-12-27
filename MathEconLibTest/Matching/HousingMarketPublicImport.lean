@@ -11,7 +11,8 @@ public import MathEconLib.Matching
 # Public housing market interface
 
 Import only the matching umbrella. The definitions and the relations between solution concepts are
-pinned for arbitrary agent and house types. The top trading cycles statements add only `Fintype I`.
+pinned for arbitrary agent and house types. The top trading cycles statements add only `Fintype I`,
+uniqueness of the strict core only `Finite I`, and dominance also `DecidableEq I`.
 -/
 
 @[expose] public section
@@ -149,6 +150,10 @@ example (h : mkt.exitRound i ≤ mkt.exitRound j) :
     mkt.le i (mkt.endow j) (mkt.ttcAllocation i) :=
   mkt.le_ttcAllocation h
 
+example (h : mkt.lt i (mkt.ttcAllocation i) (mkt.endow j)) :
+    mkt.exitRound j < mkt.exitRound i :=
+  mkt.exitRound_lt_of_ttcAllocation_lt h
+
 example : mkt.IsInStrictCore mkt.ttcAllocation := mkt.isInStrictCore_ttcAllocation
 
 example : mkt.IsInCore mkt.ttcAllocation := mkt.isInCore_ttcAllocation
@@ -158,5 +163,60 @@ example : mkt.IsParetoEfficient mkt.ttcAllocation := mkt.isParetoEfficient_ttcAl
 example : mkt.IndividuallyRational mkt.ttcAllocation := mkt.individuallyRational_ttcAllocation
 
 end TopTradingCycles
+
+section StrictCoreUniqueness
+
+example [Finite I] : ∃! z : I ≃ H, mkt.IsInStrictCore z := mkt.existsUnique_isInStrictCore
+
+variable [Fintype I]
+
+example (k : ℕ) : mkt.IsReassignment {i | mkt.exitRound i = k} mkt.ttcAllocation :=
+  mkt.isReassignment_ttcAllocation k
+
+example (mkt' : HousingMarket I H) (hx : mkt'.IsInStrictCore x) (hendow : mkt'.endow = mkt.endow)
+    (n : ℕ) (hpref : ∀ i, mkt.exitRound i < n → mkt'.pref i = mkt.pref i) (i : I)
+    (hi : mkt.exitRound i < n) : x i = mkt.ttcAllocation i :=
+  hx.eq_ttcAllocation_of_exitRound_lt hendow hpref hi
+
+example (hx : mkt.IsInStrictCore x) : x = mkt.ttcAllocation := hx.eq_ttcAllocation
+
+example : mkt.IsInStrictCore x ↔ x = mkt.ttcAllocation := mkt.isInStrictCore_iff_eq_ttcAllocation
+
+end StrictCoreUniqueness
+
+section StrategyProofness
+
+variable [Fintype I]
+
+example (mkt' : HousingMarket I H) (hendow : mkt'.endow = mkt.endow) (i : I)
+    (hpref : ∀ j, j ≠ i → mkt'.pref j = mkt.pref j) :
+    mkt.le i (mkt'.ttcAllocation i) (mkt.ttcAllocation i) :=
+  HousingMarket.ttcAllocation_le_of_pref_eq hendow hpref
+
+variable (endow : I ≃ H) (reports : I → LinearOrder H)
+
+noncomputable example : MathEconLib.Mechanism.DirectMechanism I (fun _ ↦ LinearOrder H) (I ≃ H) :=
+  HousingMarket.ttcMechanism endow
+
+example : (HousingMarket.ttcMechanism endow).outcome reports =
+    (⟨endow, reports⟩ : HousingMarket I H).ttcAllocation :=
+  HousingMarket.ttcMechanism_outcome endow reports
+
+example (i : I) : (HousingMarket.ttcMechanism endow).transfer i reports = 0 :=
+  HousingMarket.ttcMechanism_transfer endow i reports
+
+example [DecidableEq I] : (HousingMarket.ttcMechanism endow).IsDSICWith
+    (fun i θ c d ↦ (⟨endow, θ⟩ : HousingMarket I H).le i (c.1 i) (d.1 i)) (fun _ ↦ id) :=
+  HousingMarket.isDSICWith_ttcMechanism endow
+
+/-- Dominance spelled out: at any reports by the others, the truthful house is weakly preferred
+under the true ranking. -/
+example [DecidableEq I] (θ : I → LinearOrder H) (i : I) :
+    (θ i).le ((⟨endow, reports⟩ : HousingMarket I H).ttcAllocation i)
+      ((⟨endow, Function.update reports i (θ i)⟩ : HousingMarket I H).ttcAllocation i) :=
+  (MathEconLib.Mechanism.isDSICWith_iff _ _ _).mp (HousingMarket.isDSICWith_ttcMechanism endow)
+    θ i reports
+
+end StrategyProofness
 
 end MathEconLibTest.Matching.HousingMarketPublicImport

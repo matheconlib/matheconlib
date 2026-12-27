@@ -44,6 +44,25 @@ example : market.ttcAllocation 0 = 1 ∧ market.ttcAllocation 1 = 0 ∧
   rw [ttcAllocation_market]
   decide
 
+/-- Uniqueness excludes the three-cycle, although it is in the core and Pareto efficient. -/
+example : ¬market.IsInStrictCore threeCycle := by
+  rw [isInStrictCore_market_iff]
+  decide
+
+/-- The dominance theorem covers the misreport of the example, and agent `0`'s loss there is
+strict. -/
+example : market.le 0 (reportedMarket.ttcAllocation 0) (market.ttcAllocation 0) ∧
+    ¬market.le 0 (market.ttcAllocation 0) (reportedMarket.ttcAllocation 0) :=
+  ⟨HousingMarket.ttcAllocation_le_of_pref_eq (mkt := market) (mkt' := reportedMarket) rfl
+      fun _ hj ↦ by simp [reportedMarket, hj],
+    fun h ↦ market.not_lt_iff_le.mpr h misreport_changes_other_and_hurts_self.2⟩
+
+/-- Agent `2` strictly prefers house `0`, so agent `0` trades in a strictly earlier round. -/
+example : market.exitRound 0 < market.exitRound 2 := by
+  refine market.exitRound_lt_of_ttcAllocation_lt ?_
+  rw [ttcAllocation_market, market_lt_iff]
+  decide
+
 example : market.remainingAgents 3 = ∅ := market.remainingAgents_eq_empty (by simp)
 
 end Example
@@ -55,6 +74,9 @@ variable {I H : Type*} (mkt : HousingMarket I H)
 /-- With no agents, every allocation is in the strict core. -/
 example [IsEmpty I] (x : I ≃ H) : mkt.IsInStrictCore x :=
   fun _ hS ↦ isEmptyElim hS.some
+
+/-- With no agents, the only allocation is the unique strict-core allocation. -/
+example [IsEmpty I] : ∃! x : I ≃ H, mkt.IsInStrictCore x := mkt.existsUnique_isInStrictCore
 
 /-- A single agent keeps the only house. -/
 example [Unique I] (i : I) : mkt.ttcAllocation i = mkt.endow i := by
