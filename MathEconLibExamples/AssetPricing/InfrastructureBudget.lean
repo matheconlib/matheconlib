@@ -81,6 +81,55 @@ returns two in flood. Benefits are zero in the opposite state. -/
 def protection (share : ℝ) (drought : Bool) : ℝ :=
   if drought then 4 * share else 2 * (1 - share)
 
+/-- Per-unit benefits of the drought (`true`) and flood (`false`) projects. Each project
+pays only in the state it protects against. -/
+def protectionProject (droughtProject droughtState : Bool) : ℝ :=
+  if droughtProject = droughtState then (if droughtState then 4 else 2) else 0
+
+/-- A unit budget with share `s` on drought protection and `1 - s` on flood protection. -/
+noncomputable def protectionBudget (s : unitInterval) : FinDist Bool :=
+  FinDist.mixture s (FinDist.pure true) (FinDist.pure false)
+
+/-- The project split gives the state payoffs in `protection`. -/
+theorem expect_protectionBudget (s : unitInterval) :
+    (protectionBudget s).expect protectionProject = protection (s : ℝ) := by
+  funext drought
+  cases drought <;>
+    simp [protectionBudget, FinDist.expect_mixture, FinDist.expect_pure, protectionProject,
+      protection, smul_eq_mul, mul_comm]
+
+/-- Drought and flood each occur with probability one half. -/
+noncomputable def hazardPrior : FinDist Bool :=
+  FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩
+    (FinDist.pure true) (FinDist.pure false)
+
+/-- At the four-ninths drought share, both projects have marginal benefit four thirds. -/
+theorem marginal_protectionProject (i : Bool) :
+    marginal hazardPrior 1 (protection (4 / 9)) (protectionProject i) = 4 / 3 := by
+  cases i <;>
+    norm_num [marginal, LinearMap.sub_apply, LinearMap.smul_apply, hazardPrior, cov, mean,
+      FinDist.expect_mixture, FinDist.expect_pure, protection, protectionProject, Pi.mul_apply,
+      smul_eq_mul]
+
+/-- At unit risk aversion, putting four ninths into drought protection and five ninths
+into flood protection maximizes the score over all nonnegative splits of the unit budget. -/
+theorem protection_optimal :
+    protection (4 / 9) ∈ Choice.maximizers (Preference.ofUtility (score hazardPrior 1))
+      (Set.range fun v : FinDist Bool ↦ v.expect protectionProject) := by
+  let w := protectionBudget (⟨4 / 9, by constructor <;> norm_num⟩ : unitInterval)
+  have hw : w.expect protectionProject = protection (4 / 9) := expect_protectionBudget _
+  rw [← hw]
+  refine (budget_optimal_iff hazardPrior 1 protectionProject (by norm_num) w).2 ?_
+  let m := marginal hazardPrior 1 (w.expect protectionProject)
+  have hm (i : Bool) : m (protectionProject i) = 4 / 3 := by
+    simpa only [m, hw] using marginal_protectionProject i
+  have he : m (w.expect protectionProject) = 4 / 3 := by
+    calc
+      m (w.expect protectionProject) = w.expect (fun i ↦ m (protectionProject i)) := by
+        simp only [FinDist.expect_eq_sum, map_sum, map_smul]
+      _ = 4 / 3 := by simp only [hm, FinDist.expect_const]
+  exact fun i ↦ ((hm i).trans he.symm).le
+
 /-- With equal hazard probabilities and unit risk aversion, four ninths goes to
 drought and five ninths to flood. The identity prices any deviation from the optimum. -/
 theorem protection_gap (s : ℝ) :
