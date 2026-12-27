@@ -6,7 +6,9 @@ Authors: Sven Hardy Benson
 import MathEconLib.Probability.FinDist.QuantileCoupling
 import MathEconLib.Probability.FinDist.StochasticDominance
 
-open MeasureTheory MathEconLib.Probability
+/-! # Quantile marginals, stochastic order and sharp transport cost -/
+
+open MathEconLib MathEconLib.Probability
 
 variable {α : Type*} [Fintype α] [LinearOrder α] (p q : FinDist α)
 
