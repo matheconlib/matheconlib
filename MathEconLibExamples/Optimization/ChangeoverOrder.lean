@@ -9,7 +9,7 @@ public import MathEconLib.Choice.Maximizers
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
@@ -111,7 +111,7 @@ theorem gap (σ : Equiv.Perm I) :
       ∑ k, p.charge k * exits (p.family k) σ := by
     rw [Finset.sum_comm]
     simp only [exits, bill, Finset.mul_sum]
-  simp only [slack, Finset.sum_sub_distrib, Finset.sum_add_distrib, σ.sum_comp p.dest,
+  simp only [slack, Finset.sum_sub_distrib, Finset.sum_add_distrib, Equiv.sum_comp σ p.dest,
     he, mul_sub, mul_one, bound, bill]
   ring
 
@@ -135,9 +135,14 @@ theorem equality_iff (ht : IsTour σ) : bill c σ = p.bound ↔ p.Tight σ := by
   rw [add_eq_zero_iff_of_nonneg (Finset.sum_nonneg fun i _ ↦ h i)
     (Finset.sum_nonneg fun k _ ↦ g k), Fintype.sum_eq_zero_iff_of_nonneg h,
     Fintype.sum_eq_zero_iff_of_nonneg g]
-  refine and_congr_right fun _ ↦ ⟨fun hz k hk ↦ ?_, fun hz k ↦ ?_⟩
-  · exact sub_eq_zero.mp ((mul_eq_zero.mp (hz k)).resolve_left hk.ne')
-  · rcases (p.nonneg k).eq_or_lt with he | he
+  unfold Tight
+  apply and_congr_right
+  intro _
+  constructor
+  · intro hz k hk
+    exact sub_eq_zero.mp ((mul_eq_zero.mp (hz k)).resolve_left hk.ne')
+  · intro hz k
+    rcases (p.nonneg k).eq_or_lt with he | he
     · rw [← he, zero_mul]
     · rw [hz k he, sub_self, mul_zero]
 
@@ -205,7 +210,8 @@ theorem alternating_tour : IsTour alternating := by
 
 /-- Grouping saves one wash per round. -/
 theorem bills : bill wash grouped = 1 ∧ bill wash alternating = 2 ∧ bill wash loops = 0 := by
-  norm_num [bill, wash, exit, Fin.sum_univ_succ, grouped, alternating, loops]
+  simp only [bill, Fin.sum_univ_succ, Fin.sum_univ_zero]
+  norm_num [wash, exit, grouped, alternating, loops]
 
 theorem grouped_tight : prices.Tight grouped := by
   apply (prices.equality_iff grouped_tour).mp
