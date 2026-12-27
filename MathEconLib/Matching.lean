@@ -28,6 +28,7 @@ public import MathEconLib.Matching.Contracts.FixedPointConvergence
 public import MathEconLib.Matching.Contracts.GroupStrategyProofness
 public import MathEconLib.Matching.Contracts.ManyToOne
 public import MathEconLib.Matching.Contracts.RuralHospitals
+public import MathEconLib.Matching.Contracts.SellerOptimalAssignments
 public import MathEconLib.Matching.Contracts.SellerOptimalMechanism
 public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
