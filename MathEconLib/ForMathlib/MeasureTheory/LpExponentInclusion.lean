@@ -18,14 +18,17 @@ open scoped ENNReal
 
 namespace MeasureTheory.Lp
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure Ω} [IsProbabilityMeasure μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
 
-private theorem norm_le_of_val_eq (hpq : p ≤ q) {f : Lp E p μ} {g : Lp E q μ}
+private theorem norm_le_of_val_eq {μ : Measure Ω} [IsProbabilityMeasure μ] {p q : ℝ≥0∞}
+    (hpq : p ≤ q) {f : Lp E p μ} {g : Lp E q μ}
     (h : f.val = g.val) : ‖f‖ ≤ ‖g‖ := by
   change (eLpNorm f.val p μ).toReal ≤ (eLpNorm g.val q μ).toReal
   rw [h]
   exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top g) (eLpNorm_le_eLpNorm_of_exponent_le hpq)
+
+variable [NormedSpace ℝ E] {μ : Measure Ω} [IsProbabilityMeasure μ]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-- The contractive inclusion from `L^q(μ)` into `L^p(μ)` for a probability measure and `p ≤ q`. -/
 @[expose] public noncomputable def toLpOfExponentLE (hpq : p ≤ q) : Lp E q μ →L[ℝ] Lp E p μ :=
