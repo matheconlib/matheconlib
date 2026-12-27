@@ -49,6 +49,19 @@ example : mechanism.assignment truthful beneficiary = none ∧
   ⟨assignment_beneficiary_truthful, assignment_beneficiary_deviation,
     assignment_helper _, assignment_helper _⟩
 
+/-- The weakly group strategy-proof mechanism admits a unilateral deviation that changes another
+seller's assignment while leaving the deviator's assignment fixed. -/
+example :
+    MathEconLib.Mechanism.IsCoalitionalDeviationOn Set.univ {helper} truthful deviation ∧
+      mechanism.assignment truthful helper = mechanism.assignment deviation helper ∧
+      mechanism.assignment truthful ≠ mechanism.assignment deviation := by
+  refine ⟨⟨trivial, trivial, ?_⟩, (assignment_helper _).trans (assignment_helper _).symm, ?_⟩
+  · intro s hs
+    rw [deviation_eq_update, Function.update_of_ne (fun h ↦ hs (Set.mem_singleton_iff.mpr h))]
+  · intro h
+    have hbeneficiary := congrFun h beneficiary
+    simp [assignment_beneficiary_truthful, assignment_beneficiary_deviation] at hbeneficiary
+
 /-- Weak group strategy-proofness rules out the same deviation as a strict improvement for all. -/
 example : ¬ ∀ s ∈ (Set.univ : Set Bool),
     (truthful s).lt (mechanism.assignment truthful s) (mechanism.assignment deviation s) :=

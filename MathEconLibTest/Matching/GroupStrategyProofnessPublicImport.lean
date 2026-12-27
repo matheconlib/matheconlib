@@ -35,6 +35,18 @@ example : Φ.FeasibleOn D ↔ ∀ P ∈ D, Set.InjOn Φ.seller (Φ.outcome P) :=
 example (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D :=
   h.weakGroupStrategyProofOn
 
+example (h : Φ.StrongGroupStrategyProofOn D) {P P' : SellerPreferenceProfile Φ.seller}
+    {s : S} (hdev : MathEconLib.Mechanism.IsCoalitionalDeviationOn D {s} P P')
+    (hs : Φ.assignment P s = Φ.assignment P' s) :
+    Φ.assignment P = Φ.assignment P' :=
+  h.assignment_eq_of_unilateral hdev hs
+
+example (h : Φ.StrongGroupStrategyProofOn D) (hfeas : Φ.FeasibleOn D)
+    {P P' : SellerPreferenceProfile Φ.seller} {s : S}
+    (hdev : MathEconLib.Mechanism.IsCoalitionalDeviationOn D {s} P P')
+    (hs : Φ.assignment P s = Φ.assignment P' s) : Φ.outcome P = Φ.outcome P' :=
+  h.outcome_eq_of_unilateral hfeas hdev hs
+
 section Unilateral
 
 variable [DecidableEq S]
@@ -63,3 +75,7 @@ example {seller : X → S} {A : Set X} (hA : Set.InjOn seller A) {s : S}
     (x : {x : X // seller x = s}) (hx : (x : X) ∈ A) :
     Market.sellerAssignment seller A s = some x :=
   Market.sellerAssignment_eq_some hA x hx
+
+example {seller : X → S} :
+    Set.InjOn (Market.sellerAssignment seller) {A : Set X | Set.InjOn seller A} :=
+  Market.sellerAssignment_injOn seller
