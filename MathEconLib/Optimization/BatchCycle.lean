@@ -73,6 +73,7 @@ theorem cost_lt (hK : 0 < K) (hh : 0 < h) (ha : 0 < a) (ht : a ≤ t)
   apply pos_of_mul_pos_left _ (mul_pos ht' hp).le
   rw [cost_gap hp ht']
   change 0 < (t - p) * (h * (t * p) - K)
+  change t ≠ p at hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have htr : t < r := lt_of_not_ge fun hrt ↦ hlt.not_ge (max_le ht hrt)
     have e : p = r := max_eq_right (ht.trans htr.le)
@@ -114,6 +115,16 @@ theorem savings_iff (hK : 0 < K) (hh : 0 < h) (hb : 0 < b) (hba : b < a) :
     have hp : period K h b < a := max_lt hba he
     have ha : a ≤ period K h a := le_max_left _ _
     exact cost_lt hK hh hb (hba.le.trans ha) (hp.trans_le ha).ne'
+
+/-- Faster cleaning is valuable precisely when the unconstrained cycle cannot
+accommodate the old downtime. Equality in the old time balance gives zero savings. -/
+theorem changeover_iff {u d d' : ℝ} (hK : 0 < K) (hh : 0 < h) (hu : u < 1)
+    (hd : 0 < d') (hcut : d' < d) :
+    cost K h (period K h (d' / (1 - u))) < cost K h (period K h (d / (1 - u))) ↔
+      Real.sqrt (K / h) < u * Real.sqrt (K / h) + d := by
+  have hu' := sub_pos.mpr hu
+  rw [savings_iff hK hh (div_pos hd hu') (div_lt_div_of_pos_right hcut hu')]
+  rw [← not_le, ← time_iff hu, not_le]
 
 /-- The maximum recurring fee equals the exact savings from reoptimizing. -/
 theorem fee_iff (hK : 0 < K) (hh : 0 < h) (hb : 0 < b) (fee : ℝ) :

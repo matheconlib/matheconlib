@@ -21,14 +21,17 @@ private theorem root : Real.sqrt (16 / 1) = 4 := by
 
 example (t : ℝ) :
     t ∈ ((program 16 1 3).mapObjective Neg.neg).solutions ↔ t = 4 := by
-  rw [mem_solutions_iff (by norm_num) (by norm_num) (by norm_num)]
+  rw [mem_solutions_iff (K := 16) (h := 1) (a := 3)
+    (by norm_num) (by norm_num) (by norm_num)]
   norm_num [period, max_def, show Real.sqrt 16 = 4 by simpa using root]
 
 example (fee : ℝ) :
     (∃ x : ℝ, 3 ≤ x ∧ cost 16 1 x + fee ≤ cost 16 1 (period 16 1 8)) ↔ fee ≤ 2 := by
-  rw [fee_iff (by norm_num) (by norm_num) (by norm_num)]
+  rw [fee_iff (K := 16) (h := 1) (b := 3)
+    (by norm_num) (by norm_num) (by norm_num)]
   norm_num [cost, period, max_def, show Real.sqrt 16 = 4 by simpa using root]
 
 example : ¬cost 16 1 (period 16 1 2) < cost 16 1 (period 16 1 4) := by
-  rw [savings_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num), root]
+  rw [savings_iff (K := 16) (h := 1) (b := 2) (a := 4)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num), root]
   exact lt_irrefl _
