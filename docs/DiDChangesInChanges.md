@@ -9,13 +9,13 @@ only in a temporary directory.
 
 In Kaji’s `unequalGrowth` example, half the controls start at 0 and half at 1.
 Their later outcomes are 1 and 3 with equal probability. Three quarters of the
-treated population start at 1. For the exercise, supply a treated follow-up mean
-of $19/8$. The estimand is the average effect on the treated (ATT).
+treated population start at 1. The three observed cells omit the treated
+follow-up. For the exercise, consider a **hypothetical** mean of $19/8$. The estimand is the average effect on the treated (ATT).
 
 | Call with the same observed cells | Untreated follow-up prediction | ATT |
 |---|---|---:|
-| `identify Parallel.trends (Effect.att (19 / 8)) unequalGrowth` | $3/4 + (2 - 1/2) = 9/4$ | $+1/8$ |
-| `identify Rank.monotone (Effect.att (19 / 8)) unequalGrowth` | $(1/4)1 + (3/4)3 = 5/2$ | $-1/8$ |
+| `identify Parallel.trends (Scenario.atMean (19 / 8)) unequalGrowth` | $3/4 + (2 - 1/2) = 9/4$ | $+1/8$ |
+| `identify Rank.monotone (Scenario.atMean (19 / 8)) unequalGrowth` | $(1/4)1 + (3/4)3 = 5/2$ | $-1/8$ |
 
 Parallel trends assigns the controls’ **average gain** to the treated population.
 Changes-in-changes uses a **common monotone transition**. The higher baseline
@@ -34,6 +34,13 @@ Use the question that matches the maintained economic assumption.
 * **Only the mean is restricted.** The mean-only rule does not determine the
   counterfactual law. The extra `Law.counterfactual` query below is defined for
   the changes-in-changes rule. A mean comparison needs no such query.
+
+The panel query `Effect.att` takes no number. It reads the post mean from the
+observations. Here the record has only three cells, so we use a separate
+`Scenario.atMean` query for the hypothetical fourth cell. Only this example
+defines that scenario. The law query uses `RankLaw.monotone` on the entire
+model class, with no integrability condition. The mean query uses the
+finite-mean specialization `Rank.monotone`.
 
 The two signs differ strictly for every treated post mean in $(9/4,5/2)$.
 No claim about sampling uncertainty follows from these population calculations.
@@ -139,7 +146,15 @@ noncomputable instance : MeanModel Parallel Cells (Cells × ℝ) where
   observe := fun _ w ↦ w.1
   untreated := fun _ w ↦ w.2
 
-/-- The CIC target is its counterfactual law's finite first moment. -/
+/-- The law question requires no first moment. -/
+inductive RankLaw where
+  | monotone
+
+noncomputable instance : DiDModel RankLaw Cells Model where
+  admissible _ := monotoneModels
+  observe _ := cells
+
+/-- A finite first moment is needed only for the mean specialization. -/
 noncomputable instance : MeanModel Rank Cells Model where
   admissible := fun _ ↦ {m | m ∈ monotoneModels ∧
     Integrable (fun x : ℝ ↦ x) (counterfactual m)}
@@ -151,8 +166,24 @@ inductive Law where
   | counterfactual
 
 /-- The law target is supported by the CIC model. -/
-noncomputable instance : DiDTarget Rank Law Model (Measure ℝ) where
-  value _ _ := counterfactual
+noncomputable instance : DiDTarget RankLaw Law Cells Model (Measure ℝ) where
+  value _ _ _ := counterfactual
+
+/-- A three-cell report omits treated follow-up. Vary the missing fourth mean explicitly. -/
+inductive Scenario where
+  | atMean (post : ℝ)
+
+noncomputable instance {R W : Type*} [MeanModel R Cells W] :
+    DiDTarget R Scenario Cells W ℝ where
+  value r s _ w := match s with
+    | .atMean post => post - MeanModel.untreated r w
+
+theorem scenario_eq {R W : Type*} [MeanModel R Cells W] (r : R) (post : ℝ) (p : Cells) :
+    identify r (Scenario.atMean post) p =
+      (fun m ↦ post - m) '' identify r Untreated.mean p := by
+  unfold identify identifiedSet
+  rw [Set.image_image]
+  rfl
 
 /-- Two finite atoms give a finite first moment. -/
 theorem integrable_twoPoint {v w : ENNReal} (hv : v ≠ ⊤) (hw : w ≠ ⊤) (a b : ℝ) :
@@ -202,20 +233,15 @@ theorem compatible_integrable (m : Model) (hm : m ∈ monotoneModels)
   rw [h]
   exact integrable_twoPoint (by finiteness) (by finiteness) 1 3
 
-/-- Adding the finite-moment requirement preserves the attainable CIC law. -/
+/-- The law query is exactly the original problem at every triple of cells. -/
+theorem rank_law_eq (p : Cells) :
+    identify RankLaw.monotone Law.counterfactual p =
+      identifiedSet monotoneModels cells counterfactual p := rfl
+
 theorem rank_law_identified :
-    identify Rank.monotone Law.counterfactual unequalGrowth =
-      {twoPoint (1 / 4) (3 / 4) 1 3} := by
-  change identifiedSet {m : Model | m ∈ monotoneModels ∧
-    Integrable (fun x : ℝ ↦ x) (counterfactual m)} cells counterfactual unequalGrowth = _
-  rw [← unequalGrowth_identified]
-  ext μ
-  rw [mem_identifiedSet, mem_identifiedSet]
-  constructor
-  · rintro ⟨m, ⟨hm, _⟩, hp, ht⟩
-    exact ⟨m, hm, hp, ht⟩
-  · rintro ⟨m, hm, hp, ht⟩
-    exact ⟨m, ⟨hm, compatible_integrable m hm hp⟩, hp, ht⟩
+    identify RankLaw.monotone Law.counterfactual unequalGrowth =
+      {twoPoint (1 / 4) (3 / 4) 1 3} :=
+  unequalGrowth_identified
 
 /-- The integrable CIC model is feasible and identifies five halves. -/
 theorem rank_identified :
@@ -259,35 +285,35 @@ theorem means_nonnested :
 
 /-- Mean PT gives a positive ATT at the hypothetical treated follow-up mean. -/
 theorem parallel_att :
-    identify Parallel.trends (Effect.att (19 / 8)) unequalGrowth = {(1 / 8 : ℝ)} := by
-  rw [identify_att_eq, parallel_identified]
+    identify Parallel.trends (Scenario.atMean (19 / 8)) unequalGrowth = {(1 / 8 : ℝ)} := by
+  rw [scenario_eq, parallel_identified]
   norm_num
 
 /-- Monotone CIC gives a negative ATT at the same treated follow-up mean. -/
 theorem rank_att :
-    identify Rank.monotone (Effect.att (19 / 8)) unequalGrowth = {(-1 / 8 : ℝ)} := by
-  rw [identify_att_eq, rank_identified]
+    identify Rank.monotone (Scenario.atMean (19 / 8)) unequalGrowth = {(-1 / 8 : ℝ)} := by
+  rw [scenario_eq, rank_identified]
   norm_num
 
 /-- PT is positive and CIC is negative exactly between their two untreated means. -/
 theorem opposite_signs_iff (post : ℝ) :
-    (identify Parallel.trends (Effect.att post) unequalGrowth ⊆ Set.Ioi 0 ∧
-      identify Rank.monotone (Effect.att post) unequalGrowth ⊆ Set.Iio 0) ↔
+    (identify Parallel.trends (Scenario.atMean post) unequalGrowth ⊆ Set.Ioi 0 ∧
+      identify Rank.monotone (Scenario.atMean post) unequalGrowth ⊆ Set.Iio 0) ↔
       9 / 4 < post ∧ post < 5 / 2 := by
-  simp [identify_att_eq, parallel_identified, rank_identified, sub_pos, sub_neg]
+  simp [scenario_eq, parallel_identified, rank_identified, sub_pos, sub_neg]
 
 /-- Maintaining either whole model gives two possible effects. -/
 theorem alternative_att :
     identify (EitherModel.mk Parallel.trends Rank.monotone)
-      (Effect.att (19 / 8)) unequalGrowth = {(1 / 8 : ℝ), -1 / 8} := by
-  rw [identify_alternative_att, parallel_att, rank_att]
+      (Scenario.atMean (19 / 8)) unequalGrowth = {(1 / 8 : ℝ), -1 / 8} := by
+  rw [identify_alternative, parallel_att, rank_att]
   ext x
   simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_insert_iff]
 
 /-- The union of the two models does not fill the gap between their effects. -/
 theorem alternative_excludes_zero :
     (0 : ℝ) ∉ identify (EitherModel.mk Parallel.trends Rank.monotone)
-      (Effect.att (19 / 8)) unequalGrowth := by
+      (Scenario.atMean (19 / 8)) unequalGrowth := by
   rw [alternative_att]
   norm_num
 
@@ -305,6 +331,7 @@ theorem compatible_trend_iff (ρ : ℝ) :
 #print axioms compatible_trend_iff
 #print axioms parallel_identified
 #print axioms rank_identified
+#print axioms rank_law_eq
 #print axioms rank_law_identified
 #print axioms both_feasible
 #print axioms means_nonnested

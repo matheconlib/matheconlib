@@ -194,9 +194,15 @@ values a compatible model can deliver. An empty set records an incompatible mode
   otherwise unrestricted. Monotone changes-in-changes instead uses common outcome
   functions and stable latent distributions within groups. These are **nonnested**
   ways to complete the same data.
-* Either rule supports the untreated mean, the ATT given the treated follow-up mean,
-  and the pair. The changes-in-changes example also supplies a query for the whole
-  counterfactual distribution. The mean-only implementation has no such query.
+* A `DiDModel` supplies admissible worlds and observations. A query for the
+  counterfactual distribution can use this interface without any mean.
+  A `MeanModel` additionally supplies an untreated mean. For a model of laws,
+  impose the necessary first-moment condition in this specialization.
+* `identify rule Effect.att data` and `identify rule Joint.attMean data` read
+  the treated follow-up mean from `data` via `TreatedMean.post`. A second
+  scalar cannot be supplied. A three-cell changes-in-changes record omits
+  treated follow-up, so the example labels a proposed fourth mean as a
+  hypothetical scenario. It cannot be queried as an observed ATT.
 * Increasing a trend bound simply relaxes a restriction on the same worlds. Exact
   parallel trends is the zero-bound case. Neither change needs another dispatch rule.
 
@@ -242,7 +248,7 @@ import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 #check identify
 #check identify_trend_att
-#check identify_alternative_att
+#check identify_alternative
 #check identify_joint_eq
 #check Design.identifiedSet_eq
 #check Design.compatible_iff
