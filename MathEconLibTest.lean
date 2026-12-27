@@ -147,6 +147,7 @@ import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.ResilientCover
 import MathEconLibTest.Optimization.ServiceCover
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
