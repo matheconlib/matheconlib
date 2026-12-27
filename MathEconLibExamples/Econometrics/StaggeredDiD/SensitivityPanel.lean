@@ -19,9 +19,12 @@ All comparisons share the same unobserved target mean. A single completion of th
 must therefore work for every control. The completion below starts from observations alone.
 
 This is a sensitivity extension of the single-comparison calculation in `StaggeredDiD`.
-See Callaway and Sant'Anna (2021), Theorem 1, for group-time comparisons, and Rambachan
-and Roth (2023) for sensitivity to deviations from parallel trends. Here the restrictions
-are separate level bounds on long differences for the same target, dates and outcome.
+For group-time comparisons, see Callaway and Sant'Anna (2021),
+[Difference-in-Differences with multiple time periods](https://doi.org/10.1016/j.jeconom.2020.12.001),
+Theorem 1. For sensitivity to deviations from parallel trends, see Rambachan and Roth (2023),
+[A More Credible Approach to Parallel Trends](https://doi.org/10.1093/restud/rdad018).
+Here the restrictions are separate level bounds on long differences for the same target,
+dates and outcome.
 -/
 
 @[expose] public section

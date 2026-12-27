@@ -1,8 +1,6 @@
 # What identifies a difference-in-differences effect?
 
-There are two ways to use this guide. To compare **identifying assumptions** on
-the same data, start with the [two-model example](DiDChangesInChanges.md).
-To compare **control groups** under one assumption, start with the counties below.
+The [compiled example](../MathEconLibTest/Econometrics/DiDSensitivity.lean) considers a treated cohort and two eligible controls. The county illustration below shows how to compare controls in a larger panel.
 
 ## When two eligible controls disagree
 
@@ -157,29 +155,13 @@ one schedule must realize both. Their joint set is
 $\{(θ,\bar Y_{gt}-θ):θ\in\Theta(δ)\}$. Taking a product of marginal intervals
 would generally include impossible pairs.
 
-### A common example with changes-in-changes
-
-In [Kaji's unequal-growth example](https://github.com/matheconlib/matheconlib/blob/8bd7dbcc44b2f7eeee2906cb60f2c211fa8876eb/MathEconLibExamples/Econometrics/ChangesInChanges.lean#L284-L337),
-controls start with equal mass at 0 and 1. The untreated transition sends those values
-to 1 and 3. Three quarters of treated units start at 1, where growth is larger.
-Applying the transition to their own baseline distribution predicts a mean of
-$5/2$. Applying the controls' average growth to the treated baseline predicts $9/4$.
-
-Suppose the changes-in-changes model must also satisfy a bound on the gap in
-mean growth. What is the smallest allowance consistent with the three observed
-laws? The answer is **one quarter**, including equality. The unique law remains
-attainable at and above that threshold. Below it, the combined model is empty.
-The result holds for the effect at any fixed treated post mean, since subtracting
-both predictions from the same number preserves their distance.
+### Adding a restriction on a mean
 
 The [projection theorem](../MathEconLibExamples/Econometrics/StaggeredDiD/SensitivityProjection.lean)
-also works when a law is only partially identified. Keep exactly those attainable
-laws whose means satisfy every control's restriction. This requires checking
-integrability for means. It does not imply that the same mean identifies the law.
-The [runnable Lean comparison](DiDChangesInChanges.md#run-the-comparison)
-uses #1216 separately. The DiD modules build independently of that draft.
-The [roadmap discussion](https://github.com/matheconlib/matheconlib/issues/914#issuecomment-8102388182)
-includes a shorter check of the threshold.
+keeps exactly those attainable laws whose means satisfy every control's restriction.
+The researcher must establish integrability on the relevant laws. If the data
+identify a unique law, an additional mean restriction either preserves that law
+or leaves no admissible model.
 
 ### Multiple dispatch for nonnested assumptions
 
@@ -200,31 +182,16 @@ values a compatible model can deliver. An empty set records an incompatible mode
   impose the necessary first-moment condition in this specialization.
 * `identify rule Effect.att data` and `identify rule Joint.attMean data` read
   the treated follow-up mean from `data` via `TreatedMean.post`. A second
-  scalar cannot be supplied. A three-cell changes-in-changes record omits
-  treated follow-up, so the example labels a proposed fourth mean as a
-  hypothetical scenario. It cannot be queried as an observed ATT.
+  scalar cannot be supplied. An observation that omits the treated follow-up
+  mean can support a counterfactual law query on its own.
 * Increasing a trend bound simply relaxes a restriction on the same worlds. Exact
   parallel trends is the zero-bound case. Neither change needs another dispatch rule.
 
-For a hypothetical observed treated follow-up mean of $19/8$, the example above gives
-
-| Assumptions | Untreated mean | ATT |
-|---|---:|---:|
-| Parallel trends in means | $9/4$ | $+1/8$ |
-| Monotone changes-in-changes | $5/2$ | $-1/8$ |
-
-The models give strictly opposite signs exactly when the treated follow-up
-mean lies strictly between $9/4$ and $5/2$. If the researcher maintains that
-**one of these two models governs the whole population**, the sharp ATT set at
-$19/8$ is $\{-1/8,+1/8\}$. Its sign is undetermined, yet zero is impossible.
-Filling in the interval would add predictions neither model supports. A population
-mixing the two mechanisms would require a separate model.
-
-Requiring **both** restrictions is another question. In this example exact mean
-parallel trends contradicts the changes-in-changes law. The $1/4$ sensitivity
-threshold above is the minimum relaxation that makes the joint restrictions feasible.
-The numerical example is illustrative population arithmetic and carries no claim of
-statistical significance for the county data.
+When the researcher assumes that at least one model holds for the whole
+population, `identify_alternative` takes the union of the attainable targets.
+Requiring all restrictions together calls for a single compatible model.
+A comparison with [Tetsuya Kaji’s changes-in-changes model](https://github.com/matheconlib/matheconlib/pull/1216)
+is a separate exercise outside this PR. It adds no dependency here.
 
 ### What weighting controls can and cannot buy
 
@@ -273,8 +240,7 @@ open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 * [Client tests using the six observed totals](../MathEconLibTest/Econometrics/DiDSensitivity.lean)
 
 Run `lake build MathEconLibTest.Econometrics.DiDSensitivity` from the repository.
-The tests cover the conditional arithmetic and generic dispatch results.
-The [optional draft client](DiDChangesInChanges.md) checks the two structural models.
+The tests cover the conditional arithmetic, a concrete three-unit design and the dispatch results.
 
 ### Reconstructing the county inputs
 
@@ -305,6 +271,6 @@ simultaneous sampling bound. No claim of mathematical priority or replication of
 published paper's estimates is made.
 
 Victor H. Aguiar proposed the sensitivity extension and using multiple dispatch
-for nonnested DiD models. Tetsuya Kaji supplied the attainable-set framework and
-the changes-in-changes example. AI assistance was used to develop the multi-control
+for nonnested DiD models. Tetsuya Kaji supplied the attainable-set framework. Jingyuan Li supplied the three-unit example in the
+[review](https://github.com/matheconlib/matheconlib/pull/1327#pullrequestreview-6520288034). AI assistance was used to develop the multi-control
 construction, write the proofs, implement the illustration and check the results.
