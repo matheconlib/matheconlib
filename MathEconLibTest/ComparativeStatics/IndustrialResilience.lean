@@ -43,3 +43,25 @@ example : ¬ ∃ s, Disjoint {2} (failures cascade {0} s) ∧ ∑ i ∈ s, fee 2
   rw [← budget_iff cascade {0} {2} (fee 2)
     (threshold_mono supply _ (fun _ _ => Nat.zero_le _)) (fun _ => Nat.zero_le _)]
   decide
+
+section
+variable {ι R : Type*} [DecidableEq ι] [Fintype ι] [AddCommMonoid R] [LinearOrder R]
+  [AddLeftMono R] (e : Finset ι → Finset ι) (a b k s d : Finset ι) (p : ι → R) (hm : Monotone e)
+
+example (hs : Disjoint k (failures e a s)) (hc : b \ a ⊆ d) :
+    Disjoint k (failures e b (s ∪ d)) :=
+  safe_union_of_sdiff_subset e a k hm hs hc
+
+example (hp : ∀ i, 0 ≤ p i) :
+    minimumProtection e b k p ≤ minimumProtection e a k p + ∑ i ∈ b \ a, p i :=
+  minimumProtection_le_add_new e a k p b hm hp
+end
+
+-- With no spillovers the only essential firm costs seven to protect. The bound is tight.
+private def inert (_ : Finset (Fin 1)) : Finset (Fin 1) := ∅
+
+example : minimumProtection inert {0} {0} (fun _ => (7 : ℕ)) =
+    minimumProtection inert ∅ {0} (fun _ => (7 : ℕ)) + 7 := by decide
+
+-- Swapping direct losses can increase the bill even when the shock size is unchanged.
+example : minimumProtection cascade {2} {2} (fee 2) = 7 := by decide

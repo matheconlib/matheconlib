@@ -175,4 +175,31 @@ theorem mem_optimalBoundaries_iff [AddLeftStrictMono R] (hm : Monotone exposed)
     exact ⟨mem_image.mpr ⟨_, mem_powerset.mpr (subset_compl_iff_disjoint_left.mpr hs),
       (optimal_eq_boundary exposed shock essential price hm hp hs he).symm⟩, he⟩
 
+/-- Under monotone propagation, a safe shield remains safe for a revised shock if
+the extra protection covers every newly hit firm. -/
+theorem safe_union_of_sdiff_subset (hm : Monotone exposed) {s revised extra : Finset ι}
+    (hs : Disjoint essential (failures exposed shock s)) (hc : revised \ shock ⊆ extra) :
+    Disjoint essential (failures exposed revised (s ∪ extra)) := by
+  obtain ⟨d, hd, hb⟩ := (safe_iff exposed shock hm essential s).mp hs
+  refine (safe_iff exposed revised hm essential _).mpr ⟨d, hd, ?_⟩
+  intro i hi
+  obtain ⟨hi, hn⟩ := mem_sdiff.mp hi
+  rcases mem_union.mp hi with ha | hx
+  · by_cases ho : i ∈ shock
+    · exact mem_union_left _ (hb (mem_sdiff.mpr ⟨mem_union_left _ ho, hn⟩))
+    · exact mem_union_right _ (hc (mem_sdiff.mpr ⟨ha, ho⟩))
+  · exact mem_union_left _ (hb (mem_sdiff.mpr ⟨mem_union_right _ hx, hn⟩))
+
+/-- With monotone propagation and nonnegative prices, the extra budget is at most
+the cost of protecting all newly hit firms. Neither shock need contain the other. -/
+theorem minimumProtection_le_add_new (revised : Finset ι) (hm : Monotone exposed)
+    (hp : ∀ i, 0 ≤ price i) :
+    minimumProtection exposed revised essential price ≤
+      minimumProtection exposed shock essential price + ∑ i ∈ revised \ shock, price i := by
+  obtain ⟨s, hs, he⟩ := attained exposed shock essential price hm
+  refine (lower_bound exposed revised essential price hm hp
+    (safe_union_of_sdiff_subset exposed shock essential hm hs (Subset.rfl))).trans ?_
+  rw [← he, ← sum_union_inter]
+  exact le_add_of_nonneg_right (sum_nonneg fun i _ => hp i)
+
 end MathEconLib.ComparativeStatics.IndustrialResilience
