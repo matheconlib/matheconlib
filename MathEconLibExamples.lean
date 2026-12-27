@@ -14,6 +14,7 @@ public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.InterbankClearing
 public import MathEconLibExamples.Choice.ContagionCapital
 public import MathEconLibExamples.Choice.RobustBankCapital
+public import MathEconLibExamples.Choice.BankUncertainty
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
