@@ -58,6 +58,7 @@ public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.BilateralTrade
+public import MathEconLibExamples.Mechanism.BilateralTradeAGV
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.ExpectedExternality
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
