@@ -43,6 +43,7 @@ public import MathEconLibExamples.Energy.ELCC
 public import MathEconLibExamples.Energy.FirmCapacity
 public import MathEconLibExamples.Energy.StochasticELCC
 public import MathEconLibExamples.Energy.StorageELCC
+public import MathEconLibExamples.Energy.TailELCC
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.RockPaperScissors
