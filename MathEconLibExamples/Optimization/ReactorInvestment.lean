@@ -166,6 +166,19 @@ theorem capital_iff {old new : Line I} {x y : Equiv.Perm I × ℝ}
   · intro h
     exact ⟨y, fy, fun w fw ↦ h.trans (mul_le_mul_of_nonneg_left (mx w fw) ha.le)⟩
 
+/-- No externally supplied optimizers are needed for a unique break-even threshold.
+A negative threshold means the upgrade needs a subsidy even at zero purchase price. -/
+theorem existsUnique_threshold (old new : Line I) (hne : ∃ s : Equiv.Perm I, IsTour s)
+    {A : ℝ} (ha : 0 < A) :
+    ∃! B : ℝ, ∀ C : ℝ, (∃ z ∈ new.feasible, ∀ w ∈ old.feasible,
+      C + A * new.rate z ≤ A * old.rate w) ↔ C ≤ B := by
+  obtain ⟨x, hx⟩ := old.exists_best hne
+  obtain ⟨y, hy⟩ := new.exists_best hne
+  have test := capital_iff hx hy ha
+  refine ⟨_, test, ?_⟩
+  intro b hb
+  exact le_antisymm ((test b).mp ((hb b).mpr le_rfl)) ((hb _).mp ((test _).mpr le_rfl))
+
 end Line
 
 namespace Example
@@ -212,6 +225,20 @@ theorem upgraded : (alternating, 4) ∈ (line 0).best := by
   rw [best_iff, Line.feasible_iff]
   refine ⟨⟨alternating_tour, ?_⟩, ?_⟩ <;>
     norm_num [Line.cycle, Line.minimumTime, line, bills.1, bills.2.1, period, root, max_def]
+
+/-- The two-wash order was excluded at every possible incumbent period. -/
+theorem alternating_excluded (t : ℝ) : (alternating, t) ∉ (line 3).best := by
+  intro h
+  obtain ⟨hf, he⟩ := (best_iff 3).mp h
+  have ht : t = 8 := he.trans ((best_iff 3).mp incumbent).2.symm
+  have htime := ((line 3).feasible_iff.mp hf).2
+  norm_num [Line.minimumTime, line, bills.2.1, ht] at htime
+
+/-- The original order and the formerly excluded one now tie. -/
+theorem grouped_also_optimal : (grouped, 4) ∈ (line 0).best := by
+  rw [best_iff, Line.feasible_iff]
+  refine ⟨⟨grouped_tour, ?_⟩, ((best_iff 0).mp upgraded).2⟩
+  norm_num [Line.minimumTime, line, bills.1]
 
 /-- At present-value factor five the savings of two per time unit cover ten up front. -/
 theorem retrofit_iff (C : ℝ) :
