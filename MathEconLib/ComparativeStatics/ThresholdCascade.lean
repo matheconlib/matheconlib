@@ -186,7 +186,7 @@ theorem resistant_threshold_iff (g : Finset ι) :
     exact mem_compl.mpr fun hg => (not_le.mpr (h i hg)) (mem_filter.mp hi).2
 
 /-- With nonnegative trading benefits, every unseeded group must have a possible first entrant.
-This test uses just the directed weights and costs, with no simulated path in the right-hand side. -/
+The right-hand side uses only the directed weights and costs, with no simulated path. -/
 theorem full_adoption_iff (hb : ∀ i j, 0 ≤ benefit i j) (seed : Finset ι) :
     outcome (threshold benefit cost) seed = univ ↔
       ∀ g : Finset ι, g.Nonempty → Disjoint seed g →
