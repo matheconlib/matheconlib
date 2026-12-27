@@ -169,8 +169,10 @@ theorem strong (hx : Feasible A b x) (h : ∃ M, ∀ y, Feasible A b y → dotPr
     simpa [dotProduct, Finset.sum_neg_distrib] using neg_le_neg he
   obtain ⟨y, hy, hl⟩ := prices ((hd p).mpr hp) hu
   have hf : Feasible A b y := by
-    simpa [Covers, Feasible, D, Matrix.mulVec, Matrix.transpose_apply, dotProduct,
-      Finset.sum_neg_distrib] using hy
+    change (∀ i, 0 ≤ y i) ∧ ∀ r, -b r ≤ ∑ i, (-A r i) * y i at hy
+    refine ⟨hy.1, fun r ↦ ?_⟩
+    change (∑ i, A r i * y i) ≤ b r
+    simpa only [neg_mul, Finset.sum_neg_distrib, neg_le_neg_iff] using hy.2 r
   have hg : sSup V ≤ dotProduct c y := by
     simpa [dotProduct, Finset.sum_neg_distrib] using hl
   exact ⟨y, p, hf, hp, le_antisymm (weak hf hp) (hv.trans hg)⟩
@@ -195,13 +197,23 @@ private def expand {X : Type*} [Neg X] (a : R → X) (s : J → X) : R ⊕ J ⊕
 
 omit [Fintype R] [Fintype J] in
 private theorem expand_iff : Feasible (expand A S) (expand b d) x ↔ Balanced A b S d x := by
-  simp only [Feasible, Balanced, Sum.forall, expand, Sum.elim_inl, Sum.elim_inr,
-    Matrix.mulVec, dotProduct, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib, neg_le_neg_iff]
   constructor
-  · rintro ⟨hx, ha, hl, hu⟩
-    exact ⟨⟨hx, ha⟩, fun j ↦ le_antisymm (hl j) (hu j)⟩
-  · rintro ⟨⟨hx, ha⟩, he⟩
-    exact ⟨hx, ha, fun j ↦ (he j).le, fun j ↦ (he j).ge⟩
+  · intro h
+    refine ⟨⟨h.1, fun r ↦ h.2 (.inl r)⟩, fun j ↦ ?_⟩
+    have hlo : dotProduct (S j) x ≤ d j := h.2 (.inr (.inl j))
+    have hhi : dotProduct (-S j) x ≤ -d j := h.2 (.inr (.inr j))
+    have hge : d j ≤ dotProduct (S j) x := by
+      simpa [dotProduct, Finset.sum_neg_distrib] using hhi
+    exact le_antisymm hlo hge
+  · intro h
+    refine ⟨h.1.1, fun r ↦ ?_⟩
+    rcases r with r | j
+    · exact h.1.2 r
+    rcases j with j | j
+    · exact (h.2 j).le
+    · change dotProduct (-S j) x ≤ -d j
+      have hh : d j ≤ dotProduct (S j) x := (h.2 j).ge
+      simpa [dotProduct, Finset.sum_neg_distrib] using neg_le_neg hh
 
 private theorem expand_total (b : R → ℝ) (d : J → ℝ) (u : R ⊕ J ⊕ J → ℝ) :
     dotProduct (expand b d) u = dotProduct b (fun r ↦ u (.inl r)) +
@@ -260,8 +272,10 @@ theorem strong_mixed (hx : Balanced A b S d x)
     ⟨M, fun y hfy ↦ hM y (expand_iff.mp hfy)⟩
   refine ⟨y, fun r ↦ u (.inl r), fun j ↦ u (.inr (.inl j)) - u (.inr (.inr j)),
     expand_iff.mp hy, ⟨fun r ↦ hu.1 _, fun i ↦ ?_⟩, he.trans (expand_total b d u)⟩
-  simpa [expand, Matrix.mulVec, Matrix.transpose_apply, dotProduct, Fintype.sum_sum_type,
-    mul_add, Finset.sum_add_distrib, sub_eq_add_neg]
-    using hu.2 i
+  have hcol := hu.2 i
+  change c i ≤ ∑ r, expand A S r i * u r at hcol
+  change c i ≤ (∑ r, A r i * u (.inl r)) +
+    ∑ j, S j i * (u (.inr (.inl j)) - u (.inr (.inr j)))
+  simpa [expand, Fintype.sum_sum_type, mul_add, Finset.sum_add_distrib, sub_eq_add_neg] using hcol
 
 end MathEconLib.Optimization.FiniteLP
