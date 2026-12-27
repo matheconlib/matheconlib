@@ -23,7 +23,6 @@ innovations. Their second moments add, even for periodic transitions.
 ## Main statements
 
 * `FinDist.reward_rms_error_of_law`: sum the innovation variances under the evolving law.
-
 * `FinDist.reward_rms_error`: uniform root mean square error at every horizon.
 * `FinDist.reward_variance_rate`: the asymptotic variance per period.
 -/
@@ -58,7 +57,8 @@ private theorem terminal_compare {S : α → Prop}
     {k l m : ℝ} (bound : ∀ i j, S i → S j → ∀ z : ℝ,
       k * z ^ 2 ≤ l * (z + (v j - v i)) ^ 2 + m) (N : ℕ) :
     k * μ.expect (fun i ↦ F N i 0) ≤
-      l * (∑ t ∈ Finset.range N, (law t).expect (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)) + m := by
+      l * (∑ t ∈ Finset.range N, (law t).expect
+        (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)) + m := by
   let V (i : α) := (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2
   let A : ℕ → α → ℝ := Nat.rec (fun _ ↦ 0) (fun _ a i ↦ V i + (P i).expect a)
   have avg (n t : ℕ) : (law t).expect (A n) =
