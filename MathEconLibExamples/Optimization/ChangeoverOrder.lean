@@ -135,7 +135,7 @@ theorem equality_iff (ht : IsTour σ) : bill c σ = p.bound ↔ p.Tight σ := by
   rw [add_eq_zero_iff_of_nonneg (Finset.sum_nonneg fun i _ ↦ h i)
     (Finset.sum_nonneg fun k _ ↦ g k), Fintype.sum_eq_zero_iff_of_nonneg h,
     Fintype.sum_eq_zero_iff_of_nonneg g]
-  unfold Tight
+  simp only [Tight, funext_iff, Pi.zero_apply]
   apply and_congr_right
   intro _
   constructor
