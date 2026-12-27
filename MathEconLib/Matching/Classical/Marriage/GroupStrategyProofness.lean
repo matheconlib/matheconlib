@@ -6,6 +6,7 @@ Authors: Bo Cowgill
 module
 
 public import MathEconLib.Matching.Classical.Marriage.BlockingLemma
+public import MathEconLib.Mechanism.Core.OrdinalGroupStrategyProofness
 
 /-!
 # Classical weak group strategy-proofness
@@ -59,5 +60,17 @@ theorem not_forall_ltM_galeShapley_report [Fintype M] [Fintype W]
     ¬ ∀ m ∈ S, mkt.ltM m (mkt.galeShapley m) (reported.galeShapley m) :=
   mkt.isManOptimal_galeShapley.not_forall_ltM_of_reported_stable
     reported.isManOptimal_galeShapley.1 hS hW hM
+
+/-- Man-proposing deferred acceptance is weakly group strategy-proof on the men's report domain
+`D` when the women's rankings are fixed at `mkt.prefW`. Each man compares assignments using his
+ranking at the reference profile. -/
+theorem weakGroupStrategyProofOn_galeShapley [Fintype M] [Fintype W]
+    (mkt : MarriageMarket M W) (D : Set (M → LinearOrder (Option W))) :
+    Mechanism.WeakGroupStrategyProofOn D
+      (fun P m ↦ (MarriageMarket.mk P mkt.prefW).galeShapley m)
+      (fun P m ↦ (P m).toPreorder) := by
+  intro P P' T hT hdev
+  exact not_forall_ltM_galeShapley_report
+    (mkt := ⟨P, mkt.prefW⟩) (reported := ⟨P', mkt.prefW⟩) hT rfl hdev.2.2
 
 end MathEconLib.Matching.MarriageMarket

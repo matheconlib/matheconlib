@@ -10,7 +10,7 @@ import MathEconLib.Welfare
 
 /-! # Public contracts for weak group strategy-proofness in classical marriage markets -/
 
-open MathEconLib.Matching MathEconLib.Welfare
+open MathEconLib.Matching MathEconLib.Mechanism MathEconLib.Welfare
 
 variable {M W : Type*} {mkt reported : MarriageMarket M W} {S : Set M}
 
@@ -33,3 +33,18 @@ example [Fintype M] [Fintype W] (hS : S.Nonempty) (hW : reported.prefW = mkt.pre
     (hM : ∀ m ∉ S, reported.prefM m = mkt.prefM m) :
     ¬ ∀ m ∈ S, mkt.ltM m (mkt.galeShapley m) (reported.galeShapley m) :=
   MarriageMarket.not_forall_ltM_galeShapley_report hS hW hM
+
+example [Fintype M] [Fintype W] (D : Set (M → LinearOrder (Option W))) :
+    WeakGroupStrategyProofOn D
+      (fun P m ↦ (MarriageMarket.mk P mkt.prefW).galeShapley m)
+      (fun P m ↦ (P m).toPreorder) :=
+  mkt.weakGroupStrategyProofOn_galeShapley D
+
+example [Fintype M] [Fintype W] {D : Set (M → LinearOrder (Option W))}
+    {P' : M → LinearOrder (Option W)} (hS : S.Nonempty)
+    (hdev : IsCoalitionalDeviationOn D S mkt.prefM P') :
+    let reported : MarriageMarket M W := ⟨P', mkt.prefW⟩
+    ¬ UnanimousStrictImprovement (S.domRestrict mkt.matchingPreferenceM)
+      mkt.galeShapley reported.galeShapley := by
+  simpa only [unanimousStrictImprovement_domRestrict_iff, mkt.matchingPreferenceM_lt,
+    MarriageMarket.ltM] using mkt.weakGroupStrategyProofOn_galeShapley D mkt.prefM P' S hS hdev
