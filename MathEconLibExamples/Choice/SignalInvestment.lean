@@ -184,4 +184,44 @@ theorem signal_switch :
     rw [FinDist.expect_eq_sum, FinDist.expect_eq_sum, FinDist.expect_eq_sum]
     norm_num [Fintype.sum_bool, profit, net, mean, post', FinDist.expect_pure, draw, k, v, max_def]
 
+variable {I : Type*} [Fintype I]
+
+/-- Total capital required by the selected projects. -/
+def investment (k : I → ℝ) (x : I → Bool) := ∑ i, if x i then k i else 0
+
+/-- Project surpluses add across the selected portfolio in each payoff state. -/
+def returns (v : I → Ω → ℝ) (x : I → Bool) (w : Ω) :=
+  ∑ i, if x i then v i w else 0
+
+omit [Fintype S] in
+/-- All projects face the same realization. No independence is used. -/
+theorem mean_returns (v : I → Ω → ℝ) (s : S) (x : I → Bool) :
+    mean post (returns v) s x = ∑ i, if x i then (post s).expect (v i) else 0 := by
+  unfold mean returns
+  rw [FinDist.expect_eq_sum]
+  simp only [Finset.smul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  cases hx : x i <;> simp [FinDist.expect_eq_sum]
+
+/-- Local accept/reject tests certify the entire signal-dependent portfolio, including
+the response to any new cash balance. At the original cash balance the price term
+vanishes and the policy is optimal even against a complete portfolio redesign. -/
+theorem project_bound (k : I → ℝ) (v : I → Ω → ℝ) (hr : 0 ≤ rate)
+    (x : S → I → Bool) (p : S → ℝ)
+    (bounds : ∀ s ∈ law.support, 0 ≤ p s ∧ p s ≤ rate)
+    (accept : ∀ s ∈ law.support, ∀ i, x s i = true → p s * k i ≤ (post s).expect (v i))
+    (reject : ∀ s ∈ law.support, ∀ i, x s i = false → (post s).expect (v i) ≤ p s * k i)
+    (balance : ∀ s ∈ law.support, p s * (investment k (x s) - cash) =
+      rate * draw (investment k) cash (x s)) (y : S → I → Bool) (b : ℝ) :
+    score law post (investment k) (returns v) rate b y ≤
+      score law post (investment k) (returns v) rate cash x + law.expect p * (b - cash) := by
+  apply shadow_bound
+  intro s hs
+  rw [supports_iff _ _ _ _ hr]
+  refine ⟨(bounds s hs).1, (bounds s hs).2, ?_, balance s hs⟩
+  simp only [mean_returns]
+  exact portfolio k (fun i => (post s).expect (v i)) (p s) (x s) (accept s hs) (reject s hs)
+
 end MathEconLib.Examples.Choice.SignalInvestment
