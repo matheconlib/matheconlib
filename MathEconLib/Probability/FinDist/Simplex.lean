@@ -124,17 +124,8 @@ coordinate fiber, including zero-mass fibers. -/
 lemma marginalD_mul_condProbD (d : FinDist (∀ i, β i)) (i : ι) (b : β i)
     (x : ∀ j, β j) :
     d.marginalD i b * d.condProbD i b x = if x i = b then d x else 0 := by
-  by_cases hx : x i = b
-  · rw [ite_eq_left hx]
-    by_cases hp : 0 < d.marginalD i b
-    · rw [d.condProbD_eq_of_pos i b hx hp]
-      exact mul_div_cancel₀ _ hp.ne'
-    · have hm : d.marginalD i b = 0 := le_antisymm (le_of_not_gt hp)
-        (d.marginalD_nonneg i b)
-      have hx0 : d x = 0 := le_antisymm
-        (by simpa [hx, hm] using d.pmf_le_marginalD i x) (d.nonneg x)
-      simp [hm, hx0]
-  · rw [ite_eq_right hx, d.condProbD_of_ne i b hx, mul_zero]
+  rw [← probEvent_coordFiber, condProbD]
+  exact d.probEvent_mul_condProb {y | y i = b} x
 
 end FinDist
 

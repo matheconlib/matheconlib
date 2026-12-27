@@ -69,7 +69,7 @@ theorem coinValue_probAtLeast_one : coinValue.probAtLeast 1 = 1 / 2 := by
   rw [probAtLeast_eq_measureReal]
   change ((2⁻¹ : ℝ≥0∞) • Measure.dirac (0 : ℝ) + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1).real (Ici 1) =
     1 / 2
-  rw [measureReal_def, Measure.add_apply, Measure.smul_apply, Measure.smul_apply,
+  rw [measureReal_def, add_apply, smul_apply, smul_apply,
     Measure.dirac_apply' _ measurableSet_Ici, Measure.dirac_apply' _ measurableSet_Ici]
   norm_num [Set.indicator]
 
@@ -82,7 +82,7 @@ theorem measure_Ioi_one_eq_zero :
     norm_num [Set.indicator]
   · change ((2⁻¹ : ℝ≥0∞) • Measure.dirac (0 : ℝ) + (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 : Measure ℝ)
       (Ioi 1) = 0
-    rw [Measure.add_apply, Measure.smul_apply, Measure.smul_apply,
+    rw [add_apply, smul_apply, smul_apply,
       Measure.dirac_apply' _ measurableSet_Ioi, Measure.dirac_apply' _ measurableSet_Ioi]
     norm_num [Set.indicator]
 
