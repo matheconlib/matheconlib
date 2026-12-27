@@ -17,10 +17,22 @@ partners covers its cost. With nonnegative benefits, a failed rollout has a
 certificate: a group of nonusers who would still decline if every outsider joined.
 Seeding every such nonempty group is necessary and sufficient for full coverage.
 
-See Easley and Kleinberg (2010), *Networks, Crowds, and Markets*, §19.3 (Cascades and
-Clusters). https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf
-Here benefits can be directed and costs heterogeneous. The general
-results only require monotone willingness to join.
+Here benefits can be directed and costs heterogeneous. The general least-outcome and holdout
+results require monotone willingness to join.
+
+## Main statements
+
+* `stable`: the number of initially uncommitted merchants bounds stabilization time.
+* `outcome_least`: the terminal outcome is the least closed superset of the seed.
+* `terminal_eq_outcome`: schedules that reach a standstill agree under monotone willingness.
+* `greatest_holdouts`: the complement of the outcome is the greatest resistant group disjoint
+  from the seed.
+* `full_adoption_iff`: the boundary-benefit criterion for full adoption.
+
+## References
+
+* Easley and Kleinberg (2010), *Networks, Crowds, and Markets*, §19.3 (Cascades and
+  Clusters). <https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf>
 -/
 
 @[expose] public section
@@ -42,7 +54,8 @@ theorem seed_subset_users (seed : Finset ι) (n : ℕ) : seed ⊆ users willing 
   | zero => exact Subset.rfl
   | succ n ih => exact ih.trans subset_union_left
 
-/-- A market closed to new entrants bounds every rollout starting inside it. -/
+/-- Under monotone willingness, a market closed to new entrants bounds every rollout starting
+inside it. -/
 theorem users_subset (hm : Monotone willing) {seed t : Finset ι}
     (hs : seed ⊆ t) (ht : willing t ⊆ t) (n : ℕ) : users willing seed n ⊆ t := by
   induction n with
@@ -76,20 +89,20 @@ theorem stable (seed : Finset ι) (n : ℕ) (hn : Fintype.card ι ≤ seed.card 
 def outcome (seed : Finset ι) : Finset ι :=
   users willing seed (Fintype.card ι - seed.card)
 
-/-- The rollout reaches the least closed superset of the seed. -/
+/-- Under monotone willingness, the rollout reaches the least closed superset of the seed. -/
 theorem outcome_least (hm : Monotone willing) (seed : Finset ι) :
     IsLeast {t : Finset ι | seed ⊆ t ∧ willing t ⊆ t} (outcome willing seed) :=
   ⟨⟨seed_subset_users willing seed _, stable willing seed _ (by omega)⟩,
     fun _ ht => users_subset willing hm ht.1 ht.2 _⟩
 
-/-- More initial users cannot reduce eventual participation. -/
+/-- Under monotone willingness, more initial users cannot reduce eventual participation. -/
 theorem outcome_mono (hm : Monotone willing) : Monotone (outcome willing) := by
   intro s t h
   obtain ⟨ht, hc⟩ := (outcome_least willing hm t).1
   exact (outcome_least willing hm s).2 ⟨Subset.trans h ht, hc⟩
 
-/-- Any schedule adding only willing users, possibly one at a time, has the same
-terminal market if it runs until no further adoption is possible. -/
+/-- Under monotone willingness, any schedule adding only willing users, possibly one at a time,
+has the same terminal market if it runs until no further adoption is possible. -/
 theorem terminal_eq_outcome (hm : Monotone willing) (path : ℕ → Finset ι) (n : ℕ)
     (hstep : ∀ k < n, path k ⊆ path (k + 1) ∧
       path (k + 1) ⊆ path k ∪ willing (path k))
@@ -109,7 +122,8 @@ theorem terminal_eq_outcome (hm : Monotone willing) (path : ℕ → Finset ι) (
 /-- Every member declines even with universal adoption outside the group. -/
 def Resistant (group : Finset ι) : Prop := willing groupᶜ ⊆ groupᶜ
 
-/-- The final holdouts are the greatest resistant group missed by the initial rollout. -/
+/-- Under monotone willingness, the final holdouts are the greatest resistant group disjoint from
+the seed. -/
 theorem greatest_holdouts (hm : Monotone willing) (seed : Finset ι) :
     IsGreatest {g : Finset ι | Disjoint seed g ∧ Resistant willing g}
       (outcome willing seed)ᶜ := by
@@ -121,7 +135,7 @@ theorem greatest_holdouts (hm : Monotone willing) (seed : Finset ι) :
     exact Finset.subset_compl_comm.mpr
       (least.2 ⟨subset_compl_iff_disjoint_right.mpr hg.1, hg.2⟩)
 
-/-- A certificate of failure for one specified merchant. -/
+/-- Under monotone willingness, a certificate of failure for one specified merchant. -/
 theorem notMem_outcome_iff (hm : Monotone willing) (seed : Finset ι) (i : ι) :
     i ∉ outcome willing seed ↔
       ∃ g, i ∈ g ∧ Disjoint seed g ∧ Resistant willing g := by
@@ -129,7 +143,8 @@ theorem notMem_outcome_iff (hm : Monotone willing) (seed : Finset ι) (i : ι) :
   exact ⟨fun hi => ⟨_, mem_compl.mpr hi, best.1⟩,
     fun ⟨_, hi, hg⟩ => mem_compl.mp (best.2 hg hi)⟩
 
-/-- Full coverage is exactly the condition that seeds hit every nonempty resistant group. -/
+/-- Under monotone willingness, full coverage holds exactly when seeds hit every nonempty
+resistant group. -/
 theorem outcome_eq_univ_iff (hm : Monotone willing) (seed : Finset ι) :
     outcome willing seed = univ ↔
       ∀ g : Finset ι, g.Nonempty → Resistant willing g → ¬ Disjoint seed g := by
@@ -170,8 +185,8 @@ theorem resistant_threshold_iff (g : Finset ι) :
   · intro h i hi
     exact mem_compl.mpr fun hg => (not_le.mpr (h i hg)) (mem_filter.mp hi).2
 
-/-- Every unseeded group must have a possible first entrant. This test uses just
-the directed weights and costs, with no simulated path in the right-hand side. -/
+/-- With nonnegative trading benefits, every unseeded group must have a possible first entrant.
+This test uses just the directed weights and costs, with no simulated path in the right-hand side. -/
 theorem full_adoption_iff (hb : ∀ i j, 0 ≤ benefit i j) (seed : Finset ι) :
     outcome (threshold benefit cost) seed = univ ↔
       ∀ g : Finset ι, g.Nonempty → Disjoint seed g →
