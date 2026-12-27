@@ -57,6 +57,8 @@ import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.EquivalentMartingale
 import MathEconLibTest.ForMathlib.MeasureTheory.EquivalentMartingaleExamples
+import MathEconLibTest.ForMathlib.MeasureTheory.KrepsYan
+import MathEconLibTest.ForMathlib.MeasureTheory.KrepsYanExamples
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.MeasurableClusterPoint
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
