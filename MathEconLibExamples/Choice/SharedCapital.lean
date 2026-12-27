@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import MathEconLibExamples.Choice.CommitmentCapital
 public import MathEconLibExamples.Choice.ConflictRepair
 public import MathEconLibExamples.Choice.PaymentLiquidity
@@ -52,7 +53,7 @@ structure Design (R K I X P J S : Type*) where
   batch : S → List (Payment P)
   purchase : J → S → ℕ
 
-variable {R K I X P J S : Type*} [DecidableEq R] [DecidableEq P] [Fintype P] [Fintype J]
+variable {R K I X P J S : Type*} [DecidableEq R]
   (d : Design R K I X P J S)
 
 /-- New evidence purchases and waivers made before the state is known. -/
@@ -79,6 +80,8 @@ theorem least_fixed : ∃ v : ℕ, IsLeast
 
 /-- Minimum up-front expenditure. -/
 noncomputable def upfront := (least_fixed d).choose
+
+variable [DecidableEq P] [Fintype P] [Fintype J]
 
 /-- Remaining demands in a common state. -/
 def contingent (s : S) := funding d.cash (d.batch s) + ∑ j, d.purchase j s
@@ -121,10 +124,11 @@ def desk : Option J → S → ℤ
   | none, s => Int.ofNat (funding d.cash (d.batch s))
   | some j, s => Int.ofNat (d.purchase j s)
 
+omit [DecidableEq R] in
 theorem desk_sum (s : S) : ∑ j, desk d j s = (contingent d s : ℤ) := by
   rw [Fintype.sum_option]
   change (funding d.cash (d.batch s) : ℤ) + (∑ j, (d.purchase j s : ℤ)) = _
-  simp [contingent]
+  rw [contingent, Nat.cast_add, Nat.cast_sum]
 
 /-- A common shock is used for the entire reserve. The up-front amount is spent once. -/
 theorem pooled (b : ℕ) :
