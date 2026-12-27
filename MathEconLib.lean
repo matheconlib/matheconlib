@@ -275,4 +275,5 @@ public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
 public import MathEconLib.Welfare.Pareto
 public import MathEconLib.Welfare.Representation
+public import MathEconLib.Welfare.ReserveInformation
 public import MathEconLib.Welfare.Transport
