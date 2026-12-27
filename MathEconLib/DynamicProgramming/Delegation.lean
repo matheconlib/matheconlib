@@ -30,7 +30,6 @@ This is an application of discounted dynamic programming as in Richard Bellman
 noncomputable section
 
 open MathEconLib.Probability NNReal
-open scoped Classical
 
 namespace MathEconLib.DynamicProgramming.Delegation
 
@@ -42,8 +41,12 @@ variable {S A : Type*} [Fintype S] (M : Model S A) (β : ℝ≥0)
 /-- The extra action `none` pays the reviewer's gross return less the per-use fee.
 All existing actions retain their payoffs and transition laws. -/
 def extend : Model S (Option A) where
-  menu s := insert none ((M.menu s).image some)
-  available s := ⟨none, Finset.mem_insert_self _ _⟩
+  menu s := by
+    classical
+    exact insert none ((M.menu s).image some)
+  available _ := by
+    classical
+    exact ⟨none, Finset.mem_insert_self _ _⟩
   reward s a := a.elim (u s - fee s) (M.reward s)
   row s a := a.elim (Q s) (M.row s)
 
@@ -52,6 +55,7 @@ with the same continuation table for both choices. -/
 theorem bellman_extend (v : S → ℝ) (s : S) :
     bellman (extend M u fee Q) β v s =
       max (bellman M β v s) (u s - fee s + (β : ℝ) * (Q s).expect v) := by
+  classical
   apply le_antisymm
   · obtain ⟨a, ha, he⟩ := attained (extend M u fee Q) β v s
     rw [he]
