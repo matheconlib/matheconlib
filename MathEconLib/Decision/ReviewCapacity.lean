@@ -42,6 +42,7 @@ variable {S : Type*} [Fintype S] (d : FinDist S) (g : S → ℝ)
 noncomputable def threshold (p t : ℝ) (s : S) : ℝ :=
   if p < g s then 1 else if g s < p then 0 else t
 
+omit [Fintype S] in
 /-- Every tie probability in the unit interval gives valid review probabilities. -/
 theorem threshold_mem (p : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (s : S) :
     threshold g p t s ∈ Set.Icc (0 : ℝ) 1 := by
