@@ -47,6 +47,8 @@ public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.LeontiefProductivity
+public import MathEconLibExamples.Macroeconomics.LeontiefRecycling
+public import MathEconLibExamples.Macroeconomics.LeontiefRobust
 public import MathEconLibExamples.Macroeconomics.LeontiefSavings
 public import MathEconLibExamples.Macroeconomics.LeontiefValuation
 public import MathEconLibExamples.Macroeconomics.Solow
