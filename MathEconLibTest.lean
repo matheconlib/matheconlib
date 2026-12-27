@@ -91,6 +91,7 @@ import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerOptimalMechanism
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Matching.TargetSellerOptimalOutcomePublicImport
 import MathEconLibTest.Matching.TargetSellerReportsPublicImport
 import MathEconLibTest.Matching.WeakGroupStrategyProofness
 import MathEconLibTest.Mechanism.BayesianIC
