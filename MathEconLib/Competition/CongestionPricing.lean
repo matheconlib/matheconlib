@@ -124,9 +124,6 @@ theorem efficiency_bound (ha : ∀ e, 0 ≤ a e) (hb : ∀ e, 0 ≤ b e) (hx : �
     nlinarith only [h₁, h₂]
   nlinarith only [hp, cost_le_of_comparison a b θ x y ha h]
 
-private theorem sum_two (f : Bool → ℝ) : ∑ i, f i = f true + f false := by
-  rw [show (univ : Finset Bool) = {true, false} by decide, sum_insert (by decide), sum_singleton]
-
 /-- One unit can use a queue with latency equal to load or a constant-time alternative
 with latency `1 + t`. Routing all work to the first queue minimizes the quoted bill
 at those loads. The split given below minimizes physical cost and realizes equality. -/
@@ -144,18 +141,18 @@ theorem two_queue_sharp (t : ℝ) (ht : 0 ≤ t) (hu : t ≤ 1) :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i
     cases i <;> simp [y] <;> linarith
-  · simp [sum_two, y]
+  · simp [y]
     ring
-  · simp [cost, sum_two, x, a, b]
-  · simp [cost, sum_two, x, y, a, b]
+  · simp [cost, x, a, b]
+  · simp [cost, x, y, a, b]
     ring
   · intro z hz
-    rw [sum_two] at hz
+    simp at hz
     have he : z false = 1 - z true := by linarith
     constructor
-    · simp [sum_two, q, quote, a, b, x, he]
+    · simp [q, quote, a, b, x, he]
       ring
-    · simp [cost, sum_two, a, b, y, he]
+    · simp [cost, a, b, y, he]
       nlinarith only [sq_nonneg (z true - (1 + t) / 2)]
 
 end MathEconLib.Competition.CongestionPricing
