@@ -9,7 +9,28 @@ public import MathEconLib.Statistics.Subsampling.Calibration
 public import MathEconLib.Statistics.Subsampling.Transfer
 public import Mathlib.Data.Nat.Sqrt
 
-/-! # Pointwise and uniform asymptotic calibration of subsampling quantiles -/
+/-!
+# Pointwise and uniform asymptotic calibration of subsampling quantiles
+
+`pointwise_calibration` gives lower coverage from weak convergence and a continuous
+first quantile crossing, following the subsampling method of Politis and Romano
+(1994). `uniform_calibration` implements the upper-quantile direction of Romano
+and Shaikh (2012), Theorem 2.1(i), as an epsilon–delta implication: a common
+one-sided finite-sample CDF comparison implies a common eventual miss bound.
+A client must verify that comparison uniformly over its chosen family of laws.
+The opposite tail, two-sided root quantiles, bootstrap results, and the uniform
+estimated-root extension in their Theorem 2.2 are not formalized here. Neither
+calibration theorem claims convergence of coverage to the nominal level.
+
+## References
+
+* Dimitris N. Politis and Joseph P. Romano (1994), *Large Sample Confidence Regions
+  Based on Subsamples under Minimal Assumptions*, Annals of Statistics **22**(4),
+  2031–2050. [DOI: 10.1214/aos/1176325770](https://doi.org/10.1214/aos/1176325770).
+* Joseph P. Romano and Azeem M. Shaikh (2012), *On the Uniform Asymptotic Validity of
+  Subsampling and the Bootstrap*, Annals of Statistics **40**(6), 2798–2822,
+  Theorem 2.1(i). [DOI: 10.1214/12-AOS1051](https://doi.org/10.1214/12-AOS1051).
+-/
 
 @[expose] public section
 
