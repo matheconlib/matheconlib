@@ -1,5 +1,12 @@
 # Agent notes
 
+## Pull requests
+
+When drafting or opening a pull request, start from
+`.github/pull_request_template.md` and fill in the applicable sections.
+If you use `gh pr create`, pass the completed Markdown with `--body-file`.
+If you use the GitHub API, submit it as the PR body.
+
 ## Declaration signatures
 
 The [API reference](https://mathecon.dev/docs/) documents public declarations. The [signature index](https://mathecon.dev/docs/signatures/README.md) links a Markdown file for each top-level module; a module group too large for one file links a nested `README.md` index instead. From the checkout, download the index and every file it reaches into a scratch directory, then search with `rg`:
