@@ -4,6 +4,8 @@ At fixed tastes, which normalized utilities reproduce a given set of positive sh
 
 The [mathematical guide](Mathematics.md) follows the calculation from shares to a joint demand and supply gradient. It explains when the derivative of profiled coefficients drops out and which linear systems the adjoints must solve. [Higher-order FRAC](../MixedLogitFRAC.md) treats the separate demand approximation and its error bounds.
 
+[One demand system, four pricing rules](QuantalPricing.md) keeps the same quantities and costs under independent pricing, joint ownership, mixed Nash and logit quantal response. It gives an analytical solution for a two-price market and distinguishes equilibrium uniqueness from supply identification.
+
 ## Lean checks
 
 Run from the repository root. No data or external estimation software is needed.
