@@ -7,6 +7,9 @@ module
 
 import MathEconLibExamples.Econometrics.SyntheticDiD.Bounds
 import MathEconLibExamples.Econometrics.SyntheticDiD.Paper
+import MathEconLibExamples.Econometrics.SyntheticDiD.LinearPrograms
+import MathEconLibExamples.Econometrics.SyntheticDiD.Sampling
+import MathEconLib.Probability.FinDist.Measure
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -21,7 +24,8 @@ one post date. Every nonnegative unit ridge penalty selects uniform control
 weights. Unregularized time fitting admits a continuum of global minimizers,
 whose estimates fill the interval `[-1, 1]`. These are finite optimization and
 arithmetic statements. The final examples compare two explicit causal restrictions
-on the untreated panel. No sampling premise is asserted.
+on the untreated panel. A final finite sampling example proves its joint error
+bound under an explicitly constructed four-outcome law.
 -/
 
 set_option linter.privateModule false
@@ -168,6 +172,39 @@ theorem estimates_eq_interval (r : ℝ) (hr : 0 ≤ r) :
       simp
       ring
 
+/-- The anchored time-fit polytope is the edge with zero mass on date two.
+The two linear-program endpoints therefore reproduce the full fitted range. -/
+example : (fun v : FinDist (Fin 3) ↦ v 0 - v 1) '' {v | v 2 = 0} =
+    Set.Icc (-1) 1 := by
+  have hw : unitFit point panel (9 / 2) FinDist.uniform 1 := by
+    have h := uniform_isFit (9 / 2) (by norm_num)
+    unfold x y at h
+    simpa only [unitFit, point, FinDist.expect_pure] using h
+  have hl : timeFit point panel 0 (timeWeights 0 (by norm_num)) 0 := by
+    have h := timeWeights_isFit 0 (by norm_num)
+    unfold timeX timeY at h
+    simpa only [timeFit, point, FinDist.expect_pure, mul_zero] using h
+  have hLP := estimates_eq_timeLP FinDist.uniform point
+    (timeWeights 0 (by norm_num)) point (by norm_num : (0 : ℝ) < 9 / 2) hw hl 0
+  have hface (v : FinDist (Fin 3)) :
+      (∀ c : Fin 2, v.expect (fun t ↦ panel (.inl c) (.inl t) - panel (.inl 0) (.inl t)) =
+        (timeWeights 0 (by norm_num)).expect
+          (fun t ↦ panel (.inl c) (.inl t) - panel (.inl 0) (.inl t))) ↔ v 2 = 0 := by
+    have hsum := v.sum_one
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero] at hsum
+    change v 0 + (v 1 + v 2) = 1 at hsum
+    constructor
+    · intro h
+      have h1 := h 1
+      norm_num [FinDist.expect, panel, Fin.sum_univ_succ] at h1
+      linarith
+    · intro h c
+      fin_cases c <;> norm_num [FinDist.expect, panel, Fin.sum_univ_succ]
+      linarith
+  simp_rw [hface, ← contrast_eq_time, contrast_formula] at hLP
+  rw [← hLP]
+  exact estimates_eq_interval _ (by norm_num)
+
 /-- Opposite signs arise from actual global minimizers on the same data. -/
 theorem opposite_signs (r : ℝ) (hr : 0 ≤ r) :
     (-1 : ℝ) ∈ estimates point point panel r 0 ∧
@@ -295,6 +332,42 @@ example :
   have hx : x = 1 := congrArg Prod.fst h
   have hy : 4 - x = 5 := congrArg Prod.snd h
   linarith
+
+/-- Only the treated post observation is noisy, with four equally likely shocks. -/
+private def sampledPanel (z : Fin 4) : Panel (Fin 2) Unit (Fin 3) Unit
+  | .inl c, t => panel (.inl c) t
+  | .inr i, .inl b => panel (.inr i) (.inl b)
+  | .inr _, .inr _ => 4 + ![0, 1 / 4, -1 / 4, 1] z
+
+/-- The simultaneous sampling transfer applies to all donor and time weights,
+drift budgets and compatible targets. Here the radius is one half and its joint
+failure probability is proved from the constructed four-point law. -/
+example : (FinDist.uniform : FinDist (Fin 4)).toMeasure.real
+    {z | ∃ (w : FinDist (Fin 2)) (l : FinDist (Fin 3))
+      (δ : Fin 2 × Fin 3 → ℝ) (θ : ℝ),
+      θ ∈ band (cellPayoff point point panel) δ ∧
+        cellAverage w l δ + 1 / 2 <
+          |contrast w point l point (sampledPanel z) - θ|} ≤ 1 / 4 := by
+  have herror (z : Fin 4) (j : Fin 2 × Fin 3) :
+      cellPayoff point point (sampledPanel z) j - cellPayoff point point panel j =
+        ![0, 1 / 4, -1 / 4, 1] z := by
+    simp [cellPayoff, sampledPanel, panel, point, FinDist.expect_pure]
+  have hevent : {z : Fin 4 | ∃ j : Fin 2 × Fin 3,
+      (1 / 2 : ℝ) < |cellPayoff point point (sampledPanel z) j -
+        cellPayoff point point panel j|} = {3} := by
+    ext z
+    simp only [herror]
+    fin_cases z <;> norm_num
+  have hjoint : (FinDist.uniform : FinDist (Fin 4)).toMeasure.real
+      {z | ∃ j : Fin 2 × Fin 3,
+        (1 / 2 : ℝ) < |cellPayoff point point (sampledPanel z) j -
+          cellPayoff point point panel j|} ≤ 1 / 4 := by
+    rw [hevent, FinDist.toMeasure_real_apply _ (measurableSet_singleton _)]
+    norm_num [FinDist.probEvent_eq_sum_ite, FinDist.uniform_pmf, Fin.sum_univ_succ]
+  simpa only [cellAverage, FinDist.expect_const] using
+    (simultaneous_contrast_failure_le_of_joint point point
+      (X := sampledPanel) (d := cellPayoff point point panel)
+      (r := fun _ _ ↦ 1 / 2) hjoint)
 
 end
 end MathEconLibTest.Econometrics.SyntheticDiD

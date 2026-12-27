@@ -5,16 +5,20 @@ Authors: Victor H. Aguiar
 -/
 module
 
+import MathEconLibExamples.Econometrics.SyntheticDiD.Bounds
+import MathEconLibExamples.Econometrics.SyntheticDiD.SmallSystem
 import MathEconLibExamples.Econometrics.SyntheticDiD.Cancellation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-!
-# A binding date can change the effect
+# Solver, donor-pool, and reusable prediction witnesses
 
 The two donors have opposite pre paths. Holding the treated row and donor
 penalty fixed, vary only the donor post outcomes. At zero both fits are
 interior. At two the time fit must put all mass on the first date.
+Additional witnesses exercise donor-pool compatibility, the small-system solver,
+and reuse of affine residual moments across target scores.
 -/
 
 set_option linter.privateModule false
@@ -82,6 +86,102 @@ example : unitFit only (panel 2) 4 w 0 ∧ timeFit only (panel 2) 0 first 0 ∧
   · norm_num [timeRegressionEffect, only, panel, FinDist.expect, FinDist.pure,
       Fin.sum_univ_succ]
   · norm_num [contrast, only, panel, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+
+/- The donor-pool and small-system witnesses below are adapted from Jingyuan Li’s
+review of PR #1371: https://github.com/matheconlib/matheconlib/pull/1371#pullrequestreview-6520357995. -/
+
+/-- Flat pre periods. The two controls end at 1 and 3, the treated unit at 4. -/
+private def flat : Panel (Fin 2) Unit (Fin 3) Unit
+  | .inl _, .inl _ => 0
+  | .inl c, .inr _ => ![1, 3] c
+  | .inr _, .inl _ => 0
+  | .inr _, .inr _ => 4
+
+/-- Two single-donor pools. -/
+private def pool (k : Bool) : Unit → Fin 2 := fun _ => if k then 0 else 1
+
+private theorem pool_estimates (k : Bool) :
+    estimates only only (restrictDonors (pool k) flat) 0 0 = {if k then 3 else 1} := by
+  have h (w : FinDist Unit) (l : FinDist (Fin 3)) :
+      contrast w only l only (restrictDonors (pool k) flat) = if k then 3 else 1 := by
+    cases k <;> norm_num [contrast, restrictDonors, flat, pool, only, FinDist.expect_const,
+      FinDist.expect_pure]
+  ext θ
+  constructor
+  · rintro ⟨w, l, _, _, _, _, rfl⟩
+    exact h w l
+  · rintro rfl
+    obtain ⟨x, w, l, a, b, hw, hl, hx⟩ :=
+      estimates_nonempty only only (restrictDonors (pool k) flat) 0 0
+    exact ⟨w, l, a, b, hw, hl, h w l⟩
+
+-- The pools disagree by two, so a common effect needs a drift tolerance of at least one.
+example (δ : ℝ) :
+    (donorPoolEffects pool only only flat (fun _ => 0) (fun _ => 0) (fun _ => δ)).Nonempty ↔
+      1 ≤ δ := by
+  have lower : IsLeast (pooledEstimates pool only only flat (fun _ => 0) (fun _ => 0)) 1 := by
+    refine ⟨⟨false, by simp [pool_estimates]⟩, ?_⟩
+    rintro x ⟨k, hx⟩
+    rw [pool_estimates, Set.mem_singleton_iff] at hx
+    cases k <;> norm_num [hx]
+  have upper : IsGreatest (pooledEstimates pool only only flat (fun _ => 0) (fun _ => 0)) 3 := by
+    refine ⟨⟨true, by simp [pool_estimates]⟩, ?_⟩
+    rintro x ⟨k, hx⟩
+    rw [pool_estimates, Set.mem_singleton_iff] at hx
+    cases k <;> norm_num [hx]
+  rw [donorPools_compatible_iff _ _ _ _ _ _ δ 1 3 lower upper]
+  norm_num
+
+-- The small system certifies the fit with weights 7/10 and 3/10.
+example : ∃ w : FinDist (Fin 2), w.pmf 0 = 7 / 10 ∧
+    IsFit (fun i => ![![(1 : ℝ), -1], ![-1, 1]] i) ![1 / 2, -1 / 2] 1 w 0 := by
+  have h := exists_fit_of_smallSystem (fun i => ![![(1 : ℝ), -1], ![-1, 1]] i)
+    ![1 / 2, -1 / 2] (fun _ => 0) Finset.univ Finset.univ_nonempty (r := 1) one_pos
+    ![1 / 10, -1 / 10]
+    (by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two])
+    (by norm_num [Fin.sum_univ_two])
+    (by intro j; fin_cases j <;> norm_num [Fin.sum_univ_two])
+    (by intro i _; fin_cases i <;> norm_num [supportScore, Fin.sum_univ_two])
+    (by intro i hi; exact absurd (Finset.mem_univ i) hi)
+    (by intro j; fin_cases j <;> norm_num [Fin.sum_univ_two])
+  obtain ⟨w, hon, _, hfit⟩ := h
+  refine ⟨w, ?_, hfit⟩
+  rw [hon 0 (Finset.mem_univ _)]
+  norm_num [supportScore, Fin.sum_univ_two]
+
+/-- Affine scores remain feasible throughout the target interval. -/
+private def affineWeights (q : ℝ) (hq : q ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)) :
+    FinDist (Fin 2) := by
+  refine ⟨(fun c ↦ 1 / 2 + ![(1 : ℝ), -1] c * q), ?_, ?_⟩
+  · intro c
+    have h := affine_score_nonneg (1 / 2) (fun c (_ : Unit) ↦ ![(1 : ℝ), -1] c)
+      (fun _ ↦ q) (fun _ ↦ -1) (fun _ ↦ 1)
+      (by intro c j; fin_cases c <;> norm_num)
+      (by intro c j; fin_cases c <;> norm_num)
+      (by simp only [Fintype.sum_unique, neg_mul, one_mul]
+          rw [min_def]
+          split_ifs <;> linarith [hq.1, hq.2]) c
+    simpa using h
+  · norm_num [Fin.sum_univ_two]
+    ring
+
+/-- The same residual moments give the correction for every feasible target score. -/
+example (q : ℝ) (hq : q ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)) :
+    contrast (affineWeights q hq) only first only (panel 2) = 2 - 2 * q := by
+  have ht : timeFit only (panel 2) 0 first 0 := by
+    apply isFit_of_support_kkt _ _ (by norm_num) _ _ (-2)
+    · norm_num [panel, only, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+    · intro t
+      fin_cases t <;> norm_num [panel, only, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+    · intro t h
+      fin_cases t <;> norm_num [panel, only, FinDist.expect, FinDist.pure,
+        Fin.sum_univ_succ] at *
+  rw [contrast_eq_affine_prediction (affineWeights q hq) only first only (panel 2) ht
+    (1 / 2) (fun c (_ : Unit) ↦ ![(1 : ℝ), -1] c) (fun _ ↦ q)
+    (by intro c; simp only [Fintype.sum_unique]; rfl)]
+  norm_num [timeRegressionEffect, timeResidual, panel, only, FinDist.expect,
+    FinDist.pure, Fin.sum_univ_succ]
+  ring
 
 end
 end MathEconLibTest.Econometrics.SyntheticDiDClosedForm
