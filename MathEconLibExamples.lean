@@ -12,6 +12,7 @@ public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.LoanCapital
+public import MathEconLibExamples.Choice.SignalInvestment
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SubstituteEnvelope
