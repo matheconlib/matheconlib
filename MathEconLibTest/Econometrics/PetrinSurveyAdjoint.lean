@@ -26,6 +26,31 @@ This exact example checks the adjoint calculation on synthetic inputs.
 open Matrix
 open MathEconLib.Examples.Econometrics.PetrinSurveyAdjoint
 
+/- The application flips survey entries only: σ is +1 on market entries and −1
+on survey entries. Conjugation also converts cross weights; symmetry is unnecessary. -/
+example {ι : Type*} [Fintype ι] (σ g : ι → ℝ) (W : Matrix ι ι ℝ)
+    (hσ : ∀ i, σ i * σ i = 1) :
+    let m := fun i => σ i * g i
+    let H : Matrix ι ι ℝ := fun i j => σ i * W i j * σ j
+    (∀ i, (H *ᵥ m) i = σ i * (W *ᵥ g) i) ∧ m ⬝ᵥ (H *ᵥ m) = g ⬝ᵥ (W *ᵥ g) := by
+  intro m H
+  have hmul (i) : (H *ᵥ m) i = σ i * (W *ᵥ g) i := by
+    change (∑ j, (σ i * W i j * σ j) * (σ j * g j)) = σ i * ∑ j, W i j * g j
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    calc
+      _ = (σ j * σ j) * (σ i * (W i j * g j)) := by ring
+      _ = _ := by rw [hσ, one_mul]
+  refine ⟨hmul, ?_⟩
+  change (∑ i, (σ i * g i) * (H *ᵥ m) i) = ∑ i, g i * (W *ᵥ g) i
+  simp_rw [hmul]
+  apply Finset.sum_congr rfl
+  intro i _
+  calc
+    _ = (σ i * σ i) * (g i * (W *ᵥ g) i) := by ring
+    _ = _ := by rw [hσ, one_mul]
+
 example (t : ℝ) : HasDerivAt (fun x : ℝ => -5 * x + x / (1 / 2)) (-3) t := by
   let mat (x : ℝ) : Matrix Unit Unit ℝ := Matrix.of fun _ _ => x
   let vec (x : ℝ) : Unit → ℝ := fun _ => x

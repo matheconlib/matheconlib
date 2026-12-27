@@ -82,7 +82,9 @@ theorem weighted_ratio_direction (C : Matrix R J ℝ) (a v D : R → ℝ)
       ring
     _ = _ := by rw [dotProduct_add, dotProduct_mulVec, ← mulVec_transpose]
 
-/-- A numerator derivative gives the objective derivative with fixed denominators. -/
+/-- A numerator derivative gives the objective derivative with fixed denominators.
+This identity uses totalized division, including at zero denominators. Positive
+conditioning masses are needed for the economic ratio interpretation. -/
 theorem survey_derivative (C : Matrix R J ℝ) (a v D : R → ℝ)
     (dδ : J → ℝ) (N : R → ℝ → ℝ) (t : ℝ)
     (hN : ∀ r, HasDerivAt (N r) (a r + (C *ᵥ dδ) r) t) :
@@ -154,7 +156,18 @@ The numerator derivatives are obtained from mean utility and taste paths.
 The weights `v` are evaluated at `t` using the entire residual vector. In
 particular, off-diagonal weights may couple demand, pricing and survey errors.
 The market derivative and linearized pricing equation are inputs. The demand
-linearization follows from exact share matching. -/
+linearization follows from exact share matching.
+
+Here `u r = v (Sum.inr r) / (D r).val` uses prediction minus target and the
+half-quadratic criterion. For target-minus-prediction residuals `g`, symmetric
+weight `W`, and criterion `N * gᵀ W g`, the numerator coefficient is
+`-2 * N * (W *ᵥ g) (Sum.inr r) / (D r).val`.
+
+To convert the whole criterion, let `S` be diagonal with `+1` on market rows
+and `-1` on survey rows. If `g` and `W` use the companion's convention, set
+`m = S *ᵥ g` and `H = S * W * S`. Then `mᵀ H m = gᵀ W g`, so multiplying
+the half-quadratic criterion `mᵀ H m / 2` by `2 * N` gives the companion's
+criterion. Conjugating the weight also changes market–survey cross weights. -/
 theorem hasDerivAt_joint_GMM [DecidableEq J]
     (δ : ℝ → J → ℝ) (μ : ℝ → I → J → ℝ) (t : ℝ)
     (w : I → ℝ) (base : R → I → ℝ) (mask : R → J → ℝ) (s : J → ℝ)

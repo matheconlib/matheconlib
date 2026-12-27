@@ -60,7 +60,7 @@ For positive probabilities with positive remaining mass, $x^\top C_{if}x$ is the
 
 ## 3. Survey probabilities, derivatives and uncertainty
 
-The first eight ratios are mean age-indicator or family size conditional on each of four vehicle classes. For class $h$ the common denominator is $\sum_{t,j}b_{tjh}s_{tj}$ by share matching. The last two ratios condition purchase on middle or high income. Their denominators count all members of the group, including nonbuyers. All ten conditioning masses are fixed along the exactly inverted path. The numerator can change because the mix of buyers changes.
+The first eight ratios are mean age-indicator or family size conditional on each of four vehicle classes. For class $h$ the common denominator is $\sum_{t,j}b_{tjh}s_{tj}$ by share matching. The last two ratios condition purchase on middle or high income. Their denominators count all members of the group, including nonbuyers. All ten conditioning masses are fixed along the exactly inverted path. For a conditional mean, each must also be strictly positive. The [Rust implementation](https://github.com/vaguiarl/rust-blp/blob/f969e68699cc7499e46321b25820ace4f42d1e7c/docs/petrin/src/petrin.rs#L258-L273) rejects an empty group. Lean defines division by zero to give zero, so the lower-level Jacobian would have a zero row there. The joint theorem explicitly requires positive masses. The numerator can change because the mix of buyers changes.
 
 For market $t$, draw $i$, and choice $j$ including the outside option, let $v_{tij}$ collect the ten numerator contributions followed by their ten denominator contributions. Define $u=\sum_{tij}w_{ti}q_{tij}v_{tij}$ and $B=\sum_{tij}w_{ti}q_{tij}v_{tij}v_{tij}^{\top}$. Residual $r$ equals its target minus $u_r/u_{10+r}$. Row $r$ of the ratio residual Jacobian $R$ has entries $-1/u_{10+r}$ and $u_r/u_{10+r}^2$. Then $Ru=0$. With $T=13$, $N=2407$, and $n_s=29125$,
 
@@ -78,7 +78,11 @@ $$
  (A^\top WA)b=A^\top Wg_0,\qquad A^\top Wg=0.
 $$
 
-This removes the derivative of the 25 profiled linear coefficients from the objective gradient. The Rust solver applies Cholesky solves and one residual correction. It checks the eigenvalue rank at the dimension-scaled machine precision threshold and stops on rank loss. The reference packages use pseudoinverses. No ridge term or cost floor was added.
+The zero survey rows of $A$ mean that changing $b$ directly changes only market residuals. When $W$ has market–survey cross weights, survey residuals still enter $A^\top Wg$ and can change the fitted $b$.
+
+For a differentiable coefficient path satisfying the normal equations at the evaluation point, symmetry of $W$ cancels the term $-2N\dot b^\top A^\top Wg$ in the derivative. With $N>0$ and $W$ positive semidefinite, a solution also minimizes the criterion over $b$ for fixed nonlinear parameters. Positive definiteness of $A^\top WA$ makes that solution unique.
+
+The [Rust solver](https://github.com/vaguiarl/rust-blp/blob/f969e68699cc7499e46321b25820ace4f42d1e7c/docs/petrin/src/gmm.rs#L71-L116) applies Cholesky solves and one residual correction. It checks the eigenvalue rank at the dimension-scaled machine precision threshold and stops on rank loss. The reference packages use pseudoinverses. No ridge term or cost floor was added.
 
 1. Begin with the same supplied 13 coefficients. The pilot uses the inverse of the separate instrument Gram matrices divided by $N$ before inversion, and zero survey weights. Evaluate the moments and update the weight matrix.
 2. Minimize the first weighted criterion with BFGS. Recompute the covariance and invert it for the second-stage weight.
@@ -94,6 +98,34 @@ $$
 The raw results follow PyBLP in storing $LSL^\top$. The labeled covariance CSV divides by $N$. Reported standard errors use the square root of that scaled diagonal. Curvature of the profiled criterion is a diagnostic only. It never enters this sandwich.
 
 ## 5. Why the fast score works
+
+### How the survey signs and weights translate
+
+Let $D_r=u_{10+r}>0$ be a fixed conditioning mass and $u_r$ the pooled numerator. The two Lean results use different coordinates. To compare them, take a symmetric weight and hold it fixed within the GMM stage.
+
+| Quantity | [Survey adjoint](../../MathEconLibExamples/Econometrics/PetrinSurveyAdjoint.lean) | [Joint theorem](../../MathEconLibExamples/Econometrics/PetrinFull.lean) and [Rust score](https://github.com/vaguiarl/rust-blp/blob/f969e68699cc7499e46321b25820ace4f42d1e7c/docs/petrin/src/petrin.rs#L340-L359) |
+|---|---|---|
+| Survey residual | $m_{s,r}=u_r/D_r-\mathrm{target}_r$ | $g_{s,r}=\mathrm{target}_r-u_r/D_r$ |
+| Objective | $Q_m=m^\top Hm/2$ | $Q_g=N g^\top Wg$ |
+| Coefficient on $\dot u_r$ | $(Hm)_{s,r}/D_r$ | $-2N(Wg)_{s,r}/D_r$ |
+
+Let $S$ be diagonal with $+1$ on market rows and $-1$ on survey rows. Set $m=Sg$ and $H=SWS$. Then $Hm=SWg$ and $Q_g=2NQ_m$. This reverses the signs of both market–survey blocks of the weight matrix. The diagonal blocks stay fixed. The [sign check](../../MathEconLibTest/Econometrics/PetrinSurveyAdjoint.lean) proves the underlying matrix identities in any finite dimension. The benchmark uses a block-diagonal weight, so it cannot by itself detect a missed cross-weight sign.
+
+### A constant survey ratio can change the score
+
+The [joint example](../../MathEconLibTest/Econometrics/PetrinFull.lean) applies `joint_profiled_ten_ratio_GMM` to one market, one product and one draw of weight one. Set $\delta=\mu=0$, so $q=s=1/2$. Take observed price $p=2$, cost $c(x)=1+x$ and price sensitivity $\alpha(x)=2/(1-x)$. Near zero the pricing equation holds exactly,
+
+$$
+M(x)(p-c(x))=\alpha(x)q(1-q)(1-x)=\tfrac12.
+$$
+
+At zero, cost is positive and $M(0)^{-1}=2$. Each of the ten ratios conditions on the whole group, with mass one, numerator $1/2$ and target one. Each survey residual is therefore $1/2$. The two market residuals share a fitted coefficient $b$ and equal $(\log(1+x)-b,-b)$. Use $N=1$ and an identity weight with a symmetric off-diagonal entry $\rho$ linking the first market row and the first survey row.
+
+The normal equation is $\log(1+x)-2b+\rho/2=0$. For $\rho=1/2$, the fitted path has $b(0)=1/8$ and $b'(0)=1/2$. At zero, the two market entries of $Wg$ are $1/8$ and $-1/8$. They sum to zero, so the coefficient derivative cancels. Only the first market row changes when $b$ is held fixed. **Lean checks $Q_g'(0)=2(1/8)=1/4$.**
+
+For comparison, the same equation gives $Q_g'(0)=\rho/2$. Dropping the cross weight gives zero. Reversing only the survey residual and keeping the original cross weight gives $-1/4$. These comparisons concern the synthetic example. The benchmark sets the cross weight to zero.
+
+### Computing the gradient
 
 The optimizer needs one scalar objective gradient. Its coefficients on $\delta$ and $\log c$ are the relevant rows of $2Z Wg$ using the aggregate block of $Wg$. The coefficient on survey numerator $r$ is $-2N(Wg)_{63+r}/u_{10+r}$ using one-based indexing. Denote the first two payoff vectors by $d$ and $b_c$.
 
@@ -180,18 +212,22 @@ Lean assumes correct replies for each job. Rust tests cover indexing, same-threa
 
 ### Check the proof boundary
 
-From the repository root, run the following in Bash. The compiled check covers the five modules and the example file, and the source check covers the five client applications.
+Run the following from the repository root in Bash. The compiled audit checks all eight example modules and both test modules. The source audit checks the anonymous examples in each test file.
 
 ```bash
 out=.lake/petrin-checks
 mkdir -p "$out"
-lake build MathEconLibTest.Econometrics.PetrinFull
-lake env lean --run scripts/CheckProofIntegrity.lean "$out/compiled.json" \
-  MathEconLibExamples.Econometrics.OrderedMarketReduction \
-  MathEconLibExamples.Econometrics.Petrin{Full,Pullback,Curvature,Elasticities} \
-  MathEconLibTest.Econometrics.PetrinFull
-lake env lean --run scripts/CheckProofIntegrity.lean --source "$out/examples.json" \
-  MathEconLibTest/Econometrics/PetrinFull.lean MathEconLibTest.Econometrics.PetrinFull
+modules=(
+  MathEconLibExamples.Econometrics.{MixedLogitScore,OrderedMarketReduction,QuadraticGMM}
+  MathEconLibExamples.Econometrics.Petrin{Full,Pullback,Curvature,Elasticities,SurveyAdjoint}
+  MathEconLibTest.Econometrics.Petrin{Full,SurveyAdjoint}
+)
+lake build "${modules[@]}"
+lake env lean --run scripts/CheckProofIntegrity.lean "$out/compiled.json" "${modules[@]}"
+for name in PetrinFull PetrinSurveyAdjoint; do
+  lake env lean --run scripts/CheckProofIntegrity.lean --source "$out/$name.json" \
+    "MathEconLibTest/Econometrics/$name.lean" "MathEconLibTest.Econometrics.$name"
+done
 ```
 
-The scoped audit checked 86 declarations with only the three permitted axioms (`propext`, `Quot.sound` and `Classical.choice`). The numerical checks in [the reproduction instructions](https://github.com/vaguiarl/rust-blp/blob/f969e68699cc7499e46321b25820ace4f42d1e7c/docs/petrin/README.md#reproduction) exercise the separate Rust implementation.
+The audit permits only `propext`, `Quot.sound` and `Classical.choice`. The numerical checks in [the reproduction instructions](https://github.com/vaguiarl/rust-blp/blob/f969e68699cc7499e46321b25820ace4f42d1e7c/docs/petrin/README.md#reproduction) exercise the separate Rust implementation.

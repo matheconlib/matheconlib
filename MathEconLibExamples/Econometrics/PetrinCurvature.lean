@@ -41,34 +41,22 @@ and strictly positive remaining mass. Normalization to exactly one is not needed
 theorem strict_variance (q x : J → ℝ) (hq : ∀ j, 0 < q j)
     (hout : (∑ j, q j) < 1) (hx : x ≠ 0) :
     0 < (∑ j, q j * (x j)^2) - (∑ j, q j * x j)^2 := by
-  let mu := ∑ j, q j * x j
-  have heq : (∑ j, q j * (x j - mu)^2) =
-      (∑ j, q j * (x j)^2) - 2 * mu * mu + mu^2 * (∑ j, q j) := by
-    calc
-      _ = ∑ j, (q j * (x j)^2 - 2 * mu * (q j * x j) + mu^2 * q j) := by
-        apply Finset.sum_congr rfl
-        intro j _
-        ring
-      _ = _ := by
-        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-          ← Finset.mul_sum]
-  have hv : 0 ≤ ∑ j, q j * (x j - mu)^2 :=
-    Finset.sum_nonneg fun j _ => mul_nonneg (hq j).le (sq_nonneg _)
-  by_cases hm : mu = 0
-  · have hex : ∃ j, x j ≠ 0 := by
-      by_contra! h
-      apply hx
-      funext j
-      exact h j
-    obtain ⟨j, hj⟩ := hex
-    have hp : 0 < ∑ k, q k * (x k)^2 :=
-      Finset.sum_pos' (fun k _ => mul_nonneg (hq k).le (sq_nonneg _))
-        ⟨j, Finset.mem_univ j, mul_pos (hq j) (sq_pos_of_ne_zero hj)⟩
-    change 0 < (∑ j, q j * (x j)^2) - mu^2
-    simpa only [hm, zero_pow (by decide : 2 ≠ 0), sub_zero] using hp
-  · have hp := mul_pos (sub_pos.mpr hout) (sq_pos_of_ne_zero hm)
-    change 0 < (∑ j, q j * (x j)^2) - mu^2
-    nlinarith
+  have hex : ∃ j, x j ≠ 0 := by
+    by_contra! h
+    apply hx
+    funext j
+    exact h j
+  obtain ⟨j, hj⟩ := hex
+  have hp : 0 < ∑ k, q k * (x k)^2 :=
+    Finset.sum_pos' (fun k _ => mul_nonneg (hq k).le (sq_nonneg _))
+      ⟨j, Finset.mem_univ j, mul_pos (hq j) (sq_pos_of_ne_zero hj)⟩
+  have hcs : (∑ j, q j * x j)^2 ≤ (∑ j, q j) * (∑ j, q j * (x j)^2) :=
+    Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ
+      (fun j _ => (hq j).le)
+      (fun j _ => mul_nonneg (hq j).le (sq_nonneg _))
+      (fun j _ => by nlinarith [sq_nonneg (q j * x j)])
+  have hstrict := mul_lt_of_lt_one_left hp hout
+  linarith
 
 /-- Exact quadratic form of a logit row. -/
 theorem row_quadratic (q x : J → ℝ) :

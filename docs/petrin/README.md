@@ -2,6 +2,8 @@
 
 With fixed draws and vehicle classes, matching product shares fixes the mass of buyers in each class. Who buys can still change. Eight survey ratios therefore have fixed denominators along an exact inversion path. The remaining two condition on income groups including nonbuyers. The [mathematical guide](METHODS.md) explains how their contributions enter a joint demand and pricing gradient and how inference uses the forward derivatives.
 
+**Can a survey ratio that never moves affect a gradient?** Yes, if the criterion ties its residual to a market residual. In the [one-product example](METHODS.md#a-constant-survey-ratio-can-change-the-score), the derivative is $1/4$ with that cross weight and zero without it. The [sign and weight conversion](METHODS.md#how-the-survey-signs-and-weights-translate) explains why reversing the survey residual alone can reverse the derivative. The Rust benchmark uses a block-diagonal weight.
+
 ## Lean checks
 
 Run from the repository root. Both targets use exact examples and require no survey files.

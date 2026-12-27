@@ -221,9 +221,15 @@ theorem symmetric_sandwich
   rw [sandwich_identity, hW, hN]
 
 
-/-- Profiling a fixed quadratic GMM criterion removes the coefficient-path
-response at its normal equations. Symmetry of W is explicit. All moments may
-be weighted jointly, including cross-equation and cross-survey weights. -/
+/-- Along a differentiable coefficient path satisfying the normal equations
+at `t`, the coefficient-path response drops out of the fixed quadratic GMM derivative.
+Symmetry of `W` suffices for this identity. All moments may be weighted jointly,
+including cross-equation and market–survey weights.
+
+For the optimization interpretation, a positive criterion scale `n` and positive
+semidefinite `W` make a normal-equation solution a minimizer in the coefficients.
+Under these conditions, positive definiteness of `Aᵀ * W * A` gives uniqueness.
+These optimization conditions are not assumptions of the derivative identity. -/
 theorem profiled_quadratic_derivative
     (W : Matrix K K ℝ) (A : Matrix K R ℝ)
     (y : K → ℝ → ℝ) (b : R → ℝ → ℝ) (dy : K → ℝ) (db : R → ℝ)
@@ -315,7 +321,10 @@ theorem market_survey_mass_fixed
   simpa only [surveyMass_eq_observed (hshare := hx _)] using hD
 
 /-- Target-minus-model ratio-residual calculus uses the actual numerator derivative and
-the denominator identity; targets and integration weights are fixed. -/
+the denominator identity; targets and integration weights are fixed. This lower-level
+identity uses Lean's totalized division, so it also holds at `D = 0`. An economic
+conditional ratio requires positive mass, supplied explicitly by
+`joint_profiled_ten_ratio_GMM`. -/
 theorem market_survey_ratio_derivative
     (w base : T → I → ℝ) (mask s : (m : T) → P m → ℝ) (reward : (m : T) → I → P m → ℝ)
     (δ : (m : T) → ℝ → P m → ℝ) (μ : (m : T) → ℝ → I → P m → ℝ)
@@ -332,8 +341,9 @@ theorem market_survey_ratio_derivative
   exact (market_survey_mass_fixed w base mask s δ μ t D hshare hD).mono
     fun x hx => by dsimp only; rw [hx]
 
-/-- The linear design has zero survey rows: linear IV coefficients fit the
-market moments while the ten survey residuals retain their specified ratios. -/
+/-- The linear coefficients enter the market residuals directly. The survey rows
+are zero, but market–survey cross weights can change the coefficient fit through
+the normal equations. -/
 noncomputable def augmentedDesign (A : Matrix K R ℝ) : Matrix (K ⊕ Fin 10) R ℝ :=
   fun k r => Sum.elim (fun j => A j r) (fun _ => 0) k
 
@@ -343,8 +353,10 @@ first-choice ratios. The criterion is n gᵀWg, as in the implementation.
 
 Purchase, pricing-matrix, and log-cost derivatives are derived from the primitive
 paths and the local Bertrand equations.
-Parameter-dependent IV coefficients drop out by the full weighted normal
-equations. Positivity of every survey denominator is explicit. -/
+The differentiable coefficient path satisfies the full weighted normal equations
+at `t`, which remove its derivative contribution. Symmetry of `W` suffices for
+this derivative identity; the optimization conditions are described in
+`profiled_quadratic_derivative`. Positivity of every survey denominator is explicit. -/
 theorem joint_profiled_ten_ratio_GMM [∀ m, DecidableEq (P m)]
     (δ : (m : T) → ℝ → P m → ℝ) (μ : (m : T) → ℝ → I → P m → ℝ)
     (c : (m : T) → ℝ → P m → ℝ) (a : T → ℝ → I → ℝ)
@@ -427,14 +439,6 @@ theorem demand_response_unique [DecidableEq J]
   simpa only [mulVec_neg] using solve_unique A NA (-forcing) dδ hinv hd
 
 omit [Fintype K] in
-/-- If a residual Jacobian annihilates the population parts vector, centering
-the parts covariance has exactly no effect after the ratio transformation. -/
-theorem ratio_covariance_centering (r : Matrix K R ℝ) (S : Matrix R R ℝ)
-    (part : R → ℝ) (hzero : r *ᵥ part = 0) :
-    r * (S - vecMulVec part part) * rᵀ = r * S * rᵀ := by
-  rw [Matrix.mul_sub, mul_vecMulVec, hzero, zero_vecMulVec, sub_zero]
-
-omit [Fintype K] in
 /-- Any normalization of the centering correction also cancels. In particular,
 pooled second moments may use the reciprocal number of markets here. -/
 theorem ratio_covariance_centering_scaled (r : Matrix K R ℝ) (S : Matrix R R ℝ)
@@ -443,6 +447,14 @@ theorem ratio_covariance_centering_scaled (r : Matrix K R ℝ) (S : Matrix R R �
   rw [Matrix.mul_sub, Matrix.mul_smul, mul_vecMulVec, hzero, zero_vecMulVec,
     smul_zero, sub_zero]
 
+omit [Fintype K] in
+/-- If a residual Jacobian annihilates the population parts vector, centering
+the parts covariance has exactly no effect after the ratio transformation. -/
+theorem ratio_covariance_centering (r : Matrix K R ℝ) (S : Matrix R R ℝ)
+    (part : R → ℝ) (hzero : r *ᵥ part = 0) :
+    r * (S - vecMulVec part part) * rᵀ = r * S * rᵀ := by
+  simpa only [one_smul] using ratio_covariance_centering_scaled r S part 1 hzero
+
 /-- A ratio's Jacobian annihilates its own numerator/denominator parts vector.
 A fixed target subtracts a constant and does not alter this Jacobian. -/
 theorem ratio_jacobian_annihilates_parts (num den : ℝ) (hden : den ≠ 0) :
@@ -450,8 +462,10 @@ theorem ratio_jacobian_annihilates_parts (num den : ℝ) (hden : den ≠ 0) :
   field_simp
   ring
 
-/-- The implementation's 10-by-20 Jacobian for target-minus-model ratios,
-with numerator parts first and denominator parts second. -/
+/-- For positive conditioning masses, this is the implementation's 10-by-20
+Jacobian for target-minus-model ratios, with numerator parts first and denominator
+parts second. At zero mass Lean's totalized division gives a zero row; the
+companion implementation rejects that input. -/
 noncomputable def surveyResidualJacobian (num den : Fin 10 → ℝ) :
     Matrix (Fin 10) (Fin 10 ⊕ Fin 10) ℝ :=
   fun j => Sum.elim (fun k => if k = j then -1 / den j else 0)
