@@ -84,6 +84,7 @@ public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
+public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.RankedBellman
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
 public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
