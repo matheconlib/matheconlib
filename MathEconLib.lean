@@ -169,6 +169,8 @@ public import MathEconLib.Matching.Contracts.StableFixedPoints
 public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.WeakSubstitutes
 public import MathEconLib.Matching.HousingMarket.Basic
+public import MathEconLib.Matching.HousingMarket.StrategyProofness
+public import MathEconLib.Matching.HousingMarket.StrictCoreUniqueness
 public import MathEconLib.Matching.HousingMarket.TopTradingCycles
 public import MathEconLib.Matching.PartnerComparisons
 public import MathEconLib.Mechanism

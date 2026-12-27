@@ -38,6 +38,8 @@ pointed to, and all of them leave with their houses.
 
 * `HousingMarket.remainingAgents_eq_empty`: the market is empty after at most `Fintype.card I`
   rounds.
+* `HousingMarket.exitRound_lt_of_ttcAllocation_lt`: a house that an agent strictly prefers to their
+  assigned house leaves in a strictly earlier round.
 * `HousingMarket.isInStrictCore_ttcAllocation`: the allocation is in the strict core.
 * `HousingMarket.isInCore_ttcAllocation`, `HousingMarket.isParetoEfficient_ttcAllocation`,
   `HousingMarket.individuallyRational_ttcAllocation`: the consequences of strict-core membership.
@@ -46,9 +48,10 @@ pointed to, and all of them leave with their houses.
 
 One cycle is removed per round, as in the source formalization, whereas the usual description
 clears all current cycles at once. The starting agent of each round is chosen with
-`Classical.choice`, so the definitions are noncomputable. That the allocation does not depend on
-these choices is not proved here. Uniqueness of the strict core (Roth and Postlewaite, 1977) and
-strategy-proofness (Roth, 1982) are also not covered.
+`Classical.choice`, so the definitions are noncomputable. The allocation is nevertheless
+characterized without them, as the only one in the strict core (Roth and Postlewaite, 1977). That
+result is in `MathEconLib.Matching.HousingMarket.StrictCoreUniqueness`. Strategy-proofness (Roth,
+1982) is in `MathEconLib.Matching.HousingMarket.StrategyProofness`.
 
 ## References
 
@@ -336,6 +339,13 @@ theorem le_ttcAllocation {i j : I} (h : mkt.exitRound i ≤ mkt.exitRound j) :
     mkt.le i (mkt.endow j) (mkt.ttcAllocation i) := by
   rw [ttcAllocation_eq_favoriteHouse]
   exact mkt.le_favoriteHouse _ _ i (mkt.mem_remainingAgents_iff.mpr h)
+
+/-- Removal order: if an agent strictly prefers `j`'s house to their assigned house, then `j`
+trades, and that house leaves, in a strictly earlier round. -/
+theorem exitRound_lt_of_ttcAllocation_lt {i j : I}
+    (h : mkt.lt i (mkt.ttcAllocation i) (mkt.endow j)) : mkt.exitRound j < mkt.exitRound i := by
+  by_contra! hij
+  exact mkt.not_lt_iff_le.mpr (mkt.le_ttcAllocation hij) h
 
 /-! ## Strict-core membership and its consequences -/
 
