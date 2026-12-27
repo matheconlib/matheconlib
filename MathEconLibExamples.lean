@@ -8,6 +8,8 @@ module
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
+public import MathEconLibExamples.AssetPricing.Bond
+public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
@@ -31,8 +33,11 @@ public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
+public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.ChangesInChanges
+public import MathEconLibExamples.Econometrics.DualRepresentation
+public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
@@ -55,6 +60,7 @@ public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
+public import MathEconLibExamples.Optimization.Liquidation
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
