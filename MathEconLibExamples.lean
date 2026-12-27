@@ -50,6 +50,8 @@ public import MathEconLibExamples.Macroeconomics.LeontiefFeedback
 public import MathEconLibExamples.Macroeconomics.LeontiefProductivity
 public import MathEconLibExamples.Macroeconomics.LeontiefSavings
 public import MathEconLibExamples.Macroeconomics.LeontiefSpectrum
+public import MathEconLibExamples.Macroeconomics.LeontiefUpgrade
+public import MathEconLibExamples.Macroeconomics.LeontiefValuation
 public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
