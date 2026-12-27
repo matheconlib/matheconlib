@@ -8,6 +8,7 @@ module
 public import MathEconLib.Choice.Maximizers
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import MathEconLib.Optimization.FiniteLP
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -112,12 +113,80 @@ theorem price_mono {e : I → ℝ} {q : I → ℝ} (hx : x ∈ feasible A d u)
   simp only [sub_mul, mul_sub, Finset.sum_sub_distrib] at h k ⊢
   linarith
 
+open Optimization.FiniteLP (Balanced strong_mixed total) in
+/-- A feasible order admits a feasible operating plan and signed supporting material prices. -/
+theorem exists_supported_of_feasible (c : J → ℝ) (hfeas : (feasible A d u).Nonempty) :
+    ∃ x ∈ feasible A d u, ∃ p, Supports A u c p x := by
+  classical
+  let cap : J → J → ℝ := fun j k ↦ if k = j then 1 else 0
+  have cap_eval (j : J) (z : J → ℝ) : total (cap j) z = z j := by
+    simp [total, cap, ite_mul]
+  have balanced_iff_feasible (z : J → ℝ) : Balanced cap u A d z ↔ z ∈ feasible A d u := by
+    constructor
+    · intro hz
+      exact ⟨fun j ↦ ⟨hz.1.1 j, by simpa [cap_eval] using hz.1.2 j⟩, hz.2⟩
+    · intro hz
+      exact ⟨⟨fun j ↦ (hz.1 j).1, fun j ↦ by simpa [cap_eval] using (hz.1 j).2⟩, hz.2⟩
+  obtain ⟨z, hz⟩ := hfeas
+  have hbound (y : J → ℝ) (hy : Balanced cap u A d y) : total (-c) y ≤ ∑ j, |c j| * u j := by
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    have hj := ((balanced_iff_feasible y).mp hy).1 j
+    exact (mul_le_mul_of_nonneg_right (neg_le_abs (c j)) hj.1).trans
+      (mul_le_mul_of_nonneg_left hj.2 (abs_nonneg _))
+  obtain ⟨x, k, q, hx, hp, hgap⟩ := strong_mixed ((balanced_iff_feasible z).mpr hz) ⟨_, hbound⟩
+  have hplan := (balanced_iff_feasible x).mp hx
+  let m : I → ℝ := -q
+  have hcover (j : J) : 0 ≤ reduced A c m j + k j := by
+    have hj := hp.2 j
+    have hcap : (∑ r, cap r j * k r) = k j := by simp [cap, ite_mul]
+    rw [hcap] at hj
+    change -(c j) ≤ k j + ∑ i, A i j * q i at hj
+    have hm : reduced A c m j = c j + ∑ i, A i j * q i := by
+      simp [m, reduced, Finset.sum_neg_distrib, mul_comm]
+    rw [hm]
+    linarith only [hj]
+  have hbill : (∑ j, reduced A c m j * x j) + (∑ j, u j * k j) = 0 := by
+    have ha := accounting c m hplan
+    simp only [m, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib, sub_neg_eq_add, cost] at ha
+    simp_rw [mul_comm (q _)] at ha
+    simp only [total, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib] at hgap
+    linarith only [ha, hgap]
+  -- The activity and capacity slack terms are nonnegative and their sum is the zero gap.
+  have hzero : (∑ j, (reduced A c m j + k j) * x j) +
+      (∑ j, k j * (u j - x j)) = 0 := by
+    simp only [add_mul, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    simp_rw [mul_comm (k _)]
+    linarith only [hbill]
+  have hcol (j : J) (_ : j ∈ Finset.univ) := mul_nonneg (hcover j) (hplan.1 j).1
+  have hrow (j : J) (_ : j ∈ Finset.univ) := mul_nonneg (hp.1 j) (sub_nonneg.mpr (hplan.1 j).2)
+  obtain ⟨hcolSum, hrowSum⟩ :=
+    (add_eq_zero_iff_of_nonneg (Finset.sum_nonneg hcol) (Finset.sum_nonneg hrow)).mp hzero
+  refine ⟨x, hplan, m, fun j ↦ ⟨?_, ?_⟩⟩
+  · intro hj
+    have h := (Finset.sum_eq_zero_iff_of_nonneg hcol).mp hcolSum j (Finset.mem_univ j)
+    exact (mul_eq_zero.mp h).resolve_left (ne_of_gt (add_pos_of_pos_of_nonneg hj (hp.1 j)))
+  · intro hj
+    have h := (Finset.sum_eq_zero_iff_of_nonneg hrow).mp hrowSum j (Finset.mem_univ j)
+    have hpos : 0 < k j := by linarith only [hcover j, hj]
+    exact (sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left hpos.ne')).symm
+
+private theorem two_feed_feasible : (fun j : Bool ↦ if j then (2 : ℝ) else 1) ∈
+    feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2) := by
+  norm_num [feasible, Set.mem_Icc, Bool.forall_bool]
+
 /-- Two units of cheap feed and one of dear feed minimize cost for an order of three. -/
 example : (fun j : Bool ↦ if j then (2 : ℝ) else 1) ∈
     Choice.maximizers (Preference.ofUtility fun z ↦
       -cost (fun j ↦ if j then 2 else 5) z)
       (feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2)) := by
-  apply (mem_maximizers_iff (x := fun j ↦ if j then 2 else 1) (p := fun _ ↦ 5) ?_ ?_).mpr
-  all_goals norm_num [feasible, Supports, reduced, Set.mem_Icc, Bool.forall_bool]
+  have hs : Supports (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 2)
+      (fun j ↦ if j then 2 else 5) (fun _ ↦ 5) (fun j ↦ if j then 2 else 1) := by
+    norm_num [Supports, reduced, Bool.forall_bool]
+  exact (mem_maximizers_iff two_feed_feasible hs).mpr ⟨two_feed_feasible, hs⟩
+
+/-- The two-feed order admits a feasible plan with supporting material prices. -/
+example : ∃ x ∈ feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2),
+    ∃ p : Unit → ℝ, Supports (fun _ _ ↦ 1) (fun _ ↦ 2) (fun j ↦ if j then 2 else 5) p x :=
+  exists_supported_of_feasible _ ⟨_, two_feed_feasible⟩
 
 end MathEconLibExamples.MaterialBalance
