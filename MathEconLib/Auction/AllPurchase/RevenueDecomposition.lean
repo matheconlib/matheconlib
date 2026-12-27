@@ -356,65 +356,12 @@ lemma integral_t_i_eq_integral_p_strat
       (fun ω => A.rules.payment i (fun j => β (A.θ j ω))) ℙ) :
     𝔼[fun ω => A.rules.payment i (fun j => β (A.θ j ω))] =
       𝔼[fun ω => A.p_strat β i (β (A.θ i ω))] := by
-  -- Set X = β ∘ θᵢ and Y = ∑_{j ≠ i} β ∘ θⱼ. These are independent.
-  set X : Ω → ℝ := fun ω => β (A.θ i ω) with hX_def
-  set Y : Ω → ℝ := fun ω => ∑ j ∈ Finset.univ.erase i, β (A.θ j ω) with hY_def
-  have hX_meas : Measurable X := hβ_meas.comp (A.θ_measurable i)
-  have hY_meas : Measurable Y :=
-    Finset.measurable_sum _ (fun j _ => hβ_meas.comp (A.θ_measurable j))
-  -- Independence of X and Y from iIndepFun θ via `iIndepFun.comp` (apply β)
-  -- + `indepFun_finset_sum_of_notMem` (sum over `erase i` ⫫ value at `i`).
-  have hXY : IndepFun X Y ℙ := by
-    have hβθ_indep : iIndepFun (fun j => fun ω => β (A.θ j ω)) ℙ :=
-      HasIndependentTypes.θ_indep.comp (fun _ => β) (fun _ => hβ_meas)
-    have hβθ_meas : ∀ j, Measurable (fun ω => β (A.θ j ω)) :=
-      fun j => hβ_meas.comp (A.θ_measurable j)
-    have hYX_indep :
-        IndepFun (∑ j ∈ Finset.univ.erase i, fun ω => β (A.θ j ω))
-                 (fun ω => β (A.θ i ω)) ℙ :=
-      hβθ_indep.indepFun_finsetSum_of_notMem hβθ_meas (Finset.notMem_erase i _)
-    -- (∑ j ∈ s, (fun ω => f j ω)) ω = ∑ j ∈ s, f j ω, so the sum-of-functions equals Y.
-    have hY_pw : (∑ j ∈ Finset.univ.erase i, fun ω => β (A.θ j ω)) = Y := by
-      ext ω; simp [Y, Finset.sum_apply]
-    rw [hY_pw] at hYX_indep
-    exact hYX_indep.symm
-  -- h: the integrand as a function of (X, Y).
-  set h : ℝ → ℝ → ℝ :=
-    fun x y => (spec.price -
-      spec.φ (x + y)) * x with hh_def
-  have hφ_meas : Measurable (spec.φ) :=
-    (spec.φ_continuous).measurable
-  have hh_meas : Measurable h.uncurry := by
-    refine Measurable.mul ?_ (measurable_fst.comp (measurable_id))
-    · refine (measurable_const.sub ?_)
-      refine hφ_meas.comp ?_
-      exact (measurable_fst.comp measurable_id).add (measurable_snd.comp measurable_id)
-  -- Pointwise rewrite: t_i via AllPurchaseBidderSpec.payment_eq + Finset.sum_update_univ.
-  have hLHS : (fun ω => A.rules.payment i (fun j => β (A.θ j ω))) =
-      (fun ω => h (X ω) (Y ω)) := by
-    funext ω
-    simp only [spec.payment_eq, h, X, Y]
-    -- Sum over all = β(θᵢ) + sum over erase i
-    have : ∑ j, β (A.θ j ω) = β (A.θ i ω) +
-        ∑ j ∈ Finset.univ.erase i, β (A.θ j ω) := by
-      rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), add_comm]
-    rw [this]
-  have hRHS : (fun ω => A.p_strat β i (β (A.θ i ω))) =
-      (fun ω => ∫ ω', h (X ω) (Y ω') ∂ℙ) := by
-    funext ω
-    simp only [Auction.p_strat, h, X, Y]
-    congr 1
-    funext ω'
-    simp only [spec.payment_eq, Function.update_self]
-    -- Sum with i-th position updated: β(θᵢ ω) + sum over erase i at ω'
-    have : ∑ j, Function.update (fun k => β (A.θ k ω')) i (β (A.θ i ω)) j =
-        β (A.θ i ω) + ∑ j ∈ Finset.univ.erase i, β (A.θ j ω') := by
-      rw [Finset.sum_update_univ]
-    rw [this]
-  rw [hLHS, hRHS]
-  -- Apply the Fubini helper.
-  exact MeasureTheory.integral_indep_swap hXY hX_meas hY_meas h hh_meas
-    (hLHS ▸ ht_int)
+  refine A.integral_payment_eq_integral_p_strat β hβ_meas i ?_ ht_int
+  change Measurable (fun b : Fin n → ℝ ↦ A.rules.payment i b)
+  simp_rw [spec.payment_eq]
+  have hsum : Measurable (fun b : Fin n → ℝ ↦ ∑ j, b j) :=
+    Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j
+  exact (measurable_const.sub (spec.φ_continuous.measurable.comp hsum)).mul (measurable_pi_apply i)
 
 omit [n.AtLeastTwo] in
 /-- **Symmetric net payment identity.**

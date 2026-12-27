@@ -181,29 +181,41 @@ private lemma indepFun_type_update [A.HasIndependentTypes] (i : Fin n) :
     hind.comp measurable_id hinsert
 
 omit [NeZero n] in
+/-- Under independent types and a common measurable bidding strategy `β`, the expected realized
+payment equals the expected interim payment at the bidder's own bid. The payment rule must be
+measurable and its realized payment under `β` integrable. -/
+lemma integral_payment_eq_integral_p_strat [A.HasIndependentTypes]
+    (β : ℝ → ℝ) (hβ : Measurable β) (i : Fin n) (hm : Measurable (A.rules.payment i))
+    (hi : Integrable (fun ω ↦ A.rules.payment i (fun j ↦ β (A.θ j ω))) ℙ) :
+    (∫ ω, A.rules.payment i (fun j ↦ β (A.θ j ω)) ∂ℙ) =
+      ∫ ω, A.p_strat β i (β (A.θ i ω)) ∂ℙ := by
+  let Y : Ω → (Fin n → ℝ) := fun ω ↦ Function.update (A.θ · ω) i 0
+  let h : ℝ → (Fin n → ℝ) → ℝ := fun x y ↦ A.rules.payment i (β ∘ Function.update y i x)
+  have hY : Measurable Y := measurable_update_left.comp (Measurable.of_eval A.θ_measurable)
+  have hβ_profile : Measurable (fun b : Fin n → ℝ ↦ β ∘ b) :=
+    Measurable.of_eval fun j ↦ hβ.comp (measurable_pi_apply j)
+  have hh : Measurable h.uncurry := hm.comp (hβ_profile.comp
+    (measurable_update'.comp (measurable_snd.prodMk measurable_fst)))
+  have hl : (fun ω ↦ A.rules.payment i (fun j ↦ β (A.θ j ω))) =
+      (fun ω ↦ h (A.θ i ω) (Y ω)) := by
+    funext ω
+    simp only [h, Y, Function.update_idem, Function.update_eq_self, Function.comp_def]
+  have hr : (fun ω ↦ A.p_strat β i (β (A.θ i ω))) =
+      (fun ω ↦ ∫ ω', h (A.θ i ω) (Y ω') ∂ℙ) := by
+    funext ω
+    simp only [p_strat, h, Y, Function.update_idem, Function.comp_update]
+    rfl
+  rw [hl, hr]
+  exact integral_indep_swap (A.indepFun_type_update i) (A.θ_measurable i) hY h hh (hl ▸ hi)
+
+omit [NeZero n] in
 /-- Under independent types, a measurable, integrable realized payment has the same expectation as
 the marginal interim payment evaluated at the bidder's own type. -/
 lemma integral_payment_eq_integral_p [A.HasIndependentTypes]
     (i : Fin n) (hm : Measurable (A.rules.payment i))
     (hi : Integrable (fun ω => A.rules.payment i (A.θ · ω)) ℙ) :
-    (∫ ω, A.rules.payment i (A.θ · ω) ∂ℙ) = ∫ ω, A.p i (A.θ i ω) ∂ℙ := by
-  let Y : Ω → (Fin n → ℝ) := fun ω => Function.update (A.θ · ω) i 0
-  let h : ℝ → (Fin n → ℝ) → ℝ := fun x y => A.rules.payment i (Function.update y i x)
-  have hXY : IndepFun (A.θ i) Y ℙ := A.indepFun_type_update i
-  have hY : Measurable Y := measurable_update_left.comp
-    (Measurable.of_eval A.θ_measurable)
-  have hh : Measurable h.uncurry := hm.comp (measurable_update'.comp
-    (measurable_snd.prodMk measurable_fst))
-  have hl : (fun ω => A.rules.payment i (A.θ · ω)) =
-      (fun ω => h (A.θ i ω) (Y ω)) := by
-    funext ω
-    simp [h, Y]
-  have hr : (fun ω => A.p i (A.θ i ω)) =
-      (fun ω => ∫ ω', h (A.θ i ω) (Y ω') ∂ℙ) := by
-    funext ω
-    simp [p, p_strat, h, Y]
-  rw [hl, hr]
-  exact integral_indep_swap hXY (A.θ_measurable i) hY h hh (hl ▸ hi)
+    (∫ ω, A.rules.payment i (A.θ · ω) ∂ℙ) = ∫ ω, A.p i (A.θ i ω) ∂ℙ :=
+  A.integral_payment_eq_integral_p_strat id measurable_id i hm hi
 
 omit [NeZero n] in
 /-- Independent types and measurable, integrable realized payments justify computing actual
