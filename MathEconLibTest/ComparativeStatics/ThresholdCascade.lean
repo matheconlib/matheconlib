@@ -14,6 +14,8 @@ Each merchant after the first breaks even exactly when its predecessor joins.
 Reversing the seed changes coverage. The forward rollout needs both available rounds.
 -/
 
+set_option linter.privateModule false
+
 @[expose] public section
 
 open Finset MathEconLib.ComparativeStatics.ThresholdCascade
@@ -37,46 +39,46 @@ example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι)
       ∀ n : ℕ, users willing seed n ⊆ t :=
   @users_subset
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι)
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι]
     (seed : Finset ι) (n : ℕ), Fintype.card ι ≤ seed.card + n →
       willing (users willing seed n) ⊆ users willing seed n :=
   @stable
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι], (Finset ι → Finset ι) →
+example : ∀ {ι : Type u} [DecidableEq ι] (_willing : Finset ι → Finset ι) [Fintype ι],
     Finset ι → Finset ι :=
   @outcome
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → ∀ seed : Finset ι,
       IsLeast {t : Finset ι | seed ⊆ t ∧ willing t ⊆ t} (outcome willing seed) :=
   @outcome_least
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → Monotone (outcome willing) :=
   @outcome_mono
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → ∀ (path : ℕ → Finset ι) (n : ℕ),
       (∀ k < n, path k ⊆ path (k + 1) ∧ path (k + 1) ⊆ path k ∪ willing (path k)) →
       willing (path n) ⊆ path n → path n = outcome willing (path 0) :=
   @terminal_eq_outcome
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι],
-    (Finset ι → Finset ι) → Finset ι → Prop :=
+example : ∀ {ι : Type u} [DecidableEq ι] (_willing : Finset ι → Finset ι) [Fintype ι],
+    Finset ι → Prop :=
   @Resistant
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → ∀ seed : Finset ι,
       IsGreatest {g : Finset ι | Disjoint seed g ∧ Resistant willing g}
         (outcome willing seed)ᶜ :=
   @greatest_holdouts
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → ∀ (seed : Finset ι) (i : ι),
       i ∉ outcome willing seed ↔ ∃ g, i ∈ g ∧ Disjoint seed g ∧ Resistant willing g :=
   @notMem_outcome_iff
 
-example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] (willing : Finset ι → Finset ι),
+example : ∀ {ι : Type u} [DecidableEq ι] (willing : Finset ι → Finset ι) [Fintype ι],
     Monotone willing → ∀ seed : Finset ι,
       outcome willing seed = univ ↔
         ∀ g : Finset ι, g.Nonempty → Resistant willing g → ¬ Disjoint seed g :=
@@ -106,7 +108,6 @@ example : ∀ {ι : Type u} [DecidableEq ι] [Fintype ι] {R : Type v} [AddCommM
   @full_adoption_iff
 
 /-! ## Directed adoption regression tests -/
-
 
 private def chain (i j : Fin 3) : ℕ := if i.val = j.val + 1 then 1 else 0
 
