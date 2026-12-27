@@ -7,6 +7,8 @@ module
 
 public import MathEconLibExamples.Macroeconomics.LeontiefSavings
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Uniform finite-tier certificates
@@ -88,5 +90,59 @@ theorem tier_geometric (ha : ∀ i j, 0 ≤ A i j) (hu : ∀ i j, A i j ≤ U i 
     apply (inputs_mono ha ih).trans
     rw [mulVec_smul, pow_succ, mul_smul]
     exact fun i ↦ mul_le_mul_of_nonneg_left ((ham.trans hc) i) (pow_nonneg hq k)
+
+/-- The standard weighted error estimate, including zero demand,
+zero contraction factor and a zero-length truncation. -/
+theorem tier_weighted (ha : ∀ i j, 0 ≤ A i j) (hw : ∀ i, 0 < w i)
+    {q D : ℝ} (hq : 0 ≤ q) (hlt : q < 1) (hc : A *ᵥ w ≤ q • w)
+    (hd : 0 ≤ d) (hD : 0 ≤ D) (henv : d ≤ D • w) (k : ℕ) :
+    0 ≤ (1 - A)⁻¹ *ᵥ d - tiers A d k ∧
+    (1 - A)⁻¹ *ᵥ d - tiers A d k ≤ (D * q ^ k / (1 - q)) • w := by
+  have hp := (weighted_iff ha).mpr ⟨w, q, hw, hq, hlt, hc⟩
+  have hpos := sub_pos.mpr hlt
+  constructor
+  · rw [tier_exact ha hp]
+    apply requirements_nonneg ((inverse_iff ha).mp hp).2
+    induction k with
+    | zero => simpa using hd
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec]
+      exact requirements_nonneg ha ih
+  · apply tier_bound ha hp
+    have hpow : A ^ k *ᵥ d ≤ (D * q ^ k) • w := by
+      induction k with
+      | zero => simpa using henv
+      | succ k ih =>
+        refine le_trans (b := A *ᵥ ((D * q ^ k) • w)) ?_ ?_
+        · rw [pow_succ', ← mulVec_mulVec]
+          exact inputs_mono ha ih
+        rw [mulVec_smul, pow_succ, ← mul_assoc, mul_smul (D * q ^ k) q w]
+        exact fun i ↦ mul_le_mul_of_nonneg_left (hc i) (mul_nonneg hD (pow_nonneg hq k))
+    apply hpow.trans
+    rw [mulVec_smul, sub_mulVec, one_mulVec]
+    intro i
+    have hi : q * w i ≥ (A *ᵥ w) i := hc i
+    change D * q ^ k * w i ≤ D * q ^ k / (1 - q) * (w i - (A *ᵥ w) i)
+    rw [div_mul_eq_mul_div, le_div_iff₀ hpos]
+    exact (show D * q ^ k * w i * (1 - q) = D * q ^ k * (w i - q * w i) by ring).le.trans
+      (mul_le_mul_of_nonneg_left (sub_le_sub_left hi _) (mul_nonneg hD (pow_nonneg hq k)))
+
+/-- Every positive eigenvector attains the weighted bound at all horizons. -/
+theorem tier_attains (ha : ∀ i j, 0 ≤ A i j) (hw : ∀ i, 0 < w i)
+    {q : ℝ} (hq : 0 ≤ q) (hlt : q < 1) (hc : A *ᵥ w = q • w)
+    (D : ℝ) (k : ℕ) :
+    (1 - A)⁻¹ *ᵥ (D • w) - tiers A (D • w) k = (D * q ^ k / (1 - q)) • w := by
+  have hp := (weighted_iff ha).mpr ⟨w, q, hw, hq, hlt, hc.le⟩
+  have hpow : A ^ k *ᵥ (D • w) = (D * q ^ k) • w := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec, ih, mulVec_smul, hc, smul_smul, pow_succ, mul_assoc]
+  rw [tier_exact ha hp, hpow, eq_comm, ← output_iff ha hp, mulVec_smul, hc,
+    smul_smul, ← add_smul]
+  congr 1
+  have h := (sub_pos.mpr hlt).ne'
+  field_simp
+  ring
 
 end MathEconLibExamples.Leontief
