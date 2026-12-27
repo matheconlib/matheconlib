@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.Econometrics.MixedLogitInterpolation
 public import Mathlib.Topology.Order.Compact
+import MathEconLibExamples.Econometrics.CriterionError
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 public import Mathlib.Topology.Instances.Real.Lemmas
@@ -68,10 +69,8 @@ theorem criterion_excess_bound {K : Set Θ} {Q A : Θ → ℝ} {x xstar : Θ}
     (happrox : ∀ y ∈ K, |A y - Q y| ≤ ε)
     (hopt : ∀ y ∈ K, A x ≤ A y + τ) :
     Q x ≤ Q xstar + 2 * ε + τ := by
-  have hxerr := (abs_le.mp (happrox x hx)).1
-  have hserr := (abs_le.mp (happrox xstar hstar)).2
-  have hop := hopt xstar hstar
-  linarith
+  simpa only [two_mul] using criterion_excess_le_of_two_point_error (Q := Q) (A := A)
+    (abs_le.mp (happrox x hx)).1 (abs_le.mp (happrox xstar hstar)).2 (hopt xstar hstar)
 
 /-- Quantitative localization: a criterion error smaller than a separation gap
 forces an approximate global optimizer inside the corresponding ball. -/

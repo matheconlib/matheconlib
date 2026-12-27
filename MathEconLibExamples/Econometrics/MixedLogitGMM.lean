@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Choice.Stochastic.MixedLogit
+import MathEconLibExamples.Econometrics.CriterionError
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -192,7 +193,9 @@ theorem criterion_error [Fintype R] [Fintype K]
 private theorem criterion_gap (Q Qt : Θ → ℝ) (η τ : ℝ) (hat star : Θ)
     (hhat : |Qt hat - Q hat| ≤ η) (hstar : |Qt star - Q star| ≤ η)
     (hopt : Qt hat ≤ Qt star + τ) : Q hat ≤ Q star + τ + 2*η := by
-  linarith [(abs_le.mp hhat).1, (abs_le.mp hstar).2]
+  simpa only [two_mul, add_right_comm] using
+    criterion_excess_le_of_two_point_error (Q := Q) (A := Qt)
+      (abs_le.mp hhat).1 (abs_le.mp hstar).2 hopt
 
 /-- The two-step estimation certificate. Both steps compare to any feasible reference;
 choosing exact minimizers gives excess-criterion bounds. The exact second-step matrix is
