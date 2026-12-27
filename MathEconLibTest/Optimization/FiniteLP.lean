@@ -58,7 +58,7 @@ example (hbal : S.mulVec x = d) :
 example (hx : Balanced A b S d x) (hp : Supports A S c p q) :
     dotProduct c x = dotProduct b p + dotProduct d q ↔
     (∀ r, (b r - (A.mulVec x) r) * p r = 0) ∧
-      ∀ i, ((A.transpose.mulVec p) i + (S.transpose.mulVec q) i - c i) * x i :=
+      ∀ i, ((A.transpose.mulVec p) i + (S.transpose.mulVec q) i - c i) * x i = 0 :=
   eq_iff_complementary_slackness_mixed hx hp
 
 end MathEconLibTest.Optimization.FiniteLP

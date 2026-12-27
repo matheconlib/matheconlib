@@ -94,15 +94,15 @@ theorem reprice {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
 /-- For a square input-output technology with one unit of own output,
 the net delivery row is exactly the Leontief balance. -/
 theorem leontief [DecidableEq I] (T : Matrix I I ℝ) (i : I) (x : I → ℝ) :
-    ((fun i k ↦ (if k = i then 1 else 0) - T i k) : Matrix I I ℝ).mulVec x i =
+    (Matrix.of (fun i k ↦ (if k = i then 1 else 0) - T i k)).mulVec x i =
       x i - (T.mulVec x) i := by
-  simp [Matrix.mulVec, dotProduct, sub_mul, Finset.sum_sub_distrib, ite_mul]
+  simp [Matrix.mulVec, Matrix.of_apply, dotProduct, sub_mul, Finset.sum_sub_distrib, ite_mul]
 
 omit [Fintype R] in
 /-- The square input-output model embeds without any assumption on the
 invertibility of the technology matrix. -/
 theorem leontief_iff [DecidableEq I] (T : Matrix I I ℝ) (d : I → ℝ) :
-    x ∈ (program A b (fun i k ↦ (if k = i then 1 else 0) - T i k) d c).feasible ↔
+    x ∈ (program A b (Matrix.of (fun i k ↦ (if k = i then 1 else 0) - T i k)) d c).feasible ↔
       Feasible A b x ∧ ∀ i, x i = (T.mulVec x) i + d i := by
   rw [feasible_iff]
   simp only [FiniteLP.Balanced, leontief, sub_eq_iff_eq_add']
@@ -125,8 +125,8 @@ def rates (a b c : ℝ) : Unit ⊕ Bool → ℝ :=
 /-- Exact optimum for every nonnegative fresh input allowance. The signed
 prices correspond to the convention that positive net deliveries leave the plant. -/
 theorem optimum (k : ℝ) (hk : 0 ≤ k) :
-    let A := fun _ : Unit ↦ rates 1 0 0
-    let S := fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)
+    let A := Matrix.of (fun _ : Unit ↦ rates 1 0 0)
+    let S := Matrix.of (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2))
     let c := rates 0 5 (-2)
     let x := rates k (2 * k) k
     let q := fun j : Bool ↦ if j then (-8 : ℝ) else -3
@@ -137,51 +137,53 @@ theorem optimum (k : ℝ) (hk : 0 ≤ k) :
   refine ⟨⟨?_, fun _ ↦ 8, fun j ↦ if j then -8 else -3, ?_, ?_⟩, ?_, ?_⟩
   all_goals
     norm_num [FiniteLP.Balanced, Feasible, Supports, total, dotProduct, Matrix.mulVec,
-      Matrix.transpose_apply, rates, Fintype.sum_sum_type,
+      Matrix.transpose_apply, Matrix.of_apply, rates, Fintype.sum_sum_type,
       Sum.forall, Bool.forall_bool, hk]
   all_goals linarith
 
 /-- Imposing nonnegative material prices would destroy dual feasibility. -/
 theorem negative {p : Unit → ℝ} {q : Bool → ℝ}
-    (h : Supports (fun _ ↦ rates 1 0 0)
-      (fun j ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)) (rates 0 5 (-2)) p q) :
+    (h : Supports (Matrix.of (fun _ : Unit ↦ rates 1 0 0))
+      (Matrix.of (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)))
+      (rates 0 5 (-2)) p q) :
     q true ≤ -8 := by
   have h₁ := h.2 (.inr true)
   have h₂ := h.2 (.inr false)
-  norm_num [rates, Matrix.mulVec, Matrix.transpose_apply, dotProduct] at h₁ h₂
+  norm_num [rates, Matrix.mulVec, Matrix.transpose_apply, Matrix.of_apply, dotProduct] at h₁ h₂
   linarith
 
 /-- The balance equations and capacity bound directly bound every feasible
 loop plan's profit, independently of the price certificate. -/
 theorem profit_upper (k : ℝ) {y : Unit ⊕ Bool → ℝ}
-    (hy : Balanced (fun _ : Unit ↦ rates 1 0 0) (fun _ ↦ k)
-      (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)) 0 y) :
+    (hy : FiniteLP.Balanced (Matrix.of (fun _ : Unit ↦ rates 1 0 0)) (fun _ ↦ k)
+      (Matrix.of (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2))) 0 y) :
     total (rates 0 5 (-2)) y ≤ 8 * k := by
   have hcap := hy.1.2 ()
   have hfirst := hy.2 true
   have hsecond := hy.2 false
-  norm_num [total, dotProduct, Matrix.mulVec, rates, Fintype.sum_sum_type] at hcap hfirst hsecond ⊢
+  norm_num [total, dotProduct, Matrix.mulVec, Matrix.of_apply, rates, Fintype.sum_sum_type] at hcap hfirst hsecond ⊢
   linarith
 
 /-- Exercise the general attainment theorem on the loop, using a feasible
 plan and the exact upper bound. The returned material price is necessarily
 negative, even though no price was supplied to the attainment theorem. -/
 theorem attainment (k : ℝ) (hk : 0 ≤ k) :
-    let A := fun _ : Unit ↦ rates 1 0 0
-    let S := fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)
+    let A := Matrix.of (fun _ : Unit ↦ rates 1 0 0)
+    let S := Matrix.of (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2))
     let c := rates 0 5 (-2)
     ∃ y p q, y ∈ (program A (fun _ ↦ k) S 0 c).solutions ∧
       Supports A S c p q ∧ total c y = total (fun _ ↦ k) p + total 0 q ∧
       total c y = 8 * k ∧ q true ≤ -8 := by
   dsimp only
-  have hfeas : Balanced (fun _ : Unit ↦ rates 1 0 0) (fun _ ↦ k)
-      (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2)) 0 (rates k (2 * k) k) := by
-    norm_num [Balanced, Feasible, Matrix.mulVec, dotProduct, rates, Fintype.sum_sum_type,
-      Sum.forall, Bool.forall_bool, hk]
+  have hfeas : FiniteLP.Balanced (Matrix.of (fun _ : Unit ↦ rates 1 0 0)) (fun _ ↦ k)
+      (Matrix.of (fun j : Bool ↦ if j then rates 1 (-1) 1 else rates 0 1 (-2))) 0
+      (rates k (2 * k) k) := by
+    norm_num [FiniteLP.Balanced, Feasible, Matrix.mulVec, Matrix.of_apply, dotProduct, rates,
+      Fintype.sum_sum_type, Sum.forall, Bool.forall_bool, hk]
     all_goals linarith
   obtain ⟨y, p, q, hy, hp, he⟩ := exists_supported (c := rates 0 5 (-2))
     hfeas ⟨8 * k, fun z hz ↦ profit_upper k hz⟩
-  have hsol := ConstrainedProgram.mem_solutions_iff.mp hy
+  have hsol := (ConstrainedProgram.mem_solutions_iff _).mp hy
   have hupper := profit_upper k (feasible_iff.mp hsol.1)
   have hval : total (rates 0 5 (-2)) (rates k (2 * k) k) = 8 * k := by
     norm_num [total, dotProduct, rates, Fintype.sum_sum_type]
