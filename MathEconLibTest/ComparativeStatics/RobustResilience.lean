@@ -45,3 +45,26 @@ example : ¬ ∃ s, (∀ a ∈ alternatives, Disjoint {2} (failures (exposure 1)
     ∑ i ∈ s, price i ≤ 2 := by
   rw [← robustCost_le_iff]
   decide
+
+example {ι R : Type*} [DecidableEq ι] [Fintype ι] [AddCommMonoid R] [LinearOrder R]
+    [AddLeftMono R] (e : Finset ι → Finset ι) (f g : Finset (Finset ι)) (k d : Finset ι)
+    (p : ι → R) (hm : Monotone e) (hp : ∀ i, 0 ≤ p i)
+    (hc : ∀ b ∈ g, ∃ a ∈ f, b \ a ⊆ d) :
+    robustCost e g k p ≤ robustCost e f k p + ∑ i ∈ d, p i :=
+  robustCost_le_add_cover e f k p g d hm hp hc
+
+-- Two revised supplier scenarios now hit the same essential customer.
+private def revisedShocks : Finset (Finset (Fin 3)) := {{0, 2}, {1, 2}}
+
+example : ∀ b ∈ revisedShocks, ∃ a ∈ alternatives, b \ a ⊆ ({2} : Finset (Fin 3)) := by
+  decide
+
+-- The common protection costs three once. With redundant suppliers the old bill was zero.
+example : robustCost (exposure 2) revisedShocks {2} price =
+    robustCost (exposure 2) alternatives {2} price + ∑ i ∈ ({2} : Finset (Fin 3)), price i := by
+  decide
+
+-- Covering the union of shocks alone is insufficient. Each old scenario loses one supplier,
+-- while a new simultaneous loss disables the essential customer.
+example : robustCost (exposure 2) {{0, 1}} {2} price >
+    robustCost (exposure 2) alternatives {2} price := by decide

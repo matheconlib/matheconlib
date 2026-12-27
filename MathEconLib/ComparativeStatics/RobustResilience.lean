@@ -188,4 +188,20 @@ theorem robustCost_eq_single_iff (hm : Monotone exposed) (hp : ∀ i, 0 ≤ pric
     exact le_antisymm ((robustCost_le exposed shocks essential price hs).trans_eq he)
       (minimumProtection_le_robustCost exposed shocks essential price hm hp ha)
 
+/-- Suppose each revised shock adds to some original shock only losses
+that can be covered by a common extra shield. Under monotone propagation and
+nonnegative prices, its cost is paid at most once across all scenarios. -/
+theorem robustCost_le_add_cover (revised : Finset (Finset ι)) (extra : Finset ι)
+    (hm : Monotone exposed) (hp : ∀ i, 0 ≤ price i)
+    (hc : ∀ b ∈ revised, ∃ a ∈ shocks, b \ a ⊆ extra) :
+    robustCost exposed revised essential price ≤
+      robustCost exposed shocks essential price + ∑ i ∈ extra, price i := by
+  obtain ⟨s, hs, he⟩ := robustCost_attained exposed shocks essential price
+  refine (robustCost_le exposed revised essential price (s := s ∪ extra) ?_).trans ?_
+  · intro b hb
+    obtain ⟨a, ha, hba⟩ := hc b hb
+    exact safe_union_of_sdiff_subset exposed a essential hm (hs a ha) hba
+  · rw [← he, ← sum_union_inter]
+    exact le_add_of_nonneg_right (sum_nonneg fun i _ => hp i)
+
 end MathEconLib.ComparativeStatics.IndustrialResilience
