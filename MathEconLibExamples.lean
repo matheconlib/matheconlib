@@ -88,6 +88,11 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.LinearPrograms
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Optimality
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Paper
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Profile
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileBounds
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileEstimator
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileFit
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileMean
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePanel
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Range
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Regression
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Sampling

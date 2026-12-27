@@ -63,6 +63,7 @@ import MathEconLibTest.Econometrics.StaggeredDiDPanel
 import MathEconLibTest.Econometrics.SyntheticDiD
 import MathEconLibTest.Econometrics.SyntheticDiDAdoption
 import MathEconLibTest.Econometrics.SyntheticDiDClosedForm
+import MathEconLibTest.Econometrics.SyntheticDiDQuantile
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential

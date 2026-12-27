@@ -12,6 +12,10 @@ treated block. For a staggered design, first define an eligible cohort and
 window as in [DiD control sensitivity](DiDControlSensitivity.md). Combining
 several cohort effects requires a separate choice of target and weights.
 
+For outcomes observed as distributions, see [Quantile curves and a shared
+untreated distribution](SyntheticDiDQuantiles.md). The finite-grid example
+compares a shape restriction alone with the same restriction at a given mean.
+
 ~~~lean
 import MathEconLibExamples.Econometrics.SyntheticDiD
 
