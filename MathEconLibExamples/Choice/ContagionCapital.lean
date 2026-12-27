@@ -7,6 +7,8 @@ module
 
 public import MathEconLibExamples.Choice.InterbankClearing
 public import MathEconLib.Choice.Maximizers
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Least capital to contain interbank defaults
@@ -238,5 +240,64 @@ theorem cycle_budget (B : ℝ) :
       change 1 ≤ q i
       cases i <;> grind
     · simp [z]
+
+
+/-- Three banks in a chain. Each of the first two owes half its payments downstream. -/
+def chain (j i : Fin 3) : ℝ := if j.val + 1 = i.val then 1 / 2 else 0
+
+/-- Promised total payments of four, two and one respectively. -/
+def debt (i : Fin 3) : ℝ := if i = 0 then 4 else if i = 1 then 2 else 1
+
+/-- The first bank lends out of four cash units. In the stress state the loan is lost. -/
+def stressed (L : ℝ) (i : Fin 3) : ℝ := if i = 0 then 4 - L else 0
+
+/-- Without capital the shortfall is halved on each successive link. -/
+theorem transmission {L : ℝ} (lo : 0 ≤ L) (hi : L ≤ 4) :
+    clears chain debt (stressed L) 0
+      (fun i => if i = 0 then 4 - L else if i = 1 then 2 - L / 2 else 1 - L / 4) := by
+  constructor
+  · intro i
+    fin_cases i <;> norm_num [debt] <;> constructor <;> linarith
+  · funext i
+    fin_cases i <;> norm_num [step, debt, stressed, receipts, Fin.sum_univ_succ, chain] <;>
+      grind
+
+/-- Lending L needs exactly L/2 in containment capital, including at zero lending. -/
+theorem chain_budget {L : ℝ} (lo : 0 ≤ L) (hi : L ≤ 4) (B : ℝ) :
+    (∃ z, safe chain debt (stressed L) (survivorFloor chain debt (stressed L)) z ∧
+      (∑ i, z i) ≤ B) ↔ L / 2 ≤ B := by
+  have hs (j i) : 0 ≤ chain j i := by unfold chain; split <;> norm_num
+  have out (j) : ∑ i, chain j i < 1 := by
+    fin_cases j <;> norm_num [Fin.sum_univ_succ, chain]
+  have he (i) : 0 ≤ stressed L i := by unfold stressed; split <;> linarith
+  have hd (i) : 0 ≤ debt i := by unfold debt; split_ifs <;> norm_num
+  obtain ⟨p, hp, _, h⟩ := containment chain debt (stressed L) hs out he hd
+  let y := fun i : Fin 3 => if i = 0 then 4 - L else debt i
+  have fix : clears chain debt (stressed L) (survivorFloor chain debt (stressed L)) y := by
+    constructor
+    · intro i
+      fin_cases i <;> norm_num [y, debt]
+      constructor <;> linarith
+    · funext i
+      fin_cases i <;>
+        norm_num [step, survivorFloor, receipts, Fin.sum_univ_succ, chain, debt, stressed, y]
+      grind
+  have eq := unique chain debt _ _ hs out hp fix
+  subst p
+  rw [← h]
+  norm_num [Fin.sum_univ_succ, injection, survivorFloor, receipts, chain, debt, stressed, y]
+  grind
+
+/-- Largest loan compatible with a fixed emergency budget for the stressed chain. -/
+theorem lending_limit {B : ℝ} (hb : 0 ≤ B) :
+    IsGreatest {L : ℝ | L ∈ Set.Icc (0 : ℝ) 4 ∧
+      ∃ z, safe chain debt (stressed L) (survivorFloor chain debt (stressed L)) z ∧
+        (∑ i, z i) ≤ B} (min 4 (2 * B)) := by
+  have lo : 0 ≤ min 4 (2 * B) := le_min (by norm_num) (by linarith)
+  have hi := min_le_left (4 : ℝ) (2 * B)
+  refine ⟨⟨⟨lo, hi⟩, (chain_budget lo hi B).mpr ?_⟩, ?_⟩
+  · linarith [min_le_right (4 : ℝ) (2 * B)]
+  · rintro L ⟨⟨h₀, h₁⟩, h⟩
+    exact le_min h₁ (by linarith [(chain_budget h₀ h₁ B).mp h])
 
 end MathEconLib.Examples.Choice.ContagionCapital
