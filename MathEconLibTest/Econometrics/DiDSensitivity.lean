@@ -123,28 +123,41 @@ example (w : MathEconLib.Probability.FinDist Bool) {θ : ℝ}
 
 -- The same identification call returns scalars or linked pairs as requested.
 example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ) :
-    identify (TrendBounds.mk A δ) (Effect.att A.post) D.observed = band A.contrast δ :=
+    identify (TrendBounds.mk A δ) Effect.att D.observed = band A.contrast δ :=
   identify_trend_att A δ
 
 example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ)
-    {θ m : ℝ} (h : (θ, m) ∈ identify (TrendBounds.mk A δ) (Joint.attMean A.post) D.observed) :
+    {θ m : ℝ} (h : (θ, m) ∈ identify (TrendBounds.mk A δ) Joint.attMean D.observed) :
     θ + m = A.post := by
   rw [identify_joint_eq] at h
   obtain ⟨_, _, he⟩ := h
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
   exact sub_add_cancel _ _
 
--- A population governed by one of two models cannot simply average their predictions.
+-- The data alone determine the location of the reflected set.
+example {Ω C : Type*} [Fintype Ω] {D : Panel Ω} (A : Design D C) (δ : C → ℝ)
+    (Y : ℤ → Ω → ℝ) :
+    identify (TrendBounds.mk A δ) Effect.att Y =
+      (fun m ↦ mean D (some A.g) A.hg (Y A.t) - m) ''
+        identify (TrendBounds.mk A δ) Untreated.mean Y :=
+  identify_att_eq _ _
+
+-- Even a query on an observation model without a mean can use the union theorem.
+example {R S O W V Q T : Type*} [DiDModel R O W] [DiDModel S O V]
+    [DiDTarget R Q O W T] [DiDTarget S Q O V T] (r : R) (s : S) (q : Q) (data : O) :
+    identify (EitherModel.mk r s) q data = identify r q data ∪ identify s q data :=
+  identify_alternative r s q data
+
+-- The observed effect cannot vanish by averaging across two incompatible models.
 example {R S O W V : Type*} [MeanModel R O W] [MeanModel S O V]
-    (r : R) (s : S) (data : O) (post : ℝ)
-    (hr : post ∉ identify r Untreated.mean data)
-    (hs : post ∉ identify s Untreated.mean data) :
-    0 ∉ identify (EitherModel.mk r s) (Effect.att post) data := by
-  rw [identify_att_eq, identify_alternative_mean]
-  rintro ⟨m, hm, he⟩
-  have heq : post = m := sub_eq_zero.mp he
-  subst m
-  exact hm.elim hr hs
+    [TreatedMean R O] [TreatedMean S O] (r : R) (s : S) (data : O)
+    (hr : TreatedMean.post r data ∉ identify r Untreated.mean data)
+    (hs : TreatedMean.post s data ∉ identify s Untreated.mean data) :
+    0 ∉ identify (EitherModel.mk r s) Effect.att data := by
+  rw [identify_alternative, identify_att_eq, identify_att_eq]
+  rintro (⟨m, hm, he⟩ | ⟨m, hm, he⟩)
+  · exact hr ((sub_eq_zero.mp he).symm ▸ hm)
+  · exact hs ((sub_eq_zero.mp he).symm ▸ hm)
 
 end
 end MathEconLibTest.Econometrics.DiDSensitivity

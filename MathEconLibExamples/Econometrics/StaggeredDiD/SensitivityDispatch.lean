@@ -15,97 +15,106 @@ both types at elaboration time. Every route uses the same attainable-set definit
 A rule specifies restrictions on worlds. Its presence never proves those restrictions
 hold or guarantees a world reproduces the observation.
 
-Mean predictions support an untreated mean, an ATT given a treated post mean, and
-their joint set. A model with richer structure can provide its own additional targets.
-For example a changes-in-changes model can expose its counterfactual law directly.
-
-Variation in the allowed drift is nested within one rule, so it is a parameter.
-Changing to a model of rank evolution can change the latent space itself.
+A distributional query only needs an observation model. Taking a mean adds
+a moment condition where needed. ATT and joint queries also need a rule for
+reading the treated post mean from the observations. No second copy of that
+mean is supplied by the caller.
 -/
 
 @[expose] public section
 
 namespace MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 
-/-- A research design together with its admissible worlds and observable implications.
-For law-valued models the design must ensure the relevant first moment exists. -/
-class MeanModel (Rule : Type*) (Obs : outParam (Type*)) (World : outParam (Type*)) where
+/-- Admissible worlds and their recorded observations, with no moment requirement. -/
+class DiDModel (Rule : Type*) (Obs : outParam (Type*)) (World : outParam (Type*)) where
   admissible : Rule → Set World
   observe : Rule → World → Obs
+
+/-- A model on which an untreated mean is defined. A law-valued application
+restricts its worlds to those with finite first moment for this specialization. -/
+class MeanModel (Rule : Type*) (Obs : outParam (Type*)) (World : outParam (Type*))
+    extends DiDModel Rule Obs World where
   untreated : Rule → World → ℝ
 
-/-- A target supported by a specific model. The two explicit input types determine
-the value to evaluate on each candidate world and its return type. -/
-class DiDTarget (Rule : Type*) (Query : Type*) (World : outParam (Type*))
+/-- How to read the treated post mean. A record of just the three untreated cells
+does not supply this operation. -/
+class TreatedMean (Rule : Type*) (Obs : outParam (Type*)) where
+  post : Rule → Obs → ℝ
+
+/-- The query selects a statistic of the same observations and a compatible world. -/
+class DiDTarget (Rule : Type*) (Query : Type*) (Obs World : outParam (Type*))
     (Result : outParam (Type*)) where
-  value : Rule → Query → World → Result
+  value : Rule → Query → Obs → World → Result
 
 /-- Request the mean in the treated group had treatment been withheld. -/
 inductive Untreated where
   | mean
 
-/-- Request an ATT at the supplied treated follow-up mean. -/
+/-- Request an ATT using the recorded treated follow-up outcomes. -/
 inductive Effect where
-  | att (post : ℝ)
+  | att
 
 /-- Request the effect and the untreated mean from the same world. -/
 inductive Joint where
-  | attMean (post : ℝ)
+  | attMean
 
-variable {R O W Q T : Type*} [MeanModel R O W]
+variable {R S O W V Q T : Type*}
 
-instance meanTarget : DiDTarget R Untreated W ℝ where
-  value r _ := MeanModel.untreated r
+instance meanTarget [MeanModel R O W] : DiDTarget R Untreated O W ℝ where
+  value r _ _ := MeanModel.untreated r
 
-noncomputable instance effectTarget : DiDTarget R Effect W ℝ where
-  value r
-    | .att post => fun w ↦ post - MeanModel.untreated r w
+noncomputable instance effectTarget [MeanModel R O W] [TreatedMean R O] :
+    DiDTarget R Effect O W ℝ where
+  value r _ data w := TreatedMean.post r data - MeanModel.untreated r w
 
-noncomputable instance jointTarget : DiDTarget R Joint W (ℝ × ℝ) where
-  value r
-    | .attMean post => fun w ↦ (post - MeanModel.untreated r w, MeanModel.untreated r w)
+noncomputable instance jointTarget [MeanModel R O W] [TreatedMean R O] :
+    DiDTarget R Joint O W (ℝ × ℝ) where
+  value r _ data w := (TreatedMean.post r data - MeanModel.untreated r w, MeanModel.untreated r w)
 
 /-- Use one attainable-set definition for every supported rule and target. -/
-def identify [DiDTarget R Q W T] (rule : R) (query : Q) (data : O) : Set T :=
-  MathEconLib.Identification.identifiedSet (MeanModel.admissible rule)
-    (MeanModel.observe rule) (DiDTarget.value rule query) data
+def identify [DiDModel R O W] [DiDTarget R Q O W T] (rule : R) (query : Q) (data : O) : Set T :=
+  MathEconLib.Identification.identifiedSet (DiDModel.admissible rule)
+    (DiDModel.observe rule) (DiDTarget.value rule query data) data
 
-/-- Any attainable mean gives an attainable effect and conversely, including when
-the model cannot fit the observations. -/
-theorem identify_att_eq (rule : R) (post : ℝ) (data : O) :
-    identify rule (Effect.att post) data =
-      (fun m ↦ post - m) '' identify rule Untreated.mean data := by
+/-- The observation fixes the location of the reflected set of untreated means. -/
+theorem identify_att_eq [MeanModel R O W] [TreatedMean R O] (rule : R) (data : O) :
+    identify rule Effect.att data =
+      (fun m ↦ TreatedMean.post rule data - m) '' identify rule Untreated.mean data := by
   unfold identify MathEconLib.Identification.identifiedSet
   rw [Set.image_image]
   rfl
 
-/-- Asking for two quantities preserves the link between them. -/
-theorem identify_joint_eq (rule : R) (post : ℝ) (data : O) :
-    identify rule (Joint.attMean post) data =
-      (fun m ↦ (post - m, m)) '' identify rule Untreated.mean data := by
+/-- The same observation and the same world determine both coordinates. -/
+theorem identify_joint_eq [MeanModel R O W] [TreatedMean R O] (rule : R) (data : O) :
+    identify rule Joint.attMean data =
+      (fun m ↦ (TreatedMean.post rule data - m, m)) '' identify rule Untreated.mean data := by
   unfold identify MathEconLib.Identification.identifiedSet
   rw [Set.image_image]
   rfl
 
 /-- The researcher maintains one of two rules for the whole population.
-The two rules can have unrelated latent spaces but must share the same observables. -/
+They can have unrelated latent spaces but must share the same observables. -/
 structure EitherModel (R S : Type*) where
   left : R
   right : S
 
-variable {S V : Type*} [MeanModel S O V]
+instance alternativeModel [DiDModel R O W] [DiDModel S O V] :
+    DiDModel (EitherModel R S) O (W ⊕ V) where
+  admissible r := {w | Sum.elim (fun x ↦ x ∈ DiDModel.admissible r.left)
+    (fun y ↦ y ∈ DiDModel.admissible r.right) w}
+  observe r := Sum.elim (DiDModel.observe r.left) (DiDModel.observe r.right)
 
-instance alternativeModel : MeanModel (EitherModel R S) O (W ⊕ V) where
-  admissible r := {w | Sum.elim (fun x ↦ x ∈ MeanModel.admissible r.left)
-    (fun y ↦ y ∈ MeanModel.admissible r.right) w}
-  observe r := Sum.elim (MeanModel.observe r.left) (MeanModel.observe r.right)
-  untreated r := Sum.elim (MeanModel.untreated r.left) (MeanModel.untreated r.right)
+instance alternativeTarget [DiDTarget R Q O W T] [DiDTarget S Q O V T] :
+    DiDTarget (EitherModel R S) Q O (W ⊕ V) T where
+  value r q data := Sum.elim (DiDTarget.value r.left q data) (DiDTarget.value r.right q data)
 
-/-- Model uncertainty gives the union, which may have gaps even when the two
-models each point identify a counterfactual. Each witness uses one whole model. -/
-theorem identify_alternative_mean (r : R) (s : S) (data : O) :
-    identify (EitherModel.mk r s) Untreated.mean data =
-      identify r Untreated.mean data ∪ identify s Untreated.mean data := by
+/-- A shared query gives the union, possibly with gaps. The application must
+use the same economic target in both rules, including the same treated group.
+Every witness uses one whole model. No mean is needed for a law-valued query. -/
+theorem identify_alternative [DiDModel R O W] [DiDModel S O V]
+    [DiDTarget R Q O W T] [DiDTarget S Q O V T] (r : R) (s : S) (q : Q) (data : O) :
+    identify (EitherModel.mk r s) q data =
+      identify r q data ∪ identify s q data := by
   ext x
   simp only [identify, MathEconLib.Identification.mem_identifiedSet, Set.mem_union]
   constructor
@@ -115,14 +124,6 @@ theorem identify_alternative_mean (r : R) (s : S) (data : O) :
   · rintro (⟨w, hm, ho, hx⟩ | ⟨v, hm, ho, hx⟩)
     · exact ⟨Sum.inl w, hm, ho, hx⟩
     · exact ⟨Sum.inr v, hm, ho, hx⟩
-
-/-- Both routes use the same recorded treated mean. Mixing populations would
-require a different economic assumption. -/
-theorem identify_alternative_att (r : R) (s : S) (post : ℝ) (data : O) :
-    identify (EitherModel.mk r s) (Effect.att post) data =
-      identify r (Effect.att post) data ∪ identify s (Effect.att post) data := by
-  rw [identify_att_eq, identify_alternative_mean, Set.image_union,
-    identify_att_eq, identify_att_eq]
 
 variable {Ω C : Type*} [Fintype Ω] {D : Panel Ω}
 
@@ -136,10 +137,13 @@ noncomputable instance trendModel : MeanModel (TrendBounds D C) (ℤ → Ω → 
   observe _ := observedSchedule D
   untreated r Y := mean D (some r.design.g) r.design.hg (Y none r.design.t)
 
-/-- For a recorded panel, supplying the actual treated post mean recovers precisely
+noncomputable instance trendTreatedMean : TreatedMean (TrendBounds D C) (ℤ → Ω → ℝ) where
+  post r data := mean D (some r.design.g) r.design.hg (data r.design.t)
+
+/-- Reading the treated post mean from the recorded panel recovers precisely
 the sharp ATT set for bounded violations of parallel trends. -/
 theorem identify_trend_att (A : Design D C) (δ : C → ℝ) :
-    identify (TrendBounds.mk A δ) (Effect.att A.post) D.observed = band A.contrast δ := by
+    identify (TrendBounds.mk A δ) Effect.att D.observed = band A.contrast δ := by
   rw [← A.identifiedSet_public_eq δ]
   ext θ
   unfold identify
