@@ -43,6 +43,7 @@ import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
+import MathEconLibTest.ContractTheory.RedundantSignal
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
@@ -51,6 +52,7 @@ import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
@@ -58,6 +60,7 @@ import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
+import MathEconLibTest.ForMathlib.Optimization.QuadraticKnapsack
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
@@ -166,6 +169,7 @@ import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistRewardCovariance
 import MathEconLibTest.Probability.FinDistRewardVariance
+import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport

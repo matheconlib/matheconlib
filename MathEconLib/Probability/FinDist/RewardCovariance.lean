@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Probability.FinDist.RewardVariance
+import MathEconLib.Probability.FinDist.StationaryEnergy
 import Mathlib.Tactic.Ring
 
 /-!
@@ -163,7 +164,24 @@ theorem rewardCov_eq (hμ : finMixture μ P = μ) {c d v w v' w' : α → ℝ}
     (hw : ∀ i, 0 < μ.pmf i → d i + ((P i).expect w - w i) = 0)
     (hv' : ∀ i, 0 < μ.pmf i → c i + ((P i).expect v' - v' i) = 0)
     (hw' : ∀ i, 0 < μ.pmf i → d i + ((P i).expect w' - w' i) = 0) :
-    rewardCov μ P v w = rewardCov μ P v' w' :=
-  tendsto_nhds_unique (reward_covariance_rate hμ hv hw) (reward_covariance_rate hμ hv' hw')
+    rewardCov μ P v w = rewardCov μ P v' w' := by
+  have eq_surprise {r a b : α → ℝ}
+      (ha : ∀ i, 0 < μ.pmf i → r i + ((P i).expect a - a i) = 0)
+      (hb : ∀ i, 0 < μ.pmf i → r i + ((P i).expect b - b i) = 0)
+      {i j : α} (hi : 0 < μ.pmf i) (hj : 0 < (P i).pmf j) :
+      surprise P a i j = surprise P b i j := by
+    have h := poisson_increment_eq hμ ha hb hi hj
+    unfold surprise
+    linarith only [h, ha i hi, hb i hi]
+  unfold rewardCov
+  conv_lhs => rw [expect_eq_sum_support]
+  conv_rhs => rw [expect_eq_sum_support]
+  refine Finset.sum_congr rfl fun i hi ↦ congrArg (μ.pmf i • ·) ?_
+  conv_lhs => rw [expect_eq_sum_support]
+  conv_rhs => rw [expect_eq_sum_support]
+  refine Finset.sum_congr rfl fun j hj ↦ congrArg ((P i).pmf j • ·) ?_
+  have hi' := (Finset.mem_filter.mp hi).2
+  have hj' := (Finset.mem_filter.mp hj).2
+  rw [eq_surprise hv hv' hi' hj', eq_surprise hw hw' hi' hj']
 
 end MathEconLib.Probability.FinDist
