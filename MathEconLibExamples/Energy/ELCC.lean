@@ -99,8 +99,8 @@ theorem IsELCC.nonneg (hc : IsELCC w d g K c) (hw : ∀ i, 0 ≤ w i)
   apply (hc 0).mp
   rw [sub_zero]
   exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
-
     (max_le_max (by linarith only [hg i]) le_rfl) (hw i)
+
 /-- At a nonnegative avoided cost per firm MW, an investment can pay for itself
 from feasible retirements exactly up to the value of the largest retirement. -/
 theorem IsELCC.pays_iff (hc : IsELCC w d g K c) (hK : 0 ≤ K) (hcredit : 0 ≤ c)
