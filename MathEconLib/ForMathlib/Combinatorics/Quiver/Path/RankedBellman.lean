@@ -103,14 +103,10 @@ theorem bellman_recursion (G : RankedGraph V) (reward : V → V → ℝ)
     bellman G reward u =
       (G.next u).sup' hu (fun v => reward u v + bellman G reward v) := by
   rw [bellman.eq_def G reward u, dite_eq_left hu]
-  apply le_antisymm
-  · apply Finset.sup'_le
-    intro v _
-    exact Finset.le_sup' (fun z => reward u z + bellman G reward z) v.property
-  · apply Finset.sup'_le
-    intro v hv
-    exact Finset.le_sup' (fun z : {z // z ∈ G.next u} =>
-      reward u z.val + bellman G reward z.val) (Finset.mem_attach _ ⟨v, hv⟩)
+  simpa only [Function.comp_def, Function.Embedding.subtype_apply, Finset.attach_map_val] using
+    (Finset.sup'_comp_eq_map (s := (G.next u).attach)
+      (f := Function.Embedding.subtype (fun v ↦ v ∈ G.next u))
+      (fun v ↦ reward u v + bellman G reward v) (Finset.attach_nonempty_iff.mpr hu))
 
 /-- An implementation satisfying the terminal and Bellman equations computes
 the same value. This theorem does not assert that an unchecked implementation
