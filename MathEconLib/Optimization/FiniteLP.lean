@@ -279,7 +279,7 @@ theorem strong_mixed (hx : Balanced A b S d x)
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcol
   change c i ≤ (∑ r, A r i * u (.inl r)) +
     ((∑ j, S j i * u (.inr (.inl j))) + ∑ j, (-S j i) * u (.inr (.inr j))) at hcol
-  simpa only [mul_sub, Finset.sum_sub_distrib, neg_mul, Finset.sum_neg_distrib,
-    sub_eq_add_neg] using hcol
+  simp only [neg_mul, Finset.sum_neg_distrib, ← sub_eq_add_neg] at hcol
+  simpa only [mul_sub, Finset.sum_sub_distrib] using hcol
 
 end MathEconLib.Optimization.FiniteLP
