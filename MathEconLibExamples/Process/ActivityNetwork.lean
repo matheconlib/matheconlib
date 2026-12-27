@@ -181,6 +181,7 @@ theorem attainment (k : ℝ) (hk : 0 ≤ k) :
       (rates k (2 * k) k) := by
     norm_num [FiniteLP.Balanced, Feasible, Matrix.mulVec, Matrix.of_apply, dotProduct, rates,
       Fintype.sum_sum_type, Sum.forall, Bool.forall_bool, hk]
+    linarith
   obtain ⟨y, p, q, hy, hp, he⟩ := exists_supported (c := rates 0 5 (-2))
     hfeas ⟨8 * k, fun z hz ↦ profit_upper k hz⟩
   have hsol := (ConstrainedProgram.mem_solutions_iff _).mp hy
