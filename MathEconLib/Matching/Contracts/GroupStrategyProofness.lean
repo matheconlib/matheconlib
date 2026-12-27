@@ -49,8 +49,12 @@ using her true preference `P s`; reports of sellers outside `T` are arbitrary an
 
 ## Main statements
 
+* `Market.sellerAssignment_injOn`: seller assignments determine a many-to-one feasible outcome.
 * `ProposerMechanism.StrongGroupStrategyProofOn.weakGroupStrategyProofOn`: strong group
   strategy-proofness implies weak group strategy-proofness.
+* `ProposerMechanism.StrongGroupStrategyProofOn.outcome_eq_of_unilateral`: in a feasible,
+  strongly group strategy-proof mechanism, a unilateral report change that preserves the
+  reporting seller's assignment preserves the entire outcome.
 * `ProposerMechanism.strategyProofOn_iff_singleton`: strategy-proofness is the singleton-coalition
   case of the coalitional deviation convention.
 * `ProposerMechanism.WeakGroupStrategyProofOn.strategyProofOn`: weak group strategy-proofness
@@ -110,6 +114,29 @@ theorem sellerAssignment_eq_some {seller : X → S} {A : Set X} (hA : Set.InjOn 
   simp only [h, ↓reduceDIte]
   exact congrArg some (Subtype.ext (hA h.choose_spec.1 hx
     (h.choose_spec.2.trans x.property.symm)))
+
+private theorem mem_of_sellerAssignment_eq_some {seller : X → S} {A : Set X} {s : S}
+    {x : {x : X // seller x = s}} (h : sellerAssignment seller A s = some x) :
+    (x : X) ∈ A := by
+  classical
+  unfold sellerAssignment at h
+  split_ifs at h with hA
+  have hx := congrArg Subtype.val (Option.some.inj h)
+  rw [← hx]
+  exact hA.choose_spec.1
+
+/-- Seller assignments determine the contract set when each seller has at most one contract. -/
+theorem sellerAssignment_injOn (seller : X → S) :
+    Set.InjOn (sellerAssignment seller) {A : Set X | Set.InjOn seller A} := by
+  intro A hA B hB h
+  have subset {U V : Set X} (hU : Set.InjOn seller U)
+      (he : sellerAssignment seller U = sellerAssignment seller V) : U ⊆ V := by
+    intro x hx
+    let c : {y : X // seller y = seller x} := ⟨x, rfl⟩
+    have hsome := sellerAssignment_eq_some hU c hx
+    rw [he] at hsome
+    exact mem_of_sellerAssignment_eq_some hsome
+  exact le_antisymm (subset hA h) (subset hB h.symm)
 
 end Market
 
@@ -216,6 +243,56 @@ theorem StrongGroupStrategyProofOn.weakGroupStrategyProofOn
     (h : Φ.StrongGroupStrategyProofOn D) : Φ.WeakGroupStrategyProofOn D :=
   weakGroupStrategyProofOn_iff_ordinal.mpr
     (strongGroupStrategyProofOn_iff_ordinal.mp h).weakGroupStrategyProofOn
+
+private theorem not_lt_of_unchanged_deviator_assignment
+    (h : Φ.StrongGroupStrategyProofOn D) {P P' : SellerPreferenceProfile Φ.seller} {s t : S}
+    (hdev : Mechanism.IsCoalitionalDeviationOn D {s} P P')
+    (hs : Φ.assignment P s = Φ.assignment P' s) :
+    ¬ (P t).lt (Φ.assignment P t) (Φ.assignment P' t) := by
+  intro hgain
+  have hpair : Mechanism.IsCoalitionalDeviationOn D {s, t} P P' := by
+    refine ⟨hdev.1, hdev.2.1, fun i hi ↦ hdev.2.2 i ?_⟩
+    intro his
+    exact hi (Set.mem_insert_iff.mpr (Or.inl (Set.mem_singleton_iff.mp his)))
+  refine strongGroupStrategyProofOn_iff_coalitionalDeviation.mp h P P' {s, t} hpair
+    ⟨?_, t, by simp, hgain⟩
+  intro i hi
+  have hmem : i = s ∨ i = t := by simpa using hi
+  rcases hmem with hs' | ht'
+  · subst i
+    rw [hs]
+    exact @le_refl _ (P s).toPreorder _
+  · subst i
+    exact @le_of_lt _ (P t).toPreorder _ _ hgain
+
+/-- Seller assignments satisfy nonbossiness under strong group strategy-proofness. An admissible
+unilateral report change that preserves the reporting seller's assignment preserves every seller's
+assignment. -/
+theorem StrongGroupStrategyProofOn.assignment_eq_of_unilateral
+    (h : Φ.StrongGroupStrategyProofOn D) {P P' : SellerPreferenceProfile Φ.seller} {s : S}
+    (hdev : Mechanism.IsCoalitionalDeviationOn D {s} P P')
+    (hs : Φ.assignment P s = Φ.assignment P' s) : Φ.assignment P = Φ.assignment P' := by
+  have hrev : Mechanism.IsCoalitionalDeviationOn D {s} P' P :=
+    ⟨hdev.2.1, hdev.1, fun i hi ↦ (hdev.2.2 i hi).symm⟩
+  funext t
+  by_cases ht : t = s
+  · subst t
+    exact hs
+  · have hf := not_lt_of_unchanged_deviator_assignment (t := t) h hdev hs
+    have hr := not_lt_of_unchanged_deviator_assignment (t := t) h hrev hs.symm
+    rw [hdev.2.2 t (Set.mem_singleton_iff.not.mpr ht)] at hr
+    exact @le_antisymm _ (P t).toPartialOrder _ _
+      (@le_of_not_gt _ (P t) _ _ hr) (@le_of_not_gt _ (P t) _ _ hf)
+
+/-- In a feasible, strongly group strategy-proof mechanism, an admissible unilateral report
+change that preserves the reporting seller's assignment preserves the whole contract set. -/
+theorem StrongGroupStrategyProofOn.outcome_eq_of_unilateral
+    (h : Φ.StrongGroupStrategyProofOn D) (hfeas : Φ.FeasibleOn D)
+    {P P' : SellerPreferenceProfile Φ.seller} {s : S}
+    (hdev : Mechanism.IsCoalitionalDeviationOn D {s} P P')
+    (hs : Φ.assignment P s = Φ.assignment P' s) : Φ.outcome P = Φ.outcome P' :=
+  Market.sellerAssignment_injOn Φ.seller (hfeas P hdev.1) (hfeas P' hdev.2.1)
+    (h.assignment_eq_of_unilateral hdev hs)
 
 variable [DecidableEq S]
 
