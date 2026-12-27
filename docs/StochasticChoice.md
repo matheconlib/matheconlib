@@ -43,6 +43,10 @@ of menus, the equations form a linear feasibility test with auxiliary edge varia
 graph uses $2^n$ nodes and $n2^{n-1}$ edges on $n$ alternatives.
 [Falmagne (1978)](https://doi.org/10.1016/0022-2496(78)90048-2) · [Fiorini (2004)](https://doi.org/10.1016/j.jmp.2003.11.003) · [Turansick (2025), Section 3](https://arxiv.org/abs/2303.14249)
 
+Regularity follows from nonnegativity of the edge weights. For two observed menus
+$A\subseteq B$ and $x\in A$, the sum for $p(x\mid B)$ runs over a subset of the terms
+in $p(x\mid A)$, so $p(x\mid B)\le p(x\mid A)$.
+
 ## Using the library
 
 | Task | Import and declaration |
@@ -53,6 +57,7 @@ graph uses $2^n$ nodes and $n2^{n-1}$ edges on $n$ alternatives.
 | Test strict rankings on any observed menu family | `MathEconLib.Choice.Stochastic.RankingScores`, `Choice.Stochastic.RandomUtility.partialMenu_iff_scores` |
 | Test the Block–Marschak inequalities | `MathEconLib.Choice.Stochastic.RandomUtility`, `Choice.Stochastic.RandomUtility.fullMenu_iff_blockMarschak` |
 | Recover a unit flow for an observed menu family | `MathEconLib.Choice.Stochastic.Flow`, `Choice.Stochastic.RandomUtility.Flow.partialMenu_iff_edgeFlow` |
+| Derive regularity on nested observed menus | `MathEconLib.Choice.Stochastic.Flow`, `Choice.Stochastic.RandomUtility.Flow.regularity_of_commonMixture` |
 | Characterize the score bound by subset recursion | `MathEconLib.Choice.Stochastic.RankingPaths`, `Choice.Stochastic.RankingPaths.commonMixture_iff_bellman` |
 
 Declaration names in the table are relative to `MathEconLib`. The finite-mixture and affine
