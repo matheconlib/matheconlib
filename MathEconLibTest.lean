@@ -90,6 +90,7 @@ import MathEconLibTest.Matching.PublicImport
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Matching.TargetSellerReportsPublicImport
 import MathEconLibTest.Matching.WeakGroupStrategyProofness
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
