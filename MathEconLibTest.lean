@@ -12,6 +12,7 @@ import MathEconLibTest.Auction.SignalWeights
 import MathEconLibTest.Auction.WeightedEventComparison
 import MathEconLibTest.Auction.WeightedEventComparisonPublicImport
 import MathEconLibTest.CausalInference.PotentialResponse
+import MathEconLibTest.CausalInference.Randomization
 import MathEconLibTest.Choice.Attainment
 import MathEconLibTest.Choice.AttainmentPublicImport
 import MathEconLibTest.Choice.BasicImport
