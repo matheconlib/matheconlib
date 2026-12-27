@@ -161,21 +161,28 @@ example (dry : Bool) : Funds (fun _ => 0) (fun _ => 2)
 
 -- In advance one extra unit is necessary. More than three cannot be disbursed.
 example (g : ℝ) : Funds (fun _ => 0) (fun _ => 2) outside 1 g ↔ g ∈ Set.Icc 1 3 := by
-  constructor
-  · rintro ⟨x, hx, he⟩
-    obtain ⟨_, ⟨_, hu⟩, hv⟩ := (feasible_iff _ _ _ _ _).mp hx
-    have h (i : Bool) : 1 ≤ x i := by simpa [outside] using hv {i} i
-    rw [Fintype.sum_bool] at he
-    exact ⟨by linarith [h true, h false], by linarith [hu true, hu false]⟩
-  · rintro ⟨hl, hu⟩
-    refine fill _ _ _ _ (fun _ => 1) ?_ g ?_ ?_
-    · apply (feasible_iff _ _ _ _ _).mpr
-      exact ⟨by norm_num [Fintype.sum_bool], ⟨fun _ => by norm_num, fun _ => by norm_num⟩,
-        fun S ω => covers _ (fun _ => zero_le_one) ω le_rfl S⟩
-    · rw [Fintype.sum_bool]
-      linarith
-    · rw [Fintype.sum_bool]
-      linarith
+  have plan (c : ℝ) (h1 : 1 ≤ c) (h2 : c ≤ 2) :
+      (fun _ => c) ∈ (program (fun _ => 0) (fun _ => 2) outside 1).feasible :=
+    (feasible_iff _ _ _ _ _).mpr
+      ⟨by rw [Fintype.sum_bool]; linarith,
+        ⟨fun _ => zero_le_one.trans h1, fun _ => h2⟩,
+        fun S ω => covers _ (fun _ => zero_le_one.trans h1) ω h1 S⟩
+  obtain ⟨x, hx, _, hg⟩ := grant_interval _ _ _ _ (plan 2 one_le_two le_rfl)
+  obtain ⟨hf, hm⟩ := (program _ _ _ _).mem_solutions_iff.mp hx
+  have claim (i : Bool) : 1 ≤ x i := by
+    simpa [outside] using ((feasible_iff _ _ _ _ _).mp hf).2.2 {i} i
+  have hmin := isMaxOn_iff.mp hm _ (plan 1 le_rfl one_le_two)
+  have hs : ∑ i, x i = 2 := by
+    simp only [program, Fintype.sum_bool] at hmin ⊢
+    linarith [claim true, claim false]
+  rw [hg, hs, Fintype.sum_bool]
+  norm_num
+-- Ceilings of one half cannot cover either claim, so no grant works.
+example : ¬ ∃ g, Funds (fun _ => 0) (fun _ => (1 / 2 : ℝ)) outside 1 g := by
+  rw [exists_iff, feasible_iff]
+  rintro ⟨_, _, hv⟩
+  have h := hv {true} true
+  norm_num [outside] at h
 
 end Growers
 
