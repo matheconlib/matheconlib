@@ -3,16 +3,22 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import MathEconLib.FixedIncome.QuoteGrid
+module
+
+public import MathEconLib.FixedIncome.QuoteGrid
 import Mathlib.Tactic.NormNum
 
 /-! A quoted intermediate price halves the sharp reserve for the same signed schedule. -/
 
+public section
+
 namespace MathEconLib.FixedIncome.Tests
 
 open MathEconLib.FixedIncome Finset
-private def flow (i : ℕ) : ℝ := if i = 0 then 10 else if i = 1 then -10 else 0
-private noncomputable def grid : QuoteGrid 3 2 where
+/-- A payment followed by an equal receipt and a zero final payment. -/
+def flow (i : ℕ) : ℝ := if i = 0 then 10 else if i = 1 then -10 else 0
+/-- Two quoted future maturities at dates two and four. -/
+noncomputable def grid : QuoteGrid 3 2 where
   date i := 2*i
   price i := if i = 0 then 1 else if i = 1 then 9/10 else 4/5
   start := rfl

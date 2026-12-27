@@ -31,7 +31,9 @@ open Finset
 
 /-- Dates and prices are used only through index m. Date zero is today. -/
 structure QuoteGrid (n m : ℕ) where
+  /-- Calendar maturity of each quote, including today at index zero. -/
   date : ℕ → ℕ
+  /-- Present price of one unit payable at the corresponding maturity. -/
   price : ℕ → ℝ
   start : date 0 = 0
   finish : date m = n + 1
