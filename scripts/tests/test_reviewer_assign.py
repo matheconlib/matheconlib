@@ -397,6 +397,18 @@ class Live(unittest.TestCase):
         # The same rerun without the confirmation adds nobody.
         self.assertEqual(go(after)[2].reviewers, [])
 
+    def test_unconfirmed_core_docs_membership_is_distinct_from_a_group_request(self):
+        a, b = ROSTER.area(CORE).members[:2]
+        asked = [requested_event(m, "2026-12-14T00:30:00Z") for m in (a, b)]
+        w = go(world(files=[lean("CONTRIBUTING.md")], pr=pull(requested=[a, b]), timeline=asked))[2]
+        self.assertEqual(w.reviewers, [])
+        record = record_of(w.body)
+        self.assertEqual(record["core_docs"], [])
+        self.assertEqual(record["roles"], {"subject": a, "second_reader": b})
+        self.assertIn("Group members already on this PR (no group request this run)", w.body)
+        self.assertIn(f"- Second reader: awaiting `{b}`", w.body)
+        self.assertIn("not an independent read", w.body)
+
     def test_core_docs_group_run_requests_only_the_group_on_a_first_pass_too(self):
         core = set(ROSTER.area(CORE).members)
         files = [lean("CONTRIBUTING.md")]
