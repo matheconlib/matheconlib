@@ -45,7 +45,7 @@ example {Ω Z : Type*} [Fintype Ω] [Fintype Z] (p ν : FinDist Ω) (K : Bool �
     exact absurd h (lt_irrefl 0)
   · apply FinDist.ext
     intro ω
-    rw [if_pos (show true = true from rfl), posterior_pmf, law, FinDist.pure_pmf_self,
+    rw [ite_eq_left (show true = true from rfl), posterior_pmf, law, FinDist.pure_pmf_self,
       mul_one, div_one]
 
 open MathEconLibExamples.GameTheory.ProsecutorJudge
