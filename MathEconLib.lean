@@ -214,6 +214,7 @@ public import MathEconLib.Optimization.ServiceCover
 public import MathEconLib.Optimization.SharedOutage
 public import MathEconLib.Optimization.SharedStudy
 public import MathEconLib.Optimization.StudyDisplacement
+public import MathEconLib.Optimization.StudyGrant
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
