@@ -89,7 +89,6 @@ theorem payoff_le (hb : 0 ≤ b) {u : ℕ → ℝ} (hu : ∀ n, 0 ≤ u n ∧ u 
     simp only [payoff]
     unfold v at hs
     have he := congrArg (fun z : ℝ ↦ b * z) hs
-    dsimp only at he
     linarith only [hf, he, hm]
 
 /-- The optimal value is affine in inherited stock. The threshold schedule attains it. -/
