@@ -6,10 +6,8 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLibExamples.Competition.ScarcityWages
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Labor-saving technology and the minimum efficient menu
@@ -80,7 +78,7 @@ private theorem implement (ht : 0 < t) (hn : 0 ≤ x)
     ext j
     rw [mix_apply]
     cases j
-    · exact mul_one _
+    · exact mul_one (x none)
     · simp only [w, Option.elim_some]
       rw [mul_comm t⁻¹, mul_assoc, inv_mul_cancel₀ ht.ne', mul_one]
   rw [← hm]
@@ -298,7 +296,6 @@ private theorem necessary (ht : 0 < t) (hb : ∀ i, 0 < b i) (hx : Optimal (menu
     change r * t⁻¹ * B < _ at hlt
     linarith
 
-
 private theorem quoted (ht : 0 < t) (hx : x ∈ convexHull ℝ (menu I t)) (r : ℝ) :
     priced (fun _ ↦ r * t⁻¹) x = r + (1 - r) * x none := by
   change x none + ∑ i, r * t⁻¹ * x (some i) = _
@@ -330,7 +327,6 @@ theorem wages_iff (ht : 0 < t) (hb : ∀ i, 0 < b i)
         rw [hx0, mul_zero, add_zero]
         exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hu) ((balance ht hy).1 none))
 
-
 /-- Exact technology budget test on both sides of the threshold. -/
 theorem budget_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (n : ℕ) :
     (∃ x, Optimal (menu I t) b x ∧ count x ≤ n) ↔
@@ -360,17 +356,56 @@ theorem improvement {u : ℝ} (hu : 0 < u) (hut : u ≤ t) (hb : ∀ i, 0 < b i)
   · exact Or.inl h
   · exact Or.inr ⟨s, hn, hut.trans hs⟩
 
+/-- A particular labor constraint can bind at some optimum precisely
+when the pool alone cannot produce a unit with strict slack. -/
+theorem can_bind_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (i : I) :
+    (∃ x, Optimal (menu I t) b x ∧ x (some i) = b i) ↔ b i ≤ t := by
+  constructor
+  · rintro ⟨x, hx, hi⟩
+    obtain ⟨hn, he⟩ := balance ht hx.1.1
+    have hl : t⁻¹ * ∑ j, x (some j) ≤ 1 := by linarith [show 0 ≤ x none from hn none]
+    have hu := mul_le_mul_of_nonneg_left hl ht.le
+    rw [mul_inv_cancel_left₀ ht.ne', mul_one] at hu
+    rw [← hi]
+    exact (Finset.single_le_sum (f := fun j ↦ x (some j)) (fun j _ ↦ hn (some j))
+      (Finset.mem_univ i)).trans hu
+  intro hi
+  rcases le_total (∑ j, b j) t with h | h
+  · obtain ⟨x, hx, _, he⟩ := scarce ht hb h
+    exact ⟨x, hx, he i⟩
+  obtain ⟨y, hy, he, _⟩ := cover ht hb Finset.univ h
+  rcases (hy.1.2 i).eq_or_lt with hiy | hiy
+  · exact ⟨y, hy, hiy⟩
+  let a := (b i - y (some i)) / (t - y (some i))
+  have hd := sub_pos.mpr (hiy.trans_le hi)
+  have ha : 0 < a := div_pos (sub_pos.mpr hiy) hd
+  have hu : a ≤ 1 := (div_le_one hd).mpr (sub_le_sub_right hi _)
+  let z := recipe t (some i)
+  let x := a • z + (1 - a) • y
+  have hz : z ∈ convexHull ℝ (menu I t) := subset_convexHull ℝ _ (mem_range_self _)
+  have hx : x ∈ convexHull ℝ (menu I t) :=
+    (convex_convexHull ℝ _) hz hy.1.1 ha.le (sub_nonneg.mpr hu) (by linarith)
+  have heq : x (some i) = b i := by
+    have hh : a * (t - y (some i)) = b i - y (some i) := div_mul_cancel₀ _ hd.ne'
+    simp [x, z, recipe, axis]
+    linarith
+  have hc : x none = 0 := by simp [x, z, recipe, axis, he]
+  refine ⟨x, ⟨⟨hx, ?_⟩, fun u h₁ ↦ hc.trans_le ((balance ht h₁.1).1 none)⟩, heq⟩
+  intro j
+  by_cases hj : j = i
+  · subst j
+    exact heq.le
+  · have hn : 0 ≤ y (some j) := (balance ht hy.1.1).1 (some j)
+    have hl := (mul_le_of_le_one_left hn (show 1 - a ≤ 1 from sub_le_self _ ha.le)).trans
+      (hy.1.2 j)
+    simpa [x, z, recipe, axis, hj] using hl
+
 /-- Below every pool's capacity, all constraints are slack at every
 optimum, even for industries concentrating production on one pool. -/
 theorem slack_all (ht : 0 < t) (h : ∀ i, t < b i) (hx : Optimal (menu I t) b x) :
     ∀ i, x (some i) < b i := by
-  obtain ⟨hn, he⟩ := balance ht hx.1.1
-  have hl : t⁻¹ * ∑ j, x (some j) ≤ 1 := by linarith [show 0 ≤ x none from hn none]
-  have hu := mul_le_mul_of_nonneg_left hl ht.le
-  rw [mul_inv_cancel_left₀ ht.ne', mul_one] at hu
   intro i
-  have hi : x (some i) ≤ ∑ j, x (some j) :=
-    Finset.single_le_sum (f := fun j ↦ x (some j)) (fun j _ ↦ hn (some j)) (Finset.mem_univ i)
-  exact (hi.trans hu).trans_lt (h i)
+  refine (hx.1.2 i).lt_of_ne fun hi ↦ ?_
+  exact (h i).not_ge ((can_bind_iff ht (fun j ↦ ht.trans (h j)) i).mp ⟨x, hx, hi⟩)
 
 end MathEconLibExamples.SparseIndustry.Substitution
