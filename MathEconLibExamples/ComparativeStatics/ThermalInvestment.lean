@@ -138,10 +138,12 @@ theorem tariff_window (hb : 0 < d.bareEnergy) (hi : 0 < d.insulatedEnergy) :
 At zero tariff the upgrades instead overlap by two. -/
 theorem example_window :
     let a : Design := ⟨4, 8, 10, 5, 1⟩
-    interaction a 0 = -2 ∧ interaction a 2 = 6 ∧
+    gain a 5 2 2 true false = -1 ∧ gain a 5 2 2 false true = -4 ∧ gain a 5 2 2 true true = 1 ∧
+      interaction a 0 = -2 ∧ interaction a 2 = 6 ∧
       (∀ price, JointOnly a 5 2 price ↔ 6 / 5 < price ∧ price < 3) := by
   dsimp
-  refine ⟨by norm_num [interaction], by norm_num [interaction], fun price ↦ ?_⟩
+  refine ⟨by norm_num [gain], by norm_num [gain], by norm_num [gain],
+    by norm_num [interaction], by norm_num [interaction], fun price ↦ ?_⟩
   rw [tariff_window _ _ _ _ (by norm_num) (by norm_num)]
   norm_num
 
@@ -149,10 +151,15 @@ theorem example_window :
 yet the pair cannot beat insulation alone even with a free cooler. -/
 theorem costly_power :
     let a : Design := ⟨4, 8, 10, 5, 1⟩
-    0 < interaction a 7 ∧ ¬ ∃ i f, 0 ≤ i ∧ 0 ≤ f ∧ JointOnly a i f 7 := by
+    0 < interaction a 7 ∧
+      (∀ i f, 0 ≤ f → gain a i f 7 true true < gain a i f 7 true false) ∧
+      ¬ ∃ i f, 0 ≤ i ∧ 0 ≤ f ∧ JointOnly a i f 7 := by
   dsimp
-  rw [exists_fees_iff]
-  norm_num [interaction, max_def]
+  refine ⟨by norm_num [interaction], fun i f hf ↦ ?_, ?_⟩
+  · simp only [gain]
+    linarith
+  · rw [exists_fees_iff]
+    norm_num [max_def]
 
 end
 
