@@ -3,6 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
+module
 
 import MathEconLib.ComparativeStatics.ProtectionTiming
 import Mathlib.Algebra.Order.Field.Rat

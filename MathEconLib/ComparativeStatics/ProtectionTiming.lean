@@ -28,14 +28,23 @@ open Finset
 /-- Two investment dates. Time available for construction starts at the revision.
 The discount multiplier converts a future quote to today's units. -/
 structure ProtectionTiming (ι Ω R : Type*) where
+  /-- Firms disabled by the loss of the given set of suppliers. -/
   exposed : Finset ι → Finset ι
+  /-- Shocks the initial shield must withstand. -/
   current : Finset (Finset ι)
+  /-- Firms required to survive in both stages. -/
   essential : Finset ι
+  /-- Possible shocks after each forecast revision. -/
   forecast : Ω → Finset (Finset ι)
+  /-- Construction time for a firm ordered at the revision. -/
   duration : Ω → ι → ℕ
+  /-- Time available from each revision until its shock. -/
   deadline : Ω → ℕ
+  /-- Price of installing each protection before the first stage. -/
   initial : ι → R
+  /-- Price quoted for each firm after each revision. -/
   quote : Ω → ι → R
+  /-- Present-value multiplier applied to the revised quote. -/
   discount : Ω → R
 
 namespace ProtectionTiming

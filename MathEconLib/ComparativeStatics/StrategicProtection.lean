@@ -53,7 +53,8 @@ theorem strategicPlans_nonempty :
 exceed the cost of unrestricted planning. -/
 theorem strategicCost_le_flexibleBill :
     strategicCost exposed current essential price hne ≤
-      robustCost exposed current essential price + flexibleCost exposed current essential price hne := by
+      robustCost exposed current essential price +
+        flexibleCost exposed current essential price hne := by
   obtain ⟨s, hs⟩ := flexiblePlans_nonempty exposed current essential price hne
   obtain ⟨ho, hw⟩ := mem_filter.mp hs
   obtain ⟨hr, hc⟩ := mem_filter.mp ho
@@ -122,7 +123,8 @@ theorem exists_minimal_strategicPlan (hm : Monotone exposed) :
 when no cheapest initial plan minimizes lifetime expenditure. -/
 theorem strategicCost_lt_iff_disjoint :
     strategicCost exposed current essential price hne <
-        robustCost exposed current essential price + flexibleCost exposed current essential price hne ↔
+        robustCost exposed current essential price +
+        flexibleCost exposed current essential price hne ↔
       Disjoint (optimalShields exposed current essential price)
         (strategicPlans exposed current essential price hne) := by
   rw [Finset.disjoint_left]
