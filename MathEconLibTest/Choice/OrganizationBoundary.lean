@@ -71,8 +71,10 @@ private theorem bc_cost : cost g t bc = 1 := by
 theorem ab_no_profitable_coarsening (q : Setoid (Fin 3)) (hq : Coarsens ab q) :
     cost g t ab ≤ cost g t q := by
   classical
-  have h01 : q.r 0 1 := hq _ _ (by change decide ((0 : Fin 3) = 2) = decide ((1 : Fin 3) = 2)
-    decide)
+  have hab : ab.r 0 1 := by
+    change decide ((0 : Fin 3) = 2) = decide ((1 : Fin 3) = 2)
+    decide
+  have h01 : q.r 0 1 := hq _ _ hab
   have hlink : q.r 0 2 ↔ q.r 1 2 :=
     ⟨fun h => q.iseqv.trans (q.iseqv.symm h01) h,
       fun h => q.iseqv.trans h01 h⟩
