@@ -8,7 +8,7 @@ module
 public import MathEconLib.Choice.Maximizers
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Prod
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 
 import Mathlib.Tactic.Ring
 
@@ -87,7 +87,7 @@ theorem cost_sub_eq (g t : I × I → ℝ) (p q : Setoid I) :
   apply sum_congr rfl
   intro e _
   by_cases hp : p.r e.1 e.2 <;> by_cases hq : q.r e.1 e.2 <;>
-    simp [pairCost, hp, hq] <;> ring
+    simp [pairCost, hp, hq]
 
 /-- In a coarsening, no previously internal pair becomes external. -/
 theorem newlyInternal_reverse_eq_empty {p q : Setoid I} (h : Coarsens p q) :
@@ -99,7 +99,7 @@ theorem newlyInternal_reverse_eq_empty {p q : Setoid I} (h : Coarsens p q) :
     have hpair := (Finset.mem_filter.mp he).2
     exact (hpair.1 (h _ _ hpair.2)).elim
   · intro he
-    exact (by simpa using he : False).elim
+    simp at he
 
 /-- Exact weak merger criterion for any coarsening, including simultaneous mergers. -/
 theorem merger_iff (g t : I × I → ℝ) {p q : Setoid I} (h : Coarsens p q) :
