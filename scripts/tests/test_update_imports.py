@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import textwrap
 import unittest
 
 
@@ -169,6 +170,40 @@ class UpdateImportsTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.run_helper(*args).returncode, 2)
         self.assertEqual(self.calls(), [])
+
+
+class ProtectedBranchImportsTest(unittest.TestCase):
+    def test_only_unprotected_same_repository_heads_receive_convenience_commits(self):
+        workflow = (HELPER.parents[1] / ".github/workflows/lean_action_ci.yaml").read_text()
+        self.assertEqual(workflow.count("if: steps.head_branch.outputs.protected == 'false'"), 2)
+        self.assertIn("if: steps.head_branch.outputs.protected != 'false'", workflow)
+        step = workflow.split("        id: head_branch\n", 1)[1].split("        run: |\n", 1)[1]
+        guard = textwrap.dedent(step.split("\n      - name:", 1)[0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            gh = root / "gh"
+            gh.write_text('''#!/usr/bin/env python3
+import os, sys
+assert sys.argv[1:] == ["api", "repos/o/r/branches/codex%2Fshared%2Ffixture", "--jq", ".protected"]
+if os.environ["TEST_PROTECTION"] == "fail":
+    sys.exit(1)
+print(os.environ["TEST_PROTECTION"])
+''')
+            gh.chmod(0o755)
+            output = root / "output"
+            for protection in ("true", "false", "fail", "unexpected"):
+                with self.subTest(protection=protection):
+                    output.unlink(missing_ok=True)
+                    env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"],
+                               GITHUB_REPOSITORY="o/r", HEAD_REF="codex/shared/fixture",
+                               GITHUB_OUTPUT=str(output), TEST_PROTECTION=protection)
+                    result = subprocess.run(["bash", "-c", guard], env=env, capture_output=True, text=True)
+                    if protection in ("true", "false"):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(output.read_text(), f"protected={protection}\n")
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":
