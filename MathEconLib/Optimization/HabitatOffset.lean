@@ -5,7 +5,7 @@ Authors: Sven Benson
 -/
 module
 
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
@@ -57,7 +57,7 @@ theorem cost_eq_iff (hp : 0 ≤ p) (hc : ∀ i, p * g i ≤ c i)
     mul_nonneg (sub_nonneg.mpr (hc i)) (hx i)
   have hs : 0 ≤ ∑ i, (c i - p * g i) * x i := Finset.sum_nonneg fun i _ ↦ hn i
   have ho := mul_nonneg hp (sub_nonneg.mpr ht)
-  rw [← sub_eq_zero, excess_eq]
+  rw [← sub_eq_zero, excess_eq g c x p t]
   constructor
   · intro h
     refine ⟨by linarith, ?_⟩

@@ -35,8 +35,8 @@ example (hp : 0 ≤ p) (hc : ∀ i, p * g i ≤ c i)
       p * ((∑ i, g i * x i) - t) = 0 ∧ ∀ i, 0 < x i → c i = p * g i :=
   cost_eq_iff hp hc hx ht
 
-private def gain (i : Bool) : ℝ := if i then 4 else 1
-private def cost (i : Bool) : ℝ := if i then 8 else 3
+def gain (i : Bool) : ℝ := if i then 4 else 1
+def cost (i : Bool) : ℝ := if i then 8 else 3
 
 /- Restoring the more expensive site costs only two per verified unit. -/
 example : IsLeast ((fun x : Bool → ℝ ↦ ∑ i, cost i * x i) ''
