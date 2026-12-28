@@ -55,7 +55,7 @@ theorem balance (ht : 0 < t) (hx : x ∈ convexHull ℝ (menu I t)) :
     obtain ⟨k, hk⟩ := hz (mem_range_self i)
     rw [← hk, Pi.smul_apply, smul_eq_mul]
     apply mul_nonneg (hp i).le
-    cases k <;> simp [recipe, axis] <;> split <;> positivity
+    cases k <;> simp only [recipe, axis, Option.elim_none, Option.elim_some] <;> split <;> positivity
   · have he (i : J) : priced (fun _ : I ↦ t⁻¹) (z i) = 1 := by
       obtain ⟨k, hk⟩ := hz (mem_range_self i)
       rw [← hk, balance_recipe ht]
@@ -356,10 +356,12 @@ theorem improvement {u : ℝ} (hu : 0 < u) (hut : u ≤ t) (hb : ∀ i, 0 < b i)
   · exact Or.inl h
   · exact Or.inr ⟨s, hn, hut.trans hs⟩
 
+omit [Fintype I] in
 /-- A particular labor constraint can bind at some optimum precisely
 when the pool alone cannot produce a unit with strict slack. -/
-theorem can_bind_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (i : I) :
+theorem can_bind_iff [Finite I] (ht : 0 < t) (hb : ∀ i, 0 < b i) (i : I) :
     (∃ x, Optimal (menu I t) b x ∧ x (some i) = b i) ↔ b i ≤ t := by
+  let := Fintype.ofFinite I
   constructor
   · rintro ⟨x, hx, hi⟩
     obtain ⟨hn, he⟩ := balance ht hx.1.1
@@ -400,9 +402,10 @@ theorem can_bind_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (i : I) :
       (hy.1.2 j)
     simpa [x, z, recipe, axis, hj] using hl
 
+omit [Fintype I] in
 /-- Below every pool's capacity, all constraints are slack at every
 optimum, even for industries concentrating production on one pool. -/
-theorem slack_all (ht : 0 < t) (h : ∀ i, t < b i) (hx : Optimal (menu I t) b x) :
+theorem slack_all [Finite I] (ht : 0 < t) (h : ∀ i, t < b i) (hx : Optimal (menu I t) b x) :
     ∀ i, x (some i) < b i := by
   intro i
   refine (hx.1.2 i).lt_of_ne fun hi ↦ ?_
