@@ -42,18 +42,22 @@ example {x y : X} (hbc : b < c)
     (hy : y ∈ ChoiceFunction.ofValue (fun z ↦ u z - c * k z) S) : k y ≤ k x :=
   retained_antitone hbc hx hy
 
-private def earn (x : Bool) : ℝ := if x then 6 else 0
-private def retainedUnits (x : Bool) : ℝ := if x then 2 else 0
+def earn (x : Bool) : ℝ := if x then 6 else 0
+def retainedUnits (x : Bool) : ℝ := if x then 2 else 0
 
 example (b : ℝ) (hb : 3 ≤ b) :
     true ∈ ChoiceFunction.ofValue (fun x ↦ earn x - b * retainedUnits x) Set.univ ↔ b = 3 := by
   have h : false ∈ ChoiceFunction.ofValue (fun x ↦ earn x - b * retainedUnits x) Set.univ := by
     apply (retirement_iff (Set.mem_univ false) (show retainedUnits false = 0 from rfl) ?_ earn b).2
     · intro x _ hx
-      cases x <;> norm_num [earn, retainedUnits] at hx ⊢
-      exact hb
+      cases x
+      · exact (hx rfl).elim
+      · norm_num [earn, retainedUnits]
+        exact hb
     · intro x _ hx
-      cases x <;> norm_num [retainedUnits] at hx ⊢
+      cases x
+      · exact (hx rfl).elim
+      · norm_num [retainedUnits]
   rw [active_iff_eq (Set.mem_univ true) (show 0 < retainedUnits true by norm_num [retainedUnits])
     (show retainedUnits false = 0 from rfl) h]
   norm_num [earn, retainedUnits, eq_comm]

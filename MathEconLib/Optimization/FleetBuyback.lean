@@ -6,7 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.Choice.Value
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
