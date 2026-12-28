@@ -18,9 +18,9 @@ open MathEconLib.Competition.CongestionPricing
 private def useRoute (_ : Bool) (r e : Bool) : ℝ := if r = e then 1 else 0
 private def routeX (i r : Bool) : ℝ := if i && r then 1 else 0
 private def routeY (i r : Bool) : ℝ := if i then (if r then 3 / 4 else 1 / 4) else 0
-private def slope (e : Bool) : ℝ := if e then 1 else 0
-private def intercept (e : Bool) : ℝ := if e then 0 else 3 / 2
-private def theta (_ : Bool) : ℝ := 1 / 2
+private def queueSlope (e : Bool) : ℝ := if e then 1 else 0
+private def queueIntercept (e : Bool) : ℝ := if e then 0 else 3 / 2
+private def queueTheta (_ : Bool) : ℝ := 1 / 2
 
 private theorem xload : load useRoute routeX = fun e ↦ if e then 1 else 0 := by
   funext e
@@ -33,36 +33,38 @@ private theorem yload : load useRoute routeY = fun e ↦ if e then 3 / 4 else 1 
 /-- Both classes use the same route set, but the false class has zero demand.
 The public comparison and efficiency theorem give the attained 15/16 coefficient. -/
 example :
-    (15 / 16 : ℝ) * cost slope intercept (load useRoute routeX) ≤
-      cost slope intercept (load useRoute routeY) ∧
-    cost slope intercept (load useRoute routeY) =
-      (15 / 16 : ℝ) * cost slope intercept (load useRoute routeX) := by
+    (15 / 16 : ℝ) * cost queueSlope queueIntercept (load useRoute routeX) ≤
+      cost queueSlope queueIntercept (load useRoute routeY) ∧
+    cost queueSlope queueIntercept (load useRoute routeY) =
+      (15 / 16 : ℝ) * cost queueSlope queueIntercept (load useRoute routeX) := by
   have hc := load_comparison useRoute routeX routeY
-    (quote slope intercept theta (load useRoute routeX))
+    (quote queueSlope queueIntercept queueTheta (load useRoute routeX))
     (by intro i r; cases i <;> cases r <;> norm_num [routeY])
     (by intro i; cases i <;> norm_num [routeX, routeY, Fintype.sum_bool])
     (by
       intro i r hr s
       cases i <;> cases r <;> cases s <;>
-        norm_num [routeX, quote, theta, slope, intercept, xload, useRoute, Fintype.sum_bool] at *)
-  have he := efficiency_bound slope intercept theta
+        norm_num [routeX, quote, queueTheta, queueSlope, queueIntercept, xload, useRoute, Fintype.sum_bool] at *)
+  have he := efficiency_bound queueSlope queueIntercept queueTheta
     (load useRoute routeX) (load useRoute routeY)
-    (by intro e; cases e <;> norm_num [slope])
-    (by intro e; cases e <;> norm_num [intercept])
+    (by intro e; cases e <;> norm_num [queueSlope])
+    (by intro e; cases e <;> norm_num [queueIntercept])
     (by rw [xload]; intro e; cases e <;> norm_num)
     (δ := 1 / 2) (ε := 0)
-    (by intro e; norm_num [theta])
+    (by intro e; norm_num [queueTheta])
     (by simpa using hc)
   constructor
   · norm_num at he
     exact he
-  · norm_num [xload, yload, cost, slope, intercept, Fintype.sum_bool]
+  · norm_num [xload, yload, cost, queueSlope, queueIntercept, Fintype.sum_bool]
 
 /-- Different route types are permitted, including an empty type of zero-demand routes. -/
-private def Routes : Bool → Type := fun i ↦ if i then Bool else Empty
+private def Routes : Bool → Type
+  | true => Bool
+  | false => Empty
 
 private instance (i : Bool) : Fintype (Routes i) := by
-  cases i <;> unfold Routes <;> infer_instance
+  cases i <;> dsimp [Routes] <;> infer_instance
 
 example (use : (i : Bool) → Routes i → Bool → ℝ)
     (x y : (i : Bool) → Routes i → ℝ) (q : Bool → ℝ) (η : Bool → ℝ)
