@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Order.Monotone.Monovary
+import Mathlib.Algebra.Order.Monovary
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -17,7 +18,8 @@ The expectation of a product is at most the product of the expectations when the
 two functions vary in opposite directions on the support. One pair of positive-mass
 outcomes with strict variation in opposite directions gives a strict inequality.
 
-The proof sums the products of the two functions' differences over pairs of outcomes,
+Negating one function reduces the weak inequality to the association inequality.
+For strictness we sum the products of the differences over pairs of outcomes,
 weighted by the product of their masses.
 -/
 
@@ -64,25 +66,21 @@ private theorem pairContribution_nonpos (p : FinDist α) {f g : α → ℝ}
     (hi : i ∈ p.support) (hj : j ∈ p.support) :
     pairContribution p f g (i, j) ≤ 0 := by
   apply mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (p.nonneg i) (p.nonneg j))
-  rcases lt_trichotomy (g i) (g j) with hlt | heq | hgt
-  · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (hfg hi hj hlt))
-      (sub_nonpos.mpr hlt.le)
-  · simp [heq]
-  · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (hfg hj hi hgt))
-      (sub_nonneg.mpr hgt.le)
+  exact hfg.sub_mul_sub_nonpos hj hi
 
 /-- The weighted Chebyshev inequality for functions that vary in opposite directions
 on the support of a finite distribution. -/
 theorem expect_mul_le_mul_expect_of_antivaryOn (p : FinDist α) {f g : α → ℝ}
     (hfg : AntivaryOn f g (p.support : Set α)) :
     p.expect (f * g) ≤ p.expect f * p.expect g := by
-  have h : (∑ x ∈ p.support ×ˢ p.support, pairContribution p f g x) ≤ 0 := by
-    refine Finset.sum_nonpos ?_
-    intro x hx
-    rcases Finset.mem_product.mp hx with ⟨hi, hj⟩
-    exact pairContribution_nonpos p hfg hi hj
-  rw [sum_pairContribution] at h
-  linarith only [h]
+  have expectNeg (u : α → ℝ) : p.expect (-u) = -p.expect u := by
+    simp only [p.expect_eq_sum, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+  have h := p.mul_expect_le_expect_mul_of_monovaryOn (monovaryOn_neg_left.mpr hfg)
+  have hprod : (fun a ↦ (-f) a * g a) = -(f * g) := by
+    funext a
+    simp only [Pi.neg_apply, Pi.mul_apply, neg_mul]
+  rw [hprod, expectNeg, expectNeg, neg_mul, neg_le_neg_iff] at h
+  exact h
 
 /-- If one positive-mass pair has strictly opposite variation, the weighted
 Chebyshev inequality is strict. -/
