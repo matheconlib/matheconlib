@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
 
 /-!
 # Market concentration from scale economies
@@ -77,7 +78,8 @@ theorem deficit (ha : 0 < α) (ha' : α < 1) (hs : Shares μ s) (hc : Integrable
     (floorCost : ∀ᵐ i ∂μ, s i ^ α ≤ c i ∨ 2 * s i ≤ c i)
     {ε : ℝ} (budget : (∫ i, c i ∂μ) + 2 * (1 - ∫ i, s i ∂μ) ≤ 1 + ε) :
     (1 - α) * (1 - concentration μ s) ≤ ε := by
-  have h := (hs.finite.sub hs.square).const_mul (1 - α)
+  have h : Integrable (fun i ↦ (1 - α) * (s i - s i ^ 2)) μ :=
+    (hs.finite.sub hs.square).const_mul (1 - α)
   have hle : (∫ i, s i + (1 - α) * (s i - s i ^ 2) ∂μ) ≤ ∫ i, c i ∂μ := by
     refine integral_mono_ae (hs.finite.add h) hc ?_
     filter_upwards [hs.bounds, floorCost] with i hi hcost
@@ -187,5 +189,20 @@ theorem disperses (μn : ℕ → Measure F) (sn : ℕ → F → ℝ)
   apply replication (hs n) (div_nonneg hk hn.le)
   filter_upwards [capacity n] with i hi
   exact (le_div_iff₀ hn).mpr (by rw [mul_comm]; exact hi)
+
+/-- At exponent one two identical firms match the benchmark exactly, but
+their concentration is only one half. Thus the strict exponent matters. -/
+theorem critical_split :
+    ∃ (ν : Measure Bool) (u : Bool → ℝ), Shares ν u ∧
+      (∫ i, u i ∂ν) = 1 ∧ (∫ i, u i ^ (1 : ℝ) ∂ν) = 1 ∧
+      concentration ν u = 1 / 2 := by
+  let ν := Measure.dirac true + Measure.dirac false
+  have mass (a : ℝ) : (∫ _ : Bool, a ∂ν) = a + a := by
+    unfold ν
+    rw [integral_add_measure (integrable_const _) (integrable_const _),
+      integral_dirac, integral_dirac]
+  refine ⟨ν, fun _ ↦ 1 / 2, ⟨Eventually.of_forall fun _ ↦ by norm_num,
+    integrable_const _, ?_⟩, ?_, ?_, ?_⟩
+  all_goals norm_num [concentration, mass]
 
 end MathEconLibExamples.ScaleConcentration
