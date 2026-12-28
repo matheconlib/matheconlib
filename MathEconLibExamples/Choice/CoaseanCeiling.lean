@@ -199,4 +199,52 @@ theorem unconstrained_iff {H s : ℝ} (hL : 0 < L) (hφ : 0 < φ) (hH : 0 ≤ H)
   · rw [staffing hL hφ hH hp]
     exact iff_of_false (Set.singleton_ne_empty _) (fun e ↦ hp.ne' e.1)
 
+/-- A capacity is filled by some feasible mix that prefers that scale to
+any smaller scale at the same mix. The mix may change with capacity. -/
+def fills (L φ H h q B : ℝ) : Prop :=
+  ∃ s ∈ Icc (0 : ℝ) 1, B * s ≤ H ∧
+    B ∈ preferred L φ (s * h + (1 - s) * q) (Icc 0 B)
+
+/-- A uniform bound across all workforce mixes, even when humans are
+supercritical. The advantage of scarce human coordination is stock-limited. -/
+theorem uniform_bound {H h q : ℝ} (hL : 0 < L) (hφ : 0 < φ) (hq : q < 1)
+    (hf : fills L φ H h q B) :
+    B ≤ (φ + H * max (h - q) 0) / (1 - q) := by
+  obtain ⟨s, hs, hstock, hbest⟩ := hf
+  have hB : 0 ≤ B := hbest.1.1
+  let u := s * h + (1 - s) * q
+  have hsize : B * (1 - u) ≤ φ := by
+    by_cases hu : u < 1
+    · change B ∈ preferred L φ u (Icc 0 B) at hbest
+      rw [capped hL hφ hB, ite_eq_left hu, mem_singleton_iff] at hbest
+      have he : B ≤ peak φ u := hbest.le.trans (min_le_right _ _)
+      rcases le_max_iff.mp he with hb | hb
+      · exact (mul_nonpos_of_nonpos_of_nonneg hb (sub_pos.mpr hu).le).trans hφ.le
+      · exact (le_div_iff₀ (sub_pos.mpr hu)).mp (by linarith)
+    exact (mul_nonpos_of_nonneg_of_nonpos hB (sub_nonpos.mpr (le_of_not_gt hu))).trans hφ.le
+  have he : B * s * (h - q) ≤ H * max (h - q) 0 :=
+    (mul_le_mul_of_nonneg_left (le_max_left _ _) (mul_nonneg hB hs.1)).trans
+      (mul_le_mul_of_nonneg_right hstock (le_max_right _ _))
+  apply (le_div_iff₀ (sub_pos.mpr hq)).mpr
+  unfold u at hsize
+  linarith
+
+/-- With finite human stock, arbitrarily large preferred capacities are
+possible exactly from machine coordination one upward. The reverse direction
+actually fills every capacity, with the pure machine mix. -/
+theorem unbounded_iff {H h q : ℝ} (hL : 0 < L) (hφ : 0 < φ) (hH : 0 ≤ H) :
+    (∀ R : ℝ, ∃ B > R, fills L φ H h q B) ↔ 1 ≤ q := by
+  constructor
+  · intro hall
+    apply le_of_not_gt
+    intro hq
+    obtain ⟨B, hb, hf⟩ := hall ((φ + H * max (h - q) 0) / (1 - q))
+    exact hb.not_ge (uniform_bound hL hφ hq hf)
+  · intro hq R
+    let B := max 0 R + 1
+    have hB : 0 ≤ B := by unfold B; linarith [le_max_left (0 : ℝ) R]
+    have hr : R < B := by unfold B; linarith [le_max_right (0 : ℝ) R]
+    refine ⟨B, hr, 0, ⟨le_rfl, zero_le_one⟩, by rw [mul_zero]; exact hH, ?_⟩
+    simp [capped hL hφ hB, hq.not_gt]
+
 end MathEconLibExamples.CoaseanCeiling
