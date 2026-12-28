@@ -69,6 +69,15 @@ REOPEN_CHOICES = ROLES + ("all",)
 KINDS = ("pr", "design_issue")
 RECORD_SCHEMA = 1
 ARCH_SCOPES_ENV = "REVIEWER_ROUTER_ARCH_SCOPES"
+# Keep these GitHub user IDs in sync with the human bypass actors in main's
+# maintainer-only merge ruleset (26805968). IDs survive account renames.
+MERGE_MAINTAINER_IDS = frozenset({
+    1121490,  # bocowgill
+    1210395,  # scduko
+    4667623,  # morankor
+    70076529,  # danlyng
+    116958103,  # Ruizsolveall
+})
 _RECORD = re.compile(r"^<!-- reviewer-router:record (\{[^\n]*\}) -->$", re.M)
 _REASON = re.compile(r"[a-z][a-z0-9:_ -]{0,79}")
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
@@ -114,7 +123,8 @@ class ConfigError(Exception):
 
 
 def check_read(path: str) -> str:
-    if isinstance(path, str) and (rc._ALLOWED_PATH.match(path) or _EXTRA_READ.match(path)):
+    if isinstance(path, str) and (rc._ALLOWED_PATH.match(path) or _EXTRA_READ.match(path)
+                                  or (path.startswith("users/") and _LOGIN.fullmatch(path[6:]))):
         return path
     raise ApiError(f"refused non-allowlisted API path: {path!r}")
 
@@ -1544,6 +1554,11 @@ def public_report(
         lines.append(slot(
             "Architecture review" + (f" ({code(t['trigger'])} at {code(t['path'])})" if t else ""), arch, "architecture"))
         lines += uncovered_lines(arch, attention)
+    others = decision.get("others") or []
+    if others:
+        # Someone else asked them, or they reviewed unasked: they hold no role, but their
+        # request or verdict is shown.
+        lines.append("- Also on this pull request, outside these roles: " + "; ".join(standing(x) for x in others))
     if "topic-limited-reviewer-not-requested" in (decision.get("flags") or []):
         attention[0] = True
         lines.append(
@@ -1636,6 +1651,23 @@ def run(
 
     try:
         branch, sha = load_base(read, repo)
+        if env.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+            # Check the person starting this attempt, including re-runs. Even an
+            # older workflow checks out this script from the default branch.
+            actor = env.get("GITHUB_TRIGGERING_ACTOR", "")
+            if env.get("GITHUB_REF") != f"refs/heads/{branch}" or not _LOGIN.fullmatch(actor):
+                return 1, head + "Manual routing requires a maintainer running the default-branch workflow. Nothing was requested.\n"
+            try:
+                account = read.get(f"users/{actor}")
+            except ApiError:
+                return 1, head + "Could not verify the manual routing actor. Nothing was requested.\n"
+            account_id = account.get("id") if isinstance(account, dict) else None
+            if not isinstance(account_id, int) or account_id not in MERGE_MAINTAINER_IDS:
+                return 1, head + "Manual routing is restricted to merge maintainers. Nothing was requested.\n"
+            if carryover_from is not None:
+                confirmed_by = actor.lower()
+        elif env.get("GITHUB_EVENT_NAME") and (reopen or core_docs_group or subject or carryover_from or confirmed_by):
+            return 1, head + "Routing overrides require an authorized manual run. Nothing was requested.\n"
         config_file = read_base_file(read, repo, CONFIG_PATH, sha)
         if config_file is None:
             return 0, head + f"Routing is not configured: `{CONFIG_PATH}` is not on `{branch}`. Nothing was requested.\n"
