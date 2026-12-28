@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -43,6 +43,18 @@ theorem cone_projection_polar (hc : Convex ℝ K) (hz : 0 ∈ K)
   refine ⟨he, fun k hk ↦ ?_⟩
   simpa only [inner_sub_right, he, sub_zero] using h k hk
 
+/-- A move whose inner product with the projection residual is nonpositive increases squared
+distance to the target by at most the squared norm of the move. -/
+theorem sq_inf_norm_add_le {x : E} (hu : u ∈ K)
+    (hp : ‖s - u‖ = ⨅ w : K, ‖s - w‖) (hx : inner ℝ (s - u) x ≤ 0) :
+    (⨅ w : K, ‖s + x - w‖) ^ 2 ≤ (⨅ w : K, ‖s - w‖) ^ 2 + ‖x‖ ^ 2 := by
+  have hle : (⨅ w : K, ‖s + x - w‖) ≤ ‖s + x - u‖ :=
+    ciInf_le ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩ (⟨u, hu⟩ : K)
+  have : Nonempty K := ⟨⟨u, hu⟩⟩
+  refine (pow_le_pow_left₀ (le_ciInf fun _ ↦ norm_nonneg _) hle 2).trans ?_
+  rw [add_sub_right_comm, norm_add_sq_real, hp]
+  linarith
+
 variable [CompleteSpace E] {A B : Type*} {R : ℝ}
 
 /-- A Blackwell scalar response yields a strategy with cumulative squared distance
@@ -59,13 +71,8 @@ theorem exists_cone_response (hc : Convex ℝ K) (hcl : IsClosed K) (hz : 0 ∈ 
   intro s
   obtain ⟨u, hu, hp⟩ := exists_norm_eq_iInf_of_complete_convex ⟨0, hz⟩ hcl.isComplete hc s
   obtain ⟨a, ha⟩ := hr _ (cone_projection_polar hc hz hs hu hp).2
-  refine ⟨a, fun b ↦ ?_⟩
-  have hle : (⨅ w : K, ‖s + g a b - w‖) ≤ ‖s + g a b - u‖ :=
-    ciInf_le ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩ (⟨u, hu⟩ : K)
-  have : Nonempty K := ⟨⟨u, hu⟩⟩
-  refine (pow_le_pow_left₀ (le_ciInf fun _ ↦ norm_nonneg _) hle 2).trans ?_
-  rw [add_sub_right_comm, norm_add_sq_real, hp]
-  linarith [ha b, pow_le_pow_left₀ (norm_nonneg _) (hg a b) 2]
+  exact ⟨a, fun b ↦ (sq_inf_norm_add_le hu hp (ha b)).trans
+    (add_le_add_right (pow_le_pow_left₀ (norm_nonneg _) (hg a b) 2) _)⟩
 
 /-- Any path satisfying the squared-distance recurrence has an explicit cone witness
 for the average at every positive horizon. -/
