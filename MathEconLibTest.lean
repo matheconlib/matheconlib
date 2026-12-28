@@ -148,6 +148,7 @@ import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Optimization.FiniteLP
 import MathEconLibTest.Optimization.MixedPrice
+import MathEconLibTest.Optimization.PriceFrontier
 import MathEconLibTest.Optimization.QuoteLifetime
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
