@@ -94,6 +94,17 @@ material departures and check whether they were agreed to.
 
 ## How to write the review
 
+When you finish a requested review, open **Files changed**, choose
+**Review changes**, and submit your verdict on the current PR head. Choose
+**Approve** if you found no blockers, **Request changes** if a blocker remains,
+or **Comment** for partial feedback. To include inline notes in the verdict,
+choose **Start a review** on the first note and submit them together.
+
+The [review guidelines](../CONTRIBUTING.md#review) recommend at least two
+approvals that cover the current revision. An allowlisted maintainer decides
+whether to [enqueue the PR](../CONTRIBUTING.md#maintainer-merge-queue) once the
+required checks pass and review requests are addressed.
+
 Verdict in the first sentence. Praise specifically, naming the verified
 thing: it is evidence you read the work. Number the blocking asks, label
 everything else ("Non-blocking:", "take or leave"); blockers and nits never

@@ -11,9 +11,10 @@ name: Reviewer router
 #            draft, a design issue gets the "ready for review" label) or a
 #            maintainer's manual run;
 #   refresh  a later event on an item (a reopen, a push, an edit to the title or
-#            description, a review, a ticked box on a design issue). It brings the
-#            routing record of an item already routed up to date and never routes
-#            one for the first time;
+#            description, the "backlog" label coming off a pull request, a review, a
+#            ticked box on a design issue). It brings the routing record of an item
+#            already routed up to date. A pull request with no routing comment yet
+#            is routed then; a design issue never is;
 #   target   finds which item a refresh is for (a review event does not carry the
 #            pull request's number), so that the refresh can wait its turn.
 #
@@ -23,13 +24,15 @@ name: Reviewer router
 # is not cancelled when another arrives. Keep route and refresh in that one group.
 #
 # Every trigger here runs this file and the scripts from the default branch.
-# Never check out, build, or run a pull request's code in this workflow: the
-# jobs can request reviewers, assign issues, and comment. Values taken from an
+# The default-branch script also checks the GitHub identity of the person
+# starting a manual attempt, including re-runs. Only merge maintainers may
+# dispatch it manually. Never check out, build, or run a pull request's code in
+# this workflow: the jobs can request reviewers, assign issues, and comment. Values taken from an
 # event reach the script only through environment variables.
 
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, synchronize, edited]
+    types: [opened, reopened, ready_for_review, synchronize, edited, unlabeled]
   issues:
     types: [labeled, edited, reopened, unassigned]
   issue_comment:
@@ -116,7 +119,7 @@ jobs:
           CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
           SUBJECT: ${{ github.event_name == 'workflow_dispatch' && inputs.subject || '' }}
           CARRYOVER_FROM: ${{ github.event_name == 'workflow_dispatch' && inputs.carryover_from || '' }}
-          # Who started a manual run (it needs write access): the maintainer confirming a carryover.
+          # The script verifies the triggering actor against the merge-maintainer IDs.
           CONFIRMED_BY: ${{ github.event_name == 'workflow_dispatch' && github.triggering_actor || '' }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
@@ -155,7 +158,8 @@ jobs:
   target:
     if: >-
       (github.event_name == 'pull_request_target'
-       && contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
+       && (contains(fromJSON('["reopened", "synchronize", "edited"]'), github.event.action)
+           || (github.event.action == 'unlabeled' && github.event.label.name == 'backlog'))
        && !github.event.pull_request.draft)
       || (github.event_name == 'issues' && github.event.action != 'labeled'
           && contains(github.event.issue.labels.*.name, 'design'))
