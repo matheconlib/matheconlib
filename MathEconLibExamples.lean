@@ -44,6 +44,7 @@ public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.Energy.GridCuts
+public import MathEconLibExamples.Energy.TimeGrid
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
