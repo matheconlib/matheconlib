@@ -208,6 +208,7 @@ public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Optimization.CapacityLoss
 public import MathEconLib.Optimization.FacilitySplit
+public import MathEconLib.Optimization.OutageStudy
 public import MathEconLib.Optimization.ResilientCover
 public import MathEconLib.Optimization.ServiceCover
 public import MathEconLib.Optimization.SharedOutage
