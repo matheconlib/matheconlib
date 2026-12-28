@@ -16,6 +16,7 @@ public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.FactorInformation
 public import MathEconLibExamples.AssetPricing.FactorPremia
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
+public import MathEconLibExamples.AssetPricing.ResearchRounds
 public import MathEconLibExamples.AssetPricing.ResearchTree
 public import MathEconLibExamples.AssetPricing.RobustAPT
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
