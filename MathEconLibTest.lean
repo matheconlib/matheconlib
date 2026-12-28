@@ -83,11 +83,14 @@ import MathEconLibTest.GameTheory.MatchingPennies
 import MathEconLibTest.GameTheory.MatchingPenniesBestResponses
 import MathEconLibTest.GameTheory.MeasurableBayesian
 import MathEconLibTest.GameTheory.Minimax
+import MathEconLibTest.GameTheory.MinimaxCompactPublicImport
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.MixedDeviationIntegrability
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
+import MathEconLibTest.GameTheory.ProductPriorPublicImport
+import MathEconLibTest.GameTheory.ProductPriorUmbrellaImport
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Stochastic.Machine
@@ -171,6 +174,7 @@ import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistRewardVariance
 import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
+import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
