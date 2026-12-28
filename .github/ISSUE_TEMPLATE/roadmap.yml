@@ -1,0 +1,76 @@
+name: Roadmap
+description: Plan and track a set of related MathEconLib contributions.
+title: "Roadmap: "
+labels: [roadmap]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Existing roadmaps][roadmaps] · [Design principles][design] · [Contributor guidance][contributing]
+
+        [roadmaps]: https://github.com/matheconlib/matheconlib/issues/234
+        [design]: https://github.com/matheconlib/matheconlib/blob/main/DESIGN.md#design-principles
+        [contributing]: https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md
+  - type: textarea
+    id: roadmap
+    attributes:
+      label: Roadmap
+      value: |
+        ## Scope
+
+        <!--
+        What would you like to develop in MathEconLib? State the main models, results,
+        literature, or pieces of infrastructure you want this roadmap to cover.
+        Highlight a small selection of headline theorem targets from the roadmap.
+        For any planned applications, say what they would demonstrate.
+        -->
+
+        ## Existing work to build on
+
+        <!--
+        What is already in place? Name or link the MathEconLib and Mathlib
+        definitions, theorems, or interfaces this work can use. Link related
+        roadmaps, ongoing work, and key references where applicable.
+        -->
+
+        ## Work items and sequence
+
+        <!--
+        Give each item a stable ID and name its deliverable. Aim for one PR per
+        near-term item. For larger items, identify the first concrete step. Note
+        dependencies and link design issues and PRs as they open.
+
+        Which item would you start with, and what would the first contribution
+        deliver? Which items depend on earlier work, and which can proceed in
+        parallel? If someone is already working on an item, note that next to it.
+        Indicate which items you plan to implement and which are open to other
+        contributors.
+
+        Use focused design issues to settle shared definitions and public API
+        decisions. Link each design issue or implementation PR back to its roadmap
+        item.
+
+        This example shows two items that can proceed in parallel.
+
+        - [x] R1 — Shared weighted expectation identities (#583).
+        - [ ] R2 — Migrate the Bayesian payoff proof once R1 is available and #437 has merged.
+        - [ ] R3 — Use R1 in #395. Can proceed independently of R2.
+        -->
+
+        - [ ] R1 — Name the result or deliverable.
+
+        ## Planned reusable infrastructure
+
+        <!--
+        Which shared definitions, interfaces, or foundational results should this
+        roadmap develop? If this infrastructure could support work elsewhere in
+        MathEconLib, name a concrete new application or an existing result it could
+        simplify.
+        -->
+
+        ## Citations
+
+        <!--
+        Cite relevant papers, textbooks, or other academic literature that this
+        roadmap draws from.
+        -->

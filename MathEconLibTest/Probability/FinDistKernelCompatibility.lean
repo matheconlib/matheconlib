@@ -6,7 +6,6 @@ Authors: Sven Benson
 module
 
 import MathEconLib
-import Mathlib.Probability.Kernel.Invariance
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -48,27 +47,15 @@ example [MeasurableSingletonClass B] [MeasurableSpace C]
       (FinDist.toKernel Q ∘ₖ FinDist.toKernel P) ∘ₘ μ.toMeasure := by
   rw [FinDist.toMeasure_finMixture, FinDist.toMeasure_finMixture, Measure.comp_assoc]
 
-/-- Finite stationarity is exactly Mathlib kernel invariance on a finite discrete space.
-This is a test-local client, not a second public stationarity predicate. -/
-private theorem stationary_iff_invariant (μ : FinDist A) (P : A → FinDist A) :
-    FinDist.finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure := by
-  change FinDist.finMixture μ P = μ ↔ FinDist.toKernel P ∘ₘ μ.toMeasure = μ.toMeasure
-  rw [← FinDist.toMeasure_finMixture]
-  constructor
-  · exact congrArg FinDist.toMeasure
-  · intro h
-    apply FinDist.toPMF_injective
-    exact PMF.toMeasure_injective h
+example (μ : FinDist A) (P : A → FinDist A) :
+    FinDist.finMixture μ P = μ ↔ (FinDist.toKernel P).Invariant μ.toMeasure :=
+  FinDist.stationary_iff_invariant μ P
 
 /-- A point mass is invariant precisely when its own transition row leaves it unchanged.
 No condition on any other row is necessary. -/
 private theorem pure_invariant_iff [DecidableEq A] (P : A → FinDist A) (a : A) :
     (FinDist.toKernel P).Invariant (FinDist.pure a).toMeasure ↔ P a = FinDist.pure a := by
-  rw [← stationary_iff_invariant]
-  have hstep : FinDist.finMixture (FinDist.pure a) P = P a := by
-    apply FinDist.toPMF_injective
-    rw [FinDist.toPMF_finMixture, FinDist.toPMF_pure, PMF.pure_bind]
-  rw [hstep]
+  rw [← FinDist.stationary_iff_invariant, FinDist.finMixture_pure_left]
 
 /-- Absorption is a positive witness; the other point mass is not invariant. -/
 example [DecidableEq A] (a b : A) (hab : a ≠ b) :
@@ -150,7 +137,7 @@ private theorem employment_stationary :
 distribution. The measurable structure need only have measurable singletons. -/
 example [MeasurableSpace (Fin 2)] [MeasurableSingletonClass (Fin 2)] :
     (FinDist.toKernel employmentRow).Invariant employmentLaw.toMeasure :=
-  (stationary_iff_invariant employmentLaw employmentRow).mp employment_stationary
+  (FinDist.stationary_iff_invariant employmentLaw employmentRow).mp employment_stationary
 
 /-- The invariant law has the intended economic interpretation:
 four fifths employed and one fifth unemployed. -/

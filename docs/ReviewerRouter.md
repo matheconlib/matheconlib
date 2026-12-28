@@ -227,19 +227,25 @@ a refresh is for.
 **`route`** routes an item for the first time, or does what a maintainer asks
 in a manual run:
 
-- a pull request is opened, reopened, or marked ready for review (drafts are
-  skipped);
+- a pull request is opened or marked ready for review (drafts are skipped);
 - a design issue has both the `design` and the `ready for review` label after
   one of them is added;
 - a maintainer runs the workflow by hand for one pull request or one design
   issue.
 
 **`refresh`** brings the record of an item that was already routed up to date.
-It never routes an item for the first time, never reopens a role, and adds
-nobody to a role that a finished pass left open:
+It never reopens a role, and adds nobody to a role that a finished pass left
+open. It never routes a design issue for the first time. A pull request with no
+routing comment yet is routed by its next refresh, by the same checks as an
+opening (open, not a draft, not in the backlog). That covers a pull request
+opened before the router went live or during a dry run (a dry run writes no
+comment), one that is reopened, and one taken out of the backlog. When the
+comments cannot all be read, the refresh does nothing, so that it never posts
+a second comment. A refresh runs when:
 
-- new commits are pushed to a pull request, or its title, description, or
-  base branch is edited;
+- a pull request is reopened, new commits are pushed to it, its title,
+  description, or base branch is edited, or the `backlog` label is removed
+  from it;
 - a review is submitted or dismissed (through
   `.github/workflows/reviewer_router_review.yaml`, see
   [Refresh](#refresh));
@@ -274,7 +280,13 @@ exits.
 
 1. Every trigger runs the workflow file and the scripts from the default
    branch. The workflow never checks out, builds, or runs the pull request's
-   code.
+   code. Pull request events reach it through `pull_request_target`, which
+   GitHub blocks by default in public repositories since December 2, 2026.
+   The router needs a repository Actions policy (Settings, Actions, Policies)
+   that allows `pull_request_target` for
+   `.github/workflows/reviewer_router.yaml`. Without it every pull request
+   event ends in a startup failure, before any job runs, as on #780 and #814
+   before the policy was added.
 2. The script reads the configuration, the roster, and `CODEOWNERS` from the
    default branch at one recorded commit, through the API.
 3. `reviewer_collect` reads the pull request: changed paths, reviews, and who
@@ -301,13 +313,17 @@ exits.
 7. In `dry-run` mode the script stops here and prints its report. In `live`
    mode it sends one review request per named person and posts or updates one
    comment listing who was asked in which role, where each review stands, and
-   what needs a maintainer. The comment names people in code formatting,
+   what needs a maintainer. Anyone else on the pull request who holds no role
+   (asked by hand or through `CODEOWNERS`, or a reviewer who was not asked) is
+   listed under "Also on this pull request, outside these roles", with their
+   open request or verdict. The comment names people in code formatting,
    without `@`. It lists no pools and no availability, and it contains no text
    from the pull request. A live pass always leaves this comment, also when it
    requests nobody: the comment is the record that the pull request was routed.
 
 A PR that reopens refreshes its existing routing record and keeps its review
-rounds. A PR with the `backlog` label is skipped on every pass.
+rounds; one that was never routed is routed then. A PR with the `backlog` label
+is skipped on every pass, and routed when the label comes off.
 
 A stacked pull request is routed against its own base branch: its changed
 files are the diff against that base, and the record keeps the base branch
@@ -418,9 +434,12 @@ on every pass.
 - **The recorded reviewer keeps the role.** A later pass takes the role
   holders from the record, so two reviewers do not swap roles when the
   subject changes. Someone asked by hand or through `CODEOWNERS` takes a role
-  that is still open. If the second reader who keeps the role is also listed
-  for the subject's area, the comment says that it is not an independent read,
-  so that a maintainer can ask someone from outside it.
+  that is still open, once the subject is known. While the subject of a pull
+  request is unclear, such a request fills no role, since it may be for a
+  second read or for one part of the change. If the second reader who keeps
+  the role is also listed for the subject's area, the comment says that it is
+  not an independent read, so that a maintainer can ask someone from outside
+  it.
 - **Comment leaves the role awaiting; Approve and Request changes complete
   it.** The comment shows "awaiting" for a reviewer with no review or only
   **Comment** reviews, also after GitHub has cleared the request, and
@@ -467,18 +486,20 @@ review.
 
 ### Refresh
 
-A refresh pass is an ordinary pass with three limits: it does nothing on an
-item that has no router comment yet, it reopens nothing, and it carries no
-maintainer option. On an item that was routed it:
+A refresh can route an eligible pull request for the first time after reading
+all its comments and finding no router comment. A design issue gets its first
+routing from a label event or a maintainer's manual run.
 
-- reassesses the subject, its evidence, and the architecture triggers for the
-  new head, base, title, or description, and records them;
-- records verdicts as reviews arrive;
-- keeps every recorded reviewer, honours removals, and adds nobody to a role
-  that a finished pass left open;
-- finishes what an earlier pass saved and did not complete: a recorded request
-  that is not on the pull request, an assignment that is missing, a reopen
-  still to be carried out.
+For an item with a routing record, a refresh uses the existing review rounds
+and the maintainer options saved in the record.
+
+- Reassesses and records the subject, its evidence, and the architecture
+  triggers for the new head, base, title, or description.
+- Records verdicts as reviews arrive.
+- Keeps recorded reviewers, honours removals, and leaves open any role that
+  a finished pass left open.
+- Finishes work saved by an earlier pass, such as a missing review request or
+  assignment, or a pending reopen.
 
 A changed subject does not replace a reviewer who was already asked. If the
 new subject needs someone else, a maintainer removes the request and reopens
@@ -672,6 +693,16 @@ subject and second-reader roles are filled if nobody holds them, and the
 choice is kept in the record for later passes. `subject` set to `auto` hands
 the subject back to the rules. A reviewer who was already asked is not
 replaced.
+
+The router never infers the subject from a request someone made by hand: it
+stays with a maintainer until they set it. Setting it reuses an open request.
+Someone already asked who is listed for that area and holds no role takes the
+subject review, someone else already asked takes an open second reader role,
+and the router asks only for a role still empty. For example, if a maintainer
+has asked a Mechanism design reviewer on a pull request that also changes
+Auctions, running the workflow with `subject` set to `mechanism-design` makes
+that reviewer the subject reviewer without asking them again, and asks only
+for a second reader.
 
 ### Core process documents
 

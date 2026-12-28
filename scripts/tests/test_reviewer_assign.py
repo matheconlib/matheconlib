@@ -169,7 +169,8 @@ class Transport(unittest.TestCase):
     def test_reads_are_get_only_and_allowlisted(self):
         ok = [f"repos/{REPO}", f"repos/{REPO}/branches/main", f"repos/{REPO}/contents/{ra.CONFIG_PATH}?ref={MAIN}",
               f"repos/{REPO}/contents/{rp.ROSTER_DOC_PATH}?ref={MAIN}", f"repos/{REPO}/contents/{ra.CODEOWNERS_PATH}?ref={MAIN}",
-              f"repos/{REPO}/issues/7/comments?per_page=100&page=1", f"repos/{REPO}/pulls/7/files?per_page=100&page=1"]
+              f"repos/{REPO}/issues/7/comments?per_page=100&page=1", f"repos/{REPO}/pulls/7/files?per_page=100&page=1",
+              "users/bocowgill"]
         for path in ok:
             self.assertEqual(ra.GhRead.argv(path)[:4], ["gh", "api", "--method", "GET"])
         calls = []
@@ -177,7 +178,7 @@ class Transport(unittest.TestCase):
         bad = [f"repos/{REPO}/contents/README.md?ref={MAIN}", f"repos/{REPO}/contents/{rp.ROSTER_DOC_PATH}",
                f"repos/{REPO}/contents/{rp.ROSTER_DOC_PATH}?ref=some-branch", f"repos/{REPO}/pulls/7/requested_reviewers",
                f"repos/{REPO}/actions/secrets", f"repos/{REPO}/collaborators", "user", f"repos/{REPO}/pulls/7 --method POST",
-               f"repos/{REPO}/issues/7/comments", f"repos/{REPO}/branches/main/protection"]
+               f"repos/{REPO}/issues/7/comments", f"repos/{REPO}/branches/main/protection", "users/bocowgill/followers"]
         for path in bad:
             with self.assertRaises(ra.ApiError):
                 client.get(path)
@@ -221,6 +222,38 @@ class Gates(unittest.TestCase):
 
     def test_no_roster_on_the_default_branch_means_nothing_happens(self):
         self.assert_nothing_written(world(roster=None), "no approved roster yet")
+
+    def test_manual_workflow_requires_current_merge_maintainer_id(self):
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+               "GITHUB_TRIGGERING_ACTOR": "dispatch-user", "GITHUB_ACTOR": "bocowgill"}
+        for account_id in (13203488, 43812953, 129682319, None, []):
+            with self.subTest(account_id=account_id):
+                responses = dict(world(), **{"users/dispatch-user": {"id": account_id}})
+                self.assert_nothing_written(responses, "restricted to merge maintainers", status=1,
+                                            env=env, subject=MECH)
+        for account_id in ra.MERGE_MAINTAINER_IDS:
+            with self.subTest(account_id=account_id):
+                responses = dict(world(), **{"users/dispatch-user": {"id": account_id}})
+                status, _, w, _ = go(responses, env=env, subject=MECH)
+                self.assertEqual(status, 0)
+                self.assertTrue(w.sent)
+
+    def test_manual_workflow_fails_closed_for_wrong_ref_or_lookup_failure(self):
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
+               "GITHUB_TRIGGERING_ACTOR": "bocowgill"}
+        responses = dict(world(), **{"users/bocowgill": {"id": 1121490}})
+        self.assert_nothing_written(responses, "default-branch workflow", status=1,
+                                    env=dict(env, GITHUB_REF="refs/heads/topic"))
+        self.assert_nothing_written(world(), "Could not verify", status=1, env=env)
+        self.assert_nothing_written(responses, "default-branch workflow", status=1,
+                                    env=dict(env, GITHUB_TRIGGERING_ACTOR=""))
+
+    def test_automatic_events_cannot_apply_manual_overrides(self):
+        env = {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_TRIGGERING_ACTOR": "outsider"}
+        self.assert_nothing_written(world(), "authorized manual run", status=1, env=env, subject=MECH)
+        status, _, w, _ = go(world(), env=env)
+        self.assertEqual(status, 0)
+        self.assertTrue(w.sent)
 
     def test_no_config_means_nothing_happens(self):
         self.assert_nothing_written(world(config=None), "not configured")
