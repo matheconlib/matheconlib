@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -115,5 +116,76 @@ theorem replication (hs : Shares μ s) {b : ℝ} (hb : 0 ≤ b)
     exact show s i ^ 2 ≤ b * s i by rw [sq]; exact mul_le_mul_of_nonneg_right hc hi.1
   rw [integral_const_mul] at hle
   exact hle.trans (mul_le_of_le_one_right hb hs.fit)
+
+/-- At large output the linear lower bound dominates twice the power benchmark. -/
+theorem linear_dominates (ha : α < 1) {k δ : ℝ} (hk : 0 < k) (hd : 0 < δ) :
+    ∀ᶠ Q : ℝ in atTop, 2 * (k * Q ^ α) ≤ δ * Q := by
+  have h := tendsto_rpow_neg_atTop (sub_pos.mpr ha)
+  have hp : 0 < 2 * k := by linarith
+  filter_upwards [h.eventually (gt_mem_nhds (div_pos hd hp)),
+    eventually_gt_atTop (0 : ℝ)] with Q hQ hpos
+  change Q ^ (-(1 - α)) < δ / (2 * k) at hQ
+  rw [show -(1 - α) = α - 1 by ring, Real.rpow_sub hpos, Real.rpow_one,
+    div_lt_div_iff₀ hpos hp] at hQ
+  linarith
+
+/-- Normalize a comparison in resource units. The output of a firm with
+share s is Qs. Missing output costs at least δ per unit. -/
+theorem normalize {Q k δ ε : ℝ} (hQ : 0 < Q) (hk : 0 < k)
+    (hdom : 2 * (k * Q ^ α) ≤ δ * Q) (hs : Shares μ s) (hc : Integrable c μ)
+    (floorCost : ∀ᵐ i ∂μ, k * (Q * s i) ^ α ≤ c i ∨ δ * (Q * s i) ≤ c i)
+    (budget : (∫ i, c i ∂μ) + δ * (Q * (1 - ∫ i, s i ∂μ)) ≤ (1 + ε) * (k * Q ^ α)) :
+    ∃ C : F → ℝ, Integrable C μ ∧
+      (∀ᵐ i ∂μ, s i ^ α ≤ C i ∨ 2 * s i ≤ C i) ∧
+      (∫ i, C i ∂μ) + 2 * (1 - ∫ i, s i ∂μ) ≤ 1 + ε := by
+  have hp := mul_pos hk (Real.rpow_pos_of_pos hQ α)
+  refine ⟨fun i ↦ c i / (k * Q ^ α), hc.div_const _, ?_, ?_⟩
+  · filter_upwards [hs.bounds, floorCost] with i hi h
+    rcases h with hl | hl
+    · left
+      apply (le_div_iff₀ hp).mpr
+      rw [Real.mul_rpow hQ.le hi.1] at hl
+      linarith
+    · right
+      apply (le_div_iff₀ hp).mpr
+      linarith [mul_le_mul_of_nonneg_right hdom hi.1]
+  · rw [integral_div, ← le_sub_iff_add_le, div_le_iff₀ hp]
+    linarith [mul_le_mul_of_nonneg_right hdom (sub_nonneg.mpr hs.fit)]
+
+/-- Large-market concentration from primitive cost comparisons. For each
+tolerance choose fixed positive cost coefficients. Eventually every firm
+meets either floor, and the industry bill including the residual floor
+fits the one-machine-firm benchmark up to that relative tolerance. -/
+theorem large_market (ha : 0 < α) (ha' : α < 1)
+    (μn : ℕ → Measure F) (sn : ℕ → F → ℝ) (hs : ∀ n, Shares (μn n) (sn n))
+    (Q : ℕ → ℝ) (growth : Tendsto Q atTop atTop)
+    (cost : ℕ → F → ℝ)
+    (compareCost : ∀ ε : ℝ, 0 < ε → ∃ k > (0 : ℝ), ∃ δ > (0 : ℝ),
+      ∀ᶠ n in atTop, Integrable (cost n) (μn n) ∧
+        (∀ᵐ i ∂(μn n), k * (Q n * sn n i) ^ α ≤ cost n i ∨
+          δ * (Q n * sn n i) ≤ cost n i) ∧
+        (∫ i, cost n i ∂(μn n)) + δ * (Q n * (1 - ∫ i, sn n i ∂(μn n))) ≤
+          (1 + ε) * (k * (Q n) ^ α)) :
+    Tendsto (fun n ↦ concentration (μn n) (sn n)) atTop (𝓝 1) := by
+  apply concentrates ha ha' μn sn hs
+  intro ε hε
+  obtain ⟨k, hk, δ, hd, h⟩ := compareCost ε hε
+  filter_upwards [h, growth.eventually (linear_dominates ha' hk hd),
+    growth.eventually (eventually_gt_atTop (0 : ℝ))] with n hn hdom hp
+  exact normalize hp hk hdom (hs n) hn.1 hn.2.1 hn.2.2
+
+/-- Uniformly bounded capacities imply vanishing concentration as demand grows. -/
+theorem disperses (μn : ℕ → Measure F) (sn : ℕ → F → ℝ)
+    (hs : ∀ n, Shares (μn n) (sn n)) (Q : ℕ → ℝ) (growth : Tendsto Q atTop atTop)
+    {K : ℝ} (hk : 0 ≤ K) (capacity : ∀ n, ∀ᵐ i ∂(μn n), Q n * sn n i ≤ K) :
+    Tendsto (fun n ↦ concentration (μn n) (sn n)) atTop (𝓝 0) := by
+  have hu : Tendsto (fun n ↦ K / Q n) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop growth
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu
+    (Eventually.of_forall fun n ↦ integral_nonneg fun i ↦ sq_nonneg (sn n i)) ?_
+  filter_upwards [growth.eventually (eventually_gt_atTop (0 : ℝ))] with n hn
+  apply replication (hs n) (div_nonneg hk hn.le)
+  filter_upwards [capacity n] with i hi
+  exact (le_div_iff₀ hn).mpr (by rw [mul_comm]; exact hi)
 
 end MathEconLibExamples.ScaleConcentration
