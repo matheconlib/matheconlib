@@ -66,6 +66,7 @@ theorem exists_clearing (hη : ∀ i, 0 < η i) (hc : ∀ i, 0 ≤ c i)
     · unfold spend
       linarith
 
+omit [Fintype ι] in
 /-- A target receives strictly positive funding exactly when its initial marginal
 return exceeds the price. -/
 theorem funded_iff (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) :
@@ -74,6 +75,7 @@ theorem funded_iff (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) 
   simp only [lt_self_iff_false, false_or]
   constructor <;> intro h <;> linarith
 
+omit [Fintype ι] in
 /-- At the certified allocation, every funded target has marginal return equal to
 the public price. Unfunded targets can be strictly below it. -/
 theorem marginal_price (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) :
