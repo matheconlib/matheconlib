@@ -51,6 +51,7 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.ContingencyReserve
+public import MathEconLib.ComparativeStatics.FlexibleProtection
 public import MathEconLib.ComparativeStatics.IndustrialResilience
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.RobustResilience
