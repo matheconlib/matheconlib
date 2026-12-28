@@ -140,6 +140,7 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
 public import MathEconLib.Identification
 public import MathEconLib.Identification.InformationBudget
 public import MathEconLib.Identification.Linear
+public import MathEconLib.Identification.SurveyAudit
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
