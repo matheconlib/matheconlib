@@ -56,7 +56,6 @@ example :
     simp only [rulePayoff, expect_eq_sum, Fintype.sum_bool, smul_eq_mul, id_eq, judgeUtility,
       prior_true, prior_false, ht, hf]
     norm_num
-
   have full_accuracy :
       senderValue prior fullDisclosure (receiverValue judgeUtility) = 1 := by
     have hob : BayesCorrelated.IsObedient (receiverGame judgeUtility) prior noSignal
