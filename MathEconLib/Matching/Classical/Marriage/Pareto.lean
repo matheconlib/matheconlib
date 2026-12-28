@@ -33,7 +33,7 @@ variable {M W : Type*} (mkt : MarriageMarket M W)
 def completeMatchingPreferenceM (m : M) : CompletePreference (M ≃. W) :=
   (mkt.preferenceM m).comap (fun μ ↦ μ m)
 
-/-- Man `m`'s ranking of partial matchings by the partner they assign him. -/
+/-- Man `m`'s ranking of partial matchings by the partner they assign to him. -/
 def matchingPreferenceM (m : M) : Preference (M ≃. W) :=
   (mkt.completeMatchingPreferenceM m).toPreference
 
