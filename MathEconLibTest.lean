@@ -41,10 +41,10 @@ import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
-import MathEconLibTest.Decision.CommonAction
 import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
 import MathEconLibTest.ContractTheory.RedundantSignal
+import MathEconLibTest.Decision.CommonAction
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
