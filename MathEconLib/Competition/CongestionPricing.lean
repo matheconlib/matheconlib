@@ -124,9 +124,10 @@ theorem classLoad_approx_comparison (x y : (i : I) → A i → ℝ) (q : E → �
   have hmn : 0 ≤ m := sum_nonneg fun r _ ↦ hx i r
   rcases hmn.eq_or_lt with hm0 | hmp
   · have hxx : ∀ r, x i r = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun r _ ↦ hx i r).mp hm0.symm
+      fun r ↦ (sum_eq_zero_iff_of_nonneg fun r _ ↦ hx i r).mp hm0.symm r (mem_univ r)
     have hyy : ∀ r, y i r = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun r _ ↦ hy i r).mp (hmy.trans hm0.symm)
+      fun r ↦ (sum_eq_zero_iff_of_nonneg fun r _ ↦ hy i r).mp
+        (hmy.trans hm0.symm) r (mem_univ r)
     simp [hxx, hyy, ← hm0]
   · have hpoint (s : A i) : ∑ r, x i r * c r ≤ m * (c s + η i) := by
       rw [show m = ∑ r, x i r from rfl, sum_mul]
