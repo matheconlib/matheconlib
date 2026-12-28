@@ -138,7 +138,11 @@ theorem abs_pathwise_le (hμ : finMixture μ P = μ) {c : α → ℝ} (hc : μ.e
 
 /-- A pathwise budget is feasible exactly when it accommodates a Poisson
 solution with zero stationary innovation variance. All equations and interval
-constraints are local to the support of the specified stationary law. -/
+constraints are local to the support of the specified stationary law.
+
+For the same centered reward, `poisson_variance_eq` lets a caller check zero
+variance using any Poisson solution on that support. The interval constraint
+still applies to the witness for the budget. -/
 theorem pathwise_le_iff_zero_variance (hμ : finMixture μ P = μ)
     {c : α → ℝ} (hc : μ.expect c = 0) (B : ℝ) :
     (∀ x : ℕ → α, 0 < μ.pmf (x 0) → ∀ N : ℕ,
