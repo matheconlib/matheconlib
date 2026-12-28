@@ -34,7 +34,9 @@ namespace MathEconLib.ComparativeStatics.Quota
 variable {X Q V : Type*} [Lattice Q] [AddCommMonoid V] [PartialOrder V]
   [IsOrderedCancelAddMonoid V]
 
-/-- The less demanding optimizer fits both quotas and the other fits their join. -/
+/-- With pairwise comparable catch requirements and an attained optimum at every quota,
+the operating value is supermodular. The less demanding optimizer fits both quotas and the
+other fits their join. -/
 theorem supermodular_of_nested {d : X → Q} (hd : ∀ x y, d x ≤ d y ∨ d y ≤ d x)
     {profit : X → V} {v : Q → V}
     (hv : ∀ q, IsGreatest (profit '' {x | d x ≤ q}) (v q)) (s t : Q) :
@@ -51,7 +53,8 @@ theorem supermodular_of_nested {d : X → Q} (hd : ∀ x y, d x ≤ d y ∨ d y 
   · exact add_le_add ((hv _).2 ⟨x, hx.trans le_sup_left, rfl⟩)
       ((hv _).2 ⟨y, le_inf (h.trans hx) hy, rfl⟩)
 
-/-- A larger bycatch allowance raises the incremental value of target quota. -/
+/-- With pairwise comparable catch requirements and an attained optimum at every quota,
+a larger bycatch allowance weakly raises the incremental value of target quota. -/
 theorem increasingDifferences_of_nested {A B : Type*} [Lattice A] [Lattice B]
     {d : X → A × B} (hd : ∀ x y, d x ≤ d y ∨ d y ≤ d x)
     {profit : X → V} {v : A × B → V}
