@@ -72,6 +72,7 @@ public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.SingleParameter.BeckerEnforcement
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
@@ -88,7 +89,8 @@ Concrete economic models illustrate the library's definitions and results.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
   levels are `-1` and `1`.
 * A Becker-inspired crime-choice model gives a threshold rule and deterrence results
-  for individuals and aggregate crime under a fixed type distribution.
+  for individuals and aggregate crime under a fixed type distribution. The enforcement
+  extension characterizes when a rate target has a least-cost policy under a fine cap.
 * A two-couple marriage market has distinct stable outcomes whose lattice join,
   meet, and intrinsic ideal representations are checked explicitly.
 * Concrete marriage markets exercise the stable-matching counting foundations:
