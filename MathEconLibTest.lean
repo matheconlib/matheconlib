@@ -153,6 +153,7 @@ import MathEconLibTest.Optimization.OutageStudy
 import MathEconLibTest.Optimization.ResilientCover
 import MathEconLibTest.Optimization.ServiceCover
 import MathEconLibTest.Optimization.SharedOutage
+import MathEconLibTest.Optimization.SharedStudy
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
