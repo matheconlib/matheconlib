@@ -30,7 +30,7 @@ private theorem marginal (f : ℝ → ℝ) :
 
 private theorem comonotone : ∀ i j, 0 < p i → 0 < p j → x i < x j → y i ≤ y j := by
   intro i j _ _ h
-  fin_cases i <;> fin_cases j <;> norm_num [x, y] at h ⊢
+  fin_cases i <;> fin_cases j <;> norm_num [x] at h <;> norm_num [y]
 
 /-- Applying the named theorem to the equal-mass straight and crossed plans. -/
 example : p.expect (fun i ↦ (x i - y i)^2) ≤
