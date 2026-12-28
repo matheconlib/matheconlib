@@ -50,6 +50,7 @@ public import MathEconLibExamples.Macroeconomics.LeontiefAllocation
 public import MathEconLibExamples.Macroeconomics.LeontiefCapital
 public import MathEconLibExamples.Macroeconomics.LeontiefInnovation
 public import MathEconLibExamples.Macroeconomics.LeontiefProductivity
+public import MathEconLibExamples.Macroeconomics.LeontiefResources
 public import MathEconLibExamples.Macroeconomics.LeontiefReturns
 public import MathEconLibExamples.Macroeconomics.LeontiefSavings
 public import MathEconLibExamples.Macroeconomics.LeontiefValuation
