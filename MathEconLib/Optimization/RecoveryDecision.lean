@@ -51,7 +51,7 @@ theorem informed_optimum (d : FinDist Ω) (g : Ω → ℝ) :
     apply congrArg (fun f : Ω → ℝ ↦ d.expect f)
     funext w
     by_cases h : 0 ≤ g w
-    · simp [h, max_eq_right h]
+    · simp [h]
     · simp [h, max_eq_left (le_of_not_ge h)]
   · rintro _ ⟨a, rfl⟩
     apply d.expect_mono
@@ -66,7 +66,6 @@ theorem net_gain (d : FinDist Ω) (g : Ω → ℝ) :
   rw [← d.expect_sub]
   apply congrArg (fun f : Ω → ℝ ↦ d.expect f)
   funext w
-  rw [Pi.sub_apply]
   rcases le_total 0 (g w) with h | h
   · rw [max_eq_right h, max_eq_left (neg_nonpos.mpr h), sub_zero]
   · rw [max_eq_left h, max_eq_right (neg_nonneg.mpr h), zero_sub, neg_neg]
