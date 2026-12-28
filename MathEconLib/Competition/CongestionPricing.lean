@@ -21,7 +21,8 @@ At load `x e`, resource `e` has latency `b e + a e * x e`. Its quote includes a 
 * `gap_eq` separates the quoted cost difference from two quadratic terms.
 * `cost_le_of_comparison` bounds the loss even when the comparison has additive error.
 * `efficiency_bound` uses a uniform bound on pricing errors. At half pricing the cost
-  factor is at most 16/15. At full pricing an exact comparison certifies optimality.
+  factor is at most 16/15 under exact choice; with additive comparison error `ε`,
+  `C(x) ≤ (16/15) * (C(y) + ε)`. At full pricing an exact comparison certifies optimality.
 * `two_queue_sharp` attains the bound for every uniform fraction between zero and one.
 
 The untolled benchmark is Tim Roughgarden and Éva Tardos (2002), “How Bad Is Selfish
@@ -70,6 +71,103 @@ theorem load_comparison (x y : I → A → ℝ) (q : E → ℝ)
   simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hi
 
 end Routes
+
+section ClassRoutes
+
+variable {I : Type*} [Fintype I] {A : I → Type*} [∀ i, Fintype (A i)]
+  (use : (i : I) → A i → E → ℝ)
+
+/-- Total load with a separate finite route type for each commodity. -/
+noncomputable def classLoad (x : (i : I) → A i → ℝ) (e : E) : ℝ :=
+  ∑ i, ∑ r, x i r * use i r e
+
+private theorem classBill_eq (x : (i : I) → A i → ℝ) (q : E → ℝ) :
+    ∑ e, classLoad use x e * q e = ∑ i, ∑ r, x i r * (∑ e, use i r e * q e) := by
+  simp only [classLoad, sum_mul, mul_sum, mul_assoc]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i _
+  rw [sum_comm]
+
+/-- Fixed-quote comparison for commodity-specific routes, including empty route
+types and zero demand. -/
+theorem classLoad_comparison (x y : (i : I) → A i → ℝ) (q : E → ℝ)
+    (hy : ∀ i r, 0 ≤ y i r) (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ ∑ e, use i s e * q e) :
+    ∑ e, classLoad use x e * q e ≤ ∑ e, classLoad use y e * q e := by
+  rw [classBill_eq, classBill_eq]
+  apply sum_le_sum
+  intro i _
+  have hi := Fintype.sum_mul_le_sum_mul_of_forall_pos_le
+    (f := fun r ↦ -(∑ e, use i r e * q e)) (hy i) (hm i)
+    (fun r hr s ↦ neg_le_neg (h i r hr s))
+  simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hi
+
+/-- The class error is demand times the per-unit error, without normalization or
+division by demand. This also covers a class with no available routes. -/
+theorem classLoad_approx_comparison (x y : (i : I) → A i → ℝ) (q : E → ℝ)
+    (η : I → ℝ)
+    (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
+    (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ (∑ e, use i s e * q e) + η i) :
+    ∑ e, classLoad use x e * q e ≤ (∑ e, classLoad use y e * q e) +
+      ∑ i, (∑ r, x i r) * η i := by
+  rw [classBill_eq, classBill_eq, ← sum_add_distrib]
+  apply sum_le_sum
+  intro i _
+  let c : A i → ℝ := fun r ↦ ∑ e, use i r e * q e
+  let m : ℝ := ∑ r, x i r
+  change ∑ r, x i r * c r ≤ (∑ r, y i r * c r) + m * η i
+  have hmy : ∑ r, y i r = m := hm i
+  have hmn : 0 ≤ m := sum_nonneg fun r _ ↦ hx i r
+  rcases hmn.eq_or_lt with hm0 | hmp
+  · have hxx : ∀ r, x i r = 0 :=
+      (sum_eq_zero_iff_of_nonneg fun r _ ↦ hx i r).mp hm0.symm
+    have hyy : ∀ r, y i r = 0 :=
+      (sum_eq_zero_iff_of_nonneg fun r _ ↦ hy i r).mp (hmy.trans hm0.symm)
+    simp [hxx, hyy, ← hm0]
+  · have hpoint (s : A i) : ∑ r, x i r * c r ≤ m * (c s + η i) := by
+      rw [show m = ∑ r, x i r from rfl, sum_mul]
+      apply sum_le_sum
+      intro r _
+      rcases (hx i r).eq_or_lt with hr | hr
+      · simp [← hr]
+      · exact mul_le_mul_of_nonneg_left (h i r hr s) hr.le
+    have hh : ∑ s, y i s * (∑ r, x i r * c r) ≤
+        ∑ s, y i s * (m * (c s + η i)) :=
+      sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left (hpoint s) (hy i s)
+    rw [← sum_mul, hmy] at hh
+    have he : (∑ s, y i s * (m * (c s + η i))) =
+        m * ((∑ s, y i s * c s) + m * η i) := by
+      calc
+        _ = ∑ s, m * (y i s * (c s + η i)) := by
+          apply sum_congr rfl
+          intro s _
+          ring
+        _ = _ := by rw [← mul_sum]; simp only [mul_add, sum_add_distrib, ← sum_mul, hmy]
+    rw [he] at hh
+    exact le_of_mul_le_mul_left hh hmp
+
+end ClassRoutes
+
+section ApproxRoutes
+
+variable {I A : Type*} [Fintype I] [Fintype A]
+  (use : I → A → E → ℝ)
+
+/-- The approximate comparison also applies to the original common-route API. -/
+theorem load_approx_comparison (x y : I → A → ℝ) (q : E → ℝ) (η : I → ℝ)
+    (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
+    (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ (∑ e, use i s e * q e) + η i) :
+    ∑ e, load use x e * q e ≤ (∑ e, load use y e * q e) +
+      ∑ i, (∑ r, x i r) * η i :=
+  classLoad_approx_comparison (A := fun _ ↦ A) use x y q η hx hy hm h
+
+end ApproxRoutes
 
 variable (a b θ x y : E → ℝ)
 
