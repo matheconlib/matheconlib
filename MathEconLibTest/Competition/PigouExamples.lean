@@ -53,9 +53,19 @@ theorem kinkProblem_iff_pin :
 theorem kinkProblem_not_isTaxResponse_zero_pin : ¬ kinkProblem.IsTaxResponse 0 0 :=
   kinkProblem_not_isTaxResponse_zero
 
+theorem cappedProblem_not_convexOn_pin : ¬ ConvexOn ℝ (Set.Ici 0) cappedProblem.damage :=
+  not_convexOn_cappedProblem_damage
+
+theorem cappedProblem_pin : (1 : Fin 1 → ℝ) ∈ cappedProblem.welfareMaximizers :=
+  cappedProblem_mem_welfareMaximizers
+
+theorem cappedProblem_converse_pin : cappedProblem.IsTaxResponse 1 1 :=
+  cappedProblem_isTaxResponse_of_mem_welfareMaximizers
+
 #print axioms zeroTotalProblem_mem_welfareMaximizers
 #print axioms twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers
 #print axioms kinkProblem_isTaxResponse_iff
+#print axioms cappedProblem_isTaxResponse_of_mem_welfareMaximizers
 
 end MathEconLibTest.Competition.PigouExamples
 

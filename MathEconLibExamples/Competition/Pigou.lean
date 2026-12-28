@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.SplitIfs
 
 /-!
 # Pigou's rule and its converse on small problems
@@ -36,6 +37,12 @@ equivalence then apply at that rate.
 `D T = |T|`. The derivative of `D` within `[0, ∞)` at `0` is `1`, and the zero profile is a
 response to the charge `1`; it is not a response to the charge `0`, the ordinary derivative of
 `|·|` at `0` in Mathlib's convention.
+
+`cappedProblem` exercises the weaker assumptions of the converse: one firm with benefit
+`2 min(x, 1)` and damage `D T = min(T, 2)`. The damage is not convex on `[0, ∞)`, so Pigou's rule
+does not apply, and the benefit has a kink at the optimum `1`, with slope `2` on the left and `0` on
+the right. Welfare is `x` up to `1`, `2 - x` from `1` to `2` and `0` from `2` on, so `1` is optimal
+by direct comparison, and the converse makes it a response to the charge `1 = D'(1)`.
 -/
 
 @[expose] public noncomputable section
@@ -231,5 +238,45 @@ theorem kinkProblem_isTaxResponse_iff :
 theorem kinkProblem_not_isTaxResponse_zero : ¬ kinkProblem.IsTaxResponse 0 0 := fun h ↦ by
   have := isMaxOn_iff.1 (h.isMaxOn 0) 1 (by norm_num)
   norm_num [kinkProblem] at this
+
+/-- One firm, benefit `2 min(x, 1)` and damage `min(T, 2)`: a benefit with a kink at `1` and a
+nonconvex damage. -/
+def cappedProblem : Problem (Fin 1) where
+  benefit _ x := 2 * min x 1
+  damage T := min T 2
+
+theorem concaveOn_cappedProblem_benefit (i : Fin 1) :
+    ConcaveOn ℝ (Ici 0) (cappedProblem.benefit i) :=
+  (((concaveOn_id (convex_Ici (0 : ℝ))).inf (concaveOn_const 1 (convex_Ici 0))).smul
+    (by norm_num : (0 : ℝ) ≤ 2)).congr fun _ _ ↦ by simp [cappedProblem]
+
+/-- The damage is not convex: at `2`, the midpoint of `1` and `3`, it exceeds the average. -/
+theorem not_convexOn_cappedProblem_damage :
+    ¬ ConvexOn ℝ (Ici 0) cappedProblem.damage := fun h ↦ by
+  have := h.2 (by norm_num : (1 : ℝ) ∈ Ici 0) (by norm_num : (3 : ℝ) ∈ Ici 0)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  norm_num [cappedProblem, min_def] at this
+
+theorem hasDerivWithinAt_cappedProblem_damage :
+    HasDerivWithinAt cappedProblem.damage 1 (Ici 0) (∑ i, (1 : Fin 1 → ℝ) i) := by
+  rw [show ∑ i, (1 : Fin 1 → ℝ) i = 1 by simp]
+  refine ((hasDerivAt_id (1 : ℝ)).congr_of_eventuallyEq ?_).hasDerivWithinAt
+  filter_upwards [Iio_mem_nhds (one_lt_two : (1 : ℝ) < 2)] with T hT
+  exact min_eq_left (mem_Iio.1 hT).le
+
+/-- Emitting `1` maximizes welfare, by direct comparison and not through Pigou's rule. -/
+theorem cappedProblem_mem_welfareMaximizers :
+    (1 : Fin 1 → ℝ) ∈ cappedProblem.welfareMaximizers := by
+  refine Problem.mem_welfareMaximizers_iff.2 ⟨fun _ ↦ by simp, fun e _ ↦ ?_⟩
+  change ∑ i, 2 * min (e i) 1 - min (∑ i, e i) 2 ≤
+    ∑ i, 2 * min ((1 : Fin 1 → ℝ) i) 1 - min (∑ i, (1 : Fin 1 → ℝ) i) 2
+  simp only [Fin.sum_univ_one, Pi.one_apply, min_def]
+  split_ifs <;> linarith
+
+/-- The converse with a nonconvex damage and a benefit that is not differentiable at the optimum:
+`1` responds to the charge `D'(1) = 1`. -/
+theorem cappedProblem_isTaxResponse_of_mem_welfareMaximizers : cappedProblem.IsTaxResponse 1 1 :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers concaveOn_cappedProblem_benefit
+    hasDerivWithinAt_cappedProblem_damage cappedProblem_mem_welfareMaximizers
 
 end MathEconLibExamples.Competition.Pigou
