@@ -306,7 +306,58 @@ theorem axes_binding_lower [DecidableEq I] {p : I → ℝ} (hz : range z ⊆ axe
   have hl := support_lower (w := w) hz (by rw [hm]; exact h.optimal hx)
   have hc : Nat.card (Binding x (fun _ ↦ quota I)) ≤ Nat.card I :=
     Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
-  rw [Nat.card_eq_fintype_card] at hc
+  rw [Nat.card_eq_fintype_card (α := I)] at hc
   exact (Nat.add_le_add_right hc 1).trans hl
+
+/-- A technology with an unbounded marginal saving at zero labor. -/
+def curve (t : ℝ) : Profile Unit
+  | none => 1 - t
+  | some _ => t ^ 2
+
+/-- Compactness alone does not guarantee finite supporting wages.
+At zero capacity the only feasible output costs one. At any proposed
+wage p, the recipe indexed by 1/(p+1) strictly undercuts that price. -/
+theorem no_finite_wage :
+    IsCompact (curve '' Icc (0 : ℝ) 1) ∧
+    Optimal (curve '' Icc (0 : ℝ) 1) (fun _ ↦ 0) (curve 0) ∧
+    ¬ ∃ p, Supports (curve '' Icc (0 : ℝ) 1) (fun _ ↦ 0) (curve 0) p := by
+  refine ⟨isCompact_Icc.image ?_, ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+  · apply continuous_pi
+    rintro (_ | i)
+    · exact continuous_const.sub continuous_id
+    · exact continuous_id.pow 2
+  · exact subset_convexHull ℝ _ ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩
+  · intro i
+    simp [curve]
+  · intro y hy
+    obtain ⟨J, inst, z, w, hz, _, hp, hw, hm⟩ := eq_pos_convex_span_of_mem_convexHull hy.1
+    have hcap := hy.2 ()
+    rw [← hm, Finset.sum_apply] at hcap
+    have hcost (j : J) : z j none = 1 := by
+      have hn (i : J) : 0 ≤ (w i • z i) (some ()) := by
+        obtain ⟨t, _, he⟩ := hz (mem_range_self i)
+        rw [← he]
+        exact mul_nonneg (hp i).le (sq_nonneg t)
+      have hl := (Finset.single_le_sum (f := fun i ↦ (w i • z i) (some ()))
+        (fun i _ ↦ hn i) (Finset.mem_univ j)).trans hcap
+      obtain ⟨t, _, he⟩ := hz (mem_range_self j)
+      rw [← he] at hl ⊢
+      change w j * t ^ 2 ≤ 0 at hl
+      have ht : t = 0 := by
+        by_contra ht
+        exact (mul_pos (hp j) (sq_pos_of_ne_zero ht)).not_ge hl
+      simp [curve, ht]
+    rw [← hm, Finset.sum_apply]
+    simp [curve, hcost, hw]
+  · rintro ⟨p, h⟩
+    let t := 1 / (p () + 1)
+    have hpos : 0 < p () + 1 := by linarith [h.nonneg ()]
+    have ht : 0 < t := div_pos zero_lt_one hpos
+    have ht' : t ≤ 1 := (div_le_iff₀ hpos).mpr (by linarith [h.nonneg ()])
+    have hi := h.minimizes (curve t) (subset_convexHull ℝ _ ⟨t, ⟨ht.le, ht'⟩, rfl⟩)
+    have he : t * (p () + 1) = 1 := div_mul_cancel₀ _ hpos.ne'
+    have hh : t * (p () + 1) * t = 1 * t := congrArg (· * t) he
+    simp [priced, curve] at hi
+    nlinarith [sq_pos_of_pos ht]
 
 end MathEconLibExamples.SparseIndustry
