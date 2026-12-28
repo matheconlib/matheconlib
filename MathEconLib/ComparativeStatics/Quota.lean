@@ -75,29 +75,27 @@ theorem forall_supermodular_iff_nested {d : X → Q} {idle : X} (hi : ∀ q, d i
   have hv (q : Q) : IsGreatest (profit '' {z | d z ≤ q}) (v q) := by
     constructor
     · by_cases hq : d x ≤ q ∨ d y ≤ q
-      · rw [show v q = 1 from if_pos hq]
+      · rw [show v q = 1 from ite_eq_left hq]
         rcases hq with hx | hy
-        · exact ⟨x, hx, if_pos (Or.inl rfl)⟩
-        · exact ⟨y, hy, if_pos (Or.inr rfl)⟩
+        · exact ⟨x, hx, ite_eq_left (Or.inl rfl)⟩
+        · exact ⟨y, hy, ite_eq_left (Or.inr rfl)⟩
       · refine ⟨idle, hi q, ?_⟩
         have hn : ¬(idle = x ∨ idle = y) := by
           rintro (rfl | rfl)
           · exact hq (.inl (hi q))
           · exact hq (.inr (hi q))
-        exact (if_neg hn).trans (if_neg hq).symm
+        exact (ite_eq_right hn).trans (ite_eq_right hq).symm
     · rintro _ ⟨z, hz, rfl⟩
       by_cases hz' : z = x ∨ z = y
       · have hq : d x ≤ q ∨ d y ≤ q := by
           rcases hz' with rfl | rfl
           · exact .inl hz
           · exact .inr hz
-        simp only [profit, v, if_pos hz', if_pos hq, le_refl]
-      · rw [show profit z = 0 from if_neg hz']
+        simp only [profit, v, ite_eq_left hz', ite_eq_left hq, le_refl]
+      · rw [show profit z = 0 from ite_eq_right hz']
         exact Nat.zero_le _
   by_contra hn
-  have hm : ¬(d x ≤ d x ⊓ d y ∨ d y ≤ d x ⊓ d y) :=
-    fun hq ↦ hn (hq.imp (fun hx ↦ hx.trans inf_le_right) (fun hy ↦ hy.trans inf_le_left))
   have bad := h profit v hv (d x) (d y)
-  simp [v, hm, le_sup_left] at bad
+  simp [v, hn, le_sup_left] at bad
 
 end MathEconLib.ComparativeStatics.Quota
