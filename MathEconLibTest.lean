@@ -69,6 +69,7 @@ import MathEconLibTest.ForMathlib.Order.ThinChains
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.ForMathlib.WeightedSum
 import MathEconLibTest.GameTheory.ActionMaps
+import MathEconLibTest.GameTheory.Approachability
 import MathEconLibTest.GameTheory.BayesCorrelatedNull
 import MathEconLibTest.GameTheory.BayesCorrelatedPublicImport
 import MathEconLibTest.GameTheory.BestResponseEncoding
