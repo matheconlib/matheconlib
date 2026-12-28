@@ -48,9 +48,10 @@ def unrestricted (ι Ω : Type*) [Fintype ι] : Facility ι Ω :=
 def dispatch (c : Facility ι Ω) (r : Route ι Ω) : Prop :=
   ∀ w, (r w).2 ⊆ c.access w ∧ (r w).2.card ≤ c.slots w
 
+/-- Check dispatch eligibility across the finite set of revisions. -/
 instance (r : Route ι Ω) : Decidable (dispatch c r) := by unfold dispatch; infer_instance
 
-
+/-- Compare complete policies while enumerating their finite union. -/
 local instance : DecidableEq (Policy ι Ω) := instDecidableEqProd
 
 /-- Implementable policies from the staged model with the dispatch filter. -/
