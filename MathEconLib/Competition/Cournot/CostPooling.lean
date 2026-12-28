@@ -236,8 +236,9 @@ end Pooling
 
 open Pooling
 
-/-- Firm-specific convex costs and unobserved market shares yield exactly the
-same feasible bounds as a single linear cost with equal shares on every date. -/
+/-- Firm-specific, time-invariant, convex, nondecreasing costs and unobserved market
+shares yield exactly the same feasible bounds as a single linear cost with a common
+nonnegative marginal cost and equal shares on every date. -/
 theorem exists_convex_cost_iff_linear [Nonempty T] (n : ℕ) (hn : 0 < n)
     (a : T → ℝ) (b : ℝ) (hb : 0 < b) (Q : T → ℝ) (hQ : ∀ t, 0 ≤ Q t) (ε : ℝ) :
     (∃ (C : Fin n → ℝ → ℝ) (q : T → Fin n → ℝ),
