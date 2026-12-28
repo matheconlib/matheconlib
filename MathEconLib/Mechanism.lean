@@ -20,6 +20,7 @@ public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
+public import MathEconLib.Mechanism.FullSurplusExtraction
 public import MathEconLib.Mechanism.Groves
 
 /-!
@@ -76,6 +77,10 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.existsUnique_transfer_iff`: For a slice-cyclically monotone rule
   under private values, DSIC transfers with zero payment at an anchor report are unique exactly when
   the path potentials from the anchor to each report and back sum to zero on every slice.
+* `DirectMechanism.Quasilinear.exists_fullSurplusExtraction`: Crémer–McLean: with a finite
+  prior with positive marginals and convexly independent rows, an efficient rule on a feasible
+  set has BIC transfers that leave every type zero interim utility and extract the full expected
+  surplus.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.
