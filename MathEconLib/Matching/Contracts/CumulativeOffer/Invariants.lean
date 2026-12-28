@@ -29,9 +29,9 @@ A buyer that recalls a rejected offer could therefore leave a seller with two he
   the full allocation. Substitutability makes each buyer's choice idempotent, so the buyer
   chooses all of its held contracts when offered just those contracts. Locality extends this
   conclusion to the full allocation. On the seller side, feasibility reduces the choice to
-  an empty menu or a singleton once we use seller locality. Since `ofMarket` takes proposal
-  preferences separately from seller choices, we also require each seller to accept any contract
-  they strictly prefer to being unmatched when that contract is offered alone.
+  an empty menu or a singleton once we use seller locality. The proposal preferences passed to
+  `ofMarket` are separate from the market's seller choices. We therefore require each seller
+  to accept a singleton offer whenever they strictly prefer it to being unmatched.
 
 Buyer irrelevance of rejected contracts (IRC) implies buyer locality by market support.
 When each seller uses one strict ranking for both proposals and choices,
@@ -43,13 +43,13 @@ to `rawOutcome` under any valid history-dependent policy.
 
 ## Scope and reference
 
-The process in `MathEconLib.Matching.Contracts.CumulativeOffer.Basic` extends the sequential
-process of Hatfield and Kojima to weak proposer preferences and batched proposals.
-Here `ChoiceFunction.Substitutable` applies to arbitrary nested menus. Stability and independence
-of the proposal schedule are separate questions.
+Hatfield and Kojima establish feasibility in the proof of Theorem 1 for sequential offers
+under bilateral substitutes in their preference model. Here sellers may have ties and may
+propose in batches. We assume full buyer substitutability on arbitrary nested menus to prove
+feasibility. Stability and independence of the proposal schedule are separate questions.
 
 John William Hatfield and Fuhito Kojima (2010), *Substitutes and Stability for Matching with
-Contracts*, Journal of Economic Theory 145(5), 1704–1723, §2.3.
+Contracts*, Journal of Economic Theory 145(5), 1704–1723, §3, pp. 1710–1711.
 https://doi.org/10.1016/j.jet.2010.01.007.
 -/
 
@@ -219,8 +219,9 @@ theorem indRational_of_run_of_local
   · exact fun s ↦ hlocal.2 s Z
   · exact fun x hx ↦ haccept x (hr.strictlyAcceptable_heldContracts P x hx)
 
-/-- With substitutable buyers, buyer IRC supplies the buyer locality used in
-`indRational_of_run_of_local`. Sellers still need locality and singleton acceptance. -/
+/-- For a valid run, buyer IRC supplies the buyer locality used in `indRational_of_run_of_local`.
+We still assume buyer substitutability, seller locality, and seller acceptance of strictly
+acceptable singletons. -/
 theorem indRational_of_run
     (hsub : ∀ b, (M.choiceB b).Substitutable)
     (hcons : ∀ b, (M.choiceB b).Consistent)
