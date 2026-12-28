@@ -149,7 +149,7 @@ theorem sparse (hx : Optimal S b x) :
 omit [Fintype I] in
 theorem attain [Finite I] (hS : IsCompact S) (hf : (feasible S b).Nonempty) :
     ∃ x, Optimal S b x := by
-  letI := Fintype.ofFinite I
+  let := Fintype.ofFinite I
   have hclosed : IsClosed {y : Profile I | ∀ i, y (some i) ≤ b i} := by
     simp only [ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_le (continuous_apply _) continuous_const
@@ -192,7 +192,11 @@ theorem axes_compact (I : Type) [Finite I] [DecidableEq I] : IsCompact (axes I) 
   apply isCompact_Icc.image
   apply continuous_pi
   intro i
-  by_cases h : i = j <;> simp [axis, h, continuous_const, continuous_id]
+  by_cases h : i = j
+  · simp only [axis, if_pos h]
+    exact continuous_id
+  · simp only [axis, if_neg h]
+    exact continuous_const
 
 theorem axes_infinite (I : Type) [DecidableEq I] : (axes I).Infinite := by
   intro hf
