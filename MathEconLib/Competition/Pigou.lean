@@ -54,6 +54,10 @@ namespace MathEconLib.Competition.Pigou
   Externalities.Pigou.Problem.supportsDamageAt_of_hasDerivWithinAt
 @[deprecated (since := "2026-12-07")] alias Problem.mem_welfareMaximizers_of_pigou :=
   Externalities.Pigou.Problem.mem_welfareMaximizers_of_pigou
+@[deprecated (since := "2026-12-07")] alias Problem.isTaxResponse_of_mem_welfareMaximizers :=
+  Externalities.Pigou.Problem.isTaxResponse_of_mem_welfareMaximizers
+@[deprecated (since := "2026-12-07")] alias Problem.isTaxResponse_derivWithin_iff :=
+  Externalities.Pigou.Problem.isTaxResponse_derivWithin_iff
 
 end MathEconLib.Competition.Pigou
 

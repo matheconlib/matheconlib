@@ -152,3 +152,7 @@ example : @Competition.Pigou.Problem.supportsDamageAt_of_hasDerivWithinAt =
     @Externalities.Pigou.Problem.supportsDamageAt_of_hasDerivWithinAt := rfl
 example : @Competition.Pigou.Problem.mem_welfareMaximizers_of_pigou =
     @Externalities.Pigou.Problem.mem_welfareMaximizers_of_pigou := rfl
+example : @Competition.Pigou.Problem.isTaxResponse_of_mem_welfareMaximizers =
+    @Externalities.Pigou.Problem.isTaxResponse_of_mem_welfareMaximizers := rfl
+example : @Competition.Pigou.Problem.isTaxResponse_derivWithin_iff =
+    @Externalities.Pigou.Problem.isTaxResponse_derivWithin_iff := rfl

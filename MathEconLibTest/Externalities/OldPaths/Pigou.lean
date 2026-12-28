@@ -39,3 +39,5 @@ example := @Problem.IsTaxResponse.isMaxOn
 example := @Problem.mem_welfareMaximizers_of_isTaxResponse
 example := @Problem.supportsDamageAt_of_hasDerivWithinAt
 example := @Problem.mem_welfareMaximizers_of_pigou
+example := @Problem.isTaxResponse_of_mem_welfareMaximizers
+example := @Problem.isTaxResponse_derivWithin_iff

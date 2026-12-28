@@ -122,8 +122,10 @@ What remains supported, deprecated since 2026-12-07:
   `MathEconLibTest/Externalities/OldNames.lean` checks each alias against its target. The
   aliases of the structures `Problem` and `IsPermitEquilibrium` are not structures:
   structure-instance and anonymous-constructor notation (`{ benefit := … }`, `⟨…⟩`) need the new
-  name. Declarations added after the move, such as the Pigou converse, exist only under
-  `MathEconLib.Externalities`.
+  name. The converse of Pigou's rule, `Problem.isTaxResponse_of_mem_welfareMaximizers` and
+  `Problem.isTaxResponse_derivWithin_iff`, was added under `MathEconLib.Competition.Pigou` just
+  before the move, so both names have aliases too. Declarations added after the move exist only
+  under `MathEconLib.Externalities`.
 
 Not kept: the worked examples. `MathEconLibExamples.Competition.{SupportingPrice, Pigou, Cap,
 JointCaps, Permits, Weitzman}` are now `MathEconLibExamples.Externalities.*`, with their
