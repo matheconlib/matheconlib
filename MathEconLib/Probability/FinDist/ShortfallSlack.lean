@@ -138,9 +138,10 @@ theorem increasingConcaveLE_iff_knots (d : FinDist α) (x : α → ℝ) (e : Fin
 
 variable (d : FinDist α) (x : α → ℝ) (e : FinDist β) (y : β → ℝ)
 
-/-- The largest excess shortfall of the second lottery over the first. -/
+/-- The largest excess shortfall of the second lottery over the first, maximized over
+the payoffs of `x`. Zero means that `(d, x)` is below `(e, y)` in increasing concave order. -/
 noncomputable def shortfallSlack : ℝ :=
-  univ.sup' ⟨d.exists_pmf_pos.choose, mem_univ _⟩ fun i ↦
+  univ.sup' (show (univ : Finset α).Nonempty from ⟨d.exists_pmf_pos.choose, mem_univ _⟩) fun i ↦
     e.expect (fun b ↦ max (x i - y b) 0) - d.expect (fun a ↦ max (x i - x a) 0)
 
 /-- Every uniform error budget is characterized by a single sharp inequality. -/
@@ -148,10 +149,10 @@ theorem shortfallSlack_le_iff (ε : ℝ) :
     shortfallSlack d x e y ≤ ε ↔
       ∀ t, e.expect (fun b ↦ max (t - y b) 0) ≤ d.expect (fun a ↦ max (t - x a) 0) + ε := by
   rw [shortfall_le_add_iff, shortfallSlack]
-  erw [sup'_le_iff]
+  rw [sup'_le_iff]
   simp only [mem_univ, forall_const, sub_le_iff_le_add']
 
-/-- An atom of the first lottery witnesses the worst violation. -/
+/-- An atom of the first lottery witnesses the worst violation; it may have probability zero. -/
 theorem shortfallSlack_attained :
     ∃ i, shortfallSlack d x e y =
       e.expect (fun b ↦ max (x i - y b) 0) - d.expect (fun a ↦ max (x i - x a) 0) := by
