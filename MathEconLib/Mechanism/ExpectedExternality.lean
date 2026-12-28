@@ -321,20 +321,9 @@ theorem integrable_expectedExternality [IsProbabilityMeasure μ]
     (hind : IsIndependentOfOpponents μ) (j : I)
     (hW : Integrable (fun θ ↦ E.welfareExcl j θ (f θ)) μ) :
     Integrable (expectedExternality E μ f j) (μ.map (fun θ ↦ θ j)) := by
-  set e : Profile T → T j × OpponentProfile T j := fun θ ↦ (θ j, drop j θ)
-  set ins : T j × OpponentProfile T j → Profile T := fun p ↦ insert j p.1 p.2
-  have he : Measurable e := (measurable_pi_apply j).prodMk (measurable_drop j)
-  have hins : Measurable ins := measurable_insert j
-  have hμ : (μ.map e).map ins = μ := by
-    rw [Measure.map_map hins he]
-    have : ins ∘ e = id := funext fun θ ↦ insert_drop j θ
-    rw [this, Measure.map_id]
-  have hprod : μ.map e = (μ.map (fun θ ↦ θ j)).prod (μ.map (drop j)) :=
-    (ProbabilityTheory.indepFun_iff_map_prod_eq_prod_map_map (measurable_pi_apply j).aemeasurable
-      (measurable_drop j).aemeasurable).mp (hind j)
-  rw [← hμ] at hW
-  have hF := hW.comp_measurable hins
-  rw [hprod] at hF
+  have hF := (independentBeliefs hind).integrable_insert_of_integrable j hW
+  rw [show (independentBeliefs hind).opponents j =
+      ProbabilityTheory.Kernel.const _ (μ.map (drop j)) from rfl, Measure.compProd_const] at hF
   exact Integrable.integral_prod_left hF
 
 /-- Integrable receipts make the AGV rebate integrable under each opponent law. -/
