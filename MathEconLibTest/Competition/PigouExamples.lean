@@ -39,6 +39,21 @@ theorem quadraticDamageProblem_iff_pin :
       ![(5 / 2 : ℝ), 0] ∈ quadraticDamageProblem.welfareMaximizers :=
   quadraticDamageProblem_isTaxResponse_iff
 
+theorem quadraticDamageProblem_welfareMaximizers_pin :
+    quadraticDamageProblem.welfareMaximizers = {![5 / 2, 0]} :=
+  quadraticDamageProblem_welfareMaximizers
+
+theorem quadraticDamageProblem_setOf_isTaxResponse_pin :
+    {e | quadraticDamageProblem.IsTaxResponse (5 / 2) e} = {![5 / 2, 0]} :=
+  quadraticDamageProblem_setOf_isTaxResponse
+
+/-- The planner and the firms facing the charge `5/2` choose the same profiles. -/
+theorem quadraticDamageProblem_agreement {e : Fin 2 → ℝ} :
+    quadraticDamageProblem.IsTaxResponse (5 / 2) e ↔
+      e ∈ quadraticDamageProblem.welfareMaximizers := by
+  change e ∈ {e | quadraticDamageProblem.IsTaxResponse (5 / 2) e} ↔ _
+  rw [quadraticDamageProblem_setOf_isTaxResponse, quadraticDamageProblem_welfareMaximizers]
+
 theorem kinkProblem_derivWithin_pin :
     derivWithin kinkProblem.damage (Set.Ici 0) 0 = 1 :=
   derivWithin_kinkProblem_damage
@@ -62,9 +77,29 @@ theorem cappedProblem_pin : (1 : Fin 1 → ℝ) ∈ cappedProblem.welfareMaximiz
 theorem cappedProblem_converse_pin : cappedProblem.IsTaxResponse 1 1 :=
   cappedProblem_isTaxResponse_of_mem_welfareMaximizers
 
+theorem cappedProblem_not_supportsDamageAt_pin : ¬ cappedProblem.SupportsDamageAt 1 1 :=
+  not_supportsDamageAt_cappedProblem
+
+theorem cappedProblem_welfareMaximizers_pin : cappedProblem.welfareMaximizers = {1} :=
+  cappedProblem_welfareMaximizers
+
+theorem cappedProblem_setOf_isTaxResponse_pin : {e | cappedProblem.IsTaxResponse 1 e} = {1} :=
+  cappedProblem_setOf_isTaxResponse
+
+/-- The planner and the firm facing the unit charge choose the same profile, although that charge
+does not support the damage. -/
+theorem cappedProblem_agreement {e : Fin 1 → ℝ} :
+    cappedProblem.IsTaxResponse 1 e ↔ e ∈ cappedProblem.welfareMaximizers := by
+  change e ∈ {e | cappedProblem.IsTaxResponse 1 e} ↔ _
+  rw [cappedProblem_setOf_isTaxResponse, cappedProblem_welfareMaximizers]
+
 #print axioms zeroTotalProblem_mem_welfareMaximizers
 #print axioms twoFirmProblem_isTaxResponse_of_mem_welfareMaximizers
 #print axioms kinkProblem_isTaxResponse_iff
+#print axioms quadraticDamageProblem_welfareMaximizers
+#print axioms quadraticDamageProblem_setOf_isTaxResponse
+#print axioms cappedProblem_welfareMaximizers
+#print axioms cappedProblem_setOf_isTaxResponse
 #print axioms cappedProblem_isTaxResponse_of_mem_welfareMaximizers
 
 end MathEconLibTest.Competition.PigouExamples

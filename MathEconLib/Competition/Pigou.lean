@@ -17,8 +17,12 @@ import Mathlib.Tactic.Linarith
 /-!
 # Pigouvian taxation of a production externality
 
-Firms `i : I` choose nonnegative emission levels `e i`, with private benefit `benefit i`, and
-the damage `damage` depends on total emissions. The model is deterministic and price-taking:
+Agents `i : I` choose nonnegative levels `e i` of an activity, with private benefit `benefit i`,
+and the activity contributes to an aggregate externality: the damage `damage` depends on the total
+`∑ i, e i`. The running example, whose vocabulary the names below follow, is firms choosing their
+emissions; a decreasing damage describes a positive spillover. Several goods, weights and other
+menus of actions are in `MathEconLib.Competition.SupportingPrice`, of which this module is the
+scalar case. The model is deterministic and price-taking:
 each firm takes the per-unit charge `τ` as given, and benefits and damage are measured in the
 same money units. Tax receipts are transfers between firms and the public budget, so they cancel
 in welfare, which is total benefit minus damage and does not subtract tax payments. The charge
