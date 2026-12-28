@@ -95,10 +95,9 @@ variable {α β : Type*} [Fintype α] [Fintype β]
 /-- The mass of the values satisfying a predicate is the mass of the points mapped to them. -/
 private lemma sum_filter_map [DecidableEq β] (d : FinDist α) (f : α → β) (P : β → Prop)
     [DecidablePred P] : ∑ b with P b, d.map f b = ∑ a with P (f a), d a := by
-  simp_rw [map_apply, Finset.sum_filter]
-  simp_rw [← Finset.sum_filter (s := Finset.univ) (p := P)]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun a _ ↦ by simp
+  simp only [map_apply]
+  simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using
+    Finset.sum_fiberwise_eq_sum_filter Finset.univ (Finset.univ.filter P) f (fun a ↦ d a)
 
 /-- Pushing a mixture of pushforwards forward again composes the functions. -/
 private lemma map_finMixture_map {γ δ : Type*} [Fintype γ] [Fintype δ] [DecidableEq β]
