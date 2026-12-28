@@ -44,7 +44,8 @@ example :
     (by
       intro i r hr s
       cases i <;> cases r <;> cases s <;>
-        norm_num [routeX, quote, queueTheta, queueSlope, queueIntercept, xload, useRoute, Fintype.sum_bool] at *)
+        norm_num [routeX, quote, queueTheta, queueSlope, queueIntercept, xload,
+          useRoute, Fintype.sum_bool] at *)
   have he := efficiency_bound queueSlope queueIntercept queueTheta
     (load useRoute routeX) (load useRoute routeY)
     (by intro e; cases e <;> norm_num [queueSlope])
