@@ -147,9 +147,9 @@ end Transfers
 variable [∀ i, MeasurableSpace (T i)]
 variable (E : QuasilinearEnvironment I T O) (μ : Measure (Profile T)) (f : Profile T → O)
 
-/-- Expected welfare of the other agents when `i` reports `r` and they report truthfully, under
-the unconditional opponent law. The integral is totalized: it is `0` when the welfare is not
-integrable, and is the expected welfare only under integrability. -/
+/-- For a probability prior `μ`, the expected welfare of the other agents when `i` reports `r` and
+they report truthfully, provided that welfare is integrable under the unconditional opponent law
+`μ.map (drop i)`. Lean's integral is totalized, so it is `0` when the welfare is not integrable. -/
 def expectedExternality (i : I) (r : T i) : ℝ :=
   ∫ θo, E.welfareExcl i (insert i r θo) (f (insert i r θo)) ∂(μ.map (drop i))
 
@@ -189,11 +189,8 @@ theorem expectedExternality_eq_zero_of_card_eq_one (hI : Fintype.card I = 1) (i 
 /-- With one agent every AGV transfer is zero. -/
 theorem transfer_agv_eq_zero_of_card_eq_one (hI : Fintype.card I = 1) (i : I) (r : Profile T) :
     (agv E μ f).transfer i r = 0 := by
-  have herase : Finset.univ.erase i = ∅ := by
-    rw [← Finset.card_eq_zero, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
-      hI]
   change balancedTransfer _ i r = 0
-  simp [balancedTransfer, herase, expectedExternality_eq_zero_of_card_eq_one E μ f hI]
+  simp [balancedTransfer, hI, expectedExternality_eq_zero_of_card_eq_one E μ f hI]
 
 /-- AGV transfers sum to zero at every report profile, for any number of agents. -/
 theorem isBudgetBalanced_agv : Mechanism.IsBudgetBalanced (agv E μ f) := by
