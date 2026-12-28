@@ -101,10 +101,10 @@ theorem exponent_error :
 theorem production :
     Tendsto (fun i ↦ T.q i / T.m i ^ T.γ) (comap T.m atTop) (𝓝 T.A) := by
   have ha := T.continuity.mono_left T.human_vanishes.le_comap
-  have h := (T.tail.add ha).mul T.exponent_error.exp
+  have h := (T.tail.add ha).mul T.exponent_error.rexp
   rw [zero_add, exp_zero, mul_one] at h
   refine h.congr fun i ↦ ?_
-  simp only [sub_add_cancel]
+  simp only [Pi.mul_apply, Pi.add_apply, sub_add_cancel]
   rw [← rpow_def_of_pos (T.mass i), rpow_sub (T.mass i)]
   have hp := rpow_pos_of_pos (T.mass i) (T.g i)
   have hq := rpow_pos_of_pos (T.mass i) T.γ
@@ -120,7 +120,7 @@ theorem cost_limit (hg : 0 < T.γ) :
     simpa using (h.const_mul T.w).add ((h.const_sub 1).const_mul T.r)
   have hp := T.production.rpow_const (p := T.γ⁻¹) (Or.inl T.coeff.ne')
   refine (unitCost.div hp (rpow_pos_of_pos T.coeff _).ne').congr fun i ↦ ?_
-  rw [div_rpow (T.output i).le (rpow_pos_of_pos (T.mass i) _).le,
+  rw [Pi.div_apply, div_rpow (T.output i).le (rpow_pos_of_pos (T.mass i) _).le,
     ← rpow_mul (T.mass i).le, mul_inv_cancel₀ hg.ne', rpow_one, cost]
   have hm := T.mass i
   have hq := rpow_pos_of_pos (T.output i) T.γ⁻¹
@@ -169,6 +169,35 @@ theorem capacity (hg : T.γ < 1) (p : ℝ) :
     rw [← mul_div_assoc, div_lt_iff₀ (T.mass i)] at hw
     exact hw.not_ge ((T.floor_cost i).trans hi)
   exact (hD i hsmall).trans (mul_le_mul_of_nonneg_left hsmall hd.le)
+
+/-- Continuous scaling on the machine ray produces every sufficiently large
+target exactly. No monotonicity or inverse production function is needed. -/
+theorem machine_match (hg : 0 < T.γ) {b : ℝ} (hb : T.r / T.A ^ T.γ⁻¹ < b) :
+    ∀ᶠ Q : ℝ in atTop, ∃ x > (0 : ℝ), T.q (T.machine x) = Q ∧
+      T.r * x ≤ b * Q ^ T.γ⁻¹ := by
+  obtain ⟨B, hB, hcost⟩ := T.threshold ((T.cost_limit hg).eventually (gt_mem_nhds hb))
+  have hm : Tendsto T.machine atTop (comap T.m atTop) := by
+    apply tendsto_comap_iff.mpr
+    exact tendsto_id.congr' ((eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ (T.scale x hx).symm)
+  have hq : Tendsto (fun x ↦ T.q (T.machine x)) atTop atTop := by
+    apply tendsto_atTop_mono' atTop _ ((tendsto_rpow_atTop hg).const_mul_atTop
+      (half_pos T.coeff))
+    filter_upwards [eventually_gt_atTop (0 : ℝ),
+      hm.eventually (T.production.eventually (lt_mem_nhds (half_lt_self T.coeff)))] with x hx h
+    change T.A / 2 < T.q (T.machine x) / T.m (T.machine x) ^ T.γ at h
+    rw [T.scale x hx] at h
+    exact ((lt_div_iff₀ (rpow_pos_of_pos hx _)).mp h).le
+  filter_upwards [eventually_ge_atTop (T.q (T.machine B))] with Q hQ
+  obtain ⟨y, hy, hyQ⟩ := ((eventually_ge_atTop B).and
+    (hq.eventually (eventually_ge_atTop Q))).exists
+  obtain ⟨x, hx, he⟩ := intermediate_value_Icc hy
+    (T.ray.mono (show Icc B y ⊆ Ioi 0 from fun _ h ↦ hB.trans_le h.1)) ⟨hQ, hyQ⟩
+  have hp := hB.trans_le hx.1
+  refine ⟨x, hp, he, ?_⟩
+  have hc : T.cost (T.machine x) / T.q (T.machine x) ^ T.γ⁻¹ < b :=
+    hcost (T.machine x) (by rw [T.scale x hp]; exact hx.1)
+  have hle := ((div_lt_iff₀ (rpow_pos_of_pos (T.output (T.machine x)) _)).mp hc).le
+  simpa [cost, T.pureMix x hp, T.scale x hp, he] using hle
 
 end Technology
 end MathEconLibExamples.Industry

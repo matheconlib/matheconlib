@@ -21,9 +21,11 @@ public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
+public import MathEconLibExamples.Competition.IndustryLimit
 public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
+public import MathEconLibExamples.Competition.ProductionTail
 public import MathEconLibExamples.Competition.ScaleConcentration
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.Weitzman
