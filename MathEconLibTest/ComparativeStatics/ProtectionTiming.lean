@@ -5,8 +5,8 @@ Authors: Sven Hardy Benson
 -/
 module
 
-import MathEconLib.ComparativeStatics.ProtectionTiming
-import Mathlib.Algebra.Order.Field.Rat
+public import MathEconLib.ComparativeStatics.ProtectionTiming
+public import Mathlib.Algebra.Order.Field.Rat
 
 /-!
 # Discounting versus a construction deadline
@@ -16,9 +16,12 @@ Installation today costs six. A future quote of ten discounted by one half
 favors waiting only if the project will finish on time.
 -/
 
+namespace MathEconLibTest.ProtectionTimingExamples
+
 open MathEconLib.ComparativeStatics.IndustrialResilience
 
-private def project (q : ℚ) (delay : ℕ) : ProtectionTiming (Fin 1) (Fin 1) ℚ where
+/-- One firm with an initial price of six and two periods to finish a later order. -/
+@[expose] public def project (q : ℚ) (delay : ℕ) : ProtectionTiming (Fin 1) (Fin 1) ℚ where
   exposed := fun _ => ∅
   current := ∅
   essential := {0}
@@ -71,3 +74,5 @@ example : (project 12 2).minimum =
   · intro w i
     change (1 / 2 : ℚ) * 12 = 6
     decide +kernel
+
+end MathEconLibTest.ProtectionTimingExamples
