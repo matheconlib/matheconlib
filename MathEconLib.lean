@@ -212,6 +212,7 @@ public import MathEconLib.Optimization.OutageStudy
 public import MathEconLib.Optimization.ResilientCover
 public import MathEconLib.Optimization.ServiceCover
 public import MathEconLib.Optimization.SharedOutage
+public import MathEconLib.Optimization.SharedStudy
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
