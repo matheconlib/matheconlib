@@ -32,11 +32,7 @@ variable {Ω ι : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
 theorem exists_section_on_range {E G : Type*} [AddCommGroup E] [Module ℝ E]
     [AddCommGroup G] [Module ℝ G] (L : E →ₗ[ℝ] G) :
     ∃ R : G →ₗ[ℝ] E, ∀ x, L (R (L x)) = L x := by
-  have hs : Function.Surjective L.rangeRestrict := by
-    rintro ⟨y, x, rfl⟩
-    exact ⟨x, rfl⟩
-  obtain ⟨T, hT⟩ := L.rangeRestrict.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr hs)
+  obtain ⟨T, hT⟩ := L.rangeRestrict.exists_rightInverse_of_surjective L.range_rangeRestrict
   obtain ⟨R, hR⟩ := T.exists_extend
   refine ⟨R, fun x ↦ ?_⟩
   have he : R (L x) = T (L.rangeRestrict x) := DFunLike.congr_fun hR (L.rangeRestrict x)

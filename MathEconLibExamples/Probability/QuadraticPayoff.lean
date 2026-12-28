@@ -8,6 +8,7 @@ module
 
 public import MathEconLib.ForMathlib.MeasureTheory.MartingaleRepresentation
 public import MathEconLib.ForMathlib.MeasureTheory.PredictableGains
+public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import Mathlib.Tactic.Ring
@@ -96,6 +97,18 @@ theorem unique_of_two_signs {P : Measure ℝ} [IsProbabilityMeasure P] (hi : Int
     fun _ _ ↦ stronglyMeasurable_const, ?_⟩
   filter_upwards [hs] with x hx
   rcases hx with rfl | rfl <;> simp [price] <;> ring
+
+/-- A fair draw of the two signs gives a unique equivalent martingale law. -/
+theorem unique_fair_draw :
+    let P := bernoulliMeasure (-1 : ℝ) 1 ⟨1 / 2, by constructor <;> norm_num⟩
+    ∃! Q : Measure ℝ, IsProbabilityMeasure Q ∧ Q ≪ P ∧ P ≪ Q ∧
+      Martingale (fun t ↦ price (min t 1)) information Q := by
+  intro P
+  apply unique_of_two_signs (integrable_bernoulliMeasure _ _ _ id)
+  · rw [show (fun x : ℝ ↦ x) = id from rfl, integral_bernoulliMeasure]
+    norm_num
+  · rw [bernoulliMeasure_def, ae_add_measure_iff]
+    constructor <;> apply Measure.ae_smul_measure <;> simp
 
 /-- All centered Gaussian laws of positive variance are equivalent to the reference law
 and satisfy the required martingale identities. -/

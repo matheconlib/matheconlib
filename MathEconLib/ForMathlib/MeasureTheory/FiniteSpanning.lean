@@ -19,8 +19,9 @@ import Mathlib.MeasureTheory.Measure.Restrict
 
 A family spanning all event indicators modulo null sets must have at least as many
 members as there are disjoint observable events of positive probability. In particular
-it bounds the support of the law of any observable in a Hausdorff space. The family
-may be redundant and the underlying set of outcomes can be infinite.
+it bounds the support of the law of any measurable observation in a Hausdorff space
+with measurable open sets. The family may be redundant and the underlying set of
+outcomes can be infinite.
 -/
 
 namespace MeasureTheory
@@ -59,7 +60,8 @@ public theorem card_le_of_indicator_mem_span_ae {J : Type*} [Fintype J]
   simpa using hlin.fintype_card_le_finrank
 
 /-- If every event indicator has a representation using a fixed finite family, the law
-of every measurable observation has at most that many support points. -/
+of every measurable observation in a Hausdorff space with measurable open sets
+has at most that many support points. -/
 public theorem encard_support_map_le_of_indicator_mem_span_ae
     {E : Type*} [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
     (g : ι → Ω → ℝ) (hs : ∀ A : Set Ω, MeasurableSet A → ∃ a : ι → ℝ,

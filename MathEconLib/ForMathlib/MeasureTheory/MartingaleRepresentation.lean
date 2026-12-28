@@ -29,9 +29,10 @@ bounded predictable trading and deterministic cash. Conversely, trading strategi
 event indicators already imply uniqueness, even if the positions are unbounded. Since
 uniqueness compares laws on the ambient σ-algebra, claims may use that whole σ-algebra.
 
-With `d` traded risks over `T` periods, the proof also bounds the size of the support
-of every observable law by `(d + 1) ^ T`. Applied to real claims this gives the essential
-boundedness needed to pass from the intermediate result to arbitrary claims.
+With `d` traded risks over `T` periods, a measurable observation in a Hausdorff space
+with measurable open sets has at most `(d + 1) ^ T` points in the support of its law
+under uniqueness. For real claims this gives the essential boundedness needed to pass
+from the intermediate result to arbitrary claims.
 
 The proof derives finite spanning sets for the information available at each date. Once
 the earlier signals have finite spanning sets, finitely many elementary trades test all
@@ -42,6 +43,12 @@ finite reconstruction theorem gives both the replicating trades and the next sig
 The last step applies to the ambient σ-algebra.
 
 ## References
+
+Robert C. Dalang, Andrew Morton and Walter Willinger (1988),
+[Equivalent Martingale Measures and No-Arbitrage in Stochastic Securities Market Models](
+https://digitalassets.lib.berkeley.edu/sdtr/ucb/text/182.pdf#page=25), Corollary 3.5.
+We relate uniqueness to replication of all measurable real claims. The corollary
+formulates completeness for nonnegative claims and also gives a partition criterion.
 
 Hans Föllmer and Alexander Schied (2004), [Stochastic Finance](https://doi.org/10.1515/9783110212075),
 chapter 5. We prove the finite-horizon second fundamental theorem by induction on information
@@ -299,7 +306,7 @@ theorem span_reference (hu : ∃! Q : Measure Ω, IsProbabilityMeasure Q ∧ Q �
 
 /-- **Support bound for complete markets.** With `d` traded risks and `T` periods, a unique
 equivalent martingale probability forces the law of every measurable observation in a
-Hausdorff space to have at most `(d + 1) ^ T` support points. -/
+Hausdorff space with measurable open sets to have at most `(d + 1) ^ T` support points. -/
 public theorem encard_support_map_le_of_existsUnique_equivalent_martingale
     (hu : ∃! Q : Measure Ω, IsProbabilityMeasure Q ∧ Q ≪ P ∧ P ≪ Q ∧
       Martingale (fun n ↦ S (min n T)) 𝓕 Q)
