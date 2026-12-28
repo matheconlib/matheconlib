@@ -57,6 +57,7 @@ public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
+public import MathEconLibExamples.Matching.RosterUniformPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency
@@ -92,6 +93,8 @@ Concrete economic models illustrate the library's definitions and results.
   for individuals and aggregate crime under a fixed type distribution.
 * A two-couple marriage market has distinct stable outcomes whose lattice join,
   meet, and intrinsic ideal representations are checked explicitly.
+* In a one-hospital market, a substitutable completion changes the choice on exactly one
+  menu and preserves the entire stable set under both rankings of a doctor’s two terms.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.
