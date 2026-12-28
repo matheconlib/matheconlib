@@ -149,6 +149,7 @@ import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.ProductivityGain
 import MathEconLibTest.Optimization.Scarcity
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete

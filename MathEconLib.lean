@@ -208,6 +208,7 @@ public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
+public import MathEconLib.Optimization.ProductivityGain
 public import MathEconLib.Optimization.Scarcity
 public import MathEconLib.Optimization.ScenarioTargets
 public import MathEconLib.Preferences
