@@ -32,7 +32,7 @@ example (ha : IsLUB (Set.range ask) a) (hb : IsGLB (Set.range bid) b)
     max 0 d ≤ max 0 (a - b) :=
   contingentSupport_le_fixed ha hb hd
 
-private def quoteLot (w : Bool) : ℝ := if w then 3 else 1
+def quoteLot (w : Bool) : ℝ := if w then 3 else 1
 
 /- Both parties agree in each state. Fixing the price costs two. -/
 example :
