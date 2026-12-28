@@ -151,6 +151,7 @@ import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Optimization.FacilitySplit
 import MathEconLibTest.Optimization.ResilientCover
 import MathEconLibTest.Optimization.ServiceCover
+import MathEconLibTest.Optimization.SharedOutage
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
