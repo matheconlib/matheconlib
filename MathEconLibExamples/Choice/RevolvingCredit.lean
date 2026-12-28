@@ -117,7 +117,8 @@ private theorem lower (hk : s.advance ≤ k) (hr : 0 ≤ r) (hc : r ≤ cap s)
     exact ⟨by linarith, by linarith, by linarith⟩
   · linarith
 
-private theorem attain (ht : 0 ≤ t.ceiling) (h : v ≤ (step s t).ceiling ∧ required (step s t) v ≤ k) :
+private theorem attain (ht : 0 ≤ t.ceiling)
+    (h : v ≤ (step s t).ceiling ∧ required (step s t) v ≤ k) :
     let z := collect s t k
     s.advance ≤ k ∧ 0 ≤ z ∧ z ≤ cap s ∧ promise s v z ≤ t.ceiling ∧
       required t (promise s v z) ≤ k - s.advance + z := by
