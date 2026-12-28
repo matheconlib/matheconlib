@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sven Hardy Benson
+-/
+module
+
+public import MathEconLibExamples.Competition.TechnologySubstitution
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Investment in labor-saving technology
+
+A productivity gain z above baseline a costs c z + k z². Equal increases
+in output per unit of labor cost strictly more at higher adoption levels.
+Labor per unit becomes 1 / (a + z). The planner pays investment plus the
+remaining external production bill. An organizational requirement can
+impose a lower bound on z even after external purchases have stopped.
+-/
+
+@[expose] public noncomputable section
+
+namespace MathEconLibExamples.SparseIndustry.Substitution.Adoption
+
+variable {a B c k L z : ℝ}
+
+/-- Expenditure for a productivity gain z. -/
+def spend (c k z : ℝ) := c * z + k * z ^ 2
+
+/-- Optimized production expenditure plus adoption expenditure. -/
+def total (a B c k z : ℝ) := spend c k z + max 0 (1 - (a + z) * B)
+
+/-- The marginal optimum is capped at self-sufficiency, then raised
+to the minimum productivity gain required by the organization. -/
+def choice (a B c k L : ℝ) := max L (min (1 / B - a) ((B - c) / (2 * k)))
+
+theorem diminishing {u v d : ℝ} (hk : 0 < k) (h : u < v) (hd : 0 < d) :
+    spend c k (u + d) - spend c k u < spend c k (v + d) - spend c k v := by
+  unfold spend
+  linarith [mul_pos (mul_pos hk hd) (sub_pos.mpr h)]
+
+private theorem strict (hB : 0 < B) (hc : 0 ≤ c) (hk : 0 < k)
+    (hL : 0 ≤ L) (hz : L ≤ z) (hne : z ≠ choice a B c k L) :
+    total a B c k (choice a B c k L) < total a B c k z := by
+  let x := choice a B c k L
+  have hbase : L ≤ x := le_max_left _ _
+  have hx := hL.trans hbase
+  have hq : 0 < k * (z - x) ^ 2 := mul_pos hk (sq_pos_of_ne_zero (sub_ne_zero.mpr hne))
+  have hd : 0 < 2 * k := by positivity
+  change total a B c k x < total a B c k z
+  unfold total spend
+  rcases lt_or_gt_of_ne (show z ≠ x from hne) with h | h
+  · have hl : L < x := hz.trans_lt h
+    have he : x = min (1 / B - a) ((B - c) / (2 * k)) := by
+      exact max_eq_right (le_of_not_gt fun hm ↦ hl.ne (max_eq_left hm.le).symm)
+    have h₁ : x ≤ 1 / B - a := he.trans_le (min_le_left _ _)
+    have h₂ : x ≤ (B - c) / (2 * k) := he.trans_le (min_le_right _ _)
+    have h₃ := (le_div_iff₀ hB).mp (show a + x ≤ 1 / B by linarith)
+    have h₄ := (le_div_iff₀ hd).mp h₂
+    rw [max_eq_right (sub_nonneg.mpr h₃)]
+    linarith [mul_nonneg (sub_nonneg.mpr h₄) (sub_nonneg.mpr h.le),
+      le_max_right (0 : ℝ) (1 - (a + z) * B)]
+  · have hm : min (1 / B - a) ((B - c) / (2 * k)) ≤ x := le_max_right _ _
+    rcases min_le_iff.mp hm with ht | ht
+    · have h₁ := (div_le_iff₀ hB).mp (show 1 / B ≤ a + x by linarith)
+      rw [max_eq_left (sub_nonpos.mpr h₁)]
+      linarith [mul_nonneg hc (sub_nonneg.mpr h.le),
+        mul_nonneg (mul_nonneg hk.le hx) (sub_nonneg.mpr h.le),
+        le_max_left (0 : ℝ) (1 - (a + z) * B)]
+    · have h₁ := (div_le_iff₀ hd).mp ht
+      have h₂ := mul_nonneg (sub_nonneg.mpr h₁) (sub_nonneg.mpr h.le)
+      rcases le_total 0 (1 - (a + x) * B) with hu | hu
+      · rw [max_eq_right hu]
+        linarith [le_max_right (0 : ℝ) (1 - (a + z) * B)]
+      · rw [max_eq_left hu]
+        linarith [mul_nonneg hc (sub_nonneg.mpr h.le),
+          mul_nonneg (mul_nonneg hk.le hx) (sub_nonneg.mpr h.le),
+          le_max_left (0 : ℝ) (1 - (a + z) * B)]
+
+/-- Unique solution for any nonnegative minimum adoption requirement. -/
+theorem optimal_iff (hB : 0 < B) (hc : 0 ≤ c) (hk : 0 < k) (hL : 0 ≤ L) :
+    (L ≤ z ∧ ∀ y, L ≤ y → total a B c k z ≤ total a B c k y) ↔
+      z = choice a B c k L := by
+  have h : L ≤ choice a B c k L := le_max_left _ _
+  constructor
+  · rintro ⟨hz, hm⟩
+    by_contra hn
+    exact (strict hB hc hk hL hz hn).not_ge (hm _ h)
+  · rintro rfl
+    refine ⟨h, fun y hy ↦ ?_⟩
+    by_cases he : y = choice a B c k L
+    · exact le_of_eq (congrArg _ he.symm)
+    · exact (strict hB hc hk hL hy he).le
+
+/-- Positive voluntary adoption requires both residual external demand
+and an initial marginal cost below the aggregate labor endowment. -/
+theorem invest_iff (hB : 0 < B) (hk : 0 < k) :
+    0 < choice a B c k 0 ↔ a * B < 1 ∧ c < B := by
+  simp [choice, lt_min_iff, sub_pos, lt_div_iff₀ hB, div_pos_iff_of_pos_right,
+    show 0 < 2 * k by positivity]
+
+variable {I : Type} [DecidableEq I] [Fintype I] {b : I → ℝ} {x : Profile I}
+
+/-- Link the scalar objective to the actual optimal industry at z. -/
+theorem bill (ha : 0 < a) (hz : 0 ≤ z) (hb : ∀ i, 0 < b i)
+    (hx : Optimal (menu I (1 / (a + z))) b x) :
+    spend c k z + x none = total a (∑ i, b i) c k z := by
+  rw [cost (by positivity) hb hx]
+  simp [total]
+
+/-- A cost-minimizing industry exists at each feasible investment. -/
+theorem industry (ha : 0 < a) (hz : 0 ≤ z) (hb : ∀ i, 0 < b i) :
+    ∃ x, Optimal (menu I (1 / (a + z))) b x := by
+  have ht : 0 < 1 / (a + z) := by positivity
+  rcases le_total (∑ i, b i) (1 / (a + z)) with h | h
+  · obtain ⟨y, hy, _⟩ := scarce ht hb h
+    exact ⟨y, hy⟩
+  · obtain ⟨y, hy, _⟩ := cover ht hb Finset.univ h
+    exact ⟨y, hy⟩
+
+end MathEconLibExamples.SparseIndustry.Substitution.Adoption
