@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
-# Pigou's rule on two small problems
+# Pigou's rule and its converse on small problems
 
 `twoFirmProblem` has two firms and linear damage `D T = T`, so the marginal damage is `1`
 everywhere. Firm `0` has benefit `2x - x² / 2` and emits `1`; firm `1` has benefit `x / 2`, below
