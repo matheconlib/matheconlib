@@ -8,6 +8,7 @@ module
 public import MathEconLib.GameTheory.Strategic.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Fin
+import MathEconLib.ForMathlib.FinsetUpdate
 import Mathlib.Tactic
 
 /-!
@@ -36,6 +37,17 @@ open MathEconLib.GameTheory
 /-- Profit with inverse demand `a - b * Q` and common marginal cost `k`. -/
 def profit {n : ℕ} (a b k : ℝ) (i : Fin n) (q : Fin n → ℝ) : ℝ :=
   q i * (a - b * ∑ j, q j - k)
+
+/-- One-date profit difference from replacing firm `i`'s quantity by `x`.
+Only the sum of quantities is used. -/
+theorem profit_update_sub {n : ℕ} (a b k : ℝ) (i : Fin n) (q : Fin n → ℝ) (x : ℝ) :
+    profit a b k i (Function.update q i x) - profit a b k i q =
+      (x - q i) * (a - b * ∑ j, q j - k - b * x) := by
+  have htotal : (∑ j, Function.update q i x j) = x + ∑ j, q j - q i := by
+    rw [sum_update_univ, ← add_sum_erase _ q (mem_univ i)]
+    ring
+  simp only [profit, Function.update_self, htotal]
+  ring
 
 /-- Auxiliary real-quantity game used to separate optimality from nonnegative feasibility. -/
 def unconstrainedGame (n : ℕ) (a b k : ℝ) : StrategicGame (Fin n) (fun _ => ℝ) ℝ where

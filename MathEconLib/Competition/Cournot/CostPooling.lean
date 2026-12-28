@@ -7,7 +7,6 @@ module
 
 public import MathEconLib.Competition.Cournot.Linear
 public import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
@@ -69,11 +68,7 @@ private theorem revenue {Q : T → ℝ} {q : T → Fin n → ℝ}
     (a b k : ℝ) (i : Fin n) (x : ℝ) (t : T) :
     profit a b k i (Function.update (q t) i x) - profit a b k i (q t) =
       (x - q t i) * (a - b * Q t - k - b * x) := by
-  have hs : (∑ j, Function.update (q t) i x j) = x + (Q t - q t i) := by
-    rw [sum_update_of_mem (mem_univ i), ← hq.2 t, sdiff_singleton_eq_erase,
-      ← sum_erase_add _ _ (mem_univ i), add_sub_cancel_right]
-  simp only [profit, Function.update_self, hs, hq.2 t]
-  ring
+  rw [profit_update_sub, hq.2]
 
 private theorem savings [Nonempty T] (z : T → ℝ) (hz : ∀ t, 0 ≤ z t) (C : ℝ → ℝ)
     (hc : ConvexOn ℝ (Set.Ici 0) C) (hm : MonotoneOn C (Set.Ici 0))
