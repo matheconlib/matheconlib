@@ -28,8 +28,10 @@ public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.ResearchEntry
 public import MathEconLibExamples.Competition.ScientificDiversity
+public import MathEconLibExamples.Competition.SharedProcurement
 public import MathEconLibExamples.Competition.SupportingPrice
 public import MathEconLibExamples.Competition.TruthfulFunding
+public import MathEconLibExamples.Competition.TwoLabProcurement
 public import MathEconLibExamples.Competition.UncertainDiscovery
 public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.ContractTheory.HiddenAction
