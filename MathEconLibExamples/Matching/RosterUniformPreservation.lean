@@ -52,7 +52,7 @@ theorem staff_consistent : staff.Consistent := by
   intro V U h₁ h₂
   exact Set.Subset.antisymm h₂ h₁
 
-/-- Among A's offers, B's presence breaks the tie in favor of `a`. -/
+/-- When A offers both terms, the hospital chooses `a` exactly when B is present. -/
 def accepts (Y : Set Term) : Term → Prop
   | a => b ∈ Y ∨ a' ∉ Y
   | a' => b ∉ Y ∨ a ∉ Y
@@ -181,9 +181,11 @@ theorem completion_eq_of_ne_pair {Y : Set Term} (hY : Y ≠ {a, a'}) :
       cases z <;> simp [ha, ha', hb]
   apply completion_properties.1.eq_of_injOn_menu
   intro x hx y hy he
-  cases x <;> cases y <;> simp [doctor] at he ⊢
-  · exact missing hx hy
-  · exact missing hy hx
+  cases x <;> cases y <;> first
+    | rfl
+    | exact (missing hx hy).elim
+    | exact (missing hy hx).elim
+    | simp [doctor] at he
 
 /-- The term `a` as an element of A's set of contracts. -/
 def aTerm : {z : Term // doctor z = false} := ⟨a, rfl⟩
@@ -209,10 +211,12 @@ private theorem plan_terms (t : {z : Term // doctor z = false}) :
     · exact ⟨⟨false, ⟨a, rfl⟩⟩, h.symm⟩
     · exact ⟨⟨true, ⟨b, rfl⟩⟩, (Set.mem_singleton_iff.mp h).symm⟩
 
-variable [∀ i, LinearOrder {z : Term // doctor z = i}]
+variable (p : ∀ i, LinearOrder {z : Term // doctor z = i})
 
 private theorem a_mem_menu (t : {z : Term // doctor z = false}) :
+    letI := p
     a ∈ (plan t).improvementMenu ↔ t ≤ aTerm := by
+  let _ := p
   constructor
   · exact fun h ↦ h ⟨false, ⟨a, rfl⟩⟩ rfl
   · rintro h ⟨i, hi⟩ he
@@ -220,11 +224,14 @@ private theorem a_mem_menu (t : {z : Term // doctor z = false}) :
     · exact h
     · cases he
 
-/-- The hospital can always keep its preferred term when both doctors are present. -/
-theorem stable_ab : (rosterMarket doctor hospital).Stable {a, b} := by
+/-- If A receives `a`, the hospital rejects any deviation to `a'` in the presence of `b`. -/
+theorem stable_ab :
+    letI := p
+    (rosterMarket doctor hospital).Stable {a, b} := by
+  let _ := p
   change (rosterMarket doctor hospital).Stable {aTerm.1, b}
   rw [← plan_terms aTerm, rosterMarket_stable_terms_iff doctor feasible consistent, plan_terms]
-  have ha := (a_mem_menu aTerm).mpr le_rfl
+  have ha := (a_mem_menu p aTerm).mpr le_rfl
   have hb : b ∈ (plan aTerm).improvementMenu :=
     (plan aTerm).terms_subset_improvementMenu (by
       rw [plan_terms]
@@ -234,7 +241,10 @@ theorem stable_ab : (rosterMarket doctor hospital).Stable {a, b} := by
   cases z <;> simp [mem_hospital, accepts, ha, hb]
 
 /-- The alternative assignment survives exactly when A declines the deviation to `a`. -/
-theorem stable_alt_iff : (rosterMarket doctor hospital).Stable {a', b} ↔ aTerm < altTerm := by
+theorem stable_alt_iff :
+    letI := p
+    (rosterMarket doctor hospital).Stable {a', b} ↔ aTerm < altTerm := by
+  let _ := p
   change (rosterMarket doctor hospital).Stable {altTerm.1, b} ↔ _
   rw [← plan_terms altTerm, rosterMarket_stable_terms_iff doctor feasible consistent, plan_terms]
   change hospital (plan altTerm).improvementMenu = {a', b} ↔ _
@@ -247,11 +257,11 @@ theorem stable_alt_iff : (rosterMarket doctor hospital).Stable {a', b} ↔ aTerm
     apply lt_of_not_ge
     intro hle
     have ha : a ∈ hospital (plan altTerm).improvementMenu :=
-      ⟨(a_mem_menu altTerm).mpr hle, Or.inl hb⟩
+      ⟨(a_mem_menu p altTerm).mpr hle, Or.inl hb⟩
     rw [h] at ha
     simp at ha
   · intro h
-    have ha := mt (a_mem_menu altTerm).mp (not_le.mpr h)
+    have ha := mt (a_mem_menu p altTerm).mp (not_le.mpr h)
     have ha' : a' ∈ (plan altTerm).improvementMenu :=
       (plan altTerm).terms_subset_improvementMenu (by rw [plan_terms]; exact Set.mem_insert _ _)
     ext z
@@ -259,8 +269,10 @@ theorem stable_alt_iff : (rosterMarket doctor hospital).Stable {a', b} ↔ aTerm
 
 /-- These are all the stable assignments of the original market. -/
 theorem stable_iff (Y : Set Term) :
+    letI := p
     (rosterMarket doctor hospital).Stable Y ↔
       Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm := by
+  let _ := p
   constructor
   · intro hs
     obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable doctor roster staff_substitutable
@@ -277,16 +289,18 @@ theorem stable_iff (Y : Set Term) :
     rcases ht with h | h
     · exact Or.inl (by rw [h])
     · rw [h] at hs
-      exact Or.inr ⟨by rw [h], stable_alt_iff.mp hs⟩
+      exact Or.inr ⟨by rw [h], (stable_alt_iff p).mp hs⟩
   · rintro (rfl | ⟨rfl, h⟩)
-    · exact stable_ab
-    · exact stable_alt_iff.mpr h
+    · exact stable_ab p
+    · exact (stable_alt_iff p).mpr h
 
 /-- The same completion reproduces both stable sets as A's ranking varies. -/
 theorem stable_completion_iff (Y : Set Term) :
+    letI := p
     (rosterMarket doctor (uniformRosterCompletion doctor staff hospital)).Stable Y ↔
-      Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm :=
-  (rosterMarket_stable_uniformRosterCompletion_iff roster feasible staff_substitutable
-    staff_consistent consistent full).trans (stable_iff Y)
+      Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm := by
+  let _ := p
+  exact (rosterMarket_stable_uniformRosterCompletion_iff roster feasible staff_substitutable
+    staff_consistent consistent full).trans (stable_iff p Y)
 
 end MathEconLibExamples.Matching.RosterUniformPreservation
