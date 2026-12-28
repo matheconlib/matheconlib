@@ -104,7 +104,7 @@ theorem production :
   have h := (T.tail.add ha).mul T.exponent_error.rexp
   rw [zero_add, exp_zero, mul_one] at h
   refine h.congr fun i ↦ ?_
-  simp only [Pi.mul_apply, Pi.add_apply, sub_add_cancel]
+  simp only [sub_add_cancel]
   rw [← rpow_def_of_pos (T.mass i), rpow_sub (T.mass i)]
   have hp := rpow_pos_of_pos (T.mass i) (T.g i)
   have hq := rpow_pos_of_pos (T.mass i) T.γ
@@ -200,4 +200,13 @@ theorem machine_match (hg : 0 < T.γ) {b : ℝ} (hb : T.r / T.A ^ T.γ⁻¹ < b)
   simpa [cost, T.pureMix x hp, T.scale x hp, he] using hle
 
 end Technology
+
+/-- A check on the mixing hypothesis. An exponent drift that tends to zero
+at the reciprocal-log rate leaves a permanent multiplicative distortion. -/
+theorem slow_drift (γ m : ℝ) (hm : 1 < m) :
+    m ^ (γ + 1 / log m) / m ^ γ = exp 1 := by
+  have hp := zero_lt_one.trans hm
+  rw [← rpow_sub hp, add_sub_cancel_left, rpow_def_of_pos hp,
+    mul_one_div, div_self (Real.log_pos hm).ne']
+
 end MathEconLibExamples.Industry

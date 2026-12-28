@@ -18,7 +18,7 @@ import Mathlib.Tactic.Ring
 Imas, Koh and Legg, *Organizing Intelligence* (2026), Proposition 3,
 https://arxiv.org/abs/2611.05417. We use the welfare and price-support
 implications of equilibrium. Demand enters through two gross benefit bounds:
-an upper price and a profitable interval for atomistic machine replication.
+an upper price and the right limit of average benefit at zero.
 -/
 
 @[expose] public noncomputable section
@@ -33,7 +33,7 @@ variable {F : Type*} [MeasurableSpace F] {T : Technology F}
 /-- Positive firms are measured by μ. Their output shares are s. The
 remaining production uses a mass of atomistic inputs with bounded productivity
 and at least the cheaper input price. The feasible set uses (output, cost). -/
-structure Industry (T : Technology F) where
+structure Markets (T : Technology F) where
   μ : ℕ → Measure F
   s : ℕ → F → ℝ
   Q : ℕ → ℝ
@@ -57,25 +57,32 @@ structure Industry (T : Technology F) where
   priceBound : ∃ p > (0 : ℝ), ∀ n q, 0 ≤ q → benefit n q ≤ p * q
   rate : ℝ
   replicate : ∀ n q, 0 ≤ q → feasible n q (rate * q)
-  viable : ∃ z > (0 : ℝ), ∃ b > rate, ∀ n : ℕ, b * (n * z) ≤ benefit n (n * z)
+  scaleDemand : ∀ n : ℕ, ∀ z > (0 : ℝ), benefit n (n * z) = n * benefit 1 z
+  viable : ∃ p > rate, Tendsto (fun z ↦ benefit 1 z / z) (𝓝[>] 0) (𝓝 p)
 
-namespace Industry
+namespace Markets
 
-variable (E : Industry T)
+variable (E : Markets T)
 
 /-- The welfare of a viable replicated machine plan grows linearly. -/
 theorem growth : Tendsto E.Q atTop atTop := by
   obtain ⟨p, hp, hu⟩ := E.priceBound
-  obtain ⟨z, hz, b, hb, hv⟩ := E.viable
-  have hc := div_pos (mul_pos (sub_pos.mpr hb) hz) hp
+  obtain ⟨b, hb, hv⟩ := E.viable
+  obtain ⟨z, hz, hz'⟩ := ((eventually_mem_nhdsWithin : ∀ᶠ z : ℝ in 𝓝[>] 0, z ∈ Set.Ioi (0 : ℝ)).and
+    (hv.eventually (lt_mem_nhds hb))).exists
+  have hz₀ : 0 < z := hz
+  have hgain : 0 < E.benefit 1 z - E.rate * z :=
+    sub_pos.mpr ((lt_div_iff₀ hz₀).mp hz')
+  have hc := div_pos hgain hp
   refine tendsto_atTop_mono (fun n ↦ ?_) (tendsto_natCast_atTop_atTop.const_mul_atTop hc)
-  have he := E.efficient n _ _ (E.replicate n (n * z) (mul_nonneg (Nat.cast_nonneg n) hz.le))
+  have he := E.efficient n _ _ (E.replicate n (n * z) (mul_nonneg (Nat.cast_nonneg n) hz₀.le))
   have hcost : 0 ≤ ∫ i, T.cost i ∂(E.μ n) :=
     integral_nonneg fun i ↦ (mul_nonneg (lt_min T.wage T.rent).le
       (T.mass i).le).trans (T.floor_cost i)
   have hpay := (mul_nonneg (lt_min T.wage T.rent).le (E.atom_nonneg n)).trans (E.inputs n)
   rw [div_mul_eq_mul_div, div_le_iff₀ hp]
-  linarith [hv n, hu n _ (E.total n)]
+  rw [E.scaleDemand n z hz₀] at he
+  linarith [hu n _ (E.total n)]
 
 /-- A pure machine plan producing exactly the target is an admissible
 surplus comparison. Its benefit cancels without any differentiability. -/
@@ -144,9 +151,9 @@ theorem subcritical (h : E.Support) (hg : T.γ < 1) :
   have he := ENNReal.tendsto_ofReal hu
   rw [ENNReal.ofReal_zero] at he
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he
-    (Eventually.of_forall fun _ ↦ zero_le _) ?_
+    (Eventually.of_forall fun _ ↦ bot_le) ?_
   filter_upwards [E.growth.eventually (eventually_gt_atTop (0 : ℝ))] with n hn
-  apply essSup_le_of_ae_le
+  refine essSup_le_of_ae_le _ ?_
   filter_upwards [hK n] with i hi
   exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ hn).mpr (by rw [mul_comm]; exact hi))
 
@@ -155,5 +162,13 @@ theorem subcritical_index (h : E.Support) (hg : T.γ < 1) :
   obtain ⟨K, hk, hK⟩ := E.bounded h hg
   exact disperses E.μ E.s E.shares E.Q E.growth hk hK
 
-end Industry
+/-- Proposition 3 for the supported efficient industries above. Neither
+implication specifies the boundary case γ = 1. -/
+theorem proposition_three (h : E.Support) :
+    (T.γ < 1 → Tendsto (fun n ↦ essSup (fun i ↦ ENNReal.ofReal (E.s n i)) (E.μ n))
+      atTop (𝓝 0)) ∧
+    (1 < T.γ → Tendsto (fun n ↦ concentration (E.μ n) (E.s n)) atTop (𝓝 1)) :=
+  ⟨E.subcritical h, E.supercritical⟩
+
+end Markets
 end MathEconLibExamples.Industry
