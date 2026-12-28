@@ -6,7 +6,7 @@ decision. It requires Lean from the project toolchain and Python 3.10 or later.
 
 ## Try the regression case
 
-From the project root run `bash scripts/review-evidence/test.sh`. The test builds
+From the project root run `lake env bash scripts/review-evidence/test.sh`. The test builds
 two versions of a small Lean module in temporary directories. Strengthening a
 hypothesis changes a signature. Renaming a binder does not. A proof that now
 uses `source` adds a caller, while mentioning `Other.source` in prose does not.

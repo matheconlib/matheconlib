@@ -6,9 +6,9 @@ t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 for d in before after; do
   mkdir "$t/$d"
-  cp "tests/$d/Probe.lean" "$t/$d/"
+  cp "../tests/fixtures/review-evidence/$d/Probe.lean" "$t/$d/"
   (cd "$t/$d"; lean -o Probe.olean Probe.lean
-   LEAN_PATH=$PWD python3 "$root/review.py" scan --local "$d" "../$d.json" Probe > "../$d.id")
+   LEAN_PATH="$PWD:${LEAN_PATH:-}" python3 "$root/review.py" scan --local "$d" "../$d.json" Probe > "../$d.id")
 done
 a=$(cat "$t/before.id")
 b=$(cat "$t/after.id")
@@ -26,6 +26,6 @@ print('PASS signature, rename, body edge, namespace, comment, unused, removal')
 PY
 if python3 review.py diff "$t/before.json" "$b" "$t/after.json" "$b" "$t/x" 2>"$t/err"; then exit 1; fi
 grep -q "snapshot receipt mismatch" "$t/err"
-if LEAN_PATH=$t python3 review.py scan --local missing "$t/x" NoSuchModuleForReview 2>"$t/err"; then exit 1; fi
+if LEAN_PATH="$t:${LEAN_PATH:-}" python3 review.py scan --local missing "$t/x" NoSuchModuleForReview 2>"$t/err"; then exit 1; fi
 grep -q "unknown module prefix" "$t/err"
 echo 'PASS changed receipt and missing artifact rejected'

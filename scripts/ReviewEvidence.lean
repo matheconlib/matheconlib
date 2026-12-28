@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
 import Lean
+import Mathlib.Tactic.Linter.Style
 open Lean
 
 -- Names on binders and editor metadata do not affect the structural key.
-partial def shape : Expr → Json
+private partial def shape : Expr → Json
   | .forallE _ a b i => toJson ("forall", reprStr i, shape a, shape b)
   | .lam _ a b i => toJson ("lam", reprStr i, shape a, shape b)
   | .letE _ a b c d => toJson ("let", d, shape a, shape b, shape c)
@@ -20,7 +21,7 @@ partial def shape : Expr → Json
   | .lit l => toJson ("literal", reprStr l)
   | e => toJson ("unexpected", reprStr e)
 
-def names (ns : Array Name) := (ns.map toString).qsort (· < ·)
+private def names (ns : Array Name) := (ns.map toString).qsort (· < ·)
 
 unsafe def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)

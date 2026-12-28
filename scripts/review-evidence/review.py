@@ -137,7 +137,7 @@ def main():
             require(not subprocess.check_output(['git', 'status', '--porcelain']), 'dirty worktree')
             return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
         rev = revision()
-        raw = subprocess.check_output(['lean', '--run', str(ROOT / 'Read.lean'), *args.modules], text=True)
+        raw = subprocess.check_output(['lean', '--run', str(ROOT.parent / 'ReviewEvidence.lean'), *args.modules], text=True)
         obj = snapshot(raw.splitlines(), rev, args.modules)
         require(revision() == rev, 'revision moved')
         data = encode(obj)
