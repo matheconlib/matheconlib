@@ -22,10 +22,14 @@ public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.CoordinatedFunding
+public import MathEconLibExamples.Competition.DiscoveryCorrelation
 public import MathEconLibExamples.Competition.FieldPortfolio
+public import MathEconLibExamples.Competition.FundingFrontier
+public import MathEconLibExamples.Competition.FundingLottery
 public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
+public import MathEconLibExamples.Competition.PriorityLottery
 public import MathEconLibExamples.Competition.ResearchEntry
 public import MathEconLibExamples.Competition.ScientificDiversity
 public import MathEconLibExamples.Competition.SharedProcurement
