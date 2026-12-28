@@ -88,6 +88,7 @@ import MathEconLibTest.GameTheory.MinimaxCompactPublicImport
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.MixedDeviationIntegrability
 import MathEconLibTest.GameTheory.OrderedPayoffs
+import MathEconLibTest.GameTheory.PersuasionDecisionValue
 import MathEconLibTest.GameTheory.PersuasionNull
 import MathEconLibTest.GameTheory.PersuasionPublicImport
 import MathEconLibTest.GameTheory.PointwiseInterim
