@@ -158,4 +158,18 @@ theorem isObedient_kgSignal :
   · simp only [posterior_kgSignal_true]
     cases b <;> norm_num
 
+-- The conviction recommendation is weakly optimal, but a judge who acquits on ties
+-- never convicts under this same experiment.
+example :
+    BayesCorrelated.IsObedient (receiverGame judgeUtility) prior noSignal
+      (recommendationRule kgSignal) ∧
+    senderValue prior kgSignal (fun μ ↦ if 1 / 2 < μ.pmf true then 1 else 0) = 0 := by
+  refine ⟨isObedient_kgSignal, ?_⟩
+  have ht : 0 < (signalLaw prior kgSignal).pmf true := by rw [signalLaw_kgSignal_true]; norm_num
+  have hf : 0 < (signalLaw prior kgSignal).pmf false := by
+    rw [signalLaw_kgSignal_false]; norm_num
+  rw [senderValue, Fintype.sum_bool, dite_eq_left ht, dite_eq_left hf]
+  rw [posterior_kgSignal_true, posterior_kgSignal_false]
+  norm_num
+
 end MathEconLibExamples.GameTheory.ProsecutorJudge
