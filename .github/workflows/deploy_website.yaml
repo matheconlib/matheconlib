@@ -14,10 +14,13 @@ permissions:
 
 concurrency:
   group: matheconlib-website
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
+    if: github.repository == 'matheconlib/matheconlib' && github.ref == 'refs/heads/main'
+    environment: website-production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -41,7 +44,25 @@ jobs:
       - name: Build the website
         run: npm run build
 
+      - name: Check that the built website still matches main
+        id: freshness
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags --depth=1 origin refs/heads/main
+          status=0
+          git diff --quiet HEAD FETCH_HEAD -- website/ .github/workflows/deploy_website.yaml || status=$?
+          case "$status" in
+            0) echo 'deploy=true' >> "$GITHUB_OUTPUT" ;;
+            1)
+              echo '::notice::Website inputs changed on main; skipping this superseded deployment.'
+              echo 'deploy=false' >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
       - name: Deploy to Cloudflare Workers
+        if: steps.freshness.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CF_MATHECON_PASS }}

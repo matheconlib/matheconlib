@@ -38,9 +38,10 @@ npm run deploy
 
 The GitHub Actions workflow at `.github/workflows/deploy_website.yaml` deploys
 the site whenever website changes reach `main` or the workflow is manually
-dispatched. Merging this configuration into `main` triggers deployment; wait
+dispatched on `main`. Merging this configuration into `main` triggers deployment; wait
 for the required content and launch approvals before merging. It requires
-two GitHub Actions repository secrets:
+two GitHub Actions secrets in the protected `website-production` environment,
+which accepts deployments only from `main`:
 
 - `CF_MATHECON_PASS`: a Cloudflare API token with Workers edit access
 - `CF_MATHECON_ACCT`: the Cloudflare account ID that owns the Worker

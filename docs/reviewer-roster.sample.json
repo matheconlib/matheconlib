@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "note": "SYNTHETIC SAMPLE ONLY. These accounts are placeholders, not an approved roster. Maintainers must author and authorize the real roster; the router refuses files marked synthetic unless --allow-synthetic-roster is passed.",
+  "reviewers": [
+    {"login": "sample-econ-reviewer", "lanes": ["econ-math-semantics"]},
+    {"login": "sample-lean-reviewer", "lanes": ["lean-api-design"]},
+    {"login": "sample-both-lanes-reviewer", "lanes": ["econ-math-semantics", "lean-api-design"]}
+  ]
+}

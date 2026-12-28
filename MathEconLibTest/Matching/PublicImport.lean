@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Ayan. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Ayan, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Ayan
+Authors: Scott Duke Kominers, Ayan, Sven Hardy Benson
 -/
 module
 
@@ -76,6 +76,32 @@ example : mkt.IsStableMatching mkt.womanGaleShapleyComputable :=
   mkt.stable_womanGaleShapleyComputable_via_fixedPoints
 
 end Marriage
+
+section SeededRejections
+
+open Function
+
+variable {M W : Type*} [Fintype M] [Fintype W] (mkt : MarriageMarket M W)
+
+/-! An enumeration branch can exclude a pair without losing a stable matching
+that already avoids it. These tests exercise the public root, including the
+unchanged empty-seed theorem. -/
+
+example (n : ℕ) {R₀ : Set (M × W)} {ν : M ≃. W}
+    (hν : mkt.IsStableMatching ν) (hR₀ : ∀ p ∈ R₀, p ∉ mkt.graphOf ν) :
+    ∀ p ∈ mkt.gsStep^[n] R₀, p ∉ mkt.graphOf ν :=
+  mkt.gs_iterate_avoids_stable n hν hR₀
+
+example (n : ℕ) {excluded : M × W}
+    (h : excluded ∉ mkt.graphOf mkt.galeShapley) :
+    ∀ p ∈ mkt.gsStep^[n] ({excluded} : Set (M × W)), p ∉ mkt.graphOf mkt.galeShapley :=
+  mkt.gs_iterate_singleton_avoids_stable n mkt.stable_galeShapley h
+
+example (n : ℕ) {ν : M ≃. W} (hν : mkt.IsStableMatching ν) :
+    ∀ p ∈ mkt.gsRejected n, p ∉ mkt.graphOf ν :=
+  mkt.gs_rejected_not_mem_stable n hν
+
+end SeededRejections
 
 section Improvements
 
