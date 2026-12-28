@@ -143,4 +143,186 @@ theorem cost (ht : 0 < t) (hb : ∀ i, 0 < b i) (hx : Optimal (menu I t) b x) :
     rw [max_eq_left (sub_nonpos.mpr hl), ← he]
     exact le_antisymm (hx.2 _ hy.1) (hy.2 _ hx.1)
 
+/-- Labor pools used by a profile. -/
+def pools (x : Profile I) : Finset I := Finset.univ.filter fun i ↦ 0 < x (some i)
+
+/-- Count the active internal recipes and, when used, the external recipe. -/
+def count (x : Profile I) : ℕ := (pools x).card + if 0 < x none then 1 else 0
+
+/-- For any shares, each recipe is active exactly when its corresponding
+coordinate is positive. This makes the count intrinsic to the profile. -/
+theorem active_iff (ht : 0 < t) (w : Option I → ℝ) (j : Option I) :
+    0 < (∑ i, w i • recipe t i) j ↔ 0 < w j := by
+  rw [mix_apply]
+  cases j
+  · simp
+  · exact mul_pos_iff_of_pos_right ht
+
+theorem binding (ht : 0 < t) (hb : ∀ i, 0 < b i) (hx : Optimal (menu I t) b x)
+    (h : ∑ i, b i ≤ t) : ∀ i, x (some i) = b i := by
+  obtain ⟨y, hy, he, _⟩ := scarce ht hb h
+  have hc := hx.2 y hy.1
+  rw [he] at hc
+  intro i
+  refine le_antisymm (hx.1.2 i) (le_of_not_gt fun hi ↦ ?_)
+  have hl := Finset.sum_lt_sum (s := Finset.univ) (fun j _ ↦ hx.1.2 j)
+    ⟨i, Finset.mem_univ i, hi⟩
+  linarith [(balance ht hx.1.1).2, mul_lt_mul_of_pos_left hl (inv_pos.mpr ht)]
+
+/-- Above the threshold every optimum needs every pool and the fallback. -/
+theorem full_count (ht : 0 < t) (hb : ∀ i, 0 < b i) (hx : Optimal (menu I t) b x)
+    (h : ∑ i, b i < t) : count x = Fintype.card I + 1 := by
+  have hp : 0 < x none := by
+    have hl := mul_lt_mul_of_pos_left h (inv_pos.mpr ht)
+    rw [inv_mul_cancel₀ ht.ne'] at hl
+    rw [cost ht hb hx]
+    exact lt_max_of_lt_right (sub_pos.mpr hl)
+  have he : pools x = Finset.univ := by
+    ext i
+    simp [pools, binding ht hb hx h.le, hb]
+  simp [count, he, hp]
+
+/-- A covering set is necessary and sufficient. This gives the exact
+minimum support by testing each cardinality, including the knife edge. -/
+theorem count_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (h : t ≤ ∑ i, b i) (n : ℕ) :
+    (∃ x, Optimal (menu I t) b x ∧ count x ≤ n) ↔
+      ∃ s : Finset I, s.card ≤ n ∧ t ≤ ∑ i ∈ s, b i := by
+  constructor
+  · rintro ⟨x, hx, hn⟩
+    have hc : x none = 0 := by
+      obtain ⟨y, hy, he, _⟩ := cover ht hb Finset.univ h
+      exact (le_antisymm (hx.2 _ hy.1) (hy.2 _ hx.1)).trans he
+    refine ⟨pools x, (Nat.le_add_right _ _).trans hn, ?_⟩
+    obtain ⟨hp, he⟩ := balance ht hx.1.1
+    rw [hc, zero_add] at he
+    have ht' : t = ∑ i, x (some i) := by
+      calc
+        t = t * (t⁻¹ * ∑ i, x (some i)) := by rw [he, mul_one]
+        _ = _ := mul_inv_cancel_left₀ ht.ne' _
+    rw [ht']
+    have hs : ∑ i ∈ pools x, x (some i) = ∑ i, x (some i) := by
+      apply Finset.sum_subset (Finset.subset_univ _)
+      intro i hi hn'
+      exact le_antisymm (le_of_not_gt fun hl ↦ hn' (Finset.mem_filter.mpr ⟨hi, hl⟩))
+        (hp (some i))
+    rw [← hs]
+    exact Finset.sum_le_sum fun i _ ↦ hx.1.2 i
+  · rintro ⟨s, hn, hs⟩
+    obtain ⟨x, hx, hc, he⟩ := cover ht hb s hs
+    have hsub : pools x ⊆ s := by
+      intro i hi
+      by_contra hnot
+      have hl := (Finset.mem_filter.mp hi).2
+      rw [he, ite_eq_right hnot] at hl
+      exact lt_irrefl _ hl
+    exact ⟨x, hx, by simpa [count, hc] using (Finset.card_le_card hsub).trans hn⟩
+
+/-- Strict aggregate surplus permits simultaneous slack at an optimum. -/
+theorem spare_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) [Nonempty I] :
+    (∃ x, Optimal (menu I t) b x ∧ ∀ i, x (some i) < b i) ↔ t < ∑ i, b i := by
+  constructor
+  · rintro ⟨x, hx, hs⟩
+    obtain ⟨i⟩ := ‹Nonempty I›
+    exact lt_of_not_ge fun h ↦ (hs i).ne (binding ht hb hx h i)
+  · intro h
+    obtain ⟨x, hx, _, he⟩ := cover ht hb Finset.univ h.le
+    refine ⟨x, hx, fun i ↦ ?_⟩
+    rw [he, ite_eq_left (Finset.mem_univ i)]
+    exact mul_lt_of_lt_one_left (hb i) ((div_lt_one (ht.trans h)).mpr h)
+
+private theorem price_identity {p : I → ℝ} (h : Supports (menu I t) b x p) :
+    priced p x = x none + ∑ i, p i * b i := by
+  change x none + ∑ i, p i * x (some i) = _
+  refine congrArg (_ + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hi := h.clears i
+  rw [mul_sub, sub_eq_zero] at hi
+  exact hi.symm
+
+/-- Normalize the external cost to one. The common output price r is one
+in shortage, zero in surplus, and may lie anywhere in [0,1] at equality. -/
+def Price (t B r : ℝ) : Prop :=
+  0 ≤ r ∧ r ≤ 1 ∧ (B < t → r = 1) ∧ (t < B → r = 0)
+
+private theorem necessary (ht : 0 < t) (hb : ∀ i, 0 < b i) (hx : Optimal (menu I t) b x)
+    {p : I → ℝ} (h : Supports (menu I t) b x p) :
+    Price t (∑ i, b i) (priced p x) ∧ ∀ i, p i = priced p x * t⁻¹ := by
+  let r := priced p x
+  let B := ∑ i, b i
+  have he : r = x none + ∑ i, p i * b i := price_identity h
+  have hn : 0 ≤ r := he.symm ▸ add_nonneg ((balance ht hx.1.1).1 none)
+    (Finset.sum_nonneg fun i _ ↦ mul_nonneg (h.nonneg i) (hb i).le)
+  have hmin (j : Option I) := h.minimizes (recipe t j)
+    (subset_convexHull ℝ _ (mem_range_self j))
+  have hu : r ≤ 1 := by simpa [r, priced, recipe, axis] using hmin none
+  have hl (i : I) : r * t⁻¹ ≤ p i := by
+    rw [← div_eq_mul_inv, div_le_iff₀ ht]
+    simpa [r, priced, recipe, axis] using hmin (some i)
+  have hs : r * t⁻¹ * B ≤ ∑ i, p i * b i := by
+    unfold B
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hl i) (hb i).le
+  have hc : x none = max 0 (1 - t⁻¹ * B) := cost ht hb hx
+  have hlow : x none ≤ r * (1 - t⁻¹ * B) := by linarith
+  have hhigh : r * (1 - t⁻¹ * B) ≤ x none := by
+    rw [hc]
+    rcases le_total 0 (1 - t⁻¹ * B) with hB | hB
+    · rw [max_eq_right hB]
+      exact mul_le_of_le_one_left hB hu
+    · rw [max_eq_left hB]
+      exact mul_nonpos_of_nonneg_of_nonpos hn hB
+  have heq := le_antisymm hhigh hlow
+  refine ⟨⟨hn, hu, ?_, ?_⟩, ?_⟩
+  · intro hB
+    have hl' := mul_lt_mul_of_pos_left hB (inv_pos.mpr ht)
+    rw [inv_mul_cancel₀ ht.ne'] at hl'
+    have ha : 0 < 1 - t⁻¹ * B := sub_pos.mpr hl'
+    rw [max_eq_right ha.le] at hc
+    exact mul_right_cancel₀ ha.ne' (heq.trans (hc.trans (one_mul _).symm))
+  · intro hB
+    have hl' := mul_lt_mul_of_pos_left hB (inv_pos.mpr ht)
+    rw [inv_mul_cancel₀ ht.ne'] at hl'
+    have ha : 1 - t⁻¹ * B < 0 := sub_neg.mpr hl'
+    rw [max_eq_left ha.le] at hc
+    exact (mul_eq_zero.mp (heq.trans hc)).resolve_right ha.ne
+  · intro i
+    refine le_antisymm (le_of_not_gt fun hi ↦ ?_) (hl i)
+    have hlt := Finset.sum_lt_sum (s := Finset.univ)
+      (fun j _ ↦ mul_le_mul_of_nonneg_right (hl j) (hb j).le)
+      ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_right hi (hb i)⟩
+    rw [← Finset.mul_sum] at hlt
+    change r * t⁻¹ * B < _ at hlt
+    linarith
+
+
+private theorem quoted (ht : 0 < t) (hx : x ∈ convexHull ℝ (menu I t)) (r : ℝ) :
+    priced (fun _ ↦ r * t⁻¹) x = r + (1 - r) * x none := by
+  change x none + ∑ i, r * t⁻¹ * x (some i) = _
+  rw [← Finset.mul_sum]
+  linarith [congrArg (r * ·) (balance ht hx).2]
+
+/-- Complete characterization of supporting wages at every optimum. -/
+theorem wages_iff (ht : 0 < t) (hb : ∀ i, 0 < b i)
+    (hx : Optimal (menu I t) b x) (p : I → ℝ) :
+    Supports (menu I t) b x p ↔
+      ∃ r, Price t (∑ i, b i) r ∧ ∀ i, p i = r * t⁻¹ := by
+  constructor
+  · intro h
+    exact ⟨_, necessary ht hb hx h⟩
+  · rintro ⟨r, ⟨hn, hu, hs, hl⟩, hp⟩
+    have he : p = fun _ ↦ r * t⁻¹ := funext hp
+    subst p
+    refine ⟨fun _ ↦ mul_nonneg hn (inv_nonneg.mpr ht.le), ?_, ?_⟩
+    · intro i
+      rcases lt_or_ge t (∑ i, b i) with h | h
+      · simp [hl h]
+      · simp [binding ht hb hx h]
+    · intro y hy
+      rw [quoted ht hx.1.1, quoted ht hy]
+      rcases lt_or_ge (∑ i, b i) t with h | h
+      · simp [hs h]
+      · obtain ⟨z, hz, he, _⟩ := cover ht hb Finset.univ h
+        have hx0 := (le_antisymm (hx.2 _ hz.1) (hz.2 _ hx.1)).trans he
+        rw [hx0, mul_zero, add_zero]
+        exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hu) ((balance ht hy).1 none))
+
 end MathEconLibExamples.SparseIndustry.Substitution
