@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yuanhongde Wang. All rights reserved.
+Copyright (c) 2026 Yuanhongde Wang, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yuanhongde Wang
+Authors: Yuanhongde Wang, Bo Cowgill
 -/
 module
 
@@ -18,13 +18,14 @@ mixed equilibrium `((p, 1-p, 0), (1, 0, 0))`. From the corresponding full-suppor
 `stationary` gives this profile at every play after the first. It is the play, not the
 signed regret state, that becomes constant. `different_selections` compares two runs.
 
-This ports the constructive part of Yuanhongde Wang (2026),
+The equilibrium characterization and selection construction are from Yuanhongde Wang (2026),
 *Equilibrium Selection by the First Round of Regret Matching*
 ([DOI](https://doi.org/10.5281/zenodo.25223342)),
-§§2–4, from the author's
+§§2–4. The selection construction was ported from the author's
 [Lean development](https://github.com/zianyan233/regret-matching-equilibrium-selection).
-The source also characterizes all equilibria and proves average-play limits; neither
-is needed here.
+Every mixed Nash profile belongs to this segment and is selected by a full-support start
+with uniform row play.
+The source also proves average-play limits.
 
 The question is initialization independence in Q. Ju, T. Tellier, M. Sun, Z. Fang and
 Y. Luo (2025), *Preference-CFR: Beyond Nash Equilibrium for Better Game Strategies*
@@ -204,6 +205,67 @@ public theorem stationary (p : Segment) (n : ℕ) : play (start p) (n + 1) = tar
     | zero => exact first_gain p
     | succ n ih => rw [cumulative, ih, select, step_scores]
   rw [play, state, select]
+
+/-- The mixed Nash profiles are exactly the indicated closed segment. -/
+public theorem isFiniteMixedNash_iff_exists_target (s : Strategies) :
+    game.IsFiniteMixedNash s ↔ ∃ p : Segment, s = target p := by
+  constructor
+  · intro hn
+    rw [StrategicGame.isFiniteMixedNash_iff] at hn
+    have hrow₀ : 4 * s 1 1 - s 1 2 ≤ value (s 0) (s 1) := by
+      simpa [payoff, value] using hn 0 (FinDist.pure 0)
+    have hrow₁ : 4 * s 1 2 - s 1 1 ≤ value (s 0) (s 1) := by
+      simpa [payoff, value] using hn 0 (FinDist.pure 1)
+    have hcol₀ : value (s 0) (s 1) ≤ -3 * s 0 2 := by
+      have h := hn 1 (FinDist.pure 0)
+      simp [payoff, value] at h
+      unfold value
+      linarith
+    -- The two row deviations and the first column deviation force the unused masses to zero.
+    have hx₂_nonneg : 0 ≤ s 0 2 := (s 0).nonneg 2
+    have hy₁_nonneg : 0 ≤ s 1 1 := (s 1).nonneg 1
+    have hy₂_nonneg : 0 ≤ s 1 2 := (s 1).nonneg 2
+    have hx₂ : s 0 2 = 0 := by linarith
+    have hy₁ : s 1 1 = 0 := by linarith
+    have hy₂ : s 1 2 = 0 := by linarith
+    have hy : s 1 = FinDist.pure 0 := by
+      apply FinDist.eq_pure_of_pmf_eq_one
+      have hsum : (∑ a : Fin 3, s 1 a) = 1 := (s 1).sum_one
+      rwa [Fin.sum_univ_three, hy₁, hy₂, add_zero, add_zero] at hsum
+    have hxsum : s 0 0 + s 0 1 = 1 := by
+      have hsum : (∑ a : Fin 3, s 0 a) = 1 := (s 0).sum_one
+      rwa [Fin.sum_univ_three, hx₂, add_zero] at hsum
+    have hcol₁ := hn 1 (FinDist.pure 1)
+    have hcol₂ := hn 1 (FinDist.pure 2)
+    simp [payoff, value, hy, hx₂] at hcol₁ hcol₂
+    let p : Segment := ⟨s 0 0, by
+      constructor <;> linarith⟩
+    refine ⟨p, ?_⟩
+    funext i
+    fin_cases i
+    · change s 0 = target p 0
+      apply FinDist.ext
+      intro a
+      simp only [FinDist.pmf_eq_coe, target_row]
+      fin_cases a
+      · rfl
+      · change s 0 1 = 1 - s 0 0
+        linarith
+      · exact hx₂
+    · change s 1 = target p 1
+      rw [target_col]
+      exact hy
+  · rintro ⟨p, rfl⟩
+    exact target_nash p
+
+/-- Every mixed Nash profile is reached after one update from a full-support start whose
+row strategy is uniform, and remains fixed thereafter. -/
+public theorem exists_full_support_start_of_isFiniteMixedNash
+    {e : Strategies} (he : game.IsFiniteMixedNash e) :
+    ∃ s : Strategies, (∀ i a, 0 < s i a) ∧ s 0 = FinDist.uniform ∧
+      ∀ n : ℕ, play s (n + 1) = e := by
+  obtain ⟨p, rfl⟩ := (isFiniteMixedNash_iff_exists_target e).mp he
+  exact ⟨start p, start_full p, start_row p, stationary p⟩
 
 /-- Two full-support starts differing only in the column strategy select distinct
 mixed Nash equilibria from play 1 onwards. -/
