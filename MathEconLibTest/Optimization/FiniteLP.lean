@@ -61,4 +61,10 @@ example (hx : Balanced A b S d x) (hp : Supports A S c p q) :
       ∀ i, ((A.transpose.mulVec p) i + (S.transpose.mulVec q) i - c i) * x i = 0 :=
   eq_iff_complementary_slackness_mixed hx hp
 
+example (hx : Feasible A b x) (hp : Covers A c p) :
+    dotProduct c x = dotProduct b p ↔
+    (∀ r, (b r - (A.mulVec x) r) * p r = 0) ∧
+      ∀ i, ((A.transpose.mulVec p) i - c i) * x i = 0 :=
+  eq_iff_complementary_slackness hx hp
+
 end MathEconLibTest.Optimization.FiniteLP

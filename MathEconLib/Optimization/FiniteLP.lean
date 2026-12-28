@@ -261,6 +261,20 @@ theorem eq_iff_complementary_slackness_mixed (hx : Balanced A b S d x) (hp : Sup
     Finset.sum_eq_zero_iff_of_nonneg hr, Finset.sum_eq_zero_iff_of_nonneg hi]
   simp only [Finset.mem_univ, forall_const]
 
+/-- A matching bill is equivalent to complementary slackness for every
+resource and activity in an inequality-only linear program. -/
+theorem eq_iff_complementary_slackness (hx : Feasible A b x) (hp : Covers A c p) :
+    dotProduct c x = dotProduct b p ↔
+    (∀ r, (b r - (A.mulVec x) r) * p r = 0) ∧
+      ∀ i, ((A.transpose.mulVec p) i - c i) * x i = 0 := by
+  classical
+  let S : Matrix Empty I ℝ := 0
+  have hb : Balanced A b S 0 x := ⟨hx, fun j ↦ nomatch j⟩
+  have hw : Supports A S c p 0 := by
+    simpa [Supports, S, Covers] using hp
+  simpa only [Matrix.mulVec_zero, Pi.zero_apply, dotProduct_zero, add_zero] using
+    (eq_iff_complementary_slackness_mixed hb hw)
+
 /-- Joint attainment with arbitrary exact balances, including redundant rows.
 Splitting a balance creates opposite inequalities, never a strict-feasibility obligation. -/
 theorem strong_mixed (hx : Balanced A b S d x)
