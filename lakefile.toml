@@ -32,3 +32,6 @@ name = "MathEconLibTest"
 
 [[lean_lib]]
 name = "MathEconLibExamples"
+
+[[lean_lib]]
+name = "scripts.ReviewEvidence"
