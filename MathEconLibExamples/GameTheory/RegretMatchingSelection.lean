@@ -264,8 +264,12 @@ public theorem abs_averagePlay_sub_target_le (p : Segment) (n : ℕ) (i : Fin 2)
     |averagePlay (start p) n i a - target p i a| ≤ 1 / ((n : ℝ) + 1) := by
   rw [averagePlay_sub_target, abs_div, abs_of_pos (show 0 < (n : ℝ) + 1 by positivity)]
   refine div_le_div_of_nonneg_right (abs_le.mpr ⟨?_, ?_⟩) (by positivity)
-  · linarith [(start p i).nonneg a, (target p i).pmf_le_one a]
-  · linarith [(start p i).pmf_le_one a, (target p i).nonneg a]
+  · calc
+      -1 = 0 - 1 := (zero_sub (1 : ℝ)).symm
+      _ ≤ _ := sub_le_sub ((start p i).nonneg a) ((target p i).pmf_le_one a)
+  · calc
+      _ ≤ 1 - 0 := sub_le_sub ((start p i).pmf_le_one a) ((target p i).nonneg a)
+      _ = 1 := sub_zero _
 
 end MathEconLibExamples.GameTheory.RegretMatchingSelection
 
