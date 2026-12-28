@@ -144,6 +144,24 @@ theorem payment_eq_pivot {p : ℝ≥0 → ℝ}
   · have e : award i r t = award i r 0 := by omega
     rw [ite_eq_right ht, payment_eq_of_same_fiber hp e, h0]
 
+-- Normalizing any two truthful schedules at zero gives the same pivot payment.
+-- The graph criterion therefore applies even on a singleton range or a boundary tie.
+example (x y : Set.range (award i r)) :
+    Quiver.pathPotential (Quiver.Complete.weight (allocationWeight (gross i) (award i r))) ⟨x⟩ ⟨y⟩ =
+      -Quiver.pathPotential (Quiver.Complete.weight (allocationWeight (gross i) (award i r)))
+        ⟨y⟩ ⟨x⟩ := by
+  refine (forall_payment_eq_add_const_iff_allocation (cyclicallyMonotone_award i r)).mp ?_ x y
+  intro p q hp hq
+  refine ⟨p 0 - q 0, fun t ↦ ?_⟩
+  have anchored (a : ℝ≥0 → ℝ)
+      (ha : ∀ u s, gross i u (award i r s) - a s ≤ gross i u (award i r u) - a u) :
+      a t - a 0 = auction.payment i (Function.update r i t) := by
+    apply payment_eq_pivot i r (p := fun u ↦ a u - a 0)
+    · intro u s
+      linarith [ha u s]
+    · exact sub_self _
+  linarith [anchored p hp, anchored q hq]
+
 /-- In particular the Rochet mechanism anchored at zero charges the pivot price. -/
 theorem payment_rochet_eq_pivot :
     (rochet gross winner 0).payment i r = auction.payment i r := by
