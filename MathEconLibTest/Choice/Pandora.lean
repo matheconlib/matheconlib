@@ -28,7 +28,8 @@ private lemma average (f : Bool × Bool → ℝ) :
 
 namespace IndependentTwo
 
-private def prizes (u : Bool × Bool) (i : Bool) : ℝ :=
+/-- Two independent fair binary prizes. -/
+def prizes (u : Bool × Bool) (i : Bool) : ℝ :=
   if (if i then u.2 else u.1) then 2 else 0
 
 theorem independent : Independent FinDist.uniform prizes := by
@@ -95,7 +96,8 @@ end IndependentTwo
 
 namespace PairwiseThree
 
-private def prizes (u : Bool × Bool) (i : Fin 3) : ℝ :=
+/-- Three binary prizes from two fair coins and their parity. -/
+def prizes (u : Bool × Bool) (i : Fin 3) : ℝ :=
   if (if i = 0 then u.1 else if i = 1 then u.2 else Bool.xor u.1 u.2) then 2 else 0
 
 /-- Every two distinct prize coordinates are independent in the full test-function sense. -/
@@ -134,7 +136,8 @@ private lemma opens (s : Finset (Fin 3)) (hs : s.Nonempty) (h : List (Fin 3 × �
     obtain ⟨j, hj⟩ := hs
     exact False.elim (one_pos.not_ge ((rule_none ..).mp he j hj))
 
-private def twice : Policy (Fin 3) := fun s a h ↦
+/-- Stop after the second inspection, even after two misses. -/
+def twice : Policy (Fin 3) := fun s a h ↦
   if h.length < 2 then rule (fun _ ↦ 1) s a h else none
 
 private lemma rule_cases (i : {i : Fin 3 // i ∈ (univ : Finset (Fin 3))})
