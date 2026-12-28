@@ -86,8 +86,8 @@ theorem fee_iff (hv : IsOptimal (meanWeight d η) c X v)
     exact hv.cost_le hz
 
 /-- For arbitrary feasible plans and any `μ`, the exact savings split into squared reallocations
-and a multiplier term. These savings equal the value of information only when both plans
-are optimal for their respective objectives. -/
+and a multiplier term. For the value of information, take an optimal commitment
+and an optimal response to each report. Arbitrary feasible plans compare only their own costs. -/
 theorem value_eq (d : FinDist S) (η : S → I → ℝ) (hv : IsFeasible c X v)
     (hw : ∀ s, IsFeasible c X (w s)) (μ : S → ℝ) :
     savings d η v w = d.expect (fun s =>
