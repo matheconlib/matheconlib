@@ -7,7 +7,13 @@ module
 
 import MathEconLib
 
-/-! Exercise the routing comparison through the physical-cost certificate. -/
+/-!
+# Congestion-pricing regression and public pins
+
+The half-price two-route instance, including a zero-demand class, is checked from
+`load_comparison` through `efficiency_bound`. New public declarations are pinned
+through `import MathEconLib`.
+-/
 
 set_option linter.privateModule false
 
@@ -59,7 +65,42 @@ example :
     exact he
   · norm_num [xload, yload, cost, queueSlope, queueIntercept, Fintype.sum_bool]
 
-/-- Different route types are permitted, including an empty type of zero-demand routes. -/
+/-! ## Signatures reachable from `import MathEconLib` -/
+
+example {E I A : Type*} [Fintype E] [Fintype I] [Fintype A]
+    (use : I → A → E → ℝ) (x y : I → A → ℝ) (q : E → ℝ) (η : I → ℝ)
+    (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
+    (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ (∑ e, use i s e * q e) + η i) :
+    ∑ e, load use x e * q e ≤ (∑ e, load use y e * q e) +
+      ∑ i, (∑ r, x i r) * η i :=
+  load_approx_comparison use x y q η hx hy hm h
+
+example {E I : Type*} [Fintype E] [Fintype I] {A : I → Type*} [∀ i, Fintype (A i)]
+    (use : (i : I) → A i → E → ℝ) (x : (i : I) → A i → ℝ) (e : E) : ℝ :=
+  classLoad use x e
+
+example {E I : Type*} [Fintype E] [Fintype I] {A : I → Type*} [∀ i, Fintype (A i)]
+    (use : (i : I) → A i → E → ℝ) (x y : (i : I) → A i → ℝ) (q : E → ℝ)
+    (hy : ∀ i r, 0 ≤ y i r) (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ ∑ e, use i s e * q e) :
+    ∑ e, classLoad use x e * q e ≤ ∑ e, classLoad use y e * q e :=
+  classLoad_comparison use x y q hy hm h
+
+example {E I : Type*} [Fintype E] [Fintype I] {A : I → Type*} [∀ i, Fintype (A i)]
+    (use : (i : I) → A i → E → ℝ) (x y : (i : I) → A i → ℝ) (q : E → ℝ) (η : I → ℝ)
+    (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
+    (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ (∑ e, use i s e * q e) + η i) :
+    ∑ e, classLoad use x e * q e ≤ (∑ e, classLoad use y e * q e) +
+      ∑ i, (∑ r, x i r) * η i :=
+  classLoad_approx_comparison use x y q η hx hy hm h
+
+/-- Different route types are permitted, including an empty type of zero-demand routes.
+Zero tolerance is the exact-choice corollary of the approximate comparison. -/
 private def Routes : Bool → Type
   | true => Bool
   | false => Empty
@@ -68,11 +109,11 @@ private instance (i : Bool) : Fintype (Routes i) := by
   cases i <;> dsimp [Routes] <;> infer_instance
 
 example (use : (i : Bool) → Routes i → Bool → ℝ)
-    (x y : (i : Bool) → Routes i → ℝ) (q : Bool → ℝ) (η : Bool → ℝ)
+    (x y : (i : Bool) → Routes i → ℝ) (q : Bool → ℝ)
     (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
     (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
-    (h : ∀ i r, 0 < x i r → ∀ s,
-      ∑ e, use i r e * q e ≤ (∑ e, use i s e * q e) + η i) :
-    ∑ e, classLoad use x e * q e ≤ (∑ e, classLoad use y e * q e) +
-      ∑ i, (∑ r, x i r) * η i :=
-  classLoad_approx_comparison use x y q η hx hy hm h
+    (h : ∀ i r, 0 < x i r → ∀ s, ∑ e, use i r e * q e ≤ ∑ e, use i s e * q e) :
+    ∑ e, classLoad use x e * q e ≤ ∑ e, classLoad use y e * q e := by
+  have hε := classLoad_approx_comparison use x y q (fun _ ↦ 0) hx hy hm
+    (fun i r hr s ↦ by simpa using h i r hr s)
+  simpa using hε

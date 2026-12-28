@@ -18,6 +18,11 @@ At load `x e`, resource `e` has latency `b e + a e * x e`. Its quote includes a 
 `θ e` of the external delay. Payments are transfers and do not enter physical cost.
 
 * `load_comparison` turns minimum-quote route choices into a comparison at fixed quotes.
+  It is the common-route specialization of `classLoad_comparison`.
+* `load_approx_comparison` allows each class a quote tolerance `η i`. The aggregate
+  error is `∑ i, m i * η i`, where `m i` is that class's demand.
+* `classLoad_comparison` and `classLoad_approx_comparison` are the same statements
+  for a route type `A i` depending on the class.
 * `gap_eq` separates the quoted cost difference from two quadratic terms.
 * `cost_le_of_comparison` bounds the loss even when the comparison has additive error.
 * `efficiency_bound` uses a uniform bound on pricing errors. At half pricing the cost
@@ -47,29 +52,6 @@ variable {I A : Type*} [Fintype I] [Fintype A]
 noncomputable def load (x : I → A → ℝ) (e : E) : ℝ :=
   ∑ i, ∑ r, x i r * use i r e
 
-private theorem bill_eq (x : I → A → ℝ) (q : E → ℝ) :
-    ∑ e, load use x e * q e = ∑ i, ∑ r, x i r * (∑ e, use i r e * q e) := by
-  simp only [load, sum_mul, mul_sum, mul_assoc]
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro i _
-  rw [sum_comm]
-
-/-- If every used route has minimum quoted cost for its class, reassignment preserving
-each class mass cannot reduce the bill at those fixed quotes. Zero masses are allowed. -/
-theorem load_comparison (x y : I → A → ℝ) (q : E → ℝ)
-    (hy : ∀ i r, 0 ≤ y i r) (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
-    (h : ∀ i r, 0 < x i r → ∀ s,
-      ∑ e, use i r e * q e ≤ ∑ e, use i s e * q e) :
-    ∑ e, load use x e * q e ≤ ∑ e, load use y e * q e := by
-  rw [bill_eq, bill_eq]
-  apply sum_le_sum
-  intro i _
-  have hi := Fintype.sum_mul_le_sum_mul_of_forall_pos_le
-    (f := fun r ↦ -(∑ e, use i r e * q e)) (hy i) (hm i)
-    (fun r hr s ↦ neg_le_neg (h i r hr s))
-  simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hi
-
 end Routes
 
 section ClassRoutes
@@ -89,8 +71,8 @@ private theorem classBill_eq (x : (i : I) → A i → ℝ) (q : E → ℝ) :
   intro i _
   rw [sum_comm]
 
-/-- Fixed-quote comparison for commodity-specific routes, including empty route
-types and zero demand. -/
+/-- Exact minimum-quote choice for commodity-specific routes, including empty route
+types and zero demand. `load_comparison` is the specialization to a common route type. -/
 theorem classLoad_comparison (x y : (i : I) → A i → ℝ) (q : E → ℝ)
     (hy : ∀ i r, 0 ≤ y i r) (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
     (h : ∀ i r, 0 < x i r → ∀ s,
@@ -153,12 +135,25 @@ theorem classLoad_approx_comparison (x y : (i : I) → A i → ℝ) (q : E → �
 
 end ClassRoutes
 
-section ApproxRoutes
+section CommonRoutes
 
 variable {I A : Type*} [Fintype I] [Fintype A]
   (use : I → A → E → ℝ)
 
-/-- The approximate comparison also applies to the original common-route API. -/
+/-- If every used route has minimum quoted cost for its class, reassignment preserving
+each class mass cannot reduce the bill at those fixed quotes. Zero masses are allowed.
+This is the specialization of `classLoad_comparison` to one route type for every class. -/
+theorem load_comparison (x y : I → A → ℝ) (q : E → ℝ)
+    (hy : ∀ i r, 0 ≤ y i r) (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
+    (h : ∀ i r, 0 < x i r → ∀ s,
+      ∑ e, use i r e * q e ≤ ∑ e, use i s e * q e) :
+    ∑ e, load use x e * q e ≤ ∑ e, load use y e * q e :=
+  classLoad_comparison (A := fun _ ↦ A) use x y q hy hm h
+
+/-- If every positively used route of class `i` is within `η i` of minimum quoted cost,
+the aggregate error is `∑ i, m i * η i`, where `m i = ∑ r, x i r` is class demand.
+This is the specialization of `classLoad_approx_comparison` to a common route type.
+With `η = 0` and nonnegative chosen flow, the conclusion is that of `load_comparison`. -/
 theorem load_approx_comparison (x y : I → A → ℝ) (q : E → ℝ) (η : I → ℝ)
     (hx : ∀ i r, 0 ≤ x i r) (hy : ∀ i r, 0 ≤ y i r)
     (hm : ∀ i, ∑ r, y i r = ∑ r, x i r)
@@ -168,7 +163,7 @@ theorem load_approx_comparison (x y : I → A → ℝ) (q : E → ℝ) (η : I �
       ∑ i, (∑ r, x i r) * η i :=
   classLoad_approx_comparison (A := fun _ ↦ A) use x y q η hx hy hm h
 
-end ApproxRoutes
+end CommonRoutes
 
 variable (a b θ x y : E → ℝ)
 
