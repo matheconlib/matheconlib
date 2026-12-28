@@ -108,6 +108,8 @@ public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Approachability.Cone
+public import MathEconLib.GameTheory.Approachability.Orthant
+public import MathEconLib.GameTheory.Approachability.ScalarResponse
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Stochastic.Basic
