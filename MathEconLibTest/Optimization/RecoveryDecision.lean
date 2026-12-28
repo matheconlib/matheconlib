@@ -35,7 +35,7 @@ theorem certain_gain (fee : ℝ) :
       (FinDist.pure true).expect (fun _ ↦ max 0 (5 : ℝ)) - fee ↔ fee ≤ 0 := by
   rw [study_iff (FinDist.pure true) (fun _ ↦ 5) fee]
   norm_num [FinDist.expect_pure]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.trans (by norm_num), h⟩⟩
+  exact fun h ↦ h.trans (by norm_num)
 
 example (d : FinDist Ω) (g : Ω → ℝ) :
     d.expect (fun w ↦ max 0 (g w)) - max 0 (d.expect g) =
