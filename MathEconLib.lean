@@ -190,8 +190,6 @@ public import MathEconLib.Matching.Contracts.StableOrder
 public import MathEconLib.Matching.Contracts.WeakSubstitutes
 public import MathEconLib.Matching.PartnerComparisons
 public import MathEconLib.Mechanism
-public import MathEconLib.Mechanism
-public import MathEconLib.Mechanism
 public import MathEconLib.Mechanism.Auctions.AllPurchase.Spec
 public import MathEconLib.Mechanism.Auctions.Allocation
 public import MathEconLib.Mechanism.Auctions.FirstAndSecondPay
