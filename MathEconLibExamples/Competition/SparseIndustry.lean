@@ -193,9 +193,9 @@ theorem axes_compact (I : Type) [Finite I] [DecidableEq I] : IsCompact (axes I) 
   apply continuous_pi
   intro i
   by_cases h : i = j
-  · simp only [axis, if_pos h]
+  · simp only [axis, ite_eq_left h]
     exact continuous_id
-  · simp only [axis, if_neg h]
+  · simp only [axis, ite_eq_right h]
     exact continuous_const
 
 theorem axes_infinite (I : Type) [DecidableEq I] : (axes I).Infinite := by
