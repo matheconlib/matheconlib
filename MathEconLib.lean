@@ -210,6 +210,7 @@ public import MathEconLib.Optimization.Basic
 public import MathEconLib.Optimization.ContractChange
 public import MathEconLib.Optimization.FiniteLP
 public import MathEconLib.Optimization.MixedPrice
+public import MathEconLib.Optimization.QuoteLifetime
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
