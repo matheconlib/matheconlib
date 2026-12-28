@@ -15,6 +15,7 @@ public import MathEconLibExamples.Choice.ActivityPortfolio
 public import MathEconLibExamples.Choice.CoverSubsidy
 public import MathEconLibExamples.Choice.FractionalCover
 public import MathEconLibExamples.Choice.HarvestBridge
+public import MathEconLibExamples.Choice.HarvestGuarantee
 public import MathEconLibExamples.Choice.HouseholdLiquidity
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.PortfolioCover
