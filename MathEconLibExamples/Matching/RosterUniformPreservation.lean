@@ -17,7 +17,8 @@ When both A terms are available, choose `a` if B is present and `a'` otherwise. 
 
 The uniform completion keeps both A terms when B is absent. It preserves the stable set
 under either ranking. The assignment `{a, b}` is always stable, while `{a', b}` is stable
-exactly when A prefers `a'`. The completion is fixed throughout.
+exactly when A prefers `a'`.
+In this example the greatest uniformly preserving completion is also the only one.
 -/
 
 @[expose] public section
@@ -186,6 +187,48 @@ theorem completion_eq_of_ne_pair {Y : Set Term} (hY : Y ≠ {a, a'}) :
     | exact (missing hx hy).elim
     | exact (missing hy hx).elim
     | simp [doctor] at he
+
+/-- In this example preservation even determines the completion uniquely.
+The greatest completion forces agreement on the other seven menus, and keeping
+`a` when `b` disappears then forces both of A's terms on the remaining menu. -/
+theorem unique_preserving_completion {D : ChoiceFunction Term}
+    (hComp : hospital.IsCompletionOf doctor D) (hD : D.Substitutable)
+    (hPres : PreservesRosterStability doctor hospital D) :
+    D = uniformRosterCompletion doctor staff hospital := by
+  have hGreat := isGreatest_uniformRosterCompletion roster feasible staff_substitutable
+    staff_consistent consistent full
+  have hLe : D ≤ uniformRosterCompletion doctor staff hospital :=
+    hGreat.2 ⟨hComp, hD, hPres⟩
+  have agree (Y : Set Term) (hY : Y ≠ {a, a'}) : D Y = hospital Y := by
+    have hSub := hLe Y
+    rw [completion_eq_of_ne_pair hY] at hSub
+    exact hComp.eq_of_injOn ((feasible Y).mono hSub)
+  have hAll : D Set.univ = {a, b} := by
+    have hne : (Set.univ : Set Term) ≠ {a, a'} := by
+      intro he
+      have hb : b ∈ ({a, a'} : Set Term) := he ▸ Set.mem_univ b
+      simp at hb
+    exact (agree _ hne).trans hospital_all
+  apply ChoiceFunction.ext
+  intro Y
+  by_cases hY : Y = {a, a'}
+  · subst Y
+    rw [completion_pair]
+    have ha : a ∈ D {a, a'} :=
+      hD.mem_of_subset (Set.subset_univ _) (by rw [hAll]; exact Set.mem_insert _ _)
+        (Set.mem_insert _ _)
+    refine Set.Subset.antisymm (D.choose_subset _) (Set.insert_subset_iff.mpr ⟨ha, ?_⟩)
+    apply Set.singleton_subset_iff.mpr
+    by_contra h
+    have only (z : Term) (hz : z ∈ D {a, a'}) : z = a := by
+      rcases Set.mem_insert_iff.mp (D.choose_subset _ hz) with hz' | hz'
+      · exact hz'
+      · exact (h (Set.mem_singleton_iff.mp hz' ▸ hz)).elim
+    have hInj : Set.InjOn doctor (D {a, a'}) :=
+      fun x hx y hy _ ↦ (only x hx).trans (only y hy).symm
+    rw [hComp.eq_of_injOn hInj, hospital_pair] at ha
+    simp at ha
+  · exact (agree Y hY).trans (completion_eq_of_ne_pair hY).symm
 
 /-- The term `a` as an element of A's set of contracts. -/
 def aTerm : {z : Term // doctor z = false} := ⟨a, rfl⟩

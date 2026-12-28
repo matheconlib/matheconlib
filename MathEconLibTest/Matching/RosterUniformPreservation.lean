@@ -47,6 +47,30 @@ example : HasProfilewiseRosterPreservation seller C ↔
         ∀ Y : Set X, (rosterMarket seller C).Stable Y → (rosterMarket seller D).Stable Y :=
   Iff.rfl
 
+-- Even on an infinite contract type, a substitutable completion adds no stable outcome.
+example {D : ChoiceFunction X} [∀ i, LinearOrder {x : X // seller x = i}]
+    (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
+    {A : Set X} (hA : (rosterMarket seller D).Stable A) : (rosterMarket seller C).Stable A :=
+  rosterMarket_stable_of_substitutable_completion hComp hD hA
+
+example {D : ChoiceFunction X} : PreservesRosterStability seller C D ↔
+    ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
+      ∀ A : Set X, (rosterMarket seller C).Stable A → (rosterMarket seller D).Stable A :=
+  Iff.rfl
+
+example {D : ChoiceFunction X} [∀ i, LinearOrder {x : X // seller x = i}]
+    (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
+    (h : PreservesRosterStability seller C D) (A : Set X) :
+    (rosterMarket seller C).Stable A ↔ (rosterMarket seller D).Stable A :=
+  h.stable_iff hComp hD
+
+-- Agreement and the upper bound can be compared before introducing rankings.
+include hRoster hFeas hCIRC in
+example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
+    D ≤ uniformRosterCompletion seller R C ↔
+      ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
+  le_uniformRosterCompletion_iff_agree_on_full hRoster hFeas hCIRC hComp hD
+
 variable [Finite X]
 
 -- In particular, the converse uses no substitutability assumption on R.
@@ -77,3 +101,20 @@ example [∀ i, LinearOrder {x : X // seller x = i}]
     (rosterMarket seller (uniformRosterCompletion seller R C)).Stable Y ↔
       (rosterMarket seller C).Stable Y :=
   rosterMarket_stable_uniformRosterCompletion_iff hRoster hFeas hRSub hRIRC hCIRC h
+
+-- No IRC assumption on D and no contraction assumption in the fixed-rule tests.
+example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
+    PreservesRosterStability seller C D ↔
+      ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
+  preservesRosterStability_iff_agree_on_full hRoster hFeas hRSub hRIRC hCIRC hComp hD
+
+example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
+    PreservesRosterStability seller C D ↔ D ≤ uniformRosterCompletion seller R C :=
+  preservesRosterStability_iff_le_uniformRosterCompletion hRoster hFeas hRSub hRIRC hCIRC
+    hComp hD
+
+-- Membership and the pointwise upper bound hold for the same constructed completion.
+example (h : FullRosterContraction seller R C) :
+    IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesRosterStability seller C D} (uniformRosterCompletion seller R C) :=
+  isGreatest_uniformRosterCompletion hRoster hFeas hRSub hRIRC hCIRC h
