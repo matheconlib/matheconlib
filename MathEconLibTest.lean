@@ -151,6 +151,7 @@ import MathEconLibTest.Optimization.Investment
 import MathEconLibTest.Optimization.MixedPrice
 import MathEconLibTest.Optimization.PriceFrontier
 import MathEconLibTest.Optimization.QuoteLifetime
+import MathEconLibTest.Optimization.SharedInvestment
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
