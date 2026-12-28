@@ -129,31 +129,42 @@ theorem blocks_iff (hd : d.Admissible M) (a : Plan I) (ha : M.admits a) :
     exact ⟨d.matchPay M a, rfl, ⟨ha, hpos.le, hd.2.2.1.trans hb.ge,
       fun i ↦ (hd.2.2.2 i).trans (hw i).ge⟩, ⟨hb.ge, fun i ↦ (hw i).ge⟩, hpos⟩
 
+/-- Bounding all acceptable challengers' fees is equivalent to bounding
+the sum of the incumbent fee and the welfare loss against every feasible
+alternative. A tolerance permits both errors, but they share one budget. -/
+theorem fee_cap_iff (hd : d.Admissible M) {δ : ℝ} (hδ : 0 ≤ δ) :
+    (∀ r : Deal I, r.Admissible M → d.Preserves M r → r.fee ≤ δ) ↔
+    ∀ q c, M.feasible q c →
+      d.fee + (M.benefit q - c - (M.benefit d.plan.output - d.plan.cost)) ≤ δ := by
+  have hacc := d.accounting M hd.1
+  constructor
+  · intro h q c hc
+    apply le_of_not_gt
+    intro hbetter
+    have hp : 0 < M.benefit q - c - d.protectedTotal M - δ := by linarith
+    obtain ⟨a, ha, he, hcost⟩ := M.approximate q c hc _ (half_pos hp)
+    have hf := d.match_fee M a ha
+    rw [he] at hf
+    have hpos : δ < (d.matchPay M a).fee := by linarith
+    obtain ⟨hb, hw⟩ := d.matched M a
+    have hr : (d.matchPay M a).Admissible M :=
+      ⟨ha, hδ.trans hpos.le, hd.2.2.1.trans hb.ge, fun i ↦ (hd.2.2.2 i).trans (hw i).ge⟩
+    exact hpos.not_ge (h _ hr ⟨hb.ge, fun i ↦ (hw i).ge⟩)
+  · intro h r hr hp
+    linarith [h _ _ (M.valid _ hr.1), d.fee_le M r hr.1 hp]
+
 /-- A copy rules out positive incumbent rent. A strictly better feasible
 alternative remains profitable after a sufficiently small implementation loss. -/
 theorem stable_iff (hd : d.Admissible M) :
     d.Stable M ↔ d.fee = 0 ∧ d.Efficient M := by
+  have cap := d.fee_cap_iff M hd (le_refl (0 : ℝ))
   constructor
   · intro h
-    have bound (a : Plan I) (ha : M.admits a) :
-        M.benefit a.output - a.cost ≤ d.protectedTotal M := by
-      apply le_of_not_gt
-      intro hx
-      obtain ⟨r, _, hr, hp, hf⟩ := (d.blocks_iff M hd a ha).mpr hx
-      exact hf.not_ge (h.2 r hr hp)
-    have hz : d.fee = 0 := by
-      linarith [bound d.plan hd.1, d.accounting M hd.1, hd.2.1]
-    refine ⟨hz, fun q c hc ↦ ?_⟩
-    apply le_of_not_gt
-    intro hbetter
-    obtain ⟨a, ha, he, hcost⟩ := M.approximate q c hc _ (half_pos (sub_pos.mpr hbetter))
-    have hu := bound a ha
-    rw [he] at hu
-    linarith [d.accounting M hd.1]
+    have hu := cap.mp h.2
+    have hz : d.fee = 0 := by linarith [hu _ _ (M.valid _ hd.1), hd.2.1]
+    exact ⟨hz, fun q c hc ↦ by linarith [hu q c hc]⟩
   · rintro ⟨hz, he⟩
-    refine ⟨hd, fun r hr hp ↦ ?_⟩
-    have hu := he _ _ (M.valid _ hr.1)
-    linarith [d.fee_le M r hr.1 hp, d.accounting M hd.1]
+    exact ⟨hd, cap.mpr fun q c hc ↦ by linarith [he q c hc]⟩
 
 /-- Give workers their reservation payoffs and the consumer all surplus. -/
 def rebate (a : Plan I) : Deal I where
@@ -172,6 +183,17 @@ theorem rebate_stable (a : Plan I) (ha : M.admits a)
       linarith
     · simp [labor, rebate]
   exact ((rebate a).stable_iff M hd).mpr ⟨hz, he⟩
+
+/-- With the zero outside option feasible, a plan admits a stable contract
+exactly when supported and efficient. -/
+theorem implementation_iff (a : Plan I) (hout : M.feasible 0 0) (hzero : M.benefit 0 = 0) :
+    (∃ r : Deal I, r.plan = a ∧ r.Stable M) ↔ M.admits a ∧ (rebate a).Efficient M := by
+  constructor
+  · rintro ⟨r, rfl, hr⟩
+    exact ⟨hr.1.1, ((r.stable_iff M hr.1).mp hr).2⟩
+  · rintro ⟨ha, he⟩
+    have hs : M.benefit 0 - 0 ≤ M.benefit a.output - a.cost := he 0 0 hout
+    exact ⟨rebate a, rfl, rebate_stable M a ha (by linarith) he⟩
 
 end Deal
 end MathEconLibExamples.Organizer
