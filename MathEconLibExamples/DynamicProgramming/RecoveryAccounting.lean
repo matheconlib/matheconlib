@@ -56,18 +56,29 @@ theorem costs_nonneg (c : Fin 3) (s : Bool) :
     0 ≤ baselineCost c s ∧ 0 ≤ badCost c s ∧ 0 ≤ goodCost c s := by
   fin_cases c <;> cases s <;> norm_num [baselineCost, badCost, goodCost]
 
+private theorem baseline_lifetime (cost : Bool → ℝ) :
+    lifetime baselineRow cost discount discount_lt false =
+      cost false + (discount : ℝ) * (cost true / (1 - (discount : ℝ))) :=
+  lifetime_const_successor true cost discount discount_lt false
+
+private theorem trial_lifetime (cost : Bool → ℝ) :
+    lifetime trialRow cost discount discount_lt false =
+      cost false + (discount : ℝ) * (cost false / (1 - (discount : ℝ))) :=
+  lifetime_const_successor false cost discount discount_lt false
+
 /-- Recurrence-related lifetime harm falls by four units, but confinement cost rises by four. -/
 theorem bad_improvements :
     improvement baselineRow trialRow baselineCost badCost discount discount_lt false 0 = 4 ∧
     improvement baselineRow trialRow baselineCost badCost discount discount_lt false 1 = -4 := by
-  norm_num [improvement, baselineRow, trialRow, lifetime_const_successor, baselineCost,
-    badCost, discount]
+  simp only [improvement, baseline_lifetime, trial_lifetime]
+  norm_num [baselineCost, badCost, discount]
 
 /-- No nonnegative upfront fee can make this alternative unanimously beneficial. -/
 theorem bad_rejected (fee : ℝ) (hf : 0 ≤ fee) :
     ¬ ∀ w : FinDist (Fin 3), fee +
       lifetime trialRow (fun t ↦ w.expect (fun c ↦ badCost c t)) discount discount_lt false ≤
-      lifetime baselineRow (fun t ↦ w.expect (fun c ↦ baselineCost c t)) discount discount_lt false := by
+      lifetime baselineRow (fun t ↦ w.expect (fun c ↦ baselineCost c t))
+        discount discount_lt false := by
   intro h
   have hh := (robust_fee_iff baselineRow trialRow baselineCost badCost discount discount_lt
     false fee).mp h 1
@@ -79,8 +90,8 @@ theorem good_improvements :
     improvement baselineRow trialRow baselineCost goodCost discount discount_lt false 0 = 4 ∧
     improvement baselineRow trialRow baselineCost goodCost discount discount_lt false 1 = 1 ∧
     improvement baselineRow trialRow baselineCost goodCost discount discount_lt false 2 = 2 := by
-  norm_num [improvement, baselineRow, trialRow, lifetime_const_successor, baselineCost,
-    goodCost, discount]
+  simp only [improvement, baseline_lifetime, trial_lifetime]
+  norm_num [baselineCost, goodCost, discount]
 
 /-- One unit is the exact break-even fee, including equality. -/
 theorem good_fee_iff (fee : ℝ) :
@@ -94,8 +105,16 @@ theorem good_fee_iff (fee : ℝ) :
     simpa only [good_improvements.2.1] using h 1
   · intro h c
     fin_cases c
-    · exact h.trans (by rw [good_improvements.1]; norm_num)
-    · simpa only [good_improvements.2.1] using h
-    · exact h.trans (by rw [good_improvements.2.2]; norm_num)
+    · change fee ≤ improvement baselineRow trialRow baselineCost goodCost discount
+        discount_lt false 0
+      rw [good_improvements.1]
+      linarith only [h]
+    · change fee ≤ improvement baselineRow trialRow baselineCost goodCost discount
+        discount_lt false 1
+      rwa [good_improvements.2.1]
+    · change fee ≤ improvement baselineRow trialRow baselineCost goodCost discount
+        discount_lt false 2
+      rw [good_improvements.2.2]
+      linarith only [h]
 
 end MathEconLib.Examples.RecoveryAccounting

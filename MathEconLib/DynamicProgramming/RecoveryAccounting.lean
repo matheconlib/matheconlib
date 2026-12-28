@@ -113,7 +113,7 @@ theorem lifetime_weighted (row : S → FinDist S) (cost : C → S → ℝ)
       expect_exchange (row t) w _
     rw [he]
     have hm := w.expect_smul (β : ℝ) (fun c ↦ (row t).expect (lifetime row (cost c) β hβ))
-    simp only [Pi.smul_apply, smul_eq_mul] at hm
+    simp only [smul_eq_mul] at hm
     rw [← hm, ← w.expect_add]
     congr 1
     funext c
@@ -142,7 +142,8 @@ theorem robust_fee_iff (baselineRow trialRow : S → FinDist S)
     linarith only [hh]
   · intro h w
     rw [lifetime_weighted, lifetime_weighted]
-    have hh := w.expect_mono (fun _ ↦ fee) (improvement baselineRow trialRow baseline trial β hβ s) h
+    have hh := w.expect_mono (fun _ ↦ fee)
+      (improvement baselineRow trialRow baseline trial β hβ s) h
     rw [w.expect_const] at hh
     unfold improvement at hh
     rw [FinDist.expect_sub] at hh
@@ -150,7 +151,8 @@ theorem robust_fee_iff (baselineRow trialRow : S → FinDist S)
 
 /-- The maximal robust fee is attained by a lowest-improved channel; the same pure valuation
 witnesses failure of every strictly larger fee. -/
-theorem exists_worst_valuation [Nonempty C] (baselineRow trialRow : S → FinDist S)
+theorem exists_worst_valuation [Nonempty C]
+    (baselineRow trialRow : S → FinDist S)
     (baseline trial : C → S → ℝ) (β : ℝ≥0) (hβ : β < 1) (s : S) :
     ∃ c₀ : C, ∀ fee : ℝ,
       (∀ w : FinDist C, fee +
@@ -163,6 +165,26 @@ theorem exists_worst_valuation [Nonempty C] (baselineRow trialRow : S → FinDis
   refine ⟨c₀, fun fee ↦ (robust_fee_iff baselineRow trialRow baseline trial β hβ s fee).trans ?_⟩
   exact ⟨fun h ↦ h c₀, fun h c ↦ h.trans (hc c (mem_univ _))⟩
 
+/-- Strict robust improvement is possible exactly at fees strictly below every component gain.
+A pure valuation on a failing channel supplies the converse. -/
+theorem robust_strict_fee_iff [Nonempty C] (baselineRow trialRow : S → FinDist S)
+    (baseline trial : C → S → ℝ) (β : ℝ≥0) (hβ : β < 1) (s : S) (fee : ℝ) :
+    (∀ w : FinDist C, fee +
+      lifetime trialRow (fun t ↦ w.expect (fun c ↦ trial c t)) β hβ s <
+      lifetime baselineRow (fun t ↦ w.expect (fun c ↦ baseline c t)) β hβ s) ↔
+    ∀ c, fee < improvement baselineRow trialRow baseline trial β hβ s c := by
+  classical
+  constructor
+  · intro h c
+    have hh := h (FinDist.pure c)
+    rw [lifetime_weighted, lifetime_weighted, FinDist.expect_pure, FinDist.expect_pure] at hh
+    unfold improvement
+    linarith only [hh]
+  · intro h w
+    obtain ⟨c₀, hc₀⟩ := exists_worst_valuation baselineRow trialRow baseline trial β hβ s
+    have hh := (hc₀ _).mpr (le_refl _) w
+    linarith only [h c₀, hh]
+
 /-- A fixed deterministic successor gives an explicit discounted cost ledger. -/
 theorem lifetime_const_successor [DecidableEq S] (t : S) (cost : S → ℝ)
     (β : ℝ≥0) (hβ : β < 1) (s : S) :
@@ -173,7 +195,8 @@ theorem lifetime_const_successor [DecidableEq S] (t : S) (cost : S → ℝ)
     (fun u ↦ cost u + (β : ℝ) * (cost t / (1 - (β : ℝ)))) (by
       intro u
       rw [FinDist.expect_pure]
-      field_simp [hn] <;> ring)
+      field_simp [hn]
+      ring)
   exact (congrFun h s).symm
 
 end MathEconLib.DynamicProgramming.RecoveryAccounting
