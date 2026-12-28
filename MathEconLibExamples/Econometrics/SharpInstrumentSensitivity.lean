@@ -80,7 +80,8 @@ theorem vecMul_firstStage_eq_iff (q : Fin 3 → ℝ) :
     refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 /-- Some structural function fits the data exactly when `ε ≥ 1 / 2`. For smaller bounds, the two
-instrument values with the same first stage contradict each other. -/
+instrument values with the same first stage contradict each other: the difference of their moments,
+with weights `(0, 1, -1)`, eliminates the structural function and equals `-1`, so `1 ≤ 2 * ε`. -/
 theorem exists_fit_iff (ε : ℝ) :
     (∃ h : Fin 3 → ℝ, ∀ z, |means z - (firstStage *ᵥ h) z| ≤ ε) ↔ 1 / 2 ≤ ε := by
   have hm (h : Fin 3 → ℝ) :
@@ -88,10 +89,12 @@ theorem exists_fit_iff (ε : ℝ) :
     ext z
     fin_cases z <;> simp [firstStage, mulVec, dotProduct, Fin.sum_univ_three] <;> ring
   constructor
-  · rintro ⟨h, hh⟩
-    have h₁ := (abs_le.mp (hh 1)).1
-    have h₂ := (abs_le.mp (hh 2)).2
-    simp only [hm, means, Matrix.cons_val] at h₁ h₂
+  · intro hf
+    have hε : 0 ≤ ε := hf.elim fun _ h => (abs_nonneg _).trans (h 0)
+    have := (exists_abs_sub_le_iff_forall_dotProduct (A := firstStage.mulVecLin)
+      (r := fun _ => ε) fun _ => hε).mp hf ![0, 1, -1] fun h => by
+        rw [mulVecLin_apply, hm]; simp [dotProduct, Fin.sum_univ_three]
+    norm_num [means, dotProduct, Fin.sum_univ_three] at this
     linarith
   · refine fun hε => ⟨![2, 0, 7], fun z => le_trans ?_ hε⟩
     rw [hm]

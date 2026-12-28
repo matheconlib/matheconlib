@@ -54,6 +54,12 @@ example {n : ℕ} (A : B →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) (L : B →ₗ[�
         |q p - t| ≤ ‖q‖ * r :=
   mem_identifiedSet_norm_iff hs
 
+/-- Whether some coefficient fits within a separate bound on each moment. -/
+example {ι : Type*} [Fintype ι] (A : B →ₗ[ℝ] ι → ℝ) (p r : ι → ℝ) (hr : 0 ≤ r) :
+    (∃ b, ∀ i, |p i - A b i| ≤ r i) ↔
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = 0) → |w ⬝ᵥ p| ≤ ∑ i, |w i| * r i :=
+  exists_abs_sub_le_iff_forall_dotProduct hr
+
 /-- Two measurements of one coefficient. -/
 def twice : ℝ →ₗ[ℝ] Fin 2 → ℝ := LinearMap.pi fun _ => .id
 

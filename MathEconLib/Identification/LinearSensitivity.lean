@@ -43,11 +43,12 @@ valid sets. No single `q` need give it, or even attain one of its endpoints.
   identified by exact moments, and a compact interval if it is.
 * `mem_identifiedSet_box_iff`: a separate bound `r i` on each moment error. The bound may be zero,
   which keeps that moment exact.
+* `exists_abs_sub_le_iff_forall_dotProduct`: whether some coefficient fits within those bounds.
 * `mem_identifiedSet_norm_iff`: a bound on a norm of the whole error vector, in a finite-dimensional
   observation space.
 
-The error set is symmetric in the last two results only. For the general ones, it can be asymmetric,
-for example when a bounded direct effect is known to be nonnegative.
+The error set is symmetric in the last three results only. For the general ones, it can be
+asymmetric, for example when a bounded direct effect is known to be nonnegative.
 
 ## Scope
 
@@ -328,6 +329,34 @@ theorem abs_dotProduct_sub_le_of_mem_identifiedSet (hw : ∀ b, w ⬝ᵥ A b = L
   rw [abs_mul]
   exact mul_le_mul_of_nonneg_left (he i) (abs_nonneg _)
 
+/-- The values of a linear function on a box fill the interval whose radius is the weighted sum of
+the bounds. -/
+private theorem mem_image_box_iff (hr : 0 ≤ r) {q : StrongDual ℝ (ι → ℝ)}
+    (hq : ∀ y, q y = w ⬝ᵥ y) {x : ℝ} :
+    x ∈ q '' Icc (-r) r ↔ |x| ≤ ∑ i, |w i| * r i := by
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    rw [hq]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (abs_le.mpr ⟨he.1 i, he.2 i⟩) (abs_nonneg _)
+  intro hx
+  -- The box contains an error that attains the bound for these weights.
+  let e : ι → ℝ := fun i => if w i < 0 then -r i else r i
+  have he : w ⬝ᵥ e = ∑ i, |w i| * r i := Finset.sum_congr rfl fun i _ => by
+    dsimp only [e]
+    split_ifs with h
+    · rw [abs_of_neg h, mul_neg, neg_mul]
+    · rw [abs_of_nonneg (not_lt.mp h)]
+  have heE : e ∈ Icc (-r) r := by
+    refine ⟨fun i => ?_, fun i => ?_⟩ <;> dsimp only [e, Pi.neg_apply] <;> split_ifs <;>
+      linarith [show 0 ≤ r i from hr i]
+  refine mem_image_of_abs_le (convex_Icc _ _) (fun x hx => ?_) q.toLinearMap heE ?_
+  · exact ⟨neg_le_neg hx.2, neg_le.mp hx.1⟩
+  · change _ ≤ |q e|
+    rw [hq, he]
+    exact hx.trans (le_abs_self _)
+
 /-- The sharp identified set when each moment `i` has an error of at most `r i`. Each `w` that
 represents the target gives an interval around `w ⬝ᵥ p` with radius `∑ i, |w i| * r i`, and the
 identified set is the intersection of these intervals.
@@ -347,21 +376,30 @@ theorem mem_identifiedSet_box_iff (hs : ∃ b, ∀ i, |p i - A b i| ≤ r i) :
   intro q hq
   obtain ⟨w, hw⟩ := (dotProductEquiv ℝ ι).surjective q.toLinearMap
   have hqw (y : ι → ℝ) : q y = w ⬝ᵥ y := (LinearMap.congr_fun hw y).symm
-  -- The box contains an error that attains the bound for these weights.
-  let e : ι → ℝ := fun i => if w i < 0 then -r i else r i
-  have he : w ⬝ᵥ e = ∑ i, |w i| * r i := Finset.sum_congr rfl fun i _ => by
-    dsimp only [e]
-    split_ifs with h
-    · rw [abs_of_neg h, mul_neg, neg_mul]
-    · rw [abs_of_nonneg (not_lt.mp h)]
-  have heE : e ∈ Icc (-r) r := by
-    refine ⟨fun i => ?_, fun i => ?_⟩ <;> dsimp only [e, Pi.neg_apply] <;> split_ifs <;>
-      linarith [hr i]
-  refine mem_image_of_abs_le (convex_Icc _ _) (fun x hx => ?_) q.toLinearMap heE ?_
-  · exact ⟨neg_le_neg hx.2, neg_le.mp hx.1⟩
-  · change _ ≤ |q e|
-    rw [hqw, hqw, he]
-    exact (h w fun b => (hqw _).symm.trans (hq b)).trans (le_abs_self _)
+  rw [mem_image_box_iff hr hqw, hqw]
+  exact h w fun b => (hqw _).symm.trans (hq b)
+
+/-- Some coefficient fits the observation with an error of at most `r i` in each moment `i` exactly
+when every weighted combination of the moments that eliminates the coefficient is within its bound.
+This characterizes the hypothesis of `mem_identifiedSet_box_iff`. Sven Benson suggested this
+criterion. -/
+theorem exists_abs_sub_le_iff_forall_dotProduct (hr : 0 ≤ r) :
+    (∃ b, ∀ i, |p i - A b i| ≤ r i) ↔
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = 0) → |w ⬝ᵥ p| ≤ ∑ i, |w i| * r i := by
+  classical
+  have h := exists_sub_mem_iff_forall_dual (A := A) (p := p) (isCompact_Icc (a := -r) (b := r))
+    (convex_Icc _ _)
+  simp only [mem_Icc, Pi.le_def, Pi.neg_apply, Pi.sub_apply, ← forall_and, ← abs_le] at h
+  rw [h]
+  constructor
+  · intro h w hw
+    exact (mem_image_box_iff hr fun _ => rfl).mp
+      (h (LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι w)) hw)
+  · intro h q hq
+    obtain ⟨w, hw⟩ := (dotProductEquiv ℝ ι).surjective q.toLinearMap
+    have hqw (y : ι → ℝ) : q y = w ⬝ᵥ y := (LinearMap.congr_fun hw y).symm
+    rw [mem_image_box_iff hr hqw, hqw]
+    exact h w fun b => (hqw _).symm.trans (hq b)
 
 /-- If every observation is feasible with exact moments, only one `w` represents the target, and its
 interval is sharp. This is the case without overidentifying restrictions. The coefficient itself may
