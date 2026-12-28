@@ -47,3 +47,16 @@ example : {0} ∈ optimalShields e {{0}} {2} equalPrice ∧
 example : (∑ i ∈ ({0} : Finset (Fin 3)), equalPrice i) +
     reserveCost e shocks {2} {0} equalPrice =
     robustCost e shocks {2} equalPrice + robustCost e shocks {2} equalPrice := by decide
+
+-- Apply the bound to the attaining supplier choice, including forecast dominance.
+example : (∑ i ∈ ({0} : Finset (Fin 3)), equalPrice i) +
+    reserveCost e shocks {2} {0} equalPrice ≤
+    robustCost e shocks {2} equalPrice + robustCost e shocks {2} equalPrice :=
+  installed_add_reserve_le_twice e shocks {2} {0} equalPrice
+    (threshold_mono input _ (fun _ _ => Nat.zero_le _)) (fun _ => Nat.zero_le _)
+    {{0}} (by decide) (by decide)
+
+-- Dropping the old shock entirely invalidates the bound even with an old optimum.
+example : {0} ∈ optimalShields e {{0}} {2} equalPrice ∧
+    (∑ i ∈ ({0} : Finset (Fin 3)), equalPrice i) + reserveCost e ∅ {2} {0} equalPrice >
+      robustCost e ∅ {2} equalPrice + robustCost e ∅ {2} equalPrice := by decide
