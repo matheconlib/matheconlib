@@ -73,6 +73,11 @@ public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.Trade.AndersonVanWincoop
+public import MathEconLibExamples.Trade.Armington
+public import MathEconLibExamples.Trade.Numeraire
+public import MathEconLibExamples.Trade.RealIncome
+public import MathEconLibExamples.Trade.TwoRegion
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
@@ -119,6 +124,11 @@ Concrete economic models illustrate the library's definitions and results.
 * In a two-region economy with constant elasticity of substitution two and shipping costs of two
   across regions, at most one third of a change in the log relative producer price passes through
   to the log relative basket price, and strictly less whenever the relative producer price changes.
+
+* Structural gravity with symmetric positive trade costs yields a unique common resistance
+  index for each region. The two-region specialization has a closed-form solution.
+  With fixed endowments, the CES model determines relative prices and relates changes
+  in real income to changes in domestic expenditure shares.
 
 ## Tags
 
