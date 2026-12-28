@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yuanhongde Wang. All rights reserved.
+Copyright (c) 2026 Yuanhongde Wang, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yuanhongde Wang
+Authors: Yuanhongde Wang, Bo Cowgill
 -/
 module
 
@@ -17,18 +17,22 @@ Players choose signs independently. Within each pair, the players take opposite 
 a matching-pennies bet. Its signed stake is the dot product of the other two pairs' signs.
 The unit-weight harmonic identity holds at every pure profile. At equilibrium both members
 of at least one pair must randomize uniformly; the four remaining players are unrestricted.
+The squared Euclidean distance to equilibrium in signed means is the smallest squared pair
+norm. The sum of best unilateral gains is a sum of the absolute stakes weighted by the
+absolute signed means in each pair.
 
-This adapts the harmonicity calculation and the Nash-set part of Lemma 2 in §2 of Wang
-(2026). The source Lean proof works with signed means. Here we derive the mixed payoffs
-from the finite product law and test all unilateral changes of distribution. We do not
-cover the diagonal distance or gap, the learning dynamics, or any convergence rate.
+This adapts the harmonicity calculation and Lemma 2 in §2 of Wang (2026). We derive
+the mixed payoffs from the finite product law and test all unilateral changes of
+distribution. The distance and gap formulas apply to all mixed profiles and specialize
+to the diagonal formulas of Lemma 2.
 
 ## References
 
 * Yuanhongde Wang (2026), *Polynomial Last-Iterate Convergence in Harmonic Games*,
   [preprint, v1.0.0](https://doi.org/10.5281/zenodo.25277085).
-  [Source](https://github.com/zianyan233/harmonic-games-sublinear-ftrl-plus),
-  `lean/HarmonicRates.lean`: `harmonic`, `mixed_extension`, `nash_iff`.
+  [Lemma 2](https://github.com/zianyan233/harmonic-games-sublinear-ftrl-plus/blob/ae5b1cc4f2949a8f3fba19756a349f8ea7529857/paper/main.tex#L115-L132).
+  [Lean source](https://github.com/zianyan233/harmonic-games-sublinear-ftrl-plus/blob/ae5b1cc4f2949a8f3fba19756a349f8ea7529857/lean/HarmonicRates.lean),
+  `harmonic`, `mixed_extension`, `nash_iff`, and the diagonal `exact_distance`.
 * Davide Legacci, Panayotis Mertikopoulos, Christos Papadimitriou, Georgios Piliouras
   and Bary Pradelski (2024), *No-Regret Learning in Harmonic Games: Extrapolation in
   the Face of Conflicting Interests*, [NeurIPS 37](https://doi.org/10.52202/079017-3931),
@@ -54,9 +58,11 @@ private abbrev Player := Fin 3 × Fin 2
 
 private def sign (a : Fin 2) : ℝ := if a = 0 then -1 else 1
 
-private def bias (p : FinDist (Fin 2)) : ℝ := p 1 - p 0
+/-- The mean of a sign with law `p`, where action 0 means −1 and action 1 means +1. -/
+@[expose] public def bias (p : FinDist (Fin 2)) : ℝ := p 1 - p 0
 
-private def stake (x : Player → ℝ) (j : Fin 3) : ℝ :=
+/-- The signed stake of pair `j`, the dot product of the other two pairs' signed means. -/
+@[expose] public def stake (x : Fin 3 × Fin 2 → ℝ) (j : Fin 3) : ℝ :=
   x (j + 1, 0) * x (j + 2, 0) + x (j + 1, 1) * x (j + 2, 1)
 
 /-- Summed over all players and both replacement actions, the payoff losses cancel. -/
@@ -194,6 +200,143 @@ public theorem isFiniteMixedNash_iff (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) :
   rw [nash_by_pairs]
   refine (zero_pair (bias ∘ σ)).trans ?_
   simp only [Function.comp_apply, bias_eq_zero, Fin.forall_fin_two]
+
+/-- Squared Euclidean distance between two profiles in signed-mean coordinates. -/
+@[expose] public def profileDistanceSq (σ τ : Fin 3 × Fin 2 → FinDist (Fin 2)) : ℝ :=
+  ∑ j : Fin 3, ∑ r : Fin 2, (bias (σ (j, r)) - bias (τ (j, r))) ^ 2
+
+/-- The squared Euclidean norm of the two signed means in pair `j`. -/
+@[expose] public def pairNormSq (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) (j : Fin 3) : ℝ :=
+  bias (σ (j, 0)) ^ 2 + bias (σ (j, 1)) ^ 2
+
+/-- The least squared norm among the three pairs of signed means. -/
+@[expose] public def minPairNormSq (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) : ℝ :=
+  Finset.univ.inf' Finset.univ_nonempty (pairNormSq σ)
+
+/-- The least squared distance to a Nash profile is the smallest squared pair norm.
+A closest Nash profile plays uniformly in a minimizing pair and agrees elsewhere. -/
+public theorem isLeast_profileDistanceSq_nash (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) :
+    IsLeast {d | ∃ τ, game.IsFiniteMixedNash τ ∧ profileDistanceSq σ τ = d}
+      (minPairNormSq σ) := by
+  have hu : bias FinDist.uniform = 0 := (bias_eq_zero _).2 rfl
+  constructor
+  · obtain ⟨j, _, hj⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (pairNormSq σ)
+    let τ : Player → FinDist (Fin 2) := fun i ↦ if i.1 = j then FinDist.uniform else σ i
+    refine ⟨τ, (isFiniteMixedNash_iff τ).2 ⟨j, fun r ↦ by simp [τ]⟩, ?_⟩
+    rw [profileDistanceSq, Finset.sum_eq_single j]
+    · simpa [τ, Fin.sum_univ_two, hu, pairNormSq, minPairNormSq] using hj.symm
+    · intro k _ hk
+      simp [τ, hk]
+    · simp
+  · rintro d ⟨τ, hτ, rfl⟩
+    obtain ⟨j, hj⟩ := (isFiniteMixedNash_iff τ).1 hτ
+    calc
+      _ ≤ pairNormSq σ j := Finset.inf'_le _ (Finset.mem_univ j)
+      _ = ∑ r : Fin 2, (bias (σ (j, r)) - bias (τ (j, r))) ^ 2 := by
+        simp [Fin.sum_univ_two, pairNormSq, hj, hu]
+      _ ≤ profileDistanceSq σ τ := by
+        unfold profileDistanceSq
+        exact Finset.single_le_sum
+          (f := fun k ↦ ∑ r : Fin 2, (bias (σ (k, r)) - bias (τ (k, r))) ^ 2)
+          (fun k _ ↦ Finset.sum_nonneg fun r _ ↦ sq_nonneg _) (Finset.mem_univ j)
+
+/-- The profile that repeats the same two mixed strategies in every pair. -/
+@[expose] public def diagonalProfile (p : Fin 2 → FinDist (Fin 2)) :
+    Fin 3 × Fin 2 → FinDist (Fin 2) := fun i ↦ p i.2
+
+/-- The squared distance of a diagonal profile to Nash is the squared norm of its pair. -/
+public theorem isLeast_profileDistanceSq_nash_diagonal (p : Fin 2 → FinDist (Fin 2)) :
+    IsLeast {d | ∃ τ, game.IsFiniteMixedNash τ ∧ profileDistanceSq (diagonalProfile p) τ = d}
+      (bias (p 0) ^ 2 + bias (p 1) ^ 2) := by
+  have h : minPairNormSq (diagonalProfile p) = bias (p 0) ^ 2 + bias (p 1) ^ 2 := by
+    unfold minPairNormSq
+    exact Finset.inf'_eq_of_forall _ _ fun j _ ↦ rfl
+  rw [← h]
+  exact isLeast_profileDistanceSq_nash (diagonalProfile p)
+
+/-- The best expected payoff from either pure unilateral deviation, less the current payoff. -/
+@[expose] public def unilateralGain (σ : Fin 3 × Fin 2 → FinDist (Fin 2))
+    (i : Fin 3 × Fin 2) : ℝ :=
+  max (game.finiteExpectedPayoff i (Function.update σ i (FinDist.pure 0)))
+    (game.finiteExpectedPayoff i (Function.update σ i (FinDist.pure 1))) -
+    game.finiteExpectedPayoff i σ
+
+private def deviationCoefficient (σ : Player → FinDist (Fin 2)) (j : Fin 3) (r : Fin 2) : ℝ :=
+  sign r * bias (σ (j, r + 1)) * stake (bias ∘ σ) j
+
+private lemma expected_update (σ : Player → FinDist (Fin 2)) (j : Fin 3) (r : Fin 2)
+    (p : FinDist (Fin 2)) :
+    game.finiteExpectedPayoff (j, r) (Function.update σ (j, r) p) =
+      bias p * deviationCoefficient σ j r := by
+  fin_cases r <;> simp [expected, deviationCoefficient, sign, stake, Fin.reduceAdd] <;> ring
+
+private lemma unilateralGain_eq (σ : Player → FinDist (Fin 2)) (j : Fin 3) (r : Fin 2) :
+    unilateralGain σ (j, r) =
+      |deviationCoefficient σ j r| - game.finiteExpectedPayoff (j, r) σ := by
+  rw [unilateralGain, expected_update, expected_update]
+  simp only [bias, FinDist.pure_apply, show (0 : Fin 2) ≠ 1 by decide,
+    show (1 : Fin 2) ≠ 0 by decide, ite_false, ite_true, zero_sub, sub_zero, neg_mul, one_mul]
+  rw [max_comm, ← abs_eq_max_neg]
+
+/-- The maximum over the two pure deviations bounds the gain from any mixed deviation. -/
+public theorem mixedDeviationGain_le_unilateralGain (σ : Fin 3 × Fin 2 → FinDist (Fin 2))
+    (i : Fin 3 × Fin 2) (p : FinDist (Fin 2)) :
+    game.finiteExpectedPayoff i (Function.update σ i p) - game.finiteExpectedPayoff i σ ≤
+      unilateralGain σ i := by
+  obtain ⟨j, r⟩ := i
+  rw [unilateralGain_eq, expected_update]
+  apply sub_le_sub_right
+  have hb : |bias p| ≤ 1 := by
+    rw [abs_le, bias]
+    constructor
+    · simpa only [zero_sub, FinDist.pmf_eq_coe] using sub_le_sub (p.nonneg 1) (p.pmf_le_one 0)
+    · simpa only [sub_zero, FinDist.pmf_eq_coe] using sub_le_sub (p.pmf_le_one 1) (p.nonneg 0)
+  calc
+    _ ≤ |bias p * deviationCoefficient σ j r| := le_abs_self _
+    _ = |bias p| * |deviationCoefficient σ j r| := abs_mul _ _
+    _ ≤ _ := by
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right hb
+        (abs_nonneg (deviationCoefficient σ j r))
+
+/-- Each player's best unilateral gain is attained by a pure action. -/
+public theorem exists_pure_unilateralGain (σ : Fin 3 × Fin 2 → FinDist (Fin 2))
+    (i : Fin 3 × Fin 2) :
+    ∃ a : Fin 2, game.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a)) -
+      game.finiteExpectedPayoff i σ = unilateralGain σ i := by
+  unfold unilateralGain
+  rcases max_choice (game.finiteExpectedPayoff i (Function.update σ i (FinDist.pure 0)))
+      (game.finiteExpectedPayoff i (Function.update σ i (FinDist.pure 1))) with h | h
+  · exact ⟨0, by rw [h]⟩
+  · exact ⟨1, by rw [h]⟩
+
+/-- The sum over players of their best unilateral gains. -/
+@[expose] public def totalUnilateralGain (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) : ℝ :=
+  ∑ i, unilateralGain σ i
+
+/-- At any profile, each pair contributes its absolute stake times the sum of the absolute
+signed means of its two players to the total gain. -/
+public theorem totalUnilateralGain_eq (σ : Fin 3 × Fin 2 → FinDist (Fin 2)) :
+    totalUnilateralGain σ = ∑ j : Fin 3,
+      |stake (bias ∘ σ) j| * (|bias (σ (j, 0))| + |bias (σ (j, 1))|) := by
+  rw [totalUnilateralGain, Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Fin.sum_univ_two, unilateralGain_eq, unilateralGain_eq, expected σ j 0, expected σ j 1]
+  simp [deviationCoefficient, sign, Fin.reduceAdd, abs_mul]
+  ring
+
+/-- At a diagonal profile with signed means `(x, y)` in every pair, the total gain
+is `3 (x² + y²) (|x| + |y|)`. -/
+public theorem totalUnilateralGain_diagonal (p : Fin 2 → FinDist (Fin 2)) :
+    totalUnilateralGain (diagonalProfile p) =
+      3 * (bias (p 0) ^ 2 + bias (p 1) ^ 2) * (|bias (p 0)| + |bias (p 1)|) := by
+  rw [totalUnilateralGain_eq]
+  have h : |bias (p 0) * bias (p 0) + bias (p 1) * bias (p 1)| =
+      bias (p 0) ^ 2 + bias (p 1) ^ 2 := by
+    simpa only [pow_two] using abs_of_nonneg
+      (add_nonneg (mul_self_nonneg (bias (p 0))) (mul_self_nonneg (bias (p 1))))
+  simp [stake, diagonalProfile, h]
+  ring
 
 end MathEconLibExamples.GameTheory.HarmonicPairs
 
