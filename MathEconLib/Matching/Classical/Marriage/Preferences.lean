@@ -6,8 +6,10 @@ Authors: Scott Duke Kominers, Bo Cowgill
 module
 
 public import MathEconLib.Choice.Induced
+public import MathEconLib.Preferences.Complete
 public import Mathlib.Data.Finset.Max
 public import MathEconLib.Matching.PartnerComparisons
+public import Mathlib.Logic.Equiv.Option
 
 /-!
 # Marriage preferences and their induced choice functions
@@ -32,7 +34,7 @@ embedding into that model is in `Marriage.ToContracts`.
 
 namespace MathEconLib.Matching
 
-open MathEconLib.Choice
+open MathEconLib.Choice MathEconLib.Preferences
 open Function OrderDual
 
 universe u v
@@ -97,6 +99,25 @@ def AcceptableM (m : M) (w : W) : Prop :=
 def AcceptableW (w : W) (m : M) : Prop :=
   mkt.ltW w none (some m)
 
+/-- Every agent strictly prefers every partner to remaining unmatched.
+This optional condition is not part of the underlying `MarriageMarket` structure. -/
+structure NoUnacceptablePartners : Prop where
+  /-- Every partner is acceptable to each proposer. -/
+  acceptableM : ∀ m w, mkt.AcceptableM m w
+  /-- Every partner is acceptable to each receiver. -/
+  acceptableW : ∀ w m, mkt.AcceptableW w m
+
+/-- Universal mutual acceptability is symmetric between the two populations. -/
+theorem NoUnacceptablePartners.symm (h : mkt.NoUnacceptablePartners) :
+    mkt.symm.NoUnacceptablePartners := ⟨h.acceptableW, h.acceptableM⟩
+
+/-- Previous name for `NoUnacceptablePartners`. -/
+abbrev UniversallyAcceptable := mkt.NoUnacceptablePartners
+
+/-- Side exchange under the previous name. -/
+theorem UniversallyAcceptable.symm (h : mkt.UniversallyAcceptable) :
+    mkt.symm.UniversallyAcceptable := NoUnacceptablePartners.symm mkt h
+
 @[simp] theorem ltM_symm (w : W) (y z : Option M) :
     mkt.symm.ltM w y z ↔ mkt.ltW w y z := Iff.rfl
 
@@ -114,6 +135,107 @@ def AcceptableW (w : W) (m : M) : Prop :=
 
 @[simp] theorem acceptableW_symm (m : M) (w : W) :
     mkt.symm.AcceptableW m w ↔ mkt.AcceptableM m w := Iff.rfl
+
+/-! ## Shared preference interfaces -/
+
+/-- The stored partner order, including `none`, as a shared complete preference. -/
+def preferenceM (m : M) : CompletePreference (Option W) :=
+  CompletePreference.ofLinearOrder (mkt.prefM m)
+
+instance (m : M) : Std.Antisymm (mkt.preferenceM m).le :=
+  inferInstanceAs (Std.Antisymm (CompletePreference.ofLinearOrder (mkt.prefM m)).le)
+
+theorem leM_iff_preferenceM_le (m : M) (y z : Option W) :
+    mkt.leM m y z ↔ y ≼[mkt.preferenceM m] z := Iff.rfl
+
+theorem ltM_iff_preferenceM_lt (m : M) (y z : Option W) :
+    mkt.ltM m y z ↔ y ≺[mkt.preferenceM m] z := by
+  let := mkt.prefM m
+  exact lt_iff_le_not_ge
+
+theorem acceptableM_iff_preferenceM_lt (m : M) (partner : W) :
+    mkt.AcceptableM m partner ↔ none ≺[mkt.preferenceM m] some partner :=
+  mkt.ltM_iff_preferenceM_lt m none (some partner)
+
+/-- The stored partner order, including `none`, as a shared complete preference. -/
+def preferenceW (w : W) : CompletePreference (Option M) :=
+  CompletePreference.ofLinearOrder (mkt.prefW w)
+
+instance (w : W) : Std.Antisymm (mkt.preferenceW w).le :=
+  inferInstanceAs (Std.Antisymm (CompletePreference.ofLinearOrder (mkt.prefW w)).le)
+
+theorem leW_iff_preferenceW_le (w : W) (y z : Option M) :
+    mkt.leW w y z ↔ y ≼[mkt.preferenceW w] z := Iff.rfl
+
+theorem ltW_iff_preferenceW_lt (w : W) (y z : Option M) :
+    mkt.ltW w y z ↔ y ≺[mkt.preferenceW w] z := by
+  let := mkt.prefW w
+  exact lt_iff_le_not_ge
+
+theorem acceptableW_iff_preferenceW_lt (w : W) (partner : M) :
+    mkt.AcceptableW w partner ↔ none ≺[mkt.preferenceW w] some partner :=
+  mkt.ltW_iff_preferenceW_lt w none (some partner)
+
+@[simp] theorem preferenceM_symm (w : W) :
+    mkt.symm.preferenceM w = mkt.preferenceW w := rfl
+
+@[simp] theorem preferenceW_symm (m : M) :
+    mkt.symm.preferenceW m = mkt.preferenceM m := rfl
+
+/-! ## Relabeling populations -/
+
+section Relabel
+
+variable {M' W' M'' W'' : Type*}
+
+/-- Transport preferences to new population labels. Optional partners are transported
+by `Equiv.optionCongr`, which fixes the outside option `none`. No finiteness is needed. -/
+def relabel (eM : M ≃ M') (eW : W ≃ W') : MarriageMarket M' W' where
+  prefM m := by
+    letI := mkt.prefM (eM.symm m)
+    exact LinearOrder.lift' (Equiv.optionCongr eW.symm) (Equiv.optionCongr eW.symm).injective
+  prefW w := by
+    letI := mkt.prefW (eW.symm w)
+    exact LinearOrder.lift' (Equiv.optionCongr eM.symm) (Equiv.optionCongr eM.symm).injective
+
+@[simp] theorem relabel_leM (eM : M ≃ M') (eW : W ≃ W') (m : M') (x y : Option W') :
+    (mkt.relabel eM eW).leM m x y ↔
+      mkt.leM (eM.symm m) (x.map eW.symm) (y.map eW.symm) := Iff.rfl
+
+@[simp] theorem relabel_ltM (eM : M ≃ M') (eW : W ≃ W') (m : M') (x y : Option W') :
+    (mkt.relabel eM eW).ltM m x y ↔
+      mkt.ltM (eM.symm m) (x.map eW.symm) (y.map eW.symm) := Iff.rfl
+
+@[simp] theorem relabel_leW (eM : M ≃ M') (eW : W ≃ W') (w : W') (x y : Option M') :
+    (mkt.relabel eM eW).leW w x y ↔
+      mkt.leW (eW.symm w) (x.map eM.symm) (y.map eM.symm) := Iff.rfl
+
+@[simp] theorem relabel_ltW (eM : M ≃ M') (eW : W ≃ W') (w : W') (x y : Option M') :
+    (mkt.relabel eM eW).ltW w x y ↔
+      mkt.ltW (eW.symm w) (x.map eM.symm) (y.map eM.symm) := Iff.rfl
+
+@[simp] theorem relabel_refl : mkt.relabel (Equiv.refl M) (Equiv.refl W) = mkt := by
+  cases mkt
+  apply congrArg₂ MarriageMarket.mk
+  all_goals
+    funext a
+    apply LinearOrder.ext
+    intro x y
+    cases x <;> cases y <;> rfl
+
+theorem relabel_trans (eM : M ≃ M') (eW : W ≃ W') (fM : M' ≃ M'') (fW : W' ≃ W'') :
+    (mkt.relabel eM eW).relabel fM fW = mkt.relabel (eM.trans fM) (eW.trans fW) := by
+  apply congrArg₂ MarriageMarket.mk
+  all_goals
+    funext a
+    apply LinearOrder.ext
+    intro x y
+    cases x <;> cases y <;> rfl
+
+@[simp] theorem relabel_symm (eM : M ≃ M') (eW : W ≃ W') :
+    (mkt.relabel eM eW).symm = mkt.symm.relabel eW eM := rfl
+
+end Relabel
 
 /-! ## Structural choice on arbitrary partner types -/
 
