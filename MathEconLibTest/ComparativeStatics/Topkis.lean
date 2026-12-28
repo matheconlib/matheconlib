@@ -75,6 +75,22 @@ example : ∀ {X : Type u} {T : Type v} {V : Type w} [AddCommMonoid V] [PartialO
         (∀ t, ChoiceFunction.ofValue (fun y ↦ g (y, t)) (S t) = {x t}) → Monotone x :=
   @monotone_of_ofValue_eq_singleton_of_supermodular_prod
 
+example : ∀ {X : Type u} {T : Type v} {V : Type w} [AddCommMonoid V] [PartialOrder V]
+    [IsOrderedCancelAddMonoid V] [Lattice X] [Lattice T] {g : X × T → V} {S : T → Set X},
+    IsSublattice {p : X × T | p.1 ∈ S p.2} →
+    (∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 → g p + g q ≤ g (p ⊔ q) + g (p ⊓ q)) →
+    ∀ {v : T → V}, (∀ t, IsGreatest ((fun x ↦ g (x, t)) '' S t) (v t)) →
+      ∀ s t : T, v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) :=
+  @supermodular_of_isGreatest_image
+
+example : ∀ {X : Type u} {T : Type v} {W : Type w} [AddCommGroup W] [PartialOrder W]
+    [IsOrderedAddMonoid W] [Lattice X] [Lattice T] {g : X × T → W} {S : T → Set X},
+    IsSublattice {p : X × T | p.1 ∈ S p.2} →
+    (∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 → g p + g q ≤ g (p ⊔ q) + g (p ⊓ q)) →
+    ∀ {v : T → W}, (∀ t, IsLUB ((fun x ↦ g (x, t)) '' S t) (v t)) →
+      ∀ s t : T, v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) :=
+  @supermodular_of_isLUB_image
+
 /-! ## The bridge is one-way -/
 
 /-- On the diamond `Bool × Bool`, the bottom is worth `0`, either atom alone `10`, and the top
