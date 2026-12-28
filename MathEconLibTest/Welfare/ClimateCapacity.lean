@@ -37,6 +37,16 @@ example : ∀ {S : Type u} [Fintype S] {m : Process S} {s : S} {n : ℕ}
   apply verified_optimum
   assumption
 
+example {t : Site} {K R B : ℝ} {x : Move} {v : Plane} {d : Rents}
+    (hx : Feasible t K R B x) (h : Priced t K R B x v d) (hj : 0 < t.j) :
+    x.release = min R (max 0 ((t.e - t.retention * (v.reserve - d.storage)) / (2 * t.j))) :=
+  release_eq hx h hj
+
+example {t : Site} {K R B : ℝ} {x : Move} {v : Plane} {d : Rents}
+    (h : Priced t K R B x v d) (room : stored t R x < t.reserveCap)
+    (hq : 1 < v.reserve) (hp : v.capital < v.reserve) : x.build = 0 ∧ x.refill = B :=
+  redirect_to_reserve h room hq hp
+
 namespace ClimateCapacityTest
 
 /-! A mild report precedes a severe flood. Refill competes with construction.
@@ -70,7 +80,7 @@ private theorem last (k : ℝ) (hk : k ∈ Set.Icc (0 : ℝ) 2) (s : Bool) :
   · have hl := hk.1
     have hu := hk.2
     norm_num [Feasible, installed, stored, storms, site, hl]
-    <;> linarith
+    linarith
   · exact fun _ => ⟨0, by rw [Verified]; exact ⟨rfl, rfl⟩⟩
   · cases s <;> constructor <;>
       norm_num [average, storms, site, FinDist.expect_pure, installed, stored]
@@ -110,5 +120,11 @@ example : IsGreatest (returns storms 2 false 0 2 3) (53/2) := by
 
 example : (2 : ℝ) * (3 - 2) < 53/2 - 24 ∧ (53 : ℝ)/2 - 24 < 3 * (3 - 2) := by
   norm_num
+
+example : (2 : ℝ) * (3 - 2) ≤ eval ⟨41/2, 15/2, 3⟩ 0 2 - eval ⟨16, 8, 4⟩ 0 2 ∧
+    eval ⟨41/2, 15/2, 3⟩ 0 2 - eval ⟨16, 8, 4⟩ 0 2 ≤ 3 * (3 - 2) :=
+  funding_bounds small large
+
+example : (2 : ℝ) ≤ 3 := rent_antitone small large (by norm_num)
 
 end ClimateCapacityTest
