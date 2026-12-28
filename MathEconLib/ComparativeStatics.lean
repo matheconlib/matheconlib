@@ -7,6 +7,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 module  -- shake: keep-all
 
 public import MathEconLib.ComparativeStatics.IndustrialResilience
+public import MathEconLib.ComparativeStatics.JointIntervention
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.MinimumRecruitment
 public import MathEconLib.ComparativeStatics.ThresholdCascade

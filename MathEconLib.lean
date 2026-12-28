@@ -51,6 +51,7 @@ public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
 public import MathEconLib.ComparativeStatics.IndustrialResilience
+public import MathEconLib.ComparativeStatics.JointIntervention
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.MinimumRecruitment
 public import MathEconLib.ComparativeStatics.ThresholdCascade
