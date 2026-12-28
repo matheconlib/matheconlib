@@ -55,7 +55,8 @@ theorem balance (ht : 0 < t) (hx : x ∈ convexHull ℝ (menu I t)) :
     obtain ⟨k, hk⟩ := hz (mem_range_self i)
     rw [← hk, Pi.smul_apply, smul_eq_mul]
     apply mul_nonneg (hp i).le
-    cases k <;> simp only [recipe, axis, Option.elim_none, Option.elim_some] <;> split <;> positivity
+    cases k <;> simp only [recipe, axis, Option.elim_none, Option.elim_some] <;>
+      split <;> positivity
   · have he (i : J) : priced (fun _ : I ↦ t⁻¹) (z i) = 1 := by
       obtain ⟨k, hk⟩ := hz (mem_range_self i)
       rw [← hk, balance_recipe ht]

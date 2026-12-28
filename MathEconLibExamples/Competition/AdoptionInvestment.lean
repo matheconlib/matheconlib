@@ -98,10 +98,9 @@ theorem optimal_iff (hB : 0 < B) (hc : 0 ≤ c) (hk : 0 < k) (hL : 0 ≤ L) :
 and an initial marginal cost below the aggregate labor endowment. -/
 theorem invest_iff (hB : 0 < B) (hk : 0 < k) :
     0 < choice a B c k 0 ↔ a * B < 1 ∧ c < B := by
-  simp [choice, lt_min_iff, sub_pos, div_pos_iff_of_pos_right,
-    show 0 < 2 * k by positivity]
-  intro _
-  rw [← one_div, lt_div_iff₀ hB]
+  rw [choice, lt_max_iff, lt_min_iff, sub_pos, lt_div_iff₀ hB,
+    div_pos_iff_of_pos_right (by positivity : 0 < 2 * k), sub_pos]
+  simp
 
 variable {I : Type} [DecidableEq I] [Fintype I] {b : I → ℝ} {x : Profile I}
 
@@ -157,7 +156,7 @@ theorem best_exists [Finite I] [Nonempty I] (hb : ∀ i, 0 < b i) (hn : 0 < n) :
   let := Fintype.ofFinite I
   obtain ⟨i⟩ := ‹Nonempty I›
   let S := Finset.univ.filter (fun s : Finset I ↦ s.card ≤ n)
-  have hi : ({i} : Finset I) ∈ S := by simp [S, hn]
+  have hi : ({i} : Finset I) ∈ S := by simpa [S] using (show 1 ≤ n from hn)
   obtain ⟨s, hs, hm⟩ := S.exists_max_image (fun t ↦ ∑ j ∈ t, b j) ⟨_, hi⟩
   refine ⟨∑ j ∈ s, b j, ?_, ⟨s, (Finset.mem_filter.mp hs).2, rfl⟩,
     fun t ht ↦ hm t (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩)⟩
@@ -187,10 +186,12 @@ theorem threshold_iff (ha : 0 < a) (hb : ∀ i, 0 < b i) (hn : n ≤ Fintype.car
     obtain ⟨s, hs, hsum⟩ := hbest.1
     exact ⟨s, hs, ((he hz).mpr ((le_max_right _ _).trans h)).trans_eq hsum.symm⟩
 
+omit [Fintype I] in
 /-- At the organizational threshold all production is internal. -/
-theorem internal (ha : 0 < a) (hb : ∀ i, 0 < b i) (hC : 0 < C) (hbest : Best b n C)
+theorem internal [Finite I] (ha : 0 < a) (hb : ∀ i, 0 < b i) (hC : 0 < C) (hbest : Best b n C)
     (hz : threshold a C ≤ z) (hx : Optimal (menu I (1 / (a + z))) b x) :
     x none = 0 := by
+  let := Fintype.ofFinite I
   obtain ⟨s, _, hs⟩ := hbest.1
   have hle : C ≤ ∑ i, b i := hs.symm.trans_le
     (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s) fun i _ _ ↦ (hb i).le)
