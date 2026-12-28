@@ -175,8 +175,9 @@ public theorem Locally.martingale_of_dominated {E : Type*} [NormedAddCommGroup E
   exact tendsto_nhds_unique (ht s A) ((ht t A).congr' (Filter.Eventually.of_forall
     fun n ↦ ((hm n).setIntegral_eq hst hA).symm))
 
-/-- On every compact time interval assume a deterministic almost sure bound on all
-prices. The same no-free-lunch test then characterizes equivalent local martingale laws.
+/-- For each deterministic date `t`, assume one deterministic bound on the absolute
+price that holds almost surely simultaneously for all `s ≤ t`. The same no-free-lunch
+test then characterizes equivalent local martingale laws.
 In particular this applies on a continuous time axis without path regularity. -/
 public theorem exists_equivalent_local_martingale_iff_weakStarClosure
     (ha : StronglyAdapted 𝓕 X)

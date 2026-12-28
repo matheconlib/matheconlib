@@ -55,8 +55,8 @@ private lemma exists_max_norm (hc : ∀ ω, Continuous (fun u ↦ S u ω)) (ω :
     (hc ω).norm.continuousOn
   exact ⟨u, hu.2, fun s hs ↦ hm ⟨bot_le, hs⟩⟩
 
-/-- The first time the norm reaches a level is a stopping time. The filtration need
-only make the continuous process adapted. -/
+/-- The first time the norm is at least the given radius is a stopping time.
+The filtration need only make the continuous process adapted. -/
 public theorem StronglyAdapted.isStoppingTime_hittingAfter_norm [SecondCountableTopology ι]
     (ha : StronglyAdapted 𝓕 S) (hc : ∀ ω, Continuous (fun u ↦ S u ω)) (c : ℝ) :
     IsStoppingTime 𝓕 (hittingAfter S {x | c ≤ ‖x‖} ⊥) := by
@@ -134,10 +134,8 @@ public theorem StronglyAdapted.isLocalizingSequence_hittingAfter_norm
       obtain ⟨s, hs, hns⟩ := (he ω n t).mp h
       exact hN.not_ge ((Nat.cast_le.mpr hn).trans (hns.trans (hm s hs)))
   · change τ i ω ≤ τ j ω
-    cases h : τ j ω using WithTop.recTopCoe with
-    | top => exact le_top
-    | coe t =>
-      obtain ⟨s, hs, hjs⟩ := (he ω j t).mp h.le
-      exact (he ω i t).mpr ⟨s, hs, (Nat.cast_le.mpr hij).trans hjs⟩
+    apply hittingAfter_apply_anti S ⊥ ω
+    intro x hx
+    exact (Nat.cast_le.mpr hij).trans (show (j : ℝ) ≤ ‖x‖ from hx)
 
 end MeasureTheory

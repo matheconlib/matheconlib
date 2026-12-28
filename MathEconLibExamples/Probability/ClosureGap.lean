@@ -16,10 +16,10 @@ import Mathlib.Tactic.Linarith
 /-!
 # A strict distinction between two closures of finite trading gains
 
-For the survival contract, every finite sum of event-restricted increments can be valued
-by all sufficiently late horizon laws. Each such law dominates half the reference
-probability. Hence the norm closure of the bounded payoffs dominated by those gains
-contains no nonzero nonnegative payoff.
+For the survival contract at integer dates, every finite sum of event-restricted
+increments can be valued by all sufficiently late horizon laws. Each such law
+dominates half the reference probability. Hence the norm closure of the bounded
+payoffs dominated by those gains contains no nonzero nonnegative payoff.
 
 The weak-star closure, however, contains a sure payment of one half. Short the contract
 at date zero and close out at date `n`. These bounded gains converge to one half on
@@ -36,7 +36,7 @@ namespace MathEconLib.Examples.Survival
 
 variable (P : Measure ℕ) [IsProbabilityMeasure P]
 
-/-- Finite linear combinations of trades in the survival contract. -/
+/-- Finite linear combinations of trades in the survival contract at integer dates. -/
 noncomputable def gains : Submodule ℝ (Lp ℝ ∞ P) :=
   Submodule.span ℝ (history.elementaryIncrements (fun _ : Unit ↦ price P) P)
 

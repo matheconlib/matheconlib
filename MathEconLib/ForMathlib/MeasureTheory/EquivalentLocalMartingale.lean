@@ -78,7 +78,9 @@ public theorem exists_equivalent_local_martingale_iff_stopped_weakStarClosure
             mono := hQP.ae_le (hτ j).mono }
 
 /-- **Continuous-path first FTAP with no free lunch.** Use the elementary gains of
-prices stopped at the first time their absolute value reaches each integer level.
+prices stopped at the first time their absolute value is at least the integer radius.
+If the initial price already lies outside the open ball, the indicator in `Locally`
+makes the stopped path zero.
 The price paths may be unbounded and there is no moment condition under the reference law.
 This includes the nonnegative real time axis. -/
 public theorem exists_equivalent_local_martingale_iff_continuous_weakStarClosure
