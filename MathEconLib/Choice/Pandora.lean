@@ -14,7 +14,10 @@ import Mathlib.Tactic.NormNum
 Martin L. Weitzman, [Optimal Search for the Best Alternative](https://scholar.harvard.edu/files/weitzman/files/optimalsearchbestalternative.pdf),
 Econometrica 47 (1979), 641–654.
 
-A finite joint law prices inspection by the expected excess above a reservation value.
+Robert Kleinberg, Bo Waggoner and E. Glen Weyl, [Descending Price Optimally Coordinates Search](https://arxiv.org/abs/1603.07682), Section 2.2 (covered-prize accounting).
+
+This finite, undiscounted specialization with recall prices inspection by the expected
+excess above a reservation value.
 The pathwise bound and the rule attaining it do not use probabilities. Independence
 enters only when exchanging inspection fees for realized excesses.
 -/
