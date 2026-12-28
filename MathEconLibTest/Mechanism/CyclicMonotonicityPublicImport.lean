@@ -1,0 +1,72 @@
+/-
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+-/
+module
+
+import MathEconLib.Mechanism
+
+/-!
+# Public Rochet cyclic monotonicity interface
+
+The mechanism umbrella exposes the potential theorem for weighted quiver paths, Rochet's
+characterization for one agent and for dominant-strategy incentive compatibility, the anchored
+Rochet construction with its outcome, anchor and maximality lemmas, and the DSIC core's
+equal-outcome payment lemma. No finiteness, nonemptiness or measurability hypotheses appear.
+-/
+
+open MathEconLib MathEconLib.Mechanism MathEconLib.Mechanism.DirectMechanism
+open MathEconLib.Mechanism.DirectMechanism.Quasilinear
+
+variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
+
+example {V : Type*} [Quiver V] (w : ∀ {i j : V}, (i ⟶ j) → ℝ)
+    (hV : Quiver.IsStronglyConnected V) :
+    Quiver.HasNoNegativeCycle w ↔ ∃ φ : V → ℝ, ∀ {s t : V} (e : s ⟶ t), φ t - φ s ≤ w e :=
+  Quiver.hasNoNegativeCycle_iff_exists_potential hV
+
+example {V : Type*} [Quiver V] {w : ∀ {i j : V}, (i ⟶ j) → ℝ} (h : Quiver.HasNoNegativeCycle w)
+    {a s t : V} [Nonempty (Quiver.Path a s)] (q : Quiver.Path t a) (e : s ⟶ t) :
+    Quiver.pathPotential w a t - Quiver.pathPotential w a s ≤ w e :=
+  h.pathPotential_sub_le q e
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
+    (∃ p : S → ℝ, ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ↔ CyclicallyMonotone v f :=
+  exists_payment_iff_cyclicallyMonotone v f
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) :
+    (∃ τ : (i : I) → Profile T → ℝ, IsDSIC (.ofPrivate v) ⟨f, τ⟩) ↔
+      SliceCyclicallyMonotone v f :=
+  exists_isDSIC_iff_sliceCyclicallyMonotone v f
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) :
+    (rochet v f a).outcome = f :=
+  outcome_rochet v f a
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (h : SliceCyclicallyMonotone v f)
+    (a : Profile T) : IsDSIC (.ofPrivate v) (rochet v f a) :=
+  isDSIC_rochet h a
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (h : SliceCyclicallyMonotone v f)
+    (a r : Profile T) (i : I) : (rochet v f a).payment i (Function.update r i (a i)) = 0 :=
+  payment_rochet_update_anchor h a r i
+
+example (v : (i : I) → T i → O → ℝ) (M : DirectMechanism I T O)
+    (hM : IsDSIC (.ofPrivate v) M) (a r : Profile T) (i : I) :
+    M.payment i r - M.payment i (Function.update r i (a i)) ≤
+      (rochet v M.outcome a).payment i r :=
+  payment_sub_le_payment_rochet hM a i r
+
+example (v : (i : I) → T i → O → ℝ) (M : DirectMechanism I T O)
+    (hM : IsDSIC (.ofPrivate v) M) (a : Profile T)
+    (h₀ : ∀ i (r : Profile T), M.payment i (Function.update r i (a i)) = 0) (i : I)
+    (r : Profile T) : M.payment i r ≤ (rochet v M.outcome a).payment i r :=
+  payment_le_payment_rochet hM a h₀ i r
+
+example (E : QuasilinearEnvironment I T O) (M : DirectMechanism I T O) (hM : IsDSIC E M)
+    (i : I) (r : Profile T) {s t : T i}
+    (h : M.outcome (Function.update r i s) = M.outcome (Function.update r i t)) :
+    M.payment i (Function.update r i s) = M.payment i (Function.update r i t) :=
+  hM.payment_eq_of_outcome_eq i r h

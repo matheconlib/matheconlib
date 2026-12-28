@@ -1,18 +1,40 @@
 /-
-Copyright (c) 2026 MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, MathEconLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: MathEconLib contributors
+Authors: Scott Duke Kominers, MathEconLib contributors
 -/
 module
 
 public import MathEconLib.Matching.Contracts.RosterStableSets
 
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Order.Prod.Lex.Basic
+
 /-!
 # Uniform preservation under term-independent staffing
 
-This module constructs a completion that works for every doctor profile in the
-one-hospital roster model, provided the hospital's choice contracts consistently
-on menus that represent the final roster. The completion uses no doctor orders.
+In a one-hospital market, the staffing rule `R` selects doctors independently of contract
+terms. The hospital rule `C` chooses one term per selected doctor. All doctors rank their
+own terms strictly above unemployment. The final roster is the set hired when every
+doctor with a contract is represented. A full menu offers at least one term to each of them.
+
+Suppose the contract set is finite, both rules satisfy irrelevance of rejected contracts
+(IRC), and the staffing rule is substitutable. The following conditions are equivalent.
+
+* On full menus, a chosen term remains chosen when the menu shrinks around it.
+* On full menus, each hired doctor's selected term depends only on that doctor's offers.
+* For each profile of doctor rankings, a substitutable completion preserves every original
+  stable assignment. The completion can depend on the profile and may add stable assignments.
+* A single substitutable IRC completion gives exactly the original stable set at every profile.
+
+The construction keeps the original choice on full menus. Elsewhere it takes all offered
+terms of each hired doctor. A stable outcome can have only one term per doctor, and the
+menu used to test its stability is full. The converse uses two original stable assignments
+at a specially chosen profile and tests their union.
+
+The fixed-profile stable-set result is in `RosterStableSets`. These results are part of
+ongoing work on substitute completions and stable outcomes. The characterization with
+explicit agreement on full menus was suggested by Svyable in the review of PR #358.
 -/
 
 @[expose] public section
@@ -50,6 +72,8 @@ def OwnTermsDetermineChoice (seller : X → S) (R : ChoiceFunction S)
     ∀ ⦃x y : X⦄, x ∈ C U → y ∈ C V → seller x = seller y →
       {z ∈ U | seller z = seller x} = {z ∈ V | seller z = seller x} → x = y
 
+/-- Full-roster contraction is equivalent to independence of other doctors' offers on
+full menus. No substitutability assumption on the staffing rule is needed here. -/
 theorem fullRosterContraction_iff_ownTermsDetermineChoice
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ Y, Set.InjOn seller (C Y))
@@ -134,7 +158,8 @@ theorem uniformRosterCompletion_eq_of_full {Y : Set X}
   classical
   exact ite_eq_left hY
 
-private theorem uniformRosterCompletion_eq_of_partial {Y : Set X}
+/-- On a menu missing a final-roster doctor, keep every offer of each selected doctor. -/
+theorem uniformRosterCompletion_eq_of_partial {Y : Set X}
     (hY : ¬RepresentsFinalRoster seller R Y) :
     uniformRosterCompletion seller R C Y = {x ∈ Y | seller x ∈ R (seller '' Y)} := by
   classical
@@ -273,5 +298,181 @@ theorem exists_uniform_completion_of_fullRosterContraction [Finite X]
   intro Y
   exact (rosterMarket_stable_uniformRosterCompletion_iff
     hRoster hFeas hRSub hRIRC hCIRC hFull (Y := Y)).symm
+
+/-- With agreement on full menus required explicitly, the extension problem is entirely
+choice-theoretic. It needs neither finite menus nor feasibility nor IRC. -/
+theorem fullRosterContraction_iff_exists_agreeing_completion
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y)) (hRSub : R.Substitutable) :
+    FullRosterContraction seller R C ↔
+      ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+        ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y := by
+  constructor
+  · intro h
+    exact ⟨_, uniformRosterCompletion_isCompletionOf hRoster,
+      uniformRosterCompletion_substitutable hRoster hRSub h,
+      fun _ hY ↦ uniformRosterCompletion_eq_of_full hY⟩
+  · rintro ⟨D, -, hD, hAgree⟩
+    exact fullRosterContraction_of_agreeing_substitutable hD hAgree
+
+/-! ## Necessity from stable outcomes alone
+
+Fix full menus `U ⊆ V` and a term `x ∈ C V ∩ U`. Rank `x` first, then the rest of `U`, then
+the rest of `V`, then everything else. Restrict this order to each doctor's terms. Both
+`C U` and `C V` are stable. A substitutable completion preserving them must choose a feasible
+set on their union, since a better term chosen there would block the assignment giving its
+doctor the worse term. It must therefore agree with the original choice on that union.
+-/
+
+/-- Break ties within each of the four groups by an arbitrary enumeration. -/
+private theorem exists_nested_menu_order [Finite X] {U V : Set X} (hUV : U ⊆ V)
+    {x : X} (hx : x ∈ U) :
+    ∃ o : LinearOrder X, letI := o
+      (∀ a ∈ U, ∀ b, a ≤ b → b ∈ U) ∧ (∀ a ∈ V, ∀ b, a ≤ b → b ∈ V) ∧
+      ∀ y, x ≤ y → y = x := by
+  classical
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin X
+  let tier (a : X) : ℕ := if a = x then 3 else if a ∈ U then 2 else if a ∈ V then 1 else 0
+  have groups (a : X) :
+      (2 ≤ tier a ↔ a ∈ U) ∧ (1 ≤ tier a ↔ a ∈ V) ∧ (3 ≤ tier a ↔ a = x) := by
+    by_cases ha : a = x
+    · subst a
+      simp [tier, hx, hUV hx]
+    by_cases hu : a ∈ U
+    · simp [tier, ha, hu, hUV hu]
+    by_cases hv : a ∈ V <;> simp [tier, ha, hu, hv]
+  let key (a : X) : ℕ ×ₗ Fin n := toLex (tier a, e a)
+  have inj : Function.Injective key := by
+    intro a b h
+    exact e.injective (congrArg (fun p : ℕ ×ₗ Fin n ↦ (ofLex p).2) h)
+  letI o : LinearOrder X := LinearOrder.lift' key inj
+  have mono : Monotone tier := fun a b h ↦ Prod.Lex.monotone_fst (key a) (key b) h
+  refine ⟨o, ?_, ?_, ?_⟩
+  · intro a ha b h
+    exact (groups b).1.mp (((groups a).1.mpr ha).trans (mono h))
+  · intro a ha b h
+    exact (groups b).2.1.mp (((groups a).2.1.mpr ha).trans (mono h))
+  · intro y h
+    exact (groups y).2.2.mp (((groups x).2.2.mpr rfl).trans (mono h))
+
+/-- If a full menu contains every term ranked above any of its offers, its choice is stable.
+The improvement menu may add terms of unmatched doctors. The staffing rule rejects all of
+these additions, so IRC lets us discard them. -/
+private theorem stable_choice_of_upper_menu [Finite X] [LinearOrder X]
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y)) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    {Y : Set X} (hY : RepresentsFinalRoster seller R Y)
+    (hUpper : ∀ a ∈ Y, ∀ b, a ≤ b → b ∈ Y) :
+    (rosterMarket seller C).Stable (C Y) := by
+  have hImage := (hRoster Y).trans (hY.roster_eq hRIRC)
+  obtain ⟨A, hA⟩ := RosterAssignment.exists_terms_eq (hFeas Y) hImage
+  rw [← hA, rosterMarket_stable_terms_iff seller hFeas hCIRC]
+  have hFull : RepresentsFinalRoster seller R (Y ∪ A.improvementMenu) :=
+    hY.mono Set.subset_union_left
+  have hSub : C (Y ∪ A.improvementMenu) ⊆ Y := by
+    intro z hz
+    rcases C.choose_subset _ hz with hzY | hzI
+    · exact hzY
+    have hzW : seller z ∈ R (Set.range seller) := by
+      rw [← hFull.roster_eq hRIRC, ← hRoster]
+      exact Set.mem_image_of_mem seller hz
+    let i : R (Set.range seller) := ⟨seller z, hzW⟩
+    have hi : (A i).1 ∈ C Y := hA ▸ A.term_mem_terms i
+    exact hUpper _ (C.choose_subset Y hi) z (hzI i rfl)
+  have hEq : C (Y ∪ A.improvementMenu) = A.terms :=
+    (hCIRC hSub Set.subset_union_left).symm.trans hA.symm
+  exact (hCIRC (hEq.le.trans A.terms_subset_improvementMenu) Set.subset_union_right).trans hEq
+
+/-- A term chosen alongside a stable assignment cannot improve on the doctor's incumbent
+term. Otherwise it survives contraction to a singleton deviation and blocks. -/
+private theorem chosen_le_incumbent [LinearOrder X] {D : ChoiceFunction X}
+    (hD : D.Substitutable) {P Y : Set X} (hP : (rosterMarket seller D).Stable P)
+    (hPY : P ⊆ Y) {z w : X} (hz : z ∈ D Y) (hw : w ∈ P) (hs : seller z = seller w) :
+    z ≤ w := by
+  by_contra h
+  have hInj : Set.InjOn seller P :=
+    hP.manyToOneFeasible _ (rosterMarket_sellersUnitDemand seller D)
+  have hzD : z ∈ D (insert z P) :=
+    hD.mem_of_subset (Set.insert_subset_iff.mpr ⟨D.choose_subset _ hz, hPY⟩) hz
+      (Set.mem_insert _ _)
+  have hzS : z ∈ (rosterMarket seller D).choiceS (seller z) (insert z P) := by
+    refine (mem_rosterMarket_choiceS_iff seller D).mpr ⟨Set.mem_insert _ _, rfl, ?_⟩
+    intro t ht htz
+    change t ≤ z
+    rcases Set.mem_insert_iff.mp ht with rfl | ht
+    · exact le_rfl
+    · rw [hInj ht hw (htz.trans hs)]
+      exact le_of_not_ge h
+  have hzP := (rosterMarket seller D).not_blocking_singleton hP hzD hzS
+  exact h (hInj hzP hw hs).le
+
+/-- At each profile a single substitutable completion preserves all original stable outcomes.
+The completion may depend on the profile. It need not satisfy IRC and may add stable outcomes. -/
+def HasProfilewiseRosterPreservation (seller : X → S) (C : ChoiceFunction X) : Prop :=
+  ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
+    ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      ∀ Y : Set X, (rosterMarket seller C).Stable Y → (rosterMarket seller D).Stable Y
+
+/-- Preserving the stable outcomes profile by profile forces full-roster contraction.
+This direction uses IRC of the staffing rule but does not require its substitutability. -/
+theorem fullRosterContraction_of_profilewise_preservation [Finite X]
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y)) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    (hPres : HasProfilewiseRosterPreservation seller C) :
+    FullRosterContraction seller R C := by
+  intro U V hUV hU x hx
+  obtain ⟨o, hUp, hVp, hTop⟩ := exists_nested_menu_order hUV hx.2
+  letI := o
+  obtain ⟨D, hComp, hD, hKeep⟩ := hPres (fun i ↦
+    inferInstanceAs (LinearOrder {z : X // seller z = i}))
+  have hA := hKeep _ (stable_choice_of_upper_menu hRoster hFeas hRIRC hCIRC (hU.mono hUV) hVp)
+  have hB := hKeep _ (stable_choice_of_upper_menu hRoster hFeas hRIRC hCIRC hU hUp)
+  let Y := C V ∪ C U
+  have bound {z w : X} (hz : z ∈ D Y) (hw : w ∈ Y) (hs : seller z = seller w) : z ≤ w := by
+    rcases hw with hw | hw
+    · exact chosen_le_incumbent hD hA Set.subset_union_left hz hw hs
+    · exact chosen_le_incumbent hD hB Set.subset_union_right hz hw hs
+  have hInj : Set.InjOn seller (D Y) := by
+    intro z hz w hw hs
+    exact le_antisymm (bound hz (D.choose_subset _ hw) hs)
+      (bound hw (D.choose_subset _ hz) hs.symm)
+  have hEq : D Y = C V :=
+    (hComp.eq_of_injOn hInj).trans (hCIRC Set.subset_union_left
+      (Set.union_subset (C.choose_subset V) ((C.choose_subset U).trans hUV)))
+  have hxD : x ∈ D Y := hEq.symm ▸ hx.1
+  have hi : seller x ∈ seller '' C U := by
+    rw [hRoster, hU.roster_eq hRIRC, ← (hU.mono hUV).roster_eq hRIRC, ← hRoster]
+    exact Set.mem_image_of_mem seller hx.1
+  obtain ⟨y, hy, hyx⟩ := hi
+  exact hTop y (bound hxD (Or.inr hy) hyx.symm) ▸ hy
+
+/-- Full-roster contraction exactly characterizes profile-by-profile preservation. -/
+theorem fullRosterContraction_iff_profilewise_preservation [Finite X]
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
+    FullRosterContraction seller R C ↔ HasProfilewiseRosterPreservation seller C := by
+  refine ⟨?_, fullRosterContraction_of_profilewise_preservation hRoster hFeas hRIRC hCIRC⟩
+  intro hFull p
+  obtain ⟨D, hComp, hSub, -, hAll⟩ :=
+    exists_uniform_completion_of_fullRosterContraction hRoster hFeas hRSub hRIRC hCIRC hFull
+  exact ⟨D, hComp, hSub, fun Y ↦ (hAll p Y).mp⟩
+
+/-- Allowing the completion to depend on doctor rankings gives no extra power.
+Whenever each profile admits preservation, a single substitutable IRC completion gives
+exactly the original stable set at every profile. -/
+theorem profilewise_preservation_iff_uniform_preservation [Finite X]
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
+    HasProfilewiseRosterPreservation seller C ↔
+      ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+        ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
+          ∀ Y : Set X, (rosterMarket seller C).Stable Y ↔ (rosterMarket seller D).Stable Y := by
+  constructor
+  · intro hPres
+    exact exists_uniform_completion_of_fullRosterContraction hRoster hFeas hRSub hRIRC hCIRC
+      (fullRosterContraction_of_profilewise_preservation hRoster hFeas hRIRC hCIRC hPres)
+  · rintro ⟨D, hComp, hSub, -, hAll⟩ p
+    exact ⟨D, hComp, hSub, fun Y ↦ (hAll p Y).mp⟩
 
 end MathEconLib.Matching

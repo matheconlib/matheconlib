@@ -25,6 +25,9 @@ The interface is independent of bundle representations and matching markets.
 * `mem_maximizers`: feasibility and weak comparison with every feasible alternative.
 * `mem_maximizers_ofUtility`: utility-induced maximizers are precisely feasible `IsMaxOn`
   witnesses. Mathlib's `IsMaxOn` alone does not require the candidate to be feasible.
+* `mem_maximizers_comap_iff`: pullback maximizers are feasible inputs whose images maximize on
+  the image of the feasible set.
+* `mem_maximizers_subtype_iff`: choice on a feasible subtype agrees with choice on the feasible set.
 * `Preference.IsRepresentedBy.mem_maximizers_iff`: the same characterization for a supplied
   ordinal utility representation.
 * `CompletePreference.exists_nat_utility_maximizers`: on a finite carrier, one natural-number
@@ -75,6 +78,28 @@ def maximizers (pref : Preference α) (S : Set α) : Set α :=
 require the candidate to belong to the feasible set. -/
 theorem mem_maximizers_ofUtility [Preorder β] (value : α → β) {S : Set α} {a : α} :
     a ∈ maximizers (Preference.ofUtility value) S ↔ a ∈ S ∧ IsMaxOn value S a := Iff.rfl
+
+/-- Maximizing a pulled-back preference is equivalent to choosing a feasible input whose image
+maximizes on the feasible image. The map may identify feasible and infeasible inputs. -/
+theorem mem_maximizers_comap_iff (pref : Preference α) (f : β → α) {S : Set β} {a : β} :
+    a ∈ maximizers (pref.comap f) S ↔ a ∈ S ∧ f a ∈ maximizers pref (f '' S) := by
+  simp only [mem_maximizers]
+  constructor
+  · rintro ⟨ha, hmax⟩
+    refine ⟨ha, ⟨a, ha, rfl⟩, ?_⟩
+    rintro _ ⟨b, hb, rfl⟩
+    exact hmax b hb
+  · rintro ⟨ha, _, hmax⟩
+    exact ⟨ha, fun b hb ↦ hmax (f b) ⟨b, hb, rfl⟩⟩
+
+/-- Restricting a preference to a feasible subtype gives exactly the original feasible choices.
+No completeness, finiteness, or attainment assumption is needed. -/
+theorem mem_maximizers_subtype_iff (pref : Preference α) {S : Set α} (a : S) :
+    a ∈ maximizers (pref.comap Subtype.val) Set.univ ↔
+      (a : α) ∈ maximizers pref S := by
+  simpa only [Set.mem_univ, true_and, Set.image_univ, Subtype.range_coe_subtype,
+    Set.ofPred_mem_eq] using
+    (mem_maximizers_comap_iff pref Subtype.val (S := Set.univ) (a := a))
 
 theorem maximizers_subset (pref : Preference α) (S : Set α) : maximizers pref S ⊆ S :=
   fun _ h ↦ h.1

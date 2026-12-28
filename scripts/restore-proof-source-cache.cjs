@@ -1,4 +1,4 @@
-// Restore source audit results exclusively from successful pushes to main.
+// Restore source audit results exclusively from successful build jobs on main pushes.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -40,13 +40,12 @@ async function restoreProofSourceCache({
   const actions = github.rest.actions;
   try {
     const { data: { workflow_runs: runs } } = await actions.listWorkflowRuns({
-      ...options, workflow_id: WORKFLOW, branch: 'main', event: 'push', status: 'success',
-      per_page: 5,
+      ...options, workflow_id: WORKFLOW, branch: 'main', event: 'push', per_page: 10,
     });
     for (const run of runs) {
-      if (!repositoryId || run.repository?.id !== repositoryId
+      if (run.id === context.runId || !repositoryId || run.repository?.id !== repositoryId
           || run.head_repository?.id !== repositoryId || run.head_branch !== 'main'
-          || run.event !== 'push' || run.status !== 'completed' || run.conclusion !== 'success'
+          || run.event !== 'push'
           || run.path !== `.github/workflows/${WORKFLOW}`
           || !Number.isSafeInteger(run.run_attempt)) continue;
       const { data: { artifacts } } = await actions.listWorkflowRunArtifacts({
@@ -56,6 +55,12 @@ async function restoreProofSourceCache({
         && item.name === `proof-source-cache-v1-${run.run_attempt}`
         && item.size_in_bytes > 0 && item.size_in_bytes <= MAX_SIZE);
       if (!artifact) continue;
+      // The advisory docs job can outlive or fail independently of the build job.
+      const { data: { jobs } } = await actions.listJobsForWorkflowRunAttempt({
+        ...options, run_id: run.id, attempt_number: run.run_attempt,
+      });
+      if (!jobs.some(job => job.name === 'build'
+          && job.status === 'completed' && job.conclusion === 'success')) continue;
       const download = await actions.downloadArtifact({
         ...options, artifact_id: artifact.id, archive_format: 'zip',
       });
@@ -64,7 +69,7 @@ async function restoreProofSourceCache({
       core.info(`Restored proof source cache from main run ${run.id}, attempt ${run.run_attempt}.`);
       return;
     }
-    core.info('No proof source cache from a successful main push. Running a full source audit.');
+    core.info('No proof source cache from a successful build on main. Running a full source audit.');
   } catch (error) {
     core.warning(`Proof source cache unavailable. Running a full source audit. ${error.message}`);
   }

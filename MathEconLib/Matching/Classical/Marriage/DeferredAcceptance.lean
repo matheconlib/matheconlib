@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Sven Hardy Benson
 -/
 module
 
@@ -199,15 +199,34 @@ theorem gs_step_avoids_stable {R : Set (M × W)} {ν : M ≃. W}
           exact (lt_irrefl _) hbad
         exact hν.2.1 m' w ⟨hm, hw⟩
 
+/-- A stable matching disjoint from an initial rejection history remains disjoint
+from every subsequent rejection history. This is an avoidance invariant, not a
+stability guarantee for the terminal output from an arbitrary seed. -/
+theorem gs_iterate_avoids_stable (n : ℕ) {R₀ : Set (M × W)} {ν : M ≃. W}
+    (hν : mkt.IsStableMatching ν) (hR₀ : ∀ p ∈ R₀, p ∉ mkt.graphOf ν) :
+    ∀ p ∈ mkt.gsStep^[n] R₀, p ∉ mkt.graphOf ν := by
+  induction n with
+  | zero => exact hR₀
+  | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact mkt.gs_step_avoids_stable hν ih
+
+/-- In particular, excluding a single pair cannot propagate a rejection of
+any pair in a stable matching that avoids the excluded pair. -/
+theorem gs_iterate_singleton_avoids_stable (n : ℕ) {ν : M ≃. W}
+    (hν : mkt.IsStableMatching ν) {excluded : M × W}
+    (hexcluded : excluded ∉ mkt.graphOf ν) :
+    ∀ p ∈ mkt.gsStep^[n] ({excluded} : Set (M × W)), p ∉ mkt.graphOf ν := by
+  apply mkt.gs_iterate_avoids_stable n hν
+  intro p hp
+  rw [Set.mem_singleton_iff.mp hp]
+  exact hexcluded
+
 /-- No pair belonging to a stable matching is ever rejected. -/
 theorem gs_rejected_not_mem_stable (n : ℕ) {ν : M ≃. W}
     (hν : mkt.IsStableMatching ν) :
-    ∀ p ∈ mkt.gsRejected n, p ∉ mkt.graphOf ν := by
-  induction n with
-  | zero => intro p hp; exact False.elim hp
-  | succ n ih =>
-      rw [mkt.gsRejected_succ]
-      exact mkt.gs_step_avoids_stable hν ih
+    ∀ p ∈ mkt.gsRejected n, p ∉ mkt.graphOf ν :=
+  mkt.gs_iterate_avoids_stable n hν (R₀ := ∅) (fun _ hp => False.elim hp)
 
 /-! ## Termination and the terminal matching -/
 
