@@ -41,33 +41,32 @@ example (p : FinDist Bool) :
 
 open MathEconLibExamples.GameTheory.ProsecutorJudge
 
-private theorem kg_accuracy :
-    senderValue prior kgSignal (receiverValue judgeUtility) = 7 / 10 := by
-  have h := (isObedient_iff_rulePayoff_eq_decisionValue prior judgeUtility kgSignal).mp
-    isObedient_kgSignal
-  have ht : (kgSignal true).pmf true = 1 := FinDist.pure_pmf_self true
-  have hf : (kgSignal false).pmf false = 4 / 7 := rfl
-  rw [← decisionValue_eq_senderValue, ← h]
-  simp only [rulePayoff, expect_eq_sum, Fintype.sum_bool, smul_eq_mul, id_eq, judgeUtility,
-    prior_true, prior_false, ht, hf]
-  norm_num
-
-private theorem full_accuracy :
-    senderValue prior fullDisclosure (receiverValue judgeUtility) = 1 := by
-  have hob : BayesCorrelated.IsObedient (receiverGame judgeUtility) prior noSignal
-      (recommendationRule fullDisclosure) := by
-    intro i s r b
-    rw [obedienceSlack_recommendationRule, Fintype.sum_bool, prior_true, prior_false]
-    cases r <;> cases b <;> norm_num [judgeUtility, fullDisclosure]
-  have h := (isObedient_iff_rulePayoff_eq_decisionValue prior judgeUtility fullDisclosure).mp hob
-  rw [← decisionValue_eq_senderValue, ← h]
-  simp only [rulePayoff, fullDisclosure, expect_pure, id_eq, judgeUtility, ite_true, expect_const]
-
 example :
     (∀ ω, finMixture (fullDisclosure ω) kgSignal = kgSignal ω) ∧
     senderValue prior kgSignal (receiverValue judgeUtility) <
       senderValue prior fullDisclosure (receiverValue judgeUtility) ∧
     senderValue prior fullDisclosure convicts < senderValue prior kgSignal convicts := by
+  have kg_accuracy :
+      senderValue prior kgSignal (receiverValue judgeUtility) = 7 / 10 := by
+    have h := (isObedient_iff_rulePayoff_eq_decisionValue prior judgeUtility kgSignal).mp
+      isObedient_kgSignal
+    have ht : (kgSignal true).pmf true = 1 := FinDist.pure_pmf_self true
+    have hf : (kgSignal false).pmf false = 4 / 7 := rfl
+    rw [← decisionValue_eq_senderValue, ← h]
+    simp only [rulePayoff, expect_eq_sum, Fintype.sum_bool, smul_eq_mul, id_eq, judgeUtility,
+      prior_true, prior_false, ht, hf]
+    norm_num
+
+  have full_accuracy :
+      senderValue prior fullDisclosure (receiverValue judgeUtility) = 1 := by
+    have hob : BayesCorrelated.IsObedient (receiverGame judgeUtility) prior noSignal
+        (recommendationRule fullDisclosure) := by
+      intro i s r b
+      rw [obedienceSlack_recommendationRule, Fintype.sum_bool, prior_true, prior_false]
+      cases r <;> cases b <;> norm_num [judgeUtility, fullDisclosure]
+    have h := (isObedient_iff_rulePayoff_eq_decisionValue prior judgeUtility fullDisclosure).mp hob
+    rw [← decisionValue_eq_senderValue, ← h]
+    simp only [rulePayoff, fullDisclosure, expect_pure, id_eq, judgeUtility, ite_true, expect_const]
   refine ⟨fun ω ↦ finMixture_pure_left ω kgSignal, ?_⟩
   rw [kg_accuracy, full_accuracy, senderValue_kgSignal, senderValue_fullDisclosure]
   norm_num
