@@ -157,4 +157,46 @@ theorem capped (hL : 0 < L) (hφ : 0 < φ) (hB : 0 ≤ B) :
     exact unique ⟨hB, le_rfl⟩ fun _ ha hn ↦ increasing hL hφ (le_of_not_gt hz)
       ha.1 hB (lt_of_le_of_ne ha.2 hn)
 
+/-- At the critical boundary there is no finite optimizer, even though
+average product stays strictly below a finite bound. -/
+theorem critical_bound (hL : 0 < L) (hφ : 0 < φ) (hx : 0 ≤ x) :
+    product L φ 1 x < L * exp φ := by
+  have X : 0 < 1 + x := by linarith
+  rw [product, sub_self, Real.rpow_zero, one_mul, mul_lt_mul_iff_right₀ hL,
+    exp_lt_exp, div_lt_iff₀ X]
+  linarith
+
+/-- Human fraction s, human coordination h and machine coordination q.
+The technological ceiling disappears exactly at this machine threshold. -/
+theorem machine_threshold (hL : 0 < L) (hφ : 0 < φ) {s : ℝ} (hs : s < 1) (h q : ℝ) :
+    preferred L φ (s * h + (1 - s) * q) (Ici 0) = ∅ ↔
+      (1 - s * h) / (1 - s) ≤ q := by
+  rw [no_ceiling_iff hL hφ, div_le_iff₀ (sub_pos.mpr hs)]
+  constructor <;> intro he <;> linarith
+
+/-- H units of scarce human labor at fixed human fraction s. -/
+def feasible (H s : ℝ) : Set ℝ := {m | 0 ≤ m ∧ m * s ≤ H}
+
+theorem staffing {H s : ℝ} (hL : 0 < L) (hφ : 0 < φ) (hH : 0 ≤ H) (hs : 0 < s) :
+    preferred L φ z (feasible H s) =
+      {if z < 1 then min (H / s) (peak φ z) else H / s} := by
+  have he : feasible H s = Icc 0 (H / s) := by
+    ext m
+    exact and_congr_right fun _ ↦ (le_div_iff₀ hs).symm
+  rw [he, capped hL hφ (div_nonneg hH hs.le)]
+
+/-- With finite human supply, only the machine-only mix can lose both
+the staffing constraint and the technological ceiling. -/
+theorem unconstrained_iff {H s : ℝ} (hL : 0 < L) (hφ : 0 < φ) (hH : 0 ≤ H)
+    (hs : 0 ≤ s) (h q : ℝ) :
+    preferred L φ (s * h + (1 - s) * q) (feasible H s) = ∅ ↔ s = 0 ∧ 1 ≤ q := by
+  rcases hs.eq_or_lt with he | hp
+  · subst s
+    have heq : feasible H 0 = Ici 0 := by
+      ext m
+      simp [feasible, hH]
+    simp [heq, no_ceiling_iff hL hφ]
+  · rw [staffing hL hφ hH hp]
+    exact iff_of_false (Set.singleton_ne_empty _) (fun e ↦ hp.ne' e.1)
+
 end MathEconLibExamples.CoaseanCeiling
