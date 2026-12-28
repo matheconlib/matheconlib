@@ -83,6 +83,7 @@ public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
 public import MathEconLib.ForMathlib.Kakutani
+public import MathEconLib.ForMathlib.LinearAlgebra.Farkas
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
@@ -211,6 +212,13 @@ public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
+public import MathEconLib.Optimization.ContractChange
+public import MathEconLib.Optimization.FiniteLP
+public import MathEconLib.Optimization.Investment
+public import MathEconLib.Optimization.MixedPrice
+public import MathEconLib.Optimization.PriceBreaks
+public import MathEconLib.Optimization.PriceFrontier
+public import MathEconLib.Optimization.QuoteLifetime
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
