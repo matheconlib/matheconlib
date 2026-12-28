@@ -145,6 +145,7 @@ import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
+import MathEconLibTest.Optimization.BoxPrices
 import MathEconLibTest.Optimization.Compatibility
 import MathEconLibTest.Optimization.FiniteLP
 import MathEconLibTest.Preferences.Basic
