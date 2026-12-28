@@ -5,7 +5,7 @@ Authors: Sven Benson
 -/
 module
 
-import MathEconLib.Choice.Pandora
+public import MathEconLib.Choice.Pandora
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -117,8 +117,8 @@ theorem reservations (i : Fin 3) :
 
 private lemma prize_values (u : Bool × Bool) (i : Fin 3) :
     prizes u i = 0 ∨ prizes u i = 2 := by
-  unfold prizes
-  split <;> simp
+  rcases u with ⟨a, b⟩
+  cases a <;> cases b <;> fin_cases i <;> norm_num [prizes]
 
 private lemma zero_of_two_misses (u : Bool × Bool) (i j : Fin 3) (hne : i ≠ j)
     (hi : prizes u i = 0) (hj : prizes u j = 0) (k : Fin 3) : prizes u k = 0 := by
@@ -150,10 +150,10 @@ private lemma rule_cases (i : {i : Fin 3 // i ∈ (univ : Finset (Fin 3))})
   have hne : i.val ≠ j.val := (mem_erase.mp j.property).1.symm
   rw [payoff, hc, step_net _ _ _ _ _ _ _ i hi]
   rcases prize_values u i with h₀ | h₂
-  · simp only [h₀, show (0 : ℝ) ≠ 2 by norm_num, if_false, max_self]
+  · simp only [h₀, show (0 : ℝ) ≠ 2 by norm_num, ite_false, max_self]
     rw [step_net _ _ _ _ _ _ _ j hj]
     rcases prize_values u j with h₁ | h₃
-    · simp only [h₁, show (0 : ℝ) ≠ 2 by norm_num, if_false, max_self]
+    · simp only [h₁, show (0 : ℝ) ≠ 2 by norm_num, ite_false, max_self]
       rw [step_net _ _ _ _ _ _ _ k hk]
       rw [zero_of_two_misses u i j hne h₀ h₁ k]
       norm_num [net, run]
@@ -176,7 +176,7 @@ private lemma twice_cases (i : {i : Fin 3 // i ∈ (univ : Finset (Fin 3))})
   have hsecond : twice (univ.erase i.val) 0 [(i.val, 0)] = some j := hj
   rw [payoff, hc, step_net _ _ _ _ _ _ _ i hfirst]
   rcases prize_values u i with h₀ | h₂
-  · simp only [h₀, show (0 : ℝ) ≠ 2 by norm_num, if_false, max_self]
+  · simp only [h₀, show (0 : ℝ) ≠ 2 by norm_num, ite_false, max_self]
     rw [step_net _ _ _ _ _ _ _ j hsecond]
     rcases prize_values u j with h₁ | h₃
     · norm_num [h₁, net, run, twice, max_def]
