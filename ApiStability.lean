@@ -898,3 +898,68 @@ example : ∀ {I : Type u} {X : Type v} {R : I → Preference X} {F : Set X} {x 
   @isParetoEfficient_of_mem_maximizers
 
 end OrdinalWelfare
+
+/-! ## Nonnegative matrices — Perron–Frobenius (MM7, #869) -/
+
+section PerronFrobenius
+
+open Matrix
+
+/-- The Perron–Frobenius theorem for irreducible nonnegative matrices. -/
+example : ∀ {n : Type u} [Fintype n] [DecidableEq n] {A : Matrix n n ℝ} [Nonempty n],
+    A.IsIrreducible →
+      ∃ r : ℝ, ∃ x y : n → ℝ, 0 < r ∧ (∀ i, 0 < x i) ∧ (∀ i, 0 < y i) ∧
+        A *ᵥ x = r • x ∧ y ᵥ* A = r • y ∧
+        spectralRadius ℂ (A.map Complex.ofReal) = ENNReal.ofReal r ∧
+        (r : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
+        (∀ v : n → ℂ, A.map Complex.ofReal *ᵥ v = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (x i : ℂ)) ∧
+        (∀ v : n → ℂ, v ᵥ* A.map Complex.ofReal = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (y i : ℂ)) :=
+  @Matrix.IsIrreducible.perron_frobenius
+
+/-- A nonnegative nonzero eigenvector of an irreducible matrix belongs to the spectral radius. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n], A.IsIrreducible →
+    ∀ {v : n → ℝ}, (∀ i, 0 ≤ v i) → v ≠ 0 → ∀ {s : ℝ}, A *ᵥ v = s • v →
+      ENNReal.ofReal s = spectralRadius ℂ (A.map Complex.ofReal) :=
+  @Matrix.IsIrreducible.ofReal_eq_spectralRadius_of_nonneg_mulVec_eq_smul
+
+/-- Monotonicity of the spectral radius: `|A| ≤ B` with `B` irreducible gives `ρ(A) ≤ ρ(B)`. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n] {B : Matrix n n ℝ},
+    B.IsIrreducible → (∀ i j, |A i j| ≤ B i j) →
+      spectralRadius ℂ (A.map Complex.ofReal) ≤ spectralRadius ℂ (B.map Complex.ofReal) :=
+  @Matrix.IsIrreducible.spectralRadius_le_of_abs_le
+
+/-- Perron's theorem for (entrywise) positive matrices. -/
+example : ∀ {n : Type u} [Fintype n] [DecidableEq n] [Nonempty n] {A : Matrix n n ℝ},
+    (∀ i j, 0 < A i j) →
+      ∃ r : ℝ, ∃ x y : n → ℝ, 0 < r ∧ (∀ i, 0 < x i) ∧ (∀ i, 0 < y i) ∧
+        A *ᵥ x = r • x ∧ y ᵥ* A = r • y ∧
+        spectralRadius ℂ (A.map Complex.ofReal) = ENNReal.ofReal r ∧
+        (r : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) ∧
+        (∀ v : n → ℂ, A.map Complex.ofReal *ᵥ v = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (x i : ℂ)) ∧
+        (∀ v : n → ℂ, v ᵥ* A.map Complex.ofReal = (r : ℂ) • v →
+          ∃ c : ℂ, v = c • fun i => (y i : ℂ)) :=
+  @Matrix.perron
+
+/-- An irreducible matrix has a positive left eigenvector. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n],
+    A.IsIrreducible → ∃ r : ℝ, ∃ y : n → ℝ, (∀ i, 0 < y i) ∧ y ᵥ* A = r • y :=
+  @Matrix.IsIrreducible.exists_pos_vecMul_eq_smul
+
+/-- Geometric simplicity: eigenvectors for the eigenvalue of a positive eigenvector are its
+multiples. -/
+example : ∀ {n : Type u} [Fintype n] {A : Matrix n n ℝ} [Nonempty n],
+    A.IsIrreducible → ∀ {x : n → ℝ}, (∀ i, 0 < x i) → ∀ {s : ℝ}, A *ᵥ x = s • x →
+      ∀ {v : n → ℂ}, A.map Complex.ofReal *ᵥ v = (s : ℂ) • v →
+        ∃ c : ℂ, v = c • fun i => (x i : ℂ) :=
+  @Matrix.IsIrreducible.eq_smul_of_mulVec_eq_smul
+
+/-- Irreducibility of a nonnegative matrix via positive entries of powers off the diagonal. -/
+example : ∀ {n : Type u} [Fintype n] [DecidableEq n] [Nontrivial n] {A : Matrix n n ℝ},
+    (∀ i j, 0 ≤ A i j) →
+      (A.IsIrreducible ↔ ∀ i j, i ≠ j → ∃ k : ℕ, k > 0 ∧ 0 < (A ^ k) i j) :=
+  @Matrix.isIrreducible_iff_forall_ne_exists_pow_pos
+
+end PerronFrobenius
