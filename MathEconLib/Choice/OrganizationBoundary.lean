@@ -136,8 +136,8 @@ theorem pairwiseFloor_le_cost (g t : I × I → ℝ) (p : Setoid I) :
   apply sum_le_sum
   intro e _
   by_cases he : p.r e.1 e.2
-  · simpa [pairCost, he] using min_le_left (g e) (t e)
-  · simpa [pairCost, he] using min_le_right (g e) (t e)
+  · simp [pairCost, he]
+  · simp [pairCost, he]
 
 /-- The exact excess over the relaxation is the total pairwise disagreement penalty. -/
 theorem cost_sub_floor_eq (g t : I × I → ℝ) (p : Setoid I) :

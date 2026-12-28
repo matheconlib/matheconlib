@@ -8,21 +8,27 @@ module
 public import MathEconLib.Choice.OrganizationBoundary
 import Mathlib.Tactic
 
+/-! # Three-task organization boundary witness -/
+
 @[expose] public section
 
 open MathEconLib.Choice.OrganizationBoundary
-open scoped BigOperators
+open scoped BigOperators Classical
 
 namespace MathEconLibTest.Choice.OrganizationBoundary
 
-private def g (e : Fin 3 × Fin 3) : ℝ :=
+/-- Internal governance cost of the three-task example. -/
+def g (e : Fin 3 × Fin 3) : ℝ :=
   if e = (0, 2) then 3 else 0
 
-private def t (e : Fin 3 × Fin 3) : ℝ :=
+/-- External transaction cost of the three-task example. -/
+def t (e : Fin 3 × Fin 3) : ℝ :=
   if e = (0, 1) then 1 else if e = (1, 2) then 2 else 0
 
-private def ab : Setoid (Fin 3) := Setoid.ker fun i : Fin 3 => decide (i = 2)
-private def bc : Setoid (Fin 3) := Setoid.ker fun i : Fin 3 => decide (i = 0)
+/-- Organization grouping the first two tasks. -/
+def ab : Setoid (Fin 3) := Setoid.ker fun i : Fin 3 => decide (i = 2)
+/-- Organization grouping the last two tasks. -/
+def bc : Setoid (Fin 3) := Setoid.ker fun i : Fin 3 => decide (i = 0)
 
 private theorem three_cost (p : Setoid (Fin 3)) :
     cost g t p = (if p.r 0 1 then 0 else 1) + (if p.r 1 2 then 0 else 2) +
@@ -88,6 +94,12 @@ theorem bc_globally_optimal (q : Setoid (Fin 3)) : cost g t bc ≤ cost g t q :=
   · by_cases h12 : q.r 1 2 <;> by_cases h02 : q.r 0 2 <;> norm_num [h01, h12, h02]
 
 example : (∀ e, 0 ≤ g e) ∧ (∀ e, 0 ≤ t e) := by
-  constructor <;> intro e <;> unfold g t <;> split_ifs <;> norm_num
+  constructor
+  · intro e
+    unfold g
+    split_ifs <;> norm_num
+  · intro e
+    unfold t
+    split_ifs <;> norm_num
 
 end MathEconLibTest.Choice.OrganizationBoundary
