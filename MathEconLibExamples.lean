@@ -69,6 +69,7 @@ public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.PublicChoice.Niskanen
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
@@ -115,6 +116,8 @@ Concrete economic models illustrate the library's definitions and results.
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
   specialization has a unique Golden Rule saving share on the selected steady-state branch,
   including the zero-saving boundary.
+* At a point on the axis of Niskanen's (1968) Figure 5, a budget-maximizing bureau leaves more total
+  surplus than a monopoly that charges one price per unit.
 
 ## Tags
 
