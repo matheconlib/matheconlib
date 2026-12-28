@@ -116,6 +116,14 @@ bootstrap. The endpoint standard deviations differ because the half-width
 
 ## Not covered
 
-Heterogeneous treatment effects, covariates, non-binary instruments, and
-inference (coverage of bootstrap or union-of-confidence-interval procedures)
-are not formalized.
+Heterogeneous treatment effects, covariates, and non-binary instruments are not
+formalized.
+
+This example does not treat inference. The companion
+[`BoundedExclusionInference.lean`](../MathEconLibExamples/Econometrics/BoundedExclusionInference.lean)
+starts from any joint confidence box for `Δ Q` and `Δ P`. It proves that,
+whenever the box contains the true contrasts, the projected region contains the
+identified set at every `δ ≥ 0` simultaneously, even when `Δ P = 0`. Calibrating
+the box from sampled data, coverage of bootstrap or
+union-of-confidence-interval procedures, and direct test inversion are not
+formalized.
