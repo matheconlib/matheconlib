@@ -74,7 +74,8 @@ private def tech : Matrix Unit Unit ℝ := fun _ _ ↦ 1
 
 private theorem feasible (a : ℝ) (ha : 0 ≤ a) :
     Balanced tech (fun _ ↦ a) tech (fun _ ↦ a) (fun _ ↦ a) := by
-  simp [Balanced, Feasible, tech, Matrix.mulVec, dotProduct, ha]
+  simp [MathEconLib.Optimization.FiniteLP.Balanced, MathEconLib.Optimization.FiniteLP.Feasible,
+    tech, Matrix.mulVec, dotProduct, ha]
 
 private theorem passes (a : ℝ) :
     PassesProbes tech tech (fun _ ↦ -1) (fun _ ↦ a)
