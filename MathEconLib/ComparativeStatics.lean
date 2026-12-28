@@ -11,6 +11,7 @@ public import MathEconLib.ComparativeStatics.FlexibleProtection
 public import MathEconLib.ComparativeStatics.IndustrialResilience
 public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.RobustResilience
+public import MathEconLib.ComparativeStatics.StrategicProtection
 public import MathEconLib.ComparativeStatics.ThresholdCascade
 public import MathEconLib.ComparativeStatics.Topkis
 
