@@ -8,6 +8,7 @@ module
 public import MathEconLib.Choice.Maximizers
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import MathEconLib.Optimization.FiniteLP
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -112,12 +113,68 @@ theorem price_mono {e : I → ℝ} {q : I → ℝ} (hx : x ∈ feasible A d u)
   simp only [sub_mul, mul_sub, Finset.sum_sub_distrib] at h k ⊢
   linarith
 
+open Optimization.FiniteLP (Balanced strong_mixed eq_iff_complementary_slackness_mixed) in
+/-- A feasible order admits a feasible operating plan and signed supporting material prices. -/
+theorem exists_supported_of_feasible (c : J → ℝ) (hfeas : (feasible A d u).Nonempty) :
+    ∃ x ∈ feasible A d u, ∃ p, Supports A u c p x := by
+  classical
+  let cap : Matrix J J ℝ := 1
+  have cap_mulVec (z : J → ℝ) : cap.mulVec z = z := by simp [cap]
+  have cap_transpose_mulVec (z : J → ℝ) : cap.transpose.mulVec z = z := by simp [cap]
+  have balanced_iff_feasible (z : J → ℝ) : Balanced cap u A d z ↔ z ∈ feasible A d u := by
+    constructor
+    · intro hz
+      exact ⟨fun j ↦ ⟨hz.1.1 j, by simpa only [cap_mulVec] using hz.1.2 j⟩, hz.2⟩
+    · intro hz
+      exact ⟨⟨fun j ↦ (hz.1 j).1, fun j ↦ by simpa only [cap_mulVec] using (hz.1 j).2⟩, hz.2⟩
+  obtain ⟨z, hz⟩ := hfeas
+  have hbound (y : J → ℝ) (hy : Balanced cap u A d y) :
+      dotProduct (-c) y ≤ ∑ j, |c j| * u j := by
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    have hj := ((balanced_iff_feasible y).mp hy).1 j
+    exact (mul_le_mul_of_nonneg_right (neg_le_abs (c j)) hj.1).trans
+      (mul_le_mul_of_nonneg_left hj.2 (abs_nonneg _))
+  obtain ⟨x, k, q, hx, hp, hgap⟩ := strong_mixed ((balanced_iff_feasible z).mpr hz) ⟨_, hbound⟩
+  obtain ⟨hrow, hcol⟩ := (eq_iff_complementary_slackness_mixed hx hp).mp hgap
+  simp only [cap_mulVec] at hrow
+  simp only [cap_transpose_mulVec] at hcol
+  let m : I → ℝ := -q
+  have hm (j : J) : reduced A c m j = c j + ((Matrix.transpose A).mulVec q) j := by
+    change reduced A c m j = c j + ∑ i, A i j * q i
+    simp [m, reduced, Finset.sum_neg_distrib, mul_comm]
+  have hcover (j : J) : 0 ≤ reduced A c m j + k j := by
+    have hj := hp.2 j
+    rw [cap_transpose_mulVec] at hj
+    change -(c j) ≤ k j + (Matrix.transpose A).mulVec q j at hj
+    rw [hm]
+    linarith only [hj]
+  refine ⟨x, (balanced_iff_feasible x).mp hx, m, fun j ↦ ⟨?_, ?_⟩⟩
+  · intro hj
+    have h := hcol j
+    change (k j + (Matrix.transpose A).mulVec q j - -(c j)) * x j = 0 at h
+    rw [hm] at hj
+    exact (mul_eq_zero.mp h).resolve_left (ne_of_gt (by linarith [hp.1 j]))
+  · intro hj
+    have hpos : 0 < k j := by linarith only [hcover j, hj]
+    exact (sub_eq_zero.mp ((mul_eq_zero.mp (hrow j)).resolve_right hpos.ne')).symm
+
+private theorem two_feed_feasible : (fun j : Bool ↦ if j then (2 : ℝ) else 1) ∈
+    feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2) := by
+  norm_num [feasible, Set.mem_Icc, Bool.forall_bool]
+
 /-- Two units of cheap feed and one of dear feed minimize cost for an order of three. -/
 example : (fun j : Bool ↦ if j then (2 : ℝ) else 1) ∈
     Choice.maximizers (Preference.ofUtility fun z ↦
       -cost (fun j ↦ if j then 2 else 5) z)
       (feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2)) := by
-  apply (mem_maximizers_iff (x := fun j ↦ if j then 2 else 1) (p := fun _ ↦ 5) ?_ ?_).mpr
-  all_goals norm_num [feasible, Supports, reduced, Set.mem_Icc, Bool.forall_bool]
+  have hs : Supports (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 2)
+      (fun j ↦ if j then 2 else 5) (fun _ ↦ 5) (fun j ↦ if j then 2 else 1) := by
+    norm_num [Supports, reduced, Bool.forall_bool]
+  exact (mem_maximizers_iff two_feed_feasible hs).mpr ⟨two_feed_feasible, hs⟩
+
+/-- The two-feed order admits a feasible plan with supporting material prices. -/
+example : ∃ x ∈ feasible (fun (_ : Unit) (_ : Bool) ↦ 1) (fun _ ↦ 3) (fun _ ↦ 2),
+    ∃ p : Unit → ℝ, Supports (fun _ _ ↦ 1) (fun _ ↦ 2) (fun j ↦ if j then 2 else 5) p x :=
+  exists_supported_of_feasible _ ⟨_, two_feed_feasible⟩
 
 end MathEconLibExamples.MaterialBalance
