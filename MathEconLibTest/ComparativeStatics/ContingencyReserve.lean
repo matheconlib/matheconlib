@@ -6,6 +6,13 @@ Authors: Sven Hardy Benson
 
 import MathEconLib.ComparativeStatics.ContingencyReserve
 
+/-!
+# Completing an installed supplier shield
+
+When the forecast expands, the cost of keeping a protected supplier depends
+on whether the essential customer was also an optimal initial choice.
+-/
+
 open MathEconLib.ComparativeStatics.IndustrialResilience
 open MathEconLib.ComparativeStatics.ThresholdCascade
 
