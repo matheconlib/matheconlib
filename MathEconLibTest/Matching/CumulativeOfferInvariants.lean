@@ -11,10 +11,15 @@ import MathEconLibTest.Matching.CumulativeOffer
 /-!
 # Cumulative offer invariant clients
 
-The positive example has two tied acceptable contracts for one proposer. The buyer
-chooses every available contract, so its off-run choices are not counterparty feasible.
-Nevertheless valid runs and finite policies have feasible, acceptable held contracts.
-The earlier recall example witnesses the need for substitutability.
+In the first market, one seller is indifferent between two contracts and prefers both to
+being unmatched. The buyer would take both together, but only one is offered along any
+nonempty valid run. We also check the fixed-order policy and a strict seller ranking.
+
+Two examples distinguish the hypotheses. In the recall example from
+`MathEconLibTest.Matching.CumulativeOffer`, feasibility fails without substitutability.
+In the two-buyer example below, substitutable buyers each accept their contract in isolation
+and reject it in the presence of the other buyer's contract. Feasibility holds, but individual
+rationality fails without buyer locality.
 -/
 
 -- The model and its supporting lemmas are local test fixtures.
@@ -44,7 +49,7 @@ private theorem consistent : ∀ b, (tied.choiceB b).Consistent := by
   intro b A D hAD hDA
   exact Set.Subset.antisymm hDA hAD
 
-/-- Both distinct contracts are selected off the run, despite having the same proposer. -/
+/-- If offered both contracts together, the buyer would take both from the same seller. -/
 example : ¬ Set.InjOn tied.seller (tied.choiceB () Set.univ) := by
   intro h
   have he : (0 : Fin 2) = 1 := h (Set.mem_univ 0) (Set.mem_univ 1) rfl
@@ -64,11 +69,11 @@ private theorem first_admissible : tied.Admissible ∅ 0 := by
 private theorem first_run : tied.Run [{0}] :=
   Run.cons Run.nil ((tied.validBatch_singleton_iff ∅ 0).2 first_admissible)
 
-/-- The invariant applies even though the buyer fails off-run counterparty feasibility. -/
+/-- The held set is feasible even though the buyer would take both contracts together. -/
 example : Set.InjOn tied.seller (tied.heldContracts (offers [{0}])) :=
   first_run.heldContracts_injOn tied substitutable
 
-/-- Weak ties do not weaken strict acceptability relative to nonparticipation. -/
+/-- Indifference between contracts is compatible with strict preference over being unmatched. -/
 example : ∀ x ∈ tied.heldContracts (offers [{0}]), tied.StrictlyAcceptable x :=
   first_run.strictlyAcceptable_heldContracts tied
 
@@ -82,7 +87,7 @@ example {π : Policy (Fin 2)} (hp : tied.ValidPolicy π) :
     Set.InjOn tied.seller (tied.rawOutcome π) :=
   tied.rawOutcome_injOn substitutable hp
 
-/-- Buyer IRC is used independently of the feasibility argument. -/
+/-- Under IRC the buyer accepts its held contracts when offered just those contracts. -/
 example (A : Set (Fin 2)) :
     tied.choiceB () {x ∈ tied.heldContracts A | tied.buyer x = ()} =
       {x ∈ tied.heldContracts A | tied.buyer x = ()} :=
@@ -107,12 +112,12 @@ private theorem seller_local (s : Unit) (A : Set (Fin 2)) :
 private theorem accepts_singleton (x : Fin 2) :
     x ∈ tiedMarket.choiceS (tiedMarket.seller x) {x} := Set.mem_singleton x
 
-/-- The first held contract is individually rational in the tied market. -/
+/-- Both agents choose their assigned contracts from the first round's held set. -/
 example : tiedMarket.IndRational (tied.heldContracts (offers [{0}])) :=
   indRational_of_run tiedMarket tied.pref substitutable consistent seller_local
     (fun x _ ↦ accepts_singleton x) first_run
 
-/-- Execute the fixed-order policy in the same market and apply the finite-policy IR theorem. -/
+/-- The fixed-order policy yields an individually rational allocation in the tied market. -/
 example : tiedMarket.IndRational
     (tied.rawOutcome (liftStatePolicy (tied.fixedOrder inferInstance))) :=
   indRational_rawOutcome tiedMarket tied.pref substitutable consistent seller_local
@@ -142,7 +147,7 @@ private theorem strict_run : strictProcess.Run [{1}] := by
     change (↑y : WithBot (tied.Own ())) ≤ ↑(⟨1, rfl⟩ : tied.Own ())
     exact WithBot.coe_le_coe.mpr (Fin.le_last y.val)
 
-/-- Apply the preference-constructor specialization to an actual nonempty run. -/
+/-- Offering contract 1 under the strict ranking yields an individually rational allocation. -/
 example : strictMarket.IndRational (strictProcess.heldContracts (offers [{1}])) :=
   indRational_ofSellerPreferences_of_run tied.buyer tied.seller tied.choiceB
     tiedMarket.buyer_eq_of_mem strictOrder substitutable consistent strict_run
@@ -154,5 +159,60 @@ example : ¬ ∀ b, (CumulativeOffer.market.choiceB b).Substitutable := by
   rw [CumulativeOffer.sequential_heldContracts] at hf
   have he : (0 : Fin 3) = 2 := hf (by simp) (by simp) rfl
   exact (by decide : (0 : Fin 3) ≠ 2) he
+
+/-! ## Buyer locality
+
+Contract `i` joins seller `i` to buyer `i`. Each seller strictly prefers their sole contract
+to being unmatched. A buyer takes its contract only if every contract on the menu is its own.
+Shrinking a menu preserves this condition, but adding the other buyer's contract destroys it.
+-/
+
+private def isolatedChoice (b : Fin 2) : ChoiceFunction (Fin 2) where
+  toFun A := {x ∈ A | ∀ y ∈ A, y = b}
+  choose_subset := fun _ _ hx ↦ hx.1
+
+private abbrev pairOrder (s : Fin 2) : LinearOrder (Option {x : Fin 2 // x = s}) :=
+  inferInstanceAs (LinearOrder (WithBot {x : Fin 2 // x = s}))
+
+private def pairs : Market (Fin 2) (Fin 2) (Fin 2) :=
+  Market.ofSellerPreferences id id isolatedChoice (by
+    intro b A x hx
+    exact hx.2 x hx.1) pairOrder
+
+private def pairProcess : CumulativeOfferProcess (Fin 2) (Fin 2) (Fin 2) :=
+  ofMarket pairs (fun s ↦ CompletePreference.ofLinearOrder (pairOrder s))
+
+private theorem pairs_substitutable : ∀ b, (pairs.choiceB b).Substitutable := by
+  intro b
+  apply ChoiceFunction.substitutable_iff_chernoff.mpr
+  intro A D hAD x hx
+  exact ⟨hx.2, fun y hy ↦ hx.1.2 y (hAD hy)⟩
+
+private theorem pairs_run : pairProcess.Run [Set.univ] := by
+  apply Run.cons Run.nil
+  refine ⟨Set.univ_nonempty, ?_, fun _ _ _ _ h ↦ h⟩
+  intro x _
+  refine ⟨x, ⟨x, rfl⟩, rfl, ?_, ⟨⟨by simp, ?_⟩, ?_⟩⟩
+  · intro y hy
+    exact (pairProcess.heldContracts_subset ∅ hy).elim
+  · change (⊥ : WithBot (pairProcess.Own x)) ≤ ↑(⟨x, rfl⟩ : pairProcess.Own x) ∧
+      ¬ (↑(⟨x, rfl⟩ : pairProcess.Own x) : WithBot (pairProcess.Own x)) ≤ ⊥
+    exact ⟨bot_le, WithBot.not_coe_le_bot _⟩
+  · intro y _
+    change (↑y : WithBot (pairProcess.Own x)) ≤ ↑(⟨x, rfl⟩ : pairProcess.Own x)
+    exact WithBot.coe_le_coe.mpr (le_of_eq (Subtype.ext y.property))
+
+private theorem pairs_held (x : Fin 2) : x ∈ pairProcess.heldContracts (offers [Set.univ]) :=
+  ⟨x, ⟨Or.inr (Set.mem_univ x), rfl⟩, fun _ hy ↦ hy.2⟩
+
+/-- Own menus yield both contracts. In the joint allocation, buyer 0 rejects contract 0
+because contract 1 is present. Thus support and substitutability alone do not give buyer IR. -/
+example :
+    pairs.ManyToOneFeasible (pairProcess.heldContracts (offers [Set.univ])) ∧
+      ¬ pairs.IndRational (pairProcess.heldContracts (offers [Set.univ])) := by
+  refine ⟨manyToOneFeasible_of_run pairs pairProcess.pref pairs_substitutable pairs_run, ?_⟩
+  intro hir
+  have h := pairs.mem_choiceB_of_indRational hir (pairs_held 0)
+  exact (by decide : (1 : Fin 2) ≠ 0) (h.2 1 (pairs_held 1))
 
 end MathEconLibTest.Matching.CumulativeOfferInvariants

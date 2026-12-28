@@ -27,6 +27,10 @@ example {h : List (Set X)} (hr : P.Run h) :
     ∀ x ∈ P.heldContracts (offers h), P.StrictlyAcceptable x :=
   hr.strictlyAcceptable_heldContracts P
 
+example [Finite X] {π : Policy X} (hp : P.ValidPolicy π) :
+    ∀ x ∈ P.rawOutcome π, P.StrictlyAcceptable x :=
+  (P.execute_run hp _).strictlyAcceptable_heldContracts P
+
 variable (M : Market B S X) (pref : ∀ s, CompletePreference (Option {x : X // M.seller x = s}))
     (hsub : ∀ b, (M.choiceB b).Substitutable)
     (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})

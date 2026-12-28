@@ -70,8 +70,9 @@ def BuyersCounterpartyFeasible : Prop :=
 /-- A feasible many-to-one outcome assigns at most one contract to each seller. -/
 def ManyToOneFeasible (A : Set X) : Prop := Set.InjOn M.seller A
 
-/-- In a feasible allocation, a seller who chooses locally and accepts each assigned contract
-from its singleton chooses exactly the seller's part of the allocation. -/
+/-- In a feasible allocation `A`, seller `s` has either no contract or a single contract.
+If restricting `A` to the seller's own contracts leaves the choice unchanged and the seller
+accepts the assigned contract when offered alone, the seller chooses exactly their share of `A`. -/
 theorem ManyToOneFeasible.choiceS_eq_sellerSide {A : Set X} (hA : M.ManyToOneFeasible A)
     (s : S) (hlocal : M.choiceS s (M.sellerSide s A) = M.choiceS s A)
     (haccept : ∀ x ∈ M.sellerSide s A, x ∈ M.choiceS s {x}) :
@@ -88,8 +89,9 @@ theorem ManyToOneFeasible.choiceS_eq_sellerSide {A : Set X} (hA : M.ManyToOneFea
   rw [← hlocal, hsingle]
   exact haccept x hx
 
-/-- A feasible allocation is individually rational if buyers choose their assigned contracts
-and each seller chooses locally and accepts each assigned contract from its singleton. -/
+/-- A feasible allocation `A` is individually rational if each buyer chooses their share from
+`A`, each seller's choice is local at `A`, and each assigned seller accepts their contract
+when offered alone. No locality condition on other allocations is needed. -/
 theorem ManyToOneFeasible.indRational {A : Set X} (hA : M.ManyToOneFeasible A)
     (hbuyer : ∀ b, M.choiceB b A = M.buyerSide b A)
     (hlocal : ∀ s, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
@@ -182,7 +184,8 @@ variable (buyer : X → B) (seller : X → S)
     (hB : ∀ ⦃b Y x⦄, x ∈ choiceB b Y → buyer x = b)
     (pref : ∀ s, LinearOrder (Option {x : X // seller x = s}))
 
-/-- A preference-induced seller choice depends only on the seller's own contracts. -/
+/-- Restricting the menu to a seller's own contracts leaves their preference-induced choice
+unchanged, even if the menu is infinite and has no best option. -/
 theorem choiceS_sellerSide_ofSellerPreferences (s : S) (A : Set X) :
     let M := ofSellerPreferences buyer seller choiceB hB pref
     M.choiceS s (M.sellerSide s A) = M.choiceS s A := by
@@ -192,8 +195,8 @@ theorem choiceS_sellerSide_ofSellerPreferences (s : S) (A : Set X) :
     exact ⟨fun hy ↦ hy.1, fun hy ↦ ⟨hy, y.property⟩⟩
   exact congrArg (fun Y ↦ Subtype.val '' (ChoiceFunction.ofOptionLinearOrder (pref s)) Y) hmenu
 
-/-- A seller with a strict contract ranking chooses a singleton contract ranked above being
-unmatched. This requires only the comparison at that singleton. -/
+/-- A seller whose strict ranking puts `x` above the outside option accepts `x` from `{x}`.
+The comparison with the outside option suffices even when the contract type is infinite. -/
 theorem mem_choiceS_singleton_ofSellerPreferences (x : X)
     (hx : (pref (seller x)).lt none (some ⟨x, rfl⟩)) :
     x ∈ (ofSellerPreferences buyer seller choiceB hB pref).choiceS (seller x) {x} := by
