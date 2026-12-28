@@ -35,6 +35,7 @@ import MathEconLibTest.ComparativeStatics.IndustrialResilience
 import MathEconLibTest.ComparativeStatics.ProtectionForecast
 import MathEconLibTest.ComparativeStatics.ProtectionTiming
 import MathEconLibTest.ComparativeStatics.RobustResilience
+import MathEconLibTest.ComparativeStatics.StagedProtection
 import MathEconLibTest.ComparativeStatics.StrategicProtection
 import MathEconLibTest.ComparativeStatics.ThresholdCascade
 import MathEconLibTest.ComparativeStatics.Topkis

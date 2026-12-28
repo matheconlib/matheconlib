@@ -57,6 +57,7 @@ public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.ProtectionForecast
 public import MathEconLib.ComparativeStatics.ProtectionTiming
 public import MathEconLib.ComparativeStatics.RobustResilience
+public import MathEconLib.ComparativeStatics.StagedProtection
 public import MathEconLib.ComparativeStatics.StrategicProtection
 public import MathEconLib.ComparativeStatics.ThresholdCascade
 public import MathEconLib.ComparativeStatics.Topkis
