@@ -98,7 +98,8 @@ def schedule (w : K) : List (Season K) → K → List K
 
 variable {w k v r : K} {s : Season K} {t : Frontier K} {ss : List (Season K)}
 
-private theorem lower (hk : s.advance ≤ k) (hr : 0 ≤ r) (hc : r ≤ cap s)
+/-- Any one-season payment imposes the backward frontier inequalities. -/
+theorem lower (hk : s.advance ≤ k) (hr : 0 ≤ r) (hc : r ≤ cap s)
     (hv : promise s v r ≤ t.ceiling)
     (ht : required t (promise s v r) ≤ k - s.advance + r) :
     v ≤ (step s t).ceiling ∧ required (step s t) v ≤ k := by
@@ -117,7 +118,8 @@ private theorem lower (hk : s.advance ≤ k) (hr : 0 ≤ r) (hc : r ≤ cap s)
     exact ⟨by linarith, by linarith, by linarith⟩
   · linarith
 
-private theorem attain (ht : 0 ≤ t.ceiling)
+/-- The reserve payment implements a feasible one-season transition. -/
+theorem attain (ht : 0 ≤ t.ceiling)
     (h : v ≤ (step s t).ceiling ∧ required (step s t) v ≤ k) :
     let z := collect s t k
     s.advance ≤ k ∧ 0 ≤ z ∧ z ≤ cap s ∧ promise s v z ≤ t.ceiling ∧
