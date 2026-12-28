@@ -23,6 +23,7 @@ public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.CoordinatedFunding
 public import MathEconLibExamples.Competition.DiscoveryCorrelation
+public import MathEconLibExamples.Competition.ExpectedProcurement
 public import MathEconLibExamples.Competition.FieldPortfolio
 public import MathEconLibExamples.Competition.FundingFrontier
 public import MathEconLibExamples.Competition.FundingLottery
