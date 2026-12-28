@@ -52,6 +52,39 @@ example : IsGreatest {w : ℝ | ∃ y : ℝ, 0 ≤ y ∧ y ≤ 2 ∧
     norm_num [NaturalCapital.price]] at h
   exact h
 
+/- With a mandatory bill of six, a budget of eight and no remaining target gaps,
+the fixed plan attains four and buying the study attains only three and a half. -/
+example {M : Set ℝ} (hm : IsLeast M 6) :
+    IsGreatest (branch M (Set.range fun a : Bool ↦
+      recovery.expect (fun w ↦ if a then gain w else 0))
+      (fun _ : Unit ↦ 1) (fun _ ↦ 0) 2 8) 4 ∧
+    IsGreatest (branch M (Set.range fun a : Bool → Bool ↦
+      recovery.expect (fun w ↦ if a w then gain w else 0))
+      (fun _ : Unit ↦ 1) (fun _ ↦ 0) 2 7) (7 / 2) := by
+  have h : Clears (fun _ : Unit ↦ 1) (fun _ ↦ 0) 2 (8 - 6) 1 2 := by
+    norm_num [Clears, spend, QuadraticKnapsack.clipped]
+  have h' : Clears (fun _ : Unit ↦ 1) (fun _ ↦ 0) 2 (7 - 6) 1 1 := by
+    norm_num [Clears, spend, QuadraticKnapsack.clipped]
+  have hx := branch_greatest hm (RecoveryDecision.fixed_optimum recovery gain)
+    (fun _ ↦ by norm_num) (fun _ ↦ le_rfl) (by norm_num) h
+  have hy := branch_greatest hm (RecoveryDecision.informed_optimum recovery gain)
+    (fun _ ↦ by norm_num) (fun _ ↦ le_rfl) (by norm_num) h'
+  constructor
+  · have he : (2 : ℝ) * 2 - QuadraticKnapsack.cost (fun _ : Unit ↦ 1)
+        (QuadraticKnapsack.clipped (fun _ ↦ 1) (fun _ ↦ 0) 1) +
+        max 0 (recovery.expect gain) = 4 := by
+      norm_num [QuadraticKnapsack.cost, QuadraticKnapsack.clipped, recovery,
+        FinDist.expect_mixture, FinDist.expect_pure, gain, smul_eq_mul]
+    rw [he] at hx
+    exact hx
+  · have he : (2 : ℝ) * 1 - QuadraticKnapsack.cost (fun _ : Unit ↦ 1)
+        (QuadraticKnapsack.clipped (fun _ ↦ 1) (fun _ ↦ 0) 1) +
+        recovery.expect (fun w ↦ max 0 (gain w)) = 7 / 2 := by
+      norm_num [QuadraticKnapsack.cost, QuadraticKnapsack.clipped, recovery,
+        FinDist.expect_mixture, FinDist.expect_pure, gain, smul_eq_mul]
+    rw [he] at hy
+    exact hy
+
 end
 
 end MathEconLibTest.Optimization.EcologicalTransition

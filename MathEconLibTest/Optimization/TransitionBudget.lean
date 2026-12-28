@@ -34,4 +34,12 @@ example {ι : Type*} [Fintype ι] {η c : ι → ℝ} {r B : ℝ}
     (hη : ∀ i, 0 < η i) (hc : ∀ i, 0 ≤ c i) (hr : 0 ≤ r) (hB : 0 ≤ B) :
     ∃ μ z, Clears η c r B μ z := exists_clearing hη hc hr hB
 
+example (w x r : ℝ) :
+    r ≤ w * x ^ 2 - w * (x - 1) ^ 2 ↔ r ≤ w * (2 * x - 1) :=
+  dollar_iff w x r
+
+example : 2 * (1 : ℝ) * clipped (fun _ : Bool ↦ 1) target 1 true = 2 * 1 := by
+  apply (marginal_price (η := fun _ : Bool ↦ 1) (fun _ ↦ by norm_num) target 1 true).2
+  norm_num [target, clipped]
+
 end MathEconLibTest.Optimization.TransitionBudget

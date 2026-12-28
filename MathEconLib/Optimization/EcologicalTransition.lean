@@ -90,6 +90,16 @@ protection payoffs and B is the treasury after paying any fee. -/
 def branch (M A : Set ℝ) (η c : ι → ℝ) (r B : ℝ) : Set ℝ :=
   {w | ∃ l ∈ M, ∃ q ∈ A, ∃ v ∈ values η c r (B - l), v + q = w}
 
+/-- A study whose fee leaves less than the mandatory bill is infeasible,
+regardless of its information value. This also detects an unfunded baseline. -/
+theorem branch_empty (hm : IsLeast M m) (hB : B < m) (A : Set ℝ) (η c : ι → ℝ) (r : ℝ) :
+    branch M A η c r B = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  rintro w ⟨l, hl, q, _, v, ⟨x, y, _, hx, hy, he, _⟩, _⟩
+  have hs : (∑ i, x i) ≤ ∑ i, c i := Finset.sum_le_sum fun i _ ↦ hx i
+  unfold spend at he
+  linarith [hm.2 hl]
+
 /-- Even if excess mandatory spending is allowed, a least bill, an optimal
 protection rule and a clearing allocation jointly attain the branch optimum. -/
 theorem branch_greatest (hm : IsLeast M m) (ha : IsGreatest A a)

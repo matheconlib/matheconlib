@@ -66,6 +66,7 @@ theorem exists_clearing (hη : ∀ i, 0 < η i) (hc : ∀ i, 0 ≤ c i)
     · unfold spend
       linarith
 
+omit [Fintype ι] in
 /-- A target receives strictly positive funding exactly when its initial marginal
 return exceeds the price. -/
 theorem funded_iff (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) :
@@ -73,6 +74,34 @@ theorem funded_iff (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) 
   rw [sub_pos, clipped_apply, min_lt_iff, div_lt_iff₀ (hη i)]
   simp only [lt_self_iff_false, false_or]
   constructor <;> intro h <;> linarith
+
+omit [Fintype ι] in
+/-- At the certified allocation, every funded target has marginal return equal to
+the public price. Unfunded targets can be strictly below it. -/
+theorem marginal_price (hη : ∀ i, 0 < η i) (c : ι → ℝ) (μ : ℝ) (i : ι) :
+    2 * η i * clipped η c μ i ≤ 2 * μ ∧
+    (0 < c i - clipped η c μ i → 2 * η i * clipped η c μ i = 2 * μ) := by
+  have he : η i * (μ / η i) = μ := by
+    rw [mul_div_assoc', mul_div_cancel_left₀ μ (hη i).ne']
+  rw [clipped_apply]
+  rcases le_total (c i) (μ / η i) with h | h
+  · rw [min_eq_left h]
+    constructor
+    · linarith [mul_le_mul_of_nonneg_left h (hη i).le]
+    · intro hpos
+      linarith
+  · rw [min_eq_right h]
+    constructor
+    · linarith
+    · intro _
+      linarith
+
+/-- A whole extra dollar, if the shortfall is at least one, has a curvature
+correction. This compares two uses of that dollar holding all other entries fixed. -/
+theorem dollar_iff (weight gap rate : ℝ) :
+    rate ≤ weight * gap ^ 2 - weight * (gap - 1) ^ 2 ↔
+      rate ≤ weight * (2 * gap - 1) := by
+  rw [show weight * gap ^ 2 - weight * (gap - 1) ^ 2 = weight * (2 * gap - 1) by ring]
 
 /-- Unlike the equal-total knapsack identity, this inequality permits arbitrary
 changes of budget. The squared distance is retained as a loss bound. -/
