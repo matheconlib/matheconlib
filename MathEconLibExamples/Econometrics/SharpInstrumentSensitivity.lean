@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tetsuya Kaji
+-/
+module
+
+public import MathEconLib.Identification.LinearSensitivity
+public import MathEconLibExamples.Econometrics.DualRepresentation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+
+/-!
+# Imperfect instruments with more instrument values than needed
+
+The model is `Y = h(D) + U` with an unrestricted structural function `h` and `|E[U | Z = z]| ≤ r z`.
+The bound allows a violation of the conditional moment restriction, for example from a direct effect
+of the instrument in an otherwise valid structural model. With `r z = 0`, the restriction holds
+exactly at `z`. Several weights on the conditional outcome means can represent the same contrast of
+`h`. They agree when all the restrictions hold exactly, but can lead to different bounds when they
+do not.
+
+In the worked example, a treatment has three values, and two instrument values have the same first
+stage but different mean outcomes. The first-stage map has a nontrivial kernel, so even exact
+moments that fit the model would not identify the whole structural function. If every error is at
+most `ε`, the data fit the model exactly when `ε ≥ 1 / 2`, and the sharp identified set of the
+contrast `h 2 - h 0` is then `[6 - 4 * ε, 4 + 4 * ε]`. The lower endpoint uses one of the two
+instrument values and the upper endpoint uses the other, and no single choice of weights gives this
+interval.
+-/
+
+@[expose] public noncomputable section
+
+namespace MathEconLib.Examples.Econometrics.SharpInstrumentSensitivity
+
+open MathEconLib.Identification DualRepresentation Matrix Finset
+
+/-- The sharp identified set of the target `∑ x, l x * h x` when the mean of the structural error
+given `Z = z` is at most `r z` in absolute value. Row `z` of `P` is the distribution of the
+treatment given `Z = z`, and `p z` is the mean outcome given `Z = z`. -/
+theorem mem_identifiedSet_instrument_iff {X Z : Type*} [Fintype X] [Fintype Z]
+    (P : Matrix Z X ℝ) (l : X → ℝ) (p r : Z → ℝ) (t : ℝ)
+    (hs : ∃ h : X → ℝ, ∀ z, |p z - (P *ᵥ h) z| ≤ r z) :
+    t ∈ identifiedSet {m : (X → ℝ) × (Z → ℝ) | ∀ z, |m.2 z| ≤ r z}
+        (fun m => P.mulVecLin m.1 + m.2) (fun m => total l m.1) p ↔
+      ∀ q : Z → ℝ, q ᵥ* P = l → |q ⬝ᵥ p - t| ≤ ∑ z, |q z| * r z := by
+  rw [mem_identifiedSet_box_iff hs]
+  refine forall_congr' fun q => imp_congr_left ?_
+  simp only [mulVecLin_apply, dotProduct_mulVec]
+  exact dotProduct_eq_iff
+
+/-- The first stage of `DualRepresentation.firstStage`, with its second instrument value split in
+two. -/
+def firstStage : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![1 / 2, 1 / 2, 0; 0, 1 / 2, 1 / 2; 0, 1 / 2, 1 / 2]
+
+/-- Mean outcomes by instrument value. The last two would be equal if the moment restrictions
+held exactly. -/
+def means : Fin 3 → ℝ := ![1, 3, 4]
+
+/-- The structural functions and errors when every conditional mean error is at most `ε`. -/
+def models (ε : ℝ) : Set ((Fin 3 → ℝ) × (Fin 3 → ℝ)) := {m | ∀ z, |m.2 z| ≤ ε}
+
+/-- The weights that represent the contrast `h 2 - h 0`. They differ in how they divide the weight 2
+between the last two instrument values. -/
+theorem vecMul_firstStage_eq_iff (q : Fin 3 → ℝ) :
+    q ᵥ* firstStage = ![-1, 0, 1] ↔ q 0 = -2 ∧ q 1 + q 2 = 2 := by
+  have h : q ᵥ* firstStage = ![q 0 * (1 / 2), q 0 * (1 / 2) + q 1 * (1 / 2) + q 2 * (1 / 2),
+      q 1 * (1 / 2) + q 2 * (1 / 2)] := by
+    ext j
+    fin_cases j <;> simp [vecMul, dotProduct, firstStage, Fin.sum_univ_three]
+  rw [h, ← List.ofFn_inj]
+  simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, Fin.succ_zero_eq_one,
+    Fin.succ_one_eq_two, Matrix.cons_val, and_true]
+  constructor
+  · rintro ⟨h₀, h₁, h₂⟩
+    constructor <;> linarith
+  · rintro ⟨h₀, h₁⟩
+    refine ⟨?_, ?_, ?_⟩ <;> linarith
+
+/-- Some structural function fits the data exactly when `ε ≥ 1 / 2`. For smaller bounds, the two
+instrument values with the same first stage contradict each other. -/
+theorem exists_fit_iff (ε : ℝ) :
+    (∃ h : Fin 3 → ℝ, ∀ z, |means z - (firstStage *ᵥ h) z| ≤ ε) ↔ 1 / 2 ≤ ε := by
+  have hm (h : Fin 3 → ℝ) :
+      firstStage *ᵥ h = ![(h 0 + h 1) / 2, (h 1 + h 2) / 2, (h 1 + h 2) / 2] := by
+    ext z
+    fin_cases z <;> simp [firstStage, mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+  constructor
+  · rintro ⟨h, hh⟩
+    have h₁ := (abs_le.mp (hh 1)).1
+    have h₂ := (abs_le.mp (hh 2)).2
+    simp only [hm, means, Matrix.cons_val] at h₁ h₂
+    linarith
+  · refine fun hε => ⟨![2, 0, 7], fun z => le_trans ?_ hε⟩
+    rw [hm]
+    fin_cases z <;> norm_num [means, abs_le]
+
+/-- The sharp identified set of the contrast when the data fit the model. -/
+theorem contrast_identifiedSet {ε : ℝ} (hε : 1 / 2 ≤ ε) :
+    identifiedSet (models ε) (fun m => firstStage.mulVecLin m.1 + m.2)
+      (fun m => total ![-1, 0, 1] m.1) means = Set.Icc (6 - 4 * ε) (4 + 4 * ε) := by
+  ext t
+  constructor
+  · intro ht
+    have hb (q : Fin 3 → ℝ) (hq : q ᵥ* firstStage = ![-1, 0, 1]) :=
+      abs_dotProduct_sub_le_of_mem_identifiedSet (r := fun _ => ε) (w := q)
+        (fun b => by rw [mulVecLin_apply, dotProduct_mulVec, hq]; rfl) ht
+    have h₁ := hb ![-2, 2, 0] ((vecMul_firstStage_eq_iff _).mpr (by norm_num))
+    have h₂ := hb ![-2, 0, 2] ((vecMul_firstStage_eq_iff _).mpr (by norm_num))
+    simp only [means, dotProduct, Fin.sum_univ_three, Matrix.cons_val, abs_neg, abs_two, abs_zero,
+      abs_le] at h₁ h₂
+    exact ⟨by linarith [h₂.2], by linarith [h₁.1]⟩
+  · rintro ⟨hl, hu⟩
+    refine (mem_identifiedSet_instrument_iff _ _ _ (fun _ => ε) t
+      ((exists_fit_iff ε).mpr hε)).mpr fun q hq => ?_
+    obtain ⟨h₀, h₁⟩ := (vecMul_firstStage_eq_iff q).mp hq
+    have hq₁ : q 1 = 2 - q 2 := by linarith
+    simp only [means, dotProduct, Fin.sum_univ_three, h₀, hq₁, Matrix.cons_val]
+    rw [abs_le]
+    rw [abs_neg, abs_two]
+    constructor <;> rcases abs_cases (2 - q 2) with ⟨h₂, _⟩ | ⟨h₂, _⟩ <;>
+      rcases abs_cases (q 2) with ⟨h₃, _⟩ | ⟨h₃, _⟩ <;> rw [h₂, h₃] <;> nlinarith
+
+/-- Every single choice of weights gives an interval with radius at least `4 * ε`, so length at
+least `8 * ε`. The sharp interval has length `8 * ε - 2`. -/
+theorem four_mul_le_radius {ε : ℝ} (hε : 0 ≤ ε) (q : Fin 3 → ℝ)
+    (hq : q ᵥ* firstStage = ![-1, 0, 1]) : 4 * ε ≤ ∑ z, |q z| * ε := by
+  obtain ⟨h₀, h₁⟩ := (vecMul_firstStage_eq_iff q).mp hq
+  rw [← Finset.sum_mul]
+  refine mul_le_mul_of_nonneg_right ?_ hε
+  simp only [Fin.sum_univ_three, h₀, abs_neg, Nat.abs_ofNat]
+  linarith [le_abs_self (q 1), le_abs_self (q 2)]
+
+end MathEconLib.Examples.Econometrics.SharpInstrumentSensitivity
