@@ -12,6 +12,7 @@ public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.ActivityPortfolio
+public import MathEconLibExamples.Choice.CoverSubsidy
 public import MathEconLibExamples.Choice.FractionalCover
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.PortfolioCover
