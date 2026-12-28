@@ -33,11 +33,14 @@ equilibrium roadmap (#856, Phase 3) and the design discussion (#991) call for. N
 equilibrium predicate exists yet on the UG3 base, so the two certificate predicates are
 defined here.
 
-The error term is load-bearing: with error `ε` alone the transport is false, because a
-single early spike is invisible to long averages but can dominate discounting for a sufficiently
-impatient decision maker (large `l`). With weights `l * (1 - l)^t`, the date-zero spike of
-size `2` contributes `2 * l`, which vanishes in the patient limit `l ↓ 0` and exceeds `1`
-when `l > 1 / 2`. The test file proves that negative example.
+The error term is load-bearing: with error `ε` alone the transport is false. A short
+prefix is invisible to long averages, but it can dominate when the decision maker is
+sufficiently impatient. With weights `l * (1 - l)^t`, the date-zero spike of size `2`
+is worth `2 * l`, which vanishes in the patient limit `l ↓ 0` and exceeds `1` when
+`l > 1 / 2`. Even for arbitrarily patient players, the comparison with `ε = 0` and no
+prefix error can fail. Playing `true` only at date `0` ties the averages of playing
+it only at date `1` from horizon `2` on, yet earns an extra `l ^ 2`. The test file
+proves both negative examples.
 
 ## References
 

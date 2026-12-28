@@ -10,7 +10,7 @@ public import MathEconLib.GameTheory.Stochastic.UniformTransfer
 /-!
 # Tests for the uniform-payoff transfer certificate
 
-Three controls.
+Four controls.
 
 * **Positive control.** In the switch game, the always-`true` and always-`false`
   profiles have constant streams `1` and `0`. The general transport lemma
@@ -20,6 +20,10 @@ Three controls.
   satisfies the average hypothesis at `ε = 1`, `N = 2`, but its discounted payoff at
   `l = 3 / 4` is `3 / 2 > 1`: the transport with error `ε` alone is false, so the
   `2 * B * N * l` term in `discounted_le_add_of_average_le_add_uniform` is load-bearing.
+* **Patient falsifier.** Playing `true` only at date `0` and only at date `1` in
+  `switchGame` have equal averages at every horizon `n ≥ 2`. Discounting still pays
+  the date-zero profile an extra `l - l * (1 - l) = l ^ 2`, so the comparison with
+  `ε = 0` and no prefix error fails for every `l ∈ (0, 1)`, however patient.
 * **Boundary notes.** The transport is stated for `l ∈ (0, 1)`. At `l = 0` every
   discounted payoff is `0` whatever the stream (checked below), so the statement would
   be vacuous there; the spike falsifier bites as `l → 1` *inside* the interval, which
@@ -152,6 +156,114 @@ theorem spike_not_transportable :
 /-- At `l = 0` every weight vanishes, so discounting sees nothing; the transport is
 stated on the open interval because that is where it has content. -/
 example : discounted spike 0 = 0 := by simp [discounted]
+
+/-! ### Patient falsifier: a one-date shift inside the switch game -/
+
+/-- Plays `true` at the single date `k` and `false` at every other date. The date is
+the length of the public history. -/
+def trueOnlyAt (k : ℕ) : Profile (fun _ _ : Unit => Bool) :=
+  fun _ h _ ↦ FinDist.pure (decide (h.length = k))
+
+/-- At a history `h`, `trueOnlyAt k` pays `1` exactly `h.length` stages later when that
+date is `k`, and `0` otherwise. The state never moves, so only the history length matters. -/
+theorem switchGame_stage_trueOnlyAt (k t : ℕ) (h : History (fun _ _ : Unit => Bool)) :
+    switchGame.stage (trueOnlyAt k) () t h () =
+      if h.length + t = k then (1 : ℝ) else 0 := by
+  induction t generalizing h with
+  | zero =>
+    have jl : jointLaw (trueOnlyAt k) h () =
+        FinDist.pure (fun _ ↦ decide (h.length = k)) :=
+      FinDist.productD_pure _
+    rw [Game.stage, jl, FinDist.expect_pure]
+    cases hdec : decide (h.length = k) with
+    | false =>
+      have hk : ¬ h.length = k := of_decide_eq_false hdec
+      simp [switchGame, hk]
+    | true =>
+      have hk : h.length = k := of_decide_eq_true hdec
+      simp [switchGame, hk]
+  | succ t ih =>
+    have jl : jointLaw (trueOnlyAt k) h () =
+        FinDist.pure (fun _ ↦ decide (h.length = k)) :=
+      FinDist.productD_pure _
+    have next (a : JointAction (fun _ _ : Unit => Bool) ()) :
+        switchGame.transition () a = FinDist.pure () := rfl
+    rw [Game.stage, jl, FinDist.expect_pure, next, FinDist.expect_pure, ih]
+    apply congrArg (fun n : ℕ ↦ if n = k then (1 : ℝ) else 0)
+    simp only [List.length_cons]
+    omega
+
+/-- From the initial state, `trueOnlyAt k` pays `1` at date `k` and `0` at every other date. -/
+theorem switchGame_stream_trueOnlyAt (k t : ℕ) :
+    switchGame.stream () (trueOnlyAt k) () t = if t = k then (1 : ℝ) else 0 := by
+  rw [show switchGame.stream () (trueOnlyAt k) () t =
+      switchGame.stage (trueOnlyAt k) () t [] () from rfl, switchGame_stage_trueOnlyAt]
+  simp only [List.length_nil, Nat.zero_add]
+
+/-- A window that contains date `k` sums the stream of `trueOnlyAt k` to `1`. -/
+theorem switchGame_trueOnlyAt_sum {k n : ℕ} (hk : k < n) :
+    ∑ t ∈ Finset.range n, switchGame.stream () (trueOnlyAt k) () t = 1 := by
+  rw [Finset.sum_eq_single (a := k)
+      (fun _ _ hb ↦ by rw [switchGame_stream_trueOnlyAt]; simp [hb])
+      (fun h ↦ (h (Finset.mem_range.mpr hk)).elim),
+    switchGame_stream_trueOnlyAt]
+  simp
+
+/-- From horizon `2` on, playing `true` only at date `0` and only at date `1` have the
+same average: each stream sums to `1` on the window. -/
+theorem switchGame_trueOnlyAt_average_eq {n : ℕ} (hn : 2 ≤ n) :
+    average (switchGame.stream () (trueOnlyAt 0) ()) n =
+      average (switchGame.stream () (trueOnlyAt 1) ()) n := by
+  have h0 : 0 < n := by omega
+  have h1 : 1 < n := by omega
+  simp only [average, switchGame_trueOnlyAt_sum h0, switchGame_trueOnlyAt_sum h1]
+
+/-- Discounting a one-date payoff keeps that date's weight `l * (1 - l) ^ k`. -/
+theorem switchGame_trueOnlyAt_discounted (k : ℕ) {l : ℝ} :
+    discounted (switchGame.stream () (trueOnlyAt k) ()) l = l * (1 - l) ^ k := by
+  unfold discounted
+  rw [tsum_eq_single k]
+  · rw [switchGame_stream_trueOnlyAt, ite_eq_left rfl, mul_one]
+  · intro b hb
+    rw [switchGame_stream_trueOnlyAt, ite_eq_right hb, mul_zero]
+
+/-- The date-zero profile is worth `l` under discounting. -/
+theorem switchGame_trueOnlyAt_discounted_zero {l : ℝ} :
+    discounted (switchGame.stream () (trueOnlyAt 0) ()) l = l := by
+  rw [switchGame_trueOnlyAt_discounted 0]
+  simp
+
+/-- The date-one profile is worth `l * (1 - l)` under discounting. -/
+theorem switchGame_trueOnlyAt_discounted_one {l : ℝ} :
+    discounted (switchGame.stream () (trueOnlyAt 1) ()) l = l * (1 - l) := by
+  rw [switchGame_trueOnlyAt_discounted 1]
+  simp
+
+/-- Playing `true` only at date `0` earns `l ^ 2` more, under discounting, than playing
+it only at date `1`. The extra amount is the weight gap `l - l * (1 - l)`. -/
+theorem switchGame_trueOnlyAt_discounted_gap {l : ℝ} :
+    discounted (switchGame.stream () (trueOnlyAt 0) ()) l =
+      discounted (switchGame.stream () (trueOnlyAt 1) ()) l + l ^ 2 := by
+  rw [switchGame_trueOnlyAt_discounted_zero, switchGame_trueOnlyAt_discounted_one]
+  have hgap : l - l * (1 - l) = l ^ 2 := by
+    calc
+      l - l * (1 - l) = l - (l - l * l) := by rw [mul_sub, mul_one]
+      _ = l * l := sub_sub_cancel _ _
+      _ = l ^ 2 := (pow_two l).symm
+  rw [← hgap, add_comm, sub_add_cancel]
+
+/-- **No prefix error is not enough, even for patient players.** The two profiles tie on
+averages from horizon `2` on (`switchGame_trueOnlyAt_average_eq`), so the average
+hypothesis holds with `ε = 0` and cutoff `2`, but the date-zero profile's discounted
+payoff is strictly larger at every `l ∈ (0, 1)`. The comparison with `ε = 0` and no
+prefix error therefore fails for arbitrarily patient players. -/
+theorem switchGame_shift_not_transportable {l : ℝ} (hl : l ∈ Set.Ioo (0 : ℝ) 1) :
+    ¬ discounted (switchGame.stream () (trueOnlyAt 0) ()) l ≤
+        discounted (switchGame.stream () (trueOnlyAt 1) ()) l := by
+  intro hle
+  rw [switchGame_trueOnlyAt_discounted_gap] at hle
+  have hl2 : 0 < l ^ 2 := sq_pos_of_pos hl.1
+  linarith
 
 /-! ### The equilibrium-facing corollary on the switch game -/
 
