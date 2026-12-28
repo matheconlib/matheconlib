@@ -80,24 +80,23 @@ private lemma term_eq_prod (j : Fin 3) (k : Fin 2) (x : Player → ℝ) :
 private lemma mean_term (σ : Player → FinDist (Fin 2)) (j : Fin 3) (k : Fin 2) :
     (∑ s : Player → Fin 2, (∏ i, σ i (s i)) * term j k (sign ∘ s)) =
       term j k (bias ∘ σ) := by
-  let f (i : Player) (a : Fin 2) :=
-    σ i a * (if i.1 = j ∨ i.2 = k then sign a else 1)
+  let f (i : Player) (a : Fin 2) := if i.1 = j ∨ i.2 = k then sign a else 1
   calc
-    _ = ∑ s : Player → Fin 2, ∏ i, f i (s i) := by
+    _ = (FinDist.productD σ).expect (fun s : Player → Fin 2 ↦ ∏ i, f i (s i)) := by
+      rw [FinDist.expect_eq_sum]
       apply Finset.sum_congr rfl
       intro s _
-      rw [term_eq_prod, ← Finset.prod_mul_distrib]
+      rw [term_eq_prod, smul_eq_mul]
       rfl
-    _ = ∏ i, ∑ a, f i a := (Fintype.prod_sum (κ := fun _ ↦ Fin 2) f).symm
+    _ = ∏ i, (σ i).expect (f i) := FinDist.expect_productD_prod σ f
     _ = _ := by
       rw [term_eq_prod]
       apply Finset.prod_congr rfl
       intro i _
       by_cases h : i.1 = j ∨ i.2 = k
-      · simp [f, h, Fin.sum_univ_two, sign, bias]
+      · simp [f, h, FinDist.expect_eq_sum, Fin.sum_univ_two, sign, bias]
         ring
-      · simp only [f, ite_eq_right h, mul_one]
-        exact (σ i).sum_one
+      · simp [f, h, FinDist.expect_const]
 
 private lemma expected (σ : Player → FinDist (Fin 2)) (j : Fin 3) (r : Fin 2) :
     game.finiteExpectedPayoff (j, r) σ =

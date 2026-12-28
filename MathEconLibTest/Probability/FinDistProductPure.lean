@@ -8,7 +8,9 @@ module
 import MathEconLib
 
 /-!
-# Pure dependent product laws
+# Dependent product laws
+
+Under a product law, expectations of products of coordinate functions factor.
 
 A profile of pure actions gives the point mass at that profile, hence evaluation of any
 module-valued payoff. No nonemptiness assumption is needed beyond the supplied profile.
@@ -18,6 +20,13 @@ module-valued payoff. No nonemptiness assumption is needed beyond the supplied p
 set_option linter.privateModule false
 
 open MathEconLib.Probability MathEconLib.GameTheory
+
+open scoped BigOperators
+
+example {I : Type*} {A : I → Type*} [Fintype I] [DecidableEq I] [∀ i, Fintype (A i)]
+    (d : ∀ i, FinDist (A i)) (f : ∀ i, A i → ℝ) :
+    (FinDist.productD d).expect (fun a ↦ ∏ i, f i (a i)) = ∏ i, (d i).expect (f i) :=
+  FinDist.expect_productD_prod d f
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
   {A : I → Type*} [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]

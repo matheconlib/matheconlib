@@ -105,17 +105,34 @@ lemma sum_action_profile (f : (Fin 2 → Fin 2) → ℝ) :
 lemma expectedPayoff_p0_closed (σ : Fin 2 → FinDist (Fin 2)) :
     matchingPennies.finiteExpectedPayoff p0 σ
       = headsBias σ p0 * headsBias σ p1 := by
-  rw [StrategicGame.finiteExpectedPayoff_eq_sum, sum_action_profile]
-  simp [Fin.prod_univ_two, headsBias, p0, p1, heads, tails]
-  ring
+  let sign : Fin 2 → ℝ := fun a ↦ if a = heads then 1 else -1
+  have hpayoff : matchingPennies.payoff p0 = fun s ↦ ∏ i, sign (s i) := by
+    funext s
+    rw [Fin.prod_univ_two]
+    have hcoin (a : Fin 2) : a = heads ∨ a = tails := by
+      fin_cases a <;> decide
+    rcases hcoin (s p0) with h0 | h0 <;>
+      rcases hcoin (s p1) with h1 | h1 <;>
+      norm_num [matchingPennies, sign, p0, p1, heads, h0, h1]
+  have hbias (i : Fin 2) : (σ i).expect sign = headsBias σ i := by
+    simp [FinDist.expect_eq_sum, Fin.sum_univ_two, sign, headsBias, heads, tails, smul_eq_mul,
+      sub_eq_add_neg]
+  change (FinDist.productD σ).expect (matchingPennies.payoff p0) = _
+  rw [hpayoff, FinDist.expect_productD_prod σ (fun _ ↦ sign)]
+  simp only [hbias, Fin.prod_univ_two, p0, p1]
 
 /-- Player 1's expected payoff is the negative product of the players' biases toward heads. -/
 lemma expectedPayoff_p1_closed (σ : Fin 2 → FinDist (Fin 2)) :
     matchingPennies.finiteExpectedPayoff p1 σ
       = -(headsBias σ p0 * headsBias σ p1) := by
-  rw [StrategicGame.finiteExpectedPayoff_eq_sum, sum_action_profile]
-  simp [Fin.prod_univ_two, headsBias, p0, p1, heads, tails]
-  ring
+  have hpayoff : matchingPennies.payoff p1 = (-1 : ℝ) • matchingPennies.payoff p0 := by
+    funext s
+    by_cases hs : s p0 = s p1 <;>
+      norm_num [matchingPennies, p0, p1, hs, Pi.smul_apply, neg_one_smul]
+  rw [← expectedPayoff_p0_closed]
+  change (FinDist.productD σ).expect (matchingPennies.payoff p1) =
+    -(FinDist.productD σ).expect (matchingPennies.payoff p0)
+  rw [hpayoff, FinDist.expect_smul, neg_one_smul]
 
 /-- Player 0's payoff after a pure deviation is the deviating action's heads bias times player 1's
 heads bias. -/
