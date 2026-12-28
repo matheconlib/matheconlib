@@ -116,7 +116,8 @@ def verify_dependencies(root: dict, docs: dict, docgen_rev: str) -> None:
     for expected in root["packages"]:
         name = package_name(expected)
         actual = packages.get(name)
-        if actual is None or actual.get("rev") != expected.get("rev"):
+        if (actual is None or actual.get("rev") != expected.get("rev")
+                or (actual.get("subDir") or "") != (expected.get("subDir") or "")):
             raise ValueError(f"Documentation dependency {name} differs from the root manifest")
     docgen = packages.get("doc-gen4", {})
     if docgen.get("rev") != docgen_rev or docgen.get("url", "").removesuffix(".git") != DOCGEN_URL:
@@ -135,6 +136,12 @@ def fingerprint(repo: Path, manifest: dict) -> dict:
             for p in manifest["packages"] if p["type"] == "git"
         ),
     }
+    # Do not reuse documentation produced for another project at the same
+    # repository revision. Preserve existing fingerprints for root-only projects.
+    subdirs = {package_name(p): p["subDir"] for p in manifest["packages"]
+               if p["type"] == "git" and p.get("subDir")}
+    if subdirs:
+        state["dependency_subdirs"] = subdirs
     if state["source_links"] in ("file", "vscode"):
         # Local source URLs embed real paths, including symlinked packages.
         state["source_paths"] = {
@@ -317,6 +324,10 @@ def build_docs(output: Path, cache: Path | None = None, repo: Path = REPO_ROOT,
                 f'\n[[require]]\nname = {json.dumps(package_name(package))}\n'
                 f'git = {json.dumps(package["url"])}\nrev = {json.dumps(package["rev"])}\n'
             )
+            # A Git revision can contain several Lake projects. Preserve which
+            # one the root manifest actually pins, not only the repository SHA.
+            if package.get("subDir"):
+                config += f'subDir = {json.dumps(package["subDir"])}\n'
         (workspace / "lakefile.toml").write_text(config)
         shutil.copyfile(repo / "lean-toolchain", workspace / "lean-toolchain")
         subprocess.run([lake, "update", root_manifest["name"], "doc-gen4"],
