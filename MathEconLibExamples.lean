@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
+public import MathEconLibExamples.Agriculture.Irrigation
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
