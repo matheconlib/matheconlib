@@ -121,9 +121,10 @@ theorem stable_of_withBuyerCompletions
     (hunit : M.SellersUnitDemand) (hcons : M.Consistent)
     (hDcons : ∀ b, (D b).Consistent) {A : Set X}
     (hA : (M.withBuyerCompletions D hcomp hsub).Stable A) : M.Stable A := by
-  clear hDcons
+  let N := M.withBuyerCompletions D hcomp hsub
+  have hNcons : N.Consistent := ⟨hDcons, hcons.2⟩
   exact M.stable_of_withBuyerCompletions_of_sellers_substitutable D hcomp hsub hunit
-    (hunit.substitutable M hcons.2) hA
+    (hunit.substitutable N hNcons.2) hA
 
 omit D hcomp hsub in
 /-- Consistent choices with unit-demand sellers admit a feasible stable outcome

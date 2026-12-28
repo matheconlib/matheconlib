@@ -290,23 +290,17 @@ theorem rosterMarket_stable_uniformRosterCompletion_iff
   have hComp := uniformRosterCompletion_isCompletionOf hRoster
   have hSub := uniformRosterCompletion_substitutable hRoster hRSub hFull
   have hIRC := uniformRosterCompletion_consistent hRoster hRIRC hCIRC
-  have hiff (A : RosterAssignment seller (R (Set.range seller))) :
-      (rosterMarket seller (uniformRosterCompletion seller R C)).Stable A.terms ↔
-        (rosterMarket seller C).Stable A.terms := by
-    have hMenu : RepresentsFinalRoster seller R A.improvementMenu := by
-      change R (Set.range seller) ⊆ seller '' A.improvementMenu
-      rw (occs := .pos [1]) [← A.image_terms]
-      exact Set.image_mono A.terms_subset_improvementMenu
-    rw [rosterMarket_stable_terms_iff_of_substitutable seller hSub hIRC,
-      rosterMarket_stable_terms_iff seller hFeas hCIRC, uniformRosterCompletion_eq_of_full hMenu]
-  constructor
-  · intro h
-    obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable seller hRoster hRSub hRIRC hComp h
-    exact (hiff A).mp h
-  · intro h
-    obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable seller hRoster hRSub hRIRC
-      (ChoiceFunction.isCompletionOf_refl seller C) h
-    exact (hiff A).mpr h
+  refine ⟨rosterMarket_stable_of_substitutable_completion hComp hSub, ?_⟩
+  intro h
+  obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable seller hRoster hRSub hRIRC
+    (ChoiceFunction.isCompletionOf_refl seller C) h
+  have hMenu : RepresentsFinalRoster seller R A.improvementMenu := by
+    change R (Set.range seller) ⊆ seller '' A.improvementMenu
+    rw (occs := .pos [1]) [← A.image_terms]
+    exact Set.image_mono A.terms_subset_improvementMenu
+  apply (rosterMarket_stable_terms_iff_of_substitutable seller hSub hIRC A).mpr
+  rw [uniformRosterCompletion_eq_of_full hMenu]
+  exact (rosterMarket_stable_terms_iff seller hFeas hCIRC A).mp h
 
 /-- A full-roster-agreeing substitutable choice forces the full-menu contraction
 condition. No order on doctors' terms enters this implication. -/
