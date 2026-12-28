@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Yuanhongde Wang. All rights reserved.
+Copyright (c) 2026 Yuanhongde Wang, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yuanhongde Wang
+Authors: Yuanhongde Wang, Bo Cowgill
 -/
 module
 
@@ -17,6 +17,8 @@ and vary only the column mixture. For every `p ∈ [1/5, 4/5]`, `target_nash` ve
 mixed equilibrium `((p, 1-p, 0), (1, 0, 0))`. From the corresponding full-support start,
 `stationary` gives this profile at every play after the first. It is the play, not the
 signed regret state, that becomes constant. `different_selections` compares two runs.
+The formula `averagePlay_eq_mixture` gives the finite-time average, including the
+supplied first play.
 
 This ports the constructive part of Yuanhongde Wang (2026),
 *Equilibrium Selection by the First Round of Regret Matching*
@@ -222,6 +224,52 @@ public theorem different_selections :
   · intro h
     have := congrArg (fun s : Strategies ↦ s 0 0) h
     norm_num [target_row, p, q] at this
+
+/-! ### Finite-time averages -/
+
+/-- The marginal strategy of each player averaged over plays `0` through `n`. -/
+@[expose] public def averagePlay (s : Strategies) (n : ℕ) : Strategies :=
+  fun i ↦ FinDist.finMixture FinDist.uniform (fun t : Fin (n + 1) ↦ play s t i)
+
+/-- The supplied first play has weight `1 / (n + 1)` in each player's average.
+The remaining weight is on the target strategy. -/
+public theorem averagePlay_eq_mixture (p : Segment) (n : ℕ) (i : Fin 2) :
+    averagePlay (start p) n i =
+      FinDist.mixture
+        ⟨1 / ((n : ℝ) + 1), by positivity,
+          by
+            rw [div_le_iff₀ (by positivity)]
+            linarith [Nat.cast_nonneg (α := ℝ) n]⟩
+        (start p i) (target p i) := by
+  apply FinDist.ext
+  simp only [averagePlay, FinDist.finMixture_pmf, FinDist.mixture_pmf, Fin.sum_univ_succ,
+    FinDist.uniform_pmf, Fintype.card_fin, Nat.cast_add, Nat.cast_one, Fin.val_zero, play_zero,
+    Fin.val_succ, stationary, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  intro a
+  field_simp
+  ring
+
+/-- The signed probability error is the initial coordinate error divided by the
+number of plays in the average. -/
+public theorem averagePlay_sub_target (p : Segment) (n : ℕ) (i : Fin 2) (a : Fin 3) :
+    averagePlay (start p) n i a - target p i a =
+      (start p i a - target p i a) / ((n : ℝ) + 1) := by
+  change (averagePlay (start p) n i).pmf a - (target p i).pmf a =
+    ((start p i).pmf a - (target p i).pmf a) / ((n : ℝ) + 1)
+  rw [averagePlay_eq_mixture, FinDist.mixture_pmf]
+  ring
+
+/-- Each averaged action probability is within `1 / (n + 1)` of its target. -/
+public theorem abs_averagePlay_sub_target_le (p : Segment) (n : ℕ) (i : Fin 2) (a : Fin 3) :
+    |averagePlay (start p) n i a - target p i a| ≤ 1 / ((n : ℝ) + 1) := by
+  rw [averagePlay_sub_target, abs_div, abs_of_pos (show 0 < (n : ℝ) + 1 by positivity)]
+  refine div_le_div_of_nonneg_right (abs_le.mpr ⟨?_, ?_⟩) (by positivity)
+  · calc
+      -1 = 0 - 1 := (zero_sub (1 : ℝ)).symm
+      _ ≤ _ := sub_le_sub ((start p i).nonneg a) ((target p i).pmf_le_one a)
+  · calc
+      _ ≤ 1 - 0 := sub_le_sub ((start p i).pmf_le_one a) ((target p i).nonneg a)
+      _ = 1 := sub_zero _
 
 end MathEconLibExamples.GameTheory.RegretMatchingSelection
 
