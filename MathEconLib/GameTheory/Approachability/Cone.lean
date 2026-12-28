@@ -15,6 +15,10 @@ import Mathlib.Tactic.Ring
 Payoffs are centered at the vertex. A scalar response against every polar vector
 gives a single state-dependent action valid against every opponent move.
 The average bound uses the old projection as the next competitor.
+
+This covers the cone case with a supplied scalar response. See David Blackwell (1956),
+“An analog of the minimax theorem for vector payoffs”, *Pacific Journal of Mathematics*
+6(1), 1–8, https://doi.org/10.2140/pjm.1956.6.1.
 -/
 
 @[expose] public section
