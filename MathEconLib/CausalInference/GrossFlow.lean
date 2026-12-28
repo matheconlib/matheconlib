@@ -130,8 +130,9 @@ theorem NoExit.expect_enter_eq (h : NoExit D {ω | 0 < μ.pmf ω} A z z') (g : �
 probability leaves the event exactly when its probability does not fall. When the probability does
 not change, both directions hold, and no type of positive probability crosses.
 
-The common direction is a maintained assumption. The probabilities alone cannot establish it, even
-when they differ, because a net change can hide flows in both directions. -/
+A net change can hide flows in both directions. In general, reading the direction from the
+probabilities therefore requires the common-direction premise. One exception is an event of
+probability zero at `z`, which no type of positive probability can leave. -/
 theorem noExit_iff_probEvent_le
     (h : NoExit D {ω | 0 < μ.pmf ω} A z z' ∨ NoExit D {ω | 0 < μ.pmf ω} A z' z) :
     NoExit D {ω | 0 < μ.pmf ω} A z z' ↔

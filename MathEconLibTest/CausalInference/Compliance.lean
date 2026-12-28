@@ -399,9 +399,9 @@ example : (FinDist.uniform : FinDist (Fin 3)).probEvent
 /-! ## The shares reveal the direction
 
 Under eventwise monotonicity over all pairs, the treatment shares order the instrument values.
-Monotonicity is maintained here, and the shares cannot establish it. When two types exchange
-treatments, the shares are equal, but one type leaves. In `mixed` above, the share of `1` rises
-strictly, and one type still leaves it. -/
+Monotonicity is maintained here, and in general the shares cannot establish it. When two types
+exchange treatments, the shares are equal, but one type leaves. In `mixed` above, the share of `1`
+rises strictly, and one type still leaves it. -/
 
 example {Z Ω : Type*} [Fintype Ω] {μ : FinDist Ω} {D : PotentialResponse Z Ω Bool}
     (h : EventwiseMonotone D {ω | 0 < μ.pmf ω} (fun _ _ ↦ True) fun b ↦ {b}) (z z' : Z) :
