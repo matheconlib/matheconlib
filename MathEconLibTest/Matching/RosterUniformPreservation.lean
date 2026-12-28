@@ -10,11 +10,20 @@ import MathEconLib
 /-!
 # Public API for preservation across doctor profiles
 
-The extension result needs no doctor orders. The two preservation statements below
-deliberately put the completion on opposite sides of the quantifier over rankings.
+The market transfer result needs no IRC assumptions. The roster tests distinguish
+the two quantifier orders and test the pointwise bound without imposing IRC on
+the competing completion.
 -/
 
 open MathEconLib.Choice MathEconLib.Matching
+
+-- Transfer uses neither finiteness nor IRC, even with several buyers.
+example {B S X : Type*} (M : Market B S X) (D : B → ChoiceFunction X)
+    (hComp : ∀ b, (M.choiceB b).IsCompletionOf M.seller (D b))
+    (hSub : ∀ b, (D b).Substitutable) (hUnit : M.SellersUnitDemand)
+    (hS : ∀ s, (M.choiceS s).Substitutable) {A : Set X}
+    (hA : (M.withBuyerCompletions D hComp hSub).Stable A) : M.Stable A :=
+  M.stable_of_withBuyerCompletions_of_sellers_substitutable D hComp hSub hUnit hS hA
 
 variable {X S : Type*} {seller : X → S} {R : ChoiceFunction S} {C : ChoiceFunction X}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
