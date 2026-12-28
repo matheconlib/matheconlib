@@ -6,6 +6,7 @@ Authors: Ruiz Chen, Sven Hardy Benson
 module
 
 public import Mathlib
+public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 
 /-! # Stochastic orders: the likelihood-ratio order and MLR ⇒ FOSD
@@ -21,7 +22,8 @@ public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 * `integral_mul_le_of_likelihoodRatioLE`: for densities of total mass one,
   `∫ g·p ≤ ∫ g·q` for monotone `g`.
 * `setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE`:
-  `(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`.
+  `(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`, the `Ioi t` case of the upper-set
+  comparison `LikelihoodRatioLEOn.setIntegral_mul_integral_le`.
 -/
 
 @[expose] public section
@@ -135,28 +137,18 @@ theorem monotone_indicator_Ioi_one (t : ℝ) :
 
 /-- Upper tails compare under the likelihood-ratio order: if `p ≤lr q` are
 integrable densities, then for every `t`,
-`(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`. -/
+`(∫ x in Ioi t, p) * (∫ q) ≤ (∫ x in Ioi t, q) * (∫ p)`.
+
+This is the `Set.Ioi t` case of `LikelihoodRatioLEOn.setIntegral_mul_integral_le`, which holds
+for every measurable upper set and needs no σ-finiteness. The `[SigmaFinite μ]` argument is kept
+so that the statement is unchanged for existing callers. -/
+@[nolint unusedArguments]
 theorem setIntegral_Ioi_mul_integral_le_of_likelihoodRatioLE {μ : Measure ℝ}
     [SigmaFinite μ] {p q : ℝ → ℝ}
     (hlr : LikelihoodRatioLE p q)
     (hpi : Integrable p μ) (hqi : Integrable q μ) (t : ℝ) :
     (∫ x in Set.Ioi t, p x ∂μ) * (∫ x, q x ∂μ) ≤
-      (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) := by
-  have hind : ∀ h : ℝ → ℝ,
-      (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * h x)
-        = (Set.Ioi t).indicator h := by
-    intro h
-    funext x
-    by_cases hx : x ∈ Set.Ioi t
-    · simp [Set.indicator_of_mem hx]
-    · simp [Set.indicator_of_notMem hx]
-  have hgpi : Integrable (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * p x) μ := by
-    rw [hind p]; exact hpi.indicator measurableSet_Ioi
-  have hgqi : Integrable (fun x => (Set.Ioi t).indicator (1 : ℝ → ℝ) x * q x) μ := by
-    rw [hind q]; exact hqi.indicator measurableSet_Ioi
-  have h := integral_mul_integral_le_of_likelihoodRatioLE hlr
-    (monotone_indicator_Ioi_one t) hpi hqi hgpi hgqi
-  rwa [hind p, hind q, integral_indicator measurableSet_Ioi,
-    integral_indicator measurableSet_Ioi] at h
+      (∫ x in Set.Ioi t, q x ∂μ) * (∫ x, p x ∂μ) :=
+  LikelihoodRatioLEOn.setIntegral_mul_integral_le hlr hpi hqi measurableSet_Ioi (IsUpperSet.Ioi t)
 
 end
