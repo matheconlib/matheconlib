@@ -57,7 +57,7 @@ theorem balance (ht : 0 < t) (hx : x ∈ convexHull ℝ (menu I t)) :
     obtain ⟨k, hk⟩ := hz (mem_range_self i)
     rw [← hk, Pi.smul_apply, smul_eq_mul]
     apply mul_nonneg (hp i).le
-    cases k <;> simp [recipe, axis, ht.le]
+    cases k <;> simp [recipe, axis] <;> split <;> positivity
   · have he (i : J) : priced (fun _ : I ↦ t⁻¹) (z i) = 1 := by
       obtain ⟨k, hk⟩ := hz (mem_range_self i)
       rw [← hk, balance_recipe ht]
@@ -79,7 +79,10 @@ private theorem implement (ht : 0 < t) (hn : 0 ≤ x)
   have hm : ∑ j, w j • recipe t j = x := by
     ext j
     rw [mix_apply]
-    cases j <;> simp [w, mul_comm, mul_left_comm, mul_assoc, ht.ne']
+    cases j
+    · exact mul_one _
+    · simp only [w, Option.elim_some]
+      rw [mul_comm t⁻¹, mul_assoc, inv_mul_cancel₀ ht.ne', mul_one]
   rw [← hm]
   exact (convex_convexHull ℝ _).sum_mem (fun j _ ↦ hp j) hw
     fun j _ ↦ subset_convexHull ℝ _ (mem_range_self j)
@@ -100,10 +103,12 @@ theorem scarce (ht : 0 < t) (hb : ∀ i, 0 < b i) (h : ∑ i, b i ≤ t) :
   change 1 - t⁻¹ * ∑ i, b i ≤ y none
   linarith [(balance ht hy.1).2, mul_le_mul_of_nonneg_left hl (inv_nonneg.mpr ht.le)]
 
+omit [Fintype I] in
 /-- Allocate production proportionally to capacities on any covering subset. -/
-theorem cover (ht : 0 < t) (hb : ∀ i, 0 < b i) (s : Finset I) (h : t ≤ ∑ i ∈ s, b i) :
+theorem cover [Finite I] (ht : 0 < t) (hb : ∀ i, 0 < b i) (s : Finset I) (h : t ≤ ∑ i ∈ s, b i) :
     ∃ x, Optimal (menu I t) b x ∧ x none = 0 ∧
       ∀ i, x (some i) = if i ∈ s then t / (∑ j ∈ s, b j) * b i else 0 := by
+  let := Fintype.ofFinite I
   let r := t / ∑ i ∈ s, b i
   have hd := ht.trans_le h
   have hr : 0 < r := div_pos ht hd
@@ -324,5 +329,48 @@ theorem wages_iff (ht : 0 < t) (hb : ∀ i, 0 < b i)
         have hx0 := (le_antisymm (hx.2 _ hz.1) (hz.2 _ hx.1)).trans he
         rw [hx0, mul_zero, add_zero]
         exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hu) ((balance ht hy).1 none))
+
+
+/-- Exact technology budget test on both sides of the threshold. -/
+theorem budget_iff (ht : 0 < t) (hb : ∀ i, 0 < b i) (n : ℕ) :
+    (∃ x, Optimal (menu I t) b x ∧ count x ≤ n) ↔
+      Fintype.card I + 1 ≤ n ∨ ∃ s : Finset I, s.card ≤ n ∧ t ≤ ∑ i ∈ s, b i := by
+  rcases le_or_gt t (∑ i, b i) with h | h
+  · rw [count_iff ht hb h]
+    refine ⟨Or.inr, ?_⟩
+    rintro (hn | hs)
+    · exact ⟨Finset.univ, by rw [Finset.card_univ]; omega, h⟩
+    · exact hs
+  · constructor
+    · rintro ⟨x, hx, hn⟩
+      exact Or.inl ((full_count ht hb hx h).symm.trans_le hn)
+    · rintro (hn | ⟨s, _, hs⟩)
+      · obtain ⟨x, hx, _⟩ := scarce ht hb h.le
+        exact ⟨x, hx, (full_count ht hb hx h).trans_le hn⟩
+      · have hl : ∑ i ∈ s, b i ≤ ∑ i, b i :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s) fun i _ _ ↦ (hb i).le
+        exact (h.not_ge (hs.trans hl)).elim
+
+/-- Reducing labor requirements weakly reduces the minimum support. -/
+theorem improvement {u : ℝ} (hu : 0 < u) (hut : u ≤ t) (hb : ∀ i, 0 < b i)
+    (hx : Optimal (menu I t) b x) :
+    ∃ y, Optimal (menu I u) b y ∧ count y ≤ count x := by
+  apply (budget_iff hu hb _).mpr
+  rcases (budget_iff (hu.trans_le hut) hb _).mp ⟨x, hx, le_rfl⟩ with h | ⟨s, hn, hs⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨s, hn, hut.trans hs⟩
+
+/-- Below every pool's capacity, all constraints are slack at every
+optimum, even for industries concentrating production on one pool. -/
+theorem slack_all (ht : 0 < t) (h : ∀ i, t < b i) (hx : Optimal (menu I t) b x) :
+    ∀ i, x (some i) < b i := by
+  obtain ⟨hn, he⟩ := balance ht hx.1.1
+  have hl : t⁻¹ * ∑ j, x (some j) ≤ 1 := by linarith [show 0 ≤ x none from hn none]
+  have hu := mul_le_mul_of_nonneg_left hl ht.le
+  rw [mul_inv_cancel_left₀ ht.ne', mul_one] at hu
+  intro i
+  have hi : x (some i) ≤ ∑ j, x (some j) :=
+    Finset.single_le_sum (f := fun j ↦ x (some j)) (fun j _ ↦ hn (some j)) (Finset.mem_univ i)
+  exact (hi.trans hu).trans_lt (h i)
 
 end MathEconLibExamples.SparseIndustry.Substitution
