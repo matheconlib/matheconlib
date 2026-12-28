@@ -104,9 +104,9 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.Examples
 import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
-import MathEconLibTest.Macroeconomics.PayAsYouGo
 import MathEconLibTest.Identification
 import MathEconLibTest.Identification.Linear
+import MathEconLibTest.Macroeconomics.PayAsYouGo
 import MathEconLibTest.Macroeconomics.Solow
 import MathEconLibTest.Manual.BeckerResearch
 import MathEconLibTest.Manual.HandsOn
