@@ -209,6 +209,7 @@ public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Optimization.ContractChange
 public import MathEconLib.Optimization.FiniteLP
+public import MathEconLib.Optimization.Investment
 public import MathEconLib.Optimization.MixedPrice
 public import MathEconLib.Optimization.PriceBreaks
 public import MathEconLib.Optimization.PriceFrontier
