@@ -64,6 +64,16 @@ example (ν : FinDist Bool) :
     exact absurd h (lt_irrefl 0)
   · exact (posterior_true h).symm
 
+/-- Without full support, the signal law and posteriors do not determine the experiment: the two
+signals share both, but differ at the innocent state. -/
+example : signalLaw (FinDist.pure true) kgSignal = signalLaw (FinDist.pure true) fullDisclosure ∧
+    (∀ s h h', posterior (FinDist.pure true) kgSignal s h =
+      posterior (FinDist.pure true) fullDisclosure s h') ∧ kgSignal ≠ fullDisclosure := by
+  refine ⟨signalLaw_congr rows_agree, posterior_congr_of_prior rows_agree, fun h ↦ ?_⟩
+  have h' : (3 / 7 : ℝ) = (FinDist.pure false).pmf true := congrArg (fun π ↦ (π false).pmf true) h
+  rw [FinDist.pure_pmf_of_ne (by decide)] at h'
+  norm_num at h'
+
 /-- A positive weight on a belief that charges a zero-prior state is not a splitting. -/
 example : ¬ IsSplitting (FinDist.pure true) (FinDist.pure true) fun _ ↦ FinDist.uniform := by
   intro hsplit

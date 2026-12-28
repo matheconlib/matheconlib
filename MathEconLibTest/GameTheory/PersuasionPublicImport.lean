@@ -36,6 +36,16 @@ example : IsSplitting prior w μ ↔ ∃ π : Ω → FinDist S, signalLaw prior 
     ∀ s (h : 0 < (signalLaw prior π).pmf s), posterior prior π s h = μ s :=
   isSplitting_iff_exists_signal prior w μ
 
+example (hμ : ∀ s (h : 0 < (signalLaw prior π).pmf s), μ s = posterior prior π s h) {ω : Ω}
+    (hω : prior.pmf ω ≠ 0) :
+    splittingSignal prior (signalLaw prior π) μ (isSplitting_posterior prior π μ hμ) ω = π ω :=
+  splittingSignal_posterior prior π μ hμ hω
+
+example (hμ : ∀ s (h : 0 < (signalLaw prior π).pmf s), μ s = posterior prior π s h)
+    (hprior : ∀ ω, prior.pmf ω ≠ 0) :
+    splittingSignal prior (signalLaw prior π) μ (isSplitting_posterior prior π μ hμ) = π :=
+  splittingSignal_posterior_eq prior π μ hμ hprior
+
 example [DecidableEq S] {V : Type*} [AddCommMonoid V] [Module ℝ V] (s : S)
     (h : 0 < (signalLaw prior π).pmf s) (h' : 0 < (jointLaw prior π).probEvent {x | x.2 = s})
     (f : Ω → V) :

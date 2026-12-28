@@ -12,8 +12,9 @@ import MathEconLib.Probability.FinDist.ConditionalExpect
 /-!
 # Signals, posteriors and Bayes-plausible splittings
 
-A prior `prior : FinDist Ω` over finitely many states and a signal kernel `π : Ω → FinDist S`
-induce a joint law of the state and the signal, a marginal law of the signal, and a posterior on
+A signal kernel `π : Ω → FinDist S` is a finite Blackwell experiment: one law of the signal for each
+state, chosen without reference to a prior. A prior `prior : FinDist Ω` and an experiment induce a
+joint law of the state and the signal, a marginal law of the signal, and a posterior on
 every signal of positive probability. Posteriors take that positivity as an explicit witness, as
 `FinDist.conditionalOn` does; no posterior is assigned to a signal that is never sent.
 
@@ -22,6 +23,10 @@ splits the prior into its posteriors (Bayes plausibility), and every splitting i
 induced by some signal with signal set `S`, for an arbitrary prior. The construction needs no
 full-support assumption: at a zero-prior state, Bayes plausibility forces every weighted belief to
 vanish, so the likelihood row there is irrelevant.
+
+Conversely, the signal law and the posteriors of an experiment determine its rows on the support of
+the prior, and all of its rows when the prior has full support. Rows at zero-prior states cannot be
+recovered.
 
 ## Main definitions
 
@@ -42,8 +47,21 @@ vanish, so the likelihood row there is irrelevant.
   signal has the splitting weights as its signal law and the splitting beliefs as its posteriors.
 * `FinDist.isSplitting_iff_exists_signal`: A splitting indexed by `S` is exactly the signal law
   and positive-signal posteriors of some signal with signal set `S`.
+* `FinDist.splittingSignal_posterior`, `FinDist.splittingSignal_posterior_eq`: Rebuilding an
+  experiment from its signal law and posteriors returns its rows on the support of the prior, and
+  the experiment itself under full support.
 
 ## References
+
+Robert J. Aumann and Michael B. Maschler (1995), *Repeated Games with Incomplete Information*, MIT
+Press. Chapter 1 reprints their 1966 report *Game-Theoretic Aspects of Gradual Disarmament*, an
+antecedent of the splitting construction.
+[Publisher](https://mitpress.mit.edu/9780262526265/repeated-games-with-incomplete-information/).
+
+David Blackwell (1951), *Comparison of Experiments*, Proceedings of the Second Berkeley Symposium
+on Mathematical Statistics and Probability, 93–102, p. 95 (standard experiments, the
+uniform-prior case).
+[Source](https://digicoll.lib.berkeley.edu/record/112749/files/math_s2_article-08.pdf).
 
 Emir Kamenica and Matthew Gentzkow (2011), *Bayesian persuasion*, American Economic Review
 **101**(6), 2590–2615, Proposition 1 and its proof. [DOI](https://doi.org/10.1257/aer.101.6.2590).
@@ -110,13 +128,8 @@ lemma prior_mul_eq_zero_of_signalLaw_eq_zero {prior : FinDist Ω} {π : Ω → F
 
 /-- Likelihood rows at zero-prior states do not affect the signal law. -/
 lemma signalLaw_congr {prior : FinDist Ω} {π π' : Ω → FinDist S}
-    (h : ∀ ω, prior.pmf ω ≠ 0 → π ω = π' ω) : signalLaw prior π = signalLaw prior π' := by
-  ext s
-  change ∑ ω, prior.pmf ω * (π ω).pmf s = ∑ ω, prior.pmf ω * (π' ω).pmf s
-  refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  by_cases hω : prior.pmf ω = 0
-  · rw [hω, zero_mul, zero_mul]
-  · rw [h ω hω]
+    (h : ∀ ω, prior.pmf ω ≠ 0 → π ω = π' ω) : signalLaw prior π = signalLaw prior π' :=
+  finMixture_congr h
 
 /-! ## Posteriors -/
 
@@ -280,6 +293,30 @@ theorem isSplitting_iff_exists_signal (prior : FinDist Ω) (w : FinDist S)
       posterior_splittingSignal prior w μ hsplit⟩
   · rintro ⟨π, rfl, hπ⟩
     exact isSplitting_posterior prior π μ fun s h ↦ (hπ s h).symm
+
+/-- **Round trip on the support.** Rebuild an experiment from its signal law and any beliefs that
+agree with its posteriors on the signals that are sent. At every state of positive prior
+probability the result has the original row. At a zero-prior state it need not. -/
+theorem splittingSignal_posterior (prior : FinDist Ω) (π : Ω → FinDist S) (μ : S → FinDist Ω)
+    (hμ : ∀ s (h : 0 < (signalLaw prior π).pmf s), μ s = posterior prior π s h) {ω : Ω}
+    (hω : prior.pmf ω ≠ 0) :
+    splittingSignal prior (signalLaw prior π) μ (isSplitting_posterior prior π μ hμ) ω = π ω := by
+  ext s
+  refine mul_left_cancel₀ hω ?_
+  refine (prior_mul_splittingSignal_pmf prior _ μ _ ω s).trans ?_
+  rcases ((signalLaw prior π).nonneg s).lt_or_eq with hs | hs
+  · rw [hμ s hs, signalLaw_mul_posterior_pmf]
+    rfl
+  · rw [← hs, zero_mul]
+    exact (prior_mul_eq_zero_of_signalLaw_eq_zero hs.symm ω).symm
+
+/-- **Round trip under full support.** If every state has positive prior probability, an experiment
+is recovered exactly from its signal law and its posteriors on the signals that are sent. -/
+theorem splittingSignal_posterior_eq (prior : FinDist Ω) (π : Ω → FinDist S) (μ : S → FinDist Ω)
+    (hμ : ∀ s (h : 0 < (signalLaw prior π).pmf s), μ s = posterior prior π s h)
+    (hprior : ∀ ω, prior.pmf ω ≠ 0) :
+    splittingSignal prior (signalLaw prior π) μ (isSplitting_posterior prior π μ hμ) = π :=
+  funext fun ω ↦ splittingSignal_posterior prior π μ hμ (hprior ω)
 
 end FinDist
 
