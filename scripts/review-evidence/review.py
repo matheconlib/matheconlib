@@ -85,6 +85,13 @@ def compare(a, b):
     return dict(base=a['revision'], head=b['revision'], lean=a['lean'], rows=rows, baseModules=a['modules'], headModules=b['modules'])
 
 
+def preview(delta):
+    """Show MEL references first without dropping the other references from JSON."""
+    ordered = sorted(delta, key=lambda n: (not n.startswith(
+        ('MathEconLib.', 'MathEconLibTest.', 'MathEconLibExamples.')), n))
+    return ', '.join(ordered[:6])
+
+
 def report(r):
     yield '# Lean review evidence'
     yield f"\n{r['base']} → {r['head']} · Lean {r['lean']} · {len(r['rows'])} rows\n"
@@ -111,7 +118,7 @@ def report(r):
                 continue
             for label, delta in [('added', set(new) - set(old)), ('lost', set(old) - set(new))]:
                 if delta:
-                    yield (f'- {k} {label} ({len(delta)}) · ' + ', '.join(sorted(delta)[:6]))
+                    yield (f'- {k} {label} ({len(delta)}) · ' + preview(delta))
         yield ('- Direct head callers in scope · ' + (', '.join((n + ' (' + k + ')' for n, k in row['callersAfter'][:6])) or 'none observed') + '\n')
 
 

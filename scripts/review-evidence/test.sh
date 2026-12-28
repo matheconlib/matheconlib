@@ -13,8 +13,22 @@ done
 a=$(cat "$t/before.id")
 b=$(cat "$t/after.id")
 python3 review.py diff "$t/before.json" "$a" "$t/after.json" "$b" "$t/report"
-python3 - "$t/report.json" <<'PY'
+python3 -B - "$t/report.json" <<'PY'
 import json,sys
+from review import report
+
+# A project's new dependency must survive a long list of implicit references.
+uses = ['A'+str(i) for i in range(8)] + [
+    'MathEconLibTest.test', 'MathEconLibExamples.example', 'MathEconLib.lemma']
+entry = dict(module='Probe', kind='theorem', signature='sig', extraAxioms=[],
+             typeUses=[], bodyUses=uses)
+row = dict(name='consumer', changes=['added'], before=None, after=entry, callersAfter=[])
+lines = list(report(dict(base='a', head='b', lean='test', baseModules={},
+                         headModules={}, rows=[row])))
+line = next(x for x in lines if 'bodyUses added' in x)
+assert line.endswith('MathEconLib.lemma, MathEconLibExamples.example, MathEconLibTest.test, A0, A1, A2')
+assert len(entry['bodyUses']) == 11
+print('PASS project references first, six shown, full list preserved')
 r={d['name']:d for d in json.load(open(sys.argv[1]))['rows']}
 assert set(r)=={'consumer','changed','removed','source','unused'},r.keys()
 assert 'signature' in r['changed']['changes']
