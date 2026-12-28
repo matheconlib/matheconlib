@@ -65,3 +65,27 @@ example (hx : Balanced A b S d x) (hy : Balanced A b' S d' y)
     (∃ z, Balanced A b' S d' z ∧ fee + dotProduct c x ≤ dotProduct c z) ↔
       fee ≤ (dotProduct b' p + dotProduct d' q) - (dotProduct b p + dotProduct d q) :=
   fee_iff hx hy hp hp' fee
+
+/- Releasing one mandatory unit of costly service is worth exactly one.
+Capacity is free, and the delivery price is negative. -/
+namespace ContractChangeTest
+
+private def tech : Matrix Unit Unit ℝ := fun _ _ ↦ 1
+
+private theorem feasible (a : ℝ) (ha : 0 ≤ a) :
+    Balanced tech (fun _ ↦ a) tech (fun _ ↦ a) (fun _ ↦ a) := by
+  simp [Balanced, Feasible, tech, Matrix.mulVec, dotProduct, ha]
+
+private theorem passes (a : ℝ) :
+    PassesProbes tech tech (fun _ ↦ -1) (fun _ ↦ a)
+      (fun _ ↦ a) 0 (fun _ ↦ a) (fun _ ↦ -1) := by
+  simp [PassesProbes, tech, Matrix.mulVec, dotProduct]
+
+example (fee : ℝ) :
+    (∃ z, Balanced tech (fun _ ↦ 0) tech (fun _ ↦ 0) z ∧
+      fee + dotProduct (fun _ ↦ -1) (fun _ : Unit ↦ 1) ≤ dotProduct (fun _ ↦ -1) z) ↔
+      fee ≤ 1 := by
+  simpa [dotProduct] using
+    fee_iff (feasible 1 zero_le_one) (feasible 0 le_rfl) (passes 1) (passes 0) fee
+
+end ContractChangeTest

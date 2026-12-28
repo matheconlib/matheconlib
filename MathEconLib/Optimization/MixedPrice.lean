@@ -60,13 +60,13 @@ theorem GlobalQuote.probes (h : GlobalQuote A S c x b p d q)
   · intro r
     have hr : Balanced A (Pi.single r 1) S 0 0 := by
       refine ⟨⟨fun _ ↦ le_rfl, fun t ↦ ?_⟩, by simp⟩
-      by_cases ht : t = r <;> simp [Pi.single_apply, ht]
+      by_cases ht : t = r <;> simp [ht]
     simpa [dotProduct, Pi.single_apply, ite_mul] using h _ _ _ hr
   · intro i
     let y : I → ℝ := Pi.single i 1
     have hi : Balanced A (A.mulVec y) S (S.mulVec y) y := by
       refine ⟨⟨fun t ↦ ?_, fun _ ↦ le_rfl⟩, fun _ ↦ rfl⟩
-      by_cases ht : t = i <;> simp [y, Pi.single_apply, ht]
+      by_cases ht : t = i <;> simp [y, ht]
     have hh := h _ _ _ hi
     rw [← accounting A p y, ← accounting S q y] at hh
     simpa [y, dotProduct, Pi.single_apply, mul_ite] using hh
