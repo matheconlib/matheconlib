@@ -276,6 +276,7 @@ public import MathEconLib.ValueDistribution.UniformPricingGrid
 public import MathEconLib.ValueDistribution.VirtualValue
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
+public import MathEconLib.Welfare.ClimateCapital
 public import MathEconLib.Welfare.Pareto
 public import MathEconLib.Welfare.Representation
 public import MathEconLib.Welfare.Transport
