@@ -27,7 +27,7 @@ vanish, so the likelihood row there is irrelevant.
 
 * `FinDist.jointLaw`: The joint law of the state and the signal.
 * `FinDist.signalLaw`: The marginal law of the signal.
-* `FinDist.posterior`: Bayes' rule on a signal of positive probability.
+* `FinDist.posterior`: Bayes's rule on a signal of positive probability.
 * `FinDist.IsSplitting`: A mixture of beliefs averages back to the prior.
 * `FinDist.splittingSignal`: The signal that induces a given splitting.
 
@@ -120,7 +120,7 @@ lemma signalLaw_congr {prior : FinDist Ω} {π π' : Ω → FinDist S}
 
 /-! ## Posteriors -/
 
-/-- **Bayes' rule.** The posterior over states after a signal of positive probability. -/
+/-- **Bayes's rule.** The posterior over states after a signal of positive probability. -/
 def posterior (prior : FinDist Ω) (π : Ω → FinDist S) (s : S)
     (h : 0 < (signalLaw prior π).pmf s) : FinDist Ω :=
   ⟨fun ω ↦ prior.pmf ω * (π ω).pmf s / (signalLaw prior π).pmf s,
@@ -228,7 +228,7 @@ lemma belief_pmf_eq_zero_of_prior_eq_zero {prior : FinDist Ω} {w : FinDist S}
   (mul_eq_zero.mp (weight_mul_belief_eq_zero_of_prior_eq_zero hsplit hω s)).resolve_left hs.ne'
 
 /-- **The signal inducing a splitting.** At a state of positive prior probability, the likelihood
-of `s` is `w s * μ s ω / prior ω` (Bayes' rule inverted). At a zero-prior state the row is
+of `s` is `w s * μ s ω / prior ω` (Bayes's rule inverted). At a zero-prior state the row is
 irrelevant and is set to `w`. -/
 def splittingSignal (prior : FinDist Ω) (w : FinDist S) (μ : S → FinDist Ω)
     (hsplit : IsSplitting prior w μ) (ω : Ω) : FinDist S :=

@@ -12,7 +12,7 @@ public import MathEconLib.Probability.FinDist.Bayes
 # Finite Bayesian persuasion
 
 A sender commits to a signal `π : Ω → FinDist S` about a finite state. A receiver who shares the
-prior observes the signal and updates by Bayes' rule. The sender's payoff depends on the
+prior observes the signal and updates by Bayes's rule. The sender's payoff depends on the
 receiver's posterior through a value function `v : FinDist Ω → ℝ`, which typically encodes the
 receiver's best response with ties broken in the sender's favour. Signals that are never sent
 contribute nothing; their posteriors are never formed.
