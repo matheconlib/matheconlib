@@ -153,7 +153,13 @@ import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.DepletionTreaty
+import MathEconLibTest.Optimization.EcologicalTransition
+import MathEconLibTest.Optimization.NaturalCapital
+import MathEconLibTest.Optimization.RecoveryDecision
+import MathEconLibTest.Optimization.RestoredHarvest
 import MathEconLibTest.Optimization.TransitionBudget
+import MathEconLibTest.Optimization.TransitionRelief
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile

@@ -211,7 +211,13 @@ public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
+public import MathEconLib.Optimization.DepletionTreaty
+public import MathEconLib.Optimization.EcologicalTransition
+public import MathEconLib.Optimization.NaturalCapital
+public import MathEconLib.Optimization.RecoveryDecision
+public import MathEconLib.Optimization.RestoredHarvest
 public import MathEconLib.Optimization.TransitionBudget
+public import MathEconLib.Optimization.TransitionRelief
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
