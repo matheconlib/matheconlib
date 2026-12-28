@@ -76,6 +76,9 @@ def market : Market Unit Bool Contract where
 
 theorem market_unitDemand : market.SellersUnitDemand := sellerChoice_unitDemand
 
+private theorem market_sellers_substitutable : ∀ s, (market.choiceS s).Substitutable :=
+  market_unitDemand.substitutable market sellerChoice_consistent
+
 theorem market_consistent : market.Consistent :=
   ⟨fun _ => original_consistent, sellerChoice_consistent⟩
 
@@ -102,7 +105,7 @@ example {A : Set Contract}
     market.Stable A :=
   market.stable_of_withBuyerCompletions (fun _ => completed)
     (fun _ => isCompletionOf) (fun _ => completed_substitutable)
-    market_unitDemand market_consistent (fun _ => completed_consistent) hA
+    market_unitDemand market_sellers_substitutable hA
 
 /-- The completed market selects both sellers at their preferred available
 contracts. This is a concrete certificate, not only an existence assertion. -/
@@ -112,8 +115,7 @@ theorem stable_completed_ac :
   let N := market.withBuyerCompletions (fun _ => completed)
     (fun _ => isCompletionOf) (fun _ => completed_substitutable)
   apply Market.PairwiseStable.stable_of_substitutable N
-    ⟨fun _ => completed_substitutable,
-      fun s => (sellerChoice_unitDemand s).substitutable (sellerChoice_consistent s)⟩
+    ⟨fun _ => completed_substitutable, market_sellers_substitutable⟩
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro b
     ext x
@@ -132,7 +134,7 @@ theorem stable_completed_ac :
 theorem stable_ac : market.Stable {a, c} :=
   market.stable_of_withBuyerCompletions (fun _ => completed)
     (fun _ => isCompletionOf) (fun _ => completed_substitutable)
-    market_unitDemand market_consistent (fun _ => completed_consistent) stable_completed_ac
+    market_unitDemand market_sellers_substitutable stable_completed_ac
 
 /-- A client can construct markets directly from sellers' strict preferences. -/
 example {B S X : Type*} [Finite X] (buyer : X → B) (seller : X → S)

@@ -65,12 +65,17 @@ the market-existence reduction associated with Theorem 6.1:
 `exists_stable_of_buyerCompletions` assumes seller unit demand,
 original-market IRC and one jointly substitutable and IRC completion per
 buyer. The construction `withBuyerCompletions` preserves the incidence maps
-and seller choices; `stable_of_withBuyerCompletions` transfers every
-stable completed outcome to the original market. Individual rationality
-agrees on feasible outcomes, but equality of stable sets is not asserted.
+and seller choices. Individual rationality agrees on feasible outcomes.
 
-Unlike the survey's finite setting, these transfer and existence results allow
-arbitrary agent and contract types under explicit set-form IRC. The
+The Lean transfer result `stable_of_withBuyerCompletions` separates the
+transfer of a given stable outcome from the existence argument. Unit-demand
+substitutable sellers and substitutable buyer completions suffice to transfer
+every stable completed outcome to the original market. This implication
+dispenses with the survey's standing IRC assumption. A new contract chosen
+by a completed buyer from a blocking proposal would block by itself. If no
+new contract is chosen, feasibility forces agreement with the original buyers.
+
+Both transfer and existence allow arbitrary agent and contract types. The
 unilateral-substitutes existence corollaries additionally assume buyer
 counterparty feasibility and finite-valued buyer choices, with a
 finite-contract specialization. Neither pointwise enlargement nor the law of

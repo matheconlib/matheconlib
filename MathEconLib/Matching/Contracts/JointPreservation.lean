@@ -24,9 +24,9 @@ With unit-demand substitutable sellers, these choices are completions exactly wh
 exists. They are then greatest by pointwise inclusion of chosen contracts at every buyer and menu.
 Their stable set is the intersection of the stable sets of all profiles making every target stable.
 
-Original buyer IRC and substitutability are unnecessary for these results. Transfer of stable
-outcomes back to the original market is supplied separately by `stable_of_withBuyerCompletions`,
-under its IRC hypotheses.
+Original buyer IRC and substitutability are unnecessary for these results. Under the same
+seller assumptions, `stable_of_withBuyerCompletions` transfers each stable outcome back to
+the original market. Transfer itself does not require IRC of the buyer completions.
 
 The joint-preservation results in this module were developed for an in-preparation writeup on
 substitute completions and stable outcomes.

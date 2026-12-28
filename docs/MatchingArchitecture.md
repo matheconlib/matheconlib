@@ -108,6 +108,7 @@ The section headings separate these scopes without introducing another module.
 | --- | --- |
 | `Matching.Contracts.ManyToOne` | Seller unit demand, buyer counterparty feasibility, outcome feasibility and construction from seller preferences |
 | `Matching.Contracts.Completion` | Completed markets, stability transfer, stable existence and unilateral-substitutes corollaries |
+| `Matching.Contracts.RosterUniformPreservation` | Uniform stable-set preservation and the greatest preserving completion under term-independent staffing |
 | `Matching.Classical.Marriage.Preferences` | Market preference data, relabeling, acceptability, induced choice functions and finite maximization |
 | `Matching.Classical.Marriage.RankPreferences` | Deterministic finite rankings, the existing preference adapter, side exchange and ordinal-rank statistics |
 | `Matching.Classical.Marriage.Basic` | Matching, individual rationality, blocking, stability and optimality specifications |
@@ -263,14 +264,15 @@ the IRC theorem assumes finite contracts.
 the existing support-preservation theorem. Individual rationality agrees
 between the original and completed markets on feasible outcomes.
 `stable_of_withBuyerCompletions` transfers every stable completed outcome
-to the original market under seller unit demand, original-market IRC, and
-substitutability and IRC of the specified buyer completions.
-`exists_stable_of_buyerCompletions` obtains a feasible stable outcome
-when each buyer has one completion satisfying both conditions.
+to the original market when sellers are unit-demand and substitutable
+and the buyer completions are substitutable. Transfer requires no IRC.
+For existence, `exists_stable_of_buyerCompletions` assumes unit-demand
+sellers, original-market IRC and a substitutable IRC completion per buyer.
+IRC is used to obtain a stable outcome in the completed market.
 
-These results allow arbitrary agent and contract types under set-form IRC.
-They require neither pointwise enlargement nor the law of aggregate demand,
-and do not assert equality of the two markets' stable sets.
+Both results allow arbitrary agent and contract types. Neither pointwise
+enlargement nor the law of aggregate demand is required. Transfer alone gives
+inclusion of stable sets.
 The unilateral-substitutes corollaries additionally assume buyer counterparty
 feasibility and finite-valued buyer choices; a finite-contract specialization
 is also provided. The public-API regression client
@@ -279,6 +281,30 @@ a non-unilaterally-substitutable buyer and transfers a concrete stable outcome.
 Completion independence and agreement with cumulative offers remain follow-up
 work in [#138](https://github.com/matheconlib/matheconlib/issues/138) and
 [#139](https://github.com/matheconlib/matheconlib/issues/139).
+
+## Uniform preservation under term-independent staffing
+
+In `Matching.Contracts.RosterUniformPreservation`, a single hospital selects
+doctors independently of contract terms. Contracts are finite, and doctors
+rank their own terms strictly above unemployment. The hospital selects one
+term for each hired doctor. The staffing and hospital rules satisfy IRC, and
+the staffing rule is substitutable.
+
+A menu is full if it represents every doctor hired when all contracts are
+available. Full-roster contraction requires that a chosen term remain chosen
+when the menu shrinks around it and stays full.
+`profilewise_preservation_iff_uniform_preservation` shows that if each profile
+admits some substitutable completion preserving all original stable assignments,
+one substitutable IRC completion gives the exact stable set at every profile.
+
+A fixed substitutable completion works exactly when it agrees with the original
+choice on full menus. On every other menu, `uniformRosterCompletion` retains
+all terms offered by each selected doctor. Under full-roster contraction,
+`isGreatest_uniformRosterCompletion` proves that this rule is greatest by
+inclusion on every menu among all preserving substitutable completions.
+Competitors need not satisfy IRC. The three-term example in
+`MathEconLibExamples/Matching/RosterUniformPreservation.lean` also proves
+uniqueness in that market.
 
 ## Stability and locality
 

@@ -90,7 +90,7 @@ theorem indRational_withBuyerCompletions_iff {A : Set X}
 
 /-- A substitutable buyer completion cannot add stable outcomes when sellers are
 unit-demand and substitutable. Neither original nor completed choices need IRC. -/
-theorem stable_of_withBuyerCompletions_of_sellers_substitutable
+theorem stable_of_withBuyerCompletions
     (hunit : M.SellersUnitDemand) (hSsub : ∀ s, (M.choiceS s).Substitutable)
     {A : Set X} (hA : (M.withBuyerCompletions D hcomp hsub).Stable A) : M.Stable A := by
   let N := M.withBuyerCompletions D hcomp hsub
@@ -115,17 +115,6 @@ theorem stable_of_withBuyerCompletions_of_sellers_substitutable
   rw [← (hcomp (M.buyer z)).eq_of_injOn (hfeas.mono (hkeep (M.buyer z)))] at hzB
   exact Set.disjoint_left.mp hdisj hz (hkeep _ hzB)
 
-/-- Transfer under the standing IRC hypotheses. Seller IRC supplies seller
-substitutability, and the stronger transfer theorem needs no buyer IRC. -/
-theorem stable_of_withBuyerCompletions
-    (hunit : M.SellersUnitDemand) (hcons : M.Consistent)
-    (hDcons : ∀ b, (D b).Consistent) {A : Set X}
-    (hA : (M.withBuyerCompletions D hcomp hsub).Stable A) : M.Stable A := by
-  let N := M.withBuyerCompletions D hcomp hsub
-  have hNcons : N.Consistent := ⟨hDcons, hcons.2⟩
-  exact M.stable_of_withBuyerCompletions_of_sellers_substitutable D hcomp hsub hunit
-    (hunit.substitutable N hNcons.2) hA
-
 omit D hcomp hsub in
 /-- Consistent choices with unit-demand sellers admit a feasible stable outcome
 whenever each buyer's choice function has a substitutable completion satisfying
@@ -137,9 +126,9 @@ theorem exists_stable_of_buyerCompletions
   classical
   choose D hDcomp hDsub hDcons using hcomp
   let N := M.withBuyerCompletions D hDcomp hDsub
-  obtain ⟨A, hA⟩ := N.exists_stable
-    ⟨hDsub, hunit.substitutable M hcons.2⟩ ⟨hDcons, hcons.2⟩
-  exact ⟨A, M.stable_of_withBuyerCompletions D hDcomp hDsub hunit hcons hDcons hA,
+  have hSsub := hunit.substitutable M hcons.2
+  obtain ⟨A, hA⟩ := N.exists_stable ⟨hDsub, hSsub⟩ ⟨hDcons, hcons.2⟩
+  exact ⟨A, M.stable_of_withBuyerCompletions D hDcomp hDsub hunit hSsub hA,
     hA.manyToOneFeasible N hunit⟩
 
 omit D hcomp hsub in

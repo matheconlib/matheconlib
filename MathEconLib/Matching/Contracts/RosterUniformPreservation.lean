@@ -274,7 +274,7 @@ theorem rosterMarket_stable_of_substitutable_completion {D : ChoiceFunction X}
     obtain ⟨_, hi, hmax⟩ := (mem_rosterMarket_choiceS_iff seller C).mp hx.1
     exact (mem_rosterMarket_choiceS_iff seller C).mpr
       ⟨hx.2, hi, fun y hy hiy ↦ hmax y (hUV hy) hiy⟩
-  exact M.stable_of_withBuyerCompletions_of_sellers_substitutable (fun _ ↦ D)
+  exact M.stable_of_withBuyerCompletions (fun _ ↦ D)
     (fun _ ↦ hComp) (fun _ ↦ hD) (rosterMarket_sellersUnitDemand seller C) hS hA
 
 /-- Full-roster contraction suffices for exact stability preservation, for any

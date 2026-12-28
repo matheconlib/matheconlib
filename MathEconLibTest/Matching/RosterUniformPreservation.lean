@@ -23,7 +23,7 @@ example {B S X : Type*} (M : Market B S X) (D : B → ChoiceFunction X)
     (hSub : ∀ b, (D b).Substitutable) (hUnit : M.SellersUnitDemand)
     (hS : ∀ s, (M.choiceS s).Substitutable) {A : Set X}
     (hA : (M.withBuyerCompletions D hComp hSub).Stable A) : M.Stable A :=
-  M.stable_of_withBuyerCompletions_of_sellers_substitutable D hComp hSub hUnit hS hA
+  M.stable_of_withBuyerCompletions D hComp hSub hUnit hS hA
 
 variable {X S : Type*} {seller : X → S} {R : ChoiceFunction S} {C : ChoiceFunction X}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
