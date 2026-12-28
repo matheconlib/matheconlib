@@ -21,8 +21,10 @@ choices, which are explicit arguments here:
 * the treatment events whose crossings are restricted, an indexed family `A : ι → Set T`;
 * the types to which it applies, a set `S : Set Ω`, such as the types of positive probability.
 
-The events may overlap, repeat, and leave part of `T` uncovered. Only
-`MathEconLib.CausalInference.GrossFlow` needs them to come from a partition.
+The events may overlap, repeat, and leave part of `T` uncovered. In
+`MathEconLib.CausalInference.GrossFlow`, counting switches uses the partition into fibers of a map
+`q : T → C`. The single-event flow identities there also apply to overlapping events, such as two
+thresholds of a dose.
 
 `NoExit` is the primitive: no type in `S` leaves an event when the instrument changes from `z` to
 `z'`. That no type enters it is `NoExit` with `z` and `z'` exchanged. `EventwiseMonotone` asks for
@@ -74,17 +76,23 @@ separately need not hold on one set of types of full measure for all contrasts.
 | Mogstad et al. (2021), Assumption PM | `{true}` | one component changes | `EventwiseMonotone` |
 | Goff (2024), vector monotonicity | `{true}` | componentwise increases | `NoExit` |
 
-In every row, both instrument values of a contrast lie in the support of the instrument. With
-several instruments, this is the support of the joint law, which need not be the product of the
-supports of the components. The relation `E` carries this restriction, for example as
-`fun z z' ↦ z ∈ 𝒵 ∧ z' ∈ 𝒵 ∧ (z.1 = z'.1 ∨ z.2 = z'.2)` for Assumption PM with two instruments and
-support `𝒵`. A type that would respond differently outside the support is not restricted.
+The relation `E` selects contrasts in the instrument domain `𝒵` specified by each model. This domain
+need not coincide with the support of the observed instrument. Mogstad et al. allow the support to
+be a proper subset of `𝒵`, and Goff separates conceivable instrument values from those with positive
+probability. With several instruments, `𝒵` also need not be a product. For Assumption PM, both
+values lie in `𝒵` and the other components are held fixed. With two instruments, this is
+`fun z z' ↦ z ∈ 𝒵 ∧ z' ∈ 𝒵 ∧ (z.1 = z'.1 ∨ z.2 = z'.2)`. The domain matters, because an assumption
+can hold over the support and fail over a larger domain. Responses outside `𝒵` are not restricted.
+
+Recovering directions from observed shares additionally requires the identifying assumptions and
+positive probability of the relevant instrument values.
 
 The contrasts separate the first and fourth rows, which use the same events and the same predicate.
-In the last row, each instrument component has some order under which the assumption holds. The
-orders are chosen once for all contrasts. They are assumed to exist and need not be known in
-advance, so the full assumption asserts `NoExit` for some choice of orders. With given orders, the
-condition is Assumption AM of Mogstad et al.
+In the last row, the contrasts are the componentwise comparisons in `𝒵`, after an order is chosen
+for each instrument component. The orders are chosen once for all contrasts. They are assumed to
+exist and need not be known in advance, so the full assumption asserts `NoExit` for some choice of
+orders. With the standard order of the real numbers on each component, the condition is Assumption
+AM of Mogstad et al.
 
 A prescribed direction, such as the absence of defiers, is `NoExit` itself. The sources state their
 assumptions for the population; whether that means every type or almost every type is the choice of
@@ -190,7 +198,7 @@ theorem UniformlyMonotone.comp (h : UniformlyMonotone D S E A) (f : κ → ι) :
 
 /-- Over all contrasts, eventwise monotonicity says that, for each event, the sets of instrument
 values that assign the types in `S` to the event are nested. For the single event of being treated,
-with `Z` the support of the instrument, this is Proposition 1 of Mogstad, Torgovitsky, and Walters
+with `Z` the specified instrument domain, this is Proposition 1 of Mogstad, Torgovitsky, and Walters
 (2021). -/
 theorem eventwiseMonotone_top_iff_isChain :
     EventwiseMonotone D S (fun _ _ ↦ True) A ↔

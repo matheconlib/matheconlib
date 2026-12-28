@@ -11,9 +11,10 @@ import MathEconLibExamples.CausalInference.Encouragement
 /-!
 # Compliance restrictions: compatibility and boundary cases
 
-Pin the definitions, check the bridge to the no-defiers assumption, and separate restrictions that
-are easy to confuse. Most cases use a single instrument contrast, `false` to `true`, and describe
-each type by its move, such as `0 → 1`.
+Check the bridge to the no-defiers assumption, and separate restrictions that are easy to confuse.
+The definitions are pinned in `MathEconLibTest.CausalInference.CompliancePublicImport`. Most cases
+use a single instrument contrast, `false` to `true`, and describe each type by its move, such as
+`0 → 1`.
 -/
 
 set_option linter.privateModule false
@@ -23,21 +24,11 @@ open PotentialResponse
 
 namespace ComplianceTest
 
-/-! ## Definitions -/
+/-! ## Equivalent statements -/
 
 section API
 
-variable {Z Ω T C ι : Type*} (D : PotentialResponse Z Ω T) (S : Set Ω) (E : Z → Z → Prop)
-  (A : ι → Set T)
-
-example (B : Set T) (z z' : Z) :
-    NoExit D S B z z' = ∀ ω ∈ S, D z ω ∈ B → D z' ω ∈ B := rfl
-
-example : EventwiseMonotone D S E A =
-    ∀ ⦃z z'⦄, E z z' → ∀ i, NoExit D S (A i) z z' ∨ NoExit D S (A i) z' z := rfl
-
-example : UniformlyMonotone D S E A =
-    ∀ ⦃z z'⦄, E z z' → (∀ i, NoExit D S (A i) z z') ∨ ∀ i, NoExit D S (A i) z' z := rfl
+variable {Z Ω T C : Type*} (D : PotentialResponse Z Ω T) (S : Set Ω) (E : Z → Z → Prop)
 
 /-- Monotonicity over the cells of a partition is unordered monotonicity of the coarsened
 treatment. -/
@@ -173,10 +164,11 @@ example : ¬ ∃ a b : Bool, ∀ ⦃z z' : Bool × Bool⦄, xor a z.1 ≤ xor a 
   simp only [NoExit, Set.mem_univ, Set.mem_singleton_iff, true_imp_iff, exclusiveOr]
   decide
 
-/-! ## The support of the instruments matters
+/-! ## The comparison domain matters
 
-If the two instruments are never both on, the first instrument has a direction on the support, and
-the same type satisfies vector monotonicity there. -/
+If the two instruments are never both on, the same type satisfies vector monotonicity over the
+support of the instruments. It fails over a domain that also contains the pair with both on, by the
+previous example. -/
 
 example : ∀ ⦃z z' : Bool × Bool⦄, z ≠ (true, true) → z' ≠ (true, true) → z ≤ z' →
     NoExit exclusiveOr Set.univ {true} z z' := by
