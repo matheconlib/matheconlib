@@ -19,6 +19,7 @@ public import MathEconLib.Mechanism.Core.Strategic
 public import MathEconLib.Mechanism.Core.Utility
 public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 
 /-!
@@ -72,6 +73,9 @@ equilibrium under the stated analytic hypotheses.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem:
   under private values, DSIC transfers exist exactly when every agent's slice is cyclically
   monotone.
+* `DirectMechanism.Quasilinear.existsUnique_transfer_iff`: For a slice-cyclically monotone rule
+  under private values, DSIC transfers with zero payment at an anchor report are unique exactly when
+  the path potentials from the anchor to each report and back sum to zero on every slice.
 
 First-and-second-pay auctions are specified and implemented in
 `MathEconLib.Mechanism.Auctions.FirstAndSecondPay`.

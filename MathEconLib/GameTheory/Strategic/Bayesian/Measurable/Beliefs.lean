@@ -26,6 +26,9 @@ not determine the selected beliefs on sets of marginal measure zero.
 
 ## Main statements
 
+* `BayesianPrior.isIndependentOfOpponents_of_iIndepFun` and
+  `BayesianPrior.isIndependentOfOpponents_pi`: Mutually independent coordinates, in particular a
+  product prior, make each own type independent of the opponent profile.
 * `BayesianPrior.ConditionalBeliefs.ae_eq`: Versions agree almost everywhere with respect to each
   player's own-type marginal.
 * `BayesianPrior.ConditionalBeliefs.integral_insert` and
@@ -139,6 +142,21 @@ def canonicalBeliefs [Countable I] [∀ i, StandardBorelSpace (Θ i)]
 /-- Own type is independent of the entire opponent-type profile. -/
 def IsIndependentOfOpponents (μ : Measure (∀ i, Θ i)) : Prop :=
   ∀ i, IndepFun (fun θ => θ i) (drop i) μ
+
+/-- Mutually independent coordinates make each own type independent of the opponent profile. -/
+theorem isIndependentOfOpponents_of_iIndepFun {μ : Measure (∀ i, Θ i)}
+    (h : iIndepFun (fun i (θ : ∀ j, Θ j) => θ i) μ) : IsIndependentOfOpponents μ := by
+  intro i
+  have hi := h.indepFun_set {i} {i}ᶜ disjoint_compl_right measurable_pi_apply
+  let f : (∀ j : ({i} : Set I), Θ j) → Θ i := fun x => x ⟨i, rfl⟩
+  have hf : Measurable f := measurable_pi_apply _
+  exact hi.comp hf measurable_id
+
+/-- A product prior has each own type independent of the opponent profile. -/
+theorem isIndependentOfOpponents_pi [Fintype I] (ν : ∀ i, Measure (Θ i))
+    [∀ i, IsProbabilityMeasure (ν i)] : IsIndependentOfOpponents (Measure.pi ν) :=
+  isIndependentOfOpponents_of_iIndepFun
+    (iIndepFun_pi (X := fun _ x => x) fun _ => measurable_id.aemeasurable)
 
 /-- Constant opponent beliefs for a prior with independent own and opponent types. -/
 def independentBeliefs {μ : Measure (∀ i, Θ i)} [IsProbabilityMeasure μ]

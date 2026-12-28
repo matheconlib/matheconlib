@@ -34,6 +34,12 @@ positive has support equal to the union of its components' supports.
 * `FinDist.support_mixture`: Support of a strict mixture is the union of supports.
 * `FinDist.finMixture_pure_left`, `FinDist.finMixture_pure_right`: Point-mass identities.
 * `FinDist.finMixture_assoc`: Composition of successive finite mixtures.
+* `FinDist.mixture_self`, `FinDist.mixture_one`, `FinDist.mixture_zero`: Degenerate mixtures.
+* `FinDist.mixture_of_coe_eq_one`, `FinDist.mixture_of_coe_eq_zero`: Endpoint identities from
+  equalities on the real-valued weight.
+* `FinDist.finMixture_mixture`: Finite mixtures are affine in their weights.
+* `FinDist.finMixture_const`: A finite mixture of copies of one distribution is that distribution.
+* `FinDist.finMixture_congr`: A finite mixture depends only on its positive-weight components.
 
 ## Tags
 
@@ -279,6 +285,56 @@ lemma finMixture_assoc {γ : Type*} [Fintype γ] (weights : FinDist γ)
   intro a
   simp only [finMixture_pmf, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
+
+/-- Mixing a distribution with itself returns it. -/
+@[simp] lemma mixture_self (t : unitInterval) (d : FinDist α) : FinDist.mixture t d d = d :=
+  FinDist.ext _ _ fun a ↦ by
+    rw [mixture_pmf]
+    ring
+
+/-- A mixture with weight one on the first distribution is that distribution. -/
+lemma mixture_of_coe_eq_one {t : unitInterval} (h : (t : ℝ) = 1) (d₁ d₂ : FinDist α) :
+    FinDist.mixture t d₁ d₂ = d₁ :=
+  FinDist.ext _ _ fun a ↦ by
+    rw [mixture_pmf, h]
+    ring
+
+/-- A mixture with weight zero on the first distribution is the second distribution. -/
+lemma mixture_of_coe_eq_zero {t : unitInterval} (h : (t : ℝ) = 0) (d₁ d₂ : FinDist α) :
+    FinDist.mixture t d₁ d₂ = d₂ :=
+  FinDist.ext _ _ fun a ↦ by
+    rw [mixture_pmf, h]
+    ring
+
+@[simp] lemma mixture_one (d₁ d₂ : FinDist α) : FinDist.mixture 1 d₁ d₂ = d₁ :=
+  mixture_of_coe_eq_one rfl d₁ d₂
+
+@[simp] lemma mixture_zero (d₁ d₂ : FinDist α) : FinDist.mixture 0 d₁ d₂ = d₂ :=
+  mixture_of_coe_eq_zero rfl d₁ d₂
+
+/-- Finite mixtures are affine in their weights. -/
+lemma finMixture_mixture (t : unitInterval) (w w' : FinDist β) (beliefs : β → FinDist α) :
+    FinDist.finMixture (FinDist.mixture t w w') beliefs =
+      FinDist.mixture t (FinDist.finMixture w beliefs) (FinDist.finMixture w' beliefs) :=
+  FinDist.ext _ _ fun a ↦ by
+    simp only [finMixture_pmf, mixture_pmf, add_mul, Finset.sum_add_distrib, mul_assoc,
+      Finset.mul_sum]
+
+/-- A finite mixture of copies of one distribution is that distribution. -/
+@[simp] lemma finMixture_const (w : FinDist β) (d : FinDist α) :
+    FinDist.finMixture w (fun _ ↦ d) = d :=
+  FinDist.ext _ _ fun a ↦ by
+    rw [finMixture_pmf, ← Finset.sum_mul, w.sum_one, one_mul]
+
+/-- Finite mixtures depend only on the components with positive weight. -/
+lemma finMixture_congr {w : FinDist β} {f g : β → FinDist α}
+    (h : ∀ s, w.pmf s ≠ 0 → f s = g s) : FinDist.finMixture w f = FinDist.finMixture w g :=
+  FinDist.ext _ _ fun a ↦ by
+    simp only [finMixture_pmf]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    by_cases hs : w.pmf s = 0
+    · rw [hs, zero_mul, zero_mul]
+    · rw [h s hs]
 
 end FinDist
 
