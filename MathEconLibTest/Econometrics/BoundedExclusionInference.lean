@@ -61,6 +61,13 @@ example : ((-3 : ℝ), (-1 : ℝ)) ∉ box (1, 1) (3, 1) ∧
     ∀ δ, slopes δ (-3, -1) ⊆ region δ (1, 1) (3, 1) :=
   ⟨fun h => by norm_num [box] at h, forall_slopes_subset_region_iff.mpr (by norm_num)⟩
 
+/-- The box can miss both a pair and its sign reversal while the region still covers. -/
+example : ((1 : ℝ), (1 : ℝ)) ∉ box (0, 0) (1 / 2, 1 / 2) ∧
+    ((-1 : ℝ), (-1 : ℝ)) ∉ box (0, 0) (1 / 2, 1 / 2) ∧
+    ∀ δ, slopes δ (1, 1) ⊆ region δ (0, 0) (1 / 2, 1 / 2) :=
+  ⟨fun h => by norm_num [box] at h, fun h => by norm_num [box] at h,
+    forall_slopes_subset_region_iff.mpr (by norm_num)⟩
+
 /-- Contrasts of the right size but with the wrong relative sign are not covered. -/
 example : ¬ ∀ δ, slopes δ (-3, 2) ⊆ region δ (1, 1) (3, 2) :=
   mt forall_slopes_subset_region_iff.mp (by norm_num)

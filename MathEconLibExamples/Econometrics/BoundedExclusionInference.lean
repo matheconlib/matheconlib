@@ -49,7 +49,8 @@ No estimate is divided by the first stage, so the instrument may be weak or irre
 
 Calibrating the box is a separate task. `failure_le` accepts any joint method, including radii that
 depend on the sample. It assumes no measurability, so in general it bounds the outer measure of the
-failure event. The region can be conservative, both for a single slope and for the identified set:
+failure event. `measurableSet_failure` shows that this event is measurable when the estimates and
+radii are. The region can be conservative, both for a single slope and for the identified set:
 a box can miss the true contrast pair but contain its sign reversal, which generates exactly the
 same identified sets at every `δ`. Direct inversion of a test for each slope, as in Anderson and
 Rubin (1949), is not formalized here.
@@ -312,6 +313,22 @@ theorem failure_le {Ω S : Type*} [Fintype Ω] (D : BinaryInstrumentData Ω)
   rintro s ⟨δ, h⟩ hp
   exact h ((identifiedSlopes_eq D δ).subset.trans
     ((Set.subset_biUnion_of_mem hp).trans (projection_subset _ _ _)))
+
+/-- With measurable estimates and radii, the event that the region misses part of the slope sets of
+the pair `p` is measurable. This corollary and the next one were suggested and first proved by Sven
+Hardy Benson. -/
+theorem measurableSet_slopes_failure {S : Type*} [MeasurableSpace S] {x r : S → ℝ × ℝ}
+    (hx : Measurable x) (hr : Measurable r) (p : ℝ × ℝ) :
+    MeasurableSet {s | ∃ δ, ¬ slopes δ p ⊆ region δ (r s) (x s)} := by
+  simp_rw [← not_forall, forall_slopes_subset_region_iff]
+  measurability
+
+/-- With measurable estimates and radii, the failure event in `failure_le` is measurable, so the
+bound there is one on an ordinary probability when `μ` is a probability measure. -/
+theorem measurableSet_failure {Ω S : Type*} [Fintype Ω] (D : BinaryInstrumentData Ω)
+    [MeasurableSpace S] {x r : S → ℝ × ℝ} (hx : Measurable x) (hr : Measurable r) :
+    MeasurableSet {s | ∃ δ, ¬ D.identifiedSlopes δ ⊆ region δ (r s) (x s)} := by
+  simpa only [identifiedSlopes_eq] using measurableSet_slopes_failure hx hr _
 
 /-- Coverage of a normal mean by an interval around it. -/
 theorem normal_interval (m r : ℝ) (v : ℝ≥0) : (gaussianReal m v).real (Set.Icc (m - r) (m + r)) =
