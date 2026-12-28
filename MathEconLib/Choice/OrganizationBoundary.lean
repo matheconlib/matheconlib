@@ -6,7 +6,8 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Choice.Maximizers
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Real.Basic
 
 import Mathlib.Tactic.Ring
@@ -40,6 +41,7 @@ boundary-cost accounting and choice certificate, not a historical novelty claim.
 
 open scoped BigOperators
 open Finset
+open MathEconLib.Preferences
 
 namespace MathEconLib.Choice.OrganizationBoundary
 
@@ -92,8 +94,12 @@ theorem newlyInternal_reverse_eq_empty {p q : Setoid I} (h : Coarsens p q) :
     newlyInternal q p = ∅ := by
   classical
   ext e
-  simp only [newlyInternal, mem_filter, mem_univ, true_and, not_mem_empty, iff_false]
-  exact fun he => he.1 (h _ _ he.2)
+  constructor
+  · intro he
+    have hpair := (Finset.mem_filter.mp he).2
+    exact (hpair.1 (h _ _ hpair.2)).elim
+  · intro he
+    exact (by simpa using he : False).elim
 
 /-- Exact weak merger criterion for any coarsening, including simultaneous mergers. -/
 theorem merger_iff (g t : I × I → ℝ) {p q : Setoid I} (h : Coarsens p q) :

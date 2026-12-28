@@ -3,8 +3,12 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import MathEconLib.Choice.OrganizationBoundary
+module
+
+public import MathEconLib.Choice.OrganizationBoundary
 import Mathlib.Tactic
+
+@[expose] public section
 
 open MathEconLib.Choice.OrganizationBoundary
 open scoped BigOperators
@@ -71,6 +75,17 @@ does not imply global optimality. -/
 theorem ab_strict_reorganization : cost g t bc < cost g t ab := by
   rw [ab_cost, bc_cost]
   norm_num
+
+/-- The alternative is globally optimal, with actual minimum cost one. -/
+theorem bc_globally_optimal (q : Setoid (Fin 3)) : cost g t bc ≤ cost g t q := by
+  classical
+  rw [bc_cost, three_cost]
+  by_cases h01 : q.r 0 1
+  · by_cases h12 : q.r 1 2
+    · have h02 := q.iseqv.trans h01 h12
+      norm_num [h01, h12, h02]
+    · by_cases h02 : q.r 0 2 <;> norm_num [h01, h12, h02]
+  · by_cases h12 : q.r 1 2 <;> by_cases h02 : q.r 0 2 <;> norm_num [h01, h12, h02]
 
 example : (∀ e, 0 ≤ g e) ∧ (∀ e, 0 ≤ t e) := by
   constructor <;> intro e <;> unfold g t <;> split_ifs <;> norm_num
