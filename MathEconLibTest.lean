@@ -155,6 +155,7 @@ import MathEconLibTest.Optimization.ServiceCover
 import MathEconLibTest.Optimization.SharedOutage
 import MathEconLibTest.Optimization.SharedStudy
 import MathEconLibTest.Optimization.StudyDisplacement
+import MathEconLibTest.Optimization.StudyGrant
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
