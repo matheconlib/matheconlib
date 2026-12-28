@@ -77,6 +77,7 @@ public import MathEconLibExamples.Trade.AndersonVanWincoop
 public import MathEconLibExamples.Trade.Armington
 public import MathEconLibExamples.Trade.Numeraire
 public import MathEconLibExamples.Trade.RealIncome
+public import MathEconLibExamples.Trade.RelativePriceError
 public import MathEconLibExamples.Trade.TwoRegion
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
