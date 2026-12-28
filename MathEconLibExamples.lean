@@ -21,6 +21,7 @@ public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
+public import MathEconLibExamples.Competition.CoordinatedFunding
 public import MathEconLibExamples.Competition.FieldPortfolio
 public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.Permits
