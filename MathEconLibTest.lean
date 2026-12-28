@@ -43,8 +43,8 @@ import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
-import MathEconLibTest.Decision.BackupLoss
 import MathEconLibTest.ContractTheory.RedundantSignal
+import MathEconLibTest.Decision.BackupLoss
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
