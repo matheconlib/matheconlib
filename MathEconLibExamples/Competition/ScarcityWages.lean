@@ -7,6 +7,8 @@ module
 
 public import MathEconLibExamples.Competition.SparseIndustry
 import Mathlib.Analysis.Convex.KreinMilman
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Tactic.Positivity
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
@@ -31,13 +33,14 @@ variable {I J : Type} [Fintype I] [Fintype J] {S : Set (Profile I)}
 
 abbrev Binding (x : Profile I) (b : I → ℝ) := {i : I // x (some i) = b i}
 
+omit [Fintype I] in
 private theorem extreme_direction
     (hx : Optimal S b x)
     (he : x ∈ ({y ∈ feasible S b | y none = x none}).extremePoints ℝ)
     (d : Profile I) (hd : ∀ᶠ t : ℝ in 𝓝 0, x + t • d ∈ feasible S b) : d = 0 := by
   have hn : ∀ᶠ t : ℝ in 𝓝 0, x + (-t) • d ∈ feasible S b :=
     (show Tendsto (fun t : ℝ ↦ -t) (𝓝 0) (𝓝 0) by
-      simpa using (continuous_neg.continuousAt (x := (0 : ℝ)))).eventually hd
+      simpa [ContinuousAt] using (continuous_neg.continuousAt (x := (0 : ℝ)))).eventually hd
   obtain ⟨t, ht, h₁, h₂⟩ := (eventually_mem_nhdsWithin.and
     ((hd.and hn).filter_mono (nhdsWithin_le_nhds (s := Ioi (0 : ℝ))))).exists
   have h₃ := hx.2 _ h₁
@@ -50,7 +53,8 @@ private theorem extreme_direction
     ⟨1/2, 1/2, by norm_num, by norm_num, by norm_num, by module⟩
   exact (smul_eq_zero.mp (add_eq_left.mp h₅)).resolve_left (ne_of_gt (show 0 < t from ht))
 
-private theorem independent_binding
+omit [Fintype I] in
+private theorem independent_binding [Finite I]
     (hx : Optimal S b x)
     (he : x ∈ ({y ∈ feasible S b | y none = x none}).extremePoints ℝ)
     (hz : range z ⊆ S) (hi : AffineIndependent ℝ z)
@@ -88,13 +92,15 @@ private theorem independent_binding
   exact (affineIndependent_iff_of_fintype ℝ z).mp hi v hv
     (by rw [Finset.weightedVSub_eq_linear_combination _ hv]; exact hzero)
 
+omit [Fintype I] in
 /-- There is an optimum using at most one more recipe than the number
 of ceilings binding at that same optimum. No strict feasibility is needed. -/
-theorem binding_mix (hS : IsCompact S) (hf : (feasible S b).Nonempty) :
+theorem binding_mix [Finite I] (hS : IsCompact S) (hf : (feasible S b).Nonempty) :
     ∃ x, Optimal S b x ∧ ∃ (J : Type) (_ : Fintype J) (z : J → Profile I) (w : J → ℝ),
       Fintype.card J ≤ Nat.card (Binding x b) + 1 ∧ range z ⊆ S ∧ Function.Injective z ∧
       (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧ ∑ j, w j • z j = x := by
   classical
+  let := Fintype.ofFinite I
   obtain ⟨a, ha⟩ := attain hS hf
   have hc : IsCompact (feasible S b) := by
     have hclosed : IsClosed {y : Profile I | ∀ i, y (some i) ≤ b i} := by
@@ -144,7 +150,8 @@ theorem Supports.optimal {p : I → ℝ} (h : Supports S b x p) (hx : x ∈ feas
     h.minimizes y hy.1
   linarith
 
-private theorem separate (hx : Optimal S b x) (hs : Slater S b)
+omit [Fintype I] in
+private theorem separate [Finite I] (hx : Optimal S b x) (hs : Slater S b)
     [DecidableEq I] (e : Option I → Profile I) (he : ∀ i j, e i j = if j = i then 1 else 0)
     :
     ∃ f : StrongDual ℝ (Profile I), 0 < f (e none) ∧
@@ -264,5 +271,42 @@ theorem decentralized_mix (hS : IsCompact S) (hs : Slater S b) :
   obtain ⟨x, hx, J, inst, z, w, hn, hz, hi, hp, hw, hm⟩ := binding_mix hS hf
   obtain ⟨p, h⟩ := supporting_wages hx hs
   exact ⟨x, p, hx, h, J, inst, z, w, hn, hz, hi, hp, hw, hm, h.active hz hp hw hm⟩
+
+/-- At the old wages, the value of extra capacity bounds the cost
+saving from reallocating production under new ceilings. -/
+theorem Supports.saving_le {p : I → ℝ} {b' : I → ℝ} {y : Profile I}
+    (h : Supports S b x p) (hy : y ∈ feasible S b') :
+    x none - y none ≤ ∑ i, p i * (b' i - b i) := by
+  have he : ∑ i, p i * x (some i) = ∑ i, p i * b i := by
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hi := h.clears i
+    rw [mul_sub, sub_eq_zero] at hi
+    exact hi.symm
+  have hl : ∑ i, p i * y (some i) ≤ ∑ i, p i * b' i :=
+    Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hy.2 i) (h.nonneg i)
+  have hm : x none + ∑ i, p i * x (some i) ≤ y none + ∑ i, p i * y (some i) :=
+    h.minimizes y hy.1
+  simp only [mul_sub, Finset.sum_sub_distrib]
+  linarith
+
+/-- The infinite sharpness family also admits strict feasibility. -/
+theorem axes_slater (I : Type) [Fintype I] [DecidableEq I] :
+    Slater (axes I) (fun _ ↦ quota I) := by
+  refine ⟨axis none 1, subset_convexHull ℝ _ (mem_iUnion.mpr
+    ⟨none, 1, ⟨le_rfl, by norm_num⟩, rfl⟩), fun i ↦ ?_⟩
+  simp only [axis, reduceCtorEq, ↓reduceIte, quota]
+  positivity
+
+/-- Even supported optima on this family require the full binding count
+plus one. The lower bound applies to every finite implementation. -/
+theorem axes_binding_lower [DecidableEq I] {p : I → ℝ} (hz : range z ⊆ axes I)
+    (hx : x ∈ feasible (axes I) (fun _ ↦ quota I))
+    (h : Supports (axes I) (fun _ ↦ quota I) x p) (hm : ∑ j, w j • z j = x) :
+    Nat.card (Binding x (fun _ ↦ quota I)) + 1 ≤ Fintype.card J := by
+  have hl := support_lower (w := w) hz (by rw [hm]; exact h.optimal hx)
+  have hc : Nat.card (Binding x (fun _ ↦ quota I)) ≤ Nat.card I :=
+    Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+  rw [Nat.card_eq_fintype_card] at hc
+  exact (Nat.add_le_add_right hc 1).trans hl
 
 end MathEconLibExamples.SparseIndustry
