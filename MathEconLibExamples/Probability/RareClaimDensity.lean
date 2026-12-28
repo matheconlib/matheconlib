@@ -105,10 +105,9 @@ theorem nonunique : ¬∃! M : Measure ℕ, IsProbabilityMeasure M ∧ M ≪ law
   have h : (1 / 4 : ℝ) ∈ Ioc 0 (1 / 2) := by constructor <;> norm_num
   rw [← prices] at h
   obtain ⟨R, hr, hr', hr'', hm, he⟩ := h
-  have hR : R = law := hu.unique ⟨hr, hr', hr'', hm⟩
-    ⟨inferInstance, Measure.AbsolutelyContinuous.rfl, Measure.AbsolutelyContinuous.rfl,
-      law_martingale⟩
-  rw [hR, law_zero] at he
+  have hd := (existsUnique_equivalent_martingale_iff_dense_tradingSpan
+    ⟨R, hr, hr', hr'', hm⟩).mp hu R hr hr' hr'' hm
+  rw [(dense_iff_eq_law hr'' hm).mp hd, law_zero] at he
   norm_num at he
 
 /-- The state-zero claim is a limit of traded payoffs under `law`, where the span is dense. It is

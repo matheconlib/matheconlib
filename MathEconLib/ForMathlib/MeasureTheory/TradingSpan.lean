@@ -31,8 +31,9 @@ variable {Ω J ι : Type*} {m : MeasurableSpace Ω} [Preorder ι]
   {g | ∃ (j : J) (s t : ι), s ≤ t ∧ ∃ A : Set Ω, MeasurableSet[𝓕 s] A ∧
     g = A.indicator (fun ω ↦ X j t ω - X j s ω)}
 
-/-- Cash and finite linear combinations of event-restricted gains, modulo null sets
-of `Q`. The assets and the trading dates may belong to infinite index sets. -/
+/-- Cash and finite linear combinations of event-restricted gains that admit an
+`L¹(Q)` representative. Under a common martingale law every such gain is integrable.
+The assets and the trading dates may belong to infinite index sets. -/
 @[expose] public noncomputable def Filtration.tradingSpan (𝓕 : Filtration ι m)
     (X : J → ι → Ω → ℝ) (Q : Measure Ω) [IsProbabilityMeasure Q] :
     Submodule ℝ (Lp ℝ 1 Q) :=
@@ -100,7 +101,7 @@ private lemma martingale_of_bounded_change [IsProbabilityMeasure Q] [IsProbabili
     (fun j t ↦ (((hm j).integrable t).smul_measure (by norm_num)).mono_measure hr) ?_
   exact fun g hg ↦ (he g hg).trans (integrable_integral_eq_zero_of_mem_eventIncrements hm hg).2
 
-/-- If a payoff is outside the closed trading span, two equivalent common
+/-- If a payoff in `L¹(Q)` is outside the closed trading span, two equivalent common
 martingale laws give strictly higher and lower values than the original law.
 They can be chosen with the original law as midpoint. -/
 public theorem exists_martingales_of_notMem_closure_tradingSpan [IsProbabilityMeasure Q]
