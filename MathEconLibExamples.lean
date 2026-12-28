@@ -16,6 +16,7 @@ public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.ActivityPortfolio
 public import MathEconLibExamples.Choice.CoverSubsidy
+public import MathEconLibExamples.Choice.DevelopmentFinance
 public import MathEconLibExamples.Choice.FractionalCover
 public import MathEconLibExamples.Choice.HouseholdLiquidity
 public import MathEconLibExamples.Choice.Optimality
