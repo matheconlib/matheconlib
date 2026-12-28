@@ -32,6 +32,10 @@ theorem threeBrackets_preference_set_pin :
     {d ∈ Ici (0 : ℝ) | scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) d ≤ 0} = Icc 0 4 :=
   threeBrackets_preference_set
 
+theorem threeBrackets_scheduleExtraCost_pos_iff_pin {d : ℝ} (hd : 0 ≤ d) :
+    0 < scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) d ↔ 4 < d :=
+  threeBrackets_scheduleExtraCost_pos_iff hd
+
 theorem threeBrackets_scheduleExtraCost_four_pin :
     scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) 4 = 0 :=
   threeBrackets_scheduleExtraCost_four

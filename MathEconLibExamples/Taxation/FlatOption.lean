@@ -29,8 +29,9 @@ consist of ties, or can be bounded.
   (`linearTax_scheduleExtraCost`).
 * The three-bracket schedule `threeBrackets` (thresholds `1, 3`, rates `0, 1/5, 2/5`), other
   income `1`, full base `a = 1` and flat rate `3/10`: the schedule is weakly preferred exactly on
-  `[0, 4]` (`threeBrackets_preference_set`), with a tie at `4`; from `5` on, the general theorem
-  `scheduleExtraCost_pos_of_le` gives a strict preference for the flat rate
+  `[0, 4]` (`threeBrackets_preference_set`), with a tie at `4`, and the flat rate is strictly
+  preferred exactly above `4` (`threeBrackets_scheduleExtraCost_pos_iff`). From `5` on, the
+  strict preference also follows from the general theorem `scheduleExtraCost_pos_of_le`
   (`threeBrackets_flat_preferred`).
 -/
 
@@ -68,6 +69,11 @@ theorem threeBrackets_scheduleExtraCost_nonpos_iff {d : ℝ} (hd : 0 ≤ d) :
     scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) d ≤ 0 ↔ d ≤ 4 := by
   simp only [scheduleExtraCost, threeBrackets_tax, max_def]
   split_ifs <;> constructor <;> intro <;> linarith
+
+/-- The flat rate is strictly preferred exactly above `4`. -/
+theorem threeBrackets_scheduleExtraCost_pos_iff {d : ℝ} (hd : 0 ≤ d) :
+    0 < scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) d ↔ 4 < d := by
+  rw [← not_le, threeBrackets_scheduleExtraCost_nonpos_iff hd, not_le]
 
 theorem threeBrackets_preference_set :
     {d ∈ Ici (0 : ℝ) | scheduleExtraCost threeBrackets.tax 1 1 (3 / 10) d ≤ 0} = Icc 0 4 := by
