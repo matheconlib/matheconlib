@@ -60,7 +60,7 @@ example {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
 
 open MathEconLibExamples.Matching.UnbalancedMarriage
 
--- Man 2 stays single in two distinct stable matchings.
+-- Man 2 remains single in two distinct stable matchings.
 example : crossed ≠ diagonal ∧ AntisymmRel (market.matchingPreferenceM 2).le crossed diagonal :=
   ⟨fun h ↦ outcomes_ne (MarriageMarket.StableMatching.ext market h),
     AntisymmRel.refl (market.preferenceM 2).le none⟩
