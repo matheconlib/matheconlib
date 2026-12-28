@@ -55,8 +55,7 @@ theorem left_exists_iff {η x y : ℝ} (hη : 0 ≤ η) :
   constructor
   · rintro ⟨t, ht, hx, hy⟩
     have htx : t ≤ x := sub_nonneg.mp hx
-    exact ⟨ht.trans htx, hy.trans (add_le_add_left
-      (mul_le_mul_of_nonneg_left htx hη) y)⟩
+    exact ⟨ht.trans htx, by linarith only [hy, mul_le_mul_of_nonneg_left htx hη]⟩
   · rintro ⟨hx, hy⟩
     exact ⟨x, hx, by simp, hy⟩
 
@@ -97,8 +96,7 @@ theorem left_strict_iff {η x y : ℝ} (hη : 0 ≤ η) :
   constructor
   · rintro ⟨t, ht, hx, hy⟩
     have htx : t < x := sub_pos.mp hx
-    exact ⟨ht.trans_lt htx, hy.trans_le (add_le_add_left
-      (mul_le_mul_of_nonneg_left htx.le hη) y)⟩
+    exact ⟨ht.trans_lt htx, by linarith only [hy, mul_le_mul_of_nonneg_left htx.le hη]⟩
   · rintro ⟨hx, hy⟩
     rcases hη.eq_or_lt with hz | hp
     · refine ⟨0, le_rfl, by simpa using hx, ?_⟩
