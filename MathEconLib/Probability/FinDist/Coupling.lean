@@ -117,10 +117,9 @@ theorem min_probEvent_diff_eq_zero_iff :
   rw [← probEvent_diff_eq_zero_iff, ← probEvent_diff_eq_zero_iff, ← hswap]
   have h₁ := d.probEvent_nonneg {x | x ∉ e ∧ x ∈ e'}
   have h₂ := d.probEvent_nonneg {x | x ∈ e ∧ x ∉ e'}
-  rcases min_cases (d.probEvent {x | x ∉ e ∧ x ∈ e'}) (d.probEvent {x | x ∈ e ∧ x ∉ e'})
-    with ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h] <;>
-    exact ⟨fun h₀ ↦ by first | exact .inl h₀ | exact .inr h₀, fun h₀ ↦ by
-      rcases h₀ with h₀ | h₀ <;> linarith⟩
+  rw [min_eq_iff]
+  exact (or_congr (and_iff_left_of_imp fun h ↦ h ▸ h₂)
+    (and_iff_left_of_imp fun h ↦ h ▸ h₁)).trans or_comm
 
 end Event
 
