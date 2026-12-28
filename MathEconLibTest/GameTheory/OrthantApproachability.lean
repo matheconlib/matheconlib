@@ -68,13 +68,13 @@ example :
     · refine ⟨FinDist.pure true, fun i ↦ ?_⟩
       rw [FinDist.expect_pure]
       fin_cases i <;>
-        (simp [FinDist.expect_eq_sum, guessGain,
-          PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; linarith)
+        simp [FinDist.expect_eq_sum, guessGain, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+      linarith
     · refine ⟨FinDist.pure false, fun i ↦ ?_⟩
       rw [FinDist.expect_pure]
       fin_cases i <;>
-        (simp [FinDist.expect_eq_sum, guessGain,
-          PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]; linarith)
+        simp [FinDist.expect_eq_sum, guessGain, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+      linarith
 
 end MathEconLibTest.GameTheory.OrthantApproachability
 
