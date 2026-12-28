@@ -34,13 +34,21 @@ open MathEconLib.Probability
 
 /-- Technology at a report. Benefits are bK − aK² and eu − ju². -/
 structure Site where
+  /-- Initial marginal benefit of installed protection. -/
   b : ℝ
+  /-- Quadratic cost of increasing protection beyond its linear benefit. -/
   a : ℝ
+  /-- Initial marginal benefit of emergency release. -/
   e : ℝ
+  /-- Curvature coefficient for diminishing relief. -/
   j : ℝ
+  /-- Fraction of installed capital surviving to the next period. -/
   durable : ℝ
+  /-- Fraction of unused inventory surviving to the next period. -/
   retention : ℝ
+  /-- Maximum installed capital after construction. -/
   capitalCap : ℝ
+  /-- Maximum inventory after replenishment. -/
   reserveCap : ℝ
   capitalConcave : 0 ≤ a
   reliefConcave : 0 ≤ j
@@ -49,21 +57,31 @@ structure Site where
 
 /-- Dispatch from opening stock and purchases for next period. -/
 structure Move where
+  /-- Inventory dispatched for immediate relief. -/
   release : ℝ
+  /-- New durable protection purchased today. -/
   build : ℝ
+  /-- Inventory purchased for the next period. -/
   refill : ℝ
 
 /-- A supporting affine function of opening capital and inventory. -/
 structure Plane where
+  /-- Intercept of the affine bound. -/
   base : ℝ
+  /-- Supporting price per unit of installed capital. -/
   capital : ℝ
+  /-- Supporting price per unit of emergency inventory. -/
   reserve : ℝ
 
 /-- Rents on the spending limit, two ceilings and the release limit. -/
 structure Rents where
+  /-- Rent on the current spending cap. -/
   budget : ℝ
+  /-- Rent on the ceiling for installed protection. -/
   capital : ℝ
+  /-- Rent on the inventory ceiling. -/
   storage : ℝ
+  /-- Rent on the limit imposed by available inventory. -/
   stock : ℝ
 
 variable (t : Site) (K R B : ℝ) (x : Move)
@@ -206,9 +224,13 @@ theorem release_eq (hx : Feasible t K R B x) (h : Priced t K R B x v d) (hj : 0 
 /-- Forecast transitions, current technologies and default future budgets.
 The report can include the date. -/
 structure Process (S : Type*) [Fintype S] where
+  /-- Technology conditional on the observed report. -/
   site : S → Site
+  /-- Conditional distribution of tomorrow's report. -/
   next : S → FinDist S
+  /-- Future budget for each report. -/
   budget : S → ℝ
+  /-- Discount factor applied to conditional continuation value. -/
   discount : ℝ
   nonneg : 0 ≤ discount
 
