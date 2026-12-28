@@ -28,20 +28,9 @@ theorem tight_at_equality (hx : Feasible A b x) (hp : Covers A c p)
     (h : dotProduct b p ≤ dotProduct c x) :
     (∀ r, p r * (b r - A.mulVec x r) = 0) ∧
     (∀ i, x i * (A.transpose.mulVec p i - c i) = 0) := by
-  have hr := fun r (_ : r ∈ Finset.univ) ↦
-    mul_nonneg (hp.1 r) (sub_nonneg.mpr (hx.2 r))
-  have hi := fun i (_ : i ∈ Finset.univ) ↦
-    mul_nonneg (hx.1 i) (sub_nonneg.mpr (hp.2 i))
-  have he : dotProduct p (b - A.mulVec x) + dotProduct x (A.transpose.mulVec p - c) ≤ 0 := by
-    rw [dotProduct_sub, dotProduct_sub, dotProduct_comm p, dotProduct_comm p,
-      dotProduct_comm x, accounting, dotProduct_comm x]
-    linarith
-  simp only [dotProduct, Pi.sub_apply] at he
-  constructor
-  · exact fun r ↦ (Finset.sum_eq_zero_iff_of_nonneg hr).mp
-      (by linarith [Finset.sum_nonneg hr, Finset.sum_nonneg hi]) r (Finset.mem_univ _)
-  · exact fun i ↦ (Finset.sum_eq_zero_iff_of_nonneg hi).mp
-      (by linarith [Finset.sum_nonneg hr, Finset.sum_nonneg hi]) i (Finset.mem_univ _)
+  have hs := (eq_iff_complementary_slackness hx hp).mp (le_antisymm (weak hx hp) h)
+  exact ⟨fun r ↦ by simpa only [mul_comm] using hs.1 r,
+    fun i ↦ by simpa only [mul_comm] using hs.2 i⟩
 
 /-- An optimal capped plan admits resource prices. A positive activity covers
 its resource bill and an expandable activity earns at most that bill. -/

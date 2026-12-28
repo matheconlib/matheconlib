@@ -7,6 +7,8 @@ module
 
 import MathEconLib
 
+/-! Public-import signature tests for capped resource prices. -/
+
 open MathEconLib.Optimization.FiniteLP
 
 variable {I R : Type*} [Fintype I] [Fintype R] {A : Matrix R I ℝ}
