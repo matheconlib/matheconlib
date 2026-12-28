@@ -51,8 +51,8 @@ theorem isSome_symm_galeShapleyComputable_of_le (p : IncompleteRankProfile m n) 
     ((p.toMarriageMarket.isStableMatching_symm _).mpr
       p.toMarriageMarket.stable_galeShapleyComputable).2 (by simpa using h) hA.symm j
 
-/-- Proposer DA minimizes average ordinal position among stable outcomes, even with
-unmatched agents and profile-dependent outside ranks. -/
+/-- Proposer DA minimizes average rank among stable outcomes, counting unmatched agents at their
+own outside ranks. The economic comparison uses a positive proposer population. -/
 theorem averageProposerRank_galeShapleyComputable_le (p : IncompleteRankProfile m n)
     {ν : Fin m ≃. Fin n} (hν : p.toMarriageMarket.IsStableMatching ν) :
     p.averageProposerRank p.toMarriageMarket.galeShapleyComputable ≤ p.averageProposerRank ν :=

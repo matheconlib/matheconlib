@@ -56,7 +56,7 @@ example (p : IncompleteRankProfile 0 2) (μ : Fin 0 ≃. Fin 2) :
     p.averageProposerRank μ = 0 := by
   simp [IncompleteRankProfile.averageProposerRank]
 
--- With no potential partners, the only optional rank is one and DA leaves agents unmatched.
+-- With no potential partners, the only optional rank is 1 and DA leaves agents unmatched.
 example (r : OptionalRanking 0) : r.rank none = 1 := by
   have h := (r none).isLt
   change (r none).val + 1 = 1
@@ -65,6 +65,17 @@ example (r : OptionalRanking 0) : r.rank none = 1 := by
 example : (default : IncompleteRankProfile 2 0).toMarriageMarket.galeShapleyComputable 0 =
     none := by
   decide +kernel
+
+-- In a 2 × 0 market both proposers contribute their outside rank 1 to the average.
+example :
+    (default : IncompleteRankProfile 2 0).averageProposerRank
+      (default : IncompleteRankProfile 2 0).toMarriageMarket.galeShapleyComputable = 1 := by
+  let p : IncompleteRankProfile 2 0 := default
+  change p.averageProposerRank p.toMarriageMarket.galeShapleyComputable = 1
+  have htotal : p.totalProposerRank p.toMarriageMarket.galeShapleyComputable = 2 := by
+    decide +kernel
+  rw [IncompleteRankProfile.averageProposerRank_eq_total_div, htotal]
+  norm_num
 
 -- On unequal sides the complete specialization preserves the familiar long-side unmatched case.
 example : (default : RankProfile 2 1).toIncomplete.toMarriageMarket.galeShapleyComputable 1 =

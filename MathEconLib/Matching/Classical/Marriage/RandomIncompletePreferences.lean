@@ -15,6 +15,9 @@ An arbitrary `PMF (IncompleteRankProfile m n)` may correlate rankings and accept
 The independent specialization supplies one arbitrary law on optional rankings per agent;
 independence neither fixes nor equates acceptable sets. Statistics include unmatched agents
 at the position of their own outside option, as documented in `IncompleteRankPreferences`.
+Rank `1` is best. The expected average is `0` for an empty population and `1` for a nonempty
+population facing an empty opposite side. Economic comparisons use positive sizes for the
+populations being averaged.
 
 The complete profile embedding transports any existing complete law using `PMF.map`, and
 the expectation bridge preserves existing complete-rank calculations for every outcome rule.
@@ -44,7 +47,8 @@ instance (a : Fin m ⊕ Fin n) : DiscreteMeasurableSpace (Ranking m n a) := by
 open MeasureTheory
 open scoped BigOperators
 
-/-- Expected average ordinal position under any joint law and explicit outcome rule. -/
+/-- Expected average proposer rank under any joint law and explicit outcome rule. Rank `1` is
+best, and unmatched proposers contribute their outside ranks to each profile's average. -/
 noncomputable def expectedAverageProposerRank (μ : PMF (IncompleteRankProfile m n))
     (outcome : IncompleteRankProfile m n → Fin m ≃. Fin n) : ℝ :=
   ∫ p, p.averageProposerRank (outcome p) ∂μ.toMeasure
@@ -62,7 +66,8 @@ theorem expectedAverageProposerRank_congr {μ ν : PMF (IncompleteRankProfile m 
     expectedAverageProposerRank μ outcome = expectedAverageProposerRank ν outcome := by
   rw [h]
 
-/-- Every law and outcome rule has zero average when the proposer population is empty. -/
+/-- Every law and outcome rule gives expected average rank `0` when the proposer population is
+empty. -/
 @[simp] theorem expectedAverageProposerRank_zero (μ : PMF (IncompleteRankProfile 0 n))
     (outcome : IncompleteRankProfile 0 n → Fin 0 ≃. Fin n) :
     expectedAverageProposerRank μ outcome = 0 := by

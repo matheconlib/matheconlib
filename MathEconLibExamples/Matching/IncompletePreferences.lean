@@ -15,9 +15,9 @@ accepting profile the receiver reciprocates and DA matches the pair; in the reje
 the receiver ranks `none` first and DA leaves both agents unmatched. Thus even the shorter
 side need not be fully matched without the explicit acceptability hypotheses.
 
-A fair coin selects these two profiles. The proposer's ordinal position is one when matched
-and two when unmatched, giving expected average proposer rank `3/2`. The rejecting receiver's
-outside rank is one, demonstrating that unmatched ranks depend on the agent's acceptable list.
+A fair coin selects these two profiles. Rank `1` is best. The proposer has rank `1` when matched
+and `2` when unmatched, giving expected average proposer rank `3/2`. The rejecting receiver's
+outside rank is `1`, demonstrating that unmatched ranks depend on the agent's acceptable list.
 All DA computations use the existing executable algorithm and kernel-checked finite evaluation.
 -/
 
@@ -33,7 +33,7 @@ def acceptingRanking : OptionalRanking 1 := OptionalRanking.ofComplete (Equiv.re
 def rejectingRanking : OptionalRanking 1 :=
   acceptingRanking.trans (Equiv.swap 0 1)
 
-/-- A one-by-one profile; `true` makes the receiver accept, `false` makes them reject. -/
+/-- A `1 × 1` profile where `true` makes the receiver accept and `false` makes them reject. -/
 def profile (accepts : Bool) : IncompleteRankProfile 1 1 :=
   ⟨fun _ ↦ acceptingRanking, fun _ ↦ if accepts then acceptingRanking else rejectingRanking⟩
 
@@ -55,12 +55,12 @@ theorem da_rejecting_symm :
     (profile false).toMarriageMarket.galeShapleyComputable.symm 0 = none := by
   decide +kernel
 
-/-- The matched proposer receives ordinal rank one. -/
+/-- The matched proposer receives ordinal rank `1`. -/
 theorem totalRank_accepting :
     (profile true).totalProposerRank (profile true).toMarriageMarket.galeShapleyComputable = 1 := by
   decide +kernel
 
-/-- The unmatched proposer receives their outside ordinal rank two. -/
+/-- The unmatched proposer receives their outside ordinal rank `2`. -/
 theorem totalRank_rejecting :
     (profile false).totalProposerRank
       (profile false).toMarriageMarket.galeShapleyComputable = 2 := by
@@ -71,7 +71,7 @@ noncomputable def law : PMF (IncompleteRankProfile 1 1) :=
   (PMF.uniformFintype Bool).map profile
 
 /-- Equal probability of mutual acceptability and rejection gives expected ordinal rank `3/2`.
-The statistic includes the unmatched proposer at their outside rank two. -/
+The statistic includes the unmatched proposer at their outside rank `2`. -/
 theorem expectedAverageProposerRank_eq_three_halves :
     IncompleteRankProfile.expectedAverageProposerRank law
       (fun p ↦ p.toMarriageMarket.galeShapleyComputable) = (3 : ℝ) / 2 := by

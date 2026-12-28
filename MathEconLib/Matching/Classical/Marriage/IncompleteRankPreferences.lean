@@ -19,11 +19,14 @@ order to the existing marriage API; it does not make these partners acceptable.
 `MarriageMarket`. No alternative matching, stability, or deferred-acceptance definition is used.
 The complete profiles from `RankPreferences` embed explicitly by putting `none` last.
 
-Ranks count positions starting at one, including the outside option in its actual position.
-Thus an unmatched agent has one plus their number of acceptable partners, rather than a
-population-wide penalty. An individually rational match has rank at most that outside rank.
-The average includes all agents and is zero for an empty side. These are ordinal positions,
-not cardinal welfare or a matched-agent average. Receiver statistics use `p.symm` and `μ.symm`.
+Ranks count positions starting at `1`, the best rank. Smaller ranks are preferred. The outside
+option occupies its actual position, so an unmatched agent has rank `1` plus their number of
+acceptable partners. An individually rational assignment has rank at most that outside rank.
+
+The average includes every agent on the side being evaluated. An empty side has average `0`.
+A nonempty side facing an empty opposite side has average `1`, because `none` is each agent's only
+option. Economic comparisons of average ranks use positive sizes for the populations being
+averaged. Receiver statistics use `p.symm` and `μ.symm`.
 -/
 
 @[expose] public section
@@ -39,7 +42,7 @@ namespace OptionalRanking
 
 variable {n : ℕ}
 
-/-- One-based ordinal position, including the outside option in its actual position. -/
+/-- Ordinal position including the outside option. Rank `1` is best. -/
 def rank (r : OptionalRanking n) (o : Option (Fin n)) : ℕ := (r o).val + 1
 
 theorem rank_pos (r : OptionalRanking n) (o : Option (Fin n)) : 0 < r.rank o :=
@@ -51,7 +54,7 @@ theorem rank_le (r : OptionalRanking n) (o : Option (Fin n)) : r.rank o ≤ n + 
 theorem rank_injective (r : OptionalRanking n) : Function.Injective r.rank :=
   Nat.succ_injective.comp (Fin.val_injective.comp r.injective)
 
-/-- The marriage API prefers larger values, so smaller ordinal ranks induce its dual order. -/
+/-- The dual order makes smaller ordinal ranks preferred in the marriage API. -/
 @[instance_reducible] def rankOrder (r : OptionalRanking n) : LinearOrder (Option (Fin n)) :=
   LinearOrder.lift' (fun o ↦ OrderDual.toDual (r.rank o)) r.rank_injective
 
@@ -162,11 +165,13 @@ def toMarriageMarket (p : IncompleteRankProfile m n) : MarriageMarket (Fin m) (F
     p.toMarriageMarket.AcceptableW j i ↔
       (p.womanRank j).rank (some i) < (p.womanRank j).rank none := Iff.rfl
 
-/-- Sum of one-based ordinal positions, with an unmatched agent at their own outside rank. -/
+/-- Sum of ordinal ranks, with each unmatched agent contributing their outside rank. -/
 def totalProposerRank (p : IncompleteRankProfile m n) (μ : Fin m ≃. Fin n) : ℕ :=
   ∑ i, (p.manRank i).rank (μ i)
 
-/-- Average ordinal position over all proposers, including unmatched agents; zero if empty. -/
+/-- Average ordinal rank over all proposers, including unmatched agents at their outside ranks.
+The average is `0` with no proposers and `1` with proposers but no receivers, since `none` is
+then their only option. Economic comparisons of proposer averages use positive proposer sizes. -/
 noncomputable def averageProposerRank (p : IncompleteRankProfile m n)
     (μ : Fin m ≃. Fin n) : ℝ :=
   𝔼 i, ((p.manRank i).rank (μ i) : ℝ)
@@ -183,7 +188,8 @@ theorem totalProposerRank_le (p : IncompleteRankProfile m n) {μ ν : Fin m ≃.
     p.totalProposerRank μ ≤ p.totalProposerRank ν :=
   Finset.sum_le_sum fun i _ ↦ (p.toMarriageMarket_leM i (ν i) (μ i)).mp (h i)
 
-/-- Pointwise weak preference implies weakly lower average ordinal position. -/
+/-- Pointwise weak preference implies weakly lower average rank. With no proposers both averages
+are `0`. -/
 theorem averageProposerRank_le (p : IncompleteRankProfile m n) {μ ν : Fin m ≃. Fin n}
     (h : ∀ i, p.toMarriageMarket.leM i (ν i) (μ i)) :
     p.averageProposerRank μ ≤ p.averageProposerRank ν := by

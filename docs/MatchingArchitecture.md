@@ -171,11 +171,15 @@ general measurable sources.
 Comparing procedures requires proving equality of those laws rather than assuming equivalence.
 
 `IncompleteRankProfile` has the same side exchange and ordinal-statistic interfaces as the
-complete profile. An unmatched agent is evaluated at the one-based position of their own
-outside option, one plus their number of acceptable partners. The average includes every
-proposer and is zero for an empty proposer side. `IncompleteRankPreferencesDA` reuses the
-existing stable and proposer-optimal DA result; its full-matching corollaries retain explicit
-`NoUnacceptablePartners` hypotheses. A balanced incomplete market can leave agents unmatched.
+complete profile. Rank `1` is best and smaller ranks are preferred. Each unmatched agent
+contributes their own outside rank, `1` plus their number of acceptable partners. The average
+includes every agent on the side being evaluated. An empty side averages `0`, and a nonempty side
+facing an empty opposite side averages `1` because `none` is each agent's only option. Economic
+comparisons use positive sizes for the populations being averaged.
+
+`IncompleteRankPreferencesDA` reuses the existing stable and proposer-optimal DA result.
+Its full-matching corollaries retain explicit `NoUnacceptablePartners` hypotheses. A balanced
+incomplete market can leave agents unmatched.
 
 `RankProfile.toIncomplete` explicitly embeds complete profiles by putting each outside option
 last. The embedding preserves the marriage market and all assignment ranks. In the probability
@@ -199,10 +203,10 @@ proposer DA expectation and explains the two equally likely first-choice cases. 
 example; a correlated law with the same individual uniform marginals gives expectation `3/2`.
 Its checked marginals and dependence witness illustrate why the joint law matters.
 
-`MathEconLibExamples.Matching.IncompletePreferences` gives a one-by-one market in which a
+`MathEconLibExamples.Matching.IncompletePreferences` gives a `1 × 1` market in which a
 receiver rejects the only proposer. Both remain unmatched under DA despite balance. A fair coin
-between receiver acceptance and rejection gives proposer ranks one and two, with expected rank
-`3/2`; the rejecting receiver's own outside rank is one. The complete `5/4` benchmark is also
+between receiver acceptance and rejection gives proposer ranks `1` and `2`, with expected rank
+`3/2`. The rejecting receiver's own outside rank is `1`. The complete `5/4` benchmark is also
 recovered through `toIncompleteLaw`. Tests import these worked examples directly. The core
 contains the reusable statistics and laws. These benchmarks concern ordinal positions,
 not cardinal welfare. Proposal bounds,
