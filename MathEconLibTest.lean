@@ -47,6 +47,7 @@ import MathEconLibTest.ContractTheory.RedundantSignal
 import MathEconLibTest.Decision.Compatibility
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
+import MathEconLibTest.Decision.Information
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
