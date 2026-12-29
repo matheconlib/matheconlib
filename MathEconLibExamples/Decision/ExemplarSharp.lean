@@ -84,10 +84,11 @@ theorem panel_attained [Nonempty H] (d : C) (t₀ : R) (b : R → H) (hb : Funct
       refine mem_filter.mpr ⟨mem_univ _, ?_⟩
       unfold wins
       rw [sum_eq_single d]
-      · simp [panel_score, Ne.symm ne, mass]
-        have ht : L < w t c (b t) * x t (c, b t) := by simp [w, x, ne]
-        exact ht.trans_le (single_le_sum (f := fun u ↦ w u c (b t) * x u (c, b t))
-          (fun u _ ↦ mul_nonneg (hw u _ _) (hx u _)) (mem_univ t))
+      · have ht : L < w t c (b t) * x t (c, b t) := by simp [w, x, ne]
+        have gt : L < M c (b t) (c, b t) :=
+          ht.trans_le (single_le_sum (f := fun u ↦ w u c (b t) * x u (c, b t))
+            (fun u _ ↦ mul_nonneg (hw u _ _) (hx u _)) (mem_univ t))
+        simpa [panel_score, Ne.symm ne, mass] using gt
       · intro a ha had
         have hn := (mem_erase.mp ha).1
         simp [panel_score, hn, zero a had]
@@ -112,7 +113,7 @@ theorem uniform_value [Nonempty C] [Nonempty H] (M : C → H → C × H → ℝ)
   rw [Nat.cast_sum]
   apply sum_congr rfl
   intro c _
-  simp [reward, covered, ← sum_filter]
+  simp [reward, covered]
 
 /-- For any fixed finite product budget, no fraction strictly above 1/k works
 uniformly over the number of exemplars. The comparator is the free identity table. -/

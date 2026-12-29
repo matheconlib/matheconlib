@@ -160,8 +160,8 @@ theorem other_bound [Nonempty H] (w : R → C → H → ℝ) (x : R → C × H �
       (single_le_sum (f := score panel (products w x) (c, i))
         (fun b _ ↦ score_nonneg panel pos (c, i) b)
         (mem_erase.mpr ⟨Ne.symm ne, mem_univ d⟩)) hit
-    simp [panel_score, Ne.symm ne] at gt
-    exact (not_lt_of_ge (low.trans hd)) gt
+    apply (not_lt_of_ge (low.trans hd))
+    simpa [panel_score, Ne.symm ne] using gt
   exact (card_le_card sub).trans card_image_le
 
 /-- The free table gets k m hits. Every r-product table gets at most m + (k-1) r. -/
