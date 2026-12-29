@@ -101,6 +101,31 @@ example :
     intro i
     exact (hrep i false true).2 (by cases i <;> decide)
 
+-- No finiteness or completeness assumption on agents or preferences.
+example (k : ℕ∞) :
+    (∀ A : Set I, Aᶜ.encard ≤ k → IsParetoEfficient (A.domRestrict R) F x) ↔
+      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → k < {i | ¬ (R i).le x y}.encard :=
+  forall_isParetoEfficient_domRestrict_encard_compl_le_iff R k
+
+-- A positive, attainable exact quota gives a strict bound on weak support.
+example {m : ℕ∞} (hpos : 1 ≤ m) (hle : m ≤ (Set.univ : Set I).encard) :
+    (∀ A : Set I, A.encard = m → IsParetoEfficient (A.domRestrict R) F x) ↔
+      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → {i | (R i).le x y}.encard < m :=
+  (forall_isParetoEfficient_domRestrict_encard_eq_iff R hpos).trans
+    (forall_isParetoEfficient_domRestrict_le_encard_iff R hle)
+
+-- At zero the equivalence breaks: the empty electorate accepts any feasible outcome,
+-- but the full electorate still counts toward a minimum quota of zero.
+example (hx : x ∈ F) (h : ¬ IsParetoEfficient R F x) :
+    (∀ A : Set I, A.encard = 0 → IsParetoEfficient (A.domRestrict R) F x) ∧
+      ¬ ∀ A : Set I, 0 ≤ A.encard → IsParetoEfficient (A.domRestrict R) F x := by
+  constructor
+  · intro A hA
+    rw [Set.encard_eq_zero.mp hA]
+    simpa using hx
+  · intro hall
+    exact h ((isParetoEfficient_domRestrict_univ_iff R).mp (hall Set.univ zero_le))
+
 -- On linear utility scales, any reform with a winner must have two distinct losers
 -- if the status quo remains efficient when at most one agent is absent.
 example {V : I → Type*} [∀ i, LinearOrder (V i)] (u : (i : I) → X → V i)

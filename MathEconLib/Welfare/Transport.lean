@@ -14,6 +14,8 @@ public import Mathlib.Data.Set.Restrict
 
 Reindexing the agents preserves both efficiency criteria when every agent is represented.
 Use `S.domRestrict R` to count only agents in `S` while keeping the same outcomes and feasible set.
+For uncertain participation, `forall_isParetoEfficient_domRestrict_iff_of_isUpperSet`
+tests all allowed electorates using one weak-support set per relevant alternative.
 For a feasible action set `C` and an outcome map `f`, compare outcomes on the attainable set
 `f '' C`. If feasibility is given on outcomes instead, use its preimage and check that each
 feasible outcome is attainable.
@@ -106,19 +108,6 @@ theorem forall_isParetoEfficient_domRestrict_iff_of_isUpperSet {𝒜 : Set (Set 
     obtain ⟨hle, i, _, hi⟩ := (paretoImprovement_domRestrict_iff R A x y).mp hxy
     have hsub : A ⊆ {j | (R j).le x y} := fun j hj ↦ hle j hj
     exact h y hy ⟨i, hi⟩ (h𝒜 hsub hA)
-
-/-- Pareto efficiency survives the absence of at most one agent exactly when the candidate
-is feasible and each feasible alternative with a strict beneficiary fails the weak comparison
-for at least two distinct agents. For incomplete preferences, incomparability also counts. -/
-theorem forall_isParetoEfficient_domRestrict_compl_subsingleton_iff :
-    (∀ A : Set I, Aᶜ.Subsingleton → IsParetoEfficient (A.domRestrict R) F x) ↔
-      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → {i | ¬ (R i).le x y}.Nontrivial := by
-  have h : IsUpperSet {A : Set I | Aᶜ.Subsingleton} :=
-    fun _ _ hAB hA ↦ Set.Subsingleton.anti hA (Set.compl_subset_compl.mpr hAB)
-  refine (forall_isParetoEfficient_domRestrict_iff_of_isUpperSet R h
-    ⟨Set.univ, by simp⟩).trans ?_
-  exact and_congr_right' <| forall₂_congr fun _ _ ↦
-    imp_congr_right fun _ ↦ Set.not_subsingleton_iff
 
 variable {R}
 
