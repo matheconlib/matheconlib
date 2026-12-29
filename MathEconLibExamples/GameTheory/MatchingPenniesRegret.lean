@@ -11,13 +11,15 @@ public import MathEconLibExamples.GameTheory.MatchingPennies
 # When does the regret pairing have the Minty sign in matching pennies?
 
 At a current mixed profile `σ`, the regret field for action `a` is the player's current payoff
-minus the payoff from switching to `a`. Pair it with the difference between two vectors of
-action weights: current play scaled by mass `m i` and a Nash comparator scaled by `r i`.
+minus the payoff from switching to `a`. This is the negative of the signed deviation gain used
+in ordinary regret matching. Pair it with the difference between two vectors of action weights:
+current play scaled by mass `m i` and a Nash comparator scaled by `r i`.
 The Minty sign asks that the weighted sum of these pairings be nonnegative at every profile.
 
 In matching pennies, the two blocks contribute opposite multiples of player 0's expected payoff.
-The current masses disappear. Testing agreement and disagreement shows that weights `c` give the
-Minty sign exactly when `c p0 * r p0 = c p1 * r p1`. In particular, reciprocal weights restore
+The current masses disappear. The minimum pairing is the negative absolute difference of the
+effective scales `c p0 * r p0` and `c p1 * r p1`. Agreement or disagreement attains it.
+Thus the Minty sign holds exactly when the effective scales agree. Reciprocal weights restore
 the sign, whereas ordinary weights fail for unequal comparison scales.
 
 ## Scope and sources
@@ -75,6 +77,33 @@ theorem regret_pairing_eq (hτ : matchingPennies.IsFiniteMixedNash τ) (m r c : 
     expectedPayoff_p1_closed, p0, p1]
   ring
 
+/-- The worst pairing over all independent mixed profiles is attained by a pure profile.
+Its shortfall below zero is exactly the mismatch between the two effective scales. -/
+theorem regret_pairing_minimum (hτ : matchingPennies.IsFiniteMixedNash τ)
+    (m r c : Fin 2 → ℝ) :
+    IsLeast (Set.range fun σ : Fin 2 → FinDist (Fin 2) ↦
+      ∑ i, c i * ∑ a, (matchingPennies.finiteExpectedPayoff i σ -
+          matchingPennies.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))) *
+        (m i * σ i a - r i * τ i a)) (-|c p1 * r p1 - c p0 * r p0|) := by
+  simp only [regret_pairing_eq _ τ hτ m r c, expectedPayoff_p0_closed]
+  constructor
+  · rcases le_total (c p0 * r p0) (c p1 * r p1) with h | h
+    · refine ⟨![FinDist.pure heads, FinDist.pure tails], ?_⟩
+      rw [abs_of_nonneg (sub_nonneg.mpr h)]
+      norm_num [headsBias, heads, tails, p0, p1]
+    · refine ⟨fun _ ↦ FinDist.pure heads, ?_⟩
+      rw [abs_of_nonpos (sub_nonpos.mpr h)]
+      norm_num [headsBias, heads, tails, p0, p1]
+  · rintro _ ⟨ρ, rfl⟩
+    have bias (i : Fin 2) : |headsBias ρ i| ≤ 1 := by
+      change |(ρ i).pmf 0 - (ρ i).pmf 1| ≤ 1
+      rw [abs_le]
+      constructor <;> linarith only [(ρ i).nonneg 0, (ρ i).nonneg 1, (ρ i).sum_pmf_two]
+    apply le_trans _ (neg_abs_le _)
+    rw [abs_mul, abs_mul]
+    exact neg_le_neg (mul_le_of_le_one_right (abs_nonneg _)
+      ((mul_le_of_le_one_left (abs_nonneg _) (bias p0)).trans (bias p1)))
+
 /-- The Minty sign at all mixed profiles is equivalent to equal effective scales.
 Agreement and disagreement witness the two necessary inequalities. -/
 theorem regret_pairing_nonneg_iff (hτ : matchingPennies.IsFiniteMixedNash τ)
@@ -83,15 +112,14 @@ theorem regret_pairing_nonneg_iff (hτ : matchingPennies.IsFiniteMixedNash τ)
       0 ≤ ∑ i, c i * ∑ a, (matchingPennies.finiteExpectedPayoff i σ -
           matchingPennies.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))) *
         (m i * σ i a - r i * τ i a)) ↔ c p0 * r p0 = c p1 * r p1 := by
-  simp only [regret_pairing_eq _ τ hτ m r c, expectedPayoff_p0_closed]
   constructor
   · intro h
-    have agree := h (fun _ ↦ FinDist.pure heads)
-    have disagree := h ![FinDist.pure heads, FinDist.pure tails]
-    norm_num [headsBias, heads, tails, p0, p1] at agree disagree ⊢
-    linarith
+    obtain ⟨ρ, hρ⟩ := (regret_pairing_minimum τ hτ m r c).1
+    have hz := (h ρ).trans_eq hρ
+    rw [neg_nonneg, abs_nonpos_iff, sub_eq_zero] at hz
+    exact hz.symm
   · intro heq σ
-    simp [heq]
+    rw [regret_pairing_eq σ τ hτ m r c, heq, sub_self, zero_mul]
 
 /-- Reciprocal comparison scales make the pairing vanish even away from equilibrium. -/
 theorem regret_pairing_reciprocal (m r : Fin 2 → ℝ) (hr : ∀ i, 0 < r i) :
