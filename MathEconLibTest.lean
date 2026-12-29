@@ -189,6 +189,7 @@ import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
+import MathEconLibTest.Statistics.LinearRegressionMatrix
 import MathEconLibTest.Statistics.Panel
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
