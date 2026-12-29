@@ -21,12 +21,18 @@ The selected sender receives one; the other receives zero. If the rival pools at
 is `p / c`, but no finite signal kernel attains it. This holds for every fixed finite
 alphabet with at least two messages, not just a menu of deterministic disclosures.
 
+For `p > c`, pooling wins for sure. Thus `poolingRival_value_and_attainment` gives the
+sharp value on both sides of the cutoff. At a positive posterior equal to the cutoff,
+the strict comparison used below only needs the tie share to be less than one. Awarding
+all ties to the sender instead allows the split between scores `c` and `0` with mass
+`p / c` at `c` when `p ≤ c`. The formal statements use equal tie splitting.
+
 The deviation is the dilution test of Wang, §3, applied to the whole prior as one cell:
 mark all successes and just enough failures to score `z > c`. Here the upper group has
 mean one. We construct the kernel rather than assume the marked-payoff test (8).
 The strict upper bound uses Bayes' rule and the tie share, not a continuity assumption.
-Thus no profile with this pooling rival is Nash. This is an application of the deviation,
-not Theorem 1: it neither settles general existence nor proves the welfare bound. We do
+For `p ≤ c`, no profile with this pooling rival is Nash. This is not Theorem 1:
+it neither settles general existence nor proves the welfare bound. We do
 not model deviations to arbitrary measurable signal spaces or the §5 equilibrium family.
 
 ## References
@@ -161,6 +167,40 @@ private lemma win_lub (π : FinDist Bool) {c : ℝ} (hp : 0 < π true)
     have ⟨hz1, hzB⟩ := lt_min_iff.mp hz'
     exact (not_lt_of_ge (above z hz hz1)) ((lt_div_iff₀ (hc0.trans hz)).mpr
       (by rw [mul_comm]; exact (lt_div_iff₀ hB0).mp hzB))
+
+/-- When the rival pools at an interior score `c`, the supremum win probability is
+`min 1 (p / c)` for prior success probability `p > 0`. It is attained exactly when `c < p`.
+The alphabet may be any fixed finite type with at least two messages. -/
+public theorem poolingRival_value_and_attainment (π : FinDist Bool) {c : ℝ}
+    (hp : 0 < π true) (hc : 0 < c) (hc1 : c < 1) :
+    let W := fun K : Bool → FinDist M ↦ (π.finMixture K).expect fun m ↦
+      let x := π true * K true m / π.finMixture K m
+      if c < x then (1 : ℝ) else if x = c then 1 / 2 else 0
+    IsLUB (Set.range W) (min 1 (π true / c)) ∧
+      (min 1 (π true / c) ∈ Set.range W ↔ c < π true) := by
+  classical
+  change IsLUB (Set.range (win (M := M) π c)) (min 1 (π true / c)) ∧
+    (min 1 (π true / c) ∈ Set.range (win (M := M) π c) ↔ c < π true)
+  rcases le_or_gt (π true) c with h | h
+  · rw [min_eq_right ((div_le_one hc).mpr h)]
+    refine ⟨win_lub π hp h hc1, ?_⟩
+    exact ⟨fun ⟨K, hK⟩ ↦ ((strict_bound π hp hc K).ne hK).elim,
+      fun h' ↦ (h.not_gt h').elim⟩
+  · rw [min_eq_left ((one_le_div hc).mpr h.le)]
+    obtain ⟨a⟩ := (inferInstance : Nonempty M)
+    have att : (1 : ℝ) ∈ Set.range (win (M := M) π c) := by
+      refine ⟨fun _ ↦ FinDist.pure a, ?_⟩
+      simp [win, FinDist.finMixture_const, FinDist.expect_pure, share, h]
+    refine ⟨?_, iff_of_true att h⟩
+    apply IsGreatest.isLUB
+    refine ⟨att, ?_⟩
+    rintro _ ⟨K, rfl⟩
+    unfold win
+    conv_rhs => rw [← (π.finMixture K).expect_const (1 : ℝ)]
+    apply FinDist.expect_mono
+    intro m
+    unfold share
+    split_ifs <;> norm_num
 
 /-- Against any uninformative rival kernel, the sender with the weakly lower prior mean
 has supremum selection probability `p / c` and an empty best-response set when both
