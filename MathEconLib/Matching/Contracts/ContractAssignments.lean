@@ -10,28 +10,21 @@ public import Mathlib.Data.Fintype.Lattice
 public import Mathlib.Order.WithBot
 
 /-!
-# Assignments on a fixed doctor roster
+# Contract assignments on a fixed set of doctors
 
-A roster `W` is a specified set of doctors, the sellers in `Market`.
-`RosterAssignment seller W` gives each doctor in `W` one own contract.
-Its `terms` map identifies these assignments with contract sets containing
-exactly one contract for each roster doctor and none for other doctors.
+For a set of doctors `W`, an assignment gives each member of `W` one of their
+own contracts. Its image is the corresponding set of contracts. Two assignments
+on `W` may specify different wages, shifts or duties for the same doctors.
 
-This separates staffing from contract terms: two assignments can employ
-the same doctors at different wages, shifts, or duties. The assignment
-type itself assumes neither stability nor preferences.
+Once doctors rank their own contracts, the pointwise order compares assignments
+doctor by doctor. The meet gives each doctor the worse of their two contracts.
+This construction requires no stability assumptions.
 
-Holding the roster fixed lets us compare contract sets and stable outcomes on that roster across
-completions without invoking rural-hospitals invariance.
-
-Once doctors rank their own terms, with better terms higher, Mathlib's
-pointwise order compares assignments doctor by doctor. Their meet gives
-each doctor the worse of their two terms.
-
-The later single-hospital model adds a staffing rule that depends only
-on the doctors represented in a menu and derives the roster employed at
-stable outcomes. Its doctor preferences place unemployment below every
-own contract.
+The single-hospital market below places every own contract above unemployment.
+Term-independent hiring is a separate restriction on the hospital. It means
+that changing the offers while keeping the same doctors represented cannot
+change whom the hospital hires. Which contracts it selects may still depend
+on the entire menu.
 -/
 
 @[expose] public section
@@ -40,22 +33,22 @@ namespace MathEconLib.Matching
 
 open MathEconLib.Choice
 
-/-- An assignment of one contract to every doctor on the given roster. -/
-abbrev RosterAssignment {S X : Type*} (seller : X → S) (W : Set S) :=
+/-- An assignment of one contract to every doctor on the given set of doctors. -/
+abbrev ContractAssignment {S X : Type*} (seller : X → S) (W : Set S) :=
   ∀ i : W, {x : X // seller x = i.1}
 
-namespace RosterAssignment
+namespace ContractAssignment
 
 variable {S X : Type*} {seller : X → S} {W : Set S}
 
-/-- The contracts assigned to the doctors on the roster. -/
-def terms (A : RosterAssignment seller W) : Set X :=
+/-- The contracts assigned to the doctors on the set of employed doctors. -/
+def terms (A : ContractAssignment seller W) : Set X :=
   Set.range fun i ↦ (A i).1
 
-theorem term_mem_terms (A : RosterAssignment seller W) (i : W) : (A i).1 ∈ A.terms :=
+theorem term_mem_terms (A : ContractAssignment seller W) (i : W) : (A i).1 ∈ A.terms :=
   ⟨i, rfl⟩
 
-theorem mem_terms_iff {A : RosterAssignment seller W} {x : X} (i : W)
+theorem mem_terms_iff {A : ContractAssignment seller W} {x : X} (i : W)
     (h : seller x = i.1) : x ∈ A.terms ↔ (A i).1 = x := by
   constructor
   · rintro ⟨j, hj⟩
@@ -64,7 +57,7 @@ theorem mem_terms_iff {A : RosterAssignment seller W} {x : X} (i : W)
     exact hj
   · exact fun hA ↦ ⟨i, hA⟩
 
-@[simp] theorem image_terms (A : RosterAssignment seller W) : seller '' A.terms = W := by
+@[simp] theorem image_terms (A : ContractAssignment seller W) : seller '' A.terms = W := by
   ext i
   constructor
   · rintro ⟨x, ⟨j, hj⟩, hi⟩
@@ -74,7 +67,7 @@ theorem mem_terms_iff {A : RosterAssignment seller W} {x : X} (i : W)
     let j : W := ⟨i, hi⟩
     exact ⟨(A j).1, A.term_mem_terms j, (A j).2⟩
 
-theorem injOn_terms (A : RosterAssignment seller W) : Set.InjOn seller A.terms := by
+theorem injOn_terms (A : ContractAssignment seller W) : Set.InjOn seller A.terms := by
   intro x hx y hy hxy
   obtain ⟨i, rfl⟩ := hx
   exact (mem_terms_iff i (hxy.symm.trans (A i).2)).mp hy
@@ -87,12 +80,12 @@ theorem terms_injective :
   exact (mem_terms_iff i (B i).2).mp (h.symm ▸ B.term_mem_terms i)
 
 theorem exists_terms_eq {Y : Set X} (hY : Set.InjOn seller Y) (hR : seller '' Y = W) :
-    ∃ A : RosterAssignment seller W, A.terms = Y := by
+    ∃ A : ContractAssignment seller W, A.terms = Y := by
   have hex (i : W) : ∃ x ∈ Y, seller x = i.1 := by
     have hi : i.1 ∈ seller '' Y := hR.symm ▸ i.2
     exact hi
   choose x hx hs using hex
-  let A : RosterAssignment seller W := fun i ↦ ⟨x i, hs i⟩
+  let A : ContractAssignment seller W := fun i ↦ ⟨x i, hs i⟩
   refine ⟨A, Set.Subset.antisymm ?_ ?_⟩
   · rintro _ ⟨i, rfl⟩
     exact hx i
@@ -107,11 +100,11 @@ variable [∀ i, LinearOrder {x : X // seller x = i}]
 as a single deviation. This includes all better terms for incumbents and all
 terms for unemployed doctors. A doctor may accept several offers separately
 even though at most one can be signed. -/
-def improvementMenu (A : RosterAssignment seller W) : Set X :=
+def improvementMenu (A : ContractAssignment seller W) : Set X :=
   {x | ∀ i : W, ∀ h : seller x = i.1,
     A i ≤ (⟨x, h⟩ : {y : X // seller y = i.1})}
 
-theorem terms_subset_improvementMenu_iff {A B : RosterAssignment seller W} :
+theorem terms_subset_improvementMenu_iff {A B : ContractAssignment seller W} :
     B.terms ⊆ A.improvementMenu ↔ A ≤ B := by
   constructor
   · intro h i
@@ -121,13 +114,13 @@ theorem terms_subset_improvementMenu_iff {A B : RosterAssignment seller W} :
       Subtype.ext ((mem_terms_iff i hxi).mp hx)
     exact heq ▸ h i
 
-theorem terms_subset_improvementMenu (A : RosterAssignment seller W) :
+theorem terms_subset_improvementMenu (A : ContractAssignment seller W) :
     A.terms ⊆ A.improvementMenu :=
   terms_subset_improvementMenu_iff.mpr le_rfl
 
 /-- The improvement menu represents every doctor who has a contract. Incumbents
 have their assigned terms, and every outside doctor's terms are available. -/
-theorem image_improvementMenu (A : RosterAssignment seller W) :
+theorem image_improvementMenu (A : ContractAssignment seller W) :
     seller '' A.improvementMenu = Set.range seller := by
   refine Set.Subset.antisymm (Set.image_subset_range seller _) ?_
   rintro _ ⟨x, rfl⟩
@@ -136,7 +129,7 @@ theorem image_improvementMenu (A : RosterAssignment seller W) :
   · exact ⟨x, fun i hi ↦ (hs (hi ▸ i.property)).elim, rfl⟩
 
 /-- For an incumbent, a new term in the improvement menu is a strict improvement. -/
-theorem mem_improvementMenu_sdiff_terms_iff {A : RosterAssignment seller W} {x : X}
+theorem mem_improvementMenu_sdiff_terms_iff {A : ContractAssignment seller W} {x : X}
     (i : W) (h : seller x = i.1) :
     x ∈ A.improvementMenu \ A.terms ↔ A i < (⟨x, h⟩ : {y : X // seller y = i.1}) := by
   constructor
@@ -151,7 +144,7 @@ theorem mem_improvementMenu_sdiff_terms_iff {A : RosterAssignment seller W} {x :
 
 /-- An offer improves on the worse of two assignments for its doctor exactly
 when it improves on at least one. Outside doctors accept every offer in all three cases. -/
-theorem improvementMenu_inf_sdiff_terms (A B : RosterAssignment seller W) :
+theorem improvementMenu_inf_sdiff_terms (A B : ContractAssignment seller W) :
     (A ⊓ B).improvementMenu \ (A ⊓ B).terms =
       (A.improvementMenu \ A.terms) ∪ (B.improvementMenu \ B.terms) := by
   ext x
@@ -160,7 +153,7 @@ theorem improvementMenu_inf_sdiff_terms (A B : RosterAssignment seller W) :
     simp only [Set.mem_union, mem_improvementMenu_sdiff_terms_iff (x := x) i rfl]
     change min (A i) (B i) < (⟨x, rfl⟩ : {y : X // seller y = i.1}) ↔ _
     exact min_lt_iff
-  · have outside (P : RosterAssignment seller W) : x ∈ P.improvementMenu \ P.terms :=
+  · have outside (P : ContractAssignment seller W) : x ∈ P.improvementMenu \ P.terms :=
       ⟨fun i hi ↦ (hs (hi ▸ i.property)).elim,
         fun hx ↦ hs (P.image_terms ▸ Set.mem_image_of_mem seller hx)⟩
     exact ⟨fun _ ↦ Or.inl (outside A), fun _ ↦ outside _⟩
@@ -168,13 +161,13 @@ theorem improvementMenu_inf_sdiff_terms (A B : RosterAssignment seller W) :
 /-- The hospital keeps exactly the assignment as any subset of the doctors'
 improving offers is added. The interval includes both the assignment itself and
 the entire improvement menu. This property imposes no condition on other menus. -/
-def FixedOnImprovements (A : RosterAssignment seller W) (C : ChoiceFunction X) : Prop :=
+def FixedOnImprovementInterval (A : ContractAssignment seller W) (C : ChoiceFunction X) : Prop :=
   ∀ Y, A.terms ⊆ Y → Y ⊆ A.improvementMenu → C Y = A.terms
 
 /-- Under IRC the test throughout the interval reduces to its largest menu. -/
-theorem fixedOnImprovements_iff {A : RosterAssignment seller W} {C : ChoiceFunction X}
+theorem fixedOnImprovementInterval_iff {A : ContractAssignment seller W} {C : ChoiceFunction X}
     (hC : C.Consistent) :
-    A.FixedOnImprovements C ↔ C A.improvementMenu = A.terms := by
+    A.FixedOnImprovementInterval C ↔ C A.improvementMenu = A.terms := by
   exact ⟨fun h ↦ h _ A.terms_subset_improvementMenu Set.Subset.rfl, fun h Y hAY hY ↦
     (hC (h.le.trans hAY) hY).trans h⟩
 
@@ -184,7 +177,7 @@ theorem improvementMenu_antitone :
   exact (hAB i).trans (hx i hi)
 
 /-- The meet assigns each doctor a term already present in one input assignment. -/
-theorem terms_inf_subset (A B : RosterAssignment seller W) :
+theorem terms_inf_subset (A B : ContractAssignment seller W) :
     (A ⊓ B).terms ⊆ A.terms ∪ B.terms := by
   rintro _ ⟨i, rfl⟩
   change ((A i ⊓ B i).1 : X) ∈ A.terms ∪ B.terms
@@ -202,7 +195,7 @@ theorem exists_favourite_term [Finite X] (hW : W ⊆ Set.range seller) (i : W) :
 
 /-- Give each hired doctor their favourite contract. -/
 noncomputable def favourite [Finite X] (hW : W ⊆ Set.range seller) :
-    RosterAssignment seller W :=
+    ContractAssignment seller W :=
   fun i ↦ Classical.choose (exists_favourite_term hW i)
 
 theorem le_favourite_apply [Finite X] (hW : W ⊆ Set.range seller) (i : W)
@@ -210,10 +203,56 @@ theorem le_favourite_apply [Finite X] (hW : W ⊆ Set.range seller) (i : W)
   Classical.choose_spec (exists_favourite_term hW i) x
 
 theorem le_favourite [Finite X] (hW : W ⊆ Set.range seller)
-    (A : RosterAssignment seller W) : A ≤ favourite hW :=
+    (A : ContractAssignment seller W) : A ≤ favourite hW :=
   fun i ↦ le_favourite_apply hW i (A i)
 
-end RosterAssignment
+end ContractAssignment
+
+section Hiring
+
+variable {S X : Type*} {seller : X → S} {C : ChoiceFunction X}
+
+/-- The menu offers at least one contract to every member of `W`.
+Doctors outside `W` may also have offers. -/
+def Covers (seller : X → S) (W : Set S) (Y : Set X) : Prop :=
+  W ⊆ seller '' Y
+
+/-- Adding offers preserves coverage. -/
+theorem Covers.mono {W : Set S} {U V : Set X} (h : Covers seller W U)
+    (hUV : U ⊆ V) : Covers seller W V :=
+  h.trans (Set.image_mono hUV)
+
+/-- Who is hired depends only on which doctors have offers. -/
+def TermIndependentHiring (seller : X → S) (C : ChoiceFunction X) : Prop :=
+  ∀ ⦃U V : Set X⦄, seller '' U = seller '' V → seller '' C U = seller '' C V
+
+/-- A hospital with term-independent hiring can choose doctors first. To recover
+the rule on a set of doctors, offer every contract of those doctors. -/
+theorem termIndependentHiring_iff_exists_choice :
+    TermIndependentHiring seller C ↔
+      ∃ R : ChoiceFunction S, ∀ Y, seller '' C Y = R (seller '' Y) := by
+  constructor
+  · intro h
+    let R : ChoiceFunction S := {
+      toFun := fun I ↦ seller '' C (seller ⁻¹' I)
+      choose_subset := by
+        rintro I _ ⟨x, hx, rfl⟩
+        exact C.choose_subset _ hx }
+    refine ⟨R, fun Y ↦ h (U := Y) (V := seller ⁻¹' (seller '' Y)) ?_⟩
+    exact (Set.image_preimage_eq_of_subset (Set.image_subset_range seller Y)).symm
+  · rintro ⟨R, hR⟩ U V he
+    rw [hR, hR, he]
+
+/-- Two representations agree on every set of doctors who have contracts.
+No menu can identify their choices on sets containing other doctors. -/
+theorem hiring_choice_unique_on_range {R T : ChoiceFunction S}
+    (hR : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hT : ∀ Y, seller '' C Y = T (seller '' Y))
+    {I : Set S} (hI : I ⊆ Set.range seller) : R I = T I := by
+  have he := (hR (seller ⁻¹' I)).symm.trans (hT (seller ⁻¹' I))
+  rwa [Set.image_preimage_eq_of_subset hI] at he
+
+end Hiring
 
 section SingleHospital
 
@@ -221,20 +260,20 @@ variable {S X : Type*} (seller : X → S) (C : ChoiceFunction X)
   [∀ i, LinearOrder {x : X // seller x = i}]
 
 /-- The single-hospital market in which each doctor accepts every one of their terms. -/
-def rosterMarket : Market Unit S X :=
+def singleHospitalMarket : Market Unit S X :=
   Market.ofSellerPreferences (fun _ ↦ ()) seller (fun _ ↦ C)
     (by intro b _ _ _; cases b; rfl)
     (fun i ↦ inferInstanceAs (LinearOrder (WithBot {x : X // seller x = i})))
 
-theorem rosterMarket_sellersUnitDemand : (rosterMarket seller C).SellersUnitDemand :=
+theorem singleHospitalMarket_sellersUnitDemand : (singleHospitalMarket seller C).SellersUnitDemand :=
   Market.sellersUnitDemand_ofSellerPreferences _ _ _ _ _
 
-theorem rosterMarket_consistent_choiceS [Finite X] (i : S) :
-    ((rosterMarket seller C).choiceS i).Consistent :=
+theorem singleHospitalMarket_consistent_choiceS [Finite X] (i : S) :
+    ((singleHospitalMarket seller C).choiceS i).Consistent :=
   Market.consistent_choiceS_ofSellerPreferences _ _ _ _ _ i
 
-theorem mem_rosterMarket_choiceS_iff {i : S} {Y : Set X} {x : X} :
-    x ∈ (rosterMarket seller C).choiceS i Y ↔
+theorem mem_singleHospitalMarket_choiceS_iff {i : S} {Y : Set X} {x : X} :
+    x ∈ (singleHospitalMarket seller C).choiceS i Y ↔
       x ∈ Y ∧ ∃ h : seller x = i, ∀ y ∈ Y, ∀ hy : seller y = i,
         (⟨y, hy⟩ : {z : X // seller z = i}) ≤ ⟨x, h⟩ := by
   let pref : LinearOrder (Option {z : X // seller z = i}) :=
@@ -261,10 +300,10 @@ private theorem contract_le_congr {i j : S} (h : i = j) {x y : X}
 
 /-- In the single-hospital market, the contracts doctors would accept one at
 a time alongside an assignment are exactly its improvement menu. -/
-theorem rosterMarket_toBuyers_terms {W : Set S} (A : RosterAssignment seller W) :
-    (rosterMarket seller C).toBuyers A.terms = A.improvementMenu := by
+theorem singleHospitalMarket_toBuyers_terms {W : Set S} (A : ContractAssignment seller W) :
+    (singleHospitalMarket seller C).toBuyers A.terms = A.improvementMenu := by
   ext x
-  rw [Market.mem_toBuyers, mem_rosterMarket_choiceS_iff]
+  rw [Market.mem_toBuyers, mem_singleHospitalMarket_choiceS_iff]
   constructor
   · rintro ⟨_, _, hmax⟩
     intro i hi

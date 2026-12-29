@@ -32,7 +32,7 @@ Transfer runs from completed to original stability. It needs no irrelevance of
 rejected contracts (IRC). Going the other way requires more care. A buyer could
 accept a new offer alongside an incumbent contract with the same seller, creating
 a block against a previously stable outcome. The one-hospital case is studied in
-`RosterUniformPreservation`.
+`UniformPreservation`.
 
 For existence, assume substitutable IRC sellers choosing at most one contract
 per buyer and substitutable IRC buyer completions. Under seller unit demand,

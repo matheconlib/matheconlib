@@ -5,7 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLib.Matching.Contracts.RosterUniformPreservation
+public import MathEconLib.Matching.Contracts.UniformPreservation
 import Mathlib.Tactic.Tauto
 
 /-!
@@ -13,7 +13,7 @@ import Mathlib.Tactic.Tauto
 
 Doctor A has terms `a` and `a'`. Doctors B and C have terms `b` and `c`, respectively.
 The hospital hires A whenever possible and gives `a` priority over `a'`. Independently,
-it hires C if available, otherwise B if available. The final roster consists of A and C.
+it hires C if available, otherwise B if available. The set of doctors chosen from all contracts consists of A and C.
 
 The canonical completion keeps every term of each selected doctor on a partial menu.
 Change just its choice on `{a, a', b}` by dropping `b`. Retaining both terms of A
@@ -21,16 +21,16 @@ permits this change under the definition of completion. The only larger menu inc
 `c`, so the hospital already rejects `b` there. The modified rule is substitutable
 and satisfies irrelevance of rejected contracts (IRC).
 
-Both completions agree with the hospital on all full menus and therefore give exactly
+Both completions agree with the hospital on all covering menus and therefore give exactly
 the original stable set at every ranking. On the exceptional menu, the modified rule
 hires strictly fewer doctors. Thus the inclusion in
-`mem_roster_of_mem_substitutable_completion` can be strict even for a uniformly
+`mem_chosenDoctors_of_mem_substitutable_completion` can be strict even for a uniformly
 preserving IRC completion.
 -/
 
 @[expose] public section
 
-namespace MathEconLibExamples.Matching.RosterPartialMenu
+namespace MathEconLibExamples.Matching.PartialMenu
 
 open MathEconLib.Choice MathEconLib.Matching
 
@@ -91,7 +91,7 @@ private theorem mem_c_iff {Y : Set Term} : C ∈ doctor '' Y ↔ c ∈ Y := by
   · exact fun h ↦ ⟨c, h, rfl⟩
 
 /-- On every menu, projecting the chosen contracts to doctors gives the staffing choice. -/
-theorem roster (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
+theorem hiring (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
   apply Set.Subset.antisymm
   · rintro _ ⟨x, hx, rfl⟩
     refine ⟨⟨x, hx.1, rfl⟩, ?_⟩
@@ -170,7 +170,7 @@ theorem consistent : other.Consistent := by
   · exact fun _ hx ↦ substitutable.mem_of_subset hUV hx (hKeep hx)
 
 /-- The set of doctors hired when every contract is available. -/
-theorem final_roster : staff (Set.range doctor) = {A, C} := by
+theorem chosen_doctors : staff (Set.range doctor) = {A, C} := by
   have hr : Set.range doctor = Set.univ := by
     ext i
     simp only [Set.mem_range, Set.mem_univ, iff_true]
@@ -183,58 +183,58 @@ theorem final_roster : staff (Set.range doctor) = {A, C} := by
   change (i ∈ (Set.univ : Set Doctor) ∧ (i = B → C ∉ (Set.univ : Set Doctor))) ↔ _
   cases i <;> simp
 
-private theorem c_mem_of_full {Y : Set Term} (hY : RepresentsFinalRoster doctor staff Y) :
+private theorem c_mem_of_covers {Y : Set Term} (hY : Covers doctor (staff (Set.range doctor)) Y) :
     c ∈ Y := by
   apply mem_c_iff.mp
-  exact hY (show C ∈ staff (Set.range doctor) by rw [final_roster]; simp)
+  exact hY (show C ∈ staff (Set.range doctor) by rw [chosen_doctors]; simp)
 
-/-- C is present on every full menu, so the modified rule agrees with the hospital there. -/
-theorem agree (Y : Set Term) (hY : RepresentsFinalRoster doctor staff Y) :
+/-- C is present on every covering menu, so the modified rule agrees with the hospital there. -/
+theorem agree (Y : Set Term) (hY : Covers doctor (staff (Set.range doctor)) Y) :
     other Y = hospital Y := by
-  have hc := c_mem_of_full hY
+  have hc := c_mem_of_covers hY
   ext x
   cases x <;> simp [mem_other, mem_hospital, hc]
 
 /-- One and the same modified rule preserves both possible rankings of A's terms. -/
-theorem preserves : PreservesRosterStability doctor hospital other :=
-  preservesRosterStability_of_agree_on_full roster staff_consistent agree
+theorem preserves : PreservesStabilityForAllProfiles doctor hospital other :=
+  preservesStabilityForAllProfiles_of_agree_on_covers hiring staff_consistent agree
 
 /-- Both completions reproduce the hospital's entire stable set at every profile. -/
 theorem stable_iff (p : ∀ i, LinearOrder {x : Term // doctor x = i}) (Y : Set Term) :
     letI := p
-    ((rosterMarket doctor other).Stable Y ↔ (rosterMarket doctor hospital).Stable Y) ∧
-    ((rosterMarket doctor (uniformRosterCompletion doctor staff hospital)).Stable Y ↔
-      (rosterMarket doctor hospital).Stable Y) := by
+    ((singleHospitalMarket doctor other).Stable Y ↔ (singleHospitalMarket doctor hospital).Stable Y) ∧
+    ((singleHospitalMarket doctor (uniformCompletion doctor staff hospital)).Stable Y ↔
+      (singleHospitalMarket doctor hospital).Stable Y) := by
   let _ := p
   exact ⟨(preserves.stable_iff isCompletion substitutable).symm,
-    rosterMarket_stable_uniformRosterCompletion_iff roster staff_consistent⟩
+    singleHospitalMarket_stable_uniformCompletion_iff hiring staff_consistent⟩
 
 /-- The canonical rule is the greatest uniformly preserving substitutable completion
 for this hospital. -/
 theorem greatest :
     IsGreatest {D | hospital.IsCompletionOf doctor D ∧ D.Substitutable ∧
-        PreservesRosterStability doctor hospital D}
-      (uniformRosterCompletion doctor staff hospital) :=
-  isGreatest_uniformRosterCompletion roster (feasibleOnPairMenus_of_full (fun Y _ ↦ feasible Y))
+        PreservesStabilityForAllProfiles doctor hospital D}
+      (uniformCompletion doctor staff hospital) :=
+  isGreatest_uniformCompletion hiring (feasibleOnPairMenus_of_covers (fun Y _ ↦ feasible Y))
     staff_substitutable staff_consistent
-    (fullRosterContraction_of_agreeing_substitutable hospital_substitutable (fun _ _ ↦ rfl))
+    (substitutableOn_covers_of_agreeing_substitutable hospital_substitutable (fun _ _ ↦ rfl))
 
 /-- The canonical completion is also consistent. Its competitors in the greatestness
 statement are allowed to violate IRC. -/
-theorem canonical_consistent : (uniformRosterCompletion doctor staff hospital).Consistent :=
-  uniformRosterCompletion_consistent roster hospital_consistent
+theorem canonical_consistent : (uniformCompletion doctor staff hospital).Consistent :=
+  uniformCompletion_consistent hiring hospital_consistent
 
 /-- The modified rule is bounded pointwise by the greatest preserving completion. -/
-theorem other_le_canonical : other ≤ uniformRosterCompletion doctor staff hospital :=
+theorem other_le_canonical : other ≤ uniformCompletion doctor staff hospital :=
   greatest.2 ⟨isCompletion, substitutable, preserves⟩
 
 /-- The only menu on which the two completions differ. -/
 def partialMenu : Set Term := {a, a', b}
 
 /-- The exceptional menu omits doctor C. -/
-theorem not_full : ¬RepresentsFinalRoster doctor staff partialMenu := by
+theorem not_full : ¬Covers doctor (staff (Set.range doctor)) partialMenu := by
   intro h
-  have hc := c_mem_of_full h
+  have hc := c_mem_of_covers h
   simp [partialMenu] at hc
 
 /-- The original hospital hires A at term `a` and hires B. -/
@@ -244,8 +244,8 @@ theorem hospital_partial : hospital partialMenu = {a, b} := by
 
 /-- The canonical rule keeps all three terms, including B's contract. -/
 theorem canonical_partial :
-    uniformRosterCompletion doctor staff hospital partialMenu = partialMenu := by
-  rw [uniformRosterCompletion_eq_of_partial not_full]
+    uniformCompletion doctor staff hospital partialMenu = partialMenu := by
+  rw [uniformCompletion_eq_of_not_covers not_full]
   refine Set.Subset.antisymm (fun _ hx ↦ hx.1) ?_
   intro x hx
   refine ⟨hx, Set.mem_image_of_mem doctor hx, fun _ hc ↦ ?_⟩
@@ -259,17 +259,17 @@ theorem other_partial : other partialMenu = {a, a'} := by
 
 /-- On every other menu the modified and canonical completions agree. -/
 theorem eq_of_ne_partialMenu {Y : Set Term} (hY : Y ≠ partialMenu) :
-    other Y = uniformRosterCompletion doctor staff hospital Y := by
-  by_cases hf : RepresentsFinalRoster doctor staff Y
-  · exact (agree Y hf).trans (uniformRosterCompletion_eq_of_full hf).symm
+    other Y = uniformCompletion doctor staff hospital Y := by
+  by_cases hf : Covers doctor (staff (Set.range doctor)) Y
+  · exact (agree Y hf).trans (uniformCompletion_eq_of_covers hf).symm
   refine Set.Subset.antisymm (other_le_canonical Y) ?_
-  rw [uniformRosterCompletion_eq_of_partial hf]
+  rw [uniformCompletion_eq_of_not_covers hf]
   rintro x ⟨hx, hs⟩
   refine ⟨hx, ?_, ?_⟩
   · intro _ ha hc
     apply hf
-    unfold RepresentsFinalRoster
-    rw [final_roster]
+    unfold Covers
+    rw [chosen_doctors]
     exact Set.insert_subset ⟨a, ha, rfl⟩ (Set.singleton_subset_iff.mpr ⟨c, hc, rfl⟩)
   · intro hb
     subst x
@@ -296,7 +296,7 @@ theorem hired_ssubset :
     cases x <;> simp [doctor] at hx he
 
 /-- Greatestness allows strict inequality between uniformly preserving completions. -/
-theorem other_lt_canonical : other < uniformRosterCompletion doctor staff hospital := by
+theorem other_lt_canonical : other < uniformCompletion doctor staff hospital := by
   refine lt_of_le_of_ne other_le_canonical ?_
   intro he
   have hb : b ∈ other partialMenu := by
@@ -304,4 +304,4 @@ theorem other_lt_canonical : other < uniformRosterCompletion doctor staff hospit
     simp [partialMenu]
   simp [other_partial] at hb
 
-end MathEconLibExamples.Matching.RosterPartialMenu
+end MathEconLibExamples.Matching.PartialMenu

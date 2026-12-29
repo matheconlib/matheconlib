@@ -57,10 +57,10 @@ public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
-public import MathEconLibExamples.Matching.RosterIRC
-public import MathEconLibExamples.Matching.RosterPartialMenu
-public import MathEconLibExamples.Matching.RosterPreservationCycle
-public import MathEconLibExamples.Matching.RosterUniformPreservation
+public import MathEconLibExamples.Matching.HiringIRC
+public import MathEconLibExamples.Matching.PartialMenu
+public import MathEconLibExamples.Matching.PreservationCycle
+public import MathEconLibExamples.Matching.UniformPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
 public import MathEconLibExamples.Mechanism.PostedPriceUtility
 public import MathEconLibExamples.Mechanism.FeasibleEfficiency

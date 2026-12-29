@@ -5,7 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLib.Matching.Contracts.RosterUniformPreservation
+public import MathEconLib.Matching.Contracts.UniformPreservation
 import Mathlib.Tactic.Tauto
 
 /-!
@@ -18,7 +18,7 @@ though `a` is still on offer. This violates substitutability.
 
 Suppose A prefers `a'`. The assignment `{a, b}` is stable because the hospital rejects
 `a'` when `b` is present. Taking every offer would restore substitutability, but then
-A and the hospital could block `{a, b}` with `a'`. See `alt_blocks_ab_allRosterTerms`.
+A and the hospital could block `{a, b}` with `a'`. See `alt_blocks_ab_allTermsOfChosenDoctors`.
 
 The canonical completion takes both of A's terms on `{a, a'}` alone. This keeps `a`
 chosen when `b` is removed. The change cannot affect a blocking test at a stable
@@ -30,7 +30,7 @@ The other possibility, `{a', b}`, is stable exactly when A prefers `a'`.
 
 @[expose] public section
 
-namespace MathEconLibExamples.Matching.RosterUniformPreservation
+namespace MathEconLibExamples.Matching.UniformPreservation
 
 open MathEconLib.Choice MathEconLib.Matching
 
@@ -80,7 +80,7 @@ theorem mem_hospital {Y : Set Term} {z : Term} :
     z ∈ hospital Y ↔ z ∈ Y ∧ accepts Y z := Iff.rfl
 
 /-- Regardless of the terms offered, the hospital hires all represented doctors. -/
-theorem roster (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
+theorem hiring (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
   refine Set.Subset.antisymm (Set.image_mono (hospital.choose_subset Y)) ?_
   rintro _ ⟨z, hz, rfl⟩
   cases z with
@@ -124,16 +124,16 @@ private theorem eq_b {z : Term} (h : doctor z = true) : z = b := by
 private theorem a_or_alt {z : Term} (h : doctor z = false) : z = a ∨ z = a' := by
   cases z <;> simp_all [doctor]
 
-private theorem b_mem_of_full {Y : Set Term} (hY : RepresentsFinalRoster doctor staff Y) :
+private theorem b_mem_of_covers {Y : Set Term} (hY : Covers doctor (staff (Set.range doctor)) Y) :
     b ∈ Y := by
   obtain ⟨z, hz, he⟩ := hY (show true ∈ staff (Set.range doctor) from ⟨b, rfl⟩)
   exact eq_b he ▸ hz
 
-/-- On full menus B is present, so the hospital always gives `a` priority over `a'`.
-Consequently every chosen term that survives a reduction to a full menu stays chosen. -/
-theorem full : FullRosterContraction doctor staff hospital := by
-  intro U V hUV hU z hz
-  have hb := b_mem_of_full hU
+/-- On covering menus B is present, so the hospital always gives `a` priority over `a'`.
+Consequently every chosen term that survives a reduction to a covering menu stays chosen. -/
+theorem full : hospital.SubstitutableOn (Covers doctor (staff (Set.range doctor))) := by
+  intro U V hUV hU _ z hz
+  have hb := b_mem_of_covers hU
   have h := (mem_hospital.mp hz.1).2
   refine mem_hospital.mpr ⟨hz.2, ?_⟩
   cases z with
@@ -163,36 +163,36 @@ theorem not_substitutable : ¬hospital.Substitutable := by
   simp at hbad
 
 /-- Both A terms are retained on the menu where the original rule loses `a`. -/
-theorem completion_pair : uniformRosterCompletion doctor staff hospital {a, a'} = {a, a'} := by
-  have hp : ¬RepresentsFinalRoster doctor staff {a, a'} := by
+theorem completion_pair : uniformCompletion doctor staff hospital {a, a'} = {a, a'} := by
+  have hp : ¬Covers doctor (staff (Set.range doctor)) {a, a'} := by
     intro h
-    have := b_mem_of_full h
+    have := b_mem_of_covers h
     simp at this
-  rw [uniformRosterCompletion_eq_of_partial hp]
+  rw [uniformCompletion_eq_of_not_covers hp]
   exact Set.Subset.antisymm (fun _ h ↦ h.1) fun z hz ↦ ⟨hz, z, hz, rfl⟩
 
 /-- The canonical completion keeps the grand-menu choice `{a, b}`. -/
-theorem completion_all : uniformRosterCompletion doctor staff hospital Set.univ = {a, b} := by
-  have hf : RepresentsFinalRoster doctor staff Set.univ := by
+theorem completion_all : uniformCompletion doctor staff hospital Set.univ = {a, b} := by
+  have hf : Covers doctor (staff (Set.range doctor)) Set.univ := by
     rintro _ ⟨z, rfl⟩
     exact ⟨z, Set.mem_univ _, rfl⟩
-  rw [uniformRosterCompletion_eq_of_full hf, hospital_all]
+  rw [uniformCompletion_eq_of_covers hf, hospital_all]
 
 /-- Before rankings are specified, the canonical rule is already a substitutable
 completion satisfying IRC. -/
 theorem completion_properties :
-    hospital.IsCompletionOf doctor (uniformRosterCompletion doctor staff hospital) ∧
-      (uniformRosterCompletion doctor staff hospital).Substitutable ∧
-      (uniformRosterCompletion doctor staff hospital).Consistent :=
-  ⟨uniformRosterCompletion_isCompletionOf roster,
-    uniformRosterCompletion_substitutable roster staff_substitutable full,
-    uniformRosterCompletion_consistent roster consistent⟩
+    hospital.IsCompletionOf doctor (uniformCompletion doctor staff hospital) ∧
+      (uniformCompletion doctor staff hospital).Substitutable ∧
+      (uniformCompletion doctor staff hospital).Consistent :=
+  ⟨uniformCompletion_isCompletionOf hiring,
+    uniformCompletion_substitutable hiring staff_substitutable full,
+    uniformCompletion_consistent hiring consistent⟩
 
 /-- On all seven other menus the original and completed rules agree. -/
 theorem completion_eq_of_ne_pair {Y : Set Term} (hY : Y ≠ {a, a'}) :
-    uniformRosterCompletion doctor staff hospital Y = hospital Y := by
-  by_cases hf : RepresentsFinalRoster doctor staff Y
-  · exact uniformRosterCompletion_eq_of_full hf
+    uniformCompletion doctor staff hospital Y = hospital Y := by
+  by_cases hf : Covers doctor (staff (Set.range doctor)) Y
+  · exact uniformCompletion_eq_of_covers hf
   have missing (ha : a ∈ Y) (ha' : a' ∈ Y) : False := by
     by_cases hb : b ∈ Y
     · apply hf
@@ -215,9 +215,9 @@ menus. Substitutability keeps `a` when `b` disappears, so completion forces both
 on `{a, a'}`. -/
 theorem unique_preserving_completion {D : ChoiceFunction Term}
     (hComp : hospital.IsCompletionOf doctor D) (hD : D.Substitutable)
-    (hPres : PreservesRosterStability doctor hospital D) :
-    D = uniformRosterCompletion doctor staff hospital := by
-  have hLe := (preservesRosterStability_iff_le_uniformRosterCompletion roster
+    (hPres : PreservesStabilityForAllProfiles doctor hospital D) :
+    D = uniformCompletion doctor staff hospital := by
+  have hLe := (preservesStabilityForAllProfiles_iff_le_uniformCompletion hiring
     (fun Y _ ↦ feasible Y) staff_consistent hComp hD).mp hPres
   have agree {Y : Set Term} (hY : Y ≠ {a, a'}) : D Y = hospital Y := by
     have hSub := hLe Y
@@ -255,7 +255,7 @@ def aTerm : {z : Term // doctor z = false} := ⟨a, rfl⟩
 def altTerm : {z : Term // doctor z = false} := ⟨a', rfl⟩
 
 private def plan (t : {z : Term // doctor z = false}) :
-    RosterAssignment doctor (staff (Set.range doctor))
+    ContractAssignment doctor (staff (Set.range doctor))
   | ⟨false, _⟩ => t
   | ⟨true, _⟩ => ⟨b, rfl⟩
 
@@ -288,25 +288,25 @@ private theorem a_mem_menu (t : {z : Term // doctor z = false}) :
 /-- The grand-menu choice `{a, b}` is stable under either ranking of A's terms. -/
 theorem stable_ab :
     letI := p
-    (rosterMarket doctor hospital).Stable {a, b} := by
+    (singleHospitalMarket doctor hospital).Stable {a, b} := by
   let _ := p
-  have h := rosterMarket_stable_choice_univ (seller := doctor) (C := hospital)
+  have h := singleHospitalMarket_stable_choice_univ (seller := doctor) (C := hospital)
     (feasible Set.univ) consistent
   rwa [hospital_all] at h
 
 /-- When A prefers `a'`, accepting every term of every hired doctor creates a
 block against the original stable assignment `{a, b}`. The canonical completion
 avoids this block by keeping the hospital's choice on the three-term menu. -/
-theorem alt_blocks_ab_allRosterTerms :
+theorem alt_blocks_ab_allTermsOfChosenDoctors :
     letI := p
-    aTerm < altTerm → (rosterMarket doctor (allRosterTerms doctor staff)).Blocks {a, b} {a'} := by
+    aTerm < altTerm → (singleHospitalMarket doctor (allTermsOfChosenDoctors doctor staff)).Blocks {a, b} {a'} := by
   let _ := p
   intro h
-  let D := allRosterTerms doctor staff
-  refine (rosterMarket doctor D).blocks_singleton_iff.mpr ⟨by simp, ?_, ?_⟩
+  let D := allTermsOfChosenDoctors doctor staff
+  refine (singleHospitalMarket doctor D).blocks_singleton_iff.mpr ⟨by simp, ?_, ?_⟩
   · exact ⟨Set.mem_insert _ _, a', Set.mem_insert _ _, rfl⟩
-  · change a' ∈ (rosterMarket doctor D).toBuyers {aTerm.1, b}
-    rw [← plan_terms aTerm, rosterMarket_toBuyers_terms]
+  · change a' ∈ (singleHospitalMarket doctor D).toBuyers {aTerm.1, b}
+    rw [← plan_terms aTerm, singleHospitalMarket_toBuyers_terms]
     rintro ⟨i, hi⟩ he
     cases i
     · exact h.le
@@ -316,10 +316,10 @@ theorem alt_blocks_ab_allRosterTerms :
 the hospital and A would both accept `a` as a deviation. -/
 theorem stable_alt_iff :
     letI := p
-    (rosterMarket doctor hospital).Stable {a', b} ↔ aTerm < altTerm := by
+    (singleHospitalMarket doctor hospital).Stable {a', b} ↔ aTerm < altTerm := by
   let _ := p
-  change (rosterMarket doctor hospital).Stable {altTerm.1, b} ↔ _
-  rw [← plan_terms altTerm, rosterMarket_stable_terms_iff doctor feasible consistent, plan_terms]
+  change (singleHospitalMarket doctor hospital).Stable {altTerm.1, b} ↔ _
+  rw [← plan_terms altTerm, singleHospitalMarket_stable_terms_iff doctor feasible consistent, plan_terms]
   change hospital (plan altTerm).improvementMenu = {a', b} ↔ _
   have hb : b ∈ (plan altTerm).improvementMenu :=
     (plan altTerm).terms_subset_improvementMenu (by
@@ -344,12 +344,12 @@ theorem stable_alt_iff :
 is `{a', b}`, which belongs exactly when A prefers `a'` to `a`. -/
 theorem stable_iff (Y : Set Term) :
     letI := p
-    (rosterMarket doctor hospital).Stable Y ↔
+    (singleHospitalMarket doctor hospital).Stable Y ↔
       Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm := by
   let _ := p
   constructor
   · intro hs
-    obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable doctor roster
+    obtain ⟨A, rfl⟩ := exists_contractAssignment_of_stable doctor hiring
       staff_consistent (ChoiceFunction.isCompletionOf_refl doctor hospital) hs
     let t := A ⟨false, ⟨a, rfl⟩⟩
     have heq : A = plan t := by
@@ -372,10 +372,10 @@ theorem stable_iff (Y : Set Term) :
 Only A's preference for `a'` over `a` allows the second assignment `{a', b}`. -/
 theorem stable_completion_iff (Y : Set Term) :
     letI := p
-    (rosterMarket doctor (uniformRosterCompletion doctor staff hospital)).Stable Y ↔
+    (singleHospitalMarket doctor (uniformCompletion doctor staff hospital)).Stable Y ↔
       Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm := by
   let _ := p
-  exact (rosterMarket_stable_uniformRosterCompletion_iff roster staff_consistent).trans
+  exact (singleHospitalMarket_stable_uniformCompletion_iff hiring staff_consistent).trans
     (stable_iff p Y)
 
-end MathEconLibExamples.Matching.RosterUniformPreservation
+end MathEconLibExamples.Matching.UniformPreservation

@@ -130,9 +130,9 @@ import MathEconLibTest.Matching.RankPreferences
 import MathEconLibTest.Matching.RankPreferencesDA
 import MathEconLibTest.Matching.Relabel
 import MathEconLibTest.Matching.Roommates
-import MathEconLibTest.Matching.RosterUniformPreservation
 import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
+import MathEconLibTest.Matching.UniformPreservation
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
 import MathEconLibTest.Mechanism.Core
