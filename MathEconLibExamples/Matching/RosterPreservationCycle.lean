@@ -133,13 +133,17 @@ theorem own_terms : OwnTermsDetermineChoice doctor staff hospital := by
   subst V
   exact feasible U hx hy hxy
 
-/-- The hospital violates IRC. Otherwise own-terms independence would imply
-full-roster contraction, contradicted by deleting the rejected offer `b`. -/
-theorem not_consistent : ¬hospital.Consistent := by
+/-- Even full-menu IRC fails. Otherwise own-terms independence and feasible
+pair choices would force contraction. -/
+theorem not_fullMenuIRC : ¬FullMenuIRC doctor staff hospital := by
   intro h
   exact not_fullRosterContraction
-    ((fullRosterContraction_iff_ownTermsDetermineChoice roster (fun Y _ ↦ feasible Y) h).mpr
-      own_terms)
+    ((fullRosterContraction_iff_ownTermsDetermineChoice_of_fullMenuIRC roster
+      (feasibleOnPairMenus_of_full (fun Y _ ↦ feasible Y)) h).mpr own_terms)
+
+/-- Deleting the rejected offer `b` violates hospital IRC. -/
+theorem not_consistent : ¬hospital.Consistent :=
+  fun h ↦ not_fullMenuIRC (fullMenuIRC_of_consistent h)
 
 /-- Keep all terms other than `h`, and keep `h` exactly when offered without its
 rival. In the preservation argument `h` is the doctor's favorite. -/

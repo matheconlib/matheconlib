@@ -229,9 +229,22 @@ example : (uniformRosterCompletion seller R C).Substitutable ↔
     C.SubstitutablyCompletable seller ∧ FullRosterContraction seller R C :=
   uniformRosterCompletion_substitutable_iff hRoster
 
-include hRoster hFeas hCIRC in
-example : FullRosterContraction seller R C ↔ OwnTermsDetermineChoice seller R C :=
-  fullRosterContraction_iff_ownTermsDetermineChoice hRoster hFeas hCIRC
+-- To exclude a double hire we need only the upper bound on who is hired.
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y ⊆ R (Set.range seller))
+    (hp : FeasibleOnPairMenus seller R C) (h : FullRosterContraction seller R C) :
+    ∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y) :=
+  h.feasible hW hp
+
+-- Neither implication assumes anything about hiring on partial menus.
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller)) :
+    FullRosterContraction seller R C ∧ FeasibleOnPairMenus seller R C ↔
+      FullMenuIRC seller R C ∧ OwnTermsDetermineChoice seller R C :=
+  contraction_and_pairMenus_iff_fullMenuIRC_and_ownTerms hW
+
+include hRoster hCIRC in
+example (hp : FeasibleOnPairMenus seller R C) :
+    FullRosterContraction seller R C ↔ OwnTermsDetermineChoice seller R C :=
+  fullRosterContraction_iff_ownTermsDetermineChoice hRoster hp hCIRC
 
 include hRoster hRSub in
 example : FullRosterContraction seller R C ↔
@@ -277,9 +290,11 @@ example [∀ i, LinearOrder {x : X // seller x = i}]
     (rosterMarket seller C).Stable (C Set.univ) :=
   rosterMarket_stable_choice_univ hf hCIRC
 
-include hRoster hFeas hFullIRC in
-example (h : HasProfilewiseRosterPreservation seller C) : FullRosterContraction seller R C :=
-  fullRosterContraction_of_profilewise_preservation hRoster hFeas hFullIRC h
+-- The strong converse uses exact hiring on full menus only.
+include hFeas hFullIRC in
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
+    (h : HasProfilewiseRosterPreservation seller C) : FullRosterContraction seller R C :=
+  fullRosterContraction_of_profilewise_preservation hW hFeas hFullIRC h
 
 include hRoster hFeas hFullIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
@@ -296,13 +311,14 @@ include hRoster hFeas hRSub hFullIRC in
 example : FullRosterContraction seller R C ↔ HasProfilewiseRosterPreservation seller C :=
   fullRosterContraction_iff_profilewise_preservation hRoster hFeas hRSub hFullIRC
 
--- One completion gives exact equality at every profile without original hospital IRC.
-include hRoster hFeas hRSub hRIRC in
-example (h : FullRosterContraction seller R C) :
+-- Only represented doctors matter for staffing IRC and substitutability.
+include hRoster in
+example (hp : FeasibleOnPairMenus seller R C) (hComp : C.SubstitutablyCompletable seller)
+    (hR : StaffingIRCOnRange seller R) (h : FullRosterContraction seller R C) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
         ∀ Y : Set X, (rosterMarket seller C).Stable Y ↔ (rosterMarket seller D).Stable Y :=
-  exists_uniform_completion_of_fullRosterContraction hRoster hFeas hRSub hRIRC h
+  exists_uniform_completion_of_fullRosterContraction hRoster hp hComp hR h
 
 include hRoster hFeas hCIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
@@ -386,19 +402,20 @@ example (hf : FeasibleOnPairMenus seller R C) :
   uniform_preservation_with_irc_iff_of_pairMenus hRoster hf
 
 -- Neither hospital rule needs IRC for the fixed-rule tests.
-include hRoster hFeas hRIRC
+include hRoster hFeas hRIRC in
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
   preservesRosterStability_iff_agree_on_full hRoster hFeas hRIRC hComp hD
 
+include hRoster hFeas hRIRC in
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔ D ≤ uniformRosterCompletion seller R C :=
   preservesRosterStability_iff_le_uniformRosterCompletion hRoster hFeas hRIRC hComp hD
 
 -- Membership and the pointwise upper bound hold for the same constructed completion.
-include hRSub in
-example (h : FullRosterContraction seller R C) :
+include hRoster hRIRC hRSub in
+example (hp : FeasibleOnPairMenus seller R C) (h : FullRosterContraction seller R C) :
     IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
       PreservesRosterStability seller C D} (uniformRosterCompletion seller R C) :=
-  isGreatest_uniformRosterCompletion hRoster hFeas hRSub hRIRC h
+  isGreatest_uniformRosterCompletion hRoster hp hRSub hRIRC h

@@ -215,7 +215,7 @@ theorem greatest :
     IsGreatest {D | hospital.IsCompletionOf doctor D ∧ D.Substitutable ∧
         PreservesRosterStability doctor hospital D}
       (uniformRosterCompletion doctor staff hospital) :=
-  isGreatest_uniformRosterCompletion roster (fun Y _ ↦ feasible Y)
+  isGreatest_uniformRosterCompletion roster (feasibleOnPairMenus_of_full (fun Y _ ↦ feasible Y))
     staff_substitutable staff_consistent
     (fullRosterContraction_of_agreeing_substitutable hospital_substitutable (fun _ _ ↦ rfl))
 

@@ -408,11 +408,32 @@ are equivalent.
   case it is the greatest uniformly preserving substitutable completion.
 
 The strong converse tests two stable assignments under one ranking profile.
-It does not require a favourite term on every menu. Staffing IRC on sets of
-doctors who have contracts is exactly the additional condition for a
-preserving completion to satisfy IRC. Global hospital IRC implies both IRC
-conditions. See `uniform_preservation_with_irc_iff` and
+It uses only exact hiring on full menus, feasibility there and full-menu IRC.
+It does not require a favourite term on every menu. Under the staffing identity,
+staffing IRC on sets of doctors with contracts is exactly the additional
+condition for a preserving completion to satisfy IRC. Global hospital IRC
+implies both IRC conditions. See `uniform_preservation_with_irc_iff` and
 `profilewise_preservation_iff_uniform_preservation`.
+
+### Testing contraction on full menus
+
+A pair menu offers two terms to one final-roster doctor, one to each other
+roster doctor and nothing else. Suppose full menus hire exactly the final
+roster. Then the following two conditions are equivalent, with no restriction
+on hiring from partial menus.
+
+- Full-roster contraction holds and choices on pair menus are feasible.
+- Full-menu IRC holds and each doctor's chosen term depends only on that
+  doctor's offers on full menus (`OwnTermsDetermineChoice`).
+
+Under contraction a double hire would survive on a pair menu, so choices
+are feasible on all full menus. To compare a doctor's terms across two
+menus, contract their union to each menu. In the reverse direction,
+own-term independence applied twice to the same menu gives feasibility.
+If a chosen term survives a menu reduction as an offer, restore all the
+larger menu's chosen terms. IRC restores the original choice, and the
+doctor's own offers have stayed the same. Thus that term was already
+chosen on the smaller menu.
 
 ### Comparing completions
 
@@ -426,18 +447,15 @@ The comparison is pointwise inclusion of choices on each menu.
 
 For a fixed substitutable completion assume only that full menus hire exactly
 the final roster and the original hospital chooses feasibly on pair menus.
-These offer two terms to one final-roster doctor, one to each other roster
-doctor and nothing else. Preservation at every ranking is equivalent to
-agreement on full menus, even if hiring on partial menus depends on the
-terms offered. With the staffing identity on all menus, preservation is
+Preservation at every ranking is equivalent to agreement on full menus,
+even if hiring on partial menus depends on the terms offered. Agreement
+transfers contraction to the hospital, forcing feasibility and IRC on
+all full menus. With the staffing identity on all menus, preservation is
 also equivalent to lying below the canonical rule pointwise. A single
 preserving rule then exists exactly when the canonical rule is substitutable.
 
-A preserving substitutable completion then forces feasibility and IRC of
-the original hospital on all full menus. The pair-menu test rules out a
-double hire, and full-menu agreement transfers feasibility and contraction.
-Consequently, even without assuming which doctors full menus hire, pair-menu
-feasibility suffices for `uniform_preservation_with_irc_iff_of_pairMenus`.
+Even without assuming which doctors full menus hire, pair-menu feasibility
+suffices for `uniform_preservation_with_irc_iff_of_pairMenus`.
 If one substitutable completion works at every profile, one can require IRC
 exactly when staffing satisfies IRC on sets of doctors with contracts.
 
