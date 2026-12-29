@@ -331,10 +331,15 @@ a singleton for finite contract types.
 The improvement menu of an assignment contains the incumbents, every
 better term and every unemployed doctor's offers. `FixedOnImprovements`
 means that adding any subset of these offers leaves the assignment chosen.
-This suffices for stability. Under hospital IRC, it suffices to test just
-the improvement menu. For the converse it is enough that the newly chosen
-terms on this menu contain at most one term per doctor. If nonempty, this
-set would block.
+This suffices for stability. Conversely, if a final-roster assignment is
+stable under a substitutable completion, the original hospital must keep
+it throughout this interval. The largest menu represents every doctor with
+a contract. Staffing pins down the hires there, and substitutability retains
+the assigned terms as the menu shrinks. This argument needs no IRC.
+
+Under hospital IRC, the interval test reduces to its largest menu. If the
+newly chosen terms there contain at most one term per doctor, then original
+stability suffices to pass the test. Any nonempty set of such terms would block.
 
 With finitely many contracts and substitutable IRC staffing, a family of
 final-roster assignments is exactly the stable set of a substitutable IRC
@@ -343,11 +348,20 @@ closed under doctorwise meets, and satisfies `FixedOnImprovements` at each
 member. This is `roster_attainable_stable_sets_iff_fixedOnImprovements`.
 The original hospital can violate IRC and choose several terms of one doctor.
 
-For an IRC hospital maximizing a supermodular payoff, suppose that for
-each assignment the hospital chooses the unique maximizer over assignments
-weakly above it in the doctors' rankings. The stable assignments are the
-fixed points of this maximization and are meet-closed. The maximizers
-already give feasibility where needed for exact realization.
+In particular, the original stable set is exactly attainable if and only
+if it is meet-closed and every stable assignment passes the interval test.
+With full-menu IRC, any substitutable completion preserving the whole
+stable set can be replaced by an exact IRC completion. The key step is
+that the new offers improving on a meet are the union of those improving
+on the two assignments. Stability excludes each of these offers at the
+meet's improvement menu. Full-menu IRC then gives stability of the meet.
+
+For an IRC hospital with a supermodular payoff, suppose the hospital always
+chooses a strict maximizer over assignments weakly above the incumbent
+assignment in the doctors' rankings. Payoffs may be partially ordered.
+The fixed points of this maximization are precisely the stable assignments
+and are meet-closed. The maximizers already give feasibility where needed
+for exact realization.
 
 ### Preserving the whole stable set across profiles
 

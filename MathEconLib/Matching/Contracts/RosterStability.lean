@@ -36,7 +36,8 @@ term, the intersection is empty.
 The improvement menu contains incumbents' terms, all offers they prefer and every
 offer to an unmatched doctor. Under hospital IRC, stability is equivalent to
 choosing the assignment from this menu if the newly chosen terms are feasible
-or if the hospital is substitutable.
+or if the hospital is substitutable. Every improvement menu represents all
+doctors with contracts, including those outside the final roster.
 -/
 
 @[expose] public section
@@ -46,6 +47,21 @@ namespace MathEconLib.Matching
 open MathEconLib.Choice
 
 variable {S X : Type*} (seller : X → S)
+
+/-- A full menu offers at least one term for every doctor selected from `Set.range seller`.
+It may contain other doctors' terms. If the final roster is empty, every menu is full. -/
+def RepresentsFinalRoster (seller : X → S) (R : ChoiceFunction S) (Y : Set X) : Prop :=
+  R (Set.range seller) ⊆ seller '' Y
+
+/-- Hospital IRC restricted to deletions leaving a full menu. No condition
+is imposed on deletions that remove the last offer of a final-roster doctor. -/
+def FullMenuIRC (seller : X → S) (R : ChoiceFunction S) (C : ChoiceFunction X) : Prop :=
+  ∀ ⦃U V : Set X⦄, RepresentsFinalRoster seller R U → C V ⊆ U → U ⊆ V → C U = C V
+
+variable {seller} {R : ChoiceFunction S} {C : ChoiceFunction X} in
+/-- Global hospital IRC covers all deletions leaving a full menu. -/
+theorem fullMenuIRC_of_consistent (hC : C.Consistent) : FullMenuIRC seller R C :=
+  fun ⦃_ _⦄ _ hkeep hUV ↦ hC hkeep hUV
 
 /-- Take all offered terms of every doctor selected by staffing. This choice
 depends only on staffing and the menu, independently of doctor preferences. -/
@@ -287,6 +303,16 @@ theorem rosterMarket_stable_terms_iff {C : ChoiceFunction X}
   rosterMarket_stable_terms_iff_of_feasible_new seller hIRC A
     ((hFeas _).mono Set.sdiff_subset)
 
+/-- On any menu containing a stable assignment, a substitutable hospital can
+choose no new term that a doctor would accept against that assignment. -/
+theorem rosterMarket_choice_inter_improvementMenu_subset {D : ChoiceFunction X}
+    (hSub : D.Substitutable) {A : RosterAssignment seller W}
+    (hA : (rosterMarket seller D).Stable A.terms) {Y : Set X} (hAY : A.terms ⊆ Y) :
+    D Y ∩ A.improvementMenu ⊆ A.terms := by
+  rintro x ⟨hx, hi⟩
+  apply (rosterMarket seller D).mem_of_stable_of_mem_choiceB hA () hSub hAY hx
+  rwa [rosterMarket_toBuyers_terms]
+
 /-- For a substitutable IRC hospital, stability is equivalent to choosing the
 assignment from its improvement menu even if the hospital can choose multiple
 terms of a doctor. -/
@@ -295,12 +321,9 @@ theorem rosterMarket_stable_terms_iff_of_substitutable {D : ChoiceFunction X}
     (rosterMarket seller D).Stable A.terms ↔ D A.improvementMenu = A.terms := by
   refine ⟨?_, rosterMarket_stable_terms_of_eq seller hIRC A⟩
   intro hA
-  let M := rosterMarket seller D
-  have hSubset : D A.improvementMenu ⊆ A.terms := by
-    intro x hx
-    apply M.mem_of_stable_of_mem_choiceB hA () hSub A.terms_subset_improvementMenu hx
-    rw [rosterMarket_toBuyers_terms]
-    exact D.choose_subset _ hx
+  have hSubset : D A.improvementMenu ⊆ A.terms := fun _ hx ↦
+    rosterMarket_choice_inter_improvementMenu_subset seller hSub hA
+      A.terms_subset_improvementMenu ⟨hx, D.choose_subset _ hx⟩
   exact (hIRC hSubset A.terms_subset_improvementMenu).symm.trans
     ((rosterMarket_indRational_iff_of_feasible seller D A.injOn_terms).mp hA.1)
 

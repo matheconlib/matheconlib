@@ -79,8 +79,12 @@ example {W : Set S} (A : RosterAssignment seller W) :
       (rosterMarket seller C).Stable A.terms ∧ A.IsFavourite :=
   rosterMarket_stable_under_all_completions_iff_of_assignment seller A
 
--- No global feasibility argument occurs in either supermodularity result.
-example {W : Set S} (h : C.Consistent) (u : RosterAssignment seller W → ℕ)
+-- Neither a total payoff order nor global feasibility is needed.
+section Payoffs
+
+variable {P : Type*} [AddCommMonoid P] [PartialOrder P] [IsOrderedCancelAddMonoid P]
+
+example {W : Set S} (h : C.Consistent) (u : RosterAssignment seller W → P)
     (hs : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
     (hm : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
@@ -88,13 +92,23 @@ example {W : Set S} (h : C.Consistent) (u : RosterAssignment seller W → ℕ)
   rosterMarket_infClosed_stable_of_supermodular seller h u hs hm
 
 include hRoster hRSub hRIRC in
-example [Finite X] (h : C.Consistent) (u : RosterAssignment seller (R (Set.range seller)) → ℕ)
+example [Finite X] (h : C.Consistent) (u : RosterAssignment seller (R (Set.range seller)) → P)
     (hs : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
     (hm : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
     ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A} :=
   roster_exact_whole_stable_set_of_supermodular seller hRoster hRSub hRIRC h u hs hm
+
+end Payoffs
+
+-- The improvement interval is necessary even without finiteness or any IRC.
+include hRoster in
+example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
+    {A : RosterAssignment seller (R (Set.range seller))}
+    (hA : (rosterMarket seller D).Stable A.terms) :
+    A.FixedOnImprovements C :=
+  rosterMarket_fixedOnImprovements_of_stable_completion hRoster hComp hD hA
 
 -- No original hospital IRC or feasibility hypothesis is in scope.
 include hRoster hRSub hRIRC in
@@ -104,6 +118,25 @@ example [Finite X] (T : Set (RosterAssignment seller (R (Set.range seller)))) :
     (∀ A ∈ T, A.FixedOnImprovements C) ∧
       RosterAssignment.favourite (R.choose_subset (Set.range seller)) ∈ T ∧ InfClosed T :=
   roster_attainable_stable_sets_iff_fixedOnImprovements hRoster hRSub hRIRC T
+
+include hRoster hRSub hRIRC in
+example [Finite X] :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A}) ↔
+    (∀ A : RosterAssignment seller (R (Set.range seller)),
+      (rosterMarket seller C).Stable A.terms → A.FixedOnImprovements C) ∧
+    InfClosed {A : RosterAssignment seller (R (Set.range seller)) |
+      (rosterMarket seller C).Stable A.terms} :=
+  roster_exact_whole_stable_set_iff_fixedOnImprovements hRoster hRSub hRIRC
+
+-- Full-menu IRC suffices to replace a preserving rule by an exact IRC witness.
+include hRoster hRSub hRIRC hFullIRC in
+example [Finite X] :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      ∀ A, (rosterMarket seller C).Stable A → (rosterMarket seller D).Stable A) ↔
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A}) :=
+  roster_preserves_whole_stable_set_iff_exact hRoster hRSub hRIRC hFullIRC
 
 -- No staffing substitutability, hospital IRC or regularity of D is assumed.
 include hRoster hRIRC

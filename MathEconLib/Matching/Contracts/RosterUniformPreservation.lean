@@ -86,11 +86,6 @@ open MathEconLib.Choice
 
 variable {X S : Type*} {seller : X → S} {R : ChoiceFunction S} {C : ChoiceFunction X}
 
-/-- A full menu offers at least one term for every doctor selected from `Set.range seller`.
-It may contain other doctors' terms. If the final roster is empty, every menu is full. -/
-def RepresentsFinalRoster (seller : X → S) (R : ChoiceFunction S) (Y : Set X) : Prop :=
-  R (Set.range seller) ⊆ seller '' Y
-
 /-- On shrinking a menu to a full submenu, every chosen contract still offered
 must remain chosen. Fullness of the smaller menu implies fullness of the larger one. -/
 def FullRosterContraction (seller : X → S) (R : ChoiceFunction S)
@@ -108,19 +103,10 @@ theorem RepresentsFinalRoster.roster_eq {Y : Set X}
     R (seller '' Y) = R (Set.range seller) :=
   hRIRC hY (Set.image_subset_range seller Y)
 
-/-- Hospital IRC restricted to deletions leaving a full menu. No condition
-is imposed on deletions that remove the last offer of a final-roster doctor. -/
-def FullMenuIRC (seller : X → S) (R : ChoiceFunction S) (C : ChoiceFunction X) : Prop :=
-  ∀ ⦃U V : Set X⦄, RepresentsFinalRoster seller R U → C V ⊆ U → U ⊆ V → C U = C V
-
 /-- Staffing IRC on sets of doctors who have contracts. Choices involving
 doctors outside the range of `seller` cannot affect the hospital. -/
 def StaffingIRCOnRange (seller : X → S) (R : ChoiceFunction S) : Prop :=
   ∀ ⦃I J : Set S⦄, R J ⊆ I → I ⊆ J → J ⊆ Set.range seller → R I = R J
-
-/-- Global hospital IRC covers all deletions leaving a full menu. -/
-theorem fullMenuIRC_of_consistent (hC : C.Consistent) : FullMenuIRC seller R C :=
-  fun ⦃_ _⦄ _ hkeep hUV ↦ hC hkeep hUV
 
 /-- A full menu hires exactly the final roster under full-menu IRC. Restore
 every term of each represented doctor. This keeps staffing unchanged and

@@ -10,13 +10,13 @@ public import MathEconLib.Matching.Contracts.RosterStableSets
 /-!
 # Supermodular hospital payoffs
 
-For each assignment `A`, the hospital uniquely maximizes its payoff over
-assignments weakly above `A` in the doctors' rankings. It chooses that
-maximizer's terms from `A`'s improvement menu. Under hospital IRC, the
-stable assignments are precisely the fixed points, those assignments `A`
-that maximize the payoff on their own upper set. Supermodularity makes
-these fixed points closed under the doctorwise worse term. Feasibility on
-other menus plays no role.
+Payoffs may be partially ordered. For each assignment `A`, the hospital's
+choice from the improvement menu must yield strictly higher payoff than every
+other assignment weakly above `A` in the doctors' rankings.
+Under hospital IRC, the stable assignments are precisely the fixed points,
+those assignments `A` that maximize the payoff on their own upper set.
+Supermodularity makes these fixed points closed under the doctorwise
+worse term. Feasibility on other menus plays no role.
 -/
 
 @[expose] public section
@@ -27,10 +27,10 @@ open MathEconLib.Choice
 
 variable {S X P : Type*} (seller : X → S) {W : Set S} {C : ChoiceFunction X}
   [∀ i, LinearOrder {x : X // seller x = i}]
-  [AddCommMonoid P] [LinearOrder P] [IsOrderedCancelAddMonoid P]
+  [AddCommMonoid P] [PartialOrder P] [IsOrderedCancelAddMonoid P]
 
-/-- If the hospital uniquely maximizes a supermodular payoff on improvement menus
-at a given roster, the stable assignments on that roster are closed under meet. -/
+/-- If a supermodular payoff has a strict maximizer on each improvement menu
+and the hospital chooses it, stable assignments on the given roster are closed under meet. -/
 theorem rosterMarket_infClosed_stable_of_supermodular
     (hCIRC : C.Consistent)
     (u : RosterAssignment seller W → P)

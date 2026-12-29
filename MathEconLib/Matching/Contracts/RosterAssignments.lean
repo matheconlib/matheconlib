@@ -123,6 +123,46 @@ theorem terms_subset_improvementMenu (A : RosterAssignment seller W) :
     A.terms ⊆ A.improvementMenu :=
   terms_subset_improvementMenu_iff.mpr le_rfl
 
+/-- The improvement menu represents every doctor who has a contract. Incumbents
+have their assigned terms, and every outside doctor's terms are available. -/
+theorem image_improvementMenu (A : RosterAssignment seller W) :
+    seller '' A.improvementMenu = Set.range seller := by
+  refine Set.Subset.antisymm (Set.image_subset_range seller _) ?_
+  rintro _ ⟨x, rfl⟩
+  by_cases hs : seller x ∈ W
+  · exact Set.image_mono A.terms_subset_improvementMenu (A.image_terms.symm ▸ hs)
+  · exact ⟨x, fun i hi ↦ (hs (hi ▸ i.property)).elim, rfl⟩
+
+/-- For an incumbent, a new term in the improvement menu is a strict improvement. -/
+theorem mem_improvementMenu_sdiff_terms_iff {A : RosterAssignment seller W} {x : X}
+    (i : W) (h : seller x = i.1) :
+    x ∈ A.improvementMenu \ A.terms ↔ A i < (⟨x, h⟩ : {y : X // seller y = i.1}) := by
+  constructor
+  · rintro ⟨hx, hn⟩
+    exact lt_of_le_of_ne (hx i h) (fun he ↦ hn ((mem_terms_iff i h).mpr (congrArg Subtype.val he)))
+  · intro hx
+    refine ⟨?_, fun hm ↦ hx.ne (Subtype.ext ((mem_terms_iff i h).mp hm))⟩
+    intro j hj
+    have he : j = i := Subtype.ext (hj.symm.trans h)
+    subst j
+    exact hx.le
+
+/-- An offer improves on the worse of two assignments for its doctor exactly
+when it improves on at least one. Outside doctors accept every offer in all three cases. -/
+theorem improvementMenu_inf_sdiff_terms (A B : RosterAssignment seller W) :
+    (A ⊓ B).improvementMenu \ (A ⊓ B).terms =
+      (A.improvementMenu \ A.terms) ∪ (B.improvementMenu \ B.terms) := by
+  ext x
+  by_cases hs : seller x ∈ W
+  · let i : W := ⟨seller x, hs⟩
+    simp only [Set.mem_union, mem_improvementMenu_sdiff_terms_iff (x := x) i rfl]
+    change min (A i) (B i) < (⟨x, rfl⟩ : {y : X // seller y = i.1}) ↔ _
+    exact min_lt_iff
+  · have outside (P : RosterAssignment seller W) : x ∈ P.improvementMenu \ P.terms :=
+      ⟨fun i hi ↦ (hs (hi ▸ i.property)).elim,
+        fun hx ↦ hs (P.image_terms ▸ Set.mem_image_of_mem seller hx)⟩
+    exact ⟨fun _ ↦ Or.inl (outside A), fun _ ↦ outside _⟩
+
 /-- The hospital keeps exactly the assignment as any subset of the doctors'
 improving offers is added. The interval includes both the assignment itself and
 the entire improvement menu. This property imposes no condition on other menus. -/
