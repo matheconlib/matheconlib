@@ -35,9 +35,10 @@ noncomputable def loss (μ : FinDist I) (u : I → A → ℝ) (f : I → A) (b :
   μ.expect (fun i ↦ u i (f i)) - μ.expect (fun i ↦ u i b)
 
 /-- Finite nonempty action sets admit both an informed and a pooled optimum. -/
-theorem exists_plans [Fintype A] [Nonempty A] (μ : FinDist I) (u : I → A → ℝ) :
+theorem exists_plans [Finite A] [Nonempty A] (μ : FinDist I) (u : I → A → ℝ) :
     ∃ (f : I → A) (b : A), (∀ i a, u i a ≤ u i (f i)) ∧
       ∀ a, μ.expect (fun i ↦ u i a) ≤ μ.expect (fun i ↦ u i b) := by
+  letI := Fintype.ofFinite A
   have best (v : A → ℝ) : ∃ b, ∀ a, v a ≤ v b := by
     obtain ⟨b, _, hb⟩ := Finset.univ.exists_max_image v Finset.univ_nonempty
     exact ⟨b, fun a ↦ hb a (Finset.mem_univ a)⟩
@@ -109,7 +110,7 @@ theorem penalty_exact (μ : FinDist I) (w : I → ℝ) (f : I → A) (hw : ∀ i
 
 /-- At fixed policy and stakes there is a least exposure, attained as the optimal
 pruning loss of the penalty table. It bounds the loss of every admissible table. -/
-theorem sharp_envelope [Fintype A] [Nonempty A] (μ : FinDist I) (w : I → ℝ)
+theorem sharp_envelope [Finite A] [Nonempty A] (μ : FinDist I) (w : I → ℝ)
     (f : I → A) (hw : ∀ i, 0 ≤ w i) :
     ∃ b, (∀ a, μ.expect (fun i ↦ penalty w f i a) ≤ μ.expect (fun i ↦ penalty w f i b)) ∧
       (∀ a, exposure μ w f b ≤ exposure μ w f a) ∧
@@ -145,8 +146,8 @@ theorem xor_tight (x a : Bool) :
     FinDist.uniform.expect (fun i ↦ parityPay x i a) = (1 : ℝ) / 2 ∧
     loss FinDist.uniform (parityPay x) (xor x) a = 1 / 2 ∧
     exposure FinDist.uniform (fun _ ↦ 1) (xor x) a = 1 / 2 := by
-  cases x <;> cases a <;>
-    norm_num [loss, exposure, FinDist.expect_uniform, Fintype.expect_eq_sum_div_card,
-      Fintype.sum_bool, parityPay, Bool.forall_bool]
+  simp only [loss, exposure, FinDist.expect_uniform, Fintype.expect_eq_sum_div_card,
+    Fintype.sum_bool]
+  cases x <;> cases a <;> norm_num [parityPay, Bool.forall_bool]
 
 end MathEconLib.Examples.Decision.FeaturePruning
