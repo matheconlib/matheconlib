@@ -57,6 +57,7 @@ public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
+public import MathEconLibExamples.Matching.RosterPartialMenu
 public import MathEconLibExamples.Matching.RosterPreservationCycle
 public import MathEconLibExamples.Matching.RosterUniformPreservation
 public import MathEconLibExamples.Matching.UnbalancedMarriage
@@ -96,6 +97,8 @@ Concrete economic models illustrate the library's definitions and results.
   meet, and intrinsic ideal representations are checked explicitly.
 * In a two-doctor market the unique uniformly preserving substitutable completion
   changes the choice on one of eight menus and preserves the stable set at both rankings.
+* In a four-contract market, two substitutable IRC completions preserve the stable
+  set at every ranking but hire different doctors on one partial menu.
 * In a one-doctor market with cyclic pair choices each ranking admits a substitutable
   IRC completion giving the original stable set. No single substitutable completion
   preserves all rankings.

@@ -68,13 +68,14 @@ apply in the completed market. The original buyers need not satisfy IRC.
 The construction `withBuyerCompletions` preserves the incidence maps
 and seller choices. Individual rationality agrees on feasible outcomes.
 
-The Lean transfer result `stable_of_withBuyerCompletions` separates the
-transfer of a given stable outcome from the existence argument. Unit-demand
-substitutable sellers and substitutable buyer completions suffice to transfer
-every stable completed outcome to the original market. This implication
-dispenses with the survey's standing IRC assumption. A new contract chosen
-by a completed buyer from a blocking proposal would block by itself. If no
-new contract is chosen, feasibility forces agreement with the original buyers.
+The Lean transfer result separates transfer of a given stable outcome from
+the existence argument. In `stable_of_withBuyerCompletions_of_feasible`,
+substitutability of sellers and buyer completions suffices for transfer of
+a feasible stable outcome. A new contract chosen by a completed buyer from
+a blocking proposal would block by itself. If no new contract is chosen,
+feasibility forces agreement with the original buyers. Seller unit demand
+supplies feasibility in `stable_of_withBuyerCompletions`. Both implications
+dispense with the survey's standing IRC assumption.
 
 Both transfer and existence allow arbitrary agent and contract types. The
 unilateral-substitutes existence corollaries additionally use original buyer
@@ -279,7 +280,7 @@ Lean's nested-menu counterpart of Lemma 2 requires finite and feasible choice
 from the upper menu; it is not a verbatim formalization of the displayed
 one-addition lemma.
 
-**IRC qualification.** The final paragraphs of §§5 and 6, both on p. 233,
+**IRC qualification.** The final paragraphs of `5 and 6, both on p. 233,
 explicitly say that Zhang's constructed completion may fail IRC and leave
 the existence of an IRC completion open. Proposition 2 therefore supports
 the bare completion conclusion only. Lean's hull IRC theorem, the resulting

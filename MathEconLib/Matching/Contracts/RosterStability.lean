@@ -23,9 +23,9 @@ Under staffing irrelevance of rejected contracts (IRC), every completion agrees 
 pin down the roster of every stable assignment. Any missing doctors could block together
 by offering one term apiece. Staffing need not be substitutable.
 
-An assignment is stable under **every** completion exactly when it gives each
-final-roster doctor their favourite term and employs no one else. A completion that
-takes every term of every selected doctor tests necessity. For sufficiency, only
+Under the same assumptions, an assignment is stable under **every** completion exactly
+when it gives each final-roster doctor their favourite term and employs no one else.
+A completion that takes every term of every selected doctor tests necessity. Only
 unemployed doctors could block and their offers would leave the menu feasible.
 On an infinite contract set a favourite need not exist.
 
@@ -41,6 +41,7 @@ namespace MathEconLib.Matching
 open MathEconLib.Choice
 
 variable {S X : Type*} (seller : X → S)
+
 /-- Take all offered terms of every doctor selected by staffing. This choice
 depends only on staffing and the menu, independently of doctor preferences. -/
 def allRosterTerms (R : ChoiceFunction S) : ChoiceFunction X where
@@ -249,7 +250,7 @@ theorem rosterMarket_stable_terms_iff {C : ChoiceFunction X}
       have hySmall : y ∈ M.choiceS i (insert y A.terms) := by
         rw [← hyS]
         exact hyU
-      -- A proposed term faces the same own-doctor competitors in both menus.
+      -- The block offers at most one new term to this doctor.
       obtain ⟨_, hi, hmax⟩ := (mem_rosterMarket_choiceS_iff seller C).mp hySmall
       refine (mem_rosterMarket_choiceS_iff seller C).mpr ⟨Or.inr hyZ, hi, ?_⟩
       intro z hz hzi

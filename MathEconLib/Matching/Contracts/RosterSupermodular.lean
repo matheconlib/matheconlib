@@ -22,7 +22,7 @@ namespace MathEconLib.Matching
 open MathEconLib.Choice
 
 variable {S X P : Type*} (seller : X → S) {W : Set S} {C : ChoiceFunction X}
-  [∀ i, LinearOrder {x : X // seller x = i}] [Finite X]
+  [∀ i, LinearOrder {x : X // seller x = i}]
   [AddCommMonoid P] [LinearOrder P] [IsOrderedCancelAddMonoid P]
 
 /-- If the hospital uniquely maximizes a supermodular payoff on improvement menus
@@ -60,7 +60,7 @@ theorem rosterMarket_infClosed_stable_of_supermodular
 
 /-- Supermodular term payoffs give a substitutable IRC completion that preserves
 exactly the original stable set of a hospital with term-independent staffing. -/
-theorem roster_exact_whole_stable_set_of_supermodular
+theorem roster_exact_whole_stable_set_of_supermodular [Finite X]
     {R : ChoiceFunction S}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ Y, Set.InjOn seller (C Y))
