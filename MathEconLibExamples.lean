@@ -10,6 +10,7 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.CompressedCall
+public import MathEconLibExamples.AssetPricing.StrikeInterval
 public import MathEconLibExamples.AssetPricing.FixedPrior
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.AssetPricing.PortfolioAllocation
