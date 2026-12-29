@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -587,6 +587,48 @@ example :
   rw [ValueDistribution.expectedAllocation_postedPriceProblem]
   unfold ValueDistribution.probAtLeast
   simp [ProbabilityMeasure.coeFn_def]
+
+/-- A cap above continuation with positive demand guarantees a positive-margin
+optimizer, and the same price works at every unconditional acquisition cost. -/
+example (cap c : ℝ) (hc : c < cap) (hd : 0 < D.probAtLeast cap) :
+    ∃ p ∈ Ioc c cap, ∀ cost : ℝ, IsMaxOn
+      (fun q ↦ D.sellerProfit (postedPriceProblem lowestType highestType q) c cost)
+      (Iic cap) p := by
+  obtain ⟨p, hp, hmax⟩ := D.exists_isMaxOn_sellerProfit_postedPriceProblem_of_bddAbove
+    lowestType highestType c 0 (nonempty_Iic (a := cap)) isClosed_Iic bddAbove_Iic
+  have hle := isMaxOn_iff.mp hmax cap self_mem_Iic
+  rw [D.sellerProfit_postedPriceProblem, D.sellerProfit_postedPriceProblem,
+    add_le_add_iff_left] at hle
+  have hpc : c < p := by
+    by_contra! h
+    exact (mul_pos (sub_pos.mpr hc) hd).not_ge
+      (hle.trans (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h) (D.probAtLeast_nonneg p)))
+  refine ⟨p, ⟨hpc, hp⟩, fun cost ↦ ?_⟩
+  exact (D.isMaxOn_sellerProfit_postedPriceProblem_acquisitionCost_iff
+    lowestType highestType (Iic cap) p c 0 cost).mp hmax
+
+/-- On the unrestricted menu a certain value strictly above continuation gives a
+unique optimizer. Losing the sale at equality would destroy attainment. -/
+example (v c cost : ℝ) (hc : c < v) :
+    ∃! p : ℝ, IsMaxOn
+      (fun q ↦ ValueDistribution.sellerProfit (diracProba v)
+        (postedPriceProblem lowestType highestType q) c cost) univ p := by
+  have hi : Integrable (fun x : ℝ ↦ x) (Measure.dirac v) := integrable_dirac (by simp)
+  obtain ⟨p, _, hp⟩ :=
+    ValueDistribution.exists_isMaxOn_sellerProfit_postedPriceProblem_of_integrableOn
+      (diracProba v) lowestType highestType c cost univ_nonempty isClosed_univ hi.integrableOn
+  have heq : ∀ r : ℝ, IsMaxOn
+      (fun q ↦ ValueDistribution.sellerProfit (diracProba v)
+        (postedPriceProblem lowestType highestType q) c cost) univ r → r = v := by
+    intro r hr
+    have h := isMaxOn_iff.mp hr v (mem_univ _)
+    by_cases hrv : r ≤ v
+    · apply le_antisymm hrv
+      simpa [ValueDistribution.sellerProfit_postedPriceProblem, ValueDistribution.probAtLeast,
+        ProbabilityMeasure.coeFn_def, hrv] using h
+    · simp [ValueDistribution.sellerProfit_postedPriceProblem, ValueDistribution.probAtLeast,
+        ProbabilityMeasure.coeFn_def, hrv, hc.not_ge] at h
+  exact ⟨p, hp, fun q hq ↦ (heq q hq).trans (heq p hp).symm⟩
 
 end PostedPrice
 
