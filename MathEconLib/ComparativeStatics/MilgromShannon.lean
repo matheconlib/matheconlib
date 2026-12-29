@@ -1,8 +1,8 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
   Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang, Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
@@ -169,6 +169,26 @@ section Lattice
 
 variable [Lattice X]
 
+/-- An exact test for two possibly incomplete preferences. Maximizers rise on every strongly
+ordered pair of menus iff, whenever `x` weakly beats the meet under `R` and `y` weakly beats
+the join under `R'`, both comparisons are ties. In particular, any failure is witnessed on
+the two chains `{x ⊓ y, x}` and `{y, x ⊔ y}`. -/
+theorem strongSetLE_maximizers_iff_inf_sup {R R' : Preference X} :
+    (∀ ⦃S S' : Set X⦄, StrongSetLE S S' → StrongSetLE (maximizers R S) (maximizers R' S')) ↔
+      ∀ x y : X, x ⊓ y ≼[R] x → x ⊔ y ≼[R'] y → x ≼[R] x ⊓ y ∧ y ≼[R'] x ⊔ y := by
+  constructor
+  · intro h x y hx hy
+    have hmax := h (strongSetLE_pair_inf_sup x y) (a := x) (by simp [hx])
+      (b := y) (by simp [hy])
+    exact ⟨((mem_maximizers _).mp hmax.1).2 x (by simp),
+      ((mem_maximizers _).mp hmax.2).2 y (by simp)⟩
+  · intro h S S' hS x hx y hy
+    rw [mem_maximizers] at hx hy
+    obtain ⟨hi, hs⟩ := hS hx.1 hy.1
+    obtain ⟨hdown, hup⟩ := h x y (hx.2 _ hi) (hy.2 _ hs)
+    exact ⟨(mem_maximizers _).mpr ⟨hi, fun z hz ↦ R.le_trans (hx.2 z hz) hdown⟩,
+      (mem_maximizers _).mpr ⟨hs, fun z hz ↦ R'.le_trans (hy.2 z hz) hup⟩⟩
+
 /-- The comparison step behind Milgrom and Shannon (1994, Theorem 4). Let `R'` be
 quasisupermodular, and suppose that every weak or strict preference of `R` for a larger action
 persists under `R'`. Then the maximizers of `R` on `S` lie below the maximizers of `R'` on `S'`
@@ -271,6 +291,30 @@ theorem strongSetLE_maximizers_iff {R : T → CompletePreference X} :
   ⟨fun h ↦ ⟨fun _ ↦ quasisupermodular_of_strongSetLE_maximizers fun _ _ _ _ hS ↦ h le_rfl hS,
       singleCrossing_of_strongSetLE_maximizers fun _ _ ht _ hS ↦ h ht hS.strongSetLE_self⟩,
     fun ⟨hq, hc⟩ _ _ ht _ _ hS ↦ strongSetLE_maximizers hq hc ht hS⟩
+
+/-- For the Milgrom–Shannon characterization it suffices that each preference ranks every
+pair of actions comparable in the lattice order. Actions on different branches may remain
+incomparable: totality is used only to compare `y` with `x ⊔ y`. -/
+theorem strongSetLE_maximizers_iff_of_total_on_chains {R : T → Preference X}
+    (htotal : ∀ t, ∀ ⦃x y : X⦄, x ≤ y → x ≼[R t] y ∨ y ≼[R t] x) :
+    (∀ ⦃t t' : T⦄, t ≤ t' → ∀ ⦃S S' : Set X⦄, StrongSetLE S S' →
+        StrongSetLE (maximizers (R t) S) (maximizers (R t') S')) ↔
+      (∀ t, Quasisupermodular (R t)) ∧ SingleCrossing R := by
+  refine ⟨fun h ↦ ?_, fun ⟨hq, hc⟩ _ _ ht _ _ hS ↦ strongSetLE_maximizers hq hc ht hS⟩
+  -- Transfer both kinds of gain across the lattice and the parameter in one step.
+  have transfer {t t' : T} (ht : t ≤ t') (x y : X) :
+      (x ⊓ y ≼[R t] x → y ≼[R t'] x ⊔ y) ∧ (x ⊓ y ≺[R t] x → y ≺[R t'] x ⊔ y) := by
+    have key := strongSetLE_maximizers_iff_inf_sup.mp (h ht) x y
+    have weak (hx : x ⊓ y ≼[R t] x) : y ≼[R t'] x ⊔ y :=
+      (htotal t' le_sup_right).elim id fun hy ↦ (key hx hy).2
+    exact ⟨weak, fun hx ↦ ⟨weak hx.1, fun hy ↦ hx.2 (key hx.1 hy).1⟩⟩
+  have along {x y : X} {t t' : T} (hxy : x ≤ y) (ht : t ≤ t') :
+      (x ≼[R t] y → x ≼[R t'] y) ∧ (x ≺[R t] y → x ≺[R t'] y) := by
+    simpa only [inf_eq_right.mpr hxy, sup_eq_left.mpr hxy] using transfer ht y x
+  constructor
+  · intro t
+    exact ⟨fun x y ↦ (transfer (le_refl t) x y).1, fun x y ↦ (transfer (le_refl t) x y).2⟩
+  · exact ⟨fun _ _ _ _ hxy ht ↦ (along hxy ht).1, fun _ _ _ _ hxy ht ↦ (along hxy ht).2⟩
 
 /-- Sufficiency for value-induced choice, with values in any preorder. -/
 theorem strongSetLE_ofValue [Preorder V] {f : X → T → V}
