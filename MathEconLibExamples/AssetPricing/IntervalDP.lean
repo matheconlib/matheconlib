@@ -99,7 +99,8 @@ def realizes {k : ℕ} (s : Finset S) (a : Plan S α k) : Prop :=
   (∀ b, (block (s.filter fun j => a.report j = b)).1 ≤ a.value) ∧
     ∃ b, block (s.filter fun j => a.report j = b) = (a.value, a.strike)
 
-private theorem pooled (h0 : ∀ s, (block ∅).1 ≤ (block s).1) (s : Finset S) (k : ℕ) :
+/-- Pooling realizes its one-block quote, even with unused labels. -/
+theorem pooled (h0 : ∀ s, (block ∅).1 ≤ (block s).1) (s : Finset S) (k : ℕ) :
     realizes x block s (pool block k s) := by
   refine ⟨fun _ _ _ _ _ _ => rfl, fun b => ?_, 0, ?_⟩
   · by_cases e : (0 : Fin (k + 1)) = b
@@ -107,7 +108,8 @@ private theorem pooled (h0 : ∀ s, (block ∅).1 ≤ (block s).1) (s : Finset S
     simpa [pool, e] using h0 s
   simp [pool]
 
-private theorem join {k : ℕ} (all s : Finset S) (i : S)
+/-- Prepending a block preserves the value and strike certificate. -/
+theorem join {k : ℕ} (all s : Finset S) (i : S)
     (hs : s ⊆ all) (up : ∀ j ∈ all, x i < x j → j ∈ s) (a : Plan S α k)
     (ha : realizes x block (after x all i) a) :
     realizes x block s (prepend x block s i a) := by
@@ -324,7 +326,8 @@ private theorem decompose (K : ℝ) :
   rw [sum_sub_distrib, sum_fiberwise]
   simp [call, FinDist.expect, smul_eq_mul]
 
-private theorem single (b : B) (K : ℝ) :
+/-- Any individual cell gap lower-bounds the total call error. -/
+theorem single (b : B) (K : ℝ) :
     gap x p (univ.filter fun i => r i = b) K ≤ call x p K - compressed x r p K := by
   rw [decompose]
   exact single_le_sum (f := fun c => gap x p (univ.filter fun i => r i = c) K)
@@ -475,7 +478,8 @@ private theorem lift_best {k : ℕ} (seed : Plan S ℚ k) (l : List (Plan S ℚ 
     rw [best, List.map_cons, best, ← ih]
     by_cases h : a.value < (best seed l).value <;> simp [liftPlan, h]
 
-private theorem lift_quote (s : Finset S) :
+/-- A rational cell quote casts exactly, including at zero mass. -/
+theorem lift_quote (s : Finset S) :
     quote (fun i => (x i : ℝ)) (fun i => (w i : ℝ)) s =
       (((quote x w s).1 : ℝ), ((quote x w s).2 : ℝ)) := by
   simp only [quote]
