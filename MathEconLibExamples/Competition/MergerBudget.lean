@@ -70,7 +70,8 @@ theorem viable_iff (c : ℝ) : viable C F c ↔ draw C c ≤ F.budget := by
 def fund (b : ℝ) : Finance := { F with budget := max 0 b, budget_nonneg := le_max_left _ _ }
 
 theorem value_le {a b : ℝ} (h : ∀ i, draw C (C.joint i) ≤ max 0 a →
-    draw C (C.joint i) ≤ max 0 b) : Inspection.value C (fund F a) ≤ Inspection.value C (fund F b) := by
+    draw C (C.joint i) ≤ max 0 b) :
+    Inspection.value C (fund F a) ≤ Inspection.value C (fund F b) := by
   apply (upper_iff C (fund F a) _).mpr _ _ (attained C _).1
   refine ⟨value_nonneg _ _, fun i hi ↦ ?_⟩
   have hv := (viable_iff C (fund F b) _).mpr (h i ((viable_iff C _ _).mp hi))
@@ -159,7 +160,7 @@ def frontier : Set ℝ :=
 
 theorem total_mem {q : J → Bool × ℝ} (hq : feasible p B q) :
     total F E p q ∈ frontier F E p B :=
-  ⟨q, hq, fun j ↦ payoff F (E j) (p j) (q j), fun j ↦ (payoff_spec _ _ _ _).1, rfl⟩
+  ⟨q, hq, fun j ↦ payoff F (E j) (p j) (q j), fun _ ↦ (payoff_spec _ _ _ _).1, rfl⟩
 
 /-- Every feasible allocation is dominated by one from a finite menu,
 without changing which deals are inspected. -/
@@ -187,7 +188,8 @@ theorem optimize (hB : 0 ≤ B) :
   let decode (x : X) (j : J) : Bool × ℝ := ((x j).1, (x j).2.val)
   let A := Finset.univ.filter fun x : X ↦ feasible p B (decode x)
   let z : X := fun _ ↦ (false, ⟨0, by simp [levels]⟩)
-  have hn : A.Nonempty := ⟨z, by simp [A, feasible, decode, z, outlay, hB]⟩
+  have hn : A.Nonempty := ⟨z, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+    by simp [feasible, decode, z, outlay, hB]⟩⟩
   obtain ⟨x, hx, hm⟩ := A.exists_max_image (fun u ↦ total F E p (decode u)) hn
   have hf := (Finset.mem_filter.mp hx).2
   refine ⟨decode x, hf, fun j ↦ (x j).2.property, total_mem F E p B hf, ?_⟩
@@ -228,7 +230,8 @@ theorem maximum_fee (b : ℝ) (hb : 0 ≤ b) :
   obtain ⟨a, ha, hm⟩ := A.exists_max_image (feeAt F D b) hn
   obtain ⟨hl, hu⟩ := Finset.mem_filter.mp ha
   have upper (p : ℝ) (h : p ≤ b ∧
-      Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) : p ≤ feeAt F D b a := by
+      Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) :
+      p ≤ feeAt F D b a := by
     obtain ⟨x, hx, hx', he⟩ := (affordable_fee_iff F D b p).mp h
     exact he.trans (hm x (Finset.mem_filter.mpr ⟨hx, hx'⟩))
   refine ⟨a, hl, hu, ⟨(affordable_fee_iff F D b _).mpr ⟨a, hl, hu, le_rfl⟩,
