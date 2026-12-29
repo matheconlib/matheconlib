@@ -37,6 +37,36 @@ example [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGr
         ∀ q : StrongDual ℝ Y, (∀ b, q (A b) = L b) → q p - t ∈ q '' E :=
   mem_identifiedSet_add_error_iff_and hE hc
 
+-- Only the range of `A` is finite-dimensional here, not the observation space.
+example {V : Type*} [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+    [ContinuousSMul ℝ Y] [LocallyConvexSpace ℝ Y] [T2Space Y] [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
+    [T2Space V] [FiniteDimensional ℝ V] (A : B →ₗ[ℝ] Y) [FiniteDimensional ℝ A.range]
+    (L : B →ₗ[ℝ] V) {E : Set Y} (hE : IsCompact E) (hc : Convex ℝ E) (p : Y) (t : V) :
+    t ∈ identifiedSet (univ ×ˢ E) (fun m : B × Y => A m.1 + m.2) (fun m => L m.1) p ↔
+      ∀ (q : StrongDual ℝ Y) (g : StrongDual ℝ V), (∀ b, q (A b) = g (L b)) →
+        q p - g t ∈ q '' E :=
+  mem_identifiedSet_add_error_iff_forall_dual hE hc
+
+example [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+    [ContinuousSMul ℝ Y] [LocallyConvexSpace ℝ Y] [T2Space Y] (A : B →ₗ[ℝ] Y)
+    [FiniteDimensional ℝ A.range] {E : Set Y} (hE : IsCompact E) (hc : Convex ℝ E) (p : Y) :
+    (∃ b, p - A b ∈ E) ↔ ∀ q : StrongDual ℝ Y, (∀ b, q (A b) = 0) → q p ∈ q '' E :=
+  exists_sub_mem_iff_forall_dual hE hc
+
+example [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] (A : B →ₗ[ℝ] Y)
+    (L : B →ₗ[ℝ] ℝ) (p : Y) (r t : ℝ) (hs : ∃ b, ‖p - A b‖ ≤ r) :
+    t ∈ identifiedSet {m : B × Y | ‖m.2‖ ≤ r} (fun m => A m.1 + m.2) (fun m => L m.1) p ↔
+      ∀ q : StrongDual ℝ Y, (∀ b, q (A b) = L b) → |q p - t| ≤ ‖q‖ * r :=
+  mem_identifiedSet_norm_iff hs
+
+example {ι : Type*} [Fintype ι] (A : B →ₗ[ℝ] ι → ℝ) (L : B →ₗ[ℝ] ℝ) (p r : ι → ℝ) (t : ℝ)
+    (hs : ∃ b, ∀ i, |p i - A b i| ≤ r i) :
+    t ∈ identifiedSet {m : B × (ι → ℝ) | ∀ i, |m.2 i| ≤ r i} (fun m => A m.1 + m.2)
+        (fun m => L m.1) p ↔
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = L b) → |w ⬝ᵥ p - t| ≤ ∑ i, |w i| * r i :=
+  mem_identifiedSet_box_iff hs
+
 /-- Several targets at once, for a finite vector of moments. -/
 example {ι κ : Type*} [Finite ι] [Finite κ] (A : B →ₗ[ℝ] ι → ℝ) (L : B →ₗ[ℝ] κ → ℝ)
     {E : Set (ι → ℝ)} (hE : IsCompact E) (hc : Convex ℝ E) (p : ι → ℝ) (t : κ → ℝ) :
@@ -147,8 +177,8 @@ example : ¬ ∃ b, ![0, 1] - twice b ∈ ({0} : Set (Fin 2 → ℝ)) := by
   have := h (.proj 0 - .proj 1) fun b => by simp [twice]
   norm_num at this
 
-/-- The coefficient `1 / 2` fits the two measurements with errors of at most `1 / 2`. The set is
-then a compact interval, as the general result says. -/
+/-- No coefficient fits the same two measurements exactly, but `1 / 2` fits them with errors of at
+most `1 / 2`. The set is then a nonempty compact interval, as the general result says. -/
 example : ∃ l u, l ≤ u ∧ identifiedSet
     (univ ×ˢ Icc (fun _ => -(1 / 2) : Fin 2 → ℝ) (fun _ => 1 / 2))
     (fun m : ℝ × (Fin 2 → ℝ) => twice m.1 + m.2) (fun m => (LinearMap.id : ℝ →ₗ[ℝ] ℝ) m.1)

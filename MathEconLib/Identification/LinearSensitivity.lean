@@ -27,7 +27,8 @@ alone gives the valid set `q p - q '' E`. When the target has several representa
 sets can differ. Suppose that the observation space is Hausdorff and locally convex, `A` has a
 finite-dimensional range, `E` is compact and convex, and some coefficient fits the observation with
 an admissible error. The identified set of a scalar target is then exactly the intersection of the
-valid sets. No single `q` need give it, or even attain one of its endpoints.
+valid sets. No single `q` need give it, or even attain one of its endpoints. If no `q` represents
+the target, the intersection is the whole line.
 
 ## Main results
 
@@ -38,14 +39,16 @@ valid sets. No single `q` need give it, or even attain one of its endpoints.
   every overidentifying restriction is.
 * `mem_identifiedSet_add_error_iff_and`: both formulas together, for a scalar target and an
   observation that need not be compatible with the error set.
-* `identifiedSet_add_error_eq_univ` and `exists_identifiedSet_add_error_eq_Icc`: when the
-  observation is compatible with the error set, the identified set is the whole line if `L` is not
-  identified by exact moments, and a compact interval if it is.
-* `mem_identifiedSet_box_iff`: a separate bound `r i` on each moment error. The bound may be zero,
-  which keeps that moment exact.
-* `exists_abs_sub_le_iff_forall_dotProduct`: whether some coefficient fits within those bounds.
+* `exists_identifiedSet_add_error_eq_Icc` and `identifiedSet_add_error_eq_univ`: when some
+  coefficient fits with an admissible error, the identified set of a scalar target is a nonempty
+  compact interval if and only if `A.ker ≤ L.ker`, and it is the whole line otherwise. No
+  coefficient need fit with zero error.
+* `mem_identifiedSet_box_iff`: a separate bound `r i` on each moment error, when some coefficient
+  fits within the bounds. A bound may be zero, which keeps that moment exact.
+* `exists_abs_sub_le_iff_forall_dotProduct`: for nonnegative bounds, whether some coefficient fits
+  within them.
 * `mem_identifiedSet_norm_iff`: a bound on a norm of the whole error vector, in a finite-dimensional
-  observation space.
+  observation space, when some coefficient fits within the bound.
 
 The error set is symmetric in the last three results only. For the general ones, it can be
 asymmetric, for example when a bounded direct effect is known to be nonnegative.
@@ -107,8 +110,8 @@ theorem mem_identifiedSet_add_error {L : B →ₗ[ℝ] V} {t : V} :
   · rintro ⟨b, hb, rfl⟩
     exact ⟨(b, p - A b), ⟨mem_univ _, hb⟩, add_sub_cancel _ _, rfl⟩
 
-/-- If exact moments do not identify the target, bounding the errors does not help: once the
-observation is compatible with the error set, every value of the target is attained. -/
+/-- If the target does not vanish on the kernel of `A`, bounding the errors does not help: once some
+coefficient fits with an admissible error, every value of the target is attained. -/
 theorem identifiedSet_add_error_eq_univ {L : B →ₗ[ℝ] ℝ} (hs : ∃ b, p - A b ∈ E)
     (hL : ¬ A.ker ≤ L.ker) :
     identifiedSet (univ ×ˢ E) (fun m : B × Y => A m.1 + m.2) (fun m => L m.1) p = univ := by
@@ -233,8 +236,8 @@ theorem mem_identifiedSet_add_error_iff_and {L : B →ₗ[ℝ] ℝ} (hE : IsComp
   · exact fun ⟨hs, h⟩ => (mem_identifiedSet_add_error_iff hE hc hs).mpr h
 
 omit [LocallyConvexSpace ℝ Y] in
-/-- If exact moments identify the target and the observation is compatible with the error set, the
-identified set is a compact interval. In particular, both endpoints are attained. -/
+/-- If the target vanishes on the kernel of `A` and some coefficient fits with an admissible error,
+the identified set is a nonempty compact interval. In particular, both endpoints are attained. -/
 theorem exists_identifiedSet_add_error_eq_Icc {L : B →ₗ[ℝ] ℝ} (hE : IsCompact E)
     (hc : Convex ℝ E) (hs : ∃ b, p - A b ∈ E) (hL : A.ker ≤ L.ker) :
     ∃ l u, l ≤ u ∧ identifiedSet (univ ×ˢ E) (fun m : B × Y => A m.1 + m.2)
@@ -247,12 +250,8 @@ theorem exists_identifiedSet_add_error_eq_Icc {L : B →ₗ[ℝ] ℝ} (hE : IsCo
   have hF : IsCompact F :=
     ((Homeomorph.subLeft p).isClosedEmbedding.comp
       A.range.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal).isCompact_preimage hE
-  have hFc : Convex ℝ F := by
-    intro x hx y hy a b ha hb hab
-    have h := hc hx hy ha hb hab
-    have h' : p - (a • (x : Y) + b • (y : Y)) = a • (p - (x : Y)) + b • (p - (y : Y)) := by
-      rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
-    exact (congrArg (· ∈ E) h').mpr h
+  have hFc : Convex ℝ F :=
+    hc.affine_preimage (AffineMap.const ℝ A.range p - A.range.subtype.toAffineMap)
   have hS : identifiedSet (univ ×ˢ E) (fun m : B × Y => A m.1 + m.2) (fun m => L m.1) p =
       ψ '' F := by
     ext t
@@ -285,8 +284,10 @@ private theorem mem_image_of_abs_le {Y : Type*} [AddCommGroup Y] [Module ℝ Y] 
     exact ⟨-y, hn y hy, by rw [map_neg, h]⟩
   exact (hc.linear_image q).ordConnected.out h₂ h₁ (abs_le.mp hx)
 
-/-- The sharp identified set when a norm of the error vector is at most `r`. Each representation `q`
-gives an interval around `q p` with radius `‖q‖ * r`, where `‖q‖` is the dual norm. -/
+/-- The sharp identified set when a norm of the error vector is at most `r`, and some coefficient
+fits within this bound. Each representation `q` gives an interval around `q p` with radius
+`‖q‖ * r`, where `‖q‖` is the dual norm. If there is no representation, the set is the whole
+line. -/
 theorem mem_identifiedSet_norm_iff {B Y : Type*} [AddCommGroup B] [Module ℝ B]
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] {A : B →ₗ[ℝ] Y}
     {L : B →ₗ[ℝ] ℝ} {p : Y} {r t : ℝ} (hs : ∃ b, ‖p - A b‖ ≤ r) :
@@ -357,9 +358,10 @@ private theorem mem_image_box_iff (hr : 0 ≤ r) {q : StrongDual ℝ (ι → ℝ
     rw [hq, he]
     exact hx.trans (le_abs_self _)
 
-/-- The sharp identified set when each moment `i` has an error of at most `r i`. Each `w` that
-represents the target gives an interval around `w ⬝ᵥ p` with radius `∑ i, |w i| * r i`, and the
-identified set is the intersection of these intervals.
+/-- The sharp identified set when each moment `i` has an error of at most `r i`, and some
+coefficient fits within these bounds. Each `w` that represents the target gives an interval around
+`w ⬝ᵥ p` with radius `∑ i, |w i| * r i`, and the identified set is the intersection of these
+intervals. If no `w` represents the target, the set is the whole line.
 
 Bounds that are not centered at zero reduce to this case by subtracting their midpoints from `p`. -/
 theorem mem_identifiedSet_box_iff (hs : ∃ b, ∀ i, |p i - A b i| ≤ r i) :
@@ -401,9 +403,9 @@ theorem exists_abs_sub_le_iff_forall_dotProduct (hr : 0 ≤ r) :
     rw [mem_image_box_iff hr hqw, hqw]
     exact h w fun b => (hqw _).symm.trans (hq b)
 
-/-- If every observation is feasible with exact moments, only one `w` represents the target, and its
-interval is sharp. This is the case without overidentifying restrictions. The coefficient itself may
-still not be unique. -/
+/-- When `A` is surjective, any weight representing the target is unique and its interval is sharp.
+This is the case without overidentifying restrictions. The coefficient itself may still not be
+unique, and a target that does not vanish on the kernel of `A` has no representing weight. -/
 theorem identifiedSet_box_eq_Icc_of_surjective (hA : Function.Surjective A) (hr : 0 ≤ r)
     (hw : ∀ b, w ⬝ᵥ A b = L b) :
     identifiedSet {m : B × (ι → ℝ) | ∀ i, |m.2 i| ≤ r i} (fun m => A m.1 + m.2)
