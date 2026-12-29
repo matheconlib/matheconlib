@@ -1,8 +1,8 @@
 /-
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz, Bo Cowgill
 -/
 module
 
@@ -50,6 +50,8 @@ at null types enters the hypothesis. The lottery comes from the centered-separat
 
 ## Main statements
 
+* `DirectMechanism.Quasilinear.isBIC_withLotteries_iff`: with zero mean at truth, BIC holds
+  exactly when the scaled expected charge covers each base interim deviation gain.
 * `DirectMechanism.Quasilinear.isBIC_withLotteries`: lotteries make any mechanism with bounded
   misreporting gains BIC.
 * `DirectMechanism.Quasilinear.interimUtility_withLotteries_self`,
@@ -188,6 +190,29 @@ theorem interimUtility_withLotteries_self {K : ℝ} {ℓ : ∀ i, Θ i → Oppon
       interimUtility E M d.toMeasure (finDistBeliefs d) i s s := by
   rw [interimUtility_withLotteries, hzero, mul_zero, sub_zero]
 
+/-- With zero conditional mean at truthful reports, adding scaled lottery charges gives a BIC
+mechanism exactly when each base interim gain from misreporting is at most the scaled expected
+charge for that report, evaluated under the true type's belief. -/
+theorem isBIC_withLotteries_iff {K : ℝ} {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
+    (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0) :
+    IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) ↔
+      ∀ i (s r : Θ i), s ≠ r →
+        interimUtility E M d.toMeasure (finDistBeliefs d) i s r -
+          interimUtility E M d.toMeasure (finDistBeliefs d) i s s ≤
+            K * (condBelief d i s).expect (ℓ i r) := by
+  constructor
+  · intro h i s r _
+    have hreport := h.bic i s (Set.mem_univ _) r (Set.mem_univ _)
+    rw [interimUtility_withLotteries_self hzero, interimUtility_withLotteries] at hreport
+    exact sub_le_comm.mp hreport
+  · intro h
+    refine ⟨fun _ _ _ _ _ ↦ Integrable.of_finite, fun i s _ r _ ↦ ?_⟩
+    by_cases hsr : s = r
+    · subst r
+      exact le_rfl
+    rw [interimUtility_withLotteries_self hzero, interimUtility_withLotteries]
+    exact sub_le_comm.mp (h i s r hsr)
+
 /-- Lotteries make a mechanism Bayesian incentive compatible under finite-prior beliefs. The base
 mechanism `M` may be arbitrary as long as no misreport gains more than `V` at any profile. Each
 lottery has zero conditional mean at its own type, and `K` times its conditional mean at any other
@@ -198,17 +223,14 @@ theorem isBIC_withLotteries {K V : ℝ} {ℓ : ∀ i, Θ i → OpponentProfile �
         E.utility M i (insert i s θo) (insert i s θo) + V)
     (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0)
     (hK : ∀ i (r s : Θ i), s ≠ r → V ≤ K * (condBelief d i s).expect (ℓ i r)) :
-    IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) where
-  integrable _ _ _ _ _ := Integrable.of_finite
-  bic i s _ r _ := by
-    by_cases hrs : r = s
-    · rw [hrs]
-    rw [interimUtility_withLotteries_self hzero, interimUtility_withLotteries,
-      interimUtility_finDistBeliefs, interimUtility_finDistBeliefs]
-    have hle := FinDist.expect_mono (condBelief d i s) _ _
-      fun θo ↦ (hgain i s r θo).trans_eq (add_comm _ V)
-    rw [FinDist.expect_const_add] at hle
-    linarith [hK i r s (Ne.symm hrs)]
+    IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) := by
+  apply (isBIC_withLotteries_iff hzero).mpr
+  intro i s r hsr
+  rw [interimUtility_finDistBeliefs, interimUtility_finDistBeliefs]
+  have hle := FinDist.expect_mono (condBelief d i s) _ _
+    fun θo ↦ (hgain i s r θo).trans_eq (add_comm _ V)
+  rw [FinDist.expect_const_add] at hle
+  exact (sub_le_iff_le_add.mpr hle).trans (hK i r s hsr)
 
 /-- Lotteries with zero conditional mean at every type leave expected revenue unchanged. Each
 lottery integrates to zero against the prior by disintegration through the finite-prior beliefs

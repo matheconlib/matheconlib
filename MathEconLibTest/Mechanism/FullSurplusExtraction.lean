@@ -112,6 +112,16 @@ example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) (K : ℝ)
         K * (condBelief d i s).expect (ℓ i r) :=
   interimUtility_withLotteries (E := E) (M := M) (d := d) K ℓ i s r
 
+example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K : ℝ}
+    {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
+    (hzero : ∀ i s, (condBelief d i s).expect (ℓ i s) = 0) :
+    IsBIC E (withLotteries M K ℓ) d.toMeasure (finDistBeliefs d) ↔
+      ∀ i (s r : Θ i), s ≠ r →
+        interimUtility E M d.toMeasure (finDistBeliefs d) i s r -
+          interimUtility E M d.toMeasure (finDistBeliefs d) i s s ≤
+            K * (condBelief d i s).expect (ℓ i r) :=
+  isBIC_withLotteries_iff hzero
+
 example (M : DirectMechanism I Θ O) (d : FinDist (∀ j, Θ j)) {K V : ℝ}
     {ℓ : ∀ i, Θ i → OpponentProfile Θ i → ℝ}
     (hgain : ∀ i (s r : Θ i) (θo : OpponentProfile Θ i),
