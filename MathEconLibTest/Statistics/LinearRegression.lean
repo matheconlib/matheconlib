@@ -58,6 +58,10 @@ example (C : A →ₗ[ℝ] E) (X : B →ₗ[ℝ] E) [C.rangeᗮ.HasOrthogonalPro
       IsLeastSquaresCoeff ((residualMaker C).toLinearMap.comp X) (residualMaker C y) b :=
   isLeastSquaresCoeff_residualized_iff C X y b
 
+example (C : A →ₗ[ℝ] E) [C.range.HasOrthogonalProjection] (y u : E) :
+    residualMaker C y = u ↔ u ∈ C.rangeᗮ ∧ y - u ∈ C.range :=
+  residualMaker_apply_eq_iff C y u
+
 example (C : A →ₗ[ℝ] E) (X : B →ₗ[ℝ] E) [C.range.HasOrthogonalProjection] (y : E) (b : B) :
     (∃ a, IsLeastSquaresCoeff (C.coprod X) y (a, b)) ↔
       IsLeastSquaresCoeff ((residualMaker C).toLinearMap.comp X) (residualMaker C y) b :=

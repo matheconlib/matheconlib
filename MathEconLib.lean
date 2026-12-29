@@ -262,6 +262,7 @@ public import MathEconLib.SingleParameter.PostedPrice
 public import MathEconLib.SingleParameter.Revelation
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Statistics.Panel
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
 public import MathEconLib.ValueDistribution.Demand
