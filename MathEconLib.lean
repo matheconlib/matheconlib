@@ -74,6 +74,7 @@ public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
 public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
+public import MathEconLib.ForMathlib.BirkhoffHopf
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -95,6 +96,7 @@ public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 public import MathEconLib.ForMathlib.Order.LipschitzSupremum
 public import MathEconLib.ForMathlib.Order.Refinement
+public import MathEconLib.ForMathlib.Order.SaddlePoint
 public import MathEconLib.ForMathlib.Order.StrongSetOrder
 public import MathEconLib.ForMathlib.Order.ThinChains
 public import MathEconLib.ForMathlib.Order.WeightedEventComparison
@@ -105,6 +107,7 @@ public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
 public import MathEconLib.ForMathlib.WeightedSum
+public import MathEconLib.GameTheory.Approachability.Cone
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
 public import MathEconLib.GameTheory.Stochastic.Basic
@@ -125,6 +128,7 @@ public import MathEconLib.GameTheory.Strategic.Existence
 public import MathEconLib.GameTheory.Strategic.Mixed
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 public import MathEconLib.GameTheory.Strategic.Mixed.Minimax
+public import MathEconLib.GameTheory.Strategic.Mixed.MinimaxCompact
 public import MathEconLib.GameTheory.Strategic.Outcome
 public import MathEconLib.GameTheory.Strategic.OutcomeIncentives
 public import MathEconLib.GeneralEquilibrium.PureExchange
@@ -171,6 +175,7 @@ public import MathEconLib.Matching.Contracts.Basic
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Basic
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Invariants
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Policies
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
@@ -230,9 +235,11 @@ public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.RewardVariance
+public import MathEconLib.Probability.FinDist.ShortfallSlack
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
+public import MathEconLib.Probability.FinDist.TotalVariation
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
@@ -256,6 +263,7 @@ public import MathEconLib.SingleParameter.PostedPrice
 public import MathEconLib.SingleParameter.Revelation
 public import MathEconLib.Statistics.EmpiricalQuantile
 public import MathEconLib.Statistics.EmpiricalQuantileContinuity
+public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Statistics.Subsampling.AllSubsets
 public import MathEconLib.Statistics.Subsampling.Asymptotic
