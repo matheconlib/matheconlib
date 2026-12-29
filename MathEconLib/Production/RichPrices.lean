@@ -16,11 +16,13 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FunProp
 
-/-! # Identification under rich positive price directions
+/-! # Identification under rich strictly positive price directions
 
-At a fixed productivity type, observations on a sufficiently rich set of positive price rays
-identify a nonempty closed convex production set with free disposal and the recession property.
-This is Theorem 3(iii) of Victor H. Aguiar, Nail Kashaev and Roy Allen (2023),
+At a fixed productivity type, the Lean rich-price result specializes Theorem 3(iii) to strictly
+positive observed prices. Their sufficiently rich rays identify a nonempty closed convex production
+set with free disposal and the recession property. The paper also permits observations on the
+boundary of the nonnegative orthant when the reported profits are attained.
+See Victor H. Aguiar, Nail Kashaev and Roy Allen (2023),
 *Prices, Profits, Proxies, and Production*, Journal of Econometrics 235, 666–693.
 [Journal article](https://doi.org/10.1016/j.jeconom.2022.06.007).
 -/
@@ -41,7 +43,7 @@ def positivePrices (n : ℕ) : Set (Fin n → ℝ) := {p | ∀ i, 0 < p i}
 def priceRays (P : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
   {q | ∃ p ∈ P, ∃ t : ℝ, 0 < t ∧ q = t • p}
 
-/-- Profit is the finite least upper bound of feasible revenues at positive prices. -/
+/-- Profit is the finite least upper bound of feasible revenues at strictly positive prices. -/
 def IsProfit (Y : Set (Fin n → ℝ)) (π : (Fin n → ℝ) → ℝ) : Prop :=
   ∀ p ∈ positivePrices n, IsLUB ((fun y => p ⬝ᵥ y) '' Y) (π p)
 
@@ -107,8 +109,9 @@ theorem exists_maximizer {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty) (hc : IsCl
   · exact h.trans hz.2
 
 /-- Totalized real supremum of feasible revenues. Empty or unbounded revenue sets
-can return zero; that value is not an economic profit. `IsProfit` or the nonempty,
-closed, recession hypotheses below provide the meaningful domain. -/
+can return zero; that value is not an economic profit. At strictly positive prices, `IsProfit`
+specifies a finite least upper bound, and the nonempty, closed, recession hypotheses below ensure
+attainment. A zero price coordinate can leave an escaping direction unpriced. -/
 noncomputable def profit (Y : Set (Fin n → ℝ)) (p : Fin n → ℝ) : ℝ :=
   sSup ((fun z => p ⬝ᵥ z) '' Y)
 
@@ -119,7 +122,8 @@ theorem profit_eq_of_attainsProfit {Y : Set (Fin n → ℝ)} {p : Fin n → ℝ}
   obtain ⟨hzY, hm⟩ := Firm.mem_profitMaximizers_iff.mp hz
   exact ((IsMaxOn.isLUB hzY hm).csSup_eq ⟨_, z, hzY, rfl⟩).trans he
 
-/-- Nonempty closed technologies satisfying recession attain their support value. -/
+/-- A nonempty closed technology satisfying the recession condition attains its support value
+at every strictly positive price. -/
 theorem attainsProfit_of_recession {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty)
     (hc : IsClosed Y) (hr : RecessionCondition Y) {p : Fin n → ℝ}
     (hp : p ∈ positivePrices n) :
@@ -129,7 +133,7 @@ theorem attainsProfit_of_recession {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty)
     ((IsMaxOn.isLUB (f := fun y => p ⬝ᵥ y) hz (fun y hy => hm y hy)).csSup_eq
       ⟨_, z, hz, rfl⟩).symm⟩
 
-/-- For positive observed prices, richness is precisely density of their rays
+/-- For strictly positive observed prices, richness is precisely density of their rays
 throughout the strictly positive orthant. -/
 theorem rich_iff {P : Set (Fin n → ℝ)} (hP : P ⊆ positivePrices n) :
     interior (closure (priceRays P)) = positivePrices n ↔
@@ -155,7 +159,7 @@ theorem rich_iff {P : Set (Fin n → ℝ)} (hP : P ⊆ positivePrices n) :
     · simpa only [hi] using interior_mono hs
     · exact interior_maximal h (hi ▸ isOpen_interior)
 
-/-- The paper's recession condition yields finite support values on positive prices. -/
+/-- The paper's recession condition yields finite support values on strictly positive prices. -/
 theorem isProfit_of_recession {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty) (hc : IsClosed Y)
     (hr : RecessionCondition Y) : IsProfit Y (profit Y) := by
   intro p hp
@@ -230,9 +234,9 @@ theorem exists_positive_separator {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty)
   · simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, repr]
     linarith
 
-/-- A rich set of observed positive price rays recovers the technology as the
-intersection of the observed profit halfspaces (Aguiar, Kashaev and Allen,
-production identification theorem, part (iii)). -/
+/-- A rich set of strictly positive observed price rays recovers the technology as the
+intersection of the observed profit halfspaces, specializing Aguiar, Kashaev and Allen,
+Theorem 3(iii), to strictly positive observed prices. -/
 theorem eq_observed_envelope {Y P : Set (Fin n → ℝ)} {π : (Fin n → ℝ) → ℝ}
     (hne : Y.Nonempty) (hclosed : IsClosed Y) (hconv : Convex ℝ Y)
     (hfree : IsLowerSet Y) (hπ : IsProfit Y π) (hP : P ⊆ positivePrices n)
@@ -269,8 +273,9 @@ theorem eq_observed_envelope {Y P : Set (Fin n → ℝ)} {π : (Fin n → ℝ) �
         (hπ (t • p) (scale_pos (hP hp) ht)).1 ⟨y, hy, rfl⟩)
   linarith
 
-/-- Aguiar, Kashaev and Allen's rich-price identification at a fixed type.
-Every admissible technology generating the observed profits equals their common hull. -/
+/-- Aguiar, Kashaev and Allen's Theorem 3(iii), specialized at a fixed type to strictly
+positive observed prices. Every admissible technology generating the observed profits
+equals their common hull. -/
 theorem eq_observedHull_of_recession {Y P : Set (Fin n → ℝ)} {v : P → ℝ}
     (hne : Y.Nonempty) (hc : IsClosed Y) (hconv : Convex ℝ Y) (hfree : IsLowerSet Y)
     (hr : RecessionCondition Y) (hP : P ⊆ positivePrices n)
