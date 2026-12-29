@@ -26,8 +26,8 @@ this formalization also permits zero-prior states, where the ex-ante weighted ob
 inequalities remain valid.
 
 Against followers, `isGreatest_response_payoff_sub` gives the exact loss of a response relative
-to a best response. The weighted local bounds in `response_payoff_le_follow_add` suffice for
-the same ex-ante bound, without conditioning on null observations.
+to a best response. The weighted local bounds in `response_payoff_le_follow_add` imply that
+following loses at most `δ` in ex-ante payoff, without conditioning on null observations.
 
 ## References
 
