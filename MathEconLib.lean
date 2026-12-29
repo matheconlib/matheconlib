@@ -263,6 +263,7 @@ public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
+public import MathEconLib.ValueDistribution.Cutoff
 public import MathEconLib.ValueDistribution.Demand
 public import MathEconLib.ValueDistribution.Density
 public import MathEconLib.ValueDistribution.ExpectedPayment

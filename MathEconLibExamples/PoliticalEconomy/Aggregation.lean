@@ -28,13 +28,9 @@ author's October 26, 2004 draft.
 @[expose] public section
 noncomputable section
 
-open MathEconLib MeasureTheory Set
+open MathEconLib MathEconLib.ValueDistribution MeasureTheory Set
 
 namespace MathEconLibExamples.Hatred
-
-private theorem mass_below (D : ValueDistribution) (x : ℝ) :
-    (D : Measure ℝ).real (Iio x) = below D x := by
-  rw [below, D.probAtLeast_eq_one_sub_measure_Iio, sub_sub_cancel]
 
 namespace Election
 
@@ -57,8 +53,8 @@ theorem proVoters_mass (w : ℝ) {loss residual taxGap f : ℝ}
     (ht : e.r ≤ loss - residual) (hg : 0 < taxGap) :
     ((e.search : Measure ℝ).prod (e.income : Measure ℝ)).real
       (e.proVoters loss residual taxGap f w) =
-      (1 - e.accepts f) * below e.income (e.mean + w / taxGap) +
-        e.accepts f * below e.income (e.threshold f) := by
+      (1 - e.accepts f) * e.income.probBelow (e.mean + w / taxGap) +
+        e.accepts f * e.income.probBelow (e.threshold f) := by
   let t := searchCutoff e.q e.r f
   have hs : e.proVoters loss residual taxGap f w =
       (Iio t ×ˢ Iio (e.mean + w / taxGap)) ∪ (Ici t ×ˢ Iio (e.threshold f)) := by
@@ -72,7 +68,8 @@ theorem proVoters_mass (w : ℝ) {loss residual taxGap f : ℝ}
     Set.disjoint_left.mpr fun _ h₁ h₂ ↦ (not_le.mpr h₁.1) h₂.1
   rw [hs, measureReal_union hd (measurableSet_Ici.prod measurableSet_Iio),
     measureReal_prod_prod, measureReal_prod_prod, ← compl_Iio, measureReal_compl measurableSet_Iio,
-    probReal_univ, mass_below, mass_below, mass_below, accepts, sub_sub_cancel]
+    probReal_univ, ← probBelow_eq_measure_Iio, ← probBelow_eq_measure_Iio,
+    ← probBelow_eq_measure_Iio, accepts, probBelow, sub_sub_cancel]
 
 /-- Equation (2) counts the individually optimal votes before a reply. -/
 theorem support_eq_measure (outside : ℝ) {loss residual taxGap f : ℝ}
@@ -99,7 +96,7 @@ theorem response_eq_supply {loss residual taxGap f : ℝ} (outside : ℝ) (hp : 
     (ht : e.r ≤ loss - residual) (hg : 0 < taxGap) :
     e.response f = e.supply outside loss residual taxGap f := by
   rw [supply, ← e.support_eq_measure outside hr hu ht hg]
-  simp_rw [e.fabricate_iff hp outside f, response, ← mass_below]
+  simp_rw [e.fabricate_iff hp outside f, response, probBelow_eq_measure_Iio]
   rfl
 
 /-- If protection is worthwhile at the prior, it remains so after every warning. -/
@@ -147,12 +144,12 @@ private theorem ballots_eq (w : ℝ)
     (hr : 0 ≤ e.r) (hu : e.r ≤ posterior e.q f * (loss - residual))
     (ht : e.r ≤ loss - residual) (hg : 0 < taxGap) :
     r.ballots e loss residual taxGap f w =
-      (1 - e.weight) * below r.outside (e.mean + w / taxGap) +
-      e.weight * ((1 - e.accepts f) * below e.income (e.mean + w / taxGap) +
-        e.accepts f * below e.income (e.threshold f)) := by
+      (1 - e.weight) * r.outside.probBelow (e.mean + w / taxGap) +
+      e.weight * ((1 - e.accepts f) * e.income.probBelow (e.mean + w / taxGap) +
+        e.accepts f * e.income.probBelow (e.threshold f)) := by
   have ho : {y | 0 < taxGap * (e.mean - y) + w} = Iio (e.mean + w / taxGap) :=
     Set.ext fun _ ↦ receptive_iff hg _ _ _
-  rw [ballots, ho, e.proVoters_mass w hr hu ht hg, mass_below]
+  rw [ballots, ho, e.proVoters_mass w hr hu ht hg, ← probBelow_eq_measure_Iio]
 
 /-- Under the behavior in Section III.C the difference in vote totals weights the
 in-group swing by the fraction who investigate. Non-investigators cancel. -/
@@ -172,7 +169,7 @@ def supply (loss residual taxGap w f : ℝ) : ℝ :=
   let extra := r.ballots e loss residual taxGap f w - before
   let replies := (r.noise : Measure ℝ).real {a | r.price * (r.fixed + a) < extra}
   (e.cost : Measure ℝ).real {k | e.price * k + replies * extra <
-    e.support (below r.outside e.mean) 0 f - before}
+    e.support (r.outside.probBelow e.mean) 0 f - before}
 
 /-- The same equilibrium frequency solves the game expressed in individual payoffs.
 This equivalence holds even at atoms, with both candidates declining to act at a tie. -/
@@ -182,16 +179,16 @@ theorem equilibrium_iff_supply (h : e.Regular) (hp : 0 < r.price)
   refine and_congr_right fun hf ↦ ?_
   obtain ⟨hu, ht⟩ := e.protection_of_prior h hprotect hf
   have hb : r.ballots e loss residual taxGap f 0 =
-      e.support (below r.outside e.mean) (e.accepts f) f := by
+      e.support (r.outside.probBelow e.mean) (e.accepts f) f := by
     rw [r.ballots_eq e 0 h.protection hu ht hg, zero_div, add_zero, Election.support]
   have hj : (r.noise : Measure ℝ).real {a | r.price * (r.fixed + a) < r.recovered e f} =
-      below r.noise (r.trigger e f) := by
-    simp_rw [r.reply_iff e hp f, ← mass_below]
+      r.noise.probBelow (r.trigger e f) := by
+    simp_rw [r.reply_iff e hp f, probBelow_eq_measure_Iio]
     rfl
   unfold supply
   dsimp only
   rw [r.recovered_eq_ballots e h.protection hu ht hg hs, hb, e.gain_eq, hj, ← penalty]
-  simp_rw [r.send_iff e h.funds f, ← mass_below]
+  simp_rw [r.send_iff e h.funds f, probBelow_eq_measure_Iio]
   rfl
 
 end Reply

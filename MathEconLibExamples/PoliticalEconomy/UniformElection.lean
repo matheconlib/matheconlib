@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.PoliticalEconomy.Aggregation
 public import MathEconLibExamples.PoliticalEconomy.ReplyComparisons
+public import MathEconLibExamples.PoliticalEconomy.Targeting
 public import MathEconLib.ValueDistribution.Uniform
 import Mathlib.Tactic.NormNum
 
@@ -21,7 +22,7 @@ candidate types fabricate. With a countercampaign the frequency falls to one qua
 
 Edward L. Glaeser (2005), *The Political Economy of Hatred*, QJE 120(1), 45–86.
 [DOI: 10.1162/0033553053327434](https://doi.org/10.1162/0033553053327434).
-These illustrative parameters exercise Propositions 1–3 and 5.
+These illustrative parameters exercise Propositions 1–5.
 -/
 
 @[expose] public section
@@ -58,7 +59,7 @@ theorem checks (cost : ℝ) :
 
 /-- The vote gain is one half times one half times one eighth. -/
 theorem votes : election.gain (1 / 2) = 1 / 32 := by
-  norm_num [Election.gain, Election.accepts, Election.threshold, election, below,
+  norm_num [Election.gain, Election.accepts, Election.threshold, election, probBelow,
     searchCutoff, posterior]
   rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
     uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
@@ -69,11 +70,28 @@ theorem votes : election.gain (1 / 2) = 1 / 32 := by
 theorem equilibrium_iff (f : ℝ) : election.Equilibrium f ↔ f = 1 / 2 := by
   have he : election.Equilibrium (1 / 2) := by
     refine ⟨by norm_num [mem_Icc], ?_⟩
-    rw [Election.response, Election.cutoff, votes, below]
+    rw [Election.response, Election.cutoff, votes, probBelow]
     norm_num [election]
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
     norm_num
   exact ⟨fun hf ↦ election.unique regular hf he, fun h ↦ h.symm ▸ he⟩
+
+/-- At the baseline belief, raising the targeted tax ratio reduces the fraction
+of in-group incomes between the two voting cutoffs. Both cutoffs are interior.
+Use the price-theory derivative of the uniform CDF at each cutoff. -/
+theorem targeting_derivative :
+    HasDerivAt (fun t ↦ election.income.probBelow (election.targeted 1 t).mean -
+      election.income.probBelow ((election.targeted 1 t).threshold (1 / 2))) (-(1 / 8)) 0 := by
+  have h (t : ℝ) (ht : t ∈ Ioo 2 6) : HasDerivAt election.income.probBelow (1 / 4) t := by
+    change HasDerivAt (uniformInterval 2 6 (by norm_num)).probBelow _ _
+    rw [probBelow_eq_cdf]
+    convert uniformInterval_hasDerivAt_cdf 2 6 (by norm_num) t ht using 1
+    norm_num
+  have hd := election.switching_deriv 1 (1 / 2) 0 (1 / 4) (1 / 4)
+    (h _ (by norm_num [Election.targeted, election, mem_Ioo]))
+    (h _ (by norm_num [Election.targeted, Election.threshold, election, posterior, mem_Ioo]))
+  convert hd using 1
+  norm_num [election, posterior]
 
 /-- Reply costs have a uniform component and a fixed charge. The out-group income
 law has mean two. Receptive voters raise their cutoff by one half. -/
@@ -85,14 +103,14 @@ def reply : Reply where
   price := 1 / 6
 
 private lemma checked : 1 - election.accepts (1 / 4) = 1 / 3 := by
-  norm_num [Election.accepts, election, below, searchCutoff, posterior]
+  norm_num [Election.accepts, election, searchCutoff, posterior]
   rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
   norm_num
 
 private lemma swings :
     reply.swing reply.outside election.mean = 1 / 8 ∧
     reply.swing election.income election.mean = 1 / 8 := by
-  constructor <;> norm_num [Reply.swing, election, reply, below] <;>
+  constructor <;> norm_num [Reply.swing, election, reply, probBelow] <;>
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
       uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])] <;> norm_num
 
@@ -117,18 +135,18 @@ theorem with_reply_iff (f : ℝ) : reply.Equilibrium election f ↔ f = 1 / 4 :=
   have hgain : election.gain (1 / 4) = 1 / 18 := by
     have ha : election.accepts (1 / 4) = 2 / 3 := by linarith [checked]
     rw [Election.gain, ha]
-    norm_num [election, below, Election.threshold, posterior]
+    norm_num [election, probBelow, Election.threshold, posterior]
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
       uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
     norm_num
-  have hreply : below reply.noise (reply.trigger election (1 / 4)) = 23 / 48 := by
-    rw [trigger, below]
+  have hreply : probBelow reply.noise (reply.trigger election (1 / 4)) = 23 / 48 := by
+    rw [trigger, probBelow]
     norm_num [reply]
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
     norm_num
   have he : reply.Equilibrium election (1 / 4) := by
     refine ⟨by norm_num [mem_Icc], ?_⟩
-    rw [Reply.netCutoff, Reply.penalty, hgain, hreply, audiences.1, below]
+    rw [Reply.netCutoff, Reply.penalty, hgain, hreply, audiences.1, probBelow]
     norm_num [election]
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
     norm_num

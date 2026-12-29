@@ -6,7 +6,8 @@ Authors: Scott Duke Kominers
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalOn
-public import MathEconLib.ValueDistribution.Demand
+public import MathEconLib.ValueDistribution.Cutoff
+public import MathEconLib.ValueDistribution.PostedPrice
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -33,15 +34,6 @@ noncomputable section
 open MathEconLib MathEconLib.Probability Set
 
 namespace MathEconLibExamples.Hatred
-
-/-- Fraction with cost or income strictly below a threshold. -/
-def below (D : ValueDistribution) (t : ℝ) : ℝ := 1 - D.probAtLeast t
-
-theorem below_mem (D : ValueDistribution) (t : ℝ) : below D t ∈ Icc (0 : ℝ) 1 :=
-  ⟨sub_nonneg.mpr (D.probAtLeast_le_one t), sub_le_self _ (D.probAtLeast_nonneg t)⟩
-
-theorem below_mono (D : ValueDistribution) : Monotone (below D) :=
-  fun _ _ h ↦ sub_le_sub_left (D.antitone_probAtLeast h) _
 
 /-- Conditional probability of a genuine warning given that a warning was heard.
 Here `q` is the prior and `f` the probability of fabrication in the harmless state. -/
@@ -115,6 +107,20 @@ theorem search_iff (q f r loss residual cost : ℝ) (hr : 0 ≤ r)
     min_eq_left (show r + posterior q f * residual ≤ posterior q f * loss by linarith)]
   unfold searchCutoff
   constructor <;> intro h <;> linarith
+
+/-- The opportunity cost of checking is a voter's value for saving the time.
+The price of saving that time is the expected saving on unnecessary protection.
+Thus refusing to investigate corresponds to buying at the posted price, including
+at equality. The type interval only affects the library's incentive statements. -/
+theorem skip_search_iff_buy (lo hi q f r cost : ℝ) :
+    ¬cost < searchCutoff q r f ↔
+      (SingleParameterProblem.postedPriceProblem lo hi (searchCutoff q r f)).strategy cost =
+        .buy := by
+  by_cases h : cost < searchCutoff q r f
+  · rw [SingleParameterProblem.postedPriceProblem_strategy_of_lt_price _ _ _ _ h]
+    simp [h]
+  rw [SingleParameterProblem.postedPriceProblem_strategy_of_price_le _ _ _ _ (le_of_not_gt h)]
+  simp [h]
 
 /-- If `gap` is mean in-group income minus mean out-group income, the out-group's
 transfer base is the population mean less its own mean. -/

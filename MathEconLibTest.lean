@@ -188,6 +188,7 @@ import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.ValueDistribution.Compatibility
+import MathEconLibTest.ValueDistribution.Cutoff
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.ValueDistribution.UniformPricing

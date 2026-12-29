@@ -24,7 +24,7 @@ Proposition 5, with the audience specified in Section III.C of the October 26, 2
 @[expose] public section
 noncomputable section
 
-open MathEconLib Set
+open MathEconLib MathEconLib.ValueDistribution MeasureTheory Set
 
 namespace MathEconLibExamples.Hatred.Reply
 
@@ -34,10 +34,9 @@ variable {r : Reply} {e : Election} {f g : ℝ}
 theorem deterrence (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift)
     (hf : r.Equilibrium e f) (hg : e.Equilibrium g) : f ≤ g := by
   have he : r.netCutoff e f ≤ e.cutoff f := div_le_div_of_nonneg_right
-    (sub_le_self _ (mul_nonneg (below_mem _ _).1 (recovered_nonneg h hw hs f))) h.funds.le
-  by_contra! hgf
-  exact hgf.not_ge (hf.2.symm.le.trans ((below_mono e.cost
-    (he.trans (e.cutoff_antitone h hg.1 hf.1 hgf.le))).trans hg.2.le))
+    (sub_le_self _ (mul_nonneg (probBelow_mem _ _).1 (recovered_nonneg h hw hs f))) h.funds.le
+  exact e.cost.le_fixedPoint_of_le_probBelow (e.cutoff_antitone h) hf.1 hg.1
+    (hf.2.symm.le.trans (e.cost.monotone_probBelow he)) hg.2
 
 /-- Change the fixed cost A and the responding candidate's opportunity cost of funds. -/
 def reprice (r : Reply) (A c : ℝ) : Reply := { r with fixed := A, price := c }
@@ -55,29 +54,29 @@ theorem higher_costs {A c : ℝ} (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 �
     sub_le_sub (div_le_div_of_nonneg_left h₀ hp hc) hA
   have hnet : r.netCutoff e f ≤ d.netCutoff e f :=
     div_le_div_of_nonneg_right (sub_le_sub_left
-      (mul_le_mul_of_nonneg_right (below_mono r.noise htr) h₀) _) h.funds.le
+      (mul_le_mul_of_nonneg_right (r.noise.monotone_probBelow htr) h₀) _) h.funds.le
   have hcut : r.netCutoff e f ≤ d.netCutoff e g := by
     by_contra! hlt
-    have hgf := hg.2.symm.le.trans ((below_mono e.cost hlt.le).trans hf.2.le)
+    have hgf := hg.2.symm.le.trans ((e.cost.monotone_probBelow hlt.le).trans hf.2.le)
     exact hlt.not_ge (hnet.trans
       (netCutoff_antitone (r := d) h hw hs (hp.trans_le hc) hg.1 hf.1 hgf))
-  have hfg := hf.2.symm.le.trans ((below_mono e.cost hcut).trans hg.2.le)
+  have hfg := hf.2.symm.le.trans ((e.cost.monotone_probBelow hcut).trans hg.2.le)
   refine ⟨?_, hcut, hfg⟩
   rcases hfg.eq_or_lt with he | hl
   · exact he ▸ htr
   by_contra! hrev
   have hpen : r.penalty e f ≤ d.penalty e g :=
-    mul_le_mul (below_mono r.noise hrev.le) (recovered_mono h hs hf.1 hg.1 hfg)
-      h₀ (below_mem _ _).1
+    mul_le_mul (r.noise.monotone_probBelow hrev.le) (recovered_mono h hs hf.1 hg.1 hfg)
+      h₀ (probBelow_mem _ _).1
   have hback : d.netCutoff e g ≤ r.netCutoff e f :=
     div_le_div_of_nonneg_right (sub_le_sub (e.gain_antitone h hf.1 hg.1 hfg) hpen) h.funds.le
-  exact hl.not_ge (hg.2.symm.le.trans ((below_mono e.cost hback).trans hf.2.le))
+  exact hl.not_ge (hg.2.symm.le.trans ((e.cost.monotone_probBelow hback).trans hf.2.le))
 
 /-- Lower verification costs enlarge the equilibrium audience and raise the reply cutoff.
 Verification costs are ordered by first-order stochastic dominance. -/
 theorem easier_search {D : ValueDistribution} (h : e.Regular) (hw : e.weight ≤ 1)
     (hs : 0 ≤ r.shift) (hp : 0 < r.price)
-    (hd : ∀ t, below e.search t ≤ below D t)
+    (hd : StochasticLE (D : Measure ℝ) (e.search : Measure ℝ))
     (hf : r.Equilibrium e f) (hg : r.Equilibrium { e with search := D } g) :
     ({ e with search := D } : Election).accepts g ≤ e.accepts f ∧
       r.trigger e f ≤ r.trigger { e with search := D } g := by
@@ -89,21 +88,21 @@ theorem easier_search {D : ValueDistribution} (h : e.Regular) (hw : e.weight ≤
     have hgf : g < f := by
       by_contra! hfg
       exact hrev.not_ge ((Election.accepts_antitone hr hf.1 hg.1 hfg).trans
-        (sub_le_sub_left (hd _) _))
+        (probAtLeast_le_of_stochasticLE hd _))
     have hgains : e.gain f ≤ d.gain g :=
       mul_le_mul (mul_le_mul_of_nonneg_left hrev.le h.votes)
-        (sub_le_sub_left (below_mono _ (e.threshold_mono h hg.1 hf.1 hgf.le)) _)
-        (sub_nonneg.mpr (below_mono _ (e.threshold_le h hf.1)))
-        (mul_nonneg h.votes (sub_nonneg.mpr (below_mem _ _).2))
+        (sub_le_sub_left (monotone_probBelow _ (e.threshold_mono h hg.1 hf.1 hgf.le)) _)
+        (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h hf.1)))
+        (mul_nonneg h.votes (D.probAtLeast_nonneg _))
     have hrec : r.recovered d g ≤ r.recovered e f :=
       recovery_mono h hs (sub_le_sub_left hrev.le _)
     have hpen : r.penalty d g ≤ r.penalty e f :=
-      mul_le_mul (below_mono r.noise (sub_le_sub_right
+      mul_le_mul (r.noise.monotone_probBelow (sub_le_sub_right
         (div_le_div_of_nonneg_right hrec hp.le) r.fixed)) hrec
-        (recovered_nonneg hr hw hs _) (below_mem _ _).1
+        (recovered_nonneg hr hw hs _) (probBelow_mem _ _).1
     have hnet : r.netCutoff e f ≤ r.netCutoff d g :=
       div_le_div_of_nonneg_right (sub_le_sub hgains hpen) h.funds.le
-    exact hgf.not_ge (hf.2.symm.le.trans ((below_mono e.cost hnet).trans hg.2.le))
+    exact hgf.not_ge (hf.2.symm.le.trans ((e.cost.monotone_probBelow hnet).trans hg.2.le))
   exact ⟨ha, sub_le_sub_right (div_le_div_of_nonneg_right
     (recovery_mono h hs (sub_le_sub_left ha _)) hp.le) _⟩
 

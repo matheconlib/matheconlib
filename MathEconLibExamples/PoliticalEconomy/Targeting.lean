@@ -30,7 +30,7 @@ Section III.B, Proposition 4 of the author's October 26, 2004 draft.
 @[expose] public section
 noncomputable section
 
-open MathEconLib Set
+open MathEconLib MathEconLib.ValueDistribution Set
 
 namespace MathEconLibExamples.Hatred.Election
 
@@ -43,10 +43,10 @@ def targeted (ρ x : ℝ) : Election :=
 
 /-- The exact local effect of the policy on the mass of switchers. -/
 theorem switching_deriv (ρ f x upper lower : ℝ)
-    (hu : HasDerivAt (below e.income) upper ((e.targeted ρ x).mean))
-    (hl : HasDerivAt (below e.income) lower ((e.targeted ρ x).threshold f)) :
-    HasDerivAt (fun t ↦ below e.income (e.targeted ρ t).mean -
-      below e.income ((e.targeted ρ t).threshold f))
+    (hu : HasDerivAt (e.income.probBelow) upper ((e.targeted ρ x).mean))
+    (hl : HasDerivAt (e.income.probBelow) lower ((e.targeted ρ x).threshold f)) :
+    HasDerivAt (fun t ↦ e.income.probBelow (e.targeted ρ t).mean -
+      e.income.probBelow ((e.targeted ρ t).threshold f))
       (upper * ρ - lower * (ρ + posterior e.q f * e.damage)) x := by
   have h₁ : HasDerivAt (fun t ↦ e.mean + ρ * t) ρ x := by
     simpa using ((hasDerivAt_id' x).const_mul ρ).const_add e.mean
@@ -65,12 +65,12 @@ theorem targeted_cutoff_lt {ρ x y f g : ℝ} (hρ : 0 ≤ ρ) (hxy : x < y)
     (hf : (e.targeted ρ y).Equilibrium f) (hg : (e.targeted ρ x).Equilibrium g)
     (hw : 0 < e.weight * e.accepts f)
     (hd : ∀ t ∈ Icc x y, ∃ upper lower : ℝ,
-      HasDerivAt (below e.income) upper (e.targeted ρ t).mean ∧
-      HasDerivAt (below e.income) lower ((e.targeted ρ t).threshold f) ∧
+      HasDerivAt (e.income.probBelow) upper (e.targeted ρ t).mean ∧
+      HasDerivAt (e.income.probBelow) lower ((e.targeted ρ t).threshold f) ∧
       0 ≤ lower ∧ upper * ρ < lower * (posterior e.q f * e.damage)) :
     (e.targeted ρ y).cutoff f < (e.targeted ρ x).cutoff g := by
-  let S := fun t ↦ below e.income (e.targeted ρ t).mean -
-    below e.income ((e.targeted ρ t).threshold f)
+  let S := fun t ↦ e.income.probBelow (e.targeted ρ t).mean -
+    e.income.probBelow ((e.targeted ρ t).threshold f)
   have hs : StrictAntiOn S (Icc x y) := by
     apply strictAntiOn_of_deriv_neg (convex_Icc x y)
     · intro t ht

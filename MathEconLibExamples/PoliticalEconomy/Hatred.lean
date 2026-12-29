@@ -6,8 +6,6 @@ Authors: Scott Duke Kominers
 module
 
 public import MathEconLibExamples.PoliticalEconomy.Voters
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -32,22 +30,9 @@ Section III.A and appendix, Propositions 2–3, October 26, 2004 draft.
 @[expose] public section
 noncomputable section
 
-open MathEconLib MeasureTheory Set
+open MathEconLib MathEconLib.ValueDistribution MeasureTheory Set
 
 namespace MathEconLibExamples.Hatred
-
-/-- The probability of falling strictly below the cutoff is continuous for atomless types. -/
-theorem continuous_below (D : ValueDistribution) [NullSingletonClass (D : Measure ℝ)] :
-    Continuous (below D) := by
-  have he : below D = fun t ↦ ∫ _ in Iio t, (1 : ℝ) ∂(D : Measure ℝ) := by
-    funext t
-    rw [below, D.probAtLeast_eq_one_sub_measure_Iio]
-    simp
-  rw [he, continuous_iff_continuousAt]
-  intro t
-  have h : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Iio (t + 1)) (D : Measure ℝ) :=
-    (integrable_const _).integrableOn
-  exact h.continuousOn_Iic_primitive_Iio.continuousAt (Iic_mem_nhds (by linarith))
 
 /-- Reduced parameters for the election in the harmless state. -/
 structure Election where
@@ -72,26 +57,19 @@ structure Election where
   /-- Candidate's private cost of fabrication. -/
   cost : ValueDistribution
 
-/-- One fixed-point argument covers the baseline and the countercampaign. -/
-theorem existsUnique_frequency {K : ℝ → ℝ} (D : ValueDistribution)
-    [NullSingletonClass (D : Measure ℝ)]
-    (hc : ContinuousOn K (Icc 0 1)) (ha : AntitoneOn K (Icc 0 1)) :
-    ∃! f, f ∈ Icc (0 : ℝ) 1 ∧ below D (K f) = f := by
-  obtain ⟨f, hf, he⟩ := exists_mem_Icc_isFixedPt_of_mapsTo
-    ((continuous_below D).comp_continuousOn hc) zero_le_one (fun _ _ ↦ below_mem _ _)
-  have hle {a b : ℝ} (ha' : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1)
-      (ea : below D (K a) = a) (eb : below D (K b) = b) : a ≤ b := by
-    by_contra! hba
-    exact hba.not_ge (ea.symm.le.trans ((below_mono D (ha hb ha' hba.le)).trans eb.le))
-  exact ⟨f, ⟨hf, he⟩, fun _ hg ↦
-    le_antisymm (hle hg.1 hf hg.2 he) (hle hf hg.1 he hg.2)⟩
-
 namespace Election
 
 variable (e : Election)
 
 /-- Fraction of in-group voters accepting a false warning. -/
-def accepts (f : ℝ) : ℝ := 1 - below e.search (searchCutoff e.q e.r f)
+def accepts (f : ℝ) : ℝ := e.search.probAtLeast (searchCutoff e.q e.r f)
+
+/-- At the opportunity cost of forgoing investigation, posted-price demand
+counts exactly the voters who accept the story, including indifferent voters. -/
+theorem accepts_eq_expectedAllocation (lo hi f : ℝ) :
+    e.accepts f = e.search.expectedAllocation
+      (SingleParameterProblem.postedPriceProblem lo hi (searchCutoff e.q e.r f)) :=
+  (e.search.expectedAllocation_postedPriceProblem lo hi _).symm
 
 /-- Highest income at which a believer weakly favors redistribution. -/
 def threshold (f : ℝ) : ℝ := e.mean - posterior e.q f * e.damage * e.base
@@ -99,11 +77,11 @@ def threshold (f : ℝ) : ℝ := e.mean - posterior e.q f * e.damage * e.base
 /-- Equation (2). The out-group's pro-redistribution vote share is unaffected by the story. -/
 def support (outside believers f : ℝ) : ℝ :=
   (1 - e.weight) * outside + e.weight *
-    ((1 - believers) * below e.income e.mean + believers * below e.income (e.threshold f))
+    ((1 - believers) * e.income.probBelow e.mean + believers * e.income.probBelow (e.threshold f))
 
 /-- Share switching away from redistribution in response to a false warning. -/
 def gain (f : ℝ) : ℝ :=
-  e.weight * e.accepts f * (below e.income e.mean - below e.income (e.threshold f))
+  e.weight * e.accepts f * (e.income.probBelow e.mean - e.income.probBelow (e.threshold f))
 
 /-- Vote accounting cancels the out-group term, even with unequal voting power. -/
 theorem gain_eq (outside f : ℝ) :
@@ -115,10 +93,10 @@ theorem gain_eq (outside f : ℝ) :
 monotonicity is imposed only on that interval, so bounded income support is allowed. -/
 theorem support_increases_iff {u v f : ℝ} (huv : u < v) (hw : 0 < e.weight)
     (hd : 0 < posterior e.q f * e.damage)
-    (hi : StrictMonoOn (below e.income) (uIcc e.mean (e.threshold f))) (outside : ℝ) :
+    (hi : StrictMonoOn (e.income.probBelow) (uIcc e.mean (e.threshold f))) (outside : ℝ) :
     e.support outside u f < e.support outside v f ↔ e.base < 0 := by
   rw [← sub_pos, show e.support outside v f - e.support outside u f =
-    e.weight * (v - u) * (below e.income (e.threshold f) - below e.income e.mean) by
+    e.weight * (v - u) * (e.income.probBelow (e.threshold f) - e.income.probBelow e.mean) by
       unfold support
       ring, mul_pos_iff_of_pos_left (mul_pos hw (sub_pos.mpr huv)), sub_pos,
     hi.lt_iff_lt left_mem_uIcc right_mem_uIcc, threshold, lt_sub_comm, sub_self]
@@ -142,7 +120,7 @@ theorem indifferent (hp : 0 < e.price) (outside f : ℝ) :
   ring
 
 /-- Fraction of candidates who fabricate given the probability anticipated by voters. -/
-def response (f : ℝ) : ℝ := below e.cost (e.cutoff f)
+def response (f : ℝ) : ℝ := e.cost.probBelow (e.cutoff f)
 
 /-- A consistent belief in the harmless state. Candidates choose routine campaigning at a tie. -/
 def Equilibrium (f : ℝ) : Prop := f ∈ Icc (0 : ℝ) 1 ∧ e.response f = f
@@ -165,8 +143,8 @@ structure Regular : Prop where
 /-- A larger verification threshold means fewer voters accept a fabricated warning. -/
 theorem accepts_antitone {e : Election} (h : e.Regular) : AntitoneOn e.accepts (Icc 0 1) := by
   intro f hf g hg hfg
-  exact sub_le_sub_left (below_mono _ (mul_le_mul_of_nonneg_right
-    (sub_le_sub_left (posterior_antitone h.prior hf hg hfg) 1) h.protection)) _
+  exact e.search.antitone_probAtLeast (mul_le_mul_of_nonneg_right
+    (sub_le_sub_left (posterior_antitone h.prior hf hg hfg) 1) h.protection)
 
 /-- The income cutoff moves toward the ordinary voting threshold. -/
 theorem threshold_mono (h : e.Regular) : MonotoneOn e.threshold (Icc 0 1) := by
@@ -184,9 +162,9 @@ who do not check change their votes over a smaller income interval. -/
 theorem gain_antitone (h : e.Regular) : AntitoneOn e.gain (Icc 0 1) := by
   intro f hf g hg hfg
   exact mul_le_mul (mul_le_mul_of_nonneg_left (accepts_antitone h hf hg hfg) h.votes)
-    (sub_le_sub_left (below_mono _ (e.threshold_mono h hf hg hfg)) _)
-    (sub_nonneg.mpr (below_mono _ (e.threshold_le h hg)))
-    (mul_nonneg h.votes (sub_nonneg.mpr (below_mem _ _).2))
+    (sub_le_sub_left (monotone_probBelow _ (e.threshold_mono h hf hg hfg)) _)
+    (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h hg)))
+    (mul_nonneg h.votes (e.search.probAtLeast_nonneg _))
 
 theorem cutoff_antitone (h : e.Regular) : AntitoneOn e.cutoff (Icc 0 1) :=
   fun _ hf _ hg hfg ↦ div_le_div_of_nonneg_right (e.gain_antitone h hf hg hfg) h.funds.le
@@ -195,9 +173,8 @@ theorem cutoff_antitone (h : e.Regular) : AntitoneOn e.cutoff (Icc 0 1) :=
 equilibrium belief for the second election, despite the endogenous change in credibility. -/
 theorem equilibrium_le {e' : Election} {f g : ℝ} (h : e'.Regular) (hf : e.Equilibrium f)
     (hg : e'.Equilibrium g) (hc : e.response f ≤ e'.response f) : f ≤ g := by
-  by_contra! hgf
-  exact (not_le.mpr hgf) (hf.2.symm.le.trans (hc.trans
-    (((below_mono _) (e'.cutoff_antitone h hg.1 hf.1 hgf.le)).trans hg.2.le)))
+  exact e'.cost.le_fixedPoint_of_le_probBelow (e'.cutoff_antitone h) hf.1 hg.1
+    (hf.2.symm.le.trans hc) hg.2
 
 /-- Consistency pins down a unique probability whenever an equilibrium exists, even at atoms. -/
 theorem unique {f g : ℝ} (h : e.Regular) (hf : e.Equilibrium f) (hg : e.Equilibrium g) :
@@ -212,19 +189,19 @@ theorem continuous_accepts_gain (h : e.Regular)
     continuousOn_const.div (continuousOn_const.add (continuousOn_const.mul continuousOn_id))
       (fun _ hf ↦ (warning_pos h.prior hf.1).ne')
   have ha : ContinuousOn e.accepts (Icc (0 : ℝ) 1) :=
-    continuousOn_const.sub ((continuous_below _).comp_continuousOn
-      ((continuousOn_const.sub hp).mul continuousOn_const))
+    e.search.continuous_probAtLeast.comp_continuousOn
+      ((continuousOn_const.sub hp).mul continuousOn_const)
   have ht : ContinuousOn e.threshold (Icc (0 : ℝ) 1) :=
     continuousOn_const.sub ((hp.mul continuousOn_const).mul continuousOn_const)
   exact ⟨ha, (continuousOn_const.mul ha).mul
-    (continuousOn_const.sub ((continuous_below _).comp_continuousOn ht))⟩
+    (continuousOn_const.sub ((continuous_probBelow _).comp_continuousOn ht))⟩
 
 /-- Proposition 3 with endogenous beliefs. Atomless type laws give existence by continuity.
 The cutoff moves against the conjectured frequency of fabrication, giving uniqueness. -/
 theorem existsUnique_equilibrium (h : e.Regular)
     [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)]
     [NullSingletonClass (e.cost : Measure ℝ)] : ∃! f, e.Equilibrium f := by
-  exact existsUnique_frequency e.cost ((e.continuous_accepts_gain h).2.div_const e.price)
+  exact e.cost.existsUnique_probBelow_fixedPoint ((e.continuous_accepts_gain h).2.div_const e.price)
     (e.cutoff_antitone h)
 
 end Election

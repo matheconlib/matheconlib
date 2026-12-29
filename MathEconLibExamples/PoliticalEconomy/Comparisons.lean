@@ -24,7 +24,7 @@ Proposition 3(a)–(d) in the author's October 26, 2004 draft.
 @[expose] public section
 noncomputable section
 
-open MathEconLib Set
+open MathEconLib MathEconLib.ValueDistribution MeasureTheory Set
 
 namespace MathEconLibExamples.Hatred.Election
 
@@ -39,7 +39,7 @@ theorem cutoff_lt_of_lt (hd : d.Regular) (hf : e.Equilibrium f) (hg : d.Equilibr
     rw [← hg.2, ← hf.2]
     unfold response
     rw [hc]
-    exact below_mono _ hle
+    exact monotone_probBelow _ hle
   exact h.not_ge ((d.cutoff_antitone hd hg.1 hf.1 hgf).trans hle)
 
 /-- The weak comparison also gives the direction of the equilibrium frequency. -/
@@ -49,14 +49,14 @@ theorem cutoff_le_of_le (hd : d.Regular) (hf : e.Equilibrium f) (hg : d.Equilibr
   have hresp : e.response f ≤ d.response f := by
     unfold response
     rw [hc]
-    exact below_mono _ h
+    exact monotone_probBelow _ h
   refine ⟨?_, e.equilibrium_le hd hf hg hresp⟩
   by_contra! hlt
   have hgf : g ≤ f := by
     rw [← hg.2, ← hf.2]
     unfold response
     rw [hc]
-    exact below_mono _ hlt.le
+    exact monotone_probBelow _ hlt.le
   exact hlt.not_ge (h.trans (d.cutoff_antitone hd hg.1 hf.1 hgf))
 
 /-- Proposition 3(a)–(c), jointly. Increasing the prior, damage, transfer base,
@@ -70,7 +70,7 @@ theorem compare_equilibria (he : e.Regular) (hd : d.Regular)
     (hc : e.cost = d.cost) (hi : e.income = d.income) (hm : e.mean = d.mean)
     (hq : e.q ≤ d.q) (hr : d.r ≤ e.r) (hb : e.base ≤ d.base)
     (hh : e.damage ≤ d.damage) (hw : e.weight ≤ d.weight) (hp : d.price ≤ e.price)
-    (hs : ∀ t, below d.search t ≤ below e.search t) :
+    (hs : StochasticLE (e.search : Measure ℝ) (d.search : Measure ℝ)) :
     e.cutoff f ≤ d.cutoff g ∧ f ≤ g := by
   have hu : posterior e.q f ≤ posterior d.q f := by
     rw [posterior, posterior, div_le_div_iff₀ (warning_pos he.prior hf.1.1)
@@ -82,24 +82,24 @@ theorem compare_equilibria (he : e.Regular) (hd : d.Regular)
     (div_le_one (warning_pos hd.prior hf.1.1)).mpr
       (le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hd.prior.2) hf.1.1))
   have ha : e.accepts f ≤ d.accepts f := by
-    apply sub_le_sub_left
-    exact (hs _).trans (below_mono _ (mul_le_mul (sub_le_sub_left hu 1) hr
-      hd.protection (sub_nonneg.mpr (hu.trans hupp))))
+    exact (probAtLeast_le_of_stochasticLE hs _).trans
+      (d.search.antitone_probAtLeast (mul_le_mul (sub_le_sub_left hu 1) hr
+        hd.protection (sub_nonneg.mpr (hu.trans hupp))))
   have ht : d.threshold f ≤ e.threshold f := by
     unfold threshold
     rw [hm]
     exact sub_le_sub_left (mul_le_mul (mul_le_mul hu hh he.harm (hpos.trans hu))
       hb he.transfer (mul_nonneg (hpos.trans hu) hd.harm)) _
-  have he₀ : 0 ≤ below e.income e.mean - below e.income (e.threshold f) :=
-    sub_nonneg.mpr (below_mono _ (sub_le_self _ (mul_nonneg (mul_nonneg hpos he.harm)
+  have he₀ : 0 ≤ e.income.probBelow e.mean - e.income.probBelow (e.threshold f) :=
+    sub_nonneg.mpr (monotone_probBelow _ (sub_le_self _ (mul_nonneg (mul_nonneg hpos he.harm)
       he.transfer)))
-  have ha₀ : 0 ≤ e.accepts f := sub_nonneg.mpr (below_mem _ _).2
+  have ha₀ : 0 ≤ e.accepts f := e.search.probAtLeast_nonneg _
   have hgain : e.gain f ≤ d.gain f := by
     unfold gain
     refine mul_le_mul (mul_le_mul hw ha ha₀ hd.votes) ?_ he₀
       (mul_nonneg hd.votes (ha₀.trans ha))
     rw [hm, hi]
-    exact sub_le_sub_left (below_mono _ ht) _
+    exact sub_le_sub_left (monotone_probBelow _ ht) _
   exact cutoff_le_of_le hd hf hg hc (div_le_div₀
     ((mul_nonneg (mul_nonneg he.votes ha₀) he₀ : 0 ≤ e.gain f).trans hgain) hgain hd.funds hp)
 
@@ -107,7 +107,7 @@ theorem compare_equilibria (he : e.Regular) (hd : d.Regular)
 fabrication even after the improvement in credibility is taken into account. -/
 theorem frequency_le_of_cost (he : e.Regular) (hf : e.Equilibrium f)
     {cost : ValueDistribution} (hg : ({ e with cost := cost } : Election).Equilibrium g)
-    (hc : ∀ t, below cost t ≤ below e.cost t) : g ≤ f :=
-  equilibrium_le _ he hg hf (hc _)
+    (hc : StochasticLE (e.cost : Measure ℝ) (cost : Measure ℝ)) : g ≤ f :=
+  equilibrium_le _ he hg hf (probBelow_le_of_stochasticLE hc _)
 
 end MathEconLibExamples.Hatred.Election

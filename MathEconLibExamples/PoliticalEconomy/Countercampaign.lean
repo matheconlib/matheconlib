@@ -6,7 +6,6 @@ Authors: Scott Duke Kominers
 module
 
 public import MathEconLibExamples.PoliticalEconomy.Comparisons
-import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -32,7 +31,7 @@ The identity `audience_difference` quantifies the effect of the two conventions.
 @[expose] public section
 noncomputable section
 
-open MathEconLib Set MeasureTheory
+open MathEconLib MathEconLib.ValueDistribution Set MeasureTheory
 
 namespace MathEconLibExamples.Hatred
 
@@ -61,7 +60,7 @@ theorem receptive_iff {taxGap : ℝ} (ht : 0 < taxGap) (mean income w : ℝ) :
 
 /-- Receptive voters in a group with income law D who switch to the responding candidate. -/
 def swing (D : ValueDistribution) (mean : ℝ) : ℝ :=
-  below D (mean + r.shift) - below D mean
+  probBelow D (mean + r.shift) - probBelow D mean
 
 /-- Votes recovered if the fraction of receptive in-group voters is u. -/
 def recovery (u : ℝ) : ℝ :=
@@ -92,7 +91,7 @@ theorem reply_indifferent (hp : 0 < r.price) (f : ℝ) :
   rw [trigger, add_sub_cancel, mul_div_cancel₀ _ hp.ne']
 
 /-- Expected loss from inducing a reply. -/
-def penalty (f : ℝ) : ℝ := below r.noise (r.trigger e f) * r.recovered e f
+def penalty (f : ℝ) : ℝ := r.noise.probBelow (r.trigger e f) * r.recovered e f
 
 /-- Sender's cutoff after accounting for the risk of a reply. -/
 def netCutoff (f : ℝ) : ℝ := (e.gain f - r.penalty e f) / e.price
@@ -103,7 +102,7 @@ theorem send_iff (hp : 0 < e.price) (f k : ℝ) :
   rw [netCutoff, lt_div_iff₀ hp, lt_sub_iff_add_lt, mul_comm k]
 
 /-- The reply rule is anticipated by senders, and voters forecast the resulting frequency. -/
-def Equilibrium (f : ℝ) : Prop := f ∈ Icc (0 : ℝ) 1 ∧ below e.cost (r.netCutoff e f) = f
+def Equilibrium (f : ℝ) : Prop := f ∈ Icc (0 : ℝ) 1 ∧ e.cost.probBelow (r.netCutoff e f) = f
 
 variable {r e}
 
@@ -111,15 +110,13 @@ theorem recovery_mono (h : e.Regular) (hs : 0 ≤ r.shift) :
     Monotone (r.recovery e) := by
   intro u v huv
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left huv h.votes)
-    (sub_nonneg.mpr (below_mono _ (le_add_of_nonneg_right hs))))
+    (sub_nonneg.mpr (monotone_probBelow _ (le_add_of_nonneg_right hs))))
 
 theorem recovered_nonneg (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift) (f : ℝ) :
     0 ≤ r.recovered e f := by
   have h₀ (D : ValueDistribution) : 0 ≤ r.swing D e.mean :=
-    sub_nonneg.mpr (below_mono _ (le_add_of_nonneg_right hs))
-  have hu : 0 ≤ 1 - e.accepts f := by
-    rw [Election.accepts, sub_sub_cancel]
-    exact (below_mem _ _).1
+    sub_nonneg.mpr (monotone_probBelow _ (le_add_of_nonneg_right hs))
+  have hu : 0 ≤ 1 - e.accepts f := sub_nonneg.mpr (e.search.probAtLeast_le_one _)
   exact add_nonneg (mul_nonneg (sub_nonneg.mpr hw) (h₀ _))
     (mul_nonneg (mul_nonneg h.votes hu) (h₀ _))
 
@@ -133,8 +130,8 @@ theorem penalty_mono (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift)
     (hp : 0 < r.price) : MonotoneOn (r.penalty e) (Icc 0 1) := by
   intro u hu v hv huv
   have hr := recovered_mono h hs hu hv huv
-  exact mul_le_mul (below_mono _ (sub_le_sub_right
-    (div_le_div_of_nonneg_right hr hp.le) _)) hr (recovered_nonneg h hw hs u) (below_mem _ _).1
+  exact mul_le_mul (monotone_probBelow _ (sub_le_sub_right
+    (div_le_div_of_nonneg_right hr hp.le) _)) hr (recovered_nonneg h hw hs u) (probBelow_mem _ _).1
 
 /-- As warnings lose credibility the sender both gains fewer votes and risks a larger loss. -/
 theorem netCutoff_antitone (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift)
@@ -155,9 +152,9 @@ theorem existsUnique_equilibrium (h : e.Regular) (hw : e.weight ≤ 1)
     continuousOn_const.add ((continuousOn_const.mul (continuousOn_const.sub ha)).mul
       continuousOn_const)
   have hc : ContinuousOn (r.penalty e) (Icc (0 : ℝ) 1) :=
-    ((continuous_below _).comp_continuousOn
+    ((continuous_probBelow _).comp_continuousOn
       ((hr.div_const _).sub continuousOn_const)).mul hr
-  exact existsUnique_frequency e.cost ((hg.sub hc).div_const e.price)
+  exact e.cost.existsUnique_probBelow_fixedPoint ((hg.sub hc).div_const e.price)
     (netCutoff_antitone h hw hs hp)
 
 end Reply

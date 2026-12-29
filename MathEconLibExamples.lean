@@ -65,7 +65,6 @@ public import MathEconLibExamples.Mechanism.SecondPricePivot
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
 public import MathEconLibExamples.Optimization.Liquidation
-public import MathEconLibExamples.PoliticalEconomy.Targeting
 public import MathEconLibExamples.PoliticalEconomy.UniformElection
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.PriceIndex.TwoRegionCES
