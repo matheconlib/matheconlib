@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import MathEconLib.FixedIncome.QuoteGrid
+public import MathEconLib.Finance.FixedIncome.QuoteGrid
 import Mathlib.Tactic.NormNum
 
 /-! A quoted intermediate price halves the sharp reserve for the same signed schedule. -/

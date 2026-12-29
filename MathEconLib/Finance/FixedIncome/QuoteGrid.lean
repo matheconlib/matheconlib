@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import MathEconLib.FixedIncome.CurveReserve
+public import MathEconLib.Finance.FixedIncome.CurveReserve
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
