@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Georges Khater and MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Georges Khater, Yuanhongde Wang and MathEconLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Georges Khater, MathEconLib contributors
+Authors: Georges Khater, MathEconLib contributors, Yuanhongde Wang
 -/
 module
 
@@ -134,6 +134,68 @@ theorem sup_thresholdGenerator_matching (μ : mkt.StableMatching) :
     have hcoord := (le_iff_menWeaklyPrefer mkt).mp hmember m
     rw [thresholdGenerator_matching mkt μ m] at hcoord
     exact hcoord
+
+/-- If each man and woman can meet their thresholds together in some stable matching,
+the join of the men's threshold generators is the least stable matching meeting all
+thresholds in the men's order. Thus every woman weakly prefers it to every other
+feasible stable matching. The pairwise witnesses need not match the two agents
+to each other. -/
+theorem isLeast_iSup_thresholdGenerator (a : M → Option W) (b : W → Option M)
+    (h : ∀ m w, ∃ μ : mkt.StableMatching,
+      mkt.leM m (a m) (μ.matching m) ∧ mkt.leW w (b w) (μ.matching.symm w)) :
+    IsLeast {μ : mkt.StableMatching | (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+      ∀ w, mkt.leW w (b w) (μ.matching.symm w)}
+      (⨆ m, thresholdGenerator mkt m (a m)) := by
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · intro m
+    cases ha : a m with
+    | none => exact (⨆ i, thresholdGenerator mkt i (a i)).isStable.1.1 m
+    | some w =>
+      obtain ⟨μ, hm, _⟩ := h m w
+      rw [← ha]
+      exact (thresholdGenerator_le_iff mkt ⟨μ, hm⟩ _).mp
+        (le_iSup (fun i => thresholdGenerator mkt i (a i)) m)
+  · intro w
+    cases hb : b w with
+    | none => exact (⨆ i, thresholdGenerator mkt i (a i)).isStable.1.2 w
+    | some m =>
+      obtain ⟨μ, _, hw⟩ := h m w
+      -- In the original order, the generator on the other side is an upper bound
+      -- for every man's generator, hence also for their join.
+      obtain ⟨ν, hν⟩ := (symmEquiv mkt).surjective (thresholdGenerator mkt.symm w (b w))
+      rw [← hb]
+      apply (thresholdGenerator_le_iff mkt.symm ⟨symmEquiv mkt μ, hw⟩
+        (symmEquiv mkt (⨆ i, thresholdGenerator mkt i (a i)))).mp
+      rw [← hν]
+      apply (symmOrderIso mkt).monotone
+      apply iSup_le
+      intro i
+      obtain ⟨ρ, hi, hw'⟩ := h i w
+      refine (thresholdGenerator_le mkt hi).trans ?_
+      apply (symmOrderIso mkt).le_iff_le.mp
+      change symmEquiv mkt ν ≤ symmEquiv mkt ρ
+      rw [hν]
+      exact thresholdGenerator_le mkt.symm hw'
+  · intro μ hμ
+    exact iSup_le fun m => thresholdGenerator_le mkt (hμ.1 m)
+
+omit [Fintype M] [Fintype W] in
+/-- Two-sided partner thresholds are jointly feasible exactly when every cross-side
+pair of thresholds is feasible. No separate individual feasibility or nonemptiness
+assumptions are needed: if one side is empty, the other can only ask for `none`. -/
+theorem exists_meeting_thresholds_iff_pairwise [Finite M] [Finite W]
+    (a : M → Option W) (b : W → Option M) :
+    (∃ μ : mkt.StableMatching, (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+      ∀ w, mkt.leW w (b w) (μ.matching.symm w)) ↔
+    ∀ m w, ∃ μ : mkt.StableMatching,
+      mkt.leM m (a m) (μ.matching m) ∧ mkt.leW w (b w) (μ.matching.symm w) := by
+  constructor
+  · rintro ⟨μ, ha, hb⟩ m w
+    exact ⟨μ, ha m, hb w⟩
+  · intro h
+    let := Fintype.ofFinite M
+    let := Fintype.ofFinite W
+    exact ⟨_, (isLeast_iSup_thresholdGenerator mkt a b h).1⟩
 
 /-- Every intrinsic join-irreducible has a coordinate threshold that generates it. -/
 theorem exists_thresholdGenerator_eq (j : {μ : mkt.StableMatching // SupIrred μ}) :
