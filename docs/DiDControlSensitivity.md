@@ -171,6 +171,10 @@ uses the call `identify rule query data`. Lean uses the types
 of the rule and the query to select the maps passed to `identifiedSet` at
 elaboration time. The researcher chooses the assumptions. Lean checks which
 values a compatible model can deliver. An empty set records an incompatible model.
+The theorem `identify_trend_att_data` gives the sharp ATT band for any recorded
+outcome panel with the same cohorts and population weights, so one design can
+be reused across outcomes. The trend restrictions still need a justification
+for each outcome.
 
 * A mean parallel-trends model specifies the missing mean. It leaves the distribution
   otherwise unrestricted. Monotone changes-in-changes instead uses common outcome
@@ -190,6 +194,10 @@ values a compatible model can deliver. An empty set records an incompatible mode
 When the researcher assumes that at least one model holds for the whole
 population, `identify_alternative` takes the union of the attainable targets.
 Requiring all restrictions together calls for a single compatible model.
+In [the three-unit example](../MathEconLibTest/Econometrics/DiDSensitivity.lean),
+the two contrasts are 1 and 2. Exact parallel trends for both controls give
+an empty set. If at least one control satisfies exact parallel trends, the
+sharp set is the two points `{1, 2}`. No intermediate value is feasible.
 A comparison with [Tetsuya Kaji’s changes-in-changes model](https://github.com/matheconlib/matheconlib/pull/1216)
 is a separate exercise outside this PR. It adds no dependency here.
 
@@ -215,6 +223,7 @@ import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityWeights
 open MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity
 #check identify
 #check identify_trend_att
+#check identify_trend_att_data
 #check identify_alternative
 #check identify_joint_eq
 #check Design.identifiedSet_eq
