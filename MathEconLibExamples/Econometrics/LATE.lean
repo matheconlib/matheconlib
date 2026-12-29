@@ -7,10 +7,8 @@ module
 
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLibExamples.Econometrics.BoundedExclusion
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
+import MathEconLib.Econometrics.CausalInference.GrossFlow
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
@@ -34,8 +32,9 @@ The development reuses `BinaryInstrumentData` from the bounded-exclusion example
 its `groupMean`, `contrast`, `firstStage`, `reducedForm`, and `waldRatio`, and nothing else from
 that file. The observed data of a potential-outcomes model are a binary-instrument law whose
 regressor is the treatment indicator, so `waldRatio` is the same estimand in both developments.
-Group-mean congruence uses `FinDist.expect_conditionalOn_congr`. The other finite-law helpers are
-private to this file and follow from `FinDist.expect_mixture` and `FinDist.expect_eq_sum_support`.
+The group means use the conditioning lemmas for `FinDist`. Under monotonicity, the first stage and
+reduced form follow from the gross-flow identities for `PotentialResponse.NoExit`, with weights
+one and the individual treatment effect, respectively.
 
 ## Main definitions
 
@@ -104,21 +103,12 @@ namespace MathEconLib.Examples.Econometrics
 
 /-! ### Finite-law helpers
 
-These are general statements about `FinDist`, kept private here. The total-expectation identity
-is obtained from the existing `FinDist.expect_mixture`, by writing a law as the mixture of its two
-conditional laws on complementary events of positive probability, and support congruence
-from `FinDist.expect_eq_sum_support`. -/
+The two instrument groups partition the population. Weighting each conditional expectation by
+its group probability reduces total expectation to adding the two truncated outcomes. -/
 
 section FinDistHelpers
 
 variable {α : Type*} [Fintype α]
-
-/-- An expectation depends only on the values of the function at outcomes of positive
-probability. -/
-private theorem expect_congr_of_pmf_pos (d : FinDist α) {f g : α → ℝ}
-    (h : ∀ x, 0 < d.pmf x → f x = g x) : d.expect f = d.expect g := by
-  rw [FinDist.expect_eq_sum_support, FinDist.expect_eq_sum_support]
-  exact Finset.sum_congr rfl fun x hx ↦ by rw [h x (Finset.mem_filter.mp hx).2]
 
 /-- An event and its complement have total probability one. -/
 private theorem probEvent_add_probEvent (d : FinDist α) (e e' : Set α) [DecidablePred (· ∈ e)]
@@ -129,28 +119,12 @@ private theorem probEvent_add_probEvent (d : FinDist α) (e e' : Set α) [Decida
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   by_cases hx : x ∈ e <;> simp [hx, he']
 
-/-- A law is the mixture of its conditional laws given an event and its complement, weighted by
-their probabilities. -/
-private theorem eq_mixture_conditionalOn (d : FinDist α) (e e' : Set α) [DecidablePred (· ∈ e)]
-    [DecidablePred (· ∈ e')] (he' : ∀ x, x ∈ e' ↔ x ∉ e) (hpos : 0 < d.probEvent e)
-    (hpos' : 0 < d.probEvent e') :
-    d = FinDist.mixture ⟨d.probEvent e, d.probEvent_nonneg e,
-      by linarith [probEvent_add_probEvent d e e' he']⟩
-      (d.conditionalOn e hpos) (d.conditionalOn e' hpos') := by
-  have hsum := probEvent_add_probEvent d e e' he'
-  refine FinDist.ext _ _ fun x ↦ ?_
-  rw [FinDist.mixture_pmf]
-  simp only [FinDist.pmf_eq_coe, FinDist.conditionalOn_apply]
-  by_cases hx : x ∈ e
-  · rw [FinDist.condProb_eq_of_pos _ _ hx hpos,
-      FinDist.condProb_eq_zero_of_notMem _ _ fun h ↦ (he' x).mp h hx]
-    field_simp
-    ring
-  · rw [FinDist.condProb_eq_zero_of_notMem _ _ hx,
-      FinDist.condProb_eq_of_pos _ _ ((he' x).mpr hx) hpos',
-      show 1 - d.probEvent e = d.probEvent e' by linarith]
-    field_simp
-    ring
+/-- Express the event-weighted mean using the positive-mass conditional law. -/
+private theorem expect_ite_eq_probEvent_mul (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
+    (hpos : 0 < d.probEvent e) (f : α → ℝ) :
+    d.expect (fun x ↦ if x ∈ e then f x else 0) =
+      d.probEvent e * (d.conditionalOn e hpos).expect f :=
+  (d.probEvent_smul_expect_conditionalOnOrSelf e f).symm
 
 /-- **Total expectation.** An expectation is the probability-weighted average of the conditional
 expectations given an event and given its complement. -/
@@ -159,28 +133,16 @@ private theorem expect_eq_probEvent_mul_add (d : FinDist α) (e e' : Set α)
     (hpos : 0 < d.probEvent e) (hpos' : 0 < d.probEvent e') (f : α → ℝ) :
     d.expect f = d.probEvent e * (d.conditionalOn e hpos).expect f +
       d.probEvent e' * (d.conditionalOn e' hpos').expect f := by
-  conv_lhs => rw [eq_mixture_conditionalOn d e e' he' hpos hpos']
-  rw [FinDist.expect_mixture]
-  change d.probEvent e • _ + (1 - d.probEvent e) • _ = _
-  rw [smul_eq_mul, smul_eq_mul]
-  linear_combination -(d.conditionalOn e' hpos').expect f * probEvent_add_probEvent d e e' he'
-
-/-- The expectation of a function truncated to a positive-probability event is the probability of
-the event times the conditional expectation given it. -/
-private theorem expect_ite_eq_probEvent_mul (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
-    (hpos : 0 < d.probEvent e) (f : α → ℝ) :
-    d.expect (fun x ↦ if x ∈ e then f x else 0) =
-      d.probEvent e * (d.conditionalOn e hpos).expect f := by
-  rw [FinDist.expect_conditionalOn, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul,
-    FinDist.expect_eq_sum, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  split_ifs <;> simp
+  rw [← expect_ite_eq_probEvent_mul, ← expect_ite_eq_probEvent_mul, ← FinDist.expect_add]
+  congr 1
+  funext x
+  by_cases hx : x ∈ e <;> simp [hx, he']
 
 /-- An event probability is the expectation of the event indicator. -/
 private theorem probEvent_eq_expect_ite (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
     d.probEvent e = d.expect (fun x ↦ if x ∈ e then 1 else 0) := by
-  rw [FinDist.probEvent_eq_sum_ite, FinDist.expect_eq_sum]
-  exact Finset.sum_congr rfl fun x _ ↦ by split_ifs <;> simp
+  simpa only [FinDist.expect_const, smul_eq_mul, mul_one] using
+    d.probEvent_smul_expect_conditionalOnOrSelf e (fun _ ↦ (1 : ℝ))
 
 /-- The expectation of a function of a variable `π` is the sum over the values of `π` of the
 function's value times the probability of that value. -/
@@ -363,34 +325,19 @@ private theorem contrast_eq_expect_sub (hind : M.InstrumentIndependent)
     M.groupMean_congr false (Y := fun ω ↦ g false (M.potentialTreatment · ω)
       (M.potentialOutcome · ω)) fun ω hω ↦ by rw [hX, hω],
     M.groupMean_eq_expect hind, M.groupMean_eq_expect hind]
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, ← Finset.sum_sub_distrib, mul_sub]
+  rw [FinDist.expect_sub]
 
-/-- Without defiers, the treatment response `D(1) - D(0)` is the complier indicator at every state
-of positive probability. -/
-private theorem treatmentResponse_eq_ite (hmono : M.NoDefiers) {ω : Ω} (hω : 0 < M.law ω) :
-    boolIndicator (M.potentialTreatment true ω) - boolIndicator (M.potentialTreatment false ω) =
-      if ω ∈ M.compliers then 1 else 0 := by
-  have h := hmono ω hω
-  split_ifs with hc
-  · obtain ⟨h₁, h₀⟩ := hc
-    simp [boolIndicator, h₁, h₀]
-  · simp only [compliers, Set.mem_ofPred_eq, not_and] at hc
-    cases h₁ : M.potentialTreatment true ω <;> cases h₀ : M.potentialTreatment false ω <;>
-      simp_all [boolIndicator]
+/-- No defiers means no positive-mass unit exits treatment when the instrument is turned on. -/
+private theorem noExit_of_noDefiers (hmono : M.NoDefiers) :
+    PotentialResponse.NoExit M.potentialTreatment {ω | 0 < M.law.pmf ω} {true} false true := by
+  intro ω hω ht
+  exact hmono ω hω ht
 
-/-- Without defiers, the outcome response `Y(D(1)) - Y(D(0))` is the treatment effect for
-compliers and zero for everyone else, at every state of positive probability. -/
-private theorem outcomeResponse_eq_ite (hmono : M.NoDefiers) {ω : Ω} (hω : 0 < M.law ω) :
-    M.potentialOutcome (M.potentialTreatment true ω) ω -
-        M.potentialOutcome (M.potentialTreatment false ω) ω =
-      if ω ∈ M.compliers then M.potentialOutcome true ω - M.potentialOutcome false ω else 0 := by
-  have h := hmono ω hω
-  split_ifs with hc
-  · obtain ⟨h₁, h₀⟩ := hc
-    simp [h₁, h₀]
-  · simp only [compliers, Set.mem_ofPred_eq, not_and] at hc
-    cases h₁ : M.potentialTreatment true ω <;> cases h₀ : M.potentialTreatment false ω <;>
-      simp_all
+/-- Compliers are precisely the units that enter treatment when the instrument is turned on. -/
+private theorem mem_compliers_iff_enter (ω : Ω) :
+    ω ∈ M.compliers ↔ M.potentialTreatment false ω ∉ ({true} : Set Bool) ∧
+      M.potentialTreatment true ω ∈ ({true} : Set Bool) := by
+  simp [compliers, and_comm]
 
 /-- **The first stage counts compliers.** Under independence and monotonicity, the first stage is
 the probability that a unit is a complier. -/
@@ -400,10 +347,10 @@ theorem firstStage_eq_probEvent_compliers (hind : M.InstrumentIndependent)
   rw [BinaryInstrumentData.firstStage, M.contrast_eq_expect_sub hind
     M.toBinaryInstrumentData.regressor (fun z d _ ↦ boolIndicator (d z)) fun ω ↦ rfl]
   beta_reduce
-  rw [expect_congr_of_pmf_pos M.law fun ω hω ↦ M.treatmentResponse_eq_ite hmono hω,
-    FinDist.probEvent_eq_sum_ite, FinDist.expect_eq_sum]
-  refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  split_ifs <;> simp
+  rw [FinDist.expect_sub]
+  simpa only [probEvent_eq_expect_ite, boolIndicator, Set.mem_ofPred_eq, Set.mem_singleton_iff,
+    M.mem_compliers_iff_enter] using
+    ((M.noExit_of_noDefiers hmono).probEvent_enter_eq (μ := M.law)).symm
 
 /-- **Imbens–Angrist (1994), Theorem 1.** If the instrument is independent of the potential
 treatments and outcomes, no unit is a defier, and compliers have positive probability, then the
@@ -415,9 +362,17 @@ theorem waldRatio_eq_late (hind : M.InstrumentIndependent) (hmono : M.NoDefiers)
       M.toBinaryInstrumentData.reducedForm = M.law.probEvent M.compliers * M.late hC := by
     rw [BinaryInstrumentData.reducedForm, M.contrast_eq_expect_sub hind
       M.toBinaryInstrumentData.outcome (fun z d y ↦ y (d z)) fun ω ↦ rfl]
-    beta_reduce
-    rw [expect_congr_of_pmf_pos M.law fun ω hω ↦ M.outcomeResponse_eq_ite hmono hω, late,
-      expect_ite_eq_probEvent_mul]
+    let g : Ω → ℝ := fun ω ↦ M.potentialOutcome true ω - M.potentialOutcome false ω
+    have hdiff : (fun ω ↦ M.potentialOutcome (M.potentialTreatment true ω) ω -
+        M.potentialOutcome (M.potentialTreatment false ω) ω) =
+        (fun ω ↦ (if M.potentialTreatment true ω ∈ ({true} : Set Bool) then g ω else 0) -
+          (if M.potentialTreatment false ω ∈ ({true} : Set Bool) then g ω else 0)) := by
+      funext ω
+      cases M.potentialTreatment true ω <;> cases M.potentialTreatment false ω <;> simp [g]
+    rw [hdiff, FinDist.expect_sub, ← (M.noExit_of_noDefiers hmono).expect_enter_eq g,
+      late, ← expect_ite_eq_probEvent_mul]
+    exact congrArg M.law.expect <| funext fun ω ↦
+      ite_cond_congr (propext (M.mem_compliers_iff_enter ω).symm)
   rw [BinaryInstrumentData.waldRatio, hreduced, M.firstStage_eq_probEvent_compliers hind hmono,
     mul_div_cancel_left₀ _ hC.ne']
 
