@@ -154,6 +154,13 @@ import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.FiniteLP
+import MathEconLibTest.Optimization.Investment
+import MathEconLibTest.Optimization.MixedPrice
+import MathEconLibTest.Optimization.PriceFrontier
+import MathEconLibTest.Optimization.QuoteLifetime
+import MathEconLibTest.Optimization.ResourceAcquisition
+import MathEconLibTest.Optimization.SharedInvestment
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
