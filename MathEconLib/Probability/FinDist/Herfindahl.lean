@@ -7,6 +7,10 @@ module
 
 public import MathEconLib.Probability.FinDist.Map
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.Positivity
 
 /-!
 # Concentration of a finite distribution
@@ -18,10 +22,16 @@ same plant with probability equal to the Herfindahl index of plant employment sh
 The minimum for a fixed list of units is the reciprocal of the list size. Only
 uniform weights attain it. Merging units weakly increases concentration, since two
 draws that already coincide still coincide after the merger. A point mass attains
-the maximum of one. On the percentage scale, multiply the index by 10,000.
+the maximum of one. Every value between the bounds is attainable. Conversely, given
+group shares, the attainable indices before grouping are exactly the positive values
+up to the grouped index if we can vary the number of underlying units.
+
+On the percentage scale, multiply the index by 10,000.
 -/
 
 @[expose] public section
+
+open Set
 
 namespace MathEconLib.Probability.FinDist
 
@@ -121,5 +131,80 @@ theorem herfindahl_le_map (f : ι → κ) : d.herfindahl ≤ (d.map f).herfindah
   · simp [h]
   simp only [ite_eq_right h]
   split <;> simp
+
+/-- The weights sum to one, so the collision probability is positive. -/
+theorem herfindahl_pos : 0 < d.herfindahl := by
+  have : Nonempty ι := d.exists_pmf_pos.nonempty
+  exact lt_of_lt_of_le (by positivity) d.inv_card_le_herfindahl
+
+/-- Every index between the uniform and point-mass bounds is attained. -/
+theorem exists_herfindahl_eq_iff {A : Type*} [Fintype A] [Nonempty A] (h : ℝ) :
+    (∃ d : FinDist A, d.herfindahl = h) ↔ h ∈ Icc (Fintype.card A : ℝ)⁻¹ 1 := by
+  classical
+  constructor
+  · rintro ⟨d, rfl⟩
+    exact ⟨d.inv_card_le_herfindahl, d.herfindahl_le_one⟩
+  intro hh
+  let a := Classical.arbitrary A
+  let u : FinDist A := FinDist.uniform
+  let p := FinDist.pure a
+  let F := fun t : ℝ ↦ ∑ i, (t * p i + (1 - t) * u i) ^ 2
+  have hc : Continuous F := by
+    unfold F
+    fun_prop
+  have h0 : F 0 = (Fintype.card A : ℝ)⁻¹ := by
+    simpa only [F, zero_mul, zero_add, sub_zero, one_mul, FinDist.herfindahl] using
+      (FinDist.herfindahl_uniform (ι := A))
+  have h1 : F 1 = 1 := by
+    simpa only [F, one_mul, sub_self, zero_mul, add_zero, FinDist.herfindahl] using
+      (p.herfindahl_eq_one_iff.mpr ⟨a, rfl⟩)
+  obtain ⟨t, ht, he⟩ := intermediate_value_Icc (show (0 : ℝ) ≤ 1 from zero_le_one)
+    hc.continuousOn (show h ∈ Icc (F 0) (F 1) by rwa [h0, h1])
+  exact ⟨FinDist.mixture ⟨t, ht⟩ p u, he⟩
+
+variable {R A : Type*} [Fintype R] [DecidableEq R] [Fintype A]
+
+/-- Use the same internal distribution of shares within each observed group. -/
+private noncomputable def splitShares (y : FinDist R) (d : FinDist A) : FinDist (R × A) :=
+  ⟨fun x ↦ y x.1 * d x.2, fun x ↦ mul_nonneg (y.nonneg _) (d.nonneg _), by
+    rw [Fintype.sum_prod_type]
+    simp_rw [← Finset.mul_sum, show ∑ a, d a = 1 from d.sum_one, mul_one]
+    exact y.sum_one⟩
+
+omit [DecidableEq R] in
+private lemma splitShares_apply (y : FinDist R) (d : FinDist A) (x : R × A) :
+    splitShares y d x = y x.1 * d x.2 := rfl
+
+private lemma map_splitShares (y : FinDist R) (d : FinDist A) :
+    (splitShares y d).map Prod.fst = y := by
+  apply FinDist.ext
+  intro i
+  rw [FinDist.pmf_eq_coe, FinDist.pmf_eq_coe, FinDist.map_apply, Finset.sum_filter,
+    Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  simp [splitShares_apply, ← Finset.mul_sum, show ∑ a, d a = 1 from d.sum_one]
+
+omit [DecidableEq R] in
+private lemma herfindahl_splitShares (y : FinDist R) (d : FinDist A) :
+    (splitShares y d).herfindahl = y.herfindahl * d.herfindahl := by
+  simp only [FinDist.herfindahl, Fintype.sum_prod_type, splitShares_apply, mul_pow,
+    ← Finset.mul_sum, ← Finset.sum_mul]
+
+/-- The exact feasible domain for a disaggregated HHI. The construction uses
+a common finite number of slots per group and allows zero weights.
+A prescribed number of units can impose further constraints. -/
+theorem exists_map_herfindahl_iff (y : FinDist R) (h : ℝ) :
+    (∃ (n : ℕ) (z : FinDist (R × Fin (n + 1))),
+      z.map Prod.fst = y ∧ z.herfindahl = h) ↔ 0 < h ∧ h ≤ y.herfindahl := by
+  constructor
+  · rintro ⟨n, z, rfl, rfl⟩
+    exact ⟨z.herfindahl_pos, z.herfindahl_le_map Prod.fst⟩
+  rintro ⟨hh, hu⟩
+  have hy := hh.trans_le hu
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (div_pos hh hy)
+  obtain ⟨d, hd⟩ := (exists_herfindahl_eq_iff (A := Fin (n + 1)) (h / y.herfindahl)).mpr
+    ⟨by simpa [one_div] using hn.le, (div_le_one hy).mpr hu⟩
+  refine ⟨n, splitShares y d, map_splitShares y d, ?_⟩
+  rw [herfindahl_splitShares, hd, mul_div_cancel₀ _ hy.ne']
 
 end MathEconLib.Probability.FinDist

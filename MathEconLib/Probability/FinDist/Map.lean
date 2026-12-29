@@ -65,6 +65,19 @@ lemma expect_map {V : Type*} [AddCommMonoid V] [Module ℝ V] (d : FinDist α) (
     (g : β → V) : (d.map f).expect g = d.expect (g ∘ f) := by
   simp only [map, expect_finMixture, expect_pure, Function.comp_def]
 
+/-- A cell's mass is the expectation of its membership indicator. -/
+lemma map_apply_eq_expect (d : FinDist α) (f : α → β) (b : β) :
+    d.map f b = d.expect (fun a ↦ if f a = b then 1 else 0) := by
+  simp [map_apply, expect, Finset.sum_filter]
+
+/-- Grouping observations in two stages gives the same law as grouping them directly. -/
+lemma map_map {γ : Type*} [Fintype γ] [DecidableEq γ] (d : FinDist α) (f : α → β) (g : β → γ) :
+    (d.map f).map g = d.map (g ∘ f) := by
+  apply FinDist.ext
+  intro i
+  rw [pmf_eq_coe, pmf_eq_coe, map_apply_eq_expect, map_apply_eq_expect, expect_map]
+  rfl
+
 end FinDist
 
 end MathEconLib.Probability

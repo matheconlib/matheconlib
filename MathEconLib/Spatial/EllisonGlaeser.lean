@@ -35,8 +35,10 @@ and the economy-wide benchmark x. -/
 def raw (x y : FinDist R) : ℝ := ∑ i, (y i - x i) ^ 2
 
 /-- Equation (5) uses only regional shares and the plant concentration h.
-Its interpretation requires x.herfindahl < 1 and h < 1. Lean divides by zero
-with result zero, so check dispersion before interpreting the statistic. -/
+A positive denominator requires x.herfindahl < 1 and h < 1. Lean returns zero
+for division by zero. The separate condition 0 < h ≤ y.herfindahl characterizes
+feasibility of the observed data when plant counts may vary, by
+`FinDist.exists_map_herfindahl_iff`. A fixed count can further restrict h. -/
 def index (x y : FinDist R) (h : ℝ) : ℝ :=
   (raw x y - (1 - x.herfindahl) * h) / ((1 - x.herfindahl) * (1 - h))
 
@@ -56,6 +58,12 @@ theorem index_eq_iff {x y : FinDist R} {h g : ℝ}
 /-- Plant-level data determine industry shares by grouping employment by location. -/
 def ofLocations [DecidableEq R] (x : FinDist R) (z : FinDist P) (v : P → R) : ℝ :=
   index x (z.map v) z.herfindahl
+
+/-- Plant records satisfy the aggregate feasibility bounds before any assumption
+about dispersion or the mechanism that determined locations. -/
+theorem ofLocations_feasible [DecidableEq R] (z : FinDist P) (v : P → R) :
+    0 < z.herfindahl ∧ z.herfindahl ≤ (z.map v).herfindahl :=
+  ⟨z.herfindahl_pos, z.herfindahl_le_map v⟩
 
 /-- Positive denominator is equivalent to dispersion of both the regional benchmark
 and the plant size distribution. Zero-weight regions or plants are allowed. -/

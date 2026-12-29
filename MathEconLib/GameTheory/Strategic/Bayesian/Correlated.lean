@@ -150,11 +150,6 @@ theorem responseGame_payoff (i : I) (f : (j : I) → T j → A j → A j) :
         (G ω).payoff i (fun j ↦ f j (t j) (a j)) :=
   exAnteLaw_expect ψ π σ _
 
-private lemma sum_expect {X K : Type*} [Fintype X] [Fintype K] (p : FinDist X)
-    (f : K → X → ℝ) : ∑ k, p.expect (f k) = p.expect (fun x ↦ ∑ k, f k x) := by
-  simp only [FinDist.expect_eq_sum, Finset.smul_sum]
-  exact Finset.sum_comm
-
 /-- On a positive observation, the local slack is the observation probability times the
 conditional payoff from following `r` minus the conditional payoff from switching to `b`. This
 measures the size of the incentive to obey, not only its sign. -/
@@ -202,7 +197,7 @@ theorem isObedient_iff_isNash_follow :
     rw [follow_sub_response]
     have hsum := Finset.sum_nonneg (s := Finset.univ) fun s _ ↦
       Finset.sum_nonneg (s := Finset.univ) fun r _ ↦ h i s r (d s r)
-    simpa only [obedienceSlack, observation, Set.mem_ofPred_eq, sum_expect, ite_and,
+    simpa only [obedienceSlack, observation, Set.mem_ofPred_eq, ← FinDist.expect_sum, ite_and,
       Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       using hsum
   · intro h i s r b

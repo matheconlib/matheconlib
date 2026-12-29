@@ -8,6 +8,7 @@ module
 public import MathEconLibExamples.Spatial.Dartboard
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -80,30 +81,60 @@ private lemma region (h : NaturalAdvantage μ p x a) (i : R) (b : ℝ) :
 
 variable [DecidableEq R] [DecidableEq C] {law : FinDist W} {cluster : W → P → C}
 
-/-- Proposition 1, with integrability of the conditional statistic. -/
-theorem expected_raw (h : NaturalAdvantage μ p x a) (links : LinkedWith law cluster s)
-    (z : FinDist P) :
+/-- Averaging over natural advantages for any fixed partition law. The marginal
+moment assumptions suffice because the statistic is a sum of regional terms. -/
+theorem expected_raw_partition (h : NaturalAdvantage μ p x a)
+    (law : FinDist W) (cluster : W → P → C) (z : FinDist P) :
     Integrable (fun ω ↦ draw law cluster (p ω) (fun v ↦ raw x (z.map v))) μ ∧
     (∫ ω, draw law cluster (p ω) (fun v ↦ raw x (z.map v)) ∂μ) =
-      (1 - x.herfindahl) * (combined a s + (1 - combined a s) * z.herfindahl) := by
-  simp_rw [draw_raw law cluster links]
-  let b := s + (1 - s) * z.herfindahl
+      (1 - x.herfindahl) *
+        (a + (1 - a) * law.expect (fun w ↦ (z.map (cluster w)).herfindahl)) := by
+  let b := law.expect (fun w ↦ (z.map (cluster w)).herfindahl)
+  have eq (ω : Ω) : draw law cluster (p ω) (fun v ↦ raw x (z.map v)) =
+      ∑ i, ((p ω i - x i) ^ 2 + p ω i * (1 - p ω i) * b) := by
+    rw [partition_mean, Finset.sum_add_distrib, ← Finset.sum_mul,
+      FinDist.sum_mul_one_sub_eq_one_sub_herfindahl]
+    rfl
+  simp_rw [eq]
   have hi := fun i (_ : i ∈ Finset.univ) ↦ (region h i b).1
   refine ⟨integrable_finsetSum _ hi, ?_⟩
   rw [integral_finsetSum _ hi]
   simp_rw [fun i ↦ (region h i b).2]
   rw [← Finset.sum_mul, FinDist.sum_mul_one_sub_eq_one_sub_herfindahl]
-  unfold combined b
+
+/-- Proposition 1 specializes the partition result to a common pair probability. -/
+theorem expected_raw (h : NaturalAdvantage μ p x a) (links : LinkedWith law cluster s)
+    (z : FinDist P) :
+    Integrable (fun ω ↦ draw law cluster (p ω) (fun v ↦ raw x (z.map v))) μ ∧
+    (∫ ω, draw law cluster (p ω) (fun v ↦ raw x (z.map v)) ∂μ) =
+      (1 - x.herfindahl) * (combined a s + (1 - combined a s) * z.herfindahl) := by
+  obtain ⟨hi, he⟩ := expected_raw_partition h law cluster z
+  refine ⟨hi, ?_⟩
+  rw [he, expected_cluster_herfindahl links]
+  unfold combined
+  ring
+
+/-- With unequal link probabilities the index recovers the probability weighted
+by pairs of jobs in distinct plants, combined with natural advantages as before.
+The partition law remains independent of regional advantages. -/
+theorem partition_unbiased (h : NaturalAdvantage μ p x a)
+    (law : FinDist W) (cluster : W → P → C) (z : FinDist P)
+    (hx : x.herfindahl < 1) (hz : z.herfindahl < 1) :
+    (∫ ω, draw law cluster (p ω) (ofLocations x z) ∂μ) =
+      combined a (effectiveLink law cluster z) := by
+  obtain ⟨hi, he⟩ := expected_raw_partition h law cluster z
+  simp_rw [draw_index]
+  rw [integral_div, integral_sub hi (integrable_const _), he, integral_const, probReal_univ,
+    one_smul, effectiveLink, combined]
+  have hx' := (sub_pos.mpr hx).ne'
+  have hz' := (sub_pos.mpr hz).ne'
+  field_simp
   ring
 
 /-- Equation (5) is unbiased for the combined effect, even with unequal plant sizes. -/
 theorem unbiased (h : NaturalAdvantage μ p x a) (links : LinkedWith law cluster s)
     (z : FinDist P) (hx : x.herfindahl < 1) (hz : z.herfindahl < 1) :
     (∫ ω, draw law cluster (p ω) (ofLocations x z) ∂μ) = combined a s := by
-  obtain ⟨hi, he⟩ := expected_raw h links z
-  simp_rw [draw_index]
-  rw [integral_div, integral_sub hi (integrable_const _), he, integral_const, probReal_univ,
-    one_smul, div_eq_iff (mul_pos (sub_pos.mpr hx) (sub_pos.mpr hz)).ne']
-  ring
+  rw [partition_unbiased h law cluster z hx hz, effectiveLink_eq_of_linkedWith links z hz]
 
 end MathEconLibExamples.EllisonGlaeser

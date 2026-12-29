@@ -8,6 +8,7 @@ module
 public import MathEconLibExamples.Spatial.Sequential
 public import MathEconLib.Probability.FinDist.Measure
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
 
 /-!
 # Two plants and two regions
@@ -16,6 +17,9 @@ One plant is three times as large as the other. A fair coin selects the favored 
 An independent fair coin determines whether the two plants have to locate together.
 The unequal plant sizes affect raw concentration but disappear from the adjusted mean.
 
+We also consider three equal plants with one certain link. This separates the
+job-weighted link probability from the assumption of a common pair probability.
+
 This is a numerical application of Ellison and Glaeser (1997), Proposition 1 and equation (5).
 -/
 
@@ -23,6 +27,8 @@ This is a numerical application of Ellison and Glaeser (1997), Proposition 1 and
 noncomputable section
 
 open MathEconLib.Probability MathEconLib.Spatial.EllisonGlaeser
+
+open MathEconLib.Choice.Stochastic.LogitShocks
 
 namespace MathEconLibExamples.EllisonGlaeser.TwoRegions
 
@@ -83,5 +89,44 @@ theorem sequential_mean :
   · norm_num [FinDist.herfindahl, Fintype.sum_bool]
   · norm_num [FinDist.herfindahl, Fintype.sum_bool, regional_apply]
   · norm_num [combined]
+
+/-- Any rule that implements the sequential choices gives the same mean as the
+explicit earliest-plant rule. The conclusion uses the actual location profile. -/
+theorem implementation_mean (actual : Bool → (Bool → Bool) → Bool → Bool)
+    (spec : ∀ w v, Sequential (labels w) v (actual w v)) :
+    (∫ w : Bool, (FinDist.uniform (α := Bool)).expect (fun l ↦ ∑ v : Bool → Bool,
+      (MeasureTheory.Measure.pi (fun _ : Bool ↦ shocks Bool)).real
+        (Set.univ.pi fun k ↦ wins (fun i ↦ if i = w then 3 else 1) (v k)) *
+          ofLocations FinDist.uniform (regional true) (actual l v))
+      ∂FinDist.uniform.toMeasure) = 5 / 8 := by
+  simp_rw [sequentialDraw_eq_of_sequential FinDist.uniform labels _ actual spec]
+  exact sequential_mean
+
+/-- Three equal plants. The last two always locate together and the first chooses
+independently. No single link probability describes all three pairs. -/
+def grouped (_ : Unit) (j : Fin 3) : Bool := decide (j = 0)
+
+/-- Only one of the three pairs shares a location draw. -/
+theorem unequal_links :
+    (¬ ∃ s, LinkedWith (FinDist.pure ()) grouped s) ∧
+      effectiveLink (FinDist.pure ()) grouped FinDist.uniform = 1 / 3 := by
+  constructor
+  · rintro ⟨s, hs⟩
+    have h0 := hs 0 1 (by decide)
+    have h1 := hs 1 2 (by decide)
+    norm_num [FinDist.expect_pure, grouped] at h0 h1
+    linarith
+  · rw [effectiveLink, FinDist.expect_pure, FinDist.herfindahl_map, FinDist.herfindahl_uniform]
+    norm_num [FinDist.expect, Fin.sum_univ_succ, grouped]
+
+/-- The same regional advantages with the unequal links give an adjusted mean of
+1/4 + (3/4)(1/3) = 1/2. The common-link theorem cannot be applied here. -/
+theorem unequal_links_mean :
+    (∫ w, draw (FinDist.pure ()) grouped (regional w)
+      (ofLocations FinDist.uniform FinDist.uniform) ∂FinDist.uniform.toMeasure) = 1 / 2 := by
+  rw [partition_unbiased moments (FinDist.pure ()) grouped FinDist.uniform
+    (by norm_num [FinDist.herfindahl_uniform]) (by norm_num [FinDist.herfindahl_uniform]),
+    unequal_links.2]
+  norm_num [combined]
 
 end MathEconLibExamples.EllisonGlaeser.TwoRegions

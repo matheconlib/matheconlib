@@ -71,6 +71,12 @@ noncomputable def expect (d : FinDist α) (f : α → V) : V :=
 lemma expect_eq_sum (d : FinDist α) (f : α → V) :
     d.expect f = ∑ a, d.pmf a • f a := rfl
 
+/-- A finite sum of payoffs can be averaged term by term. -/
+lemma expect_sum {ι : Type*} [Fintype ι] (d : FinDist α) (f : α → ι → V) :
+    d.expect (fun a ↦ ∑ i, f a i) = ∑ i, d.expect (fun a ↦ f a i) := by
+  simp only [expect_eq_sum, Finset.smul_sum]
+  exact Finset.sum_comm
+
 /-- Expectation is the probability-weighted sum over the support. -/
 lemma expect_eq_sum_support (d : FinDist α) (f : α → V) :
     d.expect f = ∑ a ∈ d.support, d.pmf a • f a := by

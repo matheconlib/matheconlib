@@ -46,7 +46,19 @@ example :
   rw [FinDist.herfindahl_uniform, FinDist.herfindahl_map]
   norm_num [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool]
 
-example {κ : ι → Type*} [DecidableEq ι] [∀ i, Fintype (κ i)]
-    (p : ∀ i, FinDist (κ i)) (g : ∀ i, κ i → ℝ) :
-    (FinDist.productD p).expect (fun v ↦ ∏ i, g i (v i)) = ∏ i, (p i).expect (g i) :=
-  FinDist.expect_productD_prod p g
+example [Nonempty ι] (h : ℝ) :
+    (∃ z : FinDist ι, z.herfindahl = h) ↔ h ∈ Set.Icc (Fintype.card ι : ℝ)⁻¹ 1 :=
+  FinDist.exists_herfindahl_eq_iff h
+
+example [DecidableEq ι] (h : ℝ) :
+    (∃ (n : ℕ) (z : FinDist (ι × Fin (n + 1))),
+      z.map Prod.fst = d ∧ z.herfindahl = h) ↔ 0 < h ∧ h ≤ d.herfindahl :=
+  d.exists_map_herfindahl_iff h
+
+example {κ τ : Type*} [Fintype κ] [Fintype τ] [DecidableEq κ] [DecidableEq τ]
+    (f : ι → κ) (g : κ → τ) : (d.map f).map g = d.map (g ∘ f) :=
+  d.map_map f g
+
+example {κ V : Type*} [Fintype κ] [AddCommMonoid V] [Module ℝ V] (f : ι → κ → V) :
+    d.expect (fun a ↦ ∑ i, f a i) = ∑ i, d.expect (fun a ↦ f a i) :=
+  d.expect_sum f

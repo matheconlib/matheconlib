@@ -81,6 +81,17 @@ def sequentialDraw (law : FinDist W) (c : W → P → C) (b : R → ℝ) (stat :
     (Measure.pi (fun _ : P ↦ shocks R)).real (Set.univ.pi fun k ↦ wins b (v k)) *
       stat (v ∘ leader (c w))
 
+/-- The primitive sequential restriction suffices for the expectation of every
+statistic. The leader formula is derived, so any implementation can be used. -/
+theorem sequentialDraw_eq_of_sequential (law : FinDist W) (c : W → P → C) (b : R → ℝ)
+    (actual : W → (P → R) → P → R) (spec : ∀ w v, Sequential (c w) v (actual w v))
+    (stat : (P → R) → ℝ) :
+    (law.expect fun w ↦ ∑ v : P → R,
+      (Measure.pi (fun _ : P ↦ shocks R)).real (Set.univ.pi fun k ↦ wins b (v k)) *
+        stat (actual w v)) = sequentialDraw law c b stat := by
+  simp_rw [fun w v ↦ (sequential_iff _ _ _).mp (spec w v)]
+  rfl
+
 theorem sequentialDraw_eq [Nonempty R] (law : FinDist W) (c : W → P → C)
     (hb : ∀ i, 0 < b i) (stat : (P → R) → ℝ) :
     sequentialDraw law c b stat =
