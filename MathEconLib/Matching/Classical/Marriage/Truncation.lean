@@ -298,4 +298,55 @@ theorem stable_of_stable_truncateMan {μ : M ≃. W} {m : M} {threshold current 
       exact (truncateMan_ltM_some_some mkt m m threshold current w).mpr h
     · exact (truncateMan_ltM_of_ne mkt m m' threshold hm _ _).mpr hb.1
 
+/-- A first-choice cutoff forces a match when every rival preferred by the target
+has an escape. If such a rival were matched to the target, he and his escape
+partner would block: that partner can lose interest only if already matched to
+the rival or to the truncating man. The escape partner may depend on the rival.
+
+This extends the single-rival argument of Wang, *Constant RAT-Degree Bounds for
+Stable Matching*, §2, Lemma 2 (doi:10.5281/zenodo.25707190; example in PR #1887).
+No finiteness or choice of a stable selection rule is needed. -/
+theorem firstChoice_of_truncateMan_of_rival_escape (p : MarriageMarket M W) (a : M) (b : W)
+    (ha : ∀ z, z ≠ some b → p.ltM a z (some b))
+    (hb : p.ltW b none (some a))
+    (escape : ∀ c, c ≠ a → p.ltW b (some a) (some c) →
+      ∃ d, b ≠ d ∧ p.ltM c (some b) (some d) ∧
+        ∀ z, z ≠ some a → z ≠ some c → p.ltW d z (some c))
+    {μ : M ≃. W} (hs : (p.truncateMan a b).IsStableMatching μ) :
+    μ a = some b := by
+  by_contra hab
+  have single : μ a = none := by
+    have hir : (p.truncateMan a b).leM a none (μ a) := hs.1.1 a
+    cases h : μ a with
+    | none => rfl
+    | some w =>
+      rw [h, truncateMan_none_le_some] at hir
+      let := p.prefM a
+      exact False.elim ((not_le_of_gt (ha _ (h ▸ hab : some w ≠ some b))) hir)
+  have noBlock : ¬ p.ltW b (μ.symm b) (some a) := by
+    intro h
+    refine hs.2.1 a b ⟨?_, h⟩
+    change (p.truncateMan a b).ltM a (μ a) (some b)
+    rw [single, truncateMan_none_lt_some]
+    let := p.prefM a
+    exact le_rfl
+  cases hbc : μ.symm b with
+  | none => exact noBlock (hbc.symm ▸ hb)
+  | some c =>
+    have hcb : μ c = some b := μ.eq_some_iff.mp hbc
+    have hca : c ≠ a := fun he => hab (he ▸ hcb)
+    have hbetter : p.ltW b (some a) (some c) := by
+      let := p.prefW b
+      rw [hbc] at noBlock
+      exact lt_of_le_of_ne (le_of_not_gt noBlock) (fun h => hca (Option.some.inj h.symm))
+    obtain ⟨d, hbd, hc, hd⟩ := escape c hca hbetter
+    have hda : μ.symm d ≠ some a :=
+      fun h => (Option.some_ne_none d) ((μ.eq_some_iff.mp h).symm.trans single)
+    have hdc : μ.symm d ≠ some c :=
+      fun h => hbd (Option.some.inj (hcb.symm.trans (μ.eq_some_iff.mp h)))
+    refine hs.2.1 c d ⟨?_, hd _ hda hdc⟩
+    change (p.truncateMan a b).ltM c (μ c) (some d)
+    rw [hcb, truncateMan_ltM_of_ne p a c b hca]
+    exact hc
+
 end MathEconLib.Matching.MarriageMarket
