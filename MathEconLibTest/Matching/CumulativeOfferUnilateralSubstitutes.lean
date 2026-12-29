@@ -103,6 +103,13 @@ private def pref (s : Bool) : CompletePreference (Option {x : Fin 3 // market.se
 
 private def process : CumulativeOfferProcess Unit Bool (Fin 3) := ofMarket market pref
 
+private theorem heldContracts_eq_buyerChoice (A : Set (Fin 3)) :
+    process.heldContracts A = buyerChoice A := by
+  ext x
+  rw [process.mem_heldContracts_iff]
+  change x ∈ buyerChoice {y ∈ A | () = ()} ↔ x ∈ buyerChoice A
+  simp
+
 private theorem admissible (x : Fin 3) (hx : x = 1 ∨ x = 2) : process.Admissible ∅ x := by
   refine ⟨seller x, ⟨x, rfl⟩, rfl, ?_, ?_⟩
   · intro y hy
@@ -133,10 +140,50 @@ private theorem run : process.Run [{1, 2}] := by
 
 private theorem held_eq : process.heldContracts (offers [{1, 2}]) = {1, 2} := by
   ext x
-  rw [process.mem_heldContracts_iff]
-  let A : Set (Fin 3) := {y ∈ offers [{1, 2}] | (() : Unit) = ()}
+  rw [heldContracts_eq_buyerChoice]
+  let A : Set (Fin 3) := offers [{1, 2}]
   change (x ∈ A ∧ (x = 0 → 1 ∉ A ∨ 2 ∈ A) ∧ (x = 1 → 0 ∉ A ∨ 2 ∉ A)) ↔ x ∈ {1, 2}
   fin_cases x <;> simp [A]
+
+/-- At the accumulated menu `{0, 1}`, adding contract 2 recalls contract 0 in place
+of contract 1 for the first seller. This tests preservation of feasibility at a single batch. -/
+example : process.heldContracts {0, 1} = {1} ∧
+    process.ValidBatch {0, 1} {2} ∧
+    process.heldContracts ({0, 1} ∪ {2}) = {0, 2} ∧
+    Set.InjOn process.seller {0, 2} := by
+  have hbefore : process.heldContracts {0, 1} = {1} := by
+    rw [heldContracts_eq_buyerChoice]
+    ext x
+    let A : Set (Fin 3) := {0, 1}
+    change (x ∈ A ∧ (x = 0 → 1 ∉ A ∨ 2 ∈ A) ∧ (x = 1 → 0 ∉ A ∨ 2 ∉ A)) ↔ x ∈ {1}
+    fin_cases x <;> simp [A]
+  have hbatch : process.ValidBatch {0, 1} {2} := by
+    apply (process.validBatch_singleton_iff _ _).mpr
+    refine ⟨seller 2, ⟨2, rfl⟩, rfl, ?_, ⟨⟨by simp, ?_⟩, ?_⟩⟩
+    · intro x hx
+      rw [hbefore] at hx
+      rw [Set.mem_singleton_iff.mp hx]
+      decide
+    · change (⊥ : WithBot (process.Own (seller 2))) ≤ ↑(⟨2, rfl⟩ : process.Own (seller 2)) ∧
+        ¬ (↑(⟨2, rfl⟩ : process.Own (seller 2)) : WithBot (process.Own (seller 2))) ≤ ⊥
+      exact ⟨bot_le, WithBot.not_coe_le_bot _⟩
+    · intro y _
+      change (↑y : WithBot (process.Own (seller 2))) ≤ ↑(⟨2, rfl⟩ : process.Own (seller 2))
+      exact WithBot.coe_le_coe.mpr (Fin.le_last y.val)
+  have hafter : process.heldContracts ({0, 1} ∪ {2}) = {0, 2} := by
+    rw [heldContracts_eq_buyerChoice]
+    ext x
+    let A : Set (Fin 3) := {0, 1} ∪ {2}
+    change (x ∈ A ∧ (x = 0 → 1 ∉ A ∨ 2 ∈ A) ∧ (x = 1 → 0 ∉ A ∨ 2 ∉ A)) ↔ x ∈ {0, 2}
+    fin_cases x <;> simp [A]
+  refine ⟨hbefore, hbatch, hafter, ?_⟩
+  have hinj : Set.InjOn process.seller (process.heldContracts {0, 1}) := by
+    rw [hbefore]
+    exact Set.injOn_singleton _ _
+  rw [← hafter]
+  exact hbatch.heldContracts_injOn_of_unilaterallySubstitutable process
+    (fun _ ↦ buyerChoice_unilateral) (fun _ ↦ buyerChoice_consistent) hinj
+    (fun _ ↦ Set.toFinite _) (fun _ ↦ buyerChoice_feasible _)
 
 /-- The two simultaneous offers form a feasible and individually rational allocation even
 though the buyer's choice function fails full substitutability. -/
