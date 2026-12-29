@@ -5,7 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLibExamples.Spatial.EllisonGlaeser
+public import MathEconLibExamples.Spatial.Sequential
 public import MathEconLib.Probability.FinDist.Measure
 import Mathlib.Tactic.NormNum
 
@@ -60,5 +60,27 @@ theorem index_mean :
       ∂(FinDist.uniform.toMeasure)) = 5 / 8 := by
   rw [unbiased moments links (regional true)] <;>
     norm_num [FinDist.herfindahl, Fintype.sum_bool, regional_apply, combined]
+
+/-- Profit shifters of three and one implement the same experiment when plants enter
+in order and maximize profit subject to their links. -/
+theorem sequential_mean :
+    (∫ w : Bool, sequentialDraw FinDist.uniform labels (fun i : Bool ↦ if i = w then 3 else 1)
+      (index FinDist.uniform (regional true)) ∂(FinDist.uniform.toMeasure)) = 5 / 8 := by
+  have h (w i : Bool) : 0 < (if i = w then (3 : ℝ) else 1) := by split <;> norm_num
+  have hr (w i : Bool) :
+      (if i = w then (3 : ℝ) else 1) / (∑ j : Bool, if j = w then (3 : ℝ) else 1) =
+        regional w i := by
+    cases w <;> cases i <;> norm_num [regional_apply, Fintype.sum_bool]
+  refine (sequential_unbiased (a := 1 / 4) (fun w i : Bool ↦ if i = w then 3 else 1)
+    h FinDist.uniform (regional true) ?_ ?_ ?_ links ?_ ?_).trans ?_
+  · simp_rw [hr]
+    exact moments.measurable
+  · simp_rw [hr]
+    exact moments.mean
+  · simp_rw [hr]
+    exact moments.variance
+  · norm_num [FinDist.herfindahl, Fintype.sum_bool]
+  · norm_num [FinDist.herfindahl, Fintype.sum_bool, regional_apply]
+  · norm_num [combined]
 
 end MathEconLibExamples.EllisonGlaeser.TwoRegions
