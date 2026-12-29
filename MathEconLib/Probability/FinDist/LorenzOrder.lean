@@ -5,8 +5,8 @@ Authors: Bradford Cowgill
 -/
 module
 
-public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Lorenz
+public import MathEconLib.Probability.FinDist.ShortfallSlack
 
 /-!
 # Comparing finite Lorenz curves
@@ -16,6 +16,8 @@ With equal means, the same shortfalls determine convex order because the affine 
 finite hinge decomposition cancels in expectation. Positive means let us apply that comparison
 to payoffs divided by their means, so the comparison also applies when the original means differ.
 
+* `FinDist.shortfallSlack_le_iff_bottomMass_le_add`: a uniform shortfall budget is equivalent
+  to the same upper bound on bottom-mass differences.
 * `FinDist.increasingConcaveLE_iff_bottomMass_le`: increasing concave order is equivalent to
   pointwise bottom-mass order on `[0, 1]`.
 * `FinDist.increasingConcaveLE_iff_expect_convex_ge`: at equal means, the lottery with higher
@@ -34,25 +36,34 @@ namespace MathEconLib.Probability.FinDist
 variable {α β : Type*} [Fintype α] [Fintype β]
   {d : FinDist α} {x : α → ℝ} {e : FinDist β} {y : β → ℝ}
 
+/-- A uniform shortfall budget bounds the difference in bottom masses at every mass level. -/
+theorem shortfallSlack_le_iff_bottomMass_le_add (ε : ℝ) :
+    shortfallSlack d x e y ≤ ε ↔
+      ∀ p ∈ Set.Icc (0 : ℝ) 1, d.bottomMass x p ≤ e.bottomMass y p + ε := by
+  rw [shortfallSlack_le_iff]
+  constructor
+  · intro h p hp
+    obtain ⟨t, hlo, hhi⟩ := d.exists_bottomMass_cutoff x hp
+    rw [d.bottomMass_cutoff_eq x hlo hhi]
+    linarith [h t, e.mul_sub_expect_hinge_le_bottomMass y hp t]
+  · intro h t
+    let p := e.probEvent {b | y b ≤ t}
+    have hp : p ∈ Set.Icc (0 : ℝ) 1 := ⟨e.probEvent_nonneg _, e.probEvent_le_one _⟩
+    have hlo : e.probEvent {b | y b < t} ≤ p :=
+      e.probEvent_mono fun _ hb ↦ (show _ < _ from hb).le
+    have hcut := e.bottomMass_cutoff_eq y hlo (show p ≤ e.probEvent {b | y b ≤ t} from le_rfl)
+    have hgap := h p hp
+    rw [hcut] at hgap
+    linarith [d.mul_sub_expect_hinge_le_bottomMass x hp t]
+
 /-- One finite lottery is below another in increasing concave order exactly when its bottom
 mass is at most the other's at every mass level in `[0, 1]`. -/
 theorem increasingConcaveLE_iff_bottomMass_le :
     IncreasingConcaveLE d x e y ↔
       ∀ p ∈ Set.Icc (0 : ℝ) 1, d.bottomMass x p ≤ e.bottomMass y p := by
-  constructor
-  · intro h p hp
-    obtain ⟨t, hlo, hhi⟩ := d.exists_bottomMass_cutoff x hp
-    rw [d.bottomMass_cutoff_eq x hlo hhi]
-    exact (sub_le_sub_left (h t) (p * t)).trans (e.mul_sub_expect_hinge_le_bottomMass y hp t)
-  · intro h t
-    let p := e.probEvent {b | y b ≤ t}
-    have hp : p ∈ Set.Icc (0 : ℝ) 1 := ⟨e.probEvent_nonneg _, e.probEvent_le_one _⟩
-    have hlo : e.probEvent {b | y b < t} ≤ p :=
-      e.probEvent_mono fun b hb ↦ le_of_lt (show y b < t from hb)
-    have hhi : p ≤ e.probEvent {b | y b ≤ t} := le_rfl
-    have hh := (d.mul_sub_expect_hinge_le_bottomMass x hp t).trans (h p hp)
-    rw [e.bottomMass_cutoff_eq y hlo hhi] at hh
-    exact (sub_le_sub_iff_left (p * t)).mp hh
+  rw [← shortfallSlack_eq_zero_iff, le_antisymm_iff,
+    and_iff_left (shortfallSlack_nonneg d x e y), shortfallSlack_le_iff_bottomMass_le_add]
+  simp only [add_zero]
 
 private theorem expect_affine_add_sum_hinge (d : FinDist α) (x : α → ℝ) (c a : ℝ)
     (P : Finset ℝ) (w : ℝ → ℝ) :

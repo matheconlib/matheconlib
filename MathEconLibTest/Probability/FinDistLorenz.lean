@@ -100,6 +100,11 @@ example {ι V : Type*} [AddCommMonoid V] [Module ℝ V] (s : Finset ι) (x : ι 
     d.expect (fun a ↦ ∑ i ∈ s, x i a) = ∑ i ∈ s, d.expect (x i) :=
   d.expect_finset_sum s x
 
+example (ε : ℝ) :
+    FinDist.shortfallSlack d f e g ≤ ε ↔
+      ∀ p ∈ Set.Icc (0 : ℝ) 1, d.bottomMass f p ≤ e.bottomMass g p + ε :=
+  FinDist.shortfallSlack_le_iff_bottomMass_le_add ε
+
 example :
     FinDist.IncreasingConcaveLE d f e g ↔
       ∀ p ∈ Set.Icc (0 : ℝ) 1, d.bottomMass f p ≤ e.bottomMass g p :=
