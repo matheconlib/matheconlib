@@ -5,6 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
+public import MathEconLibExamples.PoliticalEconomy.Aggregation
 public import MathEconLibExamples.PoliticalEconomy.ReplyComparisons
 public import MathEconLib.ValueDistribution.Uniform
 import Mathlib.Tactic.NormNum
@@ -142,5 +143,12 @@ theorem with_reply_iff (f : ℝ) : reply.Equilibrium election f ↔ f = 1 / 4 :=
   have hu := Reply.existsUnique_equilibrium (r := reply) regular
     (by norm_num [election]) (by norm_num [reply]) (by norm_num [reply])
   exact ⟨fun hf ↦ hu.unique hf he, fun h ↦ h.symm ▸ he⟩
+
+/-- The same result directly from the voters' and both candidates' payoffs. The tax
+gap is 1/2 and the cost of electing the sender after a persuasive reply is 1/4. -/
+theorem supply_iff (f : ℝ) :
+    f ∈ Icc (0 : ℝ) 1 ∧ reply.supply election 6 2 (1 / 2) (1 / 4) f = f ↔ f = 1 / 4 := by
+  rw [← reply.equilibrium_iff_supply election regular (by norm_num [reply])
+    (by norm_num [election]) (by norm_num) (by norm_num [reply]), with_reply_iff]
 
 end MathEconLibExamples.Hatred.UniformElection
