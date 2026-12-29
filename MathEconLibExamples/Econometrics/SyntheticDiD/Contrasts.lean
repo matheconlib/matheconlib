@@ -24,7 +24,8 @@ namespace MathEconLib.Examples.Econometrics.SyntheticDiD
 variable {C I B A : Type*} [Fintype C] [Fintype I] [Fintype B] [Fintype A]
 variable (ω : FinDist C) (ν : FinDist I) (l : FinDist B) (π : FinDist A)
 
-private theorem exchange_expect {X J : Type*} [Fintype X] [Fintype J]
+/-- Exchange the order of two finite probability averages with fixed weights. -/
+theorem exchange_expect {X J : Type*} [Fintype X] [Fintype J]
     (u : FinDist X) (v : FinDist J) (f : X → J → ℝ) :
     u.expect (fun i ↦ v.expect (f i)) = v.expect (fun j ↦ u.expect (fun i ↦ f i j)) := by
   simp only [FinDist.expect, smul_eq_mul, Finset.mul_sum]
