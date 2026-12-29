@@ -193,9 +193,9 @@ theorem call_error_iff (ε : ℝ) :
       change max 0 (∑ s ∈ univ with r s = b, w s * (x s - K)) = 0
       simp only [w, add_mul, ite_mul, zero_mul, sum_add_distrib, sum_ite_eq',
         mem_filter, mem_univ, true_and, hij]
-      split <;> simp [max_def, K]
-      intro
-      linarith
+      apply max_eq_left
+      unfold K
+      split <;> linarith
     rw [pool, sub_zero] at H
     change ∑ s, w s • max 0 (x s - K) ≤ ε at H
     simp only [smul_eq_mul, w, add_mul, ite_mul, zero_mul, sum_add_distrib,
