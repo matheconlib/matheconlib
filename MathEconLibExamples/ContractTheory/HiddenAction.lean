@@ -397,7 +397,8 @@ def jointSuccessWage (o : Fin 2 → Bool) : ℝ :=
 private lemma expect_jointSuccessWage (a : Fin 2 → Bool) :
     (twoTaskLaw a).expect jointSuccessWage =
       2 * (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf true := by
-  simpa [jointSuccessWage, Bool.and_eq_true] using twoTaskLaw_expect_taskOutcomes a true true
+  change (twoTaskLaw a).expect (fun o ↦ if o 0 && o 1 then 2 else 0) = _
+  simpa only [Bool.and_eq_true] using twoTaskLaw_expect_taskOutcomes a true true
 
 /-- Under `jointSuccessWage`, full effort `(true, true)` yields utility `1/8`, tying
 `(false, false)` and strictly beating both single-task deviations (`-1/8`). -/
@@ -407,8 +408,8 @@ theorem effortIC_jointSuccessWage :
   intro a
   rw [← taskPair_eta a]
   cases a 0 <;> cases a 1 <;>
-    simp only [agentUtility, Function.id_comp, expect_jointSuccessWage, twoTaskCost, Fin.sum_univ_two,
-      taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval] <;>
+    simp only [agentUtility, Function.id_comp, expect_jointSuccessWage, twoTaskCost,
+      Fin.sum_univ_two, taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval] <;>
     norm_num
 
 /-- Under `jointSuccessWage`, full effort meets zero outside utility and satisfies both bounds. -/
@@ -430,7 +431,9 @@ def asymmetricTaskWage (o : Fin 2 → Bool) : ℝ :=
 private lemma expect_asymmetricTaskWage (a : Fin 2 → Bool) :
     (twoTaskLaw a).expect asymmetricTaskWage =
       2 * (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf false := by
-  simpa [asymmetricTaskWage, Bool.and_eq_true] using twoTaskLaw_expect_taskOutcomes a true false
+  change (twoTaskLaw a).expect (fun o ↦ if o 0 && !o 1 then 2 else 0) = _
+  simpa only [Bool.and_eq_true, Bool.not_eq_true_eq_eq_false] using
+    twoTaskLaw_expect_taskOutcomes a true false
 
 /-- The asymmetric wage treats `(true, false)` and `(false, true)` differently. -/
 theorem asymmetricTaskWage_distinguishes :
