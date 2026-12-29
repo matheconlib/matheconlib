@@ -11,8 +11,8 @@ import Mathlib.Tactic.NormNum
 /-!
 # Finite total variation through the public import
 
-Tests cover the expectation bounds, compatibility with the Bellman distance, and equality in the
-unit-interval bound for two distinct point masses.
+Tests cover the expectation bounds, compatibility with the Bellman distance, and total variation
+under coarsening. Two distinct point masses attain the unit-interval bound.
 -/
 
 set_option linter.privateModule false
@@ -26,6 +26,14 @@ example (p q : FinDist α) : StochasticBellman.tv p q = p.tv q := rfl
 example (p q : FinDist α) : StochasticBellman.tv p q = (∑ x, |p.pmf x - q.pmf x|) / 2 := rfl
 
 example (p q : FinDist α) : p.tv q = q.tv p := p.tv_comm q
+
+example {β γ : Type*} [Fintype β] [Fintype γ] [DecidableEq β] [DecidableEq γ]
+    (p : FinDist α) (f : α → β) (g : β → γ) : (p.map f).map g = p.map (g ∘ f) :=
+  p.map_map f g
+
+example {β : Type*} [Fintype β] [DecidableEq β] (p q : FinDist α) (f : α → β) :
+    (p.map f).tv (q.map f) ≤ p.tv q :=
+  p.tv_map_le q f
 
 example (p q : FinDist α) (f : α → ℝ) {d : ℝ} (h : ∀ x y, f x - f y ≤ d) :
     p.expect f - q.expect f ≤ p.tv q * d :=
@@ -43,6 +51,14 @@ private theorem tv_pure_zero_one : (FinDist.pure (0 : Fin 2)).tv (FinDist.pure 1
     FinDist.pure_pmf_of_ne (by decide : (1 : Fin 2) ≠ 0),
     FinDist.pure_pmf_of_ne (by decide : (0 : Fin 2) ≠ 1)]
   norm_num
+
+/-- Merging the two states strictly reduces total variation. -/
+example :
+    ((FinDist.pure (0 : Fin 2)).map (fun _ ↦ ())).tv
+        ((FinDist.pure (1 : Fin 2)).map (fun _ ↦ ())) <
+      (FinDist.pure (0 : Fin 2)).tv (FinDist.pure 1) := by
+  rw [tv_pure_zero_one]
+  norm_num [FinDist.map_eq_finMixture, FinDist.tv]
 
 /-- The indicator of state zero attains the total variation bound for these point masses. -/
 example :
