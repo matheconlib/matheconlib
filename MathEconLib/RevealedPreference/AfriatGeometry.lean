@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Yuanhongde Wang
 -/
 module
 
@@ -224,5 +224,99 @@ theorem globalAfriatUtility_lt_observed_of_dot_lt [Fintype T] [Nonempty T]
     _ < U t := by unfold globalAfriatSupport; linarith
     _ = globalAfriatUtility U lam p q (q t) :=
       (globalAfriatUtility_eq_observed U lam p q hA t).symm
+
+private theorem globalAfriatSupport_eq_add (U lam : T → ℝ) (p q : T → Bundle L)
+    (t : T) (x y : Bundle L) :
+    globalAfriatSupport U lam p q t y =
+      globalAfriatSupport U lam p q t x + lam t * dot (p t) (y - x) := by
+  rw [dot_sub]
+  unfold globalAfriatSupport
+  ring
+
+open Filter Topology in
+-- For a short step toward y, a minimizing plane at the new bundle already binds at x.
+private theorem exists_active_support_step [Fintype T] [Nonempty T]
+    (U lam : T → ℝ) (p q : T → Bundle L) (x y : Bundle L) :
+    ∃ (b : ℝ) (t : T), 0 < b ∧ b < 1 ∧
+      globalAfriatSupport U lam p q t x = globalAfriatUtility U lam p q x ∧
+      globalAfriatUtility U lam p q ((1 - b) • x + b • y) =
+        globalAfriatUtility U lam p q x + b * (lam t * dot (p t) (y - x)) := by
+  let z := fun b : ℝ ↦ (1 - b) • x + b • y
+  let u := globalAfriatUtility U lam p q
+  let f := globalAfriatSupport U lam p q
+  have hz : Continuous z := by
+    apply continuous_pi
+    intro i
+    exact ((continuous_const.sub continuous_id).mul continuous_const).add
+      (continuous_id.mul continuous_const)
+  have hu : Continuous (u ∘ z) := (globalAfriatUtility_continuous U lam p q).comp hz
+  have hnear : ∀ᶠ b in 𝓝 (0 : ℝ), ∀ t, u (z b) = f t (z b) → f t x = u x := by
+    apply eventually_all.mpr
+    intro t
+    rcases (globalAfriatUtility_le_support U lam p q t x).eq_or_lt with he | hlt
+    · exact Eventually.of_forall fun _ _ ↦ he.symm
+    have hf : Continuous (f t ∘ z) := (globalAfriatSupport_continuous U lam p q t).comp hz
+    have h0 : (u ∘ z) 0 < (f t ∘ z) 0 := by simpa [z, u, f] using hlt
+    exact (hu.continuousAt.eventually_lt hf.continuousAt h0).mono fun _ h he ↦
+      (h.ne he).elim
+  have hstep : ∀ᶠ b in 𝓝[>] (0 : ℝ), b ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨b, ⟨hb, hb'⟩, hbind⟩ := (hstep.and (hnear.filter_mono nhdsWithin_le_nhds)).exists
+  obtain ⟨t, _, ht⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun t ↦ f t (z b))
+  have hx := hbind t ht
+  refine ⟨b, t, hb, hb', hx, ?_⟩
+  change u (z b) = u x + _
+  rw [← hx]
+  refine ht.trans ?_
+  dsimp [f, z]
+  rw [globalAfriatSupport_add_smul U lam p q t x y (1 - b) b (sub_add_cancel 1 b),
+    globalAfriatSupport_eq_add U lam p q t x y]
+  ring
+
+/-- On a menu star-convex at `x`, the Afriat envelope is maximized at `x` iff each
+feasible displacement has nonpositive slope for some support attaining the envelope
+at `x`. The witnessing support can vary with the displacement. Neither the Afriat
+inequalities nor sign conditions on prices or multipliers are needed. -/
+theorem isMaxOn_globalAfriatUtility_iff [Fintype T] [Nonempty T]
+    (U lam : T → ℝ) (p q : T → Bundle L)
+    {S : Set (Bundle L)} {x : Bundle L} (hS : StarConvex ℝ x S) :
+    IsMaxOn (globalAfriatUtility U lam p q) S x ↔
+      ∀ y ∈ S, ∃ t, globalAfriatSupport U lam p q t x = globalAfriatUtility U lam p q x ∧
+        lam t * dot (p t) (y - x) ≤ 0 := by
+  rw [isMaxOn_iff]
+  constructor
+  · intro h y hy
+    obtain ⟨b, t, hb, hb', ht, hstep⟩ := exists_active_support_step U lam p q x y
+    have hle := h _ (hS hy (sub_nonneg.mpr hb'.le) hb.le (sub_add_cancel 1 b))
+    rw [hstep, add_le_iff_nonpos_right] at hle
+    exact ⟨t, ht, le_of_not_gt fun hpos ↦ (mul_pos hb hpos).not_ge hle⟩
+  · intro h y hy
+    obtain ⟨t, ht, hd⟩ := h y hy
+    apply (globalAfriatUtility_le_support U lam p q t y).trans
+    rw [globalAfriatSupport_eq_add U lam p q t x y, ht]
+    exact add_le_of_nonpos_right hd
+
+/-- On a menu star-convex at `x`, the Afriat envelope is strictly maximized at `x` iff every
+nonzero feasible displacement strictly lowers at least one support binding at `x`.
+In particular, a plane slack at `x` cannot rule out nearby ties. -/
+theorem globalAfriatUtility_strictMax_iff [Fintype T] [Nonempty T]
+    (U lam : T → ℝ) (p q : T → Bundle L)
+    {S : Set (Bundle L)} {x : Bundle L} (hS : StarConvex ℝ x S) :
+    (∀ y ∈ S, y ≠ x → globalAfriatUtility U lam p q y < globalAfriatUtility U lam p q x) ↔
+      ∀ y ∈ S, y ≠ x → ∃ t, globalAfriatSupport U lam p q t x = globalAfriatUtility U lam p q x ∧
+        lam t * dot (p t) (y - x) < 0 := by
+  constructor
+  · intro h y hy hne
+    obtain ⟨b, t, hb, hb', ht, hstep⟩ := exists_active_support_step U lam p q x y
+    have hne' : (1 - b) • x + b • y ≠ x := by
+      rw [← AffineMap.lineMap_apply_module, Ne, AffineMap.lineMap_eq_left_iff]
+      exact not_or.mpr ⟨Ne.symm hne, hb.ne'⟩
+    have hlt := h _ (hS hy (sub_nonneg.mpr hb'.le) hb.le (sub_add_cancel 1 b)) hne'
+    rw [hstep, add_lt_iff_neg_left] at hlt
+    exact ⟨t, ht, neg_of_mul_neg_right hlt hb.le⟩
+  · intro h y hy hne
+    obtain ⟨t, ht, hd⟩ := h y hy hne
+    apply (globalAfriatUtility_le_support U lam p q t y).trans_lt
+    rw [globalAfriatSupport_eq_add U lam p q t x y, ht]
+    exact add_lt_of_neg_right _ hd
 
 end MathEconLib.RevealedPreference
