@@ -6,6 +6,7 @@ Authors: Daniel Lyng, Sven Hardy Benson
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -24,6 +25,7 @@ coordinate has zero probability.
 
 * `FinDist.productD_pmf`: A profile probability is the product of the coordinate probabilities.
 * `FinDist.productD_pure`: Independent point masses recover the profile point mass.
+* `FinDist.expect_productD_prod`: Expectations of products of coordinate functions factor.
 * `FinDist.marginalD_sum_one`: Coordinate marginals sum to one.
 * `FinDist.condProbD_sum_one_of_pos`: Positive-marginal conditionals sum to one.
 * `FinDist.marginalD_mul_condProbD`: Conditional masses recover joint masses.
@@ -58,6 +60,15 @@ omit [∀ i, DecidableEq (β i)] in
 /-- A profile probability under independent coordinates is the product of their probabilities. -/
 lemma productD_pmf (d : ∀ i, FinDist (β i)) (x : ∀ i, β i) :
     (productD d).pmf x = ∏ i, (d i).pmf (x i) := rfl
+
+omit [∀ i, DecidableEq (β i)] in
+/-- The expectation of a product of real-valued coordinate functions under independent finite
+laws is the product of their coordinate expectations. -/
+lemma expect_productD_prod (d : ∀ i, FinDist (β i)) (f : ∀ i, β i → ℝ) :
+    (productD d).expect (fun x ↦ ∏ i, f i (x i)) = ∏ i, (d i).expect (f i) := by
+  change (∑ x : (∀ i, β i), (∏ i, d i (x i)) * ∏ i, f i (x i)) =
+    ∏ i, ∑ b, d i b * f i b
+  simpa only [Finset.prod_mul_distrib] using (Fintype.prod_sum fun i b ↦ d i b * f i b).symm
 
 /-- Independent point masses at the coordinates of a profile form the point mass at that profile. -/
 lemma productD_pure (x : ∀ i, β i) :
