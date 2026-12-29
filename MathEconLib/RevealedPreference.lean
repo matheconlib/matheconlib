@@ -34,7 +34,9 @@ one utility whose unique maximizer is the observed bundle at every positive inco
 and every price in the supplied open convex domain of strictly positive prices.
 Clients with unit expenditure and supporting Hicksian demand can import
 `UnitExpenditure` directly. This gives the same choice conclusion on their
-supplied open domain of strictly positive prices.
+supplied open domain of strictly positive prices. For strictly positive prices summing
+to one, `maximizers_unitExpenditureUtility_normalized` uses only derivatives along
+the simplex directions `uᵢ - p`, together with global support and contact.
 
 See the leaf modules for hypotheses, sources, and proof provenance, and
 `MathEconLibExamples.RevealedPreference` for checked applications.

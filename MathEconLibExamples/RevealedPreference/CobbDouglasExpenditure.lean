@@ -136,4 +136,37 @@ theorem demand_unique (p : priceDomain) (m : ℝ) (hm : 0 < m) :
     (fun _ hp ↦ unitDemand_adding_up hp)
     (fun _ hp i ↦ (unitDemand_pos hp i).le) p m hm
 
+/-- The same equal-share demand is uniquely rationalized when the utility's
+price envelope uses only strictly positive prices summing to one. -/
+theorem demand_unique_normalized (p : normalizedPriceDomain 2) (m : ℝ) (hm : 0 < m) :
+    Choice.maximizers
+      (Preferences.Preference.ofUtility
+        (unitExpenditureUtility (normalizedPriceDomain 2) unitExpenditure))
+      {y | Nonnegative y ∧ dot p y ≤ m} = {demand p m} := by
+  apply maximizers_unitExpenditureUtility_normalized
+    (fun _ hp ↦ unitExpenditure_pos hp.1) _
+    (fun _ hp _ hq ↦ unitExpenditure_support hp.1 hq.1)
+    (fun _ hp ↦ unitDemand_adding_up hp.1)
+    (fun _ hp i ↦ (unitDemand_pos hp.1 i).le) p m hm
+  intro q hq i
+  exact ((unitExpenditure_hasFDerivAt hq.1).comp_hasDerivAt_of_eq 0
+    ((hasDerivAt_const (0 : ℝ) q).add
+      ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i 1 - q))) (by simp)).differentiableAt
+
+/-- At equal normalized prices, each good receives `m` units. -/
+theorem demand_equal_normalized (m : ℝ) (hm : 0 < m) :
+    Choice.maximizers
+      (Preferences.Preference.ofUtility
+        (unitExpenditureUtility (normalizedPriceDomain 2) unitExpenditure))
+      {y | Nonnegative y ∧ dot (fun _ ↦ (1 / 2 : ℝ)) y ≤ m} = {fun _ ↦ m} := by
+  have hp : (fun _ : Fin 2 ↦ (1 / 2 : ℝ)) ∈ normalizedPriceDomain 2 := by
+    constructor
+    · intro i; norm_num
+    · norm_num [Fin.sum_univ_two]
+  have hd : demand (fun _ : Fin 2 ↦ (1 / 2 : ℝ)) m = fun _ ↦ m := by
+    ext i
+    simp only [demand_apply]
+    norm_num
+  simpa only [hd] using demand_unique_normalized ⟨_, hp⟩ m hm
+
 end MathEconLibExamples.RevealedPreference.CobbDouglasExpenditure

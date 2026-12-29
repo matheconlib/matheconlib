@@ -33,3 +33,26 @@ example : ∀ {L : ℕ} {P : Set (Bundle L)} {e : Bundle L → ℝ}
       Choice.maximizers (Preferences.Preference.ofUtility (unitExpenditureUtility P e))
         {y | Nonnegative y ∧ dot p y ≤ m} = {(m / e p) • h p} :=
   @maximizers_unitExpenditureUtility_of_hicksian
+
+-- The normalized-price interfaces use only derivatives along the simplex.
+example : ∀ {L : ℕ} {p : Bundle L}, p ∈ normalizedPriceDomain L →
+    ∀ {e : Bundle L → ℝ} {x y : Bundle L},
+    (∀ i : Fin L, DifferentiableAt ℝ
+      (fun t : ℝ ↦ e (p + t • (Pi.single i 1 - p))) 0) →
+    (∀ q ∈ normalizedPriceDomain L, e q ≤ dot q x) → dot p x = e p →
+    (∀ q ∈ normalizedPriceDomain L, e q ≤ dot q y) → dot p y = e p → y = x :=
+  @eq_of_unitExpenditure_normalized
+
+example : ∀ {L : ℕ} {e : Bundle L → ℝ} {b : Bundle L → Bundle L},
+    (∀ p ∈ normalizedPriceDomain L, 0 < e p) →
+    (∀ p ∈ normalizedPriceDomain L, ∀ i : Fin L, DifferentiableAt ℝ
+      (fun t : ℝ ↦ e (p + t • (Pi.single i 1 - p))) 0) →
+    (∀ p ∈ normalizedPriceDomain L, ∀ q ∈ normalizedPriceDomain L,
+      e q ≤ e p * dot q (b p)) →
+    (∀ p ∈ normalizedPriceDomain L, dot p (b p) = 1) →
+    (∀ p ∈ normalizedPriceDomain L, Nonnegative (b p)) →
+    ∀ (p : normalizedPriceDomain L) (m : ℝ), 0 < m →
+      Choice.maximizers
+        (Preferences.Preference.ofUtility (unitExpenditureUtility (normalizedPriceDomain L) e))
+        {y | Nonnegative y ∧ dot p y ≤ m} = {m • b p} :=
+  @maximizers_unitExpenditureUtility_normalized
