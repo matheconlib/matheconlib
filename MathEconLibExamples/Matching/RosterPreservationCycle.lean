@@ -160,12 +160,15 @@ private theorem rival_of_third {z h : Term} (hne : z ≠ h) (hm : z ≠ rival h)
     rival z = h := by
   cases z <;> cases h <;> simp [rival] at hne hm ⊢
 
--- Either the doctor receives their favorite or the hospital can reject it
--- only because its rival is incumbent.
-private theorem preserves [∀ i, LinearOrder {x : Term // doctor x = i}]
-    {h : Term} (hTop : ∀ x, term x ≤ term h) {A : Set Term}
-    (hA : (rosterMarket doctor hospital).Stable A) :
-    (rosterMarket doctor (completion h)).Stable A := by
+-- At a stable assignment the incumbent is either the doctor's favorite
+-- or the unique rival that can defeat it on a pair.
+private theorem preserves (p : ∀ i, LinearOrder {x : Term // doctor x = i})
+    {h : Term} {A : Set Term} :
+    letI := p
+    (∀ x, term x ≤ term h) → (rosterMarket doctor hospital).Stable A →
+      (rosterMarket doctor (completion h)).Stable A := by
+  let _ := p
+  intro hTop hA
   have hInj : Set.InjOn doctor A :=
     hA.manyToOneFeasible _ (rosterMarket_sellersUnitDemand doctor hospital)
   have hInc : h ∈ A ∨ rival h ∈ A := by
@@ -213,7 +216,7 @@ theorem exists_exact (p : ∀ i, LinearOrder {x : Term // doctor x = i}) :
   let _ := p
   obtain ⟨h, hTop⟩ := Finite.exists_max term
   exact ⟨completion h, isCompletion h, substitutable h, consistent h,
-    fun _ ↦ ⟨preserves hTop,
+    fun A ↦ ⟨preserves p (h := h) (A := A) hTop,
       rosterMarket_stable_of_substitutable_completion (isCompletion h) (substitutable h)⟩⟩
 
 theorem profilewise : HasProfilewiseRosterPreservation doctor hospital := by
