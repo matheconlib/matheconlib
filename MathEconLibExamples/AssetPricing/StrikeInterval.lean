@@ -36,8 +36,9 @@ theorem compressed_eq_conditional :
   refine sum_congr rfl fun b _ => ?_
   let e : Set S := {i | r i = b}
   have h := p.probEvent_smul_expect_conditionalOnOrSelf e (fun i => x i - t)
-  rw [FinDist.expect_sub, FinDist.expect_const, smul_eq_mul, FinDist.expect_eq_sum] at h
-  rw [mul_max_of_nonneg _ _ (p.probEvent_nonneg _), mul_zero, h, sum_filter]
+  rw [FinDist.expect_sub, FinDist.expect_const, smul_eq_mul] at h
+  rw [mul_max_of_nonneg _ _ (p.probEvent_nonneg _), mul_zero, h, FinDist.expect_eq_sum,
+    sum_filter]
   simp only [e, Set.mem_setOf_eq, smul_eq_mul, mul_ite, mul_zero]
 
 private def offsetLoss (b : B) : ℝ :=
