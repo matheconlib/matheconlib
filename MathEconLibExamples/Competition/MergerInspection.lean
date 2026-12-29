@@ -201,8 +201,10 @@ def best := if h : 0 ≤ B then (exists_best s p v B h).choose else 0
 
 theorem best_spec (hB : 0 ≤ B) :
     IsGreatest ((net p v) '' affordable s p B) (best s p v B) := by
-  rw [best, dif_pos hB]
-  exact (exists_best s p v B hB).choose_spec
+  unfold best
+  split
+  · exact (exists_best s p v B hB).choose_spec
+  · contradiction
 
 theorem best_mono {b : ℝ} (hb : 0 ≤ b) (hle : b ≤ B) :
     best s p v b ≤ best s p v B := by
@@ -240,7 +242,8 @@ theorem welfare_eq (T : Finset J) (hT : T ⊆ s) :
   have he (j : J) :
       (if j ∈ T then informed F (E j) - p j else value (pool (E j)) F) =
         value (pool (E j)) F + (if j ∈ T then feeLimit F (E j) - p j else 0) := by
-    split <;> simp [feeLimit] <;> ring
+    split <;> simp [feeLimit]
+    ring
   unfold welfare net
   simp only [he, Finset.sum_add_distrib, ← Finset.sum_filter,
     Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hT]
@@ -275,7 +278,7 @@ theorem pooled_example :
   have hi (A : Finance) (h : A.peak = 0) : informed A inspected = 3/4 := by
     have ha := (attained _ _).unique (inspected_approve A (by rw [h]; norm_num))
     have hb := (attained _ _).unique (inspected_ban A)
-    simp [informed, Fintype.sum_bool, ha, hb, h]
+    simp [informed, ha, hb, h]
   refine ⟨(attained _ _).unique ?_, (attained _ _).unique
     ((pooled_ban_iff _).mpr (Or.inl (by norm_num [cashless]))), hi G rfl, hi _ rfl⟩
   exact ⟨he ▸ attainable pooled G hv, fun _ hy ↦
