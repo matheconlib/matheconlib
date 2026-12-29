@@ -191,6 +191,7 @@ import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Statistics.LinearRegressionMatrix
 import MathEconLibTest.Statistics.Panel
+import MathEconLibTest.Statistics.PanelMatrixPublicImport
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
 import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
