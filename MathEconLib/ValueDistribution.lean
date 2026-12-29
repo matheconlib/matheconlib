@@ -5,17 +5,23 @@ Authors: Bo Cowgill
 -/
 module  -- shake: keep-all
 
-public import MathEconLib.ValueDistribution.Basic
-public import MathEconLib.ValueDistribution.Demand
-public import MathEconLib.ValueDistribution.Density
-public import MathEconLib.ValueDistribution.ExpectedPayment
-public import MathEconLib.ValueDistribution.PostedPrice
-public import MathEconLib.ValueDistribution.PostedPriceFirstOrder
-public import MathEconLib.ValueDistribution.PostedPriceOptimality
-public import MathEconLib.ValueDistribution.SellerProfit
-public import MathEconLib.ValueDistribution.SingleParameter
-public import MathEconLib.ValueDistribution.StochasticDominance
-public import MathEconLib.ValueDistribution.TailIntegral
-public import MathEconLib.ValueDistribution.Uniform
-public import MathEconLib.ValueDistribution.UniformPricing
-public import MathEconLib.ValueDistribution.VirtualValue
+public import MathEconLib.Pricing.ValueDistribution.Basic
+public import MathEconLib.Pricing.ValueDistribution.Demand
+public import MathEconLib.Pricing.ValueDistribution.Density
+public import MathEconLib.Pricing.ValueDistribution.ExpectedPayment
+public import MathEconLib.Pricing.ValueDistribution.PostedPrice
+public import MathEconLib.Pricing.ValueDistribution.PostedPriceFirstOrder
+public import MathEconLib.Pricing.ValueDistribution.PostedPriceOptimality
+public import MathEconLib.Pricing.ValueDistribution.SellerProfit
+public import MathEconLib.Pricing.ValueDistribution.SingleParameter
+public import MathEconLib.Pricing.ValueDistribution.StochasticDominance
+public import MathEconLib.Pricing.ValueDistribution.TailIntegral
+public import MathEconLib.Pricing.ValueDistribution.Uniform
+public import MathEconLib.Pricing.ValueDistribution.UniformPricing
+public import MathEconLib.Pricing.ValueDistribution.VirtualValue
+
+module
+
+public import MathEconLib.Pricing.ValueDistribution
+
+/-! Compatibility import for `MathEconLib.Pricing.ValueDistribution`. -/

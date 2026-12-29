@@ -5,13 +5,13 @@ Authors: Bo Cowgill
 -/
 module  -- shake: keep-all
 
-public import MathEconLib.SingleParameter.Basic
-public import MathEconLib.SingleParameter.Choice
-public import MathEconLib.SingleParameter.EnvelopeIC
-public import MathEconLib.SingleParameter.IC
-public import MathEconLib.SingleParameter.Payment
-public import MathEconLib.SingleParameter.PostedPrice
-public import MathEconLib.SingleParameter.Revelation
+public import MathEconLib.Pricing.SingleParameter.Basic
+public import MathEconLib.Pricing.SingleParameter.Choice
+public import MathEconLib.Pricing.SingleParameter.EnvelopeIC
+public import MathEconLib.Pricing.SingleParameter.IC
+public import MathEconLib.Pricing.SingleParameter.Payment
+public import MathEconLib.Pricing.SingleParameter.PostedPrice
+public import MathEconLib.Pricing.SingleParameter.Revelation
 
 /-!
 # Single-parameter choice
@@ -44,3 +44,9 @@ reports in the type interval.
 `SingleParameterProblem.postedPriceProblem`, a buyer facing a fixed posted price who decides
 whether to buy, is a worked application.
 -/
+
+module
+
+public import MathEconLib.Pricing.SingleParameter
+
+/-! Compatibility import for `MathEconLib.Pricing.SingleParameter`. -/

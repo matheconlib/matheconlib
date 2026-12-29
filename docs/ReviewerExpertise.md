@@ -87,7 +87,7 @@ allocations. [General equilibrium](../MathEconLib/GeneralEquilibrium/) · [Welfa
 ### Industrial organization and pricing
 
 Competition models, posted prices, and single-parameter pricing problems.
-[Competition](../MathEconLib/Competition/) · [Single-parameter problems](../MathEconLib/SingleParameter/) · [Value distributions](../MathEconLib/ValueDistribution/)
+[Competition](../MathEconLib/Competition/) · [Pricing](../MathEconLib/Pricing/)
 
 - bocowgill
 - scduko
