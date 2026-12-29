@@ -96,12 +96,8 @@ theorem poisson_variance_eq (hμ : finMixture μ P = μ) {r v w : α → ℝ} {g
     (hw : ∀ i, 0 < μ.pmf i → r i + ((P i).expect w - w i) = g) :
     μ.expect (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2) =
       μ.expect (fun i ↦ (P i).expect fun j ↦ (w j - (P i).expect w) ^ 2) := by
-  conv_lhs => rw [expect_eq_sum_support]
-  conv_rhs => rw [expect_eq_sum_support]
-  refine Finset.sum_congr rfl fun i hi ↦ congrArg (μ.pmf i • ·) ?_
-  conv_lhs => rw [expect_eq_sum_support]
-  conv_rhs => rw [expect_eq_sum_support]
-  refine Finset.sum_congr rfl fun j hj ↦ congrArg ((P i).pmf j • ·) ?_
+  refine μ.expect_congr_of_support fun i hi ↦ ?_
+  refine (P i).expect_congr_of_support fun j hj ↦ ?_
   have hi' := (Finset.mem_filter.mp hi).2
   have hj' := (Finset.mem_filter.mp hj).2
   have h := poisson_increment_eq hμ hv hw hi' hj'
