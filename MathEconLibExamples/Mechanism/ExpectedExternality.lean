@@ -109,22 +109,26 @@ instance : IsProbabilityMeasure tradePrior := by
 theorem isIndependentOfOpponents_tradePrior : IsIndependentOfOpponents tradePrior :=
   isIndependentOfOpponents_pi _
 
+/-- Dropping a coordinate of a product prior leaves the product of the other marginals. -/
+private lemma map_drop_pi {I : Type*} [Fintype I] [DecidableEq I]
+    {T : I → Type*} [∀ i, MeasurableSpace (T i)]
+    (ν : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (ν i)] (i : I) :
+    (Measure.pi ν).map (drop i) = Measure.pi (fun j : {j // j ≠ i} ↦ ν j.1) :=
+  (measurePreserving_fst.comp (measurePreserving_piEquivPiSubtypeProd ν (· ≠ i))).map_eq
+
 /-- Expectations over the other agent's type average its two values. -/
 lemma integral_map_drop_tradePrior (i : Bool)
     (G : OpponentProfile (fun _ : Bool ↦ Bool) i → ℝ) :
     ∫ θo, G θo ∂(tradePrior.map (drop i)) =
       (G (opponents i false) + G (opponents i true)) / 2 := by
-  rw [integral_map (measurable_drop i).aemeasurable
-    (measurable_of_countable G).aestronglyMeasurable]
-  have hdrop (θ : Bool → Bool) : G (drop i θ) = G (opponents i (θ (!i))) := by
-    congr 1
-    funext j
-    obtain ⟨j, hj⟩ := j
-    cases i <;> cases j <;> simp_all [drop, opponents]
-  simp_rw [hdrop]
-  rw [tradePrior, integral_comp_eval (μ := fun _ ↦ coin) (i := !i)
-    (f := fun x ↦ G (opponents i x)) (measurable_of_countable _).aestronglyMeasurable,
-    integral_coin]
+  let : Unique {j : Bool // j ≠ i} :=
+    { default := ⟨!i, by simp⟩
+      uniq := fun j ↦ Subtype.ext (Bool.eq_not_of_ne j.property) }
+  rw [tradePrior, map_drop_pi]
+  have hinsert := MeasurePreserving.symm (MeasurableEquiv.funUnique {j : Bool // j ≠ i} Bool)
+    (measurePreserving_piUnique (fun _ : {j : Bool // j ≠ i} ↦ coin))
+  rw [← hinsert.integral_comp' G]
+  exact integral_coin (fun t ↦ G (opponents i t))
 
 /-- The buyer of type `t` values trade at `0` or `2`; the seller of type `t` has cost `1` or
 `3`. No trade is worth `0` to both. -/
