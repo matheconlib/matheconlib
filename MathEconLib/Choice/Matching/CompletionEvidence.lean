@@ -18,8 +18,10 @@ cannot retain any of them. For an IRC rule this condition is also sufficient.
 The formulation quantifies over sets of witnessed rejections rather than an
 indexed family of sub-menus; taking all the witnesses recovers the union-of-
 rejections formulation. Neither feasibility of the original choices nor
-finiteness of contracts is needed. Finite bounds on obstruction certificates
-are a separate result.
+finiteness of contracts is needed.
+For a finite contract type the final theorem bounds the number of menus needed
+for an obstruction certificate by the menu size, less the counterparties that remain
+after removing a disputed contract.
 -/
 
 @[expose] public section
@@ -120,5 +122,50 @@ theorem not_substitutablyCompletable_of_rejectionEvidence
     ¬ C.SubstitutablyCompletable counterparty := by
   intro hC
   exact Set.disjoint_left.mp (hC.rejectionEvidence Y R hevidence hresidual) hxC hxR
+
+/-- The number of submenus needed is bounded by the menu size minus the number
+of counterparties represented after deleting the particular disputed contract. -/
+theorem exists_sparse_rejection_certificate [Finite X] {s : X → A}
+    (hIRC : C.Consistent)
+    (hfail : ¬ C.SubstitutablyCompletable s) :
+    ∃ (Y : Set X) (x : X) (F : Set (Set X)), x ∈ C Y ∧
+      (∀ V ∈ F, V ⊆ Y ∧ Set.InjOn s V) ∧
+      x ∈ ⋃ V ∈ F, C.rejected V ∧
+      Set.InjOn s (Y \ ⋃ V ∈ F, C.rejected V) ∧
+      F.Finite ∧ F.ncard + (s '' (Y \ {x})).ncard ≤ Y.ncard := by
+  classical
+  have h := mt (substitutablyCompletable_iff_rejectionEvidence hIRC).mpr hfail
+  unfold RejectionEvidence at h
+  push Not at h
+  obtain ⟨Y, R, hev, hres, hbad⟩ := h
+  obtain ⟨x, hxC, hxR⟩ := Set.not_disjoint_iff.mp hbad
+  have hrem : Y \ R ⊆ Y \ {x} := by
+    rintro y ⟨hy, hny⟩
+    exact ⟨hy, fun he => hny ((Set.mem_singleton_iff.mp he).symm ▸ hxR)⟩
+  obtain ⟨U, hru, hu, him, hinj⟩ := hres.exists_subset_injOn_subset_range_eq hrem
+  have hsub : Y \ U ⊆ R := by
+    rintro y ⟨hy, hny⟩
+    exact Classical.byContradiction fun hn => hny (hru ⟨hy, hn⟩)
+  have hv (z : ↥(Y \ U)) := hev z (hsub z.property)
+  choose V hV using hv
+  let F := Set.range V
+  have hcover : Y \ U ⊆ ⋃ W ∈ F, C.rejected W := by
+    intro y hy
+    let z : ↥(Y \ U) := ⟨y, hy⟩
+    exact Set.mem_iUnion₂.mpr ⟨V z, ⟨z, rfl⟩, (hV z).2.2⟩
+  refine ⟨Y, x, F, hxC, ?_, hcover ⟨C.choose_subset Y hxC, ?_⟩, hinj.mono ?_,
+    Set.finite_range V, ?_⟩
+  · rintro W ⟨z, rfl⟩
+    exact ⟨(hV z).1, (hV z).2.1⟩
+  · exact fun hx => (hu hx).2 rfl
+  · rintro y ⟨hy, hny⟩
+    exact Classical.byContradiction fun hn => hny (hcover ⟨hy, hn⟩)
+  · have hcard : F.ncard ≤ (Y \ U).ncard := by
+      change (Set.range V).ncard ≤ _
+      rw [← Set.image_univ]
+      simpa using (Set.ncard_image_le (f := V) (s := Set.univ))
+    rw [← him, hinj.ncard_image]
+    exact (Nat.add_le_add_right hcard _).trans
+      (Set.ncard_sdiff_add_ncard_of_subset (hu.trans Set.sdiff_subset)).le
 
 end MathEconLib.Choice.ChoiceFunction
