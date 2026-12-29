@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLib.RevealedPreference.AfriatGeometry
+import MathEconLib.Choice.RevealedPreference.AfriatGeometry
 
 /-!
 # Independent Afriat geometry clients

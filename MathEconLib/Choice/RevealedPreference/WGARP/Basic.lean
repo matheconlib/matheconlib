@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Basic
+public import MathEconLib.Choice.RevealedPreference.Basic
 
 /-!
 # Weak generalized revealed preference

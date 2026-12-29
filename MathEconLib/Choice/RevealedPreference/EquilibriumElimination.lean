@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.EquilibriumAxiom
+public import MathEconLib.Choice.RevealedPreference.EquilibriumAxiom
 public import MathEconLib.ForMathlib.LinearInequalities
 public import Mathlib.Tactic.DeriveFintype
 public import Mathlib.LinearAlgebra.Pi

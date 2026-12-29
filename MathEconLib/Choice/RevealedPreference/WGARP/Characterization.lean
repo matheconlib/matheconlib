@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.WGARP.Pairwise
-public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
+public import MathEconLib.Choice.RevealedPreference.WGARP.Pairwise
+public import MathEconLib.Choice.RevealedPreference.WGARP.FiniteCMU
 public import Mathlib.Tactic.Choose
 
 /-!

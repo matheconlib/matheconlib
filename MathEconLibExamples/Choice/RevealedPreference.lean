@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference
+public import MathEconLib.Choice.RevealedPreference
 public import Mathlib.Tactic.FinCases
 public import Mathlib.Tactic.NormNum
 
@@ -23,7 +23,7 @@ Consequently this dataset has no regular utility rationalization.
 
 A third dataset has no prohibited pairwise reversal but violates GARP along a
 three-observation cycle. The pairwise condition is stated explicitly here;
-`MathEconLibExamples.RevealedPreference.WGARP` applies the WGARP characterization
+`MathEconLibExamples.Choice.RevealedPreference.WGARP` applies the WGARP characterization
 to these same data.
 
 These are exact illustrative data, not empirical estimates. Rationalization permits ties.

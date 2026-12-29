@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLib.RevealedPreference
+import MathEconLib.Choice.RevealedPreference
 
 /-!
 # Finite exchange-equilibrium public API checks

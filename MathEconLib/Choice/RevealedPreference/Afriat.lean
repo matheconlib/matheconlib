@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.Choice.RevealedPreference.GARP
 
 /-!
 # The complete finite Afriat theorem

@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference
+public import MathEconLib.Choice.RevealedPreference
 public import Mathlib.Tactic.FinCases
 public import Mathlib.Tactic.NormNum
 

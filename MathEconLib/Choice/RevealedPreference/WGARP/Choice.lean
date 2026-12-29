@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.WGARP.Characterization
-public import MathEconLib.RevealedPreference.Choice
+public import MathEconLib.Choice.RevealedPreference.WGARP.Characterization
+public import MathEconLib.Choice.RevealedPreference.Choice
 
 /-!
 # Choice from numerical preferences
@@ -21,7 +21,7 @@ the existing `budgetSet`; ties are retained and observed budgets have nonempty c
 The observation interface is adapted from Victor H. Aguiar's Apache-2.0
 [WGARP Lean](https://github.com/vaguiarl/wgarp-lean), `ChoiceReviewBridge`.
 The finite existence theorem uses the WGARP characterization and attribution in
-`MathEconLib.RevealedPreference.WGARP.Characterization`.
+`MathEconLib.Choice.RevealedPreference.WGARP.Characterization`.
 -/
 
 @[expose] public section

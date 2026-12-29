@@ -9,8 +9,8 @@ import MathEconLib.Choice
 import Lean
 
 /-!
-Public choice interfaces must remain usable without importing matching theory.
-The environment check catches a transitive dependency on the matching layer.
+Public choice interfaces must remain usable on their own. The environment check
+catches transitive imports of matching theory and revealed preference.
 -/
 
 open Lean Elab Command in
@@ -19,6 +19,9 @@ run_cmd do
   for entry in env.header.modules do
     if (`MathEconLib.Matching).isPrefixOf entry.module then
       logError m!"Choice imports the matching layer through {entry.module}."
+    if (`MathEconLib.Choice.RevealedPreference).isPrefixOf entry.module ||
+        (`MathEconLib.RevealedPreference).isPrefixOf entry.module then
+      logError m!"Choice imports revealed preference through {entry.module}."
 
 namespace MathEconLibTest.Choice
 

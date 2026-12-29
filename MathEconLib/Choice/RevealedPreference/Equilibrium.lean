@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.LocalNonsatiation
-public import MathEconLib.RevealedPreference.Choice
+public import MathEconLib.Choice.RevealedPreference.LocalNonsatiation
+public import MathEconLib.Choice.RevealedPreference.Choice
 
 /-!
 # Finite exchange-equilibrium rationalization

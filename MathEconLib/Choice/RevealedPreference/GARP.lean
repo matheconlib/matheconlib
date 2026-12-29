@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.AfriatGeometry
+public import MathEconLib.Choice.RevealedPreference.AfriatGeometry
 
 /-!
 # Finite GARP and positive-multiplier Afriat inequalities

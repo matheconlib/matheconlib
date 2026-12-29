@@ -44,7 +44,8 @@ equivalence needs only finite observations and includes empty data.
 
 ## Public contracts
 
-The public import is `MathEconLib.RevealedPreference`.
+The public import is `MathEconLib.Choice.RevealedPreference`.
+The previous import `MathEconLib.RevealedPreference` is also supported.
 
 | Predicate | Mathematical content |
 | --- | --- |
@@ -186,7 +187,7 @@ efficiency alone does not imply GARE, as the checked refutable market below show
 
 ## Checked applications and limits
 
-`MathEconLibExamples.RevealedEquilibrium` supplies two exact illustrative markets,
+`MathEconLibExamples.Choice.RevealedPreference.Equilibrium` supplies two exact illustrative markets,
 each with two consumers, two goods, and two observations. These are constructed
 examples, not empirical inputs or examples attributed to the source paper.
 

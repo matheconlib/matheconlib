@@ -33,7 +33,9 @@ decision-making under uncertainty. [Preferences](../MathEconLib/Preferences/) ·
 ### Choice and revealed preference
 
 Choice functions, consistency and substitutability, revealed preference axioms,
-and rationalization. [Choice](../MathEconLib/Choice/) · [Revealed preference](../MathEconLib/RevealedPreference/)
+and rationalization.
+[Choice](../MathEconLib/Choice/) · [Revealed preference](../MathEconLib/Choice/RevealedPreference/)
+· [Compatibility imports](../MathEconLib/RevealedPreference/)
 
 - scduko
 - vaguiarl
