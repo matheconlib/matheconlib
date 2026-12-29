@@ -189,6 +189,7 @@ import MathEconLibTest.RevealedPreference.Counterfactual
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.GARP
 import MathEconLibTest.RevealedPreference.Geometry
+import MathEconLibTest.RevealedPreference.HomotheticPrediction
 import MathEconLibTest.RevealedPreference.IncomePattern
 import MathEconLibTest.RevealedPreference.InfiniteAfriat
 import MathEconLibTest.RevealedPreference.MonotoneGeometry
