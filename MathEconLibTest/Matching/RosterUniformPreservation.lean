@@ -204,18 +204,12 @@ end Roster
 -- One doctor ranks smaller natural numbers higher. The family of all
 -- assignments contains the favourite and is closed under binary meets.
 -- The full menu has no least assignment, since n + 1 is always worse than n.
-namespace CutoffTest
-
-private def doctor (_ : ℕᵒᵈ) : Unit := ()
-
-private def assign (n : ℕ) : RosterAssignment doctor Set.univ :=
-  fun _ ↦ ⟨OrderDual.toDual n, Subsingleton.elim _ _⟩
-
 example :
-    InfClosed (Set.univ : Set (RosterAssignment doctor Set.univ)) ∧
-    (assign 0).IsFavourite ∧
-    ¬ RosterAssignment.HasCutoffs (Set.univ : Set (RosterAssignment doctor Set.univ)) := by
-  refine ⟨fun _ _ _ _ ↦ Set.mem_univ _, ?_, ?_⟩
+    ∃ T : Set (RosterAssignment (fun _ : ℕᵒᵈ ↦ ()) Set.univ),
+      InfClosed T ∧ (∃ A ∈ T, A.IsFavourite) ∧ ¬ RosterAssignment.HasCutoffs T := by
+  let assign (n : ℕ) : RosterAssignment (fun _ : ℕᵒᵈ ↦ ()) Set.univ :=
+    fun _ ↦ ⟨OrderDual.toDual n, Subsingleton.elim _ _⟩
+  refine ⟨Set.univ, fun _ _ _ _ ↦ Set.mem_univ _, ⟨assign 0, Set.mem_univ _, ?_⟩, ?_⟩
   · intro i x
     exact Nat.zero_le (OrderDual.ofDual x.1)
   · intro h
@@ -224,8 +218,6 @@ example :
     let i : (Set.univ : Set Unit) := ⟨(), Set.mem_univ _⟩
     let n := OrderDual.ofDual (K i).1
     exact Nat.not_succ_le_self n (least (assign (n + 1)) (Set.mem_univ _) (Set.subset_univ _) i)
-
-end CutoffTest
 
 include hRoster in
 example : C.SubstitutablyCompletable seller ↔
