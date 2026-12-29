@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -28,6 +28,7 @@ implies this guarantee for every `α ≤ 1`.
 * `exists_minBundleValue_eq_mmsValue`: a complete allocation attains the maximin share.
 * `mmsValue_le_proportional_share_additive`: the maximin share is at most the proportional share,
   including for signed item weights.
+* `mmsValue_eq_of_equal_bundles`: a partition into equally valued bundles certifies exact MMS.
 * `NonnegOn.mmsValue_nonneg`: nonnegative weights on the available goods give nonnegative MMS.
 * `IsProportional.isAlphaMMS_additive`: proportionality implies the fractional MMS guarantee.
 
@@ -102,6 +103,19 @@ theorem mmsValue_le_proportional_share_additive (G : Finset Good) (w : I → Goo
     _ ≤ ∑ j : I, bundleValue w i (bundle A j) :=
       Finset.sum_le_sum fun j _ ↦ minBundleValue_le A w i j
     _ = bundleValue w i G := sum_bundleValue_bundle A w i
+
+/-- A single complete allocation in which agent `i` values every bundle at `x` certifies
+that agent's exact maximin share. This works for signed weights, including negated costs.
+The allocation may depend on the evaluating agent. -/
+theorem mmsValue_eq_of_equal_bundles (A : Alloc G I) (w : I → Good → ℝ) (i : I) {x : ℝ}
+    (h : ∀ j, bundleValue w i (bundle A j) = x) : mmsValue G w i = x := by
+  apply le_antisymm
+  · have hcard : (0 : ℝ) < Fintype.card I :=
+      Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨i⟩)
+    apply (mmsValue_le_proportional_share_additive G w i).trans
+    rw [div_le_iff₀ hcard, ← sum_bundleValue_bundle A w i]
+    simp [h, nsmul_eq_mul, mul_comm]
+  · exact ((le_minBundleValue_iff A w i).2 fun j ↦ (h j).ge).trans (le_mmsValue A w i)
 
 /-- With nonnegative item weights on the available goods, every agent's MMS is nonnegative. -/
 theorem NonnegOn.mmsValue_nonneg {w : I → Good → ℝ} (hw : NonnegOn G w) (i : I) :

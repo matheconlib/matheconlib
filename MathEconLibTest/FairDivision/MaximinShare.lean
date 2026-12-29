@@ -63,6 +63,10 @@ example {A : Alloc G I} {w : I → Good → ℝ} {α : ℝ}
     (h : IsProportional G w A) (hw : NonnegOn G w) (hα : α ≤ 1) : IsAlphaMMS α G w A :=
   h.isAlphaMMS_additive hw hα
 
+example (A : Alloc G I) (w : I → Good → ℝ) (i : I) {x : ℝ}
+    (h : ∀ j, bundleValue w i (bundle A j) = x) : mmsValue G w i = x :=
+  mmsValue_eq_of_equal_bundles A w i h
+
 end Compatibility
 
 private abbrev one : Finset (Fin 1) := {0}
