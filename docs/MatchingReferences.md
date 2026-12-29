@@ -62,9 +62,10 @@ standing convention must still be accounted for. Lean therefore keeps bare subst
 completability separate from the existence of one completion satisfying both
 substitutability and IRC. `Matching.Contracts.Completion` now implements
 the market-existence reduction associated with Theorem 6.1:
-`exists_stable_of_buyerCompletions` assumes seller unit demand,
-original-market IRC and one jointly substitutable and IRC completion per
-buyer. The construction `withBuyerCompletions` preserves the incidence maps
+`exists_stable_of_buyerCompletions` assumes unit-demand sellers satisfying
+IRC and a substitutable IRC completion per buyer. Both IRC requirements
+apply in the completed market. The original buyers need not satisfy IRC.
+The construction `withBuyerCompletions` preserves the incidence maps
 and seller choices. Individual rationality agrees on feasible outcomes.
 
 The Lean transfer result `stable_of_withBuyerCompletions` separates the
@@ -76,8 +77,8 @@ by a completed buyer from a blocking proposal would block by itself. If no
 new contract is chosen, feasibility forces agreement with the original buyers.
 
 Both transfer and existence allow arbitrary agent and contract types. The
-unilateral-substitutes existence corollaries additionally assume buyer
-counterparty feasibility and finite-valued buyer choices, with a
+unilateral-substitutes existence corollaries additionally use original buyer
+IRC, counterparty feasibility and finite-valued buyer choices, with a
 finite-contract specialization. Neither pointwise enlargement nor the law of
 aggregate demand is assumed. Completion independence and agreement with
 cumulative offers remain follow-up work under #138–139.

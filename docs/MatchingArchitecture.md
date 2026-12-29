@@ -267,15 +267,16 @@ between the original and completed markets on feasible outcomes.
 to the original market when sellers are unit-demand and substitutable
 and the buyer completions are substitutable. Transfer requires no IRC.
 For existence, `exists_stable_of_buyerCompletions` assumes unit-demand
-sellers, original-market IRC and a substitutable IRC completion per buyer.
-IRC is used to obtain a stable outcome in the completed market.
+sellers satisfying IRC and a substitutable IRC completion per buyer.
+These IRC conditions yield a stable outcome in the completed market.
+Original buyer IRC is unnecessary for this reduction.
 
 Both results allow arbitrary agent and contract types. Neither pointwise
 enlargement nor the law of aggregate demand is required. Transfer alone gives
 inclusion of stable sets.
-The unilateral-substitutes corollaries additionally assume buyer counterparty
-feasibility and finite-valued buyer choices; a finite-contract specialization
-is also provided. The public-API regression client
+The unilateral-substitutes corollaries use original buyer IRC, counterparty
+feasibility and finite-valued buyer choices to construct the completions.
+There is also a finite-contract specialization. The public-API regression client
 `MathEconLibTest/Matching/Completion.lean` applies the general reduction to
 a non-unilaterally-substitutable buyer and transfers a concrete stable outcome.
 Completion independence and agreement with cumulative offers remain follow-up
@@ -285,26 +286,52 @@ work in [#138](https://github.com/matheconlib/matheconlib/issues/138) and
 ## Uniform preservation under term-independent staffing
 
 In `Matching.Contracts.RosterUniformPreservation`, a single hospital selects
-doctors independently of contract terms. Contracts are finite, and doctors
-rank their own terms strictly above unemployment. The hospital selects one
-term for each hired doctor. The staffing and hospital rules satisfy IRC, and
-the staffing rule is substitutable.
+doctors independently of contract terms. Doctors rank their own terms
+strictly and prefer every term to unemployment. The contract set may be
+infinite. A menu is full if it represents all doctors hired when every
+contract is available. Full-roster contraction means that a chosen term
+stays chosen on each smaller full menu containing it.
 
-A menu is full if it represents every doctor hired when all contracts are
-available. Full-roster contraction requires that a chosen term remain chosen
-when the menu shrinks around it and stays full.
-`profilewise_preservation_iff_uniform_preservation` shows that if each profile
-admits some substitutable completion preserving all original stable assignments,
-one substitutable IRC completion gives the exact stable set at every profile.
+Assume the hospital satisfies IRC and chooses one term per hired doctor on
+full menus. The following are equivalent.
 
-A fixed substitutable completion works exactly when it agrees with the original
-choice on full menus. On every other menu, `uniformRosterCompletion` retains
-all terms offered by each selected doctor. Under full-roster contraction,
-`isGreatest_uniformRosterCompletion` proves that this rule is greatest by
-inclusion on every menu among all preserving substitutable completions.
-Competitors need not satisfy IRC. The three-term example in
-`MathEconLibExamples/Matching/RosterUniformPreservation.lean` also proves
-uniqueness in that market.
+- Each profile admits a substitutable completion preserving all original
+  stable assignments. The completion may depend on the profile.
+- One substitutable IRC completion gives exactly the original stable set
+  at every profile.
+- The hospital admits a substitutable completion and satisfies full-roster
+  contraction.
+
+Under the same assumptions,
+`isGreatest_uniformRosterCompletion_iff_profilewise_preservation` identifies
+these conditions with greatestness of the canonical rule among uniformly
+preserving substitutable completions.
+
+The third formulation separates bare completability from preservation.
+`substitutablyCompletable_iff_roster_contraction` identifies bare
+completability with substitutability of staffing on subsets of the doctors
+who have contracts. Hospital IRC implies staffing IRC on these subsets.
+The strong converse tests two stable assignments under one ranking profile.
+It does not require a favorite term on every menu.
+
+The canonical rule `uniformRosterCompletion` keeps the hospital choice on
+full menus and all available terms of each selected doctor elsewhere.
+Under staffing IRC, a set of missing final-roster doctors can block together,
+so every stable assignment is full. Agreement on full menus therefore gives
+exact stability preservation even before testing substitutability.
+
+With staffing IRC and hospital feasibility on full menus, a fixed
+substitutable completion preserves at all profiles exactly when it agrees
+on full menus, equivalently when it lies below the canonical rule pointwise.
+Neither hospital rule needs IRC here. With substitutable staffing and
+full-roster contraction, `isGreatest_uniformRosterCompletion` shows that
+the canonical rule is itself the greatest preserving substitutable completion.
+
+The three-term example in `MathEconLibExamples.Matching.RosterUniformPreservation`
+also proves uniqueness in that market. In
+`MathEconLibExamples.Matching.RosterPreservationCycle`, cyclic pair choices
+violate hospital IRC. Each ranking admits an exact substitutable IRC completion
+but no fixed substitutable completion preserves every profile.
 
 ## Stability and locality
 

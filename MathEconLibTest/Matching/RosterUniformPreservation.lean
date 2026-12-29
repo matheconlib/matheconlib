@@ -95,7 +95,7 @@ example (h : HasProfilewiseRosterPreservation seller C) : FullRosterContraction 
 include hRoster hFeas hCIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
     C.SubstitutablyCompletable seller ∧ FullRosterContraction seller R C :=
-  profilewise_preservation_iff_substitutablyCompletable_and_fullRosterContraction
+  profilewise_preservation_iff_completable_and_contraction
     hRoster hFeas hCIRC
 
 include hRoster hFeas hRSub hCIRC in
@@ -122,6 +122,13 @@ example [∀ i, LinearOrder {x : X // seller x = i}] (Y : Set X) :
     (rosterMarket seller (uniformRosterCompletion seller R C)).Stable Y ↔
       (rosterMarket seller C).Stable Y :=
   rosterMarket_stable_uniformRosterCompletion_iff hRoster hRIRC
+
+include hRoster hFeas hCIRC in
+example :
+    IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesRosterStability seller C D} (uniformRosterCompletion seller R C) ↔
+        HasProfilewiseRosterPreservation seller C :=
+  isGreatest_uniformRosterCompletion_iff_profilewise_preservation hRoster hFeas hCIRC
 
 -- Neither hospital rule needs IRC for the fixed-rule tests.
 include hRoster hFeas hRIRC
