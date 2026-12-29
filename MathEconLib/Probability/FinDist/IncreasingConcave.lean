@@ -73,7 +73,10 @@ private theorem expect_affine_sub_sum_hinge (d : FinDist α) (x : α → ℝ) (c
       c + a * d.expect x - ∑ k ∈ P, w k * d.expect (fun i ↦ max (k - x i) 0) := by
   have expect_mul (b : ℝ) (f : α → ℝ) :
       d.expect (fun i ↦ b * f i) = b * d.expect f := by
-    simpa only [Pi.smul_apply, smul_eq_mul] using d.expect_smul b f
+    have h : (fun i ↦ b * f i) = b • f := by
+      funext i
+      rw [Pi.smul_apply, smul_eq_mul]
+    rw [h, d.expect_smul, smul_eq_mul]
   simp only [expect_sub, expect_const_add, expect_finset_sum, expect_mul]
 
 /-- **The increasing concave order compares means.** If `(d, x)` is below `(e, y)`, then the mean

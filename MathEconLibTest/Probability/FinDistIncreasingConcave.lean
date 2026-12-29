@@ -35,7 +35,7 @@ section Pins
 
 variable {α : Type uα} {β : Type uβ} [Fintype α] [Fintype β]
 
-example {ι V : Type*} [AddCommMonoid V] [Module ℝ V]
+example {ι : Type*} {V : Type*} [AddCommMonoid V] [Module ℝ V]
     (d : FinDist α) (s : Finset ι) (f : ι → α → V) :
     d.expect (fun a ↦ ∑ i ∈ s, f i a) = ∑ i ∈ s, d.expect (f i) :=
   FinDist.expect_finset_sum d s f
