@@ -62,7 +62,7 @@ payment rules. [Mechanisms](../MathEconLib/Mechanism/) · [Bidder problems](../M
 ### Auctions
 
 Auction formats, bidding behavior, revenue equivalence, and winner and payment
-rules. [Auctions](../MathEconLib/Auction/)
+rules. [Auctions](../MathEconLib/Auction/) · [All-purchase examples](../MathEconLibExamples/AllPurchase/)
 
 - bocowgill
 - scduko
@@ -80,7 +80,7 @@ properties of stable outcomes. [Matching](../MathEconLib/Matching/)
 ### General equilibrium and welfare
 
 Demand, exchange economies, market clearing, and welfare results for equilibrium
-allocations. [General equilibrium](../MathEconLib/GeneralEquilibrium/)
+allocations. [General equilibrium](../MathEconLib/GeneralEquilibrium/) · [Welfare](../MathEconLib/Welfare/)
 
 - vaguiarl
 
@@ -120,11 +120,13 @@ Identification, estimation, and empirical applications, including the
 bounded-exclusion example. [Econometrics examples](../MathEconLibExamples/Econometrics/)
 
 - bocowgill
+- kajitetsuya
 - vaguiarl
 
 ### Finance
 
 Asset pricing, portfolio choice, and financial markets.
+[Asset pricing examples](../MathEconLibExamples/AssetPricing/)
 
 - lsy617004926
 
@@ -161,8 +163,8 @@ Related proposals cover
 [adapting work from other Lean libraries](https://github.com/matheconlib/matheconlib/pull/460/files),
 and templates for
 [design issues](../.github/ISSUE_TEMPLATE/design-proposal.yml),
-[pull requests](https://github.com/matheconlib/matheconlib/pull/585/files), and
-[roadmaps](https://github.com/matheconlib/matheconlib/pull/587/files).
+[pull requests](../.github/pull_request_template.md), and
+[roadmaps](../.github/ISSUE_TEMPLATE/roadmap.yml).
 
 - bocowgill
 - danlyng

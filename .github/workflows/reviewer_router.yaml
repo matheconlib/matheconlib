@@ -24,8 +24,10 @@ name: Reviewer router
 # is not cancelled when another arrives. Keep route and refresh in that one group.
 #
 # Every trigger here runs this file and the scripts from the default branch.
-# Never check out, build, or run a pull request's code in this workflow: the
-# jobs can request reviewers, assign issues, and comment. Values taken from an
+# The default-branch script also checks the GitHub identity of the person
+# starting a manual attempt, including re-runs. Only merge maintainers may
+# dispatch it manually. Never check out, build, or run a pull request's code in
+# this workflow: the jobs can request reviewers, assign issues, and comment. Values taken from an
 # event reach the script only through environment variables.
 
 on:
@@ -117,7 +119,7 @@ jobs:
           CORE_DOCS_GROUP: ${{ github.event_name == 'workflow_dispatch' && inputs.core_docs_group }}
           SUBJECT: ${{ github.event_name == 'workflow_dispatch' && inputs.subject || '' }}
           CARRYOVER_FROM: ${{ github.event_name == 'workflow_dispatch' && inputs.carryover_from || '' }}
-          # Who started a manual run (it needs write access): the maintainer confirming a carryover.
+          # The script verifies the triggering actor against the merge-maintainer IDs.
           CONFIRMED_BY: ${{ github.event_name == 'workflow_dispatch' && github.triggering_actor || '' }}
           REVIEWER_ROUTER_AWAY: ${{ secrets.REVIEWER_ROUTER_AWAY }}
           REVIEWER_ROUTER_SALT: ${{ secrets.REVIEWER_ROUTER_SALT }}
