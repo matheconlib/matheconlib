@@ -24,6 +24,7 @@ public import MathEconLibExamples.Competition.AdoptionBargaining
 public import MathEconLibExamples.Competition.AdoptionInvestment
 public import MathEconLibExamples.Competition.Cap
 public import MathEconLibExamples.Competition.JointCaps
+public import MathEconLibExamples.Competition.MergerInspection
 public import MathEconLibExamples.Competition.MergerPolicy
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
