@@ -5,15 +5,15 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.Permits
-public import MathEconLibExamples.Competition.Cap
+public import MathEconLib.Externalities.Permits
+public import MathEconLibExamples.Externalities.Cap
 
 import Mathlib.Tactic.NormNum
 
 /-!
 # A permit market for the two-firm cap
 
-The two firms of `MathEconLibExamples.Competition.Cap`, with a cap on total emissions implemented
+The two firms of `MathEconLibExamples.Externalities.Cap`, with a cap on total emissions implemented
 by tradable permits; the two examples exercise the two ways complementary slackness can hold.
 
 With the cap `b = 2`, each firm's response to a tax of `1` per unit is to emit `1`, a total of
@@ -25,9 +25,9 @@ and one permit is left unused.
 
 @[expose] public noncomputable section
 
-namespace MathEconLibExamples.Competition.Permits
+namespace MathEconLibExamples.Externalities.Permits
 
-open MathEconLib.Competition.SupportingPrice MathEconLibExamples.Competition.Cap
+open MathEconLib.Externalities.SupportingPrice MathEconLibExamples.Externalities.Cap
 
 /-- Each firm's response to a tax of `1` per unit is to emit `1`. -/
 theorem twoFirmCapProblem_isPriceResponse_tax :
@@ -64,4 +64,4 @@ theorem twoFirmCapProblem_mem_capWelfareMaximizers_permits :
     (fun _ ↦ (1 : ℝ)) ∈ twoFirmCapProblem.capWelfareMaximizers LinearMap.id 2 :=
   twoFirmCapProblem_isPermitEquilibrium.mem_capWelfareMaximizers_of_damage_const fun _ _ ↦ rfl
 
-end MathEconLibExamples.Competition.Permits
+end MathEconLibExamples.Externalities.Permits

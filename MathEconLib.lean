@@ -68,6 +68,11 @@ public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.Externalities.Cap
+public import MathEconLib.Externalities.JointCaps
+public import MathEconLib.Externalities.Permits
+public import MathEconLib.Externalities.Pigou
+public import MathEconLib.Externalities.SupportingPrice
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension

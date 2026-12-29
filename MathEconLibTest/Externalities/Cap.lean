@@ -9,9 +9,9 @@ import MathEconLib
 
 /-! Pins of the cap statements through the umbrella import. -/
 
-open MathEconLib.Competition.SupportingPrice
+open MathEconLib.Externalities.SupportingPrice
 
-namespace MathEconLibTest.Competition.Cap
+namespace MathEconLibTest.Externalities.Cap
 
 variable {I : Type*} {A : I → Type*} {E : Type*} [AddCommGroup E] [Module ℝ E]
 
@@ -41,4 +41,4 @@ example [Fintype I] {P : Problem I A E} {p L : E →ₗ[ℝ] ℝ} {b lam : ℝ} 
 
 #print axioms Problem.mem_capWelfareMaximizers_of_isPriceResponse
 
-end MathEconLibTest.Competition.Cap
+end MathEconLibTest.Externalities.Cap

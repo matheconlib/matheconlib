@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.Cap
+public import MathEconLib.Externalities.Cap
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Linarith
@@ -31,9 +31,9 @@ meeting the cap, but not on all of `ℝ`: at `z = 2` the support inequality read
 
 @[expose] public noncomputable section
 
-namespace MathEconLibExamples.Competition.Cap
+namespace MathEconLibExamples.Externalities.Cap
 
-open Set MathEconLib.Competition.SupportingPrice
+open Set MathEconLib.Externalities.SupportingPrice
 
 /-- Two firms with the same concave benefit, no damage, emissions counted one for one. -/
 def twoFirmCapProblem : Problem (Fin 2) (fun _ ↦ ℝ) ℝ where
@@ -125,4 +125,4 @@ theorem oneFirmCapProblem_mem_capWelfareMaximizers :
       exact mem_Iic.2 (by linarith))
     (by rw [aggregate_oneFirmCapProblem]; exact supportsOn_Iic_oneFirmCapProblem)
 
-end MathEconLibExamples.Competition.Cap
+end MathEconLibExamples.Externalities.Cap

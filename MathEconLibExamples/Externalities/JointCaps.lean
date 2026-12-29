@@ -5,7 +5,7 @@ Authors: Michel Hua
 -/
 module
 
-public import MathEconLib.Competition.JointCaps
+public import MathEconLib.Externalities.JointCaps
 public import Mathlib.LinearAlgebra.Pi
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -34,9 +34,9 @@ capacities `2` and `1 / 2` both caps bind, and the theorem again gives welfare m
 
 @[expose] public noncomputable section
 
-namespace MathEconLibExamples.Competition.JointCaps
+namespace MathEconLibExamples.Externalities.JointCaps
 
-open Set MathEconLib.Competition.SupportingPrice
+open Set MathEconLib.Externalities.SupportingPrice
 
 /-- Two routes; route `0` loads both links, route `1` the first link only. -/
 def twoLinkProblem : Problem (Fin 2) (fun _ ↦ ℝ) (Fin 2 → ℝ) where
@@ -140,4 +140,4 @@ theorem twoLinkProblem_mem_jointWelfareMaximizers_tight :
     (fun k ↦ by rw [linkLoad_twoLinkProblem_tightFlow, sub_self, mul_zero])
     (fun _ _ ↦ trivial) fun _ _ ↦ by simp [twoLinkProblem]
 
-end MathEconLibExamples.Competition.JointCaps
+end MathEconLibExamples.Externalities.JointCaps

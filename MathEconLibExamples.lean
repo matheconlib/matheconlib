@@ -20,12 +20,6 @@ public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
-public import MathEconLibExamples.Competition.Cap
-public import MathEconLibExamples.Competition.JointCaps
-public import MathEconLibExamples.Competition.Permits
-public import MathEconLibExamples.Competition.Pigou
-public import MathEconLibExamples.Competition.SupportingPrice
-public import MathEconLibExamples.Competition.Weitzman
 public import MathEconLibExamples.ContractTheory.HiddenAction
 public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
@@ -42,6 +36,12 @@ public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
+public import MathEconLibExamples.Externalities.Cap
+public import MathEconLibExamples.Externalities.JointCaps
+public import MathEconLibExamples.Externalities.Permits
+public import MathEconLibExamples.Externalities.Pigou
+public import MathEconLibExamples.Externalities.SupportingPrice
+public import MathEconLibExamples.Externalities.Weitzman
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax

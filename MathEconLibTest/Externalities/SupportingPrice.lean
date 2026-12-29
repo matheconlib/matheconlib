@@ -7,9 +7,9 @@ import MathEconLib
 
 /-! Pins of the supporting-price statements through the umbrella import. -/
 
-open MathEconLib.Competition.SupportingPrice
+open MathEconLib.Externalities.SupportingPrice
 
-namespace MathEconLibTest.Competition.SupportingPrice
+namespace MathEconLibTest.Externalities.SupportingPrice
 
 variable {I : Type*} {A : I → Type*} {E : Type*} [AddCommGroup E] [Module ℝ E]
 
@@ -43,4 +43,4 @@ example [Fintype I] {P : Problem I A E} {p : E →ₗ[ℝ] ℝ} {a : (i : I) →
 
 #print axioms Problem.mem_welfareMaximizers_of_isPriceResponse
 
-end MathEconLibTest.Competition.SupportingPrice
+end MathEconLibTest.Externalities.SupportingPrice
