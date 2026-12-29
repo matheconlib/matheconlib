@@ -54,6 +54,7 @@ import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
+import MathEconLibTest.Econometrics.RomanoShaikh
 import MathEconLibTest.Econometrics.Subsampling
 import MathEconLibTest.Econometrics.SubsamplingPublicImport
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation

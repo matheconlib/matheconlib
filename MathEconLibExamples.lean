@@ -42,6 +42,8 @@ public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.FairCoinSubsampling
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
+public import MathEconLibExamples.Econometrics.IdentifiedInterval
+public import MathEconLibExamples.Econometrics.IntervalCensoring
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.Econometrics.SubsampleMean
 public import MathEconLibExamples.GameTheory.BayesCorrelated
