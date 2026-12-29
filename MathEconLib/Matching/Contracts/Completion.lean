@@ -68,7 +68,7 @@ def OneContractPerPair (A : Set X) : Prop :=
 /-- In a many-to-one feasible outcome no seller signs twice, even across buyers. -/
 theorem ManyToOneFeasible.oneContractPerPair {A : Set X} (hA : M.ManyToOneFeasible A) :
     M.OneContractPerPair A :=
-  fun b ↦ Set.InjOn.mono hA (M.buyerSide_subset b A)
+  fun b ↦ Set.InjOn.mono (M.buyerSide_subset b A) hA
 
 /-- Replace each buyer rule by a substitutable completion, keeping both contract
 endpoints and all seller choices. Substitutability ensures that each completed buyer

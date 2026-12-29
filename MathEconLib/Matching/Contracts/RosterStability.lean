@@ -313,18 +313,13 @@ makes sense on arbitrary contract types, including when a greatest term need not
 def RosterAssignment.IsFavourite (A : RosterAssignment seller W) : Prop :=
   ∀ i : W, ∀ x : {x : X // seller x = i.1}, x ≤ A i
 
-/-- If feasible full menus hire exactly the roster, giving every roster doctor their
-favourite term is stable. Only unemployed doctors could offer a block, and their
-offers would leave the enlarged menu feasible. -/
-theorem rosterMarket_stable_of_isFavourite {F : ChoiceFunction X}
-    (hExact : ∀ Y, Set.InjOn seller Y → W ⊆ seller '' Y → seller '' F Y = W)
-    {A : RosterAssignment seller W} (hTop : A.IsFavourite) :
-    (rosterMarket seller F).Stable A.terms := by
-  have hChoice : F A.terms = A.terms :=
-    (A.injOn_terms.image_eq_image_iff (F.choose_subset _) Set.Subset.rfl).mp
-      ((hExact _ A.injOn_terms A.image_terms.ge).trans A.image_terms.symm)
-  refine ⟨(rosterMarket_indRational_iff_of_feasible seller F A.injOn_terms).mpr hChoice, ?_⟩
-  rintro Z ⟨⟨z, hz⟩, hDisj, hB, hS⟩
+/-- A block against a favourite assignment can employ only new doctors. Since
+each accepts at most one offer, the enlarged menu is feasible. -/
+private theorem feasible_of_favourite_block {F : ChoiceFunction X}
+    {A : RosterAssignment seller W} (hTop : A.IsFavourite) {Z : Set X}
+    (hBlock : (rosterMarket seller F).Blocks A.terms Z) :
+    Set.InjOn seller (A.terms ∪ Z) ∧ ∀ x ∈ Z, seller x ∉ W := by
+  obtain ⟨_, hDisj, _, hS⟩ := hBlock
   have hNew {x : X} (hx : x ∈ Z) : seller x ∉ W := by
     intro hi
     let i : W := ⟨seller x, hi⟩
@@ -344,9 +339,74 @@ theorem rosterMarket_stable_of_isFavourite {F : ChoiceFunction X}
     · exact (hNew hx (he.symm ▸ hOld hy)).elim
     · exact rosterMarket_sellersUnitDemand seller F (seller x) (A.terms ∪ Z)
         (hS _ ⟨hx, rfl⟩) (hS _ ⟨hy, he.symm⟩)
-  apply hNew hz
+  exact ⟨hFeas, fun _ hx ↦ hNew hx⟩
+
+/-- If feasible full menus hire exactly the roster, giving every roster doctor their
+favourite term is stable. Only unemployed doctors could offer a block, and their
+offers would leave the enlarged menu feasible. -/
+theorem rosterMarket_stable_of_isFavourite {F : ChoiceFunction X}
+    (hExact : ∀ Y, Set.InjOn seller Y → W ⊆ seller '' Y → seller '' F Y = W)
+    {A : RosterAssignment seller W} (hTop : A.IsFavourite) :
+    (rosterMarket seller F).Stable A.terms := by
+  have hChoice : F A.terms = A.terms :=
+    (A.injOn_terms.image_eq_image_iff (F.choose_subset _) Set.Subset.rfl).mp
+      ((hExact _ A.injOn_terms A.image_terms.ge).trans A.image_terms.symm)
+  refine ⟨(rosterMarket_indRational_iff_of_feasible seller F A.injOn_terms).mpr hChoice, ?_⟩
+  intro Z hZ
+  obtain ⟨hFeas, hNew⟩ := feasible_of_favourite_block seller hTop hZ
+  obtain ⟨⟨z, hz⟩, _, hB, _⟩ := hZ
+  apply hNew z hz
   rw [← hExact _ hFeas (A.image_terms.ge.trans (Set.image_mono Set.subset_union_left))]
   exact ⟨z, hB () ⟨hz, rfl⟩, rfl⟩
+
+/-- For an arbitrary hospital, an assignment survives every completion precisely
+when it is originally stable and every employed doctor receives a greatest term.
+The greatest unrestricted completion tests every possible upgrade. Conversely,
+any block against such an assignment enlarges it to a feasible menu, where every
+completion agrees with the original hospital. No staffing rule is required. -/
+theorem rosterMarket_stable_under_all_completions_iff_of_assignment {C : ChoiceFunction X}
+    (A : RosterAssignment seller W) :
+    (∀ D, C.IsCompletionOf seller D → (rosterMarket seller D).Stable A.terms) ↔
+      (rosterMarket seller C).Stable A.terms ∧ A.IsFavourite := by
+  constructor
+  · intro h
+    refine ⟨h C (ChoiceFunction.isCompletionOf_refl seller C), ?_⟩
+    let D := ChoiceFunction.unrestrictedCompletion seller C
+    have hA := h D (ChoiceFunction.isGreatest_unrestrictedCompletion seller C).1
+    intro i x
+    by_contra hNot
+    have hxS : x.val ∈ (rosterMarket seller D).toBuyers A.terms := by
+      rw [rosterMarket_toBuyers_terms]
+      intro j he
+      have hji : j = i := Subtype.ext (he.symm.trans x.property)
+      subst j
+      exact le_of_not_ge hNot
+    have hne : ¬ Set.InjOn seller (insert x.val A.terms) := by
+      intro hf
+      have he : x = A i := Subtype.ext
+        (hf (Set.mem_insert _ _) (Set.mem_insert_of_mem _ (A.term_mem_terms i))
+          (x.property.trans (A i).property.symm))
+      exact hNot he.le
+    have hxB : x.val ∈ D (insert x.val A.terms) := by
+      unfold D
+      rw [ChoiceFunction.unrestrictedCompletion_eq_of_not_injOn C hne]
+      exact Set.mem_insert _ _
+    have hx := (rosterMarket seller D).not_blocking_singleton hA hxB hxS
+    have he : A i = x := Subtype.ext ((RosterAssignment.mem_terms_iff i x.property).mp hx)
+    exact hNot he.symm.le
+  · rintro ⟨ha, ht⟩ D hD
+    refine ⟨(rosterMarket_indRational_iff_of_feasible seller D A.injOn_terms).mpr
+      ((hD.eq_of_injOn_menu A.injOn_terms).trans
+        ((rosterMarket_indRational_iff_of_feasible seller C A.injOn_terms).mp ha.1)), ?_⟩
+    intro Z hZ
+    have hf := (feasible_of_favourite_block seller ht hZ).1
+    obtain ⟨hne, hd, hB, hS⟩ := hZ
+    apply ha.2 Z
+    refine ⟨hne, hd, ?_, hS⟩
+    intro b
+    change _ ⊆ C (A.terms ∪ Z)
+    rw [← hD.eq_of_injOn_menu hf]
+    exact hB b
 
 /-- Under the staffing identity and staffing IRC, a contract set is stable under
 every completion exactly when it gives each final-roster doctor their favourite
@@ -358,28 +418,9 @@ theorem rosterMarket_stable_under_all_completions_iff {R : ChoiceFunction S} {C 
       ∃ A : RosterAssignment seller (R (Set.range seller)), A.terms = Y ∧ A.IsFavourite := by
   constructor
   · intro h
-    -- One completion tests all bilateral improvements by employed doctors.
-    let D := allRosterTerms seller R
-    have hComp : C.IsCompletionOf seller D := allRosterTerms_isCompletionOf seller hRoster
-    have hA := h D hComp
-    obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable seller hRoster hRIRC hComp hA
-    refine ⟨A, rfl, ?_⟩
-    intro i x
-    by_contra hNot
-    have hxS : x.val ∈ (rosterMarket seller D).toBuyers A.terms := by
-      rw [rosterMarket_toBuyers_terms]
-      intro j he
-      have hji : j = i := Subtype.ext (he.symm.trans x.property)
-      subst j
-      exact le_of_not_ge hNot
-    have hxB : x.val ∈ D (insert x.val A.terms) := by
-      refine ⟨Set.mem_insert _ _, ?_⟩
-      have hFull := A.image_terms.ge.trans (Set.image_mono (Set.subset_insert x.val A.terms))
-      rw [hRIRC hFull (Set.image_subset_range seller _), x.property]
-      exact i.property
-    have hx := (rosterMarket seller D).not_blocking_singleton hA hxB hxS
-    have he : A i = x := Subtype.ext ((RosterAssignment.mem_terms_iff i x.property).mp hx)
-    exact hNot he.symm.le
+    have hC := ChoiceFunction.isCompletionOf_refl seller C
+    obtain ⟨A, rfl⟩ := exists_rosterAssignment_of_stable seller hRoster hRIRC hC (h C hC)
+    exact ⟨A, rfl, ((rosterMarket_stable_under_all_completions_iff_of_assignment seller A).mp h).2⟩
   · rintro ⟨A, rfl, hTop⟩ D hComp
     exact rosterMarket_stable_of_isFavourite seller
       (image_completion_of_feasible_full seller hRoster hRIRC hComp) hTop

@@ -134,7 +134,7 @@ theorem unrestrictedCompletion_eq_of_not_injOn {counterparty : X → A} {Y : Set
     (C : ChoiceFunction X) (hY : ¬Set.InjOn counterparty Y) :
     unrestrictedCompletion counterparty C Y = Y := by
   classical
-  exact if_neg hY
+  exact ite_eq_right hY
 
 /-- Every completion agrees on menus with distinct counterparties. On the other
 menus every choice is contained in the menu itself. These two bounds are attained
@@ -145,7 +145,7 @@ theorem isGreatest_unrestrictedCompletion (counterparty : X → A) (C : ChoiceFu
   constructor
   · intro Y
     by_cases hY : Set.InjOn counterparty Y
-    · exact Or.inl (if_pos hY)
+    · exact Or.inl (ite_eq_left hY)
     · right
       rw [unrestrictedCompletion_eq_of_not_injOn C hY]
       unfold Set.InjOn at hY
@@ -156,7 +156,7 @@ theorem isGreatest_unrestrictedCompletion (counterparty : X → A) (C : ChoiceFu
     change C.IsCompletionOf counterparty D at hD
     by_cases hY : Set.InjOn counterparty Y
     · rw [hD.eq_of_injOn_menu hY]
-      exact (show unrestrictedCompletion counterparty C Y = C Y from if_pos hY).ge
+      exact (show unrestrictedCompletion counterparty C Y = C Y from ite_eq_left hY).ge
     · rw [unrestrictedCompletion_eq_of_not_injOn C hY]
       exact D.choose_subset Y
 

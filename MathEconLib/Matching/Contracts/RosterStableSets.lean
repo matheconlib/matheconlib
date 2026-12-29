@@ -12,21 +12,21 @@ public import MathEconLib.Matching.Contracts.RosterStability
 # Stable sets attainable under a term-independent roster rule
 
 Assume finitely many contracts and strict doctor rankings with every own
-term above unemployment. The hospital's feasible-valued contract choice
-`C` satisfies IRC and selects doctors using a substitutable IRC roster
-rule `R`, applied to the doctors represented in the menu. Staffing is
-therefore independent of contract terms, while selected terms may depend
-on the whole menu. Fixed hiring priorities with a quota are one example.
+term above unemployment. The hospital hires by applying a substitutable IRC
+staffing rule `R` to the represented doctors. The chosen terms may depend
+on the entire menu. Every stable outcome employs exactly `R (Set.range seller)`.
 
-Every stable outcome employs exactly `R (Set.range seller)`. A family of
-assignments on that roster is the entire stable set of a substitutable
-IRC completion exactly when its members are originally stable, it contains
-the doctor-favourite assignment, and it is closed under doctorwise meets.
+A family of assignments on that roster is the whole stable set of a
+substitutable IRC completion exactly when it contains the doctor-favourite
+assignment, is closed under doctorwise meets, and the original hospital
+keeps each member whenever any subset of its improving offers is added.
+The original hospital need satisfy neither IRC nor feasibility.
 
-Consequently, one substitutable completion preserves every original
-stable outcome exactly when the original stable assignments are closed
-under doctorwise meets. When this holds, a completion satisfying IRC can
-realize exactly the original stable set. The proof uses choice-theoretic stability.
+Under hospital IRC, if the new contracts chosen from each improvement menu
+are feasible, this last condition is simply original stability. Hence a
+single substitutable completion preserves all original stable outcomes
+exactly when they are meet-closed. In that case one can realize the original
+stable set exactly with an IRC completion.
 
 The roster stable-set characterization in this module was developed for
 an in-preparation writeup on substitute completions and stable outcomes.
@@ -94,18 +94,18 @@ private theorem choose_improvementMenu_inf_of_stable
   apply (M.injOn_terms.image_eq_image_iff hsub Set.Subset.rfl).mp
   rw [hEq, hRoster, hR, M.image_terms]
 
-/-- The stable sets attainable under substitutable IRC completions are exactly
-the meet-closed subfamilies of the original stable set containing the
-doctor-favourite assignment. The equality on the left covers the entire
-stable set, including the claim that there are no other stable outcomes. -/
-theorem roster_attainable_stable_sets_iff
+/-- Exact attainability for an arbitrary hospital with the given staffing rule.
+A target family must contain the favourite and be closed under meets. The
+hospital must choose each target on its entire improvement interval. These
+conditions suffice even if the hospital violates IRC or chooses several terms
+of one doctor. Equality of stable sets rules out additional stable outcomes. -/
+theorem roster_attainable_stable_sets_iff_fixedOnImprovements
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hFeas : ∀ Y, Set.InjOn seller (C Y))
-    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent)
     (T : Set (RosterAssignment seller (R (Set.range seller)))) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       {A | (rosterMarket seller D).Stable A} = RosterAssignment.terms '' T) ↔
-    (∀ A ∈ T, (rosterMarket seller C).Stable A.terms) ∧
+    (∀ A ∈ T, A.FixedOnImprovements C) ∧
       RosterAssignment.favourite (R.choose_subset (Set.range seller)) ∈ T ∧ InfClosed T := by
   constructor
   · rintro ⟨D, hComp, hDSub, hDIRC, hEq⟩
@@ -121,8 +121,12 @@ theorem roster_attainable_stable_sets_iff
       exact RosterAssignment.terms_injective hBA ▸ hB
     refine ⟨?_, mem_of_stable
       (rosterMarket_favourite_stable seller hRoster hRIRC hComp), ?_⟩
-    · intro A hA
-      exact rosterMarket_stable_of_substitutable_completion hComp hDSub (stable_of_mem hA)
+    · intro A hA Y hAY hY
+      have hEq := (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC A).mp
+        (stable_of_mem hA)
+      have hDY := (RosterAssignment.fixedOnImprovements_iff hDIRC).mpr hEq Y hAY hY
+      have hinj : Set.InjOn seller (D Y) := hDY ▸ A.injOn_terms
+      exact (hComp.eq_of_injOn hinj).symm.trans hDY
     · intro A hA B hB
       apply mem_of_stable
       apply (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC _).mpr
@@ -133,8 +137,7 @@ theorem roster_attainable_stable_sets_iff
     have hDSub : D.Substitutable := rosterCompletion_substitutable hRSub
     have hDIRC : D.Consistent := rosterCompletion_consistent hRIRC hT
     have hComp : C.IsCompletionOf seller D :=
-      rosterCompletion_isCompletionOf hRIRC hCIRC hRoster hT
-        (fun A hA ↦ (rosterMarket_stable_terms_iff seller hFeas hCIRC A).mp (hStable A hA))
+      rosterCompletion_isCompletionOf_of_fixedOnImprovements hRIRC hRoster hT hStable
     refine ⟨D, hComp, hDSub, hDIRC, Set.Subset.antisymm ?_ ?_⟩
     · intro Y hY
       obtain ⟨A, rfl⟩ :=
@@ -157,12 +160,44 @@ theorem roster_attainable_stable_sets_iff
       apply (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC A).mpr
       exact rosterCompletion_eq_terms_on_improvementMenu hRIRC hA
 
+/-- With hospital IRC, original stability characterizes eligible targets if
+the new contracts chosen on each target's improvement menu are feasible. -/
+theorem roster_attainable_stable_sets_iff_of_feasible_new
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    (T : Set (RosterAssignment seller (R (Set.range seller))))
+    (hFeas : ∀ A ∈ T, Set.InjOn seller (C A.improvementMenu \ A.terms)) :
+    (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = RosterAssignment.terms '' T) ↔
+    (∀ A ∈ T, (rosterMarket seller C).Stable A.terms) ∧
+      RosterAssignment.favourite (R.choose_subset (Set.range seller)) ∈ T ∧ InfClosed T := by
+  rw [roster_attainable_stable_sets_iff_fixedOnImprovements hRoster hRSub hRIRC T]
+  refine and_congr ?_ Iff.rfl
+  exact forall_congr' fun A ↦ forall_congr' fun hA ↦
+    (RosterAssignment.fixedOnImprovements_iff hCIRC).trans
+      (rosterMarket_stable_terms_iff_of_feasible_new seller hCIRC A (hFeas A hA)).symm
+
+/-- For a feasible-valued IRC hospital, the attainable stable sets are the
+meet-closed subfamilies of the original stable set containing the favourite. -/
+theorem roster_attainable_stable_sets_iff
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    (T : Set (RosterAssignment seller (R (Set.range seller)))) :
+    (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = RosterAssignment.terms '' T) ↔
+    (∀ A ∈ T, (rosterMarket seller C).Stable A.terms) ∧
+      RosterAssignment.favourite (R.choose_subset (Set.range seller)) ∈ T ∧ InfClosed T :=
+  roster_attainable_stable_sets_iff_of_feasible_new hRoster hRSub hRIRC hCIRC T
+    (fun _ _ ↦ (hFeas _).mono Set.sdiff_subset)
+
 /-- The whole original stable set is realizable by one substitutable IRC
 completion exactly when the original stable assignments are closed under
 doctorwise meets. -/
-theorem roster_exact_whole_stable_set_iff
+theorem roster_exact_whole_stable_set_iff_of_feasible_new
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hFeas : ∀ A : RosterAssignment seller (R (Set.range seller)),
+      (rosterMarket seller C).Stable A.terms → Set.InjOn seller (C A.improvementMenu \ A.terms))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A}) ↔
@@ -183,17 +218,32 @@ theorem roster_exact_whole_stable_set_iff
       exact ⟨B, hB, hBA⟩
     · rintro _ ⟨A, hA, rfl⟩
       exact hA
-  rw [hOriginal, roster_attainable_stable_sets_iff hRoster hFeas hRSub hRIRC hCIRC T]
+  rw [hOriginal, roster_attainable_stable_sets_iff_of_feasible_new hRoster hRSub hRIRC hCIRC T
+    hFeas]
   exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨fun _ hA ↦ hA,
     rosterMarket_favourite_stable_original seller hRoster hRIRC, h⟩⟩
+
+/-- Specialization of `roster_exact_whole_stable_set_iff_of_feasible_new` to an IRC
+hospital with feasible choices on all menus. -/
+theorem roster_exact_whole_stable_set_iff
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
+    (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A}) ↔
+    InfClosed {A : RosterAssignment seller (R (Set.range seller)) |
+      (rosterMarket seller C).Stable A.terms} :=
+  roster_exact_whole_stable_set_iff_of_feasible_new hRoster
+    (fun _ _ ↦ (hFeas _).mono Set.sdiff_subset) hRSub hRIRC hCIRC
 
 /-- One substitutable completion preserves every original stable outcome iff
 the original stable set is closed under doctorwise meets. When this holds,
 one can take the completion to satisfy IRC and have exactly the original
 stable set by the attainable-stable-sets theorem. -/
-theorem roster_preserves_whole_stable_set_iff
+theorem roster_preserves_whole_stable_set_iff_of_feasible_new
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hFeas : ∀ A : RosterAssignment seller (R (Set.range seller)),
+      (rosterMarket seller C).Stable A.terms → Set.InjOn seller (C A.improvementMenu \ A.terms))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
       ∀ A, (rosterMarket seller C).Stable A → (rosterMarket seller D).Stable A) ↔
@@ -204,13 +254,27 @@ theorem roster_preserves_whole_stable_set_iff
     have hD := choose_improvementMenu_inf_of_stable hRoster hRIRC hComp hDSub
       (hPres A.terms hA) (hPres B.terms hB)
     have hChoice : Set.InjOn seller (D (A ⊓ B).improvementMenu) := hD ▸ (A ⊓ B).injOn_terms
-    exact (rosterMarket_stable_terms_iff seller hFeas hCIRC _).mpr
+    exact rosterMarket_stable_terms_of_eq seller hCIRC _
       ((hComp.eq_of_injOn hChoice).symm.trans hD)
   · intro hClosed
     obtain ⟨D, hComp, hDSub, _, hEq⟩ :=
-      (roster_exact_whole_stable_set_iff hRoster hFeas hRSub hRIRC hCIRC).mpr hClosed
+      (roster_exact_whole_stable_set_iff_of_feasible_new hRoster hFeas hRSub hRIRC hCIRC).mpr
+        hClosed
     refine ⟨D, hComp, hDSub, fun A hA ↦ ?_⟩
     have hMem : A ∈ {Y | (rosterMarket seller C).Stable Y} := hA
     rwa [← hEq] at hMem
+
+/-- Specialization of `roster_preserves_whole_stable_set_iff_of_feasible_new` to an IRC
+hospital with feasible choices on all menus. -/
+theorem roster_preserves_whole_stable_set_iff
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
+    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
+    (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      ∀ A, (rosterMarket seller C).Stable A → (rosterMarket seller D).Stable A) ↔
+    InfClosed {A : RosterAssignment seller (R (Set.range seller)) |
+      (rosterMarket seller C).Stable A.terms} :=
+  roster_preserves_whole_stable_set_iff_of_feasible_new hRoster
+    (fun _ _ ↦ (hFeas _).mono Set.sdiff_subset) hRSub hRIRC hCIRC
 
 end MathEconLib.Matching

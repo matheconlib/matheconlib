@@ -10,9 +10,13 @@ public import MathEconLib.Matching.Contracts.RosterStableSets
 /-!
 # Supermodular hospital payoffs
 
-A hospital's unique maximizers on the improvement menus are closed under
-the doctorwise worse term when its payoff is supermodular in doctors' terms.
-In the roster model these fixed choices are the stable assignments.
+For each assignment `A`, the hospital uniquely maximizes its payoff over
+assignments weakly above `A` in the doctors' rankings. It chooses that
+maximizer's terms from `A`'s improvement menu. Under hospital IRC, the
+stable assignments are precisely the fixed points, those assignments `A`
+that maximize the payoff on their own upper set. Supermodularity makes
+these fixed points closed under the doctorwise worse term. Feasibility on
+other menus plays no role.
 -/
 
 @[expose] public section
@@ -28,7 +32,7 @@ variable {S X P : Type*} (seller : X → S) {W : Set S} {C : ChoiceFunction X}
 /-- If the hospital uniquely maximizes a supermodular payoff on improvement menus
 at a given roster, the stable assignments on that roster are closed under meet. -/
 theorem rosterMarket_infClosed_stable_of_supermodular
-    (hFeas : ∀ Y, Set.InjOn seller (C Y)) (hCIRC : C.Consistent)
+    (hCIRC : C.Consistent)
     (u : RosterAssignment seller W → P)
     (hSupermod : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
     (hMax : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
@@ -40,8 +44,12 @@ theorem rosterMarket_infClosed_stable_of_supermodular
   have hStableMax (P : RosterAssignment seller W) (hP : (rosterMarket seller C).Stable P.terms)
       (Q : RosterAssignment seller W) (hPQ : P ≤ Q) : u Q ≤ u P := by
     obtain ⟨H, _, hCH, hHmax⟩ := hMax P
+    have hFeas : Set.InjOn seller (C P.improvementMenu \ P.terms) := by
+      rw [hCH]
+      exact H.injOn_terms.mono Set.sdiff_subset
     have hHP : H = P := RosterAssignment.terms_injective
-      (hCH.symm.trans ((rosterMarket_stable_terms_iff seller hFeas hCIRC P).mp hP))
+      (hCH.symm.trans
+        ((rosterMarket_stable_terms_iff_of_feasible_new seller hCIRC P hFeas).mp hP))
     subst H
     by_cases hQP : Q = P
     · rw [hQP]
@@ -56,22 +64,27 @@ theorem rosterMarket_infClosed_stable_of_supermodular
       (add_lt_add_of_le_of_lt hSup hInf).trans_eq (add_comm _ _)
     exact (not_lt_of_ge (hSupermod Z P)) hsum
   have hZM : Z = M := le_antisymm (le_inf (hZle A inf_le_left hA) (hZle B inf_le_right hB)) hMZ
-  exact (rosterMarket_stable_terms_iff seller hFeas hCIRC M).mpr (by rw [hCZ, hZM])
+  exact rosterMarket_stable_terms_of_eq seller hCIRC M (by rw [hCZ, hZM])
 
 /-- Supermodular term payoffs give a substitutable IRC completion that preserves
 exactly the original stable set of a hospital with term-independent staffing. -/
 theorem roster_exact_whole_stable_set_of_supermodular [Finite X]
     {R : ChoiceFunction S}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hFeas : ∀ Y, Set.InjOn seller (C Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
     (u : RosterAssignment seller (R (Set.range seller)) → P)
     (hSupermod : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
     (hMax : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A} :=
-  (roster_exact_whole_stable_set_iff hRoster hFeas hRSub hRIRC hCIRC).mpr
-    (rosterMarket_infClosed_stable_of_supermodular seller hFeas hCIRC u hSupermod hMax)
+      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A} := by
+  have hFeas (A : RosterAssignment seller (R (Set.range seller)))
+      (_ : (rosterMarket seller C).Stable A.terms) :
+      Set.InjOn seller (C A.improvementMenu \ A.terms) := by
+    obtain ⟨Q, _, hCQ, _⟩ := hMax A
+    rw [hCQ]
+    exact Q.injOn_terms.mono Set.sdiff_subset
+  exact (roster_exact_whole_stable_set_iff_of_feasible_new hRoster hFeas hRSub hRIRC hCIRC).mpr
+    (rosterMarket_infClosed_stable_of_supermodular seller hCIRC u hSupermod hMax)
 
 end MathEconLib.Matching

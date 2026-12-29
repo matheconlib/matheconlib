@@ -159,13 +159,13 @@ theorem rosterCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClos
   · intro x hx
     exact ⟨hDV hx, hroster.symm ▸ hx.2.1, fun A hA hAV ↦ hx.2.2 A hA (hAV.trans hVY)⟩
 
-/-- A feasible cutoff choice agrees with the original contract choice. A
-binding cutoff is itself a target, so original IRC applies from its
-improvement menu to the actual menu. -/
-theorem rosterCompletion_isCompletionOf [Finite X] {C : ChoiceFunction X}
-    (hR : R.Consistent) (hC : C.Consistent)
+/-- The cutoff rule completes the hospital if each target remains chosen
+throughout its improvement interval. A feasible choice with a binding cutoff
+is the least eligible target, and the actual menu lies in its interval. -/
+theorem rosterCompletion_isCompletionOf_of_fixedOnImprovements [Finite X] {C : ChoiceFunction X}
+    (hR : R.Consistent)
     (hRoster : ∀ Y, seller '' (C Y) = R (seller '' Y)) (hT : InfClosed T)
-    (hStable : ∀ A ∈ T, C A.improvementMenu = A.terms) :
+    (hFix : ∀ A ∈ T, A.FixedOnImprovements C) :
     C.IsCompletionOf seller (rosterCompletion seller R T) := by
   classical
   intro Y
@@ -188,7 +188,7 @@ theorem rosterCompletion_isCompletionOf [Finite X] {C : ChoiceFunction X}
           exact le_of_eq (Subtype.ext (hD (hKD (K.term_mem_terms i)) hxD
             ((K i).2.trans hi.symm)))
       rw [hDK]
-      exact ((hC (hStable K hKT ▸ hKY) hYI).trans (hStable K hKT)).symm
+      exact (hFix K hKT Y hKY hYI).symm
     · have hCD : C Y ⊆ rosterCompletion seller R T Y := by
         intro x hx
         have hxR : seller x ∈ R (seller '' Y) :=
@@ -205,5 +205,15 @@ theorem rosterCompletion_isCompletionOf [Finite X] {C : ChoiceFunction X}
     push Not at hD
     obtain ⟨x, hx, y, hy, heq, hne⟩ := hD
     exact ⟨x, hx, y, hy, hne, heq⟩
+
+/-- For an IRC hospital it suffices to check the largest menu in each
+target's improvement interval. -/
+theorem rosterCompletion_isCompletionOf [Finite X] {C : ChoiceFunction X}
+    (hR : R.Consistent) (hC : C.Consistent)
+    (hRoster : ∀ Y, seller '' (C Y) = R (seller '' Y)) (hT : InfClosed T)
+    (hStable : ∀ A ∈ T, C A.improvementMenu = A.terms) :
+    C.IsCompletionOf seller (rosterCompletion seller R T) :=
+  rosterCompletion_isCompletionOf_of_fixedOnImprovements hR hRoster hT
+    (fun A hA ↦ (RosterAssignment.fixedOnImprovements_iff hC).mpr (hStable A hA))
 
 end MathEconLib.Matching
