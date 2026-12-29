@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson and Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -44,8 +44,11 @@ def attainable : Set K :=
   {r | 0 ≤ r ∧ ∃ x : ι → K, (∀ i, 0 ≤ x i) ∧ (∀ i, r ≤ c i + x i) ∧
     ∑ i, p i * x i ≤ B}
 
+/-- The least additional capacity stage `i` needs to support rate `q`. -/
+abbrev shortfall (i : ι) : K := max 0 (q - c i)
+
 /-- Cost of buying exactly the missing capacity at each stage. -/
-def spend : K := ∑ i, p i * max 0 (q - c i)
+def spend : K := ∑ i, p i * shortfall c q i
 
 /-- Even free expansion at some stages preserves the minimum budget formula. -/
 theorem mem_attainable_iff (hp : ∀ i, 0 ≤ p i) :
@@ -56,7 +59,7 @@ theorem mem_attainable_iff (hp : ∀ i, 0 ≤ p i) :
       (max_le (hx i) ?_) (hp i)) hb⟩
     exact sub_le_iff_le_add'.mpr (hr i)
   · rintro ⟨hq, hb⟩
-    exact ⟨hq, fun i ↦ max 0 (q - c i), fun _ ↦ le_max_left _ _,
+    exact ⟨hq, shortfall c q, fun _ ↦ le_max_left _ _,
       fun _ ↦ sub_le_iff_le_add'.mp (le_max_right _ _), hb⟩
 
 /-- Upper bound obtained by allowing one group to use the entire budget. Only
@@ -83,7 +86,7 @@ theorem mem_attainable_iff_bounds (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
       ((sum_le_univ_sum_of_nonneg fun i ↦ mul_nonneg (hp i).le (le_max_left _ _)).trans hb)
   · let s := univ.filter fun i ↦ c i < q
     have he : spend c p q = ∑ i ∈ s, p i * (q - c i) := by
-      unfold spend
+      unfold spend shortfall
       rw [← sum_filter_of_ne (p := fun i ↦ c i < q) (by
         intro i _ hi
         exact lt_of_not_ge fun hge ↦ hi (by
@@ -139,7 +142,7 @@ example : (13 : ℚ) ∈ Choice.maximizers (Preference.ofUtility id)
   rw [mem_maximizers_iff _ _ _ _ (by intro i; norm_num) (by intro i; norm_num) (by norm_num)]
   refine ⟨?_, univ, univ_nonempty, ?_⟩
   · rw [mem_attainable_iff _ _ _ _ (by intro i; norm_num)]
-    norm_num [spend, Fintype.sum_bool]
+    norm_num [spend, shortfall, Fintype.sum_bool]
   · norm_num [bound, Fintype.sum_bool]
 
 /- The tight group prices a budget increase: two more units of money buy at most one more

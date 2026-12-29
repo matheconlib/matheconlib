@@ -40,7 +40,7 @@ def rate : K := bound c p B (affordable c p B)
 /-- Additional physical capacity to buy at each stage. -/
 def additions : ι → K :=
   let q := rate c p B
-  fun i ↦ max 0 (q - c i)
+  shortfall c q
 
 variable [Nonempty ι] (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 < p i) (hB : 0 ≤ B)
 
@@ -83,10 +83,10 @@ theorem rate_spec :
     obtain ⟨i, _, hi⟩ := exists_min_image univ c univ_nonempty
     refine ⟨i, (mem_filter.mpr ⟨mem_univ _, ?_⟩)⟩
     exact le_trans (sum_nonpos fun j hj ↦ by
-      rw [max_eq_left (sub_nonpos.mpr (hi j hj)), mul_zero]) hB
+      rw [shortfall, max_eq_left (sub_nonpos.mpr (hi j hj)), mul_zero]) hB
   have he : ∑ i ∈ affordable c p B, p i * (q - c i) = B := by
     refine Eq.trans ?_ hcost
-    unfold spend
+    unfold spend shortfall
     refine Eq.trans ?_ (sum_subset (subset_univ (affordable c p B)) ?_)
     · exact sum_congr rfl fun i hi ↦ by rw [max_eq_right (sub_nonneg.mpr ((ha i).mp hi))]
     · intro i _ hi
