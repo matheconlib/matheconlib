@@ -190,6 +190,7 @@ import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.GARP
 import MathEconLibTest.RevealedPreference.Geometry
+import MathEconLibTest.RevealedPreference.IncomePattern
 import MathEconLibTest.RevealedPreference.InfiniteAfriat
 import MathEconLibTest.RevealedPreference.MonotoneGeometry
 import MathEconLibTest.RevealedPreference.RenyCompatibility
