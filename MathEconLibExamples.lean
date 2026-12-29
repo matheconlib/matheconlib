@@ -125,10 +125,12 @@ Concrete economic models illustrate the library's definitions and results.
   across regions, at most one third of a change in the log relative producer price passes through
   to the log relative basket price, and strictly less whenever the relative producer price changes.
 
-* Structural gravity with symmetric positive trade costs yields a unique common resistance
-  index for each region. The two-region specialization has a closed-form solution.
-  With fixed endowments, the CES model determines relative prices and relates changes
-  in real income to changes in domestic expenditure shares.
+* In structural gravity, each region spends its fixed positive income. With positive symmetric
+  trade costs and elasticity `σ > 1`, each region has a unique positive common resistance
+  index. The two-region specialization has a closed-form solution for bilateral sales in value terms.
+  The positive symmetric-kernel CES model with positive endowments and tastes and `σ > 1`
+  determines relative prices. Holding quantities, tastes, elasticity, and domestic costs fixed,
+  it relates changes in real income to changes in domestic expenditure shares.
 
 ## Tags
 

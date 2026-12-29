@@ -21,7 +21,7 @@ the equilibrium, checks all four cells, and rules out explaining the second tabl
 with a unit kernel and new origin and destination factors alone.
 
 For arbitrary incomes $y,z$ write $r=K_{11}K_{22}/(K_{12}K_{21})$. Balanced
-trade implies equal bilateral sales $x$ in both directions. Cancelling country
+trade implies equal bilateral sales $x$ in value terms in both directions. Cancelling country
 factors gives $(y-x)(z-x)=rx^2$. The [two-region solution](../MathEconLibExamples/Trade/TwoRegion.lean)
 is well defined even at $r=1$.
 
@@ -55,8 +55,9 @@ $$
 For $\log \tau_{ij}=\rho d_{ij}+\kappa b_{ij}$, a four-cell log contrast
 cancels both country effects. Two rectangles with linearly independent contrasts
 in log distance and the border indicator recover $(1-\sigma)\rho$ and
-$(1-\sigma)\kappa$ by `AVW.Equilibrium.recover_costs`. One two-country
-rectangle alone cannot identify both coefficients. Extra rectangles must agree.
+$(1-\sigma)\kappa$ by `AVW.Equilibrium.recover_costs`. With two regions on both
+sides, every rectangle gives zero or a signed copy of the same contrast, so no
+pair can identify both coefficients. Extra rectangles must agree.
 
 [Identification](../MathEconLibExamples/Trade/Identification.lean) also shows
 why the elasticity requires additional information. One can change $\sigma$
@@ -105,7 +106,7 @@ For any proposed solution, the sup-norm error is at most $a+1$ times the
 sup-norm difference between the proposal and one log update. This bound concerns
 the mathematical residual. A floating-point implementation must also account for rounding.
 
-Holding quantities, tastes and domestic kernel entries fixed,
+Holding quantities, tastes, elasticity and domestic kernel entries fixed,
 [real income](../MathEconLibExamples/Trade/RealIncome.lean) satisfies
 $\Delta\log(Y_i/P_i)=-\Delta\log(X_{ii}/Y_i)/a$, where $P_i$ is the CES
 consumption price index. The [public-import tests](../MathEconLibTest/Trade/PriceChanges.lean)

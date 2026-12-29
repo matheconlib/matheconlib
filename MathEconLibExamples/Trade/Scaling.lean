@@ -6,7 +6,7 @@ Authors: Victor H. Aguiar
 module
 public import MathEconLibExamples.Trade.Resistance
 public import MathEconLib.ForMathlib.Schauder
-import Mathlib.Analysis.Convex.StdSimplex
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -61,23 +61,16 @@ theorem exists_gravity_margins {I J : Type*} [Fintype I] [Fintype J]
   have cc : Continuous c := continuous_finsetSum _ (fun i _ => cw i)
   have cf : Continuous f :=
     (continuous_pi (fun i => (cw i).div cc (fun u => (hc u).ne'))).subtype_mk _
+  have hS : Set.range (fun u : Convexity.StdSimplex ℝ I => (u.weights : I → ℝ)) = S := by
+    rw [Convexity.StdSimplex.range_toFun_comp_weights]
+    ext x
+    simp [S]
   have sn : S.Nonempty := by
-    refine ⟨Pi.single (Classical.arbitrary I) 1, ?_, ?_⟩
-    · intro i
-      simp only [Pi.single_apply]
-      split_ifs <;> norm_num
-    · simp
+    rw [← hS]
+    exact Set.range_nonempty _
   have sc : IsCompact S := by
-    apply (isCompact_Icc : IsCompact (Set.Icc (0 : I → ℝ) 1)).of_isClosed_subset
-    · have hnonneg : IsClosed {x : I → ℝ | ∀ i, 0 ≤ x i} := by
-        simp only [Set.ofPred_forall]
-        exact isClosed_iInter (fun i => isClosed_le continuous_const (continuous_apply i))
-      exact hnonneg.inter
-        (isClosed_eq (continuous_finsetSum _ (fun i _ => continuous_apply i)) continuous_const)
-    · intro x hx
-      exact ⟨hx.1, fun i => by
-        have h := Finset.single_le_sum (fun j _ => hx.1 j) (Finset.mem_univ i)
-        simpa only [hx.2, Pi.one_apply] using h⟩
+    rw [← hS]
+    exact isCompact_range (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ I).continuous
   have sx : Convex ℝ S := by
     intro x hx y hy a b ha hb hab
     constructor

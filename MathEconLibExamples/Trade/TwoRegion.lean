@@ -15,15 +15,15 @@ import Mathlib.Tactic.Ring
 /-!
 # Closed form for a balanced two-region trade table
 
-Domestic flows are endogenous. The ratio of the two domestic kernel entries'
-product to the two international entries' product determines cross shipments.
+Domestic sales are endogenous. The ratio of the two domestic kernel entries'
+product to the two international entries' product determines bilateral sales in value terms.
 The rationalized formula is regular at a unit ratio.
 -/
 @[expose] public section
 noncomputable section
 namespace MathEconLib.Examples.Trade.AVW
 
-/-- Shipments in either direction for incomes y and z and kernel ratio ρ. -/
+/-- Bilateral sales in value terms in either direction for incomes `y`, `z` and kernel ratio `ρ`. -/
 def crossTrade (y z ρ : ℝ) :=
   2*y*z / (y + z + Real.sqrt ((y-z)^2 + 4*ρ*y*z))
 

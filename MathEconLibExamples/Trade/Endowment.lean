@@ -43,7 +43,9 @@ def endowmentIncome (q v : I → ℝ) (i : I) : ℝ := q i * Real.exp (v i)
 def cesDenominator (a : ℝ) (w : I → ℝ) (K : I → I → ℝ) (v : I → ℝ) (i : I) : ℝ :=
   ∑ j, K i j * cesWeight a w v j
 
-/-- Spending on origin `i` by destination `j`, with income equal to endowment revenue. -/
+/-- Spending on origin `i` by destination `j` in the positive symmetric-kernel model,
+with income equal to endowment revenue. Symmetry identifies the row-indexed denominator
+with destination `j`'s CES sum. -/
 def CESDemand (a : ℝ) (q w : I → ℝ) (K : I → I → ℝ) (v : I → ℝ) (i j : I) : ℝ :=
   endowmentIncome q v j * cesWeight a w v i * K i j / cesDenominator a w K v j
 

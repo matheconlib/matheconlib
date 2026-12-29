@@ -11,7 +11,7 @@ public import MathEconLibExamples
 # Structural gravity through the public examples import
 
 Two regions earn three each. With elasticity two, doubling the cost of cross-border
-trade relative to domestic trade gives one unit of exports and two of domestic sales.
+trade relative to domestic trade gives one unit of sales abroad and two of domestic sales.
 -/
 
 public section
