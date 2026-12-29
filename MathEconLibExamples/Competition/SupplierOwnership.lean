@@ -97,7 +97,7 @@ theorem efficient_iff_rights (hq : q ∈ Set.Icc (0 : ℝ) 1) (f p : ℝ) :
     efficient_iff A.hB A.hk hq.1 hq.2
   have hd : invest D (1 - q) = efficient D ↔ needed D ≤ 1 - q :=
     efficient_iff D.hB D.hk (sub_nonneg.mpr hq.2) (sub_le_self _ hq.1)
-  rw [eq_comm, ha, eq_comm (efficient D), hd]
+  rw [eq_comm, ha, eq_comm, hd]
   exact and_congr_right fun _ ↦ by constructor <;> intro h <;> linarith
 
 /-- Dividing control can remove both distortions exactly when the two
@@ -118,7 +118,7 @@ def value (x : ℝ) := gain A.a A.B x - spend A.c A.k x
 /-- Lost operating savings net of avoided investment expense. -/
 def loss (q : ℝ) := value A (efficient A) - value A (invest A q)
 
-theorem loss_nonneg (hq : q ∈ Set.Icc (0 : ℝ) 1) : 0 ≤ loss A q := by
+theorem loss_nonneg (q : ℝ) : 0 ≤ loss A q := by
   have hz : 0 ≤ invest A q := le_max_left _ _
   have h := ((optimal_iff (a := A.a) A.hB A.hc A.hk (le_refl 0)).mpr rfl).2 _ hz
   unfold loss value gain efficient
@@ -138,5 +138,158 @@ theorem loss_zero_iff (hq : q ∈ Set.Icc (0 : ℝ) 1) : loss A q = 0 ↔ needed
   · intro h
     unfold loss
     rw [h, sub_self]
+
+def workers (q : ℝ) :=
+  gross q (gain A.a A.B (invest A q)) (gain D.a D.B (invest D (1 - q))) / 3
+
+def buyerNet (q f : ℝ) := buyer A D q f 0 (invest A q) (invest D (1 - q))
+
+def supplierNet (q : ℝ) := supplier A D q 0 (invest A q) (invest D (1 - q))
+
+def welfare (q f : ℝ) := value A (invest A q) + value D (invest D (1 - q)) - f
+
+/-- Accounting for the two firms and workers cancels the transfer exactly. -/
+theorem accounts (q f p : ℝ) :
+    (buyerNet A D q f - p) + (supplierNet A D q + p) + workers A D q = welfare A D q f := by
+  unfold buyerNet supplierNet buyer supplier payoff share workers gross welfare value
+  ring
+
+/-- Real governance cost and the two investment distortions exhaust the
+shortfall from the unconstrained joint benchmark. -/
+theorem shortfall (q f : ℝ) :
+    value A (efficient A) + value D (efficient D) - welfare A D q f =
+      f + loss A q + loss D (1 - q) := by
+  unfold welfare loss
+  ring
+
+private theorem protected : loss A 1 = 0 := by
+  have hs : share 1 = 1 := by unfold share; norm_num
+  simp [loss, efficient, invest, response, choice, hs]
+
+inductive Mode
+  | independent
+  | contract
+  | acquire
+
+/-- A contract specifies a control split q and costs f. Acquisition costs
+g in real resources. Independence has no fixed cost. -/
+def surplus (q f g : ℝ) : Mode → ℝ
+  | .independent => welfare A D 0 0
+  | .contract => welfare A D q f
+  | .acquire => welfare A D 1 g
+
+def BestMode (q f g : ℝ) (m : Mode) : Prop :=
+  ∀ n, surplus A D q f g n ≤ surplus A D q f g m
+
+/-- Acquisition must beat both independent supplier control and the
+available contract. The purchase price is a transfer. -/
+theorem acquire_iff (q f g : ℝ) :
+    BestMode A D q f g .acquire ↔
+      g ≤ min (loss A 0) (f + loss A q + loss D (1 - q)) - loss D 0 := by
+  have hi := shortfall A D 0 0
+  have ha := shortfall A D 1 g
+  have hc := shortfall A D q f
+  rw [sub_zero, protected D] at hi
+  rw [sub_self, protected A] at ha
+  rw [le_sub_iff_add_le, le_min_iff]
+  constructor
+  · intro h
+    have h₁ := h .independent
+    have h₂ := h .contract
+    simp only [surplus] at h₁ h₂
+    constructor <;> linarith
+  · rintro ⟨h₁, h₂⟩ m
+    cases m <;> simp only [surplus] <;> linarith
+
+theorem contract_iff (q f g : ℝ) :
+    BestMode A D q f g .contract ↔
+      f ≤ min (loss A 0) (g + loss D 0) - (loss A q + loss D (1 - q)) := by
+  have hi := shortfall A D 0 0
+  have ha := shortfall A D 1 g
+  have hc := shortfall A D q f
+  rw [sub_zero, protected D] at hi
+  rw [sub_self, protected A] at ha
+  rw [le_sub_iff_add_le, le_min_iff]
+  constructor
+  · intro h
+    have h₁ := h .independent
+    have h₂ := h .acquire
+    simp only [surplus] at h₁ h₂
+    constructor <;> linarith
+  · rintro ⟨h₁, h₂⟩ m
+    cases m <;> simp only [surplus] <;> linarith
+
+theorem independent_iff (q f g : ℝ) :
+    BestMode A D q f g .independent ↔
+      loss A 0 ≤ min (f + loss A q + loss D (1 - q)) (g + loss D 0) := by
+  have hi := shortfall A D 0 0
+  have ha := shortfall A D 1 g
+  have hc := shortfall A D q f
+  rw [sub_zero, protected D] at hi
+  rw [sub_self, protected A] at ha
+  rw [le_min_iff]
+  constructor
+  · intro h
+    have h₁ := h .contract
+    have h₂ := h .acquire
+    simp only [surplus] at h₁ h₂
+    constructor <;> linarith
+  · rintro ⟨h₁, h₂⟩ m
+    cases m <;> simp only [surplus] <;> linarith
+
+/-- Both firms weakly prefer the new arrangement at transfer p to
+independence. A negative transfer runs from supplier to buyer. -/
+def Accept (q f p : ℝ) : Prop :=
+  buyerNet A D 0 0 ≤ buyerNet A D q f - p ∧ supplierNet A D 0 ≤ supplierNet A D q + p
+
+theorem price_interval (q f p : ℝ) :
+    Accept A D q f p ↔ p ∈ Set.Icc (supplierNet A D 0 - supplierNet A D q)
+      (buyerNet A D q f - buyerNet A D 0 0) := by
+  rw [Set.mem_Icc]
+  unfold Accept
+  constructor <;> rintro ⟨h, h'⟩ <;> constructor <;> linarith
+
+/-- Private agreement depends on the change in welfare less the change
+in workers' receipts. The supplier's reservation price attains the bound. -/
+theorem agreement_iff (q f : ℝ) :
+    (∃ p, Accept A D q f p) ↔
+      workers A D q - workers A D 0 ≤ welfare A D q f - welfare A D 0 0 := by
+  have hi := accounts A D 0 0 0
+  have hn := accounts A D q f 0
+  constructor
+  · rintro ⟨p, hp⟩
+    obtain ⟨hl, hu⟩ := (price_interval A D q f p).mp hp
+    linarith
+  · intro h
+    exact ⟨_, (price_interval A D q f _).mpr ⟨le_rfl, by linarith⟩⟩
+
+
+def client : Project := ⟨1/4, 2, 0, 2, by norm_num, by norm_num, le_rfl, by norm_num⟩
+
+def vendor : Project :=
+  ⟨1/4, 2, 1/2, 4, by norm_num, by norm_num, by norm_num, by norm_num⟩
+
+/-- A privately attractive acquisition can destroy surplus even at zero
+integration cost. Both firms strictly gain at a price of 5/18. -/
+theorem private_reversal :
+    buyerNet client vendor 0 0 < buyerNet client vendor 1 0 - 5/18 ∧
+    supplierNet client vendor 0 < supplierNet client vendor 1 + 5/18 ∧
+    workers client vendor 0 - workers client vendor 1 = 7/72 ∧
+    welfare client vendor 0 0 - welfare client vendor 1 0 = 1/72 := by
+  norm_num [buyerNet, supplierNet, workers, welfare, buyer, supplier, value,
+    invest, response, client, vendor, gross, payoff, share, gain, spend, min_def, max_def]
+
+def balanced : Project := ⟨1/4, 2, 0, 4, by norm_num, by norm_num, le_rfl, by norm_num⟩
+
+/-- With symmetric projects, splitting the right is worth exactly 1/18
+relative to either extreme when acquisition is costless. -/
+theorem shared_threshold (f : ℝ) :
+    BestMode balanced balanced (1/2) f 0 .contract ↔ f ≤ 1/18 := by
+  rw [contract_iff]
+  have he : min (loss balanced 0) (0 + loss balanced 0) -
+      (loss balanced (1/2) + loss balanced (1 - 1/2)) = 1/18 := by
+    norm_num [loss, value, efficient, choice, invest, response, balanced,
+      share, gain, spend, min_def, max_def]
+  rw [he]
 
 end MathEconLibExamples.SupplierOwnership
