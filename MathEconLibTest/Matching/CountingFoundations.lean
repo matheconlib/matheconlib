@@ -106,6 +106,68 @@ example : Function.Injective (StableMatching.thresholdIndex mkt) :=
 
 end Generators
 
+/-! ### Two-sided thresholds and observed couples -/
+
+section JointThresholds
+
+open StableMatching
+
+variable {M W : Type*} (mkt : MarriageMarket M W)
+
+example [Finite M] [Finite W]
+    (a : M → Option W) (b : W → Option M) :
+    (∃ μ : mkt.StableMatching, (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+      ∀ w, mkt.leW w (b w) (μ.matching.symm w)) ↔
+    ∀ m w, ∃ μ : mkt.StableMatching,
+      mkt.leM m (a m) (μ.matching m) ∧ mkt.leW w (b w) (μ.matching.symm w) :=
+  exists_meeting_thresholds_iff_pairwise mkt a b
+
+example [Finite M] [Finite W] {m : M} {w : W}
+    (hex : ∃ ν : mkt.StableMatching, ν.matching m = some w) (μ : mkt.StableMatching) :
+    μ.matching m = some w ↔
+      mkt.leM m (some w) (μ.matching m) ∧ mkt.leW w (some m) (μ.matching.symm w) :=
+  matching_eq_some_iff_thresholds mkt hex μ
+
+example [Finite M] [Finite W] (C : Set (M × W)) :
+    (∃ μ : mkt.StableMatching, ∀ p ∈ C, μ.matching p.1 = some p.2) ↔
+      ∀ p ∈ C, ∀ q ∈ C, ∃ μ : mkt.StableMatching,
+        μ.matching p.1 = some p.2 ∧ μ.matching q.1 = some q.2 :=
+  exists_matching_couples_iff_pairwise mkt C
+
+variable [Fintype M] [Fintype W]
+
+example {w : W} {o : Option M}
+    (hex : ∃ ν : mkt.StableMatching, mkt.leW w o (ν.matching.symm w)) (μ : mkt.StableMatching) :
+    μ ≤ womanThresholdGenerator mkt w o ↔ mkt.leW w o (μ.matching.symm w) :=
+  le_womanThresholdGenerator_iff mkt hex μ
+
+example (a : M → Option W) (b : W → Option M)
+    (ha : ∀ m, ∃ μ : mkt.StableMatching, mkt.leM m (a m) (μ.matching m))
+    (hb : ∀ w, ∃ μ : mkt.StableMatching, mkt.leW w (b w) (μ.matching.symm w)) :
+    {μ : mkt.StableMatching | (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+      ∀ w, mkt.leW w (b w) (μ.matching.symm w)} =
+      Set.Icc (⨆ m, thresholdGenerator mkt m (a m))
+        (⨅ w, womanThresholdGenerator mkt w (b w)) :=
+  setOf_meeting_thresholds_eq_Icc mkt a b ha hb
+
+example (a : M → Option W) (b : W → Option M)
+    (h : ∀ m w, ∃ μ : mkt.StableMatching,
+      mkt.leM m (a m) (μ.matching m) ∧ mkt.leW w (b w) (μ.matching.symm w)) :
+    IsLeast {μ : mkt.StableMatching | (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+        ∀ w, mkt.leW w (b w) (μ.matching.symm w)} (⨆ m, thresholdGenerator mkt m (a m)) ∧
+      IsGreatest {μ : mkt.StableMatching | (∀ m, mkt.leM m (a m) (μ.matching m)) ∧
+        ∀ w, mkt.leW w (b w) (μ.matching.symm w)}
+        (⨅ w, womanThresholdGenerator mkt w (b w)) :=
+  isLeast_isGreatest_meeting_thresholds mkt a b h
+
+example {m : M} {w : W}
+    (hex : ∃ ν : mkt.StableMatching, ν.matching m = some w) :
+    {μ : mkt.StableMatching | μ.matching m = some w} =
+      Set.Icc (thresholdGenerator mkt m (some w)) (womanThresholdGenerator mkt w (some m)) :=
+  setOf_matching_eq_some_eq_Icc mkt hex
+
+end JointThresholds
+
 /-! ### Reservation-cutoff transfer -/
 
 section Transfer

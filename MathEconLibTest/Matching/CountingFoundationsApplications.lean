@@ -1,5 +1,6 @@
 /-
-Copyright (c) 2026 Georges Khater, Yuanhongde Wang and MathEconLib contributors. All rights reserved.
+Copyright (c) 2026 Georges Khater, Yuanhongde Wang and MathEconLib contributors.
+All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Georges Khater, MathEconLib contributors, Yuanhongde Wang
 -/
@@ -81,7 +82,7 @@ example :
     (⨆ i, StableMatching.thresholdGenerator market i (a i)).matching.symm 1 = some 1 := by
   intro a
   let μ := ⨆ i, StableMatching.thresholdGenerator market i (a i)
-  have hl := StableMatching.isLeast_iSup_thresholdGenerator market a diagonal.symm (by
+  have hl := StableMatching.isLeast_isGreatest_meeting_thresholds market a diagonal.symm (by
     intro i w
     by_cases hi : i = 0
     · subst i
@@ -94,14 +95,25 @@ example :
         revert w
         decide)
   have h₀ : μ.matching 0 = some 0 :=
-    (show ∀ o, manRank 0 (some 0) ≤ manRank 0 o → o = some 0 by decide) _ (hl.1.1 0)
+    (show ∀ o, manRank 0 (some 0) ≤ manRank 0 o → o = some 0 by decide) _ (hl.1.1.1 0)
   have h₁ : μ.matching.symm 1 ≠ some 0 := by
     intro heq
     have h := μ.matching.eq_some_iff.mp heq
     rw [h₀] at h
     cases h
   exact (show ∀ o, womanRank 1 (diagonal.symm 1) ≤ womanRank 1 o →
-    o ≠ some 0 → o = some 1 by decide) _ (hl.1.2 1) h₁
+    o ≠ some 0 → o = some 1 by decide) _ (hl.1.1.2 1) h₁
+
+open UnbalancedMarriage in
+-- Distinct-pair tests alone would vacuously accept this singleton observation.
+example : ¬ (∀ p ∈ ({(2, 0)} : Set (Fin 3 × Fin 2)), ∀ q ∈ ({(2, 0)} : Set (Fin 3 × Fin 2)),
+    ∃ μ : market.StableMatching, μ.matching p.1 = some p.2 ∧ μ.matching q.1 = some q.2) := by
+  intro h
+  obtain ⟨μ, hh⟩ :=
+    (StableMatching.exists_matching_couples_iff_pairwise market {(2, 0)}).2 h
+  have h₂ : μ.matching 2 = some 0 := hh (2, 0) (Set.mem_singleton _)
+  rw [matching_third_man μ] at h₂
+  cases h₂
 
 /-! Moving a cutoff below an unacceptable partner. -/
 
