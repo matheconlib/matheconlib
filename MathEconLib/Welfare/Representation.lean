@@ -54,6 +54,29 @@ theorem isWeaklyParetoEfficient_iff_forall_not_strongLT (hu : ∀ i, (R i).IsRep
       x ∈ F ∧ ∀ y ∈ F, ¬ StrongLT (fun i ↦ u i x) (fun i ↦ u i y) :=
   and_congr_right' (forall₂_congr fun _ _ ↦ (unanimousStrictImprovement_iff_strongLT hu).not)
 
+/-- The aggregate rank gain bounds the number of strictly improving agent-step pairs.
+An agent who benefits in several steps counts once at each such step. If at least
+k agents benefit strictly at every step, the chain spends at least k units per step.
+
+Adapted from [Sven Benson's proof](https://github.com/matheconlib/matheconlib/pull/1927#pullrequestreview-6540348292). -/
+theorem strictGainCount_le_of_paretoImprovement_chain [Fintype I]
+    (rank : I → X → ℕ) (hr : ∀ i, (R i).IsRepresentedBy (rank i))
+    (path : ℕ → X) (n : ℕ)
+    (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
+    (∑ i, rank i (path 0)) +
+      (∑ k ∈ Finset.range n, ∑ i, if rank i (path k) < rank i (path (k + 1)) then 1 else 0) ≤
+        ∑ i, rank i (path n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← Nat.add_assoc]
+    refine (Nat.add_le_add_right (ih fun k hk => step k (Nat.lt_succ_of_lt hk)) _).trans ?_
+    rw [← Finset.sum_add_distrib]
+    have hp := (paretoImprovement_iff_lt (u := rank) hr).mp (step n (Nat.lt_succ_self n))
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hi : rank i (path n) ≤ rank i (path (n + 1)) := hp.le i
+    split <;> omega
+
 /-- Each Pareto improvement spends at least one unit of the remaining rank budget.
 The ranks only need to represent the preferences and may use different scales.
 The bound charges neither the number of feasible outcomes nor the number of ties.
@@ -64,13 +87,15 @@ theorem card_le_of_paretoImprovement_chain [Fintype I]
     (path : ℕ → X) (n : ℕ)
     (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
     (∑ i, rank i (path 0)) + n ≤ ∑ i, rank i (path n) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hp := (paretoImprovement_iff_lt (u := rank) hr).mp (step n (Nat.lt_succ_self _))
-    obtain ⟨weak, i, strict⟩ := Pi.lt_def.mp hp
-    have gain : (∑ j, rank j (path n)) < ∑ j, rank j (path (n + 1)) :=
-      Finset.sum_lt_sum (fun j _ => weak j) ⟨i, Finset.mem_univ i, strict⟩
-    exact Nat.succ_le_of_lt ((ih fun k hk => step k (Nat.lt_succ_of_lt hk)).trans_lt gain)
+  refine le_trans (Nat.add_le_add_left ?_ _)
+    (strictGainCount_le_of_paretoImprovement_chain rank hr path n step)
+  calc
+    n = ∑ _k ∈ Finset.range n, 1 := by simp
+    _ ≤ _ := by
+      refine Finset.sum_le_sum fun k hk => ?_
+      obtain ⟨_, i, hi⟩ := Pi.lt_def.mp
+        ((paretoImprovement_iff_lt (u := rank) hr).mp (step k (Finset.mem_range.mp hk)))
+      refine le_trans ?_ (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))
+      exact le_of_eq (ite_eq_left hi).symm
 
 end MathEconLib.Welfare
