@@ -19,8 +19,9 @@ The Minty sign asks that the weighted sum of these pairings be nonnegative at ev
 In matching pennies, the two blocks contribute opposite multiples of player 0's expected payoff.
 The current masses disappear. The minimum pairing is the negative absolute difference of the
 effective scales `c p0 * r p0` and `c p1 * r p1`. Agreement or disagreement attains it.
-Thus the Minty sign holds exactly when the effective scales agree. Reciprocal weights restore
-the sign, whereas ordinary weights fail for unequal comparison scales.
+Thus the Minty sign holds exactly when the effective scales agree. For positive comparison scales,
+reciprocal weights make the pairing zero at every current profile. With unit weights and unequal
+scales, some pure profile has a negative pairing.
 
 ## Scope and sources
 
