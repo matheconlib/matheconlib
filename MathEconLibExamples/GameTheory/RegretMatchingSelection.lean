@@ -6,6 +6,7 @@ Authors: Yuanhongde Wang
 module
 
 public import MathEconLib.GameTheory.Strategic.Mixed.Finite
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.FieldSimp
 
@@ -23,8 +24,11 @@ This ports the constructive part of Yuanhongde Wang (2026),
 ([DOI](https://doi.org/10.5281/zenodo.25223342)),
 §§2–4, from the author's
 [Lean development](https://github.com/zianyan233/regret-matching-equilibrium-selection).
-The source also characterizes all equilibria and proves average-play limits; neither
-is needed here.
+Together, `target_nash` and `exists_target_of_nash` identify the whole Nash set with the
+line segment above, a convex polyhedron in the six probability coordinates.
+By `average_tendsto`, the empirical average of the mixed strategies, including the supplied
+initial play, converges coordinatewise to the same target as current play. Thus different
+initializations can give different limits for both notions of play.
 
 The question is initialization independence in Q. Ju, T. Tellier, M. Sun, Z. Fang and
 Y. Luo (2025), *Preference-CFR: Beyond Nash Equilibrium for Better Game Strategies*
@@ -83,6 +87,51 @@ public theorem target_nash (p : Segment) : game.IsFiniteMixedNash (target p) := 
   fin_cases i <;> simp [payoff, value, target_row, target_col]
   linarith [mul_nonneg (show 0 ≤ τ 1 from τ.nonneg 1) h₁,
     mul_nonneg (show 0 ≤ τ 2 from τ.nonneg 2) h₂]
+
+/-- There are no other equilibria: the Nash set is the segment of targets. -/
+public theorem exists_target_of_nash (e : Strategies) (h : game.IsFiniteMixedNash e) :
+    ∃ p : Segment, e = target p := by
+  rw [StrategicGame.isFiniteMixedNash_iff] at h
+  let half : Mix := ⟨![1 / 2, 1 / 2, 0], by intro a; fin_cases a <;> norm_num, by
+    norm_num [Fin.sum_univ_three]⟩
+  have half_apply (a : Fin 3) : half a = ![(1 : ℝ) / 2, 1 / 2, 0] a := rfl
+  have h0 := h 0 half
+  have h1 := h 1 (FinDist.pure 0)
+  have h2 := h 1 (FinDist.pure 1)
+  have h3 := h 1 (FinDist.pure 2)
+  simp [payoff, value, half_apply] at h0 h1 h2 h3
+  have hx : e 0 0 + e 0 1 + e 0 2 = 1 := by
+    have := (e 0).sum_one
+    simpa only [Fin.sum_univ_three, FinDist.pmf_eq_coe] using this
+  have hy : e 1 0 + e 1 1 + e 1 2 = 1 := by
+    have := (e 1).sum_one
+    simpa only [Fin.sum_univ_three, FinDist.pmf_eq_coe] using this
+  have x0 : 0 ≤ e 0 0 := by simpa only [FinDist.pmf_eq_coe] using (e 0).nonneg 0
+  have x1 : 0 ≤ e 0 1 := by simpa only [FinDist.pmf_eq_coe] using (e 0).nonneg 1
+  have x2 : 0 ≤ e 0 2 := by simpa only [FinDist.pmf_eq_coe] using (e 0).nonneg 2
+  have y1 : 0 ≤ e 1 1 := by simpa only [FinDist.pmf_eq_coe] using (e 1).nonneg 1
+  have y2 : 0 ≤ e 1 2 := by simpa only [FinDist.pmf_eq_coe] using (e 1).nonneg 2
+  have y1z : e 1 1 = 0 := by linarith
+  have y2z : e 1 2 = 0 := by linarith
+  have y0 : e 1 0 = 1 := by linarith
+  simp [y0, y1z, y2z] at h0 h1 h2 h3
+  have x2z : e 0 2 = 0 := by linarith
+  have lo : 1 / 5 ≤ e 0 0 := by linarith
+  have hi : e 0 0 ≤ 4 / 5 := by linarith
+  refine ⟨⟨e 0 0, lo, hi⟩, ?_⟩
+  funext i
+  apply FinDist.ext
+  intro a
+  fin_cases i
+  · fin_cases a
+    · exact (target_row ⟨e 0 0, lo, hi⟩ 0).symm
+    · change e 0 1 = 1 - e 0 0
+      linarith
+    · exact x2z
+  · fin_cases a
+    · simpa [target_col, FinDist.pure_pmf] using y0
+    · simpa [target_col, FinDist.pure_pmf] using y1z
+    · simpa [target_col, FinDist.pure_pmf] using y2z
 
 /-- The uniform row is fixed; only the split between the last two columns varies. -/
 @[expose] public def start (p : Segment) : Strategies :=
@@ -204,6 +253,27 @@ public theorem stationary (p : Segment) (n : ℕ) : play (start p) (n + 1) = tar
     | zero => exact first_gain p
     | succ n ih => rw [cumulative, ih, select, step_scores]
   rw [play, state, select]
+
+/-- Average play, the initial play included, converges to the selected equilibrium. -/
+public theorem average_tendsto (p : Segment) (i : Fin 2) (a : Fin 3) :
+    Filter.Tendsto (fun n : ℕ ↦ (∑ t ∈ Finset.range (n + 1), play (start p) t i a) / (n + 1))
+      Filter.atTop (nhds (target p i a)) := by
+  have sum (n : ℕ) : ∑ t ∈ Finset.range (n + 1), play (start p) t i a =
+      start p i a + n * target p i a := by
+    induction n with
+    | zero => simp [play_zero]
+    | succ n ih =>
+      rw [Finset.sum_range_succ, ih, stationary]
+      push_cast
+      ring
+  have eq (n : ℕ) : (∑ t ∈ Finset.range (n + 1), play (start p) t i a) / (n + 1) =
+      target p i a + (start p i a - target p i a) * (1 / ((n : ℝ) + 1)) := by
+    rw [sum]
+    field_simp
+    ring
+  simp_rw [eq]
+  simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul
+    (start p i a - target p i a)).const_add (target p i a)
 
 /-- Two full-support starts differing only in the column strategy select distinct
 mixed Nash equilibria from play 1 onwards. -/
