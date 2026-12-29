@@ -140,4 +140,145 @@ theorem unique_charge (q f d t : ℝ) :
   · rintro rfl h
     rw [corrected]
 
+/-- The least public funding for unanimous participation can differ
+from the subsidy that makes the firms internalize the entire worker gain. -/
+theorem least_subsidy (q f : ℝ) :
+    IsLeast {s : ℝ | 0 ≤ s ∧ ∃ d, Protect A D q d ∧ ∃ p, Consent A D q f d (-s) p}
+      (max 0 (upside A D q - benefit A D q f)) := by
+  let s := max 0 (upside A D q - benefit A D q f)
+  have hl : upside A D q - benefit A D q f ≤ s := le_max_right _ _
+  have hv := voluntary_score A D q f
+  unfold room at hv
+  constructor
+  · refine ⟨le_max_left _ _, _, (least_remedy A D q).1,
+      (consent_iff A D q f _ (-s)).mpr ?_⟩
+    unfold room
+    linarith
+  · rintro t ⟨ht, d, hd, hp⟩
+    have hr := (protect_iff A D q d).mp hd
+    have hm := (consent_iff A D q f d (-t)).mp hp
+    unfold room at hm
+    exact max_le ht (by linarith)
+
+/-- Which rights and real costs correspond to a mode? -/
+def control (q : ℝ) : Mode → ℝ
+  | .independent => 0
+  | .contract => q
+  | .acquire => 1
+
+def expense (f g : ℝ) : Mode → ℝ
+  | .independent => 0
+  | .contract => f
+  | .acquire => g
+
+/-- The two firms' combined gain under a remedy and tax schedule.
+Both are fixed before effort choices, conditional on the governance mode. -/
+def score (q f g : ℝ) (d t : Mode → ℝ) (m : Mode) :=
+  room A D (control q m) (expense f g m) (d m) (t m)
+
+def afterTax (q f g : ℝ) (d : Mode → ℝ) :=
+  score A D q f g d (fun m ↦ charge A D (control q m) (d m))
+
+def afterConsent (q f g : ℝ) :=
+  score A D q f g (fun m ↦ remedy A D (control q m)) (fun _ ↦ 0)
+
+theorem score_corrected (q f g : ℝ) (d : Mode → ℝ) (m : Mode) :
+    afterTax A D q f g d m = surplus A D q f g m - welfare A D 0 0 := by
+  rw [afterTax, score, corrected, benefit]
+  cases m <;> rfl
+
+/-- The entire optimal set, including ties, agrees across all contract
+splits, even if direct worker payments depend on the choice of contract. -/
+theorem global_corrected_iff (q f g : ℝ) (d : ℝ → Mode → ℝ) (m : Mode) :
+    (∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      afterTax A D r f g (d r) n ≤ afterTax A D q f g (d q) m) ↔
+    (∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      surplus A D r f g n ≤ surplus A D q f g m) := by
+  simp only [score_corrected, sub_le_sub_iff_right]
+
+/-- Test all contracts by the three-mode comparison at a best split. -/
+theorem implements_best {q : ℝ} (f g : ℝ) (d : ℝ → Mode → ℝ) (m : Mode)
+    (hm : ∀ r ∈ Set.Icc (0 : ℝ) 1, distortion A D q ≤ distortion A D r)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+    (∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      afterTax A D r f g (d r) n ≤ afterTax A D q f g (d q) m) ↔
+      BestMode A D q f g m := by
+  rw [global_corrected_iff, global_iff A D hm hq]
+
+theorem score_consent (q f g : ℝ) (m : Mode) :
+    afterConsent A D q f g m =
+      surplus A D q f g m - welfare A D 0 0 - upside A D (control q m) := by
+  rw [afterConsent, score, voluntary_score, benefit]
+  cases m <;> rfl
+
+/-- A proposed efficient mode survives voluntary worker protection iff
+each welfare advantage covers its extra uncollectible worker gain. -/
+theorem global_voluntary_iff (q f g : ℝ) (m : Mode) :
+    (∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      afterConsent A D r f g n ≤ afterConsent A D q f g m) ↔
+    (∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n, upside A D (control q m) - upside A D (control r n) ≤
+      surplus A D q f g m - surplus A D r f g n) := by
+  refine forall_congr' fun r ↦ forall_congr' fun _ ↦ forall_congr' fun n ↦ ?_
+  rw [score_consent, score_consent]
+  constructor <;> intro h <;> linarith
+
+/-- If workers weakly lose at the proposed social optimum, it is privately
+optimal under voluntary protection even if workers gain elsewhere. -/
+theorem voluntary_restores {q f g : ℝ} {m : Mode}
+    (hm : ∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n, surplus A D r f g n ≤ surplus A D q f g m)
+    (h : workers A D (control q m) ≤ workers A D 0) :
+    ∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      afterConsent A D r f g n ≤ afterConsent A D q f g m := by
+  apply (global_voluntary_iff A D q f g m).mpr
+  intro r hr n
+  have hz : upside A D (control q m) = 0 := max_eq_left (neg_nonpos.mpr (sub_nonneg.mpr h))
+  have hn : 0 ≤ upside A D (control r n) := le_max_left _ _
+  linarith [hm r hr n]
+
+
+/-- The acquisition in private_reversal cannot pay the minimum remedy.
+Its private gain falls short by precisely the destroyed surplus. -/
+theorem harmful_deal :
+    remedy client vendor 1 = 7/72 ∧ room client vendor 1 0 0 0 = 1/12 ∧
+      ¬ Voluntary client vendor 1 0 := by
+  have hh : harm client vendor 1 = 7/72 := private_reversal.2.2.1
+  have hw : benefit client vendor 1 0 = -(1/72) := by
+    unfold benefit
+    linarith [private_reversal.2.2.2]
+  rw [remedy, accounting, voluntary_iff, upside, hh, hw]
+  norm_num
+
+private theorem swap_workers : workers A D 1 = workers D A 0 := by
+  simp [workers, gross]
+
+private theorem swap_welfare : welfare A D 1 0 = welfare D A 0 0 := by
+  simp [welfare, add_comm]
+
+/-- Exchanging buyer and supplier reverses the external effect. Worker
+consent alone cannot unlock the efficient acquisition. The least subsidy
+for agreement is 1/12, while full marginal correction pays 7/72. -/
+theorem beneficial_deal :
+    benefit vendor client 1 0 = 1/72 ∧ remedy vendor client 1 = 0 ∧
+      ¬ Voluntary vendor client 1 0 ∧ charge vendor client 1 0 = -(7/72) ∧
+      IsLeast {s : ℝ | 0 ≤ s ∧ ∃ d, Protect vendor client 1 d ∧
+        ∃ p, Consent vendor client 1 0 d (-s) p} (1/12) := by
+  have hh : harm vendor client 1 = -(7/72) := by
+    unfold harm
+    rw [swap_workers vendor client, ← swap_workers client vendor]
+    linarith [private_reversal.2.2.1]
+  have hw : benefit vendor client 1 0 = 1/72 := by
+    unfold benefit
+    rw [swap_welfare vendor client, ← swap_welfare client vendor]
+    exact private_reversal.2.2.2
+  have hs := least_subsidy vendor client 1 0
+  rw [upside, hh, hw] at hs
+  refine ⟨hw, ?_, ?_, ?_, ?_⟩
+  · rw [remedy, hh]
+    norm_num
+  · rw [voluntary_iff, upside, hh, hw]
+    norm_num
+  · rw [charge, hh, sub_zero]
+  · convert hs using 1
+    norm_num
+
 end MathEconLibExamples.SupplierOwnership.MergerPolicy
