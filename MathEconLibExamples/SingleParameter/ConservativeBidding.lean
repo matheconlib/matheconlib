@@ -29,6 +29,9 @@ map in both rounds. Its best cutoffs are `1/4` and `3/4`.
 utility by `1/192` per round, even though average payment exceeds the best posted-price
 revenue on `[0, 1]` by `1/96`.
 
+`exists_conservative_cutoff_family` varies the second rule's cutoff for the top bid.
+Both strict comparisons hold exactly when that cutoff is in `(5/8, 3/4)`.
+
 ## Source and scope
 
 Yuanhongde Wang (2026), *Exact Horizon-Free Myerson Revenue Caps and Regret Separations
@@ -247,5 +250,71 @@ public theorem exists_conservative_separation :
   · change (prior.expectedPayment high + prior.expectedPayment low) / 2 - 1 / 4 = _
     rw [played_payment]
     norm_num
+
+private theorem cutoff_utility {t : ℝ} (ht : t ∈ Icc (1 / 2 : ℝ) 1) :
+    average high (auction (1 / 4) (rule (1 / 4) t)) = 5 / 64 + t / 8 := by
+  have hlt : 1 / 4 ≤ t := (by norm_num : (1 / 4 : ℝ) ≤ 1 / 2).trans ht.1
+  rw [average, utility_rule _ (by norm_num) (by norm_num) (by norm_num),
+    utility_rule _ (by norm_num) hlt ht.2]
+  norm_num [area, auction, bid]
+  ring
+
+private theorem cutoff_payment {t : ℝ} (ht : t ∈ Icc (1 / 2 : ℝ) 1) :
+    (prior.expectedPayment high +
+      prior.expectedPayment (auction (1 / 4) (rule (1 / 4) t))) / 2 = 11 / 32 - t / 8 := by
+  have hlt : 1 / 4 ≤ t := (by norm_num : (1 / 4 : ℝ) ≤ 1 / 2).trans ht.1
+  rw [payment_rule _ (by norm_num) (by norm_num) (by norm_num),
+    payment_rule _ (by norm_num) hlt ht.2]
+  norm_num [auction, bid]
+  ring
+
+/-- On the same two-reserve path, moving the low-reserve cutoff for the top bid to
+`t ∈ [1/2, 1]` raises utility and lowers payment by equal amounts as `t` increases.
+The best fixed rule earns `5/32` per round and the best posted price earns `1/4`.
+Played utility and payment exceed those respective benchmarks exactly when
+`5/8 < t < 3/4`. -/
+public theorem exists_conservative_cutoff_family (t : ℝ) (ht : t ∈ Icc (1 / 2 : ℝ) 1) :
+    let D := uniformInterval 0 1 zero_lt_one
+    let amount := fun i : Fin 3 ↦ (i.val : ℝ) / 4
+    let roundAt := fun (r : ℝ) (P : SingleParameterProblem (Fin 3)) ↦
+      P.lowestType = 0 ∧ P.highestType = 1 ∧
+      (∀ i, P.allocation i = (if r ≤ amount i then 1 else 0) ∧
+        P.payment i = if r ≤ amount i then amount i else 0) ∧
+      Measurable P.strategy ∧ Monotone P.strategy ∧
+      ∀ v ∈ Icc (0 : ℝ) 1, amount (P.strategy v) ≤ v
+    let utility := fun P Q : SingleParameterProblem (Fin 3) ↦
+      ((∫ v, P.U v ∂(D : Measure ℝ)) + ∫ v, Q.U v ∂(D : Measure ℝ)) / 2
+    let payment := fun P Q : SingleParameterProblem (Fin 3) ↦
+      (D.expectedPayment P + D.expectedPayment Q) / 2
+    ∃ P Q, roundAt (1 / 2) P ∧ roundAt (1 / 4) Q ∧
+      (∀ v, P.strategy v = if v ≤ 1 / 2 then 0 else 2) ∧
+      (∀ v, Q.strategy v = if v ≤ 1 / 4 then 0 else if v ≤ t then 1 else 2) ∧
+      utility P Q = 5 / 64 + t / 8 ∧
+      IsGreatest ((fun s ↦ utility (P.withStrategy s) (Q.withStrategy s)) '' {s | Measurable s})
+        (5 / 32) ∧
+      IsGreatest ((fun p ↦ D.sellerProfit
+        (SingleParameterProblem.postedPriceProblem 0 1 p) 0 0) '' Icc 0 1) (1 / 4) ∧
+      payment P Q = 11 / 32 - t / 8 ∧
+      ((5 / 32 < utility P Q ∧ 1 / 4 < payment P Q) ↔ 5 / 8 < t ∧ t < 3 / 4) := by
+  refine ⟨high, auction (1 / 4) (rule (1 / 4) t),
+    ⟨rfl, rfl, fun _ ↦ ⟨rfl, rfl⟩, measurable_rule _ _, rule_mono _ _,
+      conservative (by norm_num) (by norm_num)⟩,
+    ⟨rfl, rfl, fun _ ↦ ⟨rfl, rfl⟩, measurable_rule _ _, rule_mono _ _,
+      conservative (by norm_num) ht.1⟩,
+    ?_, fun _ ↦ rfl, cutoff_utility ht, ?_, posted_optimum, cutoff_payment ht, ?_⟩
+  · intro v
+    change rule (1 / 2) (1 / 2) v = _
+    unfold rule
+    split_ifs <;> rfl
+  · change IsGreatest
+      ((fun s ↦ average (high.withStrategy s) (low.withStrategy s)) '' {s | Measurable s}) _
+    refine ⟨⟨best, measurable_rule _ _, best_utility⟩, ?_⟩
+    rintro _ ⟨s, hs, rfl⟩
+    exact average_le hs
+  · change ((5 / 32 < average high (auction (1 / 4) (rule (1 / 4) t)) ∧
+      1 / 4 < (prior.expectedPayment high +
+        prior.expectedPayment (auction (1 / 4) (rule (1 / 4) t))) / 2) ↔ _)
+    rw [cutoff_utility ht, cutoff_payment ht]
+    constructor <;> rintro ⟨hU, hR⟩ <;> exact ⟨by linarith, by linarith⟩
 
 end MathEconLibExamples.SingleParameter.ConservativeBidding
