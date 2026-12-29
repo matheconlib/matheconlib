@@ -12,8 +12,8 @@ import MathEconLib
 
 The tests distinguish one completion per profile from a single completion for all
 profiles. They check transfer without IRC, feasibility restricted to full menus,
-the smaller pair-menu test, and the precise IRC conditions. Finite contracts are
-required for the favourite construction and exact stable-set realization.
+the smaller pair-menu test and the precise IRC conditions. The fixed-profile
+tests separate the general cutoff criterion from the finite meet criterion.
 -/
 
 open MathEconLib.Choice MathEconLib.Matching
@@ -110,6 +110,38 @@ example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Subst
     A.FixedOnImprovements C :=
   rosterMarket_fixedOnImprovements_of_stable_completion hRoster hComp hD hA
 
+-- No staffing axiom is needed on the entire improvement menu.
+example {T : Set (RosterAssignment seller (R (Set.range seller)))}
+    {A : RosterAssignment seller (R (Set.range seller))} (hA : A ∈ T) :
+    rosterCompletion seller R T A.improvementMenu = A.terms :=
+  rosterCompletion_eq_terms_on_improvementMenu hA
+
+-- The target family may be finite even if the contract type is infinite.
+example {W : Set S} {T : Set (RosterAssignment seller W)} (hf : T.Finite) :
+    RosterAssignment.HasCutoffs T ↔ InfClosed T :=
+  RosterAssignment.hasCutoffs_iff_infClosed_of_finite hf
+
+-- The interval and cutoff criterion also covers infinite families.
+include hRoster hRSub hRIRC in
+example (T : Set (RosterAssignment seller (R (Set.range seller)))) :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = RosterAssignment.terms '' T) ↔
+    (∀ A ∈ T, A.FixedOnImprovements C) ∧
+      (∀ A : RosterAssignment seller (R (Set.range seller)), A.IsFavourite → A ∈ T) ∧
+      RosterAssignment.HasCutoffs T :=
+  roster_attainable_stable_sets_iff_hasCutoffs hRoster hRSub hRIRC T
+
+-- If no favourite exists, even the empty stable set is attainable.
+include hRoster hRSub hRIRC in
+example (h : ∀ A : RosterAssignment seller (R (Set.range seller)), ¬ A.IsFavourite) :
+    ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = ∅ := by
+  have he := (roster_attainable_stable_sets_iff_hasCutoffs hRoster hRSub hRIRC ∅).mpr
+    ⟨fun _ ha ↦ False.elim ha, fun A ht ↦ (h A ht).elim, by
+      rintro Y ⟨A, ha, _⟩
+      exact False.elim ha⟩
+  simpa only [Set.image_empty] using he
+
 -- No original hospital IRC or feasibility hypothesis is in scope.
 include hRoster hRSub hRIRC in
 example [Finite X] (T : Set (RosterAssignment seller (R (Set.range seller)))) :
@@ -131,7 +163,7 @@ example [Finite X] :
 
 -- Full-menu IRC suffices to replace a preserving rule by an exact IRC witness.
 include hRoster hRSub hRIRC hFullIRC in
-example [Finite X] :
+example :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
       ∀ A, (rosterMarket seller C).Stable A → (rosterMarket seller D).Stable A) ↔
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
@@ -168,6 +200,32 @@ example : (rosterMarket seller C).Stable
   rosterMarket_favourite_stable_original seller hRoster hRIRC
 
 end Roster
+
+-- One doctor ranks smaller natural numbers higher. The family of all
+-- assignments contains the favourite and is closed under binary meets.
+-- The full menu has no least assignment, since n + 1 is always worse than n.
+namespace CutoffTest
+
+private def doctor (_ : ℕᵒᵈ) : Unit := ()
+
+private def assign (n : ℕ) : RosterAssignment doctor Set.univ :=
+  fun _ ↦ ⟨OrderDual.toDual n, Subsingleton.elim _ _⟩
+
+example :
+    InfClosed (Set.univ : Set (RosterAssignment doctor Set.univ)) ∧
+    (assign 0).IsFavourite ∧
+    ¬ RosterAssignment.HasCutoffs (Set.univ : Set (RosterAssignment doctor Set.univ)) := by
+  refine ⟨fun _ _ _ _ ↦ Set.mem_univ _, ?_, ?_⟩
+  · intro i x
+    exact Nat.zero_le (OrderDual.ofDual x.1)
+  · intro h
+    obtain ⟨K, _, _, least⟩ :=
+      h (Y := Set.univ) ⟨assign 0, Set.mem_univ _, Set.subset_univ _⟩
+    let i : (Set.univ : Set Unit) := ⟨(), Set.mem_univ _⟩
+    let n := OrderDual.ofDual (K i).1
+    exact Nat.not_succ_le_self n (least (assign (n + 1)) (Set.mem_univ _) (Set.subset_univ _) i)
+
+end CutoffTest
 
 include hRoster in
 example : C.SubstitutablyCompletable seller ↔

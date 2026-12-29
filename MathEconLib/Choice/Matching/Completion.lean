@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Choice.Conditions
 public import Mathlib.Order.Bounds.Defs
+import Mathlib.Data.Set.Function
 
 /-!
 # Completion and substitutable completability
@@ -107,6 +108,20 @@ theorem IsCompletionOf.eq_of_injOn {counterparty : X → A}
   · exact h
   · exact (hne (hY hx hx' heq)).elim
 
+/-- To verify completion, it suffices to check agreement on menus where
+the proposed completion chooses at most one term per counterparty. -/
+theorem isCompletionOf_iff_eq_of_injOn {counterparty : X → A} {C D : ChoiceFunction X} :
+    C.IsCompletionOf counterparty D ↔
+      ∀ Y, Set.InjOn counterparty (D Y) → D Y = C Y := by
+  refine ⟨fun h _ hf ↦ h.eq_of_injOn hf, ?_⟩
+  intro h Y
+  by_cases hf : Set.InjOn counterparty (D Y)
+  · exact Or.inl (h Y hf)
+  · unfold Set.InjOn at hf
+    push Not at hf
+    obtain ⟨x, hx, y, hy, he, hn⟩ := hf
+    exact Or.inr ⟨x, hx, y, hy, hn, he⟩
+
 /-- In particular, a completion agrees with the original choice function on every
 many-to-one-feasible menu. -/
 theorem IsCompletionOf.eq_of_injOn_menu {counterparty : X → A}
@@ -143,15 +158,12 @@ theorem isGreatest_unrestrictedCompletion (counterparty : X → A) (C : ChoiceFu
     IsGreatest {D | C.IsCompletionOf counterparty D} (unrestrictedCompletion counterparty C) := by
   classical
   constructor
-  · intro Y
-    by_cases hY : Set.InjOn counterparty Y
-    · exact Or.inl (ite_eq_left hY)
-    · right
-      rw [unrestrictedCompletion_eq_of_not_injOn C hY]
-      unfold Set.InjOn at hY
-      push Not at hY
-      obtain ⟨x, hx, y, hy, he, hn⟩ := hY
-      exact ⟨x, hx, y, hy, hn, he⟩
+  · change C.IsCompletionOf counterparty (unrestrictedCompletion counterparty C)
+    apply isCompletionOf_iff_eq_of_injOn.mpr
+    intro Y hY
+    by_cases hf : Set.InjOn counterparty Y
+    · exact ite_eq_left hf
+    · exact (hf ((unrestrictedCompletion_eq_of_not_injOn C hf) ▸ hY)).elim
   · intro D hD Y
     change C.IsCompletionOf counterparty D at hD
     by_cases hY : Set.InjOn counterparty Y
@@ -175,24 +187,10 @@ theorem isCompletionOf_of_le_of_image_subset {counterparty : X → A}
     {C D : ChoiceFunction X} (hCD : C ≤ D)
     (himage : ∀ Y, counterparty '' D Y ⊆ counterparty '' C Y) :
     C.IsCompletionOf counterparty D := by
-  classical
-  intro Y
-  by_cases hDC : D Y ⊆ C Y
-  · exact Or.inl (Set.Subset.antisymm hDC (hCD Y))
-  · right
-    have hex : ∃ x ∈ D Y, x ∉ C Y := by
-      by_contra hnone
-      apply hDC
-      intro x hx
-      by_contra hxnot
-      exact hnone ⟨x, hx, hxnot⟩
-    obtain ⟨x, hxD, hxC⟩ := hex
-    obtain ⟨y, hyC, hsame⟩ := himage Y ⟨x, hxD, rfl⟩
-    refine ⟨x, hxD, y, hCD Y hyC, ?_, hsame.symm⟩
-    intro hxy
-    apply hxC
-    rw [hxy]
-    exact hyC
+  apply isCompletionOf_iff_eq_of_injOn.mpr
+  intro Y hY
+  exact (hY.image_eq_image_iff Set.Subset.rfl (hCD Y)).mp
+    (Set.Subset.antisymm (himage Y) (Set.image_mono (hCD Y)))
 
 /-- A substitutable completion which enlarges choices preserves the
 counterparty of every retained, previously chosen contract under contraction.

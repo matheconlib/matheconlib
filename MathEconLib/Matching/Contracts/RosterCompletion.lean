@@ -8,17 +8,21 @@ module
 public import MathEconLib.Matching.Contracts.RosterAssignments
 public import Mathlib.Order.SupClosed
 import Mathlib.Order.Preorder.Finite
+import Mathlib.Data.Set.Function
 
 /-!
 # Cutoff completions for roster choice
 
-Fix the hospital's roster-choice rule `R` and a family of target assignments
-on the roster selected when every doctor is represented. For each offer
-menu, the cutoff completion selects doctors using `R`. It keeps each
-offered term that is weakly worse for its doctor than their term in every
-target contained in the menu. With finitely many contracts and a meet-closed
-target family, a nonempty set of eligible targets has a least element
-determining the cutoff.
+A target assignment is eligible if all its terms are on offer. The cutoff
+completion hires the doctors selected by the staffing rule `R`. It keeps
+each offered term of a hired doctor that is weakly worse for that doctor
+than their term in every eligible target. If no target is eligible, it
+keeps all offered terms of the selected doctors.
+
+The key condition is `RosterAssignment.HasCutoffs`. Whenever some target
+is eligible, there is a least eligible target in the doctors' order. Its
+terms determine the cutoff. For a finite family of targets this is exactly
+closure under doctorwise meets. The contract type itself may be infinite.
 -/
 
 @[expose] public section
@@ -50,29 +54,71 @@ theorem roster_eq_of_terms_subset {Y : Set X} {A : RosterAssignment seller (R (S
   rw [← A.image_terms]
   exact Set.image_mono hAY
 
-/-- With a nonempty family of eligible targets closed under meets, there is a
-least eligible target. -/
-theorem exists_rosterCompletion_cutoff [Finite X] {Y : Set X}
-    (hT : InfClosed T) (hY : ∃ A ∈ T, A.terms ⊆ Y) :
-    ∃ K ∈ T, K.terms ⊆ Y ∧ ∀ A ∈ T, A.terms ⊆ Y → K ≤ A := by
-  let U : Set (RosterAssignment seller (R (Set.range seller))) := {A ∈ T | A.terms ⊆ Y}
-  let : Finite (RosterAssignment seller (R (Set.range seller))) :=
-    Finite.of_injective _ RosterAssignment.terms_injective
-  obtain ⟨K, hK⟩ := (Set.toFinite U).exists_minimal (show U.Nonempty from hY)
+namespace RosterAssignment
+
+variable {W : Set S} {U : Set (RosterAssignment seller W)}
+
+/-- Whenever a menu contains a target, it contains a target weakly worse for
+every doctor than every other available target. The minimum must be attained. -/
+def HasCutoffs (U : Set (RosterAssignment seller W)) : Prop :=
+  ∀ ⦃Y : Set X⦄, (∃ A ∈ U, A.terms ⊆ Y) →
+    ∃ K ∈ U, K.terms ⊆ Y ∧ ∀ A ∈ U, A.terms ⊆ Y → K ≤ A
+
+/-- On the union of two targets, the cutoff must assign each doctor the
+worse of their two terms. This direction needs no finiteness. -/
+theorem HasCutoffs.infClosed (h : HasCutoffs U) : InfClosed U := by
+  intro A hA B hB
+  obtain ⟨K, hK, hKY, hbound⟩ :=
+    h (Y := A.terms ∪ B.terms) ⟨A, hA, Set.subset_union_left⟩
+  have he : K = A ⊓ B := by
+    refine le_antisymm (le_inf (hbound A hA Set.subset_union_left)
+      (hbound B hB Set.subset_union_right)) ?_
+    intro i
+    rcases hKY (K.term_mem_terms i) with ha | hb
+    · have hi : A i = K i := Subtype.ext ((mem_terms_iff i (K i).2).mp ha)
+      exact (inf_le_left : A i ⊓ B i ≤ A i).trans hi.le
+    · have hi : B i = K i := Subtype.ext ((mem_terms_iff i (K i).2).mp hb)
+      exact (inf_le_right : A i ⊓ B i ≤ B i).trans hi.le
+  exact he ▸ hK
+
+/-- For a finite target family a minimal eligible target is least by meet
+closure. Finiteness of the contract type is unnecessary. -/
+theorem hasCutoffs_iff_infClosed_of_finite (hfin : U.Finite) :
+    HasCutoffs U ↔ InfClosed U := by
+  refine ⟨HasCutoffs.infClosed, ?_⟩
+  intro hU Y hY
+  let V := {A ∈ U | A.terms ⊆ Y}
+  have hV : V.Finite := hfin.subset (fun _ h ↦ h.1)
+  obtain ⟨K, hK⟩ := hV.exists_minimal (show V.Nonempty from hY)
   refine ⟨K, hK.1.1, hK.1.2, fun A hA hAY ↦ ?_⟩
-  have hKA : K ⊓ A ∈ U :=
-    ⟨hT hK.1.1 hA, (K.terms_inf_subset A).trans (Set.union_subset hK.1.2 hAY)⟩
+  have hKA : K ⊓ A ∈ V :=
+    ⟨hU hK.1.1 hA, (K.terms_inf_subset A).trans (Set.union_subset hK.1.2 hAY)⟩
   exact (hK.2 hKA inf_le_left).trans inf_le_right
 
-/-- The terms of an available lower bound of the eligible targets are kept. -/
+/-- With finite contracts every target family is finite. -/
+theorem hasCutoffs_iff_infClosed [Finite X] : HasCutoffs U ↔ InfClosed U := by
+  let : Finite (RosterAssignment seller W) := Finite.of_injective _ terms_injective
+  exact hasCutoffs_iff_infClosed_of_finite (Set.toFinite U)
+
+end RosterAssignment
+
+/-- With finite contracts a nonempty collection of eligible targets from
+a meet-closed family has a least element. -/
+theorem exists_rosterCompletion_cutoff [Finite X] {Y : Set X}
+    (hT : InfClosed T) (hY : ∃ A ∈ T, A.terms ⊆ Y) :
+    ∃ K ∈ T, K.terms ⊆ Y ∧ ∀ A ∈ T, A.terms ⊆ Y → K ≤ A :=
+  RosterAssignment.hasCutoffs_iff_infClosed.mpr hT hY
+
+/-- If this menu hires the final roster, the terms of an available lower bound
+of the eligible targets are kept. Other menus place no restriction on staffing. -/
 theorem rosterCompletion_terms_subset {Y : Set X}
     {K : RosterAssignment seller (R (Set.range seller))}
-    (hR : R.Consistent) (hKY : K.terms ⊆ Y)
+    (hR : R (seller '' Y) = R (Set.range seller)) (hKY : K.terms ⊆ Y)
     (hbound : ∀ A ∈ T, A.terms ⊆ Y → K ≤ A) :
     K.terms ⊆ rosterCompletion seller R T Y := by
   rintro _ ⟨i, rfl⟩
   refine ⟨hKY (K.term_mem_terms i), ?_, ?_⟩
-  · rw [roster_eq_of_terms_subset hR hKY, (K i).2]
+  · rw [hR, (K i).2]
     exact i.2
   · intro A hA hAY j hj
     have hij : i = j := Subtype.ext ((K i).2.symm.trans hj)
@@ -83,29 +129,32 @@ theorem rosterCompletion_terms_subset {Y : Set X}
 offered to a roster doctor and is weakly worse than their cutoff term. -/
 theorem mem_rosterCompletion_iff_of_cutoff {Y : Set X} {x : X}
     {K : RosterAssignment seller (R (Set.range seller))}
-    (hR : R.Consistent) (hKT : K ∈ T) (hKY : K.terms ⊆ Y)
+    (hR : R (seller '' Y) = R (Set.range seller)) (hKT : K ∈ T) (hKY : K.terms ⊆ Y)
     (hbound : ∀ A ∈ T, A.terms ⊆ Y → K ≤ A) :
     x ∈ rosterCompletion seller R T Y ↔
       x ∈ Y ∧ ∃ i : (R (Set.range seller)), ∃ h : seller x = i.1,
         (⟨x, h⟩ : {y : X // seller y = i.1}) ≤ K i := by
   constructor
   · rintro ⟨hx, hs, hle⟩
-    rw [roster_eq_of_terms_subset hR hKY] at hs
+    rw [hR] at hs
     let i : (R (Set.range seller)) := ⟨seller x, hs⟩
     exact ⟨hx, i, rfl, hle K hKT hKY i rfl⟩
   · rintro ⟨hx, i, hi, hxi⟩
     refine ⟨hx, ?_, ?_⟩
-    · rw [roster_eq_of_terms_subset hR hKY, hi]
+    · rw [hR, hi]
       exact i.2
     · intro A hA hAY j hj
       have hji : j = i := Subtype.ext (hj.symm.trans hi)
       subst j
       exact hxi.trans (hbound A hA hAY i)
 
-/-- On a target's improvement menu, the cutoff keeps exactly that assignment. -/
+/-- On a target's improvement menu the cutoff keeps exactly that assignment.
+The menu represents all doctors with contracts, so no staffing axiom is needed. -/
 theorem rosterCompletion_eq_terms_on_improvementMenu
-    (hR : R.Consistent) {A : RosterAssignment seller (R (Set.range seller))} (hA : A ∈ T) :
+    {A : RosterAssignment seller (R (Set.range seller))} (hA : A ∈ T) :
     rosterCompletion seller R T A.improvementMenu = A.terms := by
+  have hR : R (seller '' A.improvementMenu) = R (Set.range seller) := by
+    rw [A.image_improvementMenu]
   have hbound (B : RosterAssignment seller (R (Set.range seller))) (_ : B ∈ T)
       (hB : B.terms ⊆ A.improvementMenu) : A ≤ B :=
     RosterAssignment.terms_subset_improvementMenu_iff.mp hB
@@ -126,23 +175,25 @@ theorem rosterCompletion_substitutable (hR : R.Substitutable) :
   exact ⟨hx.2, hR.mem_of_subset (Set.image_mono hYZ) hx.1.2.1 ⟨x, hx.2, rfl⟩,
     fun A hA hAY ↦ hx.1.2.2 A hA (hAY.trans hYZ)⟩
 
-private theorem image_rosterCompletion [Finite X] (hR : R.Consistent) (hT : InfClosed T)
+private theorem image_rosterCompletion (hR : R.Consistent) (hT : RosterAssignment.HasCutoffs T)
     (Y : Set X) :
     seller '' (rosterCompletion seller R T Y) = R (seller '' Y) := by
   apply Set.Subset.antisymm
   · rintro _ ⟨x, hx, rfl⟩
     exact hx.2.1
   · by_cases hY : ∃ A ∈ T, A.terms ⊆ Y
-    · obtain ⟨K, _, hKY, hbound⟩ := exists_rosterCompletion_cutoff hT hY
-      rw [roster_eq_of_terms_subset hR hKY, ← K.image_terms]
-      exact Set.image_mono (rosterCompletion_terms_subset hR hKY hbound)
+    · obtain ⟨K, _, hKY, hbound⟩ := hT hY
+      have he := roster_eq_of_terms_subset hR hKY
+      rw [he, ← K.image_terms]
+      exact Set.image_mono (rosterCompletion_terms_subset he hKY hbound)
     · intro i hi
       obtain ⟨x, hx, rfl⟩ := R.choose_subset _ hi
       exact ⟨x, ⟨hx, hi, fun A hA hAY ↦ (hY ⟨A, hA, hAY⟩).elim⟩, rfl⟩
 
 /-- Retaining the chosen terms retains both the selected roster and the least
 eligible target, when a target is eligible. -/
-theorem rosterCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClosed T) :
+theorem rosterCompletion_consistent_of_hasCutoffs (hR : R.Consistent)
+    (hT : RosterAssignment.HasCutoffs T) :
     (rosterCompletion seller R T).Consistent := by
   intro Y V hDV hVY
   have hroster : R (seller '' V) = R (seller '' Y) := by
@@ -153,58 +204,48 @@ theorem rosterCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClos
   · intro x hx
     refine ⟨hVY hx.1, hroster ▸ hx.2.1, ?_⟩
     intro A hA hAY i hi
-    obtain ⟨K, hKT, hKY, hbound⟩ := exists_rosterCompletion_cutoff hT ⟨A, hA, hAY⟩
-    have hKV : K.terms ⊆ V := (rosterCompletion_terms_subset hR hKY hbound).trans hDV
+    obtain ⟨K, hKT, hKY, hbound⟩ := hT ⟨A, hA, hAY⟩
+    have hKV := (rosterCompletion_terms_subset (roster_eq_of_terms_subset hR hKY)
+      hKY hbound).trans hDV
     exact (hx.2.2 K hKT hKV i hi).trans (hbound A hA hAY i)
   · intro x hx
     exact ⟨hDV hx, hroster.symm ▸ hx.2.1, fun A hA hAV ↦ hx.2.2 A hA (hAV.trans hVY)⟩
 
+/-- With finite contracts, meet closure supplies the cutoffs needed for IRC. -/
+theorem rosterCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClosed T) :
+    (rosterCompletion seller R T).Consistent :=
+  rosterCompletion_consistent_of_hasCutoffs hR (RosterAssignment.hasCutoffs_iff_infClosed.mpr hT)
+
 /-- The cutoff rule completes the hospital if each target remains chosen
-throughout its improvement interval. A feasible choice with a binding cutoff
-is the least eligible target, and the actual menu lies in its interval. -/
-theorem rosterCompletion_isCompletionOf_of_fixedOnImprovements [Finite X] {C : ChoiceFunction X}
+throughout its improvement interval. With a binding cutoff, a feasible
+choice equals the least eligible target and the menu lies in its interval. -/
+theorem rosterCompletion_isCompletionOf_of_fixedOnImprovements {C : ChoiceFunction X}
     (hR : R.Consistent)
-    (hRoster : ∀ Y, seller '' (C Y) = R (seller '' Y)) (hT : InfClosed T)
+    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y)) (hT : RosterAssignment.HasCutoffs T)
     (hFix : ∀ A ∈ T, A.FixedOnImprovements C) :
     C.IsCompletionOf seller (rosterCompletion seller R T) := by
-  classical
-  intro Y
-  by_cases hD : Set.InjOn seller (rosterCompletion seller R T Y)
-  · left
-    by_cases hY : ∃ A ∈ T, A.terms ⊆ Y
-    · obtain ⟨K, hKT, hKY, hbound⟩ := exists_rosterCompletion_cutoff hT hY
-      have hKD := rosterCompletion_terms_subset hR hKY hbound
-      have hcut (x : X) := mem_rosterCompletion_iff_of_cutoff (x := x) hR hKT hKY hbound
-      have hDK : rosterCompletion seller R T Y = K.terms := by
-        apply Set.Subset.antisymm _ hKD
-        intro x hx
-        obtain ⟨_, i, hi, _⟩ := (hcut x).mp hx
-        exact ⟨i, (hD hx (hKD (K.term_mem_terms i)) (hi.trans (K i).2.symm)).symm⟩
-      have hYI : Y ⊆ K.improvementMenu := by
-        intro x hx i hi
-        rcases le_total (K i) (⟨x, hi⟩ : {y : X // seller y = i.1}) with h | h
-        · exact h
-        · have hxD := (hcut x).mpr ⟨hx, i, hi, h⟩
-          exact le_of_eq (Subtype.ext (hD (hKD (K.term_mem_terms i)) hxD
-            ((K i).2.trans hi.symm)))
-      rw [hDK]
-      exact (hFix K hKT Y hKY hYI).symm
-    · have hCD : C Y ⊆ rosterCompletion seller R T Y := by
-        intro x hx
-        have hxR : seller x ∈ R (seller '' Y) :=
-          hRoster Y ▸ Set.mem_image_of_mem seller hx
-        exact ⟨C.choose_subset Y hx, hxR, fun A hA hAY ↦ (hY ⟨A, hA, hAY⟩).elim⟩
-      refine Set.Subset.antisymm ?_ hCD
+  apply ChoiceFunction.isCompletionOf_iff_eq_of_injOn.mpr
+  intro Y hD
+  have hImage := image_rosterCompletion hR hT Y
+  by_cases hY : ∃ A ∈ T, A.terms ⊆ Y
+  · obtain ⟨K, hKT, hKY, hbound⟩ := hT hY
+    have he := roster_eq_of_terms_subset hR hKY
+    have hKD := rosterCompletion_terms_subset he hKY hbound
+    have hYI : Y ⊆ K.improvementMenu := by
+      intro x hx i hi
+      rcases le_total (K i) (⟨x, hi⟩ : {y : X // seller y = i.1}) with h | h
+      · exact h
+      · have hxD := (mem_rosterCompletion_iff_of_cutoff he hKT hKY hbound).mpr ⟨hx, i, hi, h⟩
+        exact le_of_eq (Subtype.ext (hD (hKD (K.term_mem_terms i)) hxD
+          ((K i).2.trans hi.symm)))
+    rw [hFix K hKT Y hKY hYI]
+    exact (hD.image_eq_image_iff Set.Subset.rfl hKD).mp
+      (hImage.trans (he.trans K.image_terms.symm))
+  · have hCD : C Y ⊆ rosterCompletion seller R T Y := by
       intro x hx
-      have hxR : seller x ∈ seller '' (C Y) := (hRoster Y).symm ▸ hx.2.1
-      obtain ⟨z, hz, hzx⟩ := hxR
-      rw [hD hx (hCD hz) hzx.symm]
-      exact hz
-  · right
-    unfold Set.InjOn at hD
-    push Not at hD
-    obtain ⟨x, hx, y, hy, heq, hne⟩ := hD
-    exact ⟨x, hx, y, hy, hne, heq⟩
+      exact ⟨C.choose_subset Y hx, hRoster Y ▸ Set.mem_image_of_mem seller hx,
+        fun A hA hAY ↦ (hY ⟨A, hA, hAY⟩).elim⟩
+    exact (hD.image_eq_image_iff Set.Subset.rfl hCD).mp (hImage.trans (hRoster Y).symm)
 
 /-- For an IRC hospital it suffices to check the largest menu in each
 target's improvement interval. -/
@@ -213,7 +254,8 @@ theorem rosterCompletion_isCompletionOf [Finite X] {C : ChoiceFunction X}
     (hRoster : ∀ Y, seller '' (C Y) = R (seller '' Y)) (hT : InfClosed T)
     (hStable : ∀ A ∈ T, C A.improvementMenu = A.terms) :
     C.IsCompletionOf seller (rosterCompletion seller R T) :=
-  rosterCompletion_isCompletionOf_of_fixedOnImprovements hR hRoster hT
+  rosterCompletion_isCompletionOf_of_fixedOnImprovements hR hRoster
+    (RosterAssignment.hasCutoffs_iff_infClosed.mpr hT)
     (fun A hA ↦ (RosterAssignment.fixedOnImprovements_iff hC).mpr (hStable A hA))
 
 end MathEconLib.Matching

@@ -343,27 +343,50 @@ newly chosen terms there contain at most one term per doctor, then original
 stability implies that the test passes. If the set of new terms were
 nonempty, it would form a block.
 
-With finitely many contracts and substitutable IRC staffing, a family of
-final-roster assignments is exactly the stable set of a substitutable IRC
-completion if and only if it contains the doctor-favourite assignment, is
-closed under doctorwise meets, and satisfies `FixedOnImprovements` at each
-member. This is `roster_attainable_stable_sets_iff_fixedOnImprovements`.
-The original hospital can violate IRC and choose several terms of one doctor.
+### Exact realization at one profile
 
-In particular, the original stable set is exactly attainable if and only
-if it is meet-closed and every stable assignment passes the interval test.
-With full-menu IRC, any substitutable completion preserving the whole
-stable set can be replaced by an exact IRC completion. The key step is
-that the new offers improving on a meet are the union of those improving
-on the two assignments. Stability excludes each of these offers at the
-meet's improvement menu. Full-menu IRC then gives stability of the meet.
+With substitutable IRC staffing, a family of final-roster assignments is
+exactly the stable set of a substitutable IRC completion if and only if
+three conditions hold (`roster_attainable_stable_sets_iff_hasCutoffs`).
+
+- The original hospital keeps each target throughout its improvement interval.
+- The family includes the doctors' favourite assignment if one exists.
+- Each menu containing a target has a least available target in the doctors'
+  order (`RosterAssignment.HasCutoffs`).
+
+The last condition says that each doctor's worst term among the available
+targets is attained and that these terms together form an available target.
+To see necessity, take the union of those targets' improvement menus. A
+substitutable completion preserving the targets cannot choose a term that
+strictly improves on any of them. Every chosen term must therefore be an
+incumbent term in some target and weakly worse than all the other terms
+for that doctor. The choice is feasible, so staffing fills the roster.
+This assignment's improvement menu is exactly the union. IRC makes the
+assignment stable, so exact realization puts it in the target family.
+
+Conversely, the cutoff completion keeps the selected doctors' terms
+weakly below the least eligible target, or all their offers if no target
+is available. In that second case a stable assignment can only give every
+employed doctor a favourite term. If there is no favourite assignment,
+even the empty stable set is attainable.
+
+For a finite family of targets the cutoff condition is equivalent to
+closure under doctorwise meets. For an infinite family, binary meets can
+miss a limit. For example, one doctor who prefers smaller natural numbers
+has a favourite term, 0, but no worst term on the full menu. All assignments
+together are meet-closed and have no cutoff there.
+
+The original stable set already includes any favourite. With full-menu
+IRC, a substitutable completion preserving all original stable assignments
+can be replaced by an exact substitutable IRC completion. This holds for
+infinite menus too. The original hospital need not make feasible choices.
 
 For an IRC hospital with a supermodular payoff, suppose the hospital always
 chooses a strict maximizer over assignments weakly above the incumbent
 assignment in the doctors' rankings. Payoffs may be partially ordered.
 The fixed points of this maximization are precisely the stable assignments
-and are meet-closed. The maximizers already give feasibility where needed
-for exact realization.
+and are meet-closed. With finite contracts this gives exact realization,
+since the maximizers supply feasibility on the improvement menus.
 
 ### Preserving the whole stable set across profiles
 
