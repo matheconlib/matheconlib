@@ -8,6 +8,11 @@ module
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
+public import MathEconLibExamples.AssetPricing.Bond
+public import MathEconLibExamples.AssetPricing.DynamicTrading
+public import MathEconLibExamples.AssetPricing.PortfolioAllocation
+public import MathEconLibExamples.AssetPricing.CovariancePricing
+public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.RetailerSubstitution
@@ -31,11 +36,18 @@ public import MathEconLibExamples.Decision.Lottery
 public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
+public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.DualRepresentation
+public import MathEconLibExamples.Econometrics.PricingErrors
+public import MathEconLibExamples.Econometrics.FrischWaughLovell
+public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
+public import MathEconLibExamples.GameTheory.IntervalMinimax
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
+public import MathEconLibExamples.GameTheory.SparseClaims
 public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
@@ -52,7 +64,9 @@ public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
+public import MathEconLibExamples.Optimization.Liquidation
 public import MathEconLibExamples.Preferences.Finite
+public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
@@ -107,6 +121,9 @@ Concrete economic models illustrate the library's definitions and results.
 * A discrete-time Solow economy has a general steady-state investment identity; the square-root
   specialization has a unique Golden Rule saving share on the selected steady-state branch,
   including the zero-saving boundary.
+* In a two-region economy with constant elasticity of substitution two and shipping costs of two
+  across regions, at most one third of a change in the log relative producer price passes through
+  to the log relative basket price, and strictly less whenever the relative producer price changes.
 
 * Structural gravity with symmetric positive trade costs yields a unique common resistance
   index for each region. The two-region specialization has a closed-form solution.
