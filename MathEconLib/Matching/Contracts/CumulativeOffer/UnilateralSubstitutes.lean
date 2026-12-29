@@ -142,4 +142,32 @@ theorem indRational_of_run_of_unilaterallySubstitutable (M : Market B S X)
   · exact fun s ↦ hlocal s Z
   · exact fun x hx ↦ haccept x (hr.strictlyAcceptable_heldContracts P x hx)
 
+/-- In a finite contract type, a valid policy yields a seller-feasible outcome under unilateral
+buyer substitutes, IRC, and buyer counterparty feasibility. The finite contract type supplies
+finite-valued buyer choice. -/
+theorem manyToOneFeasible_rawOutcome_of_unilaterallySubstitutable (M : Market B S X)
+    [Finite X] (pref : ∀ s, CompletePreference (Option {x : X // M.seller x = s}))
+    (hUS : M.BuyersUnilaterallySubstitutable)
+    (hIRC : ∀ b, (M.choiceB b).Consistent)
+    (hfeas : M.BuyersCounterpartyFeasible)
+    {π : CumulativeOfferProcess.Policy X} (hp : (ofMarket M pref).ValidPolicy π) :
+    M.ManyToOneFeasible ((ofMarket M pref).rawOutcome π) :=
+  manyToOneFeasible_of_run_of_unilaterallySubstitutable M pref hUS hIRC
+    (fun _ _ ↦ Set.toFinite _) hfeas ((ofMarket M pref).execute_run hp _)
+
+/-- The outcome of a valid policy on a finite contract type is individually rational under
+unilateral buyer substitutes, IRC, and buyer counterparty feasibility, if sellers choose
+locally and accept strictly acceptable singletons. -/
+theorem indRational_rawOutcome_of_unilaterallySubstitutable (M : Market B S X)
+    [Finite X] (pref : ∀ s, CompletePreference (Option {x : X // M.seller x = s}))
+    (hUS : M.BuyersUnilaterallySubstitutable)
+    (hIRC : ∀ b, (M.choiceB b).Consistent)
+    (hfeas : M.BuyersCounterpartyFeasible)
+    (hlocal : ∀ s A, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
+    (haccept : ∀ x, (ofMarket M pref).StrictlyAcceptable x → x ∈ M.choiceS (M.seller x) {x})
+    {π : CumulativeOfferProcess.Policy X} (hp : (ofMarket M pref).ValidPolicy π) :
+    M.IndRational ((ofMarket M pref).rawOutcome π) :=
+  indRational_of_run_of_unilaterallySubstitutable M pref hUS hIRC
+    (fun _ _ ↦ Set.toFinite _) hfeas hlocal haccept ((ofMarket M pref).execute_run hp _)
+
 end MathEconLib.Matching.CumulativeOffer
