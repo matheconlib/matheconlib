@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Tetsuya Kaji
 -/
 module
 
@@ -232,6 +232,42 @@ private theorem contrast_eq (c : Bool) : design.contrast c = if c then 2 else 1 
   cases c
   · exact (h 0 2 (mass 0) (mass 2)).trans (by norm_num [outcome])
   · exact (h 0 1 (mass 0) (mass 1)).trans (by norm_num [outcome])
+
+/-- Maintain the restriction for one of the two controls only. -/
+private noncomputable def only (c : Bool) : Design panel Unit :=
+  { design with
+    control := fun _ ↦ design.control c
+    safe := fun _ ↦ design.safe c
+    hc := fun _ ↦ design.hc c }
+
+private theorem only_att (c : Bool) :
+    identify (TrendBounds.mk (only c) fun _ ↦ 0) Effect.att panel.observed =
+      {if c then 2 else 1} := by
+  rw [identify_trend_att]
+  ext θ
+  have h (u : Unit) : (only c).contrast u = if c then 2 else 1 := contrast_eq c
+  constructor
+  · intro hθ
+    have h₁ := hθ ()
+    rw [h, abs_nonpos_iff, sub_eq_zero] at h₁
+    exact h₁.symm
+  · rintro rfl u
+    rw [h, sub_self, abs_zero]
+
+-- Exact trends for both controls together admit no effect.
+example : identify (TrendBounds.mk design fun _ ↦ 0) Effect.att panel.observed = ∅ := by
+  rw [identify_trend_att, Set.eq_empty_iff_forall_notMem]
+  intro θ h
+  have h₁ := (mem_band_iff _ _ _).mp h false
+  have h₂ := (mem_band_iff _ _ _).mp h true
+  norm_num [contrast_eq] at h₁ h₂
+  linarith
+
+-- Exact trends for at least one control leave exactly the two DiD estimates.
+example : identify (EitherModel.mk (TrendBounds.mk (only false) fun _ ↦ 0)
+    (TrendBounds.mk (only true) fun _ ↦ 0)) Effect.att panel.observed = {1, 2} := by
+  rw [identify_alternative, only_att, only_att]
+  simp only [Bool.false_eq_true, ite_false, ite_true, Set.singleton_union]
 
 -- The controls disagree by one, so the smallest common tolerance is one half.
 example (ρ : ℝ) : (design.identifiedSet (fun _ => ρ)).Nonempty ↔ 1 / 2 ≤ ρ := by
