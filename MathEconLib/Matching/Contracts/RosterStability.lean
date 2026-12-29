@@ -114,14 +114,11 @@ private theorem rosterMarket_buyerSide (C : ChoiceFunction X) (b : Unit) (Y : Se
 private theorem rosterMarket_choiceS_eq_of_feasible (C : ChoiceFunction X) {Y : Set X}
     (hY : Set.InjOn seller Y) (i : S) :
     (rosterMarket seller C).choiceS i Y = (rosterMarket seller C).sellerSide i Y := by
-  apply Set.Subset.antisymm ((rosterMarket seller C).choiceS_subset_sellerSide i Y)
-  intro x hx
-  obtain ⟨hxY, hxI⟩ := (rosterMarket seller C).mem_sellerSide.mp hx
-  refine (mem_rosterMarket_choiceS_iff seller C).mpr ⟨hxY, hxI, ?_⟩
-  intro y hyY hyI
-  have hyx := hY hyY hxY (hyI.trans hxI.symm)
-  subst y
-  exact le_rfl
+  refine Market.ManyToOneFeasible.choiceS_eq_sellerSide (rosterMarket seller C) hY i
+    (Market.choiceS_sellerSide_ofSellerPreferences _ _ _ _ _ i Y) ?_
+  rintro x ⟨_, rfl⟩
+  exact Market.mem_choiceS_singleton_ofSellerPreferences _ _ _ _ _ x
+    (WithBot.bot_lt_coe (⟨x, rfl⟩ : {z : X // seller z = seller x}))
 
 /-- Each employed doctor accepts their sole assigned term, and unassigned doctors
 have no offers in the assignment. For a feasible assignment, individual rationality
