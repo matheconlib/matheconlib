@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -104,6 +104,43 @@ theorem exists_blockingPair_on_full_measure_sets {s t : Set UnitAddCircle}
     ∃ a ∈ s, ∃ b ∈ t, (MatchingMap.refl population).IsBlockingPair utilities a b := by
   obtain ⟨a, ha, hb⟩ := (hs.and (antipode_measurePreserving.quasiMeasurePreserving.ae ht)).exists
   exact ⟨a, ha, antipode a, hb, antipode_blockingPair a⟩
+
+-- For any assignment, a left agent can improve only at the antipode. Thus even with an
+-- arbitrary left outside option, only the assigned utility constraint survives.
+private theorem stable_iff_outside_le (f : MatchingMap population population)
+    (outside : UnitAddCircle → ℝ) :
+    f.toMatchingMeasure.DistributionallyStable { utilities with outsideLeft := outside } ↔
+      ∀ᵐ a ∂population.toMeasure, outside a ≤ utilities.left a (f a) := by
+  rw [f.distributionallyStable_toMatchingMeasure_iff]
+  have hnonneg (a b : UnitAddCircle) : 0 ≤ utilities.left a b ∧ 0 ≤ utilities.right b a := by
+    simp only [utilities]
+    split_ifs <;> norm_num
+  constructor
+  · exact fun h ↦ h.1.mono fun _ ha ↦ ha.1
+  · intro h
+    constructor
+    · exact h.mono fun a ha ↦ ⟨ha, le_trans (by norm_num : (-1 : ℝ) ≤ 0) (hnonneg a (f a)).2⟩
+    · filter_upwards [ae_not_antipode] with z hz
+      intro hb
+      have hlt := ((f.isBlockingPair_iff _ _ _).mp hb).1
+      have hzero : utilities.left z.1 z.2 = 0 := by simp [utilities, hz]
+      exact (hnonneg z.1 (f z.1)).1.not_gt (hlt.trans_eq hzero)
+
+-- With the original outside option every map works. At outside utility one, stability
+-- instead forces the assignment to coincide with the antipode almost everywhere.
+example (f : MatchingMap population population) :
+    f.toMatchingMeasure.DistributionallyStable utilities ∧
+      (f.toMatchingMeasure.DistributionallyStable { utilities with outsideLeft := fun _ ↦ 1 } ↔
+        ∀ᵐ a ∂population.toMeasure, f a = antipode a) := by
+  constructor
+  · apply (stable_iff_outside_le f utilities.outsideLeft).mpr
+    exact Filter.Eventually.of_forall fun a ↦ by
+      simp only [utilities]
+      split <;> norm_num
+  · rw [stable_iff_outside_le]
+    apply Filter.eventually_congr
+    exact Filter.Eventually.of_forall fun a ↦ by
+      by_cases h : f a = antipode a <;> simp [utilities, h]
 
 #print axioms utilities_measurable
 #print axioms antipode_blockingPair
