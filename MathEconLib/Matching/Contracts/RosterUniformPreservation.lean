@@ -882,17 +882,20 @@ def FeasibleOnPairMenus (seller : X → S) (R : ChoiceFunction S) (C : ChoiceFun
     Set.InjOn seller B → seller '' B = R (Set.range seller) \ {seller x} →
       Set.InjOn seller (C (insert x (insert y B)))
 
-/-- Feasibility of choices on all full menus implies the pair-menu test. -/
-theorem feasibleOnPairMenus_of_full
-    (hFeas : ∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y)) :
-    FeasibleOnPairMenus seller R C := by
-  intro x y B _ _ _ _ he
-  apply hFeas
+private theorem representsFinalRoster_pair {x : X} (y : X) {B : Set X}
+    (he : seller '' B = R (Set.range seller) \ {seller x}) :
+    RepresentsFinalRoster seller R (insert x (insert y B)) := by
   intro i hi
   by_cases hiX : i = seller x
   · exact ⟨x, Set.mem_insert _ _, hiX.symm⟩
   have hiB : i ∈ seller '' B := by rw [he]; exact ⟨hi, hiX⟩
   exact Set.image_mono ((Set.subset_insert y B).trans (Set.subset_insert x _)) hiB
+
+/-- Feasibility of choices on all full menus implies the pair-menu test. -/
+theorem feasibleOnPairMenus_of_full
+    (hFeas : ∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y)) :
+    FeasibleOnPairMenus seller R C :=
+  fun ⦃_ y⦄ ⦃_⦄ _ _ _ _ he ↦ hFeas _ (representsFinalRoster_pair y he)
 
 -- If at most one offer is rejected, the interval has at most two endpoints.
 -- At the smaller endpoint feasibility and the hired set force the choice.
@@ -941,13 +944,7 @@ private theorem agree_of_pair_subset
   let T := insert x (insert y B)
   have hTY : T ⊆ Y := Set.insert_subset (D.choose_subset Y hx)
     (Set.insert_subset (D.choose_subset Y hy) hBY)
-  have hT : RepresentsFinalRoster seller R T := by
-    intro i hi'
-    by_cases hiX : i = seller x
-    · exact ⟨x, Set.mem_insert _ _, hiX.symm⟩
-    have hiB : i ∈ seller '' B := by rw [he]; exact ⟨hi', hiX⟩
-    have hBT : B ⊆ T := (Set.subset_insert y B).trans (Set.subset_insert x _)
-    exact Set.image_mono hBT hiB
+  have hT : RepresentsFinalRoster seller R T := representsFinalRoster_pair y he
   have hBC : B ⊆ C T := by
     intro b hb
     have hiB := Set.mem_image_of_mem seller hb

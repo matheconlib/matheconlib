@@ -308,25 +308,25 @@ theorem triple_consistent : triple.Consistent := by
     (he ▸ hUV))
   rw [triple_of_ne hV] at hKeep
   rw [triple_of_ne hU, triple_of_ne hV]
-  have proper : ¬(a ∈ V ∧ b ∈ V ∧ c ∈ V) := by
-    rintro ⟨ha, hb, hc⟩
+  -- If a term and its rival are offered, the rival's own rival is missing.
+  have missing (x : Term) (hx : x ∈ V) (hr : rival x ∈ V) : rival (rival x) ∉ V := by
+    intro ht
     apply hV
     apply Set.Subset.antisymm (Set.subset_univ _)
-    intro x _
-    cases x
-    · exact ha
-    · exact hb
-    · exact hc
-  have keep (x : Term) : x ∈ hospital V → x ∈ U := fun hx ↦ hKeep hx
-  have sub (x : Term) : x ∈ U → x ∈ V := fun hx ↦ hUV hx
-  have ha := keep a
-  have hb := keep b
-  have hc := keep c
-  have ua := sub a
-  have ub := sub b
-  have uc := sub c
-  ext x
-  cases x <;> simp [mem_hospital, rival] at ha hb hc ⊢ <;> tauto
+    intro y _
+    cases x <;> cases y <;> first | exact hx | exact hr | exact ht
+  have win {T : Set Term} (hT : T ⊆ V) {x : Term} (hx : x ∈ hospital T) : rival x ∉ T := by
+    obtain ⟨hxT, hn | ⟨rfl, hb⟩⟩ := mem_hospital.mp hx
+    · exact hn
+    · exact fun hc ↦ missing a (hT hxT) (hT hc) (hT hb)
+  apply Set.Subset.antisymm
+  · intro x hx
+    refine ⟨hUV hx.1, Or.inl ?_⟩
+    intro hr
+    have hR : rival x ∈ hospital V := ⟨hr, Or.inl (missing x (hUV hx.1) hr)⟩
+    exact win hUV hx (hKeep hR)
+  · intro x hx
+    exact ⟨hKeep hx, Or.inl fun hr ↦ win Set.Subset.rfl hx (hUV hr)⟩
 
 /-- The triple is full and its choice contains two different terms of the doctor. -/
 theorem triple_not_feasible :
@@ -355,8 +355,8 @@ theorem triple_pair_feasible : FeasibleOnPairMenus doctor staff triple := by
     have hb : b ∈ ({x, y} : Set Term) := h.symm ▸ Set.mem_univ b
     have hc : c ∈ ({x, y} : Set Term) := h.symm ▸ Set.mem_univ c
     cases x <;> cases y <;> simp at ha hb hc
-  change Set.InjOn doctor (triple {x, y})
-  rw [triple_of_ne hPair]
+  have hSingle : insert y (∅ : Set Term) = {y} := by ext; simp
+  rw [hSingle, triple_of_ne hPair]
   exact feasible _
 
 /-- Each previous witness takes two terms on the triple, so it completes
@@ -374,9 +374,11 @@ theorem triple_isCompletion (h : Term) : triple.IsCompletionOf doctor (completio
 
 -- The modified hospital accepts everything the first hospital accepts.
 -- Stability therefore transfers back, since a stable assignment is feasible.
-private theorem stable_of_triple [∀ i, LinearOrder {x : Term // doctor x = i}]
-    {A : Set Term} (hA : (rosterMarket doctor triple).Stable A) :
-    (rosterMarket doctor hospital).Stable A := by
+private theorem stable_of_triple (p : ∀ i, LinearOrder {x : Term // doctor x = i})
+    {A : Set Term} : letI := p
+    (rosterMarket doctor triple).Stable A → (rosterMarket doctor hospital).Stable A := by
+  let _ := p
+  intro hA
   have hInj : Set.InjOn doctor A :=
     hA.manyToOneFeasible _ (rosterMarket_sellersUnitDemand doctor triple)
   have hNe : A ≠ Set.univ := by
@@ -405,7 +407,7 @@ theorem triple_profilewise : HasProfilewiseRosterPreservation doctor triple := b
   let _ := p
   obtain ⟨h, hTop⟩ := Finite.exists_max term
   exact ⟨completion h, triple_isCompletion h, substitutable h,
-    fun _ hA ↦ preserves p (h := h) hTop (stable_of_triple hA)⟩
+    fun _ hA ↦ preserves p (h := h) hTop (stable_of_triple p hA)⟩
 
 /-- Even under hospital IRC and pair-menu feasibility, no single substitutable
 completion preserves all profiles. Full-menu agreement would retain `a` on

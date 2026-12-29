@@ -216,8 +216,7 @@ theorem rosterMarket_stable_of_fixedOnImprovements {C : ChoiceFunction X}
   let M := rosterMarket seller C
   apply rosterMarket_stable_of_fixed_interval seller A.injOn_terms
     A.terms_subset_improvementMenu hFix
-  intro Z hZ
-  intro x hx
+  intro Z hZ x hx
   rw [← rosterMarket_toBuyers_terms seller C A]
   have hxS := hZ.2.2.2 (seller x) (show x ∈ M.sellerSide (seller x) Z from ⟨hx, rfl⟩)
   have hS := rosterMarket_substitutable_choiceS seller C (seller x)

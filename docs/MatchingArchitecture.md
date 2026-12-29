@@ -275,6 +275,8 @@ This is an outcome-specific result. The whole completed stable set transfers
 if seller choices contain at most one contract per buyer, in particular under
 seller unit demand. Transfer requires no IRC. The shared-seller regression
 in `MathEconLibTest/Matching/Completion.lean` uses two buyers and one seller.
+A second example has two contracts for the same pair. The completed buyer
+and seller both take the two terms, violating original buyer rationality.
 
 For existence, `exists_stable_of_buyerCompletions_of_sellerFeasibility` assumes
 substitutable IRC sellers choosing at most one contract per buyer, and one
@@ -397,7 +399,9 @@ two cycles with profilewise but no uniform preservation. One violates IRC
 and the other satisfies IRC but takes all three terms on the triple.
 `RosterPartialMenu` gives two preserving substitutable IRC completions
 differing on just one of sixteen menus, where only the canonical rule
-retains doctor B.
+retains doctor B. `RosterIRC` separates a reversal in a hired doctor's
+terms from a change in the hired set after a rejected offer is deleted.
+Only the second rules out every IRC completion.
 
 ## Stability and locality
 

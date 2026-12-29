@@ -17,7 +17,8 @@ choice need not contain the original choice. Seller `false` ranks `a` above `b`,
 seller `true` accepts `c`. The tests use seller irrelevance of rejected
 contracts (IRC) for existence and seller substitutability for transfer of the
 explicit stable outcome `{a, c}`. A second market checks that the same seller
-can sign one contract with each of two buyers.
+can sign one contract with each of two buyers. The final example shows why
+two contracts with the same buyer can break transfer.
 -/
 
 @[expose] public section
@@ -163,7 +164,7 @@ def sharedSeller : Market Bool Unit Bool where
   seller := fun _ ↦ ()
   choiceB b := ⟨fun Y ↦ {x ∈ Y | x = b}, fun _ _ hx ↦ hx.1⟩
   choiceS _ := ⟨id, fun _ ↦ Set.Subset.rfl⟩
-  buyer_eq_of_mem := fun hx ↦ hx.2
+  buyer_eq_of_mem := by intro _ _ _ hx; exact hx.2
   seller_eq_of_mem := by intro s _ _ _; cases s; rfl
 
 /-- Both contracts transfer, even though the seller signs twice. -/
@@ -199,6 +200,60 @@ example {B S X : Type*} (M : Market B S X)
     (hC : M.BuyersHaveConsistentSubstitutableCompletions) :
     ∃ A, M.Stable A ∧ M.OneContractPerPair A :=
   M.exists_stable_of_buyerCompletions_of_sellerFeasibility hS hIRC hf hC
+
+/-! ## Repeated contracts with one buyer -/
+
+/-- The seller accepts both terms. The buyer prefers `false` and accepts
+`true` only in its absence. -/
+def samePair : Market Unit Unit Bool where
+  buyer _ := ()
+  seller _ := ()
+  choiceB _ := ⟨fun Y ↦ {x ∈ Y | x = true → false ∉ Y}, fun _ _ hx ↦ hx.1⟩
+  choiceS _ := ⟨id, fun _ ↦ Set.Subset.rfl⟩
+  buyer_eq_of_mem := by intro b _ _ _; cases b; rfl
+  seller_eq_of_mem := by intro s _ _ _; cases s; rfl
+
+private def takeBoth (_ : Unit) : ChoiceFunction Bool := ⟨id, fun _ ↦ Set.Subset.rfl⟩
+
+private theorem takeBoth_completes (b : Unit) :
+    (samePair.choiceB b).IsCompletionOf samePair.seller (takeBoth b) := by
+  intro Y
+  by_cases h : false ∈ Y ∧ true ∈ Y
+  · exact Or.inr ⟨false, h.1, true, h.2, Bool.false_ne_true, rfl⟩
+  · left
+    apply Set.Subset.antisymm _ ((samePair.choiceB b).choose_subset Y)
+    intro x hx
+    exact ⟨hx, fun he hf ↦ h ⟨hf, he ▸ (show x ∈ Y from hx)⟩⟩
+
+private theorem takeBoth_sub (b : Unit) : (takeBoth b).Substitutable := by
+  apply ChoiceFunction.substitutable_iff_chernoff.mpr
+  intro U V _ x hx
+  exact hx.2
+
+-- Seller and completed buyer are substitutable. Signing both terms is stable
+-- after completion but violates the original buyer's individual rationality.
+example : (∀ s, (samePair.choiceS s).Substitutable) ∧
+    (samePair.withBuyerCompletions takeBoth takeBoth_completes takeBoth_sub).Stable Set.univ ∧
+    ¬samePair.OneContractPerPair Set.univ ∧ ¬samePair.IndRational Set.univ := by
+  refine ⟨takeBoth_sub, ⟨⟨?_, ?_⟩, ?_⟩, ?_, ?_⟩
+  · intro b
+    cases b
+    ext x
+    exact ⟨fun hx ↦ ⟨hx, rfl⟩, fun hx ↦ hx.1⟩
+  · intro s
+    cases s
+    ext x
+    exact ⟨fun hx ↦ ⟨hx, rfl⟩, fun hx ↦ hx.1⟩
+  · rintro Z ⟨⟨z, hz⟩, hd, _, _⟩
+    exact Set.disjoint_left.mp hd hz (Set.mem_univ z)
+  · intro h
+    apply Bool.false_ne_true
+    exact h () ⟨Set.mem_univ false, rfl⟩ ⟨Set.mem_univ true, rfl⟩ rfl
+  · intro h
+    have ht : true ∈ samePair.choiceB () Set.univ := by
+      rw [h.1 ()]
+      exact ⟨Set.mem_univ _, rfl⟩
+    exact ht.2 rfl (Set.mem_univ _)
 
 #print axioms Market.stable_of_withBuyerCompletions_of_oneContractPerPair
 #print axioms Market.exists_stable_of_buyerCompletions_of_sellerFeasibility
