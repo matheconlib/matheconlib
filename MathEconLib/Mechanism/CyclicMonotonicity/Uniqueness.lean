@@ -1,8 +1,8 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
 Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang, Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
@@ -122,6 +122,68 @@ theorem exists_payment_eq_iff (h : CyclicallyMonotone v f) (a t : T) (c : ℝ) :
     exact ⟨fun x ↦ p x.as, (truthful_iff_potential p).1 hp, ha, ht⟩
   · rintro ⟨φ, hφ, ha, ht⟩
     exact ⟨fun x ↦ φ ⟨x⟩, (truthful_iff_potential _).2 hφ, ha, ht⟩
+
+/-- Suppose that for every pair `s, t` in a nonempty set of reports `S`, the floor at `t` is at
+most the ceiling at `s` plus the path potential from `s` to `t`.
+The greatest truthful payment schedule respecting these intervals is the
+pointwise infimum of the Rochet schedules anchored at each ceiling. This also determines the
+greatest charges outside `S`, even if no single ceiling attains the infimum. -/
+theorem isGreatest_payment_mem_Icc (h : CyclicallyMonotone v f) {S : Set T} (hS : S.Nonempty)
+    (lower upper : T → ℝ)
+    (hcompat : ∀ s ∈ S, ∀ t ∈ S, lower t - upper s ≤
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩) :
+    IsGreatest {p : T → ℝ | (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧
+        ∀ t ∈ S, p t ∈ Set.Icc (lower t) (upper t)}
+      fun t ↦ ⨅ s : S, upper s +
+        Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩ := by
+  let q (s : S) (t : T) := upper s +
+    Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩
+  have hq (s : S) (x y : T) : q s y - q s x ≤ misreportLoss v f x y := by
+    dsimp only [q]
+    rw [add_sub_add_left_eq_sub]
+    exact (truthful_iff_sub_le_misreportLoss v f _).1 (isGreatest_payment h s).1.1 x y
+  have hfloor (t : T) (ht : t ∈ S) (s : S) : lower t ≤ q s t :=
+    sub_le_iff_le_add'.mp (hcompat s s.property t ht)
+  -- The IC constraint for type a reporting t bounds the infimum even outside S.
+  obtain ⟨a, ha⟩ := hS
+  have : Nonempty S := ⟨⟨a, ha⟩⟩
+  have hb (t : T) : BddBelow (Set.range fun s : S ↦ q s t) := by
+    refine ⟨lower a - misreportLoss v f t a, ?_⟩
+    rintro _ ⟨s, rfl⟩
+    linarith only [hfloor a ha s, hq s t a]
+  have hle (t : T) (s : S) : (⨅ r : S, q r t) ≤ q s t := ciInf_le (hb t) s
+  refine ⟨⟨(truthful_iff_sub_le_misreportLoss v f _).2 ?_, ?_⟩, ?_⟩
+  · intro x y
+    rw [sub_le_comm]
+    refine le_ciInf fun s ↦ ?_
+    linarith only [hle y s, hq s x y]
+  · intro t ht
+    refine ⟨le_ciInf (hfloor t ht), (hle t ⟨t, ht⟩).trans_eq ?_⟩
+    simp only [q, h.pathPotential_self, add_zero]
+  · rintro p ⟨hp, hpS⟩ t
+    refine le_ciInf fun s ↦ ?_
+    have hd := Quiver.le_pathPotential ((truthful_iff_potential p).1 hp) (a := ⟨s⟩) (t := ⟨t⟩)
+    exact (sub_le_iff_le_add'.mp hd).trans (add_le_add_left (hpS s s.property).2 _)
+
+/-- A cyclically monotone rule admits truthful payments within prescribed intervals on `S`
+exactly when every floor minus every ceiling is bounded by the corresponding path potential.
+Paths may pass through reports outside `S`. Equal floors and ceilings test whether a partial
+payment schedule extends to all reports. -/
+theorem exists_payment_mem_Icc_iff (h : CyclicallyMonotone v f) (S : Set T)
+    (lower upper : T → ℝ) :
+    (∃ p : T → ℝ, (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧
+      ∀ t ∈ S, p t ∈ Set.Icc (lower t) (upper t)) ↔
+    ∀ s ∈ S, ∀ t ∈ S, lower t - upper s ≤
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩ := by
+  constructor
+  · rintro ⟨p, hp, hpS⟩ s hs t ht
+    exact (sub_le_sub (hpS t ht).1 (hpS s hs).2).trans
+      (Quiver.le_pathPotential ((truthful_iff_potential p).1 hp) (a := ⟨s⟩) (t := ⟨t⟩))
+  · intro hcompat
+    rcases S.eq_empty_or_nonempty with rfl | hS
+    · obtain ⟨p, hp⟩ := (exists_payment_iff_cyclicallyMonotone v f).2 h
+      exact ⟨p, hp, by simp⟩
+    · exact ⟨_, (isGreatest_payment_mem_Icc h hS lower upper hcompat).1⟩
 
 /-- **Uniqueness of anchored payments** for one agent. For a cyclically monotone rule, exactly one
 payment schedule makes truthful reporting optimal and vanishes at the anchor `a` if and only if the
