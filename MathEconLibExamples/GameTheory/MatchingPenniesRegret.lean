@@ -56,16 +56,28 @@ private lemma regret_block_eq (hτ : matchingPennies.IsFiniteMixedNash τ)
     (∑ a, (matchingPennies.finiteExpectedPayoff i σ -
         matchingPennies.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))) *
       (m * σ i a - r * τ i a)) = -r * matchingPennies.finiteExpectedPayoff i σ := by
-  rw [matchingPennies_mixed_nash_unique τ hτ, Fin.sum_univ_two]
-  revert i
-  rw [Fin.forall_fin_two]
-  constructor
-  · rw [dev_p0_payoff, dev_p0_payoff, expectedPayoff_p0_closed]
-    norm_num [uniformProfile, uniformAction, headsBias, heads, tails, p0, p1]
-    linear_combination m * (σ 0 0 - σ 0 1) * (σ 1 0 - σ 1 1) * (σ 0).sum_pmf_two
-  · rw [dev_p1_payoff, dev_p1_payoff, expectedPayoff_p1_closed]
-    norm_num [uniformProfile, uniformAction, headsBias, heads, tails, p0, p1]
-    linear_combination -m * (σ 0 0 - σ 0 1) * (σ 1 0 - σ 1 1) * (σ 1).sum_pmf_two
+  have hτpayoff : matchingPennies.finiteExpectedPayoff i (Function.update σ i (τ i)) = 0 := by
+    rw [matchingPennies_mixed_nash_unique τ hτ]
+    fin_cases i <;>
+      simp [expectedPayoff_p0_closed, expectedPayoff_p1_closed, headsBias, uniformProfile, p0, p1]
+  let field (a : Fin 2) : ℝ :=
+    matchingPennies.finiteExpectedPayoff i σ -
+      matchingPennies.finiteExpectedPayoff i (Function.update σ i (FinDist.pure a))
+  have expect_field (d : FinDist (Fin 2)) :
+      d.expect field = matchingPennies.finiteExpectedPayoff i σ -
+        matchingPennies.finiteExpectedPayoff i (Function.update σ i d) := by
+    dsimp only [field]
+    rw [FinDist.expect_sub, FinDist.expect_const,
+      matchingPennies.finiteExpectedPayoff_update_eq_expect i σ i d]
+  change (∑ a, field a * (m * σ i a - r * τ i a)) = _
+  calc
+    _ = m * (σ i).expect field - r * (τ i).expect field := by
+      simp only [FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe, Finset.mul_sum,
+        ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl (fun a _ ↦ by ring)
+    _ = _ := by
+      simp only [expect_field, Function.update_eq_self, hτpayoff]
+      ring
 
 /-- The weighted pairing with a lifted Nash equilibrium factors through player 0's payoff.
 In particular, with unit weights and two heads, it is player 1's scale minus player 0's. -/
