@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2026 Jingyuan Li, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li, Sven Hardy Benson
+Authors: Jingyuan Li, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 public import MathEconLib.Probability.FinDist.Measure
+import MathEconLib.ForMathlib.WeightedSums
 
 /-!
 # First-order stochastic dominance for finite lotteries
@@ -137,45 +138,18 @@ theorem stochasticLE_toMeasure_of_likelihoodRatioLE [LinearOrder α]
     StochasticLE p.toMeasure q.toMeasure := by
   rw [stochasticLE_toMeasure_iff_expect_le]
   intro u hu
-  have hpair (a b : α) :
-      0 ≤ (p.pmf a * q.pmf b - p.pmf b * q.pmf a) * (u b - u a) := by
-    have hs := h.sub_mul_sub_nonneg hu b a
-    convert hs using 1; ring
-  have hsum (r s : FinDist α) :
-      (∑ a, ∑ b, r.pmf a * s.pmf b * u b) = s.expect u := by
-    calc
-      _ = ∑ a, r.pmf a * (∑ b, s.pmf b * u b) := by
-        apply Finset.sum_congr rfl
-        intro a _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro b _
-        ring
-      _ = (∑ a, r.pmf a) * (∑ b, s.pmf b * u b) :=
-        by rw [Finset.sum_mul]
-      _ = s.expect u := by
-        rw [r.sum_one, one_mul, expect_eq_sum]
-        simp only [smul_eq_mul]
-  have hswap (r s : FinDist α) :
-      (∑ a, ∑ b, r.pmf a * s.pmf b * u a) = r.expect u := by
-    rw [Finset.sum_comm]
-    calc
-      _ = ∑ b, ∑ a, s.pmf b * r.pmf a * u a := by
-        apply Finset.sum_congr rfl
-        intro b _
-        apply Finset.sum_congr rfl
-        intro a _
-        ring
-      _ = r.expect u := hsum s r
   have hnonneg : 0 ≤ ∑ a, ∑ b,
       (p.pmf a * q.pmf b - q.pmf a * p.pmf b) * (u b - u a) := by
     apply Finset.sum_nonneg
     intro a _
     apply Finset.sum_nonneg
     intro b _
-    simpa only [mul_comm (q.pmf a) (p.pmf b)] using hpair a b
-  simp_rw [sub_mul, mul_sub, Finset.sum_sub_distrib] at hnonneg
-  rw [hsum p q, hswap p q, hsum q p, hswap q p] at hnonneg
-  linarith
+    have hs := h.sub_mul_sub_nonneg hu b a
+    simpa only [mul_comm (u b - u a), mul_comm (q.pmf b) (p.pmf a),
+      mul_comm (p.pmf b) (q.pmf a)] using hs
+  rw [Finset.sum_sum_cross_mul_sub, p.sum_one, q.sum_one, one_mul, one_mul] at hnonneg
+  have hdiff : 0 ≤ 2 * (q.expect u - p.expect u) := by
+    simpa only [expect_eq_sum, smul_eq_mul] using hnonneg
+  linarith only [hdiff]
 
 end MathEconLib.Probability.FinDist
