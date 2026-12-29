@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.ValueDistribution.UniformPricing
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -28,6 +29,11 @@ map in both rounds. Its best cutoffs are `1/4` and `3/4`.
 `exists_conservative_separation` shows that the best fixed map falls short of played
 utility by `1/192` per round, even though average payment exceeds the best posted-price
 revenue on `[0, 1]` by `1/96`.
+
+The frequency variant keeps the same two bidding rules but changes the weight
+on the high reserve. The optimal common rule starts using the top bid on a
+positive-length interval once the weight exceeds `1/3`. Both strict gaps hold
+exactly for weights in `(3/7, 1)` (see #1907).
 
 ## Source and scope
 
@@ -247,5 +253,147 @@ public theorem exists_conservative_separation :
   · change (prior.expectedPayment high + prior.expectedPayment low) / 2 - 1 / 4 = _
     rw [played_payment]
     norm_num
+
+/-! ## Varying the frequency of the high reserve -/
+
+private def weighted (w : ℝ) (P Q : SingleParameterProblem (Fin 3)) : ℝ :=
+  w * (∫ v, P.U v ∂(prior : Measure ℝ)) + (1 - w) * (∫ v, Q.U v ∂(prior : Measure ℝ))
+
+-- Compare common rules, not the two played rules.
+private theorem weighted_le (w : ℝ) {s t : ℝ → Fin 3} (hs : Measurable s) (ht : Measurable t)
+    (h : ∀ v ∈ Icc (0 : ℝ) 1, ∀ i, w * high.payoff v i + (1 - w) * low.payoff v i ≤
+      w * high.payoff v (t v) + (1 - w) * low.payoff v (t v)) :
+    weighted w (high.withStrategy s) (low.withStrategy s) ≤
+      weighted w (high.withStrategy t) (low.withStrategy t) := by
+  have hi (P : SingleParameterProblem (Fin 3)) {u : ℝ → Fin 3} (hu : Measurable u) :
+      Integrable (P.withStrategy u).U (prior : Measure ℝ) :=
+    integrable_affine P.allocation P.payment hu
+  unfold weighted
+  simp only [← integral_const_mul]
+  rw [← integral_add ((hi high hs).const_mul _) ((hi low hs).const_mul _),
+    ← integral_add ((hi high ht).const_mul _) ((hi low ht).const_mul _)]
+  apply integral_mono_ae (((hi high hs).const_mul _).add ((hi low hs).const_mul _))
+    (((hi high ht).const_mul _).add ((hi low ht).const_mul _))
+  filter_upwards [uniformInterval_supported 0 1 zero_lt_one] with v hv
+  exact h v hv (s v)
+
+private def cutoff (w : ℝ) := if w ≤ 1 / 3 then 1 else (1 + w) / (4 * w)
+
+private theorem cutoff_bounds (w : ℝ) :
+    1 / 4 ≤ cutoff w ∧ cutoff w ≤ 1 := by
+  unfold cutoff
+  split
+  · norm_num
+  · have hp : 0 < 4 * w := by linarith
+    rw [le_div_iff₀ hp, div_le_iff₀ hp]
+    constructor <;> linarith
+
+-- The middle and top payoffs differ by (1+w)/4 - w*v.
+private theorem below_cutoff {w v : ℝ} (hw : w ∈ Icc (0 : ℝ) 1) (hv : v ≤ 1) :
+    v ≤ cutoff w ↔ 4 * w * v ≤ 1 + w := by
+  unfold cutoff
+  split
+  · exact iff_of_true hv (by nlinarith [mul_le_mul_of_nonneg_left hv hw.1])
+  · rw [le_div_iff₀ (by linarith : 0 < 4 * w), mul_comm v]
+
+private theorem frequency_pointwise {w : ℝ} (hw : w ∈ Icc (0 : ℝ) 1)
+    (v : ℝ) (hv : v ∈ Icc (0 : ℝ) 1) (i : Fin 3) :
+    let t := rule (1 / 4) (cutoff w) v
+    w * high.payoff v i + (1 - w) * low.payoff v i ≤
+      w * high.payoff v t + (1 - w) * low.payoff v t := by
+  have mid : v ≤ 1 / 4 → (1 - w) * (v - 1 / 4) ≤ 0 :=
+    fun h ↦ mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hw.2) (sub_nonpos.mpr h)
+  have pos : 1 / 4 < v → 0 ≤ (1 - w) * (v - 1 / 4) :=
+    fun h ↦ mul_nonneg (sub_nonneg.mpr hw.2) (sub_nonneg.mpr h.le)
+  dsimp only [rule]
+  split_ifs with h ht
+  · fin_cases i <;> norm_num [high, low, auction, bid] <;> linarith [mid h]
+  · have hle := (below_cutoff hw hv.2).mp ht
+    fin_cases i <;> norm_num [high, low, auction, bid] <;> linarith [pos (not_le.mp h)]
+  · have hgt := mt (below_cutoff hw hv.2).mpr ht
+    fin_cases i <;> norm_num [high, low, auction, bid] <;> linarith [pos (not_le.mp h)]
+
+private def gap (w : ℝ) :=
+  if w ≤ 1 / 3 then (2 - 5 * w) / 24 else (w - 1) * (7 * w - 3) / (96 * w)
+
+private theorem optimal_gap (w : ℝ) :
+    let t := rule (1 / 4) (cutoff w)
+    weighted w (high.withStrategy t) (low.withStrategy t) - weighted w high low = gap w := by
+  change weighted w (auction (1 / 2) (rule (1 / 4) (cutoff w)))
+    (auction (1 / 4) (rule (1 / 4) (cutoff w))) - weighted w high low = _
+  obtain ⟨hl, hu⟩ := cutoff_bounds w
+  rw [weighted, weighted, utility_rule _ (by norm_num) hl hu,
+    utility_rule _ (by norm_num) hl hu, utility_rule _ (by norm_num) (by norm_num) (by norm_num),
+    utility_rule _ (by norm_num) (by norm_num) (by norm_num)]
+  norm_num [area, auction, bid, gap, cutoff]
+  split
+  · ring
+  · have hp : 0 < w := by linarith
+    field_simp
+    ring
+
+private theorem gap_test {w : ℝ} (hw : w ∈ Icc (0 : ℝ) 1) :
+    gap w < 0 ∧ 0 < (1 - w) / 48 ↔ 3 / 7 < w ∧ w < 1 := by
+  unfold gap
+  split
+  · constructor <;> rintro ⟨h, h'⟩ <;> constructor <;> linarith
+  · have hp : 0 < 96 * w := by linarith
+    rw [div_lt_iff₀ hp, zero_mul]
+    constructor
+    · rintro ⟨h, h'⟩
+      refine ⟨?_, by linarith⟩
+      by_contra! hle
+      exact h.not_ge (mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr hw.2) (by linarith))
+    · rintro ⟨h, h'⟩
+      exact ⟨mul_neg_of_neg_of_pos (by linarith) (by linarith), by linarith⟩
+
+/-- Hold the two conservative strategies fixed and vary the high-reserve frequency.
+The best common rule has negative signed gain and the seller beats every posted
+price exactly for frequencies strictly between 3/7 and 1. -/
+public theorem exists_conservative_frequency_separation :
+    let D := uniformInterval 0 1 zero_lt_one
+    let amount := fun i : Fin 3 ↦ (i.val : ℝ) / 4
+    let roundAt := fun (r : ℝ) (P : SingleParameterProblem (Fin 3)) ↦
+      P.lowestType = 0 ∧ P.highestType = 1 ∧
+      (∀ i, P.allocation i = (if r ≤ amount i then 1 else 0) ∧
+        P.payment i = if r ≤ amount i then amount i else 0) ∧
+      Measurable P.strategy ∧ Monotone P.strategy ∧
+      ∀ v ∈ Icc (0 : ℝ) 1, amount (P.strategy v) ≤ v
+    let utility := fun (w : ℝ) (P Q : SingleParameterProblem (Fin 3)) ↦
+      w * (∫ v, P.U v ∂(D : Measure ℝ)) + (1 - w) * (∫ v, Q.U v ∂(D : Measure ℝ))
+    ∃ P Q, roundAt (1 / 2) P ∧ roundAt (1 / 4) Q ∧
+      (∀ v, P.strategy v = if v ≤ 1 / 2 then 0 else 2) ∧
+      (∀ v, Q.strategy v = if v ≤ 1 / 4 then 0 else if v ≤ 2 / 3 then 1 else 2) ∧
+      IsGreatest ((fun p ↦ D.sellerProfit
+        (SingleParameterProblem.postedPriceProblem 0 1 p) 0 0) '' Icc 0 1) (1 / 4) ∧
+      ∀ w ∈ Icc (0 : ℝ) 1,
+        let gain := if w ≤ 1 / 3 then (2 - 5 * w) / 24 else (w - 1) * (7 * w - 3) / (96 * w)
+        let excess := w * D.expectedPayment P + (1 - w) * D.expectedPayment Q - 1 / 4
+        IsGreatest ((fun s ↦ utility w (P.withStrategy s) (Q.withStrategy s) - utility w P Q) ''
+          {s | Measurable s}) gain ∧ excess = (1 - w) / 48 ∧
+          (gain < 0 ∧ 0 < excess ↔ 3 / 7 < w ∧ w < 1) := by
+  refine ⟨high, low, ⟨rfl, rfl, fun _ ↦ ⟨rfl, rfl⟩, measurable_rule _ _, rule_mono _ _,
+    conservative (by norm_num) (by norm_num)⟩,
+    ⟨rfl, rfl, fun _ ↦ ⟨rfl, rfl⟩, measurable_rule _ _, rule_mono _ _,
+      conservative (by norm_num) (by norm_num)⟩, ?_, fun _ ↦ rfl, posted_optimum, ?_⟩
+  · intro v
+    change rule _ _ v = _
+    unfold rule
+    split <;> simp_all
+  intro w hw
+  have he : w * prior.expectedPayment high + (1 - w) * prior.expectedPayment low - 1 / 4 =
+      (1 - w) / 48 := by
+    rw [payment_rule _ (by norm_num) (by norm_num) (by norm_num),
+      payment_rule _ (by norm_num) (by norm_num) (by norm_num)]
+    norm_num [auction, bid]
+    ring
+  refine ⟨⟨⟨rule (1 / 4) (cutoff w), measurable_rule _ _, optimal_gap w⟩, ?_⟩, he, ?_⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    exact le_trans (sub_le_sub (weighted_le w hs (measurable_rule _ _) (frequency_pointwise hw))
+      (le_refl (weighted w high low))) (optimal_gap w).le
+  · change gap w < 0 ∧ 0 < w * prior.expectedPayment high +
+      (1 - w) * prior.expectedPayment low - 1 / 4 ↔ _
+    rw [he]
+    exact gap_test hw
 
 end MathEconLibExamples.SingleParameter.ConservativeBidding
