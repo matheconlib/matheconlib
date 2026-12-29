@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Yuanhongde Wang
 -/
 module
 
@@ -162,5 +162,60 @@ theorem IsWalrasianEquilibrium.isParetoEfficient
       exact weak_expenditure h hP j (y j) (hweak j)
     · exact ⟨i, Finset.mem_univ i, strict_expenditure h i (y i) hstrict⟩
   exact (not_lt_of_ge (sum_expenditure_le h.price_nonneg hy)) hsum
+
+/-- Starting from individual demands, pooling incomes permits a weak gain for everyone
+exactly at profiles of individual demands. Local nonsatiation is needed only at positive
+incomes. Neither the original nor the proposed allocation needs to clear markets. -/
+theorem forall_mem_demand_iff_pooled_budget_and_unanimousPreference
+    (hp : Nonnegative p) (hx : ∀ i, x i ∈ demand (P i) (e i) p)
+    (hP : ∀ i, 0 < dot p (e i) → IsLocallyNonsatiated (P i)) (y : I → Orthant L) :
+    (∀ i, y i ∈ demand (P i) (e i) p) ↔
+      (∑ i, dot p (y i).val) ≤ (∑ i, dot p (e i)) ∧
+      (unanimousPreference (allocationPreferences P)).le x y := by
+  constructor
+  · intro hy
+    exact ⟨Finset.sum_le_sum fun i _ => (hy i).1, fun i => (hy i).2 (hx i).1⟩
+  rintro ⟨hpool, hweak⟩
+  have hcost : ∀ i, dot p (e i) ≤ dot p (y i).val := by
+    intro i
+    by_contra! hslack
+    have hpos : 0 < dot p (e i) :=
+      lt_of_le_of_lt (dotProduct_nonneg_of_nonneg hp (y i).property) hslack
+    have hopen : IsOpen {z : Orthant L | dot p z.val < dot p (e i)} :=
+      isOpen_lt ((continuous_dot p).comp continuous_subtype_val) continuous_const
+    obtain ⟨z, hz, hyz⟩ := hP i hpos (y i) _ hopen hslack
+    change dot p z.val < dot p (e i) at hz
+    exact hyz.2 ((P i).toPreference.le_trans ((hx i).2 hz.le) (hweak i))
+  -- No household can spend less, so the pooled cap makes every budget bind.
+  have heq := (Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun i _ => hcost i)).mp
+    (le_antisymm (Finset.sum_le_sum fun i _ => hcost i) hpool)
+  intro i
+  refine ⟨(heq i (Finset.mem_univ i)).ge, ?_⟩
+  intro z hz
+  exact (P i).toPreference.le_trans ((hx i).2 hz) (hweak i)
+
+/-- Group `S` cannot achieve a Pareto improvement by dividing the equilibrium consumption
+of a group `T` with no greater total income, even with free disposal. At equal incomes
+this rules out envy between equally large groups. Only positive-income members of `S`
+need locally nonsatiated preferences; the groups may overlap. -/
+theorem IsWalrasianEquilibrium.not_paretoImprovement_of_group_redistribution
+    (h : IsWalrasianEquilibrium e P p x) (S T : Finset I)
+    (hP : ∀ i : S, 0 < dot p (e i) → IsLocallyNonsatiated (P i))
+    (hincome : (∑ j : T, dot p (e j)) ≤ ∑ i : S, dot p (e i))
+    {y : S → Orthant L} (hy : (∑ i : S, (y i).val) ≤ ∑ j : T, (x j).val) :
+    ¬ ParetoImprovement (allocationPreferences fun i : S => P i) (fun i => x i) y := by
+  have hpool : (∑ i : S, dot p (y i).val) ≤ ∑ i : S, dot p (e i) := by
+    calc
+      _ ≤ ∑ j : T, dot p (x j).val := by
+        rw [← expenditure_sum, ← expenditure_sum]
+        exact Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (hy k) (h.price_nonneg k)
+      _ ≤ ∑ j : T, dot p (e j) := Finset.sum_le_sum fun j _ => h.budget_feasible j
+      _ ≤ _ := hincome
+  rintro ⟨hweak, i, hstrict⟩
+  have hx : ∀ j : S, x j ∈ demand (P j) (e j) p :=
+    fun j => ⟨h.budget_feasible j, h.optimal j⟩
+  have hd := (forall_mem_demand_iff_pooled_budget_and_unanimousPreference
+    h.price_nonneg hx hP y).mpr ⟨hpool, hweak⟩
+  exact hstrict.2 (h.optimal i (y i) (hd i).1)
 
 end MathEconLib.GeneralEquilibrium.PureExchange

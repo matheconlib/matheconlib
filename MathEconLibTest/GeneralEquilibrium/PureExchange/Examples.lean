@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Yuanhongde Wang
 -/
 module
 
@@ -63,3 +63,61 @@ example :
     ¬ IsParetoEfficient (allocationPreferences satiatedPreference)
       (feasibleAllocations endowment) satiatedAllocation :=
   satiated_weak_not_full
+
+-- Give the indifferent household zero income. Even with pooling it cannot receive
+-- any goods at unit prices without hurting the other household.
+example (y : Fin 2 → Orthant 2)
+    (hpool : (∑ i, dot 1 (y i).val) ≤ dot 1 unitBundle.val)
+    (hkeep : sumPreference.le unitBundle (y 1)) :
+    (y 0).val = 0 := by
+  let x : Fin 2 → Orthant 2 := fun i => if i = 0 then ⟨0, le_rfl⟩ else unitBundle
+  let e : Fin 2 → Bundle 2 := fun i => (x i).val
+  have hx : ∀ i, x i ∈ demand (satiatedPreference i) (e i) 1 := by
+    intro i
+    refine ⟨show dot 1 (x i).val ≤ dot 1 (e i) from le_rfl, ?_⟩
+    intro z hz
+    fin_cases i
+    · exact show (0 : ℝ) ≤ 0 from le_rfl
+    · exact hz
+  have hP : ∀ i, 0 < dot 1 (e i) → IsLocallyNonsatiated (satiatedPreference i) := by
+    intro i hi
+    fin_cases i
+    · simp [e, x] at hi
+    · exact isLocallyNonsatiated_of_strongMono (by decide) sumPreference
+        sumPreference_regularity.strong_mono
+  have hd := (forall_mem_demand_iff_pooled_budget_and_unanimousPreference
+    (fun _ => by norm_num) hx hP y).mpr (by
+      constructor
+      · simpa [Fin.sum_univ_succ, e, x] using hpool
+      · intro i
+        fin_cases i
+        · exact show (0 : ℝ) ≤ 0 from le_rfl
+        · exact hkeep)
+  have hzero : dot 1 (y 0).val ≤ dot 1 (0 : Bundle 2) := (hd 0).1
+  by_contra hne
+  exact (not_lt_of_ge hzero) (dot_strictlyIncreasing_of_pos (fun _ => by norm_num)
+    (strictDominates_iff_lt.mpr (lt_of_le_of_ne (y 0).property (Ne.symm hne))))
+
+-- At positive income the same indifferent household can fund a strict gain.
+-- The transfer fits the pool and is unanimously weakly preferred, but is not demand.
+example :
+    (∑ i, dot 1 (satiatedTransfer i).val) ≤ (∑ i, dot 1 (endowment i)) ∧
+    (unanimousPreference (allocationPreferences satiatedPreference)).le
+      satiatedAllocation satiatedTransfer ∧
+    ¬ (∀ i, satiatedTransfer i ∈ demand (satiatedPreference i) (endowment i) 1) := by
+  obtain ⟨hweak, i, hstrict⟩ := satiatedTransfer_improves
+  refine ⟨?_, hweak, fun hd => hstrict.2 (satiated_equilibrium.optimal i _ (hd i).1)⟩
+  norm_num [dot, dotProduct, Fin.sum_univ_succ, satiatedTransfer, endowment]
+
+-- Equal endowments let us compare any two equally large groups without solving for prices.
+example (S T : Finset (Fin 2)) (hc : S.card = T.card) :
+    ∃ (p : Bundle 2) (x : Fin 2 → Orthant 2),
+      IsWalrasianEquilibrium endowment (fun _ => sumPreference) p x ∧
+      ∀ y : S → Orthant 2, (∑ i : S, (y i).val) ≤ (∑ j : T, (x j).val) →
+        ¬ ParetoImprovement (allocationPreferences fun _ : S => sumPreference)
+          (fun i => x i) y := by
+  obtain ⟨p, x, h, _⟩ := exists_equilibrium
+  refine ⟨p, x, h, fun y hy => h.not_paretoImprovement_of_group_redistribution S T ?_ ?_ hy⟩
+  · exact fun _ _ => isLocallyNonsatiated_of_strongMono (by decide) sumPreference
+      sumPreference_regularity.strong_mono
+  · simp [endowment, hc]
