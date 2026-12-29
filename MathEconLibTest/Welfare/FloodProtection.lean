@@ -31,7 +31,8 @@ private theorem checkHeight {p B x : ℝ} (hx : x ∈ Set.Icc 0 B)
     have hd : max (0 - x) 0 = 0 := max_eq_right (sub_nonpos.mpr hx.1)
     simp only [marginalCost, FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf,
       Fintype.card_bool, smul_eq_mul, depth, Bool.false_eq_true, ↓reduceIte, hd]
-    norm_num <;> ring
+    norm_num
+    ring
   rwa [hm]
 
 example : IsMinOn (cost FinDist.uniform depth (fun _ => 1) 1 1) (Set.Icc 0 5) 1 :=
