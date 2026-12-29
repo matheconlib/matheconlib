@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Yuanhongde Wang
 -/
 module
 
@@ -130,7 +130,38 @@ example : ¬ DirectMechanism.IsDSIC binaryValue reverseRule := by
   have hle := h () (fun _ ↦ true) (fun _ ↦ false)
   norm_num [binaryValue, reverseRule, groves] at hle
 
+-- The welfare loss also rules out truthfulness for every own-report-invariant offset.
+example (h : Unit → (Unit → Bool) → ℝ)
+    (hoff : ∀ i r t, h i (Function.update r i t) = h i r) :
+    ¬ DirectMechanism.IsDSIC binaryValue (groves binaryValue (fun r ↦ !(r ())) h) := by
+  intro hds
+  have hmax := (isDSIC_groves_iff_isMaxOn_range_update binaryValue _ h
+    (QuasilinearEnvironment.isPrivateValues_ofPrivate _) hoff).mp hds () (fun _ ↦ true)
+  have hle := isMaxOn_iff.mp hmax _ (Set.mem_range_self false)
+  norm_num [binaryValue, Function.update] at hle
+
 end InefficientRule
+
+-- Each report decides one project. At two negative reports, switching on both projects
+-- raises total value from 6 to 8, but either unilateral switch lowers it to 5.
+example :
+    let E : QuasilinearEnvironment Bool (fun _ ↦ Bool) (Bool → Bool) :=
+      .ofPrivate fun i t x ↦
+        if x true = x false then (if x true then 4 else 3) else (if x i = t then 5 else 0)
+    DirectMechanism.IsDSIC E (groves E id (fun _ _ ↦ 0)) ∧
+      ¬ ∃ F, DirectMechanism.IsTotalValueMaximizingOn E (groves E id (fun _ _ ↦ 0)) F := by
+  intro E
+  constructor
+  · apply (isDSIC_groves_iff_isMaxOn_range_update E id _
+      (QuasilinearEnvironment.isPrivateValues_ofPrivate _) (fun _ _ _ ↦ rfl)).mpr
+    intro i r
+    refine isMaxOn_iff.mpr ?_
+    rintro _ ⟨t, rfl⟩
+    cases i <;> cases t <;> cases ht : r true <;> cases hf : r false <;>
+      norm_num [E, Fintype.sum_bool, Function.update, ht, hf]
+  · rintro ⟨F, hmax⟩
+    have hle := hmax.totalValue_le (fun _ ↦ false) (hmax.outcome_mem (fun _ ↦ true))
+    norm_num [groves, E, Fintype.sum_bool] at hle
 
 open FeasibleEfficiency in
 example : ¬ DirectMechanism.IsTotalValueMaximizingOn (Auctions.FirstAndSecondPay.privateValues 1)
