@@ -10,9 +10,9 @@ public import MathEconLib
 /-!
 # The increasing concave order through the public import
 
-Compile-time pins for `FinDist.IncreasingConcaveLE`, its expected-utility characterization and the
-finite hinge decomposition, reached only through the public root `MathEconLib`. The two lotteries
-live on atom types in independent universes.
+Compile-time pins for `FinDist.IncreasingConcaveLE`, its expected-utility characterization, the
+finite hinge decomposition and finite-sum linearity of expectation, reached only through the
+public root `MathEconLib`. The two lotteries live on atom types in independent universes.
 
 The regression checks the direction of the order. A fair coin on payoffs `0` and `2` is below the
 sure payoff `1`, which has the same mean. The reverse fails at the threshold `1`, where the coin's
@@ -34,6 +34,11 @@ namespace MathEconLibTest.FinDistIncreasingConcave
 section Pins
 
 variable {α : Type uα} {β : Type uβ} [Fintype α] [Fintype β]
+
+example {ι V : Type*} [AddCommMonoid V] [Module ℝ V]
+    (d : FinDist α) (s : Finset ι) (f : ι → α → V) :
+    d.expect (fun a ↦ ∑ i ∈ s, f i a) = ∑ i ∈ s, d.expect (f i) :=
+  FinDist.expect_finset_sum d s f
 
 example (d : FinDist α) (x : α → ℝ) (e : FinDist β) (y : β → ℝ) :
     FinDist.IncreasingConcaveLE d x e y ↔
