@@ -18,11 +18,11 @@ row belongs to. Units may be observed any number of times, so unbalanced panels 
 balanced panel with units `I` and dates `T`, the rows are `I × T` and the map is `Prod.fst`.
 
 The controls are an intercept and a dummy for every unit. They are redundant, because the dummies
-sum to the intercept. Residualizing against them subtracts the unit mean, taken over the rows in
-which the unit is observed. By the Frisch–Waugh–Lovell theorem, the target coefficients of the
-regression with these controls are exactly the least-squares coefficients of the demeaned
-regression. No rank condition is imposed on the target regressors, so a time-invariant regressor,
-whose coefficient the unit dummies leave unrestricted, is allowed.
+for the finitely many observed units sum to the intercept. Residualizing against them subtracts the
+unit mean, taken over the rows in which the unit is observed. By the Frisch–Waugh–Lovell theorem,
+the target coefficients of the regression with these controls are exactly the least-squares
+coefficients of the demeaned regression. No rank condition is imposed on the target regressors, so a
+time-invariant regressor, whose coefficient the unit dummies leave unrestricted, is allowed.
 
 Taking `unit` to be the date of each row gives the same results for date effects. Two-way effects,
 with controls for units and dates together, are not covered.
@@ -84,16 +84,13 @@ theorem unitDemean_apply (y : EuclideanSpace ℝ R) (r : R) :
     rw [mem_orthogonal']
     rintro _ ⟨a, rfl⟩
     rw [PiLp.inner_apply, ← sum_fiberwise_of_maps_to (t := univ.image unit) (g := unit) (by simp)]
-    refine sum_eq_zero fun i hi ↦ ?_
-    have hn : (#{r | unit r = i} : ℝ) ≠ 0 := by
-      obtain ⟨r, -, hr⟩ := mem_image.1 hi
-      exact Nat.cast_ne_zero.2 (card_ne_zero_of_mem (mem_filter.2 ⟨mem_univ r, hr⟩))
+    refine sum_eq_zero fun i _ ↦ ?_
     calc
       _ = ∑ r with unit r = i, (a.1 + a.2 i) * (y r - unitMean unit y i) :=
         sum_congr rfl fun r hr ↦ by simp [(mem_filter.1 hr).2]
       _ = 0 := by
-        rw [← mul_sum, sum_sub_distrib, sum_const, nsmul_eq_mul, unitMean, mul_div_cancel₀ _ hn,
-          sub_self, mul_zero]
+        rw [← mul_sum, sum_sub_distrib, sum_const, nsmul_eq_mul, unitMean,
+          ← expect_eq_sum_div_card, card_mul_expect, sub_self, mul_zero]
   simp [h]
 
 section Within

@@ -173,8 +173,8 @@ end BalancedPanel
 namespace UnbalancedPanel
 
 /-! Unit 0 is observed twice, unit 1 three times, and unit 2 once. The slope is 7 within unit 0 and
-2 within unit 1. The regressor varies four times as much within unit 1, so the pooled slope is
-`(2 * 7 + 8 * 2) / (2 + 8) = 3`. -/
+2 within unit 1. The within-unit sums of squared regressor deviations are 2 and 8. They weight the
+two slopes, so the pooled slope is `(2 * 7 + 8 * 2) / (2 + 8) = 3`. -/
 
 private def unit : Fin 6 → Fin 3 := ![0, 0, 1, 1, 1, 2]
 
