@@ -1,8 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Bo Cowgill. All rights reserved.
-Copyright (c) 2026 Yuanhongde Wang. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Bo Cowgill, Yuanhongde Wang, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Bo Cowgill, Yuanhongde Wang
+Authors: Scott Duke Kominers, Bo Cowgill, Yuanhongde Wang, Tetsuya Kaji
 -/
 module
 
@@ -54,6 +53,10 @@ choice, consistency on all menus is equivalent to attainment on all menus.
   or outside-option optimality. The latter implies attainment, so the cases are disjoint.
 * `ChoiceFunction.ofOptionLinearOrder_eq_empty_iff_of_hasBundleOptimum`: under attainment,
   empty choice is equivalent to outside-option optimality.
+* `ChoiceFunction.consistent_ofBundleOrder_iff`: without restrictions on bundles, IRC means
+  that every menu containing a submenu with nonempty choice attains.
+* `ChoiceFunction.consistent_ofBundleOrder_iff_of_local_attainment`: if each bundle's own
+  menu attains, IRC means attainment on every menu with a feasible bundle.
 * `ChoiceFunction.consistent_ofBundleOrder_iff_of_finite_bundles`: with finite represented
   bundles, IRC is equivalent to attainment on every menu admitting a feasible bundle.
 * `ChoiceFunction.consistent_ofOptionLinearOrder_iff_hasBundleOptimum`: all-menu IRC is
@@ -644,6 +647,24 @@ theorem ofBundleOrder_eq_of_choice_subset_of_hasBundleOptimum (pref : LinearOrde
   (ofBundleOrder_eq_of_max pref bundle hbZ (fun _ hc ↦ hmax (hc.trans hZY))).trans
     hselected.symm
 
+/-- Bundle choice satisfies IRC exactly when every menu that contains a submenu with nonempty
+choice attains. No condition on the bundles is needed.
+Suggested and proved by [Tetsuya Kaji](https://github.com/matheconlib/matheconlib/pull/1949#pullrequestreview-6541465524). -/
+theorem consistent_ofBundleOrder_iff (pref : LinearOrder β) (bundle : β ↪ Set α) :
+    (ofBundleOrder pref bundle).Consistent ↔
+      ∀ Y Z, Z ⊆ Y → (ofBundleOrder pref bundle Z).Nonempty →
+        HasBundleOptimum pref bundle Y := by
+  constructor
+  · intro hcons Y Z hZY hne
+    by_contra hnot
+    have hempty := ofBundleOrder_eq_empty_of_not_hasBundleOptimum pref bundle hnot
+    exact hne.ne_empty ((hcons (hempty ▸ Set.empty_subset Z) hZY).trans hempty)
+  · intro h Y Z hchoice hZY
+    by_cases hY : HasBundleOptimum pref bundle Y
+    · exact ofBundleOrder_eq_of_choice_subset_of_hasBundleOptimum pref bundle hY hchoice hZY
+    · rw [ofBundleOrder_eq_empty_of_not_hasBundleOptimum pref bundle hY]
+      exact Set.not_nonempty_iff_eq_empty.mp fun hne ↦ hY (h Y Z hZY hne)
+
 /-- Suppose each represented bundle, offered by itself, admits an optimal subbundle.
 Then IRC is equivalent to attainment on every menu with a feasible represented bundle.
 
@@ -671,15 +692,8 @@ theorem consistent_ofBundleOrder_iff_of_local_attainment (pref : LinearOrder β)
     intro c hc
     obtain ⟨j, hj, hle⟩ := best c hc
     exact bundle.injective (hj.trans he.symm) ▸ hle
-  · intro att Y Z hchoice hZY
-    by_cases feasible : ∃ b, bundle b ⊆ Y
-    · exact ofBundleOrder_eq_of_choice_subset_of_hasBundleOptimum pref bundle
-        (att Y feasible) hchoice hZY
-    have noY : ¬ HasBundleOptimum pref bundle Y := fun ⟨b, hb⟩ ↦ feasible ⟨b, hb.1⟩
-    have noZ : ¬ HasBundleOptimum pref bundle Z :=
-      fun ⟨b, hb⟩ ↦ feasible ⟨b, Set.Subset.trans hb.1 hZY⟩
-    exact (ofBundleOrder_eq_empty_of_not_hasBundleOptimum pref bundle noZ).trans
-      (ofBundleOrder_eq_empty_of_not_hasBundleOptimum pref bundle noY).symm
+  · exact fun att ↦ (consistent_ofBundleOrder_iff pref bundle).mpr
+      fun Y _ hZY ⟨_, b, hb, _⟩ ↦ att Y ⟨b, hb.trans hZY⟩
 
 /-- Finite bundles suffice for the local hypothesis, even when there are infinitely
 many bundles and the menu itself is infinite. -/

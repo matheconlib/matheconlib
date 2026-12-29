@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 import MathEconLib.Choice
 
@@ -51,6 +51,56 @@ example {α β : Type*} (pref : LinearOrder β) (bundle : β ↪ Set α)
     (ofBundleOrder pref bundle).Consistent ↔
       ∀ Y, (∃ b, bundle b ⊆ Y) → HasBundleOptimum pref bundle Y :=
   consistent_ofBundleOrder_iff_of_finite_bundles pref bundle fin
+
+example {α β : Type*} (pref : LinearOrder β) (bundle : β ↪ Set α) :
+    (ofBundleOrder pref bundle).Consistent ↔
+      ∀ Y Z, Z ⊆ Y → (ofBundleOrder pref bundle Z).Nonempty →
+        HasBundleOptimum pref bundle Y :=
+  consistent_ofBundleOrder_iff pref bundle
+
+example {α β : Type*} (pref : LinearOrder β) (bundle : β ↪ Set α)
+    (localOpt : ∀ b, HasBundleOptimum pref bundle (bundle b)) :
+    (ofBundleOrder pref bundle).Consistent ↔
+      ∀ Y, (∃ b, bundle b ⊆ Y) → HasBundleOptimum pref bundle Y :=
+  consistent_ofBundleOrder_iff_of_local_attainment pref bundle localOpt
+
+example {α A : Type*} [Finite A] (counterparty : α → A)
+    (pref : LinearOrder (FeasibleBundle counterparty)) :
+    (ofFeasibleBundleOrder counterparty pref).Consistent ↔
+      ∀ Y, HasBundleOptimum pref (feasibleBundleEmbedding counterparty) Y :=
+  consistent_ofFeasibleBundleOrder_iff counterparty pref
+
+-- Larger indices are better. The full menu has no best pair, but the first pair
+-- is chosen when offered alone. Thus the empty fallback violates IRC.
+private def adjacentPairs : ℕ ↪ Set ℕ where
+  toFun n := {2 * n, 2 * n + 1}
+  inj' := by
+    intro i j h
+    change ({2 * i, 2 * i + 1} : Set ℕ) = {2 * j, 2 * j + 1} at h
+    have hi : 2 * i ∈ ({2 * j, 2 * j + 1} : Set ℕ) := by
+      rw [← h]
+      exact Set.mem_insert _ _
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi
+    omega
+
+example : ofBundleOrder inferInstance adjacentPairs Set.univ = ∅ ∧
+    ofBundleOrder inferInstance adjacentPairs {0, 1} = {0, 1} ∧
+    ¬ (ofBundleOrder inferInstance adjacentPairs).Consistent := by
+  have noBest : ¬ HasBundleOptimum inferInstance adjacentPairs Set.univ := by
+    rintro ⟨n, _, best⟩
+    exact Nat.not_succ_le_self n (best (Set.subset_univ (adjacentPairs (n + 1))))
+  have first : ofBundleOrder inferInstance adjacentPairs {0, 1} = {0, 1} := by
+    apply ofBundleOrder_eq_of_max _ adjacentPairs (b := 0) (Set.Subset.refl _)
+    intro n hn
+    have hn' : 2 * n ∈ ({0, 1} : Set ℕ) := hn (Set.mem_insert _ _)
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn'
+    change n ≤ 0
+    omega
+  refine ⟨ofBundleOrder_eq_empty_of_not_hasBundleOptimum _ _ noBest, first, fun hc ↦ ?_⟩
+  apply noBest
+  apply (consistent_ofBundleOrder_iff _ _).mp hc _ {0, 1} (Set.subset_univ _)
+  rw [first]
+  exact ⟨0, Set.mem_insert _ _⟩
 
 -- Without local attainment, IRC can hold purely because every choice falls back to ∅.
 private def tails : ℕ ↪ Set ℕ where
