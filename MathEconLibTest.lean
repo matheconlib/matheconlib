@@ -173,6 +173,7 @@ import MathEconLibTest.Probability.FinDistMapPublicImport
 import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
+import MathEconLibTest.Probability.FinDistProductExpect
 import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistRewardVariance
 import MathEconLibTest.Probability.FinDistStationaryEnergy
