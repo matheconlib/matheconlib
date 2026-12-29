@@ -28,6 +28,7 @@ public import MathEconLibExamples.Competition.MergerPolicy
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.ScarcityWages
+public import MathEconLibExamples.Competition.SecondBestMerger
 public import MathEconLibExamples.Competition.SparseIndustry
 public import MathEconLibExamples.Competition.SupplierOwnership
 public import MathEconLibExamples.Competition.SupportingPrice
