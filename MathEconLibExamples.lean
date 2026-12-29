@@ -70,6 +70,17 @@ public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.Process.ActivityNetwork
+public import MathEconLibExamples.Process.AdaptiveRecovery
+public import MathEconLibExamples.Process.NoisyRecovery
+public import MathEconLibExamples.Process.Recovery
+public import MathEconLibExamples.Process.RecoveryBellman
+public import MathEconLibExamples.Process.RecoveryControl
+public import MathEconLibExamples.Process.RecoveryReach
+public import MathEconLibExamples.Process.RecoveryRisk
+public import MathEconLibExamples.Process.RecoveryRouting
+public import MathEconLibExamples.Process.RecoverySubscription
+public import MathEconLibExamples.Process.RecoveryValue
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
