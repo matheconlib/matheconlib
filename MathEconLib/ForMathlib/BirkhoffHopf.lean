@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import MathEconLib.ForMathlib.Spread
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -15,7 +16,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # The Birkhoff-Hopf contraction in logs
@@ -29,11 +29,11 @@ difference of two bounded measurable functions. If `1 ≤ q` and every cross rat
 
 In terms of the positive functions `x = exp v` and `y = exp w`, the spread of `v - w` is Hilbert's
 projective distance between `x` and `y`. The index types `I` and `J` are unrelated, so the finite
-specialization covers rectangular matrices.
+specialization covers rectangular matrices. The definition of the spread and its lemmas are in
+`MathEconLib.ForMathlib.Spread`, which this file re-exports.
 
 ## Main definitions
 
-* `MathEconLib.BirkhoffHopf.spread`: Supremum minus infimum of a function with bounded range.
 * `MathEconLib.BirkhoffHopf.KernelBounds`: Measurable rows and uniform positive bounds.
 * `MathEconLib.BirkhoffHopf.CrossRatioBound`: Every cross ratio is at most `q ^ 2`.
 * `MathEconLib.BirkhoffHopf.logIntegral`: The log-integral operator.
@@ -92,15 +92,9 @@ open MeasureTheory
 
 namespace MathEconLib.BirkhoffHopf
 
-variable {I J S : Type*}
+variable {I J : Type*}
 
 /-! ## Definitions -/
-
-/-- The spread of a real-valued function: its supremum minus its infimum when the range is bounded,
-see `spread_eq_iSup_sub_iInf`. On an unbounded range `Metric.diam` returns zero, so statements about
-`spread` are meaningful only for functions with bounded range. -/
-def spread (v : S → ℝ) : ℝ :=
-  Metric.diam (Set.range v)
 
 /-- Regularity of a positive kernel: each row is measurable, and all entries lie between two
 positive constants that do not depend on the row or the column. -/
@@ -124,41 +118,6 @@ def logIntegral [MeasurableSpace I] (m : Measure I) (A : J → I → ℝ) (v : I
 Only `1 ≤ q` and `0 ≤ s` arise in the contraction theorems. -/
 def modulus (q s : ℝ) : ℝ :=
   2 * Real.log ((q * Real.exp (s / 2) + 1) / (q + Real.exp (s / 2)))
-
-/-! ## Spread -/
-
-theorem spread_nonneg (v : S → ℝ) : 0 ≤ spread v := by
-  exact Metric.diam_nonneg
-
-/-- On a bounded range, the spread is the supremum minus the infimum. -/
-theorem spread_eq_iSup_sub_iInf {v : S → ℝ} (hv : Bornology.IsBounded (Set.range v)) :
-    spread v = (⨆ s, v s) - ⨅ s, v s := by
-  exact Real.diam_eq hv
-
-/-- Any two values of a function with bounded range differ by at most its spread. -/
-theorem abs_sub_le_spread {v : S → ℝ} (hv : Bornology.IsBounded (Set.range v)) (s t : S) :
-    |v s - v t| ≤ spread v := by
-  rw [← Real.dist_eq]
-  exact Metric.dist_le_diam_of_mem hv (Set.mem_range_self s) (Set.mem_range_self t)
-
-/-- A bound on all ordered differences bounds the spread. -/
-theorem spread_le [Nonempty S] {v : S → ℝ} {c : ℝ} (h : ∀ s t, v s - v t ≤ c) :
-    spread v ≤ c := by
-  refine Metric.diam_le_of_forall_dist_le_of_nonempty (Set.range_nonempty v) ?_
-  rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
-  rw [Real.dist_eq, abs_le]
-  exact ⟨by simpa only [neg_sub] using neg_le_neg (h t s), h s t⟩
-
-/-- A function with bounded range has zero spread exactly when it is constant. -/
-theorem spread_eq_zero_iff {v : S → ℝ} (hv : Bornology.IsBounded (Set.range v)) :
-    spread v = 0 ↔ ∀ s t, v s = v t := by
-  constructor
-  · intro h s t
-    exact sub_eq_zero.mp (abs_nonpos_iff.mp (h ▸ abs_sub_le_spread hv s t))
-  · intro h
-    refine le_antisymm (Metric.diam_le_of_forall_dist_le le_rfl ?_) (spread_nonneg v)
-    rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
-    rw [h s t, dist_self]
 
 /-! ## Cross ratios -/
 
