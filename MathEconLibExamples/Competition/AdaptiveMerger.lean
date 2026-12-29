@@ -204,7 +204,7 @@ variable [Finite K]
 theorem maximize {flex : Bool} {B v : ℝ} (h : reaches F D fee flex B v) :
     ∃ q, cost D fee flex q ≤ B ∧ optimum F D fee flex B (netGain F D fee q) := by
   classical
-  letI := Fintype.ofFinite K
+  let _ := Fintype.ofFinite K
   let A := Finset.univ.filter fun q ↦ cost D fee flex q ≤ B
   obtain ⟨q, hc, _⟩ := (reaches_iff _ _ _ _ _ _).mp h
   obtain ⟨r, hr, hm⟩ := A.exists_max_image (netGain F D fee)
@@ -219,7 +219,7 @@ theorem maximize {flex : Bool} {B v : ℝ} (h : reaches F D fee flex B v) :
 theorem minimize {flex : Bool} {B w : ℝ} (h : reaches F D fee flex B w) :
     ∃ q, w ≤ netGain F D fee q ∧ minimum F D fee flex w (cost D fee flex q) := by
   classical
-  letI := Fintype.ofFinite K
+  let _ := Fintype.ofFinite K
   let A := Finset.univ.filter fun q ↦ w ≤ netGain F D fee q
   obtain ⟨q, _, hw⟩ := (reaches_iff _ _ _ _ _ _).mp h
   obtain ⟨r, hr, hm⟩ := A.exists_min_image (cost D fee flex)
@@ -303,6 +303,45 @@ theorem capital_bound [Nonempty J] {w a b : ℝ} (ha : minimum F D fee true w a)
   rw [mul_add]
   exact add_le_add (le_mul_of_one_le_left (hf _) hn) hm
 
+/-- The invoice must fit the remaining cash and the welfare improvement. -/
+def headroom (B u : ℝ) (q : Plan K S J Ω) :=
+  min (B - cost D fee true q) (netGain F D fee q - u)
+
+/-- An adoption fee is paid from the appropriation and is a real resource cost. -/
+theorem service_iff (B u p : ℝ) :
+    reaches F D fee true (B - p) (u + p) ↔ ∃ q, p ≤ headroom F D fee B u q := by
+  rw [reaches_iff]
+  apply exists_congr
+  intro q
+  rw [headroom, le_min_iff]
+  constructor <;> rintro ⟨h, g⟩ <;> constructor <;> linarith
+
+/-- Exact willingness to pay for pooling, with an attaining plan.
+It is bounded by the gross welfare gain and can be strictly smaller. -/
+theorem service_price [Finite K] {B u v : ℝ} (hu : optimum F D fee false B u)
+    (hv : optimum F D fee true B v) :
+    ∃ q, let p := headroom F D fee B u q
+         0 ≤ p ∧ p ≤ v - u ∧
+           IsGreatest {t | reaches F D fee true (B - t) (u + t)} p := by
+  classical
+  let _ := Fintype.ofFinite K
+  have hz : reaches F D fee true (B - 0) (u + 0) := by
+    rw [sub_zero, add_zero]
+    exact relax F D fee hu.1
+  obtain ⟨r, hr⟩ := (service_iff _ _ _ _ _ _).mp hz
+  obtain ⟨q, _, hm⟩ := Finset.univ.exists_max_image (headroom F D fee B u)
+    ⟨r, Finset.mem_univ _⟩
+  have hn := hr.trans (hm r (Finset.mem_univ _))
+  have hc : cost D fee true q ≤ B :=
+    sub_nonneg.mp (hn.trans (min_le_left _ _))
+  have hw : netGain F D fee q ≤ v :=
+    hv.2 ((reaches_iff _ _ _ _ _ _).mpr ⟨q, hc, le_rfl⟩)
+  refine ⟨q, hn, le_trans (min_le_right _ _) (sub_le_sub hw le_rfl),
+    (service_iff _ _ _ _ _ _).mpr ⟨q, le_rfl⟩, ?_⟩
+  intro t ht
+  obtain ⟨a, ha⟩ := (service_iff F D fee B u t).mp ht
+  exact ha.trans (hm a (Finset.mem_univ _))
+
 section Sharp
 
 variable [DecidableEq S]
@@ -316,6 +355,7 @@ def rotation (_ : Unit) (s j : S) : Cell Unit where
   mass _ := 1
   nonneg _ := zero_le_one
 
+omit [Fintype S] [Nonempty S] in
 private theorem rotation_draw (s j : S) :
     draw (rotation () s j) (-1) = 1 := by
   have hp : protection (rotation () s j) (-1) = 0 := by
@@ -326,6 +366,7 @@ private theorem rotation_draw (s j : S) :
   rw [draw_eq, hp]
   norm_num
 
+omit [Fintype S] [Nonempty S] in
 private theorem rotation_gain (s j : S) (i : Option Unit) :
     gain (rotation () s j) unitFund i =
       if s = j then cash (rotation () s j) i else 0 := by
@@ -372,9 +413,8 @@ theorem sharp_capital (T : Type) [Fintype T] [Nonempty T] [DecidableEq T] :
     · simp [draws, q, h, cash]
   have hv : netGain unitFund rotation (fun _ ↦ 0) q = Fintype.card T := by
     have he (s : T) : (∑ j, gain (rotation () s j) unitFund (q.2 s j)) = 1 := by
-      simp [rotation_gain, q]
-      change draw (rotation () s s) (-1) = 1
-      exact rotation_draw s s
+      simpa [rotation_gain, q] using
+        (show cash (rotation () s s) (some ()) = 1 from rotation_draw s s)
     change (∑ s, ∑ j, gain (rotation () s j) unitFund (q.2 s j)) - 0 = _
     simp [he]
   have hc : dedicated (draws rotation q) = Fintype.card T ∧
