@@ -34,7 +34,7 @@ theorem panel_attained [Nonempty H] (d : C) (t₀ : R) (b : R → H) (hb : Funct
       (∀ t c e, 0 ≤ w t c e) ∧ (∀ t z, 0 ≤ x t z) ∧
       count (products w x) = Fintype.card H + (Fintype.card C - 1) * Fintype.card R := by
   classical
-  letI : Nonempty C := ⟨d⟩
+  let : Nonempty C := ⟨d⟩
   let L := leak (fun (_ : C) (_ : H) (_ : C × H) ↦ (1 : ℝ)) d
   have hL : 0 ≤ L := by
     refine sum_nonneg fun j _ ↦ sum_nonneg fun e _ ↦ ?_
@@ -133,5 +133,25 @@ theorem sharp [Nonempty C] (R : Type*) [Fintype R] (q : ℝ)
   refine lt_of_le_of_lt (Nat.cast_le.mpr upper) ?_
   rw [free_count, Fintype.card_fin, Nat.cast_mul, Nat.cast_add, Nat.cast_add, Nat.cast_one]
   linarith
+
+/-- No larger factor works even for unit payoffs with an equiprobable FinDist prior. -/
+theorem expected_sharp [Nonempty C] (R : Type*) [Fintype R] (q : ℝ)
+    (hq : 1 < q * Fintype.card C) :
+    ∃ n : ℕ, ∃ M : C → Fin (n + 1) → C × Fin (n + 1) → ℝ,
+      (∀ c e j, 0 ≤ M c e j) ∧
+      ∀ (w : R → C → Fin (n + 1) → ℝ) (x : R → C × Fin (n + 1) → ℝ),
+        (∀ t c e, 0 ≤ w t c e) → (∀ t z, 0 ≤ x t z) →
+        FinDist.uniform.expect (reward panel Prod.fst (fun _ ↦ 1) (products w x)) <
+          q * FinDist.uniform.expect (reward panel Prod.fst (fun _ ↦ 1) M) := by
+  obtain ⟨n, hn⟩ := sharp R q hq
+  refine ⟨n, identityTable, ?_, ?_⟩
+  · intro c e j
+    unfold identityTable
+    split <;> simp
+  · intro w x hw hx
+    rw [uniform_value, uniform_value, ← mul_div_assoc]
+    have pos : 0 < (Fintype.card C : ℝ) * (Fintype.card (Fin (n + 1)) : ℝ) :=
+      mul_pos (Nat.cast_pos.mpr Fintype.card_pos) (Nat.cast_pos.mpr Fintype.card_pos)
+    exact (div_lt_div_iff_of_pos_right pos).mpr (hn w x hw hx)
 
 end MathEconLib.Examples.Decision.Exemplar

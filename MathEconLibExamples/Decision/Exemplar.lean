@@ -138,4 +138,15 @@ theorem focus_products [Fintype R] (t₀ : R) (c : C) :
   · funext d h j
     simp [products, focus]
 
+/-- The welfare guarantee in the same product coordinates as the constrained problem. -/
+theorem shared_guarantee [Nonempty C] [Fintype I] [Fintype R] (t₀ : R) (μ : FinDist I)
+    (a : I → C → H → J → Prop) (y : I → C) (g : I → ℝ) (hg : ∀ i, 0 ≤ g i)
+    (M : C → H → J → ℝ) (hM : ∀ c h j, 0 ≤ M c h j) :
+    ∃ (w : R → C → H → ℝ) (x : R → J → ℝ),
+      (∀ t d h, 0 ≤ w t d h) ∧ (∀ t j, 0 ≤ x t j) ∧
+      μ.expect (reward a y g M) ≤ Fintype.card C * μ.expect (reward a y g (products w x)) := by
+  obtain ⟨c, bound⟩ := guarantee μ a y g hg M hM
+  obtain ⟨w, x, hw, hx, eq⟩ := focus_products (H := H) (J := J) t₀ c
+  exact ⟨w, x, hw, hx, by rw [eq]; exact bound⟩
+
 end MathEconLib.Examples.Decision.Exemplar
