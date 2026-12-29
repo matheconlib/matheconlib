@@ -8,23 +8,30 @@ module
 public import MathEconLib
 
 /-!
-# Expectation of a difference through the public import
+# Expected differences and weighted event flows through the public import
 
-Compile-time pin for `FinDist.expect_sub`, reached only through the public root `MathEconLib`. The
-pin is stated for an arbitrary real module `V`, so narrowing the module-valued signature fails the
-build. The examples apply it to a vector-valued payoff, in the reverse direction used for payoff
-gains, and to a concrete real-valued gain.
+Compile-time pins for `FinDist.expect_sub` and `FinDist.expect_indicator_diff_sub_diff`, reached
+only through the public root `MathEconLib`. The pins are stated for an arbitrary real module `V`.
+The examples cover vector payoffs, real gains, and a two-way flow with signed weights.
 -/
 
 open MathEconLib.Probability
 
 variable {α : Type*} [Fintype α] {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-! ### Pin -/
+/-! ### Pins -/
 
 example (d : FinDist α) (f g : α → V) :
     d.expect (fun a ↦ f a - g a) = d.expect f - d.expect g :=
   FinDist.expect_sub d f g
+
+example (d : FinDist α) (e e' : Set α)
+    [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')] (g : α → V) :
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) =
+    (d.expect fun x ↦ if x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e then g x else 0) :=
+  d.expect_indicator_diff_sub_diff e e' g
 
 /-! ### Client uses -/
 
@@ -46,3 +53,15 @@ example :
       3 := by
   rw [FinDist.expect_sub, FinDist.expect_pure, FinDist.expect_pure]
   norm_num
+
+/-- Half the population enters with weight `3` and half leaves with weight `-1`. -/
+example :
+    let d : FinDist Bool := FinDist.uniform
+    let e : Set Bool := {false}
+    let e' : Set Bool := {true}
+    let g : Bool → ℝ := fun b ↦ if b then 3 else -1
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) = 2 := by
+  dsimp only
+  rw [FinDist.expect_indicator_diff_sub_diff]
+  norm_num [FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf]

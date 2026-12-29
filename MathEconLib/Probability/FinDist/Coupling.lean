@@ -82,6 +82,18 @@ theorem probEvent_diff_sub_diff :
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   by_cases h : x ∈ e <;> by_cases h' : x ∈ e' <;> simp [h, h']
 
+/-- The change in expected weight on an event is the expected weight of entries minus exits. -/
+theorem expect_indicator_diff_sub_diff {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (g : α → V) :
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) =
+    (d.expect fun x ↦ if x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e then g x else 0) := by
+  simp only [← expect_sub]
+  congr 1
+  funext x
+  by_cases h : x ∈ e <;> by_cases h' : x ∈ e' <;> simp [h, h']
+
 variable {d e e'}
 
 /-- The part of `e` outside `e'` has probability zero exactly when every outcome of positive
