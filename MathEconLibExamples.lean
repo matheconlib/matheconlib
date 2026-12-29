@@ -54,7 +54,6 @@ public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
-public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.StaggeredDiD
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Aggregation
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
