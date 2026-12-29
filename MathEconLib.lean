@@ -261,6 +261,7 @@ public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.IncomePattern
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
+public import MathEconLib.RevealedPreference.WGARP.PricePattern
 public import MathEconLib.RevealedPreference.WGARP.TwoGoods
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
