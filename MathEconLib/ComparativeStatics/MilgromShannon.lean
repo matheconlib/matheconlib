@@ -38,6 +38,10 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
 * `singleCrossing_iff_lt`: for partially ordered actions and parameters, the paper's strict
   binders give the same condition.
 * `Quasisupermodular.isSublattice_maximizers`: maximizers on a sublattice form a sublattice.
+* `exists_monotone_maximizer_eq_iff`: a compatible monotone optimal policy can attain exactly
+  the maximizers satisfying the observation bounds at a given parameter.
+* `unique_monotone_maximizer_iff`: the observations identify the policy exactly when these
+  bounds leave only the given policy's choice at every parameter.
 * `monotone_of_maximizers_eq_singleton`: unique maximizers on rising feasible sets rise with the
   parameter.
 * `exists_least_monotone_maximizer_extension`, `exists_greatest_monotone_maximizer_extension`:
@@ -234,6 +238,93 @@ theorem strongSetLE_maximizers {R : T → Preference X} (hq : ∀ t, Quasisuperm
     (hc : SingleCrossing R) {t t' : T} (ht : t ≤ t') {S S' : Set X} (hS : StrongSetLE S S') :
     StrongSetLE (maximizers (R t) S) (maximizers (R t') S') :=
   (hq t').strongSetLE_maximizers (fun _ _ h ↦ hc.weak h ht) (fun _ _ h ↦ hc.strict h ht) hS
+
+
+/-- Suppose preferences are quasisupermodular and have single crossing, and menus rise in the
+strong set order. Given a monotone optimal policy `y` matching the data, a proposed choice at `t`
+is attainable exactly when it is optimal and respects all comparable observations. Menus can be
+infinite.
+Meet with the proposed action below `t`, then join with it above `t`. Both operations apply
+at parameters equivalent to `t` in the preorder. -/
+theorem exists_monotone_maximizer_eq_iff {R : T → Preference X}
+    (hq : ∀ t, Quasisupermodular (R t)) (hc : SingleCrossing R) {S : T → Set X}
+    (hS : ∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t))
+    {D : Set T} {x y : T → X} (hy : Monotone y) (heq : Set.EqOn y x D)
+    (hyM : ∀ s, y s ∈ maximizers (R s) (S s)) (t : T) (a : X) :
+    (∃ z : T → X, Monotone z ∧ Set.EqOn z x D ∧
+      (∀ s, z s ∈ maximizers (R s) (S s)) ∧ z t = a) ↔
+    a ∈ maximizers (R t) (S t) ∧ (∀ s ∈ D, s ≤ t → x s ≤ a) ∧
+      (∀ s ∈ D, t ≤ s → a ≤ x s) := by
+  classical
+  constructor
+  · rintro ⟨z, hz, hzD, hzM, rfl⟩
+    exact ⟨hzM t, fun _ hs h ↦ (hzD hs).symm.le.trans (hz h),
+      fun _ hs h ↦ (hz h).trans (hzD hs).le⟩
+  rintro ⟨ha, hlo, hhi⟩
+  let w (s : T) := if s ≤ t then y s ⊓ a else y s
+  have hw : Monotone w := by
+    intro i j hij
+    unfold w
+    split_ifs with hi hj hj
+    · exact inf_le_inf_right _ (hy hij)
+    · exact inf_le_left.trans (hy hij)
+    · exact (hi (hij.trans hj)).elim
+    · exact hy hij
+  have hwM (s : T) : w s ∈ maximizers (R s) (S s) := by
+    unfold w
+    split
+    · exact (strongSetLE_maximizers hq hc ‹s ≤ t› (hS ‹s ≤ t›)).inf_mem (hyM s) ha
+    · exact hyM s
+  refine ⟨fun s ↦ if t ≤ s then a ⊔ w s else w s, ?_, ?_, ?_, ?_⟩
+  · intro i j hij
+    dsimp only
+    split_ifs with hi hj hj
+    · exact sup_le_sup_left (hw hij) _
+    · exact (hj (hi.trans hij)).elim
+    · exact (hw hij).trans le_sup_right
+    · exact hw hij
+  · intro s hs
+    have hws : w s = x s := by
+      unfold w
+      rw [heq hs]
+      split
+      · exact inf_eq_left.mpr (hlo s hs ‹s ≤ t›)
+      · rfl
+    dsimp only
+    rw [hws]
+    split
+    · exact sup_eq_right.mpr (hhi s hs ‹t ≤ s›)
+    · rfl
+  · intro s
+    dsimp only
+    split
+    · exact (strongSetLE_maximizers hq hc ‹t ≤ s› (hS ‹t ≤ s›)).sup_mem ha (hwM s)
+    · exact hwM s
+  · simp only [w, le_refl, ↓reduceIte]
+    exact sup_eq_left.mpr inf_le_right
+
+/-- Suppose preferences are quasisupermodular and have single crossing, and menus rise in the
+strong set order. Given a compatible monotone optimal policy `y`, observations identify the policy
+exactly when the two observation bounds leave no other maximizer at any parameter. No search over
+alternative policies is needed. -/
+theorem unique_monotone_maximizer_iff {R : T → Preference X}
+    (hq : ∀ t, Quasisupermodular (R t)) (hc : SingleCrossing R) {S : T → Set X}
+    (hS : ∀ ⦃s t : T⦄, s ≤ t → StrongSetLE (S s) (S t))
+    {D : Set T} {x y : T → X} (hy : Monotone y) (heq : Set.EqOn y x D)
+    (hyM : ∀ s, y s ∈ maximizers (R s) (S s)) :
+    (∃! z : T → X, Monotone z ∧ Set.EqOn z x D ∧ ∀ s, z s ∈ maximizers (R s) (S s)) ↔
+    ∀ t, ∀ a ∈ maximizers (R t) (S t), (∀ s ∈ D, s ≤ t → x s ≤ a) →
+      (∀ s ∈ D, t ≤ s → a ≤ x s) → a = y t := by
+  constructor
+  · intro hu t a ha hlo hhi
+    obtain ⟨z, hz, hzD, hzM, rfl⟩ :=
+      (exists_monotone_maximizer_eq_iff hq hc hS hy heq hyM t a).2 ⟨ha, hlo, hhi⟩
+    exact congrFun (hu.unique ⟨hz, hzD, hzM⟩ ⟨hy, heq, hyM⟩) t
+  · intro h
+    refine ⟨y, ⟨hy, heq, hyM⟩, ?_⟩
+    rintro z ⟨hz, hzD, hzM⟩
+    exact funext fun t ↦ h t (z t) (hzM t) (fun _ hs hst ↦ (hzD hs).symm.le.trans (hz hst))
+      (fun _ hs hts ↦ (hz hts).trans (hzD hs).le)
 
 /-- Under quasisupermodularity and single crossing, maximizers on a fixed feasible sublattice
 rise in the strong set order with the parameter. -/
