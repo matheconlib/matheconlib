@@ -360,25 +360,22 @@ def twoTaskLaw (a : Fin 2 → Bool) : FinDist (Fin 2 → Bool) :=
 def twoTaskCost (a : Fin 2 → Bool) : ℝ :=
   ∑ i : Fin 2, twoActionCost (a i)
 
-private lemma twoTaskLaw_pmf (a o : Fin 2 → Bool) :
-    (twoTaskLaw a).pmf o = (twoActionLaw (a 0)).pmf (o 0) * (twoActionLaw (a 1)).pmf (o 1) := by
-  rw [twoTaskLaw, FinDist.productD_pmf, Fin.prod_univ_two]
-
-private lemma twoTaskLaw_expect (a : Fin 2 → Bool) (f : (Fin 2 → Bool) → ℝ) :
-    (twoTaskLaw a).expect f =
-      (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf true * f (taskPair true true) +
-      (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf false * f (taskPair true false) +
-      (twoActionLaw (a 0)).pmf false * (twoActionLaw (a 1)).pmf true * f (taskPair false true) +
-      (twoActionLaw (a 0)).pmf false * (twoActionLaw (a 1)).pmf false *
-        f (taskPair false false) := by
-  rw [FinDist.expect_eq_sum]
-  rw [Fintype.sum_equiv (finTwoArrowEquiv Bool) _
-    (fun p : Bool × Bool ↦
-      (twoTaskLaw a).pmf (taskPair p.1 p.2) • f (taskPair p.1 p.2))
-    (fun o ↦ by simp [finTwoArrowEquiv, piFinTwoEquiv, taskPair_eta])]
-  rw [Fintype.sum_prod_type]
-  simp only [Fintype.sum_bool, smul_eq_mul, twoTaskLaw_pmf, taskPair_zero, taskPair_one]
-  ring
+/-- A wage paid on one outcome pair factors into the two marginal outcome probabilities. -/
+private lemma twoTaskLaw_expect_taskOutcomes (a : Fin 2 → Bool) (b c : Bool) :
+    (twoTaskLaw a).expect (fun o ↦ if o 0 = b ∧ o 1 = c then (2 : ℝ) else 0) =
+      2 * (twoActionLaw (a 0)).pmf b * (twoActionLaw (a 1)).pmf c := by
+  let f (i : Fin 2) (r : Bool) : ℝ := if r = taskPair b c i then 1 else 0
+  have hpay : (fun o : Fin 2 → Bool ↦ if o 0 = b ∧ o 1 = c then (2 : ℝ) else 0) =
+      (2 : ℝ) • (fun o : Fin 2 → Bool ↦ ∏ i, f i (o i)) := by
+    funext o
+    by_cases h₀ : o 0 = b <;> by_cases h₁ : o 1 = c <;>
+      simp [Fin.prod_univ_two, f, taskPair_zero, taskPair_one, h₀, h₁, Pi.smul_apply, smul_eq_mul]
+  have hmean (i : Fin 2) :
+      (twoActionLaw (a i)).expect (f i) = (twoActionLaw (a i)).pmf (taskPair b c i) := by
+    simp [FinDist.expect_eq_sum, f, smul_eq_mul, mul_ite]
+  rw [hpay, twoTaskLaw, FinDist.expect_smul, FinDist.expect_productD_prod]
+  simp_rw [hmean]
+  simp [Fin.prod_univ_two, taskPair_zero, taskPair_one, smul_eq_mul, mul_assoc]
 
 private lemma twoActionLaw_pmf_eval (a o : Bool) :
     (twoActionLaw a).pmf o =
@@ -397,6 +394,11 @@ private lemma twoActionLaw_pmf_eval (a o : Bool) :
 def jointSuccessWage (o : Fin 2 → Bool) : ℝ :=
   if o 0 && o 1 then 2 else 0
 
+private lemma expect_jointSuccessWage (a : Fin 2 → Bool) :
+    (twoTaskLaw a).expect jointSuccessWage =
+      2 * (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf true := by
+  simpa [jointSuccessWage, Bool.and_eq_true] using twoTaskLaw_expect_taskOutcomes a true true
+
 /-- Under `jointSuccessWage`, full effort `(true, true)` yields utility `1/8`, tying
 `(false, false)` and strictly beating both single-task deviations (`-1/8`). -/
 theorem effortIC_jointSuccessWage :
@@ -405,8 +407,8 @@ theorem effortIC_jointSuccessWage :
   intro a
   rw [← taskPair_eta a]
   cases a 0 <;> cases a 1 <;>
-    simp only [agentUtility, Function.id_comp, twoTaskLaw_expect, twoTaskCost, Fin.sum_univ_two,
-      taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval, jointSuccessWage] <;>
+    simp only [agentUtility, Function.id_comp, expect_jointSuccessWage, twoTaskCost, Fin.sum_univ_two,
+      taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval] <;>
     norm_num
 
 /-- Under `jointSuccessWage`, full effort meets zero outside utility and satisfies both bounds. -/
@@ -414,9 +416,8 @@ theorem feasible_jointSuccessWage :
     Participates twoTaskLaw id twoTaskCost 0 jointSuccessWage (taskPair true true) ∧
       LimitedLiability jointSuccessWage ∧ TransferCap 2 jointSuccessWage := by
   refine ⟨?_, ?_, ?_⟩
-  · simp only [Participates, agentUtility, Function.id_comp, twoTaskLaw_expect, twoTaskCost,
-      Fin.sum_univ_two, taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval,
-      jointSuccessWage]
+  · simp only [Participates, agentUtility, Function.id_comp, expect_jointSuccessWage, twoTaskCost,
+      Fin.sum_univ_two, taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval]
     norm_num
   · intro o; unfold jointSuccessWage; split_ifs <;> norm_num
   · intro o; unfold jointSuccessWage; split_ifs <;> norm_num
@@ -425,6 +426,11 @@ theorem feasible_jointSuccessWage :
 `(true, false)` from `(false, true)`. -/
 def asymmetricTaskWage (o : Fin 2 → Bool) : ℝ :=
   if o 0 && !o 1 then 2 else 0
+
+private lemma expect_asymmetricTaskWage (a : Fin 2 → Bool) :
+    (twoTaskLaw a).expect asymmetricTaskWage =
+      2 * (twoActionLaw (a 0)).pmf true * (twoActionLaw (a 1)).pmf false := by
+  simpa [asymmetricTaskWage, Bool.and_eq_true] using twoTaskLaw_expect_taskOutcomes a true false
 
 /-- The asymmetric wage treats `(true, false)` and `(false, true)` differently. -/
 theorem asymmetricTaskWage_distinguishes :
@@ -441,15 +447,14 @@ theorem effortIC_asymmetricTaskWage :
     intro a
     rw [← taskPair_eta a]
     cases a 0 <;> cases a 1 <;>
-      simp only [agentUtility, Function.id_comp, twoTaskLaw_expect, twoTaskCost, Fin.sum_univ_two,
-        taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval, asymmetricTaskWage] <;>
+      simp only [agentUtility, Function.id_comp, expect_asymmetricTaskWage, twoTaskCost,
+        Fin.sum_univ_two, taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval] <;>
       norm_num
   · rw [effortIC_iff]
     intro h
     have hdev := h (taskPair true false)
-    simp only [agentUtility, Function.id_comp, twoTaskLaw_expect, twoTaskCost, Fin.sum_univ_two,
-      taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval,
-      asymmetricTaskWage] at hdev
+    simp only [agentUtility, Function.id_comp, expect_asymmetricTaskWage, twoTaskCost,
+      Fin.sum_univ_two, taskPair_zero, taskPair_one, twoActionCost, twoActionLaw_pmf_eval] at hdev
     norm_num at hdev
 
 end MathEconLibExamples.ContractTheory.HiddenAction
