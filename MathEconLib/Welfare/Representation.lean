@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Preferences.Representation.Basic
 public import MathEconLib.Welfare.Pareto
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Utility representations of Pareto comparisons
@@ -52,5 +53,24 @@ theorem isWeaklyParetoEfficient_iff_forall_not_strongLT (hu : ∀ i, (R i).IsRep
     IsWeaklyParetoEfficient R F x ↔
       x ∈ F ∧ ∀ y ∈ F, ¬ StrongLT (fun i ↦ u i x) (fun i ↦ u i y) :=
   and_congr_right' (forall₂_congr fun _ _ ↦ (unanimousStrictImprovement_iff_strongLT hu).not)
+
+/-- Each Pareto improvement spends at least one unit of the remaining rank budget.
+The ranks only need to represent the preferences and may use different scales.
+The bound charges neither the number of feasible outcomes nor the number of ties.
+For reassignment of n bundles ranked from zero through n - 1 this gives the
+n(n - 1) bound in PR #1876 without assumptions about which trades are available. -/
+theorem card_le_of_paretoImprovement_chain [Fintype I]
+    (rank : I → X → ℕ) (hr : ∀ i, (R i).IsRepresentedBy (rank i))
+    (path : ℕ → X) (n : ℕ)
+    (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
+    (∑ i, rank i (path 0)) + n ≤ ∑ i, rank i (path n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hp := (paretoImprovement_iff_lt (u := rank) hr).mp (step n (Nat.lt_succ_self _))
+    obtain ⟨weak, i, strict⟩ := Pi.lt_def.mp hp
+    have gain : (∑ j, rank j (path n)) < ∑ j, rank j (path (n + 1)) :=
+      Finset.sum_lt_sum (fun j _ => weak j) ⟨i, Finset.mem_univ i, strict⟩
+    exact Nat.succ_le_of_lt ((ih fun k hk => step k (Nat.lt_succ_of_lt hk)).trans_lt gain)
 
 end MathEconLib.Welfare
