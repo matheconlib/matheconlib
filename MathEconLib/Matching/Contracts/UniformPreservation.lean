@@ -551,8 +551,8 @@ theorem uniformCompletion_consistent_iff
   have hImg := Set.image_mono (f := seller) hDU
   rw [image_uniformCompletion hHiring] at hImg
   by_cases hV : Covers seller (R (Set.range seller)) V
-  · have he := hR (Set.image_subset_range seller V) Set.Subset.rfl hV
-    (Set.image_subset_range seller V)
+  · have hRange := Set.image_subset_range seller V
+    have he := hR hRange Set.Subset.rfl hV hRange
     have hU : Covers seller (R (Set.range seller)) U := by
       rw [he] at hImg
       exact hImg
