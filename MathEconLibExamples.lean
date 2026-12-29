@@ -31,6 +31,7 @@ public import MathEconLibExamples.Decision.BundleRiskAversion
 public import MathEconLibExamples.Decision.CertaintyEquivalent
 public import MathEconLibExamples.Decision.Continuity
 public import MathEconLibExamples.Decision.Exemplar
+public import MathEconLibExamples.Decision.ExemplarPanel
 public import MathEconLibExamples.Decision.ExpectedUtility
 public import MathEconLibExamples.Decision.Independence
 public import MathEconLibExamples.Decision.Lottery
