@@ -5,7 +5,8 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLibExamples.Spatial.EllisonGlaeser
+public import MathEconLib.Choice.Maximizers
+public import MathEconLib.Probability.FinDist.Basic
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -15,13 +16,17 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Profit maximization and the regional location law
+# Logit choice from independent shocks
 
-For positive regional profit shifters b, independent unit exponential draws E give
-log profits log bᵢ − log Eᵢ. The additive shocks −log Eᵢ have the type-I extreme-value
-law. A cluster chooses the region with the smallest Eᵢ / bᵢ. Conditional on Eᵢ = t,
-region i wins exactly when all rival draws exceed t bⱼ / bᵢ. Integrating their joint
-survival probability yields the normalized profitability of region i.
+For positive attractions b and independent unit exponential draws E, alternative
+i has utility log bᵢ − log Eᵢ. The additive shocks −log Eᵢ have the type-I
+extreme-value law. Maximizing utility amounts to minimizing Eᵢ / bᵢ. Conditional
+on Eᵢ = t, alternative i wins exactly when all rival draws exceed t bⱼ / bᵢ.
+Integrating their joint survival probability yields the logit formula.
+
+The event refers to a unique maximizer under the utility preference. The choice
+law uses strict wins, whose probabilities sum to one, so no tie-breaking is needed.
+Ellison and Glaeser apply this choice rule to plant location.
 
 Glenn Ellison and Edward L. Glaeser (1997), *Geographic Concentration in U.S. Manufacturing
 Industries: A Dartboard Approach*, JPE 105(5), 889–927, Section II.A, equations (1)–(4).
@@ -33,9 +38,9 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Set Real
 open scoped ENNReal
-open MathEconLib.Probability
+open MathEconLib.Probability MathEconLib.Preferences
 
-namespace MathEconLibExamples.EllisonGlaeser
+namespace MathEconLib.Choice.Stochastic.LogitShocks
 
 variable {R : Type*} [Fintype R]
 
@@ -43,9 +48,33 @@ variable {R : Type*} [Fintype R]
 def shocks (R : Type*) [Fintype R] : Measure (R → ℝ) :=
   Measure.pi fun _ : R ↦ expMeasure 1
 
-/-- Strict profit maximizers for the first member of a cluster. -/
+/-- Draws on the positive support for which i strictly beats every rival. -/
 def wins (b : R → ℝ) (i : R) : Set (R → ℝ) :=
   {e | (∀ j, 0 < e j) ∧ ∀ j, j ≠ i → log (b j) - log (e j) < log (b i) - log (e i)}
+
+omit [Fintype R] in
+/-- The strict win event is equivalent to a singleton utility-maximizing choice set
+on the positive support of the shocks. -/
+theorem wins_iff_maximizers (b e : R → ℝ) (i : R) (he : ∀ j, 0 < e j) :
+    e ∈ wins b i ↔
+      maximizers (Preference.ofUtility (fun j ↦ log (b j) - log (e j))) univ = {i} := by
+  let u := fun j ↦ log (b j) - log (e j)
+  have hm (j : R) :
+      j ∈ maximizers (Preference.ofUtility u) univ ↔ ∀ k, u k ≤ u j := by
+    rw [mem_maximizers]
+    exact ⟨fun h k ↦ h.2 k (mem_univ k), fun h ↦ ⟨mem_univ j, fun k _ ↦ h k⟩⟩
+  constructor
+  · rintro ⟨_, h⟩
+    ext j
+    rw [hm, mem_singleton_iff]
+    refine ⟨fun hj ↦ Classical.byContradiction fun hji ↦ (h j hji).not_ge (hj i), ?_⟩
+    rintro rfl k
+    exact (eq_or_ne k j).elim (fun hk ↦ hk ▸ le_rfl) fun hk ↦ (h k hk).le
+  · intro h
+    have hi := (hm i).mp (by rw [h]; exact mem_singleton i)
+    refine ⟨he, fun j hj ↦ lt_of_not_ge fun hij ↦ hj ?_⟩
+    have hj' := (hm j).mpr fun k ↦ (hi k).trans hij
+    rwa [h, mem_singleton_iff] at hj'
 
 omit [Fintype R] in
 private lemma wins_iff {b : R → ℝ} (hb : ∀ j, 0 < b j) (i : R) (e : R → ℝ) :
@@ -68,6 +97,8 @@ private lemma exp_tail {t : ℝ} (ht : 0 ≤ t) : (expMeasure 1).real (Ioi t) = 
   have := isProbabilityMeasure_expMeasure (r := 1) zero_lt_one
   rw [← compl_Iic, measureReal_compl measurableSet_Iic, ← cdf_eq_real,
     cdf_expMeasure_eq zero_lt_one, ite_eq_left ht, one_mul, probReal_univ, sub_sub_cancel]
+
+section
 
 variable [DecidableEq R]
 
@@ -108,9 +139,9 @@ private lemma win_section {b : R → ℝ} (hb : ∀ j, 0 < b j) (i : R) (t : ℝ
   rw [he, Measure.real, shocks, Measure.pi_pi_finset, ENNReal.toReal_prod]
   exact Finset.prod_congr rfl fun j _ ↦ exp_tail (mul_pos (div_pos ht (hb i)) (hb j)).le
 
-omit [DecidableEq R] in
-/-- Under independent shocks, a given region strictly maximizes profit with its logit
-probability. This computes event mass directly under a product measure. -/
+end
+
+/-- The probability that i strictly maximizes utility under independent shocks. -/
 theorem win_probability {b : R → ℝ} (hb : ∀ j, 0 < b j) (i : R) :
     (shocks R).real (wins b i) = b i / ∑ j, b j := by
   classical
@@ -163,4 +194,29 @@ theorem win_probability {b : R → ℝ} (hb : ∀ j, 0 < b j) (i : R) :
       rw [integral_exp_mul_Ioi (neg_lt_zero.mpr (div_pos hsum (hb i)))]
       simp
 
-end MathEconLibExamples.EllisonGlaeser
+/-- With utilities u, the choice probability is proportional to exp u. -/
+theorem win_probability_exp (u : R → ℝ) (i : R) :
+    (shocks R).real (wins (fun j ↦ exp (u j)) i) = exp (u i) / ∑ j, exp (u j) :=
+  win_probability (fun j ↦ exp_pos (u j)) i
+
+/-- Strict winning probabilities form a finite distribution.
+In particular, the strict-winner events already exhaust probability one. -/
+def choiceLaw [Nonempty R] (b : R → ℝ) (hb : ∀ i, 0 < b i) : FinDist R :=
+  ⟨fun i ↦ (shocks R).real (wins b i), fun i ↦ measureReal_nonneg, by
+    simp_rw [win_probability hb, ← Finset.sum_div]
+    exact div_self (Finset.sum_pos (fun i _ ↦ hb i) Finset.univ_nonempty).ne'⟩
+
+variable {P : Type*} [Fintype P] {b : R → ℝ}
+
+/-- The probability of a profile of strict maximizers factors across independent decision makers. -/
+theorem profile_mass (v : P → R) :
+    (Measure.pi (fun _ : P ↦ shocks R)).real (Set.univ.pi fun k ↦ wins b (v k)) =
+      ∏ k, (shocks R).real (wins b (v k)) := by
+  have := isProbabilityMeasure_expMeasure (r := 1) zero_lt_one
+  have : IsProbabilityMeasure (shocks R) := by
+    unfold shocks
+    infer_instance
+  rw [Measure.real, Measure.pi_pi, ENNReal.toReal_prod]
+  rfl
+
+end MathEconLib.Choice.Stochastic.LogitShocks

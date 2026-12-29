@@ -22,7 +22,7 @@ This is a numerical application of Ellison and Glaeser (1997), Proposition 1 and
 @[expose] public section
 noncomputable section
 
-open MathEconLib.Probability
+open MathEconLib.Probability MathEconLib.Spatial.EllisonGlaeser
 
 namespace MathEconLibExamples.EllisonGlaeser.TwoRegions
 
@@ -49,14 +49,15 @@ private lemma moments :
 
 /-- The plant weights are (1/4, 3/4). Raw concentration averages 55/128. -/
 theorem raw_mean :
-    (∫ w, draw FinDist.uniform labels (regional w) (raw FinDist.uniform (regional true))
+    (∫ w, draw FinDist.uniform labels (regional w)
+      (fun v ↦ raw FinDist.uniform ((regional true).map v))
       ∂(FinDist.uniform.toMeasure)) = 55 / 128 := by
   rw [(expected_raw moments links (regional true)).2]
   norm_num [FinDist.herfindahl, Fintype.sum_bool, regional_apply, combined]
 
 /-- The adjusted mean is 1/4 + 1/2 − (1/4)(1/2) = 5/8. -/
 theorem index_mean :
-    (∫ w, draw FinDist.uniform labels (regional w) (index FinDist.uniform (regional true))
+    (∫ w, draw FinDist.uniform labels (regional w) (ofLocations FinDist.uniform (regional true))
       ∂(FinDist.uniform.toMeasure)) = 5 / 8 := by
   rw [unbiased moments links (regional true)] <;>
     norm_num [FinDist.herfindahl, Fintype.sum_bool, regional_apply, combined]
@@ -65,7 +66,7 @@ theorem index_mean :
 in order and maximize profit subject to their links. -/
 theorem sequential_mean :
     (∫ w : Bool, sequentialDraw FinDist.uniform labels (fun i : Bool ↦ if i = w then 3 else 1)
-      (index FinDist.uniform (regional true)) ∂(FinDist.uniform.toMeasure)) = 5 / 8 := by
+      (ofLocations FinDist.uniform (regional true)) ∂(FinDist.uniform.toMeasure)) = 5 / 8 := by
   have h (w i : Bool) : 0 < (if i = w then (3 : ℝ) else 1) := by split <;> norm_num
   have hr (w i : Bool) :
       (if i = w then (3 : ℝ) else 1) / (∑ j : Bool, if j = w then (3 : ℝ) else 1) =

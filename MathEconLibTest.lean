@@ -18,6 +18,7 @@ import MathEconLibTest.Choice.BasicImport
 import MathEconLibTest.Choice.CompactPublicImport
 import MathEconLibTest.Choice.CompletionCounterexamples
 import MathEconLibTest.Choice.Counterexamples
+import MathEconLibTest.Choice.LogitShocks
 import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
@@ -187,6 +188,7 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
+import MathEconLibTest.Spatial.EllisonGlaeser
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples

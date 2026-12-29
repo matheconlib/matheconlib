@@ -5,7 +5,8 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLibExamples.Spatial.Profit
+public import MathEconLib.Choice.Stochastic.LogitShocks
+public import MathEconLibExamples.Spatial.EllisonGlaeser
 import Mathlib.Data.Finset.Max
 
 /-!
@@ -25,7 +26,8 @@ Industries: A Dartboard Approach*, JPE 105(5), 889–927, Proposition 1 and equa
 @[expose] public section
 noncomputable section
 
-open MeasureTheory ProbabilityTheory MathEconLib.Probability
+open MeasureTheory MathEconLib.Probability MathEconLib.Spatial.EllisonGlaeser
+open MathEconLib.Choice.Stochastic.LogitShocks
 
 namespace MathEconLibExamples.EllisonGlaeser
 
@@ -72,25 +74,6 @@ theorem sequential_iff (c : P → C) (v actual : P → R) :
 
 variable [Fintype R] [Fintype W] {b : R → ℝ}
 
-/-- The actual winning probabilities under independent profit shocks form a simplex point.
-In particular, the strict-winner events already exhaust probability one. -/
-def profitLaw [Nonempty R] (b : R → ℝ) (hb : ∀ i, 0 < b i) : FinDist R :=
-  ⟨fun i ↦ (shocks R).real (wins b i), fun i ↦ measureReal_nonneg, by
-    simp_rw [win_probability hb, ← Finset.sum_div]
-    exact div_self (Finset.sum_pos (fun i _ ↦ hb i) Finset.univ_nonempty).ne'⟩
-
-omit [LinearOrder P] in
-/-- The probability of a profile of strict profit maximizers factors across plants. -/
-theorem profile_mass (v : P → R) :
-    (Measure.pi (fun _ : P ↦ shocks R)).real (Set.univ.pi fun k ↦ wins b (v k)) =
-      ∏ k, (shocks R).real (wins b (v k)) := by
-  have := isProbabilityMeasure_expMeasure (r := 1) zero_lt_one
-  have : IsProbabilityMeasure (shocks R) := by
-    unfold shocks
-    infer_instance
-  rw [Measure.real, Measure.pi_pi, ENNReal.toReal_prod]
-  rfl
-
 /-- Expected statistic at fixed profitability. Each profile of unconstrained choices
 is weighted by its probability under independent plant and region shocks. -/
 def sequentialDraw (law : FinDist W) (c : W → P → C) (b : R → ℝ) (stat : (P → R) → ℝ) : ℝ :=
@@ -101,7 +84,7 @@ def sequentialDraw (law : FinDist W) (c : W → P → C) (b : R → ℝ) (stat :
 theorem sequentialDraw_eq [Nonempty R] (law : FinDist W) (c : W → P → C)
     (hb : ∀ i, 0 < b i) (stat : (P → R) → ℝ) :
     sequentialDraw law c b stat =
-      draw law (fun w ↦ leader (c w)) (profitLaw b hb) stat := by
+      draw law (fun w ↦ leader (c w)) (choiceLaw b hb) stat := by
   unfold sequentialDraw
   simp_rw [profile_mass]
   rfl
@@ -118,11 +101,11 @@ theorem sequential_unbiased (B : Ω → R → ℝ) (hB : ∀ ω i, 0 < B ω i)
     (hmean : ∀ i, ∫ ω, B ω i / (∑ j, B ω j) ∂μ = x i)
     (hvar : ∀ i, ∫ ω, (B ω i / (∑ j, B ω j) - x i) ^ 2 ∂μ = a * x i * (1 - x i))
     (links : LinkedWith law c s) (hx : x.herfindahl < 1) (hz : z.herfindahl < 1) :
-    (∫ ω, sequentialDraw law c (B ω) (index x z) ∂μ) = combined a s := by
+    (∫ ω, sequentialDraw law c (B ω) (ofLocations x z) ∂μ) = combined a s := by
   have : Nonempty R := x.exists_pmf_pos.nonempty
-  have hm : NaturalAdvantage μ (fun ω ↦ profitLaw (B ω) (hB ω)) x a := by
+  have hm : NaturalAdvantage μ (fun ω ↦ choiceLaw (B ω) (hB ω)) x a := by
     have he (ω : Ω) (i : R) :
-        profitLaw (B ω) (hB ω) i = B ω i / ∑ j, B ω j := win_probability (hB ω) i
+        choiceLaw (B ω) (hB ω) i = B ω i / ∑ j, B ω j := win_probability (hB ω) i
     constructor <;> simp_rw [he]
     · exact hmeas
     · exact hmean

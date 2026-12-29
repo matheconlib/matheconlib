@@ -27,4 +27,26 @@ example [DecidableEq ι] :
 example : d.herfindahl < 1 ↔ ∃ i, 0 < d i ∧ d i < 1 := d.herfindahl_lt_one_iff
 
 example [DecidableEq ι] (i : ι) : (FinDist.pure i).herfindahl = 1 := by
-  simp [FinDist.herfindahl]
+  exact ((FinDist.pure i).herfindahl_eq_one_iff).2 ⟨i, rfl⟩
+
+example : (Fintype.card ι : ℝ)⁻¹ ≤ d.herfindahl := d.inv_card_le_herfindahl
+
+example [Nonempty ι] : d.herfindahl = (Fintype.card ι : ℝ)⁻¹ ↔ d = FinDist.uniform :=
+  d.herfindahl_eq_inv_card_iff
+
+example {κ : Type*} [Fintype κ] [DecidableEq κ] (f : ι → κ) :
+    d.herfindahl ≤ (d.map f).herfindahl :=
+  d.herfindahl_le_map f
+
+/-- Four equal plants grouped into two equal firms. -/
+example :
+    let z : FinDist (Bool × Bool) := FinDist.uniform
+    z.herfindahl = 1 / 4 ∧ (z.map Prod.fst).herfindahl = 1 / 2 := by
+  dsimp only
+  rw [FinDist.herfindahl_uniform, FinDist.herfindahl_map]
+  norm_num [FinDist.expect, Fintype.sum_prod_type, Fintype.sum_bool]
+
+example {κ : ι → Type*} [DecidableEq ι] [∀ i, Fintype (κ i)]
+    (p : ∀ i, FinDist (κ i)) (g : ∀ i, κ i → ℝ) :
+    (FinDist.productD p).expect (fun v ↦ ∏ i, g i (v i)) = ∏ i, (p i).expect (g i) :=
+  FinDist.expect_productD_prod p g

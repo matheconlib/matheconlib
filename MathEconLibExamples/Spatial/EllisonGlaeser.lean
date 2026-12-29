@@ -27,7 +27,7 @@ Industries: A Dartboard Approach*, JPE 105(5), 889–927, Sections II–III.
 @[expose] public section
 noncomputable section
 
-open MeasureTheory MathEconLib.Probability
+open MeasureTheory MathEconLib.Probability MathEconLib.Spatial.EllisonGlaeser
 
 namespace MathEconLibExamples.EllisonGlaeser
 
@@ -83,8 +83,8 @@ variable [DecidableEq R] [DecidableEq C] {law : FinDist W} {cluster : W → P �
 /-- Proposition 1, with integrability of the conditional statistic. -/
 theorem expected_raw (h : NaturalAdvantage μ p x a) (links : LinkedWith law cluster s)
     (z : FinDist P) :
-    Integrable (fun ω ↦ draw law cluster (p ω) (raw x z)) μ ∧
-    (∫ ω, draw law cluster (p ω) (raw x z) ∂μ) =
+    Integrable (fun ω ↦ draw law cluster (p ω) (fun v ↦ raw x (z.map v))) μ ∧
+    (∫ ω, draw law cluster (p ω) (fun v ↦ raw x (z.map v)) ∂μ) =
       (1 - x.herfindahl) * (combined a s + (1 - combined a s) * z.herfindahl) := by
   simp_rw [draw_raw law cluster links]
   let b := s + (1 - s) * z.herfindahl
@@ -99,7 +99,7 @@ theorem expected_raw (h : NaturalAdvantage μ p x a) (links : LinkedWith law clu
 /-- Equation (5) is unbiased for the combined effect, even with unequal plant sizes. -/
 theorem unbiased (h : NaturalAdvantage μ p x a) (links : LinkedWith law cluster s)
     (z : FinDist P) (hx : x.herfindahl < 1) (hz : z.herfindahl < 1) :
-    (∫ ω, draw law cluster (p ω) (index x z) ∂μ) = combined a s := by
+    (∫ ω, draw law cluster (p ω) (ofLocations x z) ∂μ) = combined a s := by
   obtain ⟨hi, he⟩ := expected_raw h links z
   simp_rw [draw_index]
   rw [integral_div, integral_sub hi (integrable_const _), he, integral_const, probReal_univ,
