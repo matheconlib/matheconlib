@@ -48,10 +48,12 @@ theorem panel_iff (i : C × H) (d : C) (e : H) (z : C × H) :
 
 variable [Fintype C] [Fintype H]
 
+open Classical in
 /-- Total off-diagonal weight within an action's feature block. -/
 def leak (M : C → H → C × H → ℝ) (d : C) : ℝ :=
   ∑ j, ∑ e, if e ≠ j then M d e (d, j) else 0
 
+open Classical in
 theorem panel_score (M : C → H → C × H → ℝ) (c d : C) (i : H) :
     score panel M (c, i) d = if d = c then M d i (d, i) else leak M d := by
   classical
@@ -104,6 +106,7 @@ theorem free_count :
 
 variable [Fintype R]
 
+open Classical in
 omit [Fintype C] in
 /-- An index outside the row maximizers of all components contributes no more
 on its diagonal than the off-diagonal mass of its own feature. -/
@@ -157,7 +160,7 @@ theorem other_bound [Nonempty H] (w : R → C → H → ℝ) (x : R → C × H �
       (single_le_sum (f := score panel (products w x) (c, i))
         (fun b _ ↦ score_nonneg panel pos (c, i) b)
         (mem_erase.mpr ⟨Ne.symm ne, mem_univ d⟩)) hit
-    simp only [panel_score, Ne.symm ne, ↓reduceIte] at gt
+    simp [panel_score, Ne.symm ne] at gt
     exact (not_lt_of_ge (low.trans hd)) gt
   exact (card_le_card sub).trans card_image_le
 

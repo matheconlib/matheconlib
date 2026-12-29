@@ -18,8 +18,11 @@ Mistakes and abstention pay zero. Each action can have many independently weight
 An unavailable exemplar can be represented by a row that never matches.
 
 The scoring rule is adapted from Yu. I. Zhuravlev and A. F. Mukhamedgaliev (1976),
-ZhVMiMF 16, 1551–1558, §3, p. 1556, DOI 10.1016/0041-5553(76)90051-3.
+*The coding of information that is optimal with respect to the accuracy of the prediction*,
+ZhVMiMF 16, 1551–1558, §3, p. 1556.
+[English version](https://doi.org/10.1016/0041-5553(76)90051-3).
 Nonnegative product budgets and the welfare comparison are additional modeling choices.
+The example takes feature matches as given and does not formalize the search heuristic.
 -/
 
 @[expose] public noncomputable section
