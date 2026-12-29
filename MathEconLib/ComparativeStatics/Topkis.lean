@@ -38,6 +38,10 @@ introduces no new definitions.
 * `strongSetLE_ofValue_of_supermodular_prod`: the same conclusion from supermodularity on
   `X × T`.
 * `monotone_of_ofValue_eq_singleton_of_supermodular`: unique maximizers rise with the parameter.
+* `supermodular_of_isGreatest_image`: attained partial maximization preserves supermodularity
+  when the feasible graph is a sublattice.
+* `supermodular_of_isLUB_image`: the analogous supremal-value result for ordered additive
+  groups without assuming attainment (Topkis 1998, Theorem 2.7.6).
 
 ## Implementation notes
 
@@ -57,6 +61,10 @@ so it satisfies that stronger crossing condition even though increasing differen
 
 Donald M. Topkis (1978), *Minimizing a Submodular Function on a Lattice*, *Operations Research*
 **26**(2), 305–321. [DOI: 10.1287/opre.26.2.305](https://doi.org/10.1287/opre.26.2.305).
+
+Donald M. Topkis (1998), *Supermodularity and Complementarity*, Princeton University Press,
+Section 2.7.2, Theorem 2.7.6 (preservation under maximization).
+[DOI: 10.1515/9781400822539](https://doi.org/10.1515/9781400822539).
 
 Paul Milgrom and Chris Shannon (1994), *Monotone Comparative Statics*, *Econometrica* **62**(1),
 157–180. [DOI: 10.2307/2951479](https://doi.org/10.2307/2951479).
@@ -160,5 +168,51 @@ theorem strongSetLE_ofValue_of_supermodular_prod [Lattice X] [Lattice T] {g : X 
   refine strongSetLE_ofValue_of_supermodular (f := fun x t ↦ g (x, t)) (fun t x y ↦ ?_)
     (fun _ _ _ _ hxy ht ↦ increasingDifferences_of_supermodular_prod hg hxy ht) ht hS
   simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (x, t) (y, t)
+
+
+private theorem le_add_of_feasible [Lattice X] [Lattice T] {g : X × T → V}
+    {S : T → Set X} (hS : IsSublattice {p : X × T | p.1 ∈ S p.2})
+    (hg : ∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 →
+      g p + g q ≤ g (p ⊔ q) + g (p ⊓ q))
+    {v : T → V} (hv : ∀ t, v t ∈ upperBounds ((fun x ↦ g (x, t)) '' S t))
+    {s t : T} {x y : X} (hx : x ∈ S s) (hy : y ∈ S t) :
+    g (x, s) + g (y, t) ≤ v (s ⊔ t) + v (s ⊓ t) := by
+  refine (hg (x, s) (y, t) hx hy).trans (add_le_add ?_ ?_)
+  · exact (hv (s ⊔ t)) ⟨x ⊔ y, hS.supClosed (a := (x, s)) (b := (y, t)) hx hy, rfl⟩
+  · exact (hv (s ⊓ t)) ⟨x ⊓ y, hS.infClosed (a := (x, s)) (b := (y, t)) hx hy, rfl⟩
+
+/-- Partial maximization preserves supermodularity when the feasible graph is a sublattice.
+For example, optimizing operating decisions leaves complementary investment decisions
+complementary. Menus may depend on the investments. Only feasible pairs need to satisfy the
+payoff inequality, and the optimum need not be unique. -/
+theorem supermodular_of_isGreatest_image [Lattice X] [Lattice T] {g : X × T → V}
+    {S : T → Set X} (hS : IsSublattice {p : X × T | p.1 ∈ S p.2})
+    (hg : ∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 →
+      g p + g q ≤ g (p ⊔ q) + g (p ⊓ q))
+    {v : T → V} (hv : ∀ t, IsGreatest ((fun x ↦ g (x, t)) '' S t) (v t)) (s t : T) :
+    v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) := by
+  obtain ⟨x, hx, hxs⟩ := (hv s).1
+  obtain ⟨y, hy, hyt⟩ := (hv t).1
+  rw [← hxs, ← hyt]
+  exact le_add_of_feasible hS hg (fun u ↦ (hv u).isLUB.1) hx hy
+
+/-- Supermodularity also passes to supremal values when the operating decision need not
+attain its optimum. For group-valued payoffs, subtraction lets us take the two least upper
+bounds separately, without topology or an approximating sequence. -/
+theorem supermodular_of_isLUB_image {W : Type*} [AddCommGroup W] [PartialOrder W]
+    [IsOrderedAddMonoid W] [Lattice X] [Lattice T] {g : X × T → W}
+    {S : T → Set X} (hS : IsSublattice {p : X × T | p.1 ∈ S p.2})
+    (hg : ∀ p q : X × T, p.1 ∈ S p.2 → q.1 ∈ S q.2 →
+      g p + g q ≤ g (p ⊔ q) + g (p ⊓ q))
+    {v : T → W} (hv : ∀ t, IsLUB ((fun x ↦ g (x, t)) '' S t) (v t)) (s t : T) :
+    v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) := by
+  apply le_sub_iff_add_le.mp
+  apply (hv s).2
+  rintro _ ⟨x, hx, rfl⟩
+  apply le_sub_iff_add_le.mpr
+  apply le_sub_iff_add_le'.mp
+  apply (hv t).2
+  rintro _ ⟨y, hy, rfl⟩
+  exact le_sub_iff_add_le'.mpr (le_add_of_feasible hS hg (fun u ↦ (hv u).1) hx hy)
 
 end MathEconLib.ComparativeStatics
