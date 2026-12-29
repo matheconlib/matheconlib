@@ -35,7 +35,7 @@ theorem le_peak (f : S → ℝ) (s : S) : f s ≤ peak f :=
   Finset.le_sup' f (Finset.mem_univ s)
 
 theorem peak_at (f : S → ℝ) : ∃ s, peak f = f s := by
-  obtain ⟨s, _, h⟩ := Finset.exists_mem_eq_sup' Finset.univ Finset.univ_nonempty f
+  obtain ⟨s, _, h⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty f
   exact ⟨s, h⟩
 
 variable (x : S → J → ℝ)
@@ -48,7 +48,7 @@ def pooledNeed := peak fun s ↦ ∑ j, x s j
 theorem dedicated_iff (b : ℝ) :
     dedicated x ≤ b ↔ ∃ a : J → ℝ, (∀ s j, x s j ≤ a j) ∧ (∑ j, a j) ≤ b := by
   constructor
-  · exact fun h ↦ ⟨fun j ↦ peak fun s ↦ x s j, fun s j ↦ le_peak _ s, h⟩
+  · exact fun h ↦ ⟨fun j ↦ peak fun s ↦ x s j, fun s j ↦ le_peak (fun t ↦ x t j) s, h⟩
   · rintro ⟨a, ha, hb⟩
     refine le_trans (Finset.sum_le_sum ?_) hb
     intro j _
@@ -71,7 +71,7 @@ theorem common_peak_iff :
   constructor
   · intro h
     obtain ⟨s, he⟩ := peak_at fun t ↦ ∑ j, x t j
-    refine ⟨s, fun j ↦ le_antisymm (le_peak _ _) (le_of_not_gt fun hl ↦ ?_)⟩
+    refine ⟨s, fun j ↦ le_antisymm (le_peak (fun t ↦ x t j) s) (le_of_not_gt fun hl ↦ ?_)⟩
     have ht : (∑ k, x s k) < dedicated x :=
       Finset.sum_lt_sum (fun k _ ↦ le_peak (fun t ↦ x t k) s) ⟨j, Finset.mem_univ _, hl⟩
     exact ht.ne (he.symm.trans h)
@@ -87,7 +87,7 @@ theorem factor_bound (hx : ∀ s j, 0 ≤ x s j) :
     rw [he]
     exact (Finset.single_le_sum (f := x s) (fun k _ ↦ hx s k) (Finset.mem_univ j)).trans
       ((pooled_iff x _).mp le_rfl s)
-  simpa using (Finset.sum_le_sum (s := Finset.univ) fun j _ ↦ h j)
+  simpa [dedicated] using (Finset.sum_le_sum (s := Finset.univ) fun j _ ↦ h j)
 
 /-- Mutually exclusive unit draws attain the factor for every nonempty size. -/
 theorem exclusive [DecidableEq S] :
@@ -198,12 +198,13 @@ def minimum (flex : Bool) (w B : ℝ) :=
 
 section Search
 
-variable [Fintype K]
+variable [Finite K]
 
 /-- Search over investigation designs and cutoff tables attains best welfare. -/
 theorem maximize {flex : Bool} {B v : ℝ} (h : reaches F D fee flex B v) :
     ∃ q, cost D fee flex q ≤ B ∧ optimum F D fee flex B (netGain F D fee q) := by
   classical
+  letI := Fintype.ofFinite K
   let A := Finset.univ.filter fun q ↦ cost D fee flex q ≤ B
   obtain ⟨q, hc, _⟩ := (reaches_iff _ _ _ _ _ _).mp h
   obtain ⟨r, hr, hm⟩ := A.exists_max_image (netGain F D fee)
@@ -218,6 +219,7 @@ theorem maximize {flex : Bool} {B v : ℝ} (h : reaches F D fee flex B v) :
 theorem minimize {flex : Bool} {B w : ℝ} (h : reaches F D fee flex B w) :
     ∃ q, w ≤ netGain F D fee q ∧ minimum F D fee flex w (cost D fee flex q) := by
   classical
+  letI := Fintype.ofFinite K
   let A := Finset.univ.filter fun q ↦ w ≤ netGain F D fee q
   obtain ⟨q, _, hw⟩ := (reaches_iff _ _ _ _ _ _).mp h
   obtain ⟨r, hr, hm⟩ := A.exists_min_image (cost D fee flex)
@@ -234,14 +236,18 @@ end Search
 the adaptive optimum would breach the dedicated appropriation. -/
 theorem welfare_strict_iff {B u v : ℝ} (hu : optimum F D fee false B u)
     (hv : optimum F D fee true B v) :
-    u < v ↔ ∀ q, v ≤ netGain F D fee q → B < cost D fee false q := by
+    u < v ↔ ∀ q, cost D fee true q ≤ B → netGain F D fee q = v → B < cost D fee false q := by
   constructor
-  · intro h q hq
+  · intro h q _ hq
     exact lt_of_not_ge fun hc ↦ h.not_ge (hu.2
-      ((reaches_iff F D fee false B v).mpr ⟨q, hc, hq⟩))
+      ((reaches_iff F D fee false B v).mpr ⟨q, hc, hq.ge⟩))
   · intro h
     obtain ⟨q, hc, hw⟩ := (reaches_iff F D fee false B u).mp hu.1
-    exact lt_of_not_ge fun he ↦ (h q (he.trans hw)).not_ge hc
+    have hp : cost D fee true q ≤ B :=
+      le_trans (add_le_add le_rfl (pooling_le (draws D q))) hc
+    have ht : netGain F D fee q ≤ v :=
+      hv.2 ((reaches_iff _ _ _ _ _ _).mpr ⟨q, hp, le_rfl⟩)
+    exact lt_of_not_ge fun he ↦ (h q hp (le_antisymm ht (he.trans hw))).not_ge hc
 
 /-- At a welfare target the savings are strict precisely when *every*
 cheapest pooled implementation lacks a simultaneous peak. -/
@@ -296,5 +302,106 @@ theorem capital_bound [Nonempty J] {w a b : ℝ} (ha : minimum F D fee true w a)
     (Fintype.card J : ℝ) * (fee q.1 + pooledNeed (draws D q))
   rw [mul_add]
   exact add_le_add (le_mul_of_one_le_left (hf _) hn) hm
+
+section Sharp
+
+variable [DecidableEq S]
+
+/-- One valuable rescue per signal. Use unit mass per signal, so welfare
+is measured in sums rather than averages. Firms lose one in every cell.
+A subsidy costs one in distortion and workers gain three or two. -/
+def rotation (_ : Unit) (s j : S) : Cell Unit where
+  joint _ := -1
+  damage _ := if s = j then -3 else -2
+  mass _ := 1
+  nonneg _ := zero_le_one
+
+private theorem rotation_draw (s j : S) :
+    draw (rotation () s j) (-1) = 1 := by
+  have hp : protection (rotation () s j) (-1) = 0 := by
+    refine le_antisymm ((protection_iff _ _ _).mpr ⟨le_rfl, ?_⟩)
+      (((protection_iff _ _ _).mp le_rfl).1)
+    intro i _
+    by_cases h : s = j <;> norm_num [rotation, h]
+  rw [draw_eq, hp]
+  norm_num
+
+private theorem rotation_gain (s j : S) (i : Option Unit) :
+    gain (rotation () s j) unitFund i =
+      if s = j then cash (rotation () s j) i else 0 := by
+  cases i with
+  | none => simp [gain, cash]
+  | some i =>
+    have hl : levy (rotation () s j) unitFund (-1) = -1 := by
+      have h := levy_draw (rotation () s j) unitFund (-1)
+      rw [rotation_draw, max_def] at h
+      split at h <;> linarith
+    change candidate (rotation () s j) unitFund (-1) =
+      if s = j then draw (rotation () s j) (-1) else 0
+    rw [candidate, hl, rotation_draw]
+    by_cases h : s = j <;> norm_num [score, rotation, unitFund, fiscal, h]
+
+/-- In this economy any dedicated policy earns at most its appropriation. -/
+theorem rotation_cap (q : Plan Unit S S Unit) :
+    netGain unitFund rotation (fun _ ↦ 0) q ≤ cost rotation (fun _ ↦ 0) false q := by
+  have he : netGain unitFund rotation (fun _ ↦ 0) q = ∑ s, draws rotation q s s := by
+    unfold netGain
+    rw [sub_zero]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    change (∑ j, gain (rotation () s j) unitFund (q.2 s j)) =
+      cash (rotation () s s) (q.2 s s)
+    simp [rotation_gain]
+  rw [he, cost, zero_add]
+  change _ ≤ dedicated (draws rotation q)
+  exact Finset.sum_le_sum fun j _ ↦ le_peak (fun s ↦ draws rotation q s j) j
+
+/-- One pooled unit delivers welfare n. The same welfare needs exactly n
+dedicated units, even after reoptimizing all posted terms. -/
+theorem sharp_capital (T : Type) [Fintype T] [Nonempty T] [DecidableEq T] :
+    minimum unitFund (rotation (S := T)) (fun _ ↦ 0) true (Fintype.card T) 1 ∧
+    minimum unitFund (rotation (S := T)) (fun _ ↦ 0) false (Fintype.card T)
+      (Fintype.card T) := by
+  let q : Plan Unit T T Unit := ((), fun s j ↦ if s = j then some () else none)
+  have hd : draws rotation q = fun s j ↦ if s = j then 1 else 0 := by
+    funext s j
+    by_cases h : s = j
+    · rw [ite_eq_left h]
+      change cash (rotation () s j) (if s = j then some () else none) = 1
+      rw [ite_eq_left h]
+      exact rotation_draw s j
+    · simp [draws, q, h, cash]
+  have hv : netGain unitFund rotation (fun _ ↦ 0) q = Fintype.card T := by
+    have he (s : T) : (∑ j, gain (rotation () s j) unitFund (q.2 s j)) = 1 := by
+      simp [rotation_gain, q]
+      change draw (rotation () s s) (-1) = 1
+      exact rotation_draw s s
+    change (∑ s, ∑ j, gain (rotation () s j) unitFund (q.2 s j)) - 0 = _
+    simp [he]
+  have hc : dedicated (draws rotation q) = Fintype.card T ∧
+      pooledNeed (draws rotation q) = 1 := by
+    rw [hd]
+    exact exclusive (S := T)
+  have upper (b : ℝ) (hb : reaches unitFund (rotation (S := T)) (fun _ ↦ 0) true b
+      (Fintype.card T)) : 1 ≤ b := by
+    obtain ⟨r, hr, hw⟩ := (reaches_iff _ _ _ _ _ _).mp hb
+    have hl := hw.trans (rotation_cap r)
+    rw [cost, zero_add] at hr hl
+    have hm := factor_bound (draws rotation r) (fun _ _ ↦ cash_nonneg _ _)
+    have hn : (0 : ℝ) < Fintype.card T := by exact_mod_cast Fintype.card_pos
+    apply le_trans _ hr
+    change 1 ≤ pooledNeed (draws rotation r)
+    exact le_of_mul_le_mul_left (by rw [mul_one]; exact hl.trans hm) hn
+  constructor
+  · refine ⟨(reaches_iff _ _ _ _ _ _).mpr ⟨q, ?_, hv.ge⟩, fun {b} h ↦ upper b h⟩
+    rw [cost, zero_add]
+    exact hc.2.le
+  · refine ⟨(reaches_iff _ _ _ _ _ _).mpr ⟨q, ?_, hv.ge⟩, ?_⟩
+    · rw [cost, zero_add]
+      exact hc.1.le
+    · intro b h
+      obtain ⟨r, hr, hw⟩ := (reaches_iff unitFund rotation _ false b _).mp h
+      exact hw.trans ((rotation_cap r).trans hr)
+
+end Sharp
 
 end MathEconLibExamples.SupplierOwnership.SecondBest.Adaptive
