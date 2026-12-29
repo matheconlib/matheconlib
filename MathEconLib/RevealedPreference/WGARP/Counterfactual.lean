@@ -32,19 +32,70 @@ namespace MathEconLib.RevealedPreference
 
 variable {n : ℕ} {T : Type*}
 
-/-- Add a purchase at unit prices, using `none` for the new observation. -/
-def Dataset.withUnitPurchase (D : Dataset n T) (x : Bundle n) (hx : Nonnegative x) :
+/-- Add a purchase at positive prices, using `none` for the new observation. -/
+def Dataset.withPurchase (D : Dataset n T) (p : Bundle n) (hp : ∀ i, 0 < p i)
+    (x : Bundle n) (hx : Nonnegative x) :
     Dataset n (Option T) where
-  price := fun t => t.elim (fun _ => 1) D.price
-  choice := fun t => t.elim x D.choice
+  price := fun t ↦ t.elim p D.price
+  choice := fun t ↦ t.elim x D.choice
   price_pos := by
     rintro (_ | t) i
-    · exact zero_lt_one
+    · exact hp i
     · exact D.price_pos t i
   choice_nonneg := by
     rintro (_ | t) i
     · exact hx i
     · exact D.choice_nonneg t i
+
+/-- Add a purchase at unit prices, using `none` for the new observation. -/
+def Dataset.withUnitPurchase (D : Dataset n T) (x : Bundle n) (hx : Nonnegative x) :
+    Dataset n (Option T) :=
+  D.withPurchase 1 (fun _ ↦ zero_lt_one) x hx
+
+/-- A new purchase preserves WGARP exactly when, at the prices of each affordable old
+purchase, its expenditure is at least that of the old purchase. The comparison is strict
+when the old purchase is strictly affordable at the new prices. -/
+theorem wgarp_withPurchase_iff (D : Dataset n T) (hD : WGARP D)
+    (p : Bundle n) (hp : ∀ i, 0 < p i) (x : Bundle n) (hx : Nonnegative x) :
+    WGARP (D.withPurchase p hp x hx) ↔
+      ∀ t, dot p (D.choice t) ≤ dot p x →
+        expenditure D t (D.choice t) ≤ expenditure D t x ∧
+          (dot p (D.choice t) < dot p x →
+            expenditure D t (D.choice t) < expenditure D t x) := by
+  let E := D.withPurchase p hp x hx
+  have newGap (t : T) : expenditureGap E none (some t) = dot p x - dot p (D.choice t) :=
+    expenditureGap_eq E _ _
+  have oldGap (t : T) : expenditureGap E (some t) none =
+      expenditure D t (D.choice t) - expenditure D t x :=
+    expenditureGap_eq E _ _
+  change WGARP E ↔ _
+  constructor
+  · intro H t hle
+    have hn : 0 ≤ expenditureGap E none (some t) := by
+      rw [newGap]
+      exact sub_nonneg.mpr hle
+    have ho := H (some t) none hn
+    rw [oldGap] at ho
+    refine ⟨sub_nonpos.mp ho, ?_⟩
+    intro hlt
+    by_contra! hge
+    have hg : 0 ≤ expenditureGap E (some t) none := by
+      rw [oldGap]
+      exact sub_nonneg.mpr hge
+    have hn' := H none (some t) hg
+    rw [newGap] at hn'
+    exact hlt.not_ge (sub_nonpos.mp hn')
+  · rintro H (_ | s) (_ | t) h
+    · simp
+    · rw [oldGap] at h
+      rw [newGap]
+      apply sub_nonpos.mpr
+      by_contra! hlt
+      exact ((H t hlt.le).2 hlt).not_ge (sub_nonneg.mp h)
+    · rw [newGap] at h
+      rw [oldGap]
+      exact sub_nonpos.mpr (H s (sub_nonneg.mp h)).1
+    · exact hD s t h
 
 /-- With all old purchases strictly affordable, only the old-budget tests remain. -/
 theorem wgarp_withUnitPurchase_iff (D : Dataset n T) (hD : WGARP D)
@@ -52,21 +103,9 @@ theorem wgarp_withUnitPurchase_iff (D : Dataset n T) (hD : WGARP D)
     (h : ∀ t, ∑ i, D.choice t i < ∑ i, x i) :
     WGARP (D.withUnitPurchase x hx) ↔
       ∀ t, expenditure D t (D.choice t) < expenditure D t x := by
-  have hp (t : T) : 0 < expenditureGap (D.withUnitPurchase x hx) none (some t) := by
-    rw [expenditureGap_eq]
-    simpa [expenditure, Dataset.withUnitPurchase, dot, dotProduct, sub_pos] using h t
-  have he (t : T) : expenditureGap (D.withUnitPurchase x hx) (some t) none =
-      expenditure D t (D.choice t) - expenditure D t x := expenditureGap_eq _ _ _
-  constructor
-  · intro H t
-    exact sub_neg.mp ((he t) ▸ (lt_of_not_ge fun h' => (hp t).not_ge (H none (some t) h')) :
-      expenditure D t (D.choice t) - expenditure D t x < 0)
-  · rintro H (_ | s) (_ | t) h'
-    · simp
-    · exact False.elim ((sub_neg.mpr (H t)).not_ge ((he t) ▸ h'))
-    · rw [he]
-      exact (sub_neg.mpr (H s)).le
-    · exact hD s t h'
+  rw [Dataset.withUnitPurchase, wgarp_withPurchase_iff D hD]
+  simp only [dot, dotProduct, Pi.one_apply, one_mul]
+  exact ⟨fun H t ↦ (H t (h t).le).2 (h t), fun H t _ ↦ ⟨(H t).le, fun _ ↦ H t⟩⟩
 
 /-- In a finite WGARP history strictly affordable at the proposed unit-price budget,
 it suffices to find a possibly different prediction for every set of at most `n`

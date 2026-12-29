@@ -118,29 +118,26 @@ private theorem characterize (hb : ∀ b ∈ B, 0 < b) (hd : 0 < d) (hu : d < 1 
     (x : Bundle 3) (hx : Nonnegative x) (ex : ∑ i, x i = w) :
     WGARP ((sample B hb hd hu).withUnitPurchase x hx) ↔ w ∉ B := by
   let D := sample B hb hd hu
-  let E := D.withUnitPurchase x hx
-  have newGap (b : ↥B) (i : Fin 3) :
-      expenditureGap E none (some (b, i)) = w - (1 - d) * b.val := by
-    rw [expenditureGap_eq]
-    simp [E, D, Dataset.withUnitPurchase, expenditure, dot, dotProduct, sample,
-      Pi.single_apply, ex]
-  have oldGap (b : ↥B) (i : Fin 3) :
-      expenditureGap E (some (b, i)) none = (1 - d) * b.val - dot (row d i) x := by
-    rw [expenditureGap_eq]
-    change dot (row d i) (Pi.single i ((1 - d) * b.val)) - _ = _
+  have cost (b : ↥B) (i : Fin 3) : ∑ j, D.choice (b, i) j = (1 - d) * b.val := by
+    simp only [D, sample, Pi.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  have own (b : ↥B) (i : Fin 3) :
+      expenditure D (b, i) (D.choice (b, i)) = (1 - d) * b.val := by
+    change dot (row d i) (Pi.single i ((1 - d) * b.val)) = _
     rw [dot, dotProduct_single, show row d i i = 1 by simp [row], one_mul]
-    rfl
+  change WGARP (D.withUnitPurchase x hx) ↔ w ∉ B
+  rw [Dataset.withUnitPurchase, wgarp_withPurchase_iff D hD]
+  simp only [dot, dotProduct, Pi.one_apply, one_mul, ex]
   constructor
   · intro H hmem
     let b : ↥B := ⟨w, hmem⟩
     have test (i : Fin 3) : (1 - d) * w ≤ dot (row d i) x := by
-      have hn : 0 ≤ expenditureGap E none (some (b, i)) := by
-        rw [newGap]
-        change 0 ≤ w - (1 - d) * w
+      have affordable : (∑ j, D.choice (b, i) j) ≤ w := by
+        rw [cost]
+        change (1 - d) * w ≤ w
         linarith [mul_pos hd hw]
-      have hh : expenditureGap E (some (b, i)) none ≤ 0 := H _ _ hn
-      rw [oldGap] at hh
-      exact sub_nonpos.mp hh
+      have check := (H (b, i) affordable).1
+      rw [own] at check
+      exact check
     have total : dot (row d 0) x + dot (row d 1) x + dot (row d 2) x =
         (3 - 4 * d) * w := by
       rw [← ex]
@@ -149,25 +146,22 @@ private theorem characterize (hb : ∀ b ∈ B, 0 < b) (hd : 0 < d) (hu : d < 1 
       ring
     linarith [test 0, test 1, test 2, mul_pos hd hw]
   · intro hwB
-    have pair (b : ↥B) (i : Fin 3) :
-        expenditureGap E none (some (b, i)) < 0 ∨ expenditureGap E (some (b, i)) none < 0 := by
-      rw [newGap, oldGap]
-      have hpos := hb _ b.property
-      rcases lt_or_gt_of_ne (show w ≠ b.val from fun e => hwB (e.symm ▸ b.property)) with h | h
-      · left
+    rintro ⟨b, i⟩ affordable
+    have hpos := hb _ b.property
+    have earlier : b.val < w := by
+      rcases lt_or_gt_of_ne (show w ≠ b.val from fun e ↦ hwB (e.symm ▸ b.property)) with h | h
+      · rw [cost] at affordable
         linarith [high _ b.property h, mul_pos hd hpos]
-      · right
-        have lower : (1 - 5 * d) * w ≤ dot (row d i) x := by
-          rw [← ex, Finset.mul_sum]
-          unfold dot dotProduct
-          exact Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (bounds hd i j).1 (hx j)
-        linarith [low _ b.property h, mul_pos hd hw, mul_pos hd hpos]
-    change WGARP E
-    rintro (_ | ⟨a, i⟩) (_ | ⟨b, j⟩) h
-    · simp
-    · exact ((pair b j).resolve_right (not_lt.mpr h)).le
-    · exact ((pair a i).resolve_left (not_lt.mpr h)).le
-    · exact hD (a, i) (b, j) h
+      · exact h
+    have lower : (1 - 5 * d) * w ≤ dot (row d i) x := by
+      rw [← ex, Finset.mul_sum]
+      unfold dot dotProduct
+      exact Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right (bounds hd i j).1 (hx j)
+    have strict : expenditure D (b, i) (D.choice (b, i)) < expenditure D (b, i) x := by
+      rw [own]
+      change (1 - d) * b.val < dot (row d i) x
+      linarith [low _ b.property earlier, mul_pos hd hw, mul_pos hd hpos]
+    exact ⟨strict.le, fun _ ↦ strict⟩
 
 end IncomePattern
 

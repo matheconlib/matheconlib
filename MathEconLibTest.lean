@@ -185,6 +185,7 @@ import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
+import MathEconLibTest.RevealedPreference.Counterfactual
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.GARP
 import MathEconLibTest.RevealedPreference.Geometry
