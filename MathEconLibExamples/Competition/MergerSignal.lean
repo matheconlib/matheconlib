@@ -101,7 +101,8 @@ private theorem terms (e : Fin n → Fin k) (m : Fin k) (j : Fin n) :
     refine le_antisymm ((protection_iff _ _ _).mpr ⟨le_rfl, ?_⟩)
       (((protection_iff _ _ _).mp le_rfl).1)
     intro s _
-    by_cases h : e s = m <;> by_cases g : s = j <;> norm_num [cell, economy, h, g]
+    change (if e s = m then (if s = j then (-3 : ℝ) else -2) else 0) ≤ 0
+    split_ifs <;> norm_num
   rw [draw_eq, levy, ceiling, hp]
   norm_num [unitFund, min_def]
 
@@ -129,7 +130,7 @@ theorem welfare_count (q : Table n k) :
   rw [sub_zero, Finset.sum_comm, ← Finset.sum_boole]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [payoff]
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+  rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
   cases q.2 (q.1 j) j with
   | none => simp [cash]
   | some i => exact (terms q.1 (q.1 j) j).1
@@ -155,6 +156,37 @@ theorem budget_iff (q : Table n k) (b : ℕ) :
     | some i => exact (terms q.1 m j).1
   rw [he]
   exact Nat.cast_le
+
+/-- Characterize all encoders that can reach the full target. No message
+may pool more states than the available number of rescue slots. -/
+theorem encoder_iff (e : Fin n → Fin k) (b : ℕ) :
+    (∃ q : Table n k, q.1 = e ∧ cost (cell economy) (fun _ ↦ 0) true q ≤ b ∧
+      (n : ℝ) ≤ netGain unitFund (cell economy) (fun _ ↦ 0) q) ↔
+      ∀ m, (Finset.univ.filter fun j ↦ e j = m).card ≤ b := by
+  constructor
+  · rintro ⟨q, rfl, hc, hw⟩ m
+    rw [welfare_count] at hw
+    have hs : served q = Finset.univ := by
+      apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
+      rw [Finset.card_univ, Fintype.card_fin]
+      exact Nat.cast_le.mp hw
+    refine le_trans (Finset.card_le_card ?_) ((budget_iff q b).mp hc m)
+    intro j hj
+    have hj' : j ∈ served q := by rw [hs]; exact Finset.mem_univ j
+    have ht := (Finset.mem_filter.mp hj').2
+    rw [(Finset.mem_filter.mp hj).2] at ht
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩
+  · intro h
+    let q : Table n k := (e, fun m j ↦ if e j = m then some j else none)
+    refine ⟨q, rfl, (budget_iff q b).mpr ?_, ?_⟩
+    · intro m
+      have he : funded q m = Finset.univ.filter fun j ↦ e j = m := by
+        ext j
+        by_cases hj : e j = m <;> simp [funded, q, hj]
+      rw [he]
+      exact h m
+    · have hs : served q = Finset.univ := by ext j; simp [served, q]
+      rw [welfare_count, hs, Finset.card_univ, Fintype.card_fin]
 
 /-- No signal can rescue more than b valuable deals per message in total. -/
 theorem count_le (q : Table n k) {b : ℕ}
@@ -195,15 +227,17 @@ theorem pack (T : Finset (Fin n)) (b : ℕ) (h : T.card ≤ k * b) :
     have he : (⟨i.val, (mem i.val i.property).1⟩ : ↥T) =
         ⟨j.val, (mem j.val j.property).1⟩ :=
       f.injective (Prod.ext ((first i).trans (first j).symm) hij)
-    exact Subtype.ext (congrArg Subtype.val he)
+    exact Subtype.ext (congrArg (fun t : ↥T ↦ t.val) he)
   simpa using Fintype.card_le_of_injective slot inj
 
 /-- Exact welfare over all joint signals and continuous posted policies. -/
 theorem frontier (n k b : ℕ) [NeZero k] :
     optimum unitFund (cell (M := Fin k) (economy (n := n))) (fun _ ↦ 0) true b
       (min n (k * b) : ℕ) := by
-  obtain ⟨T, _, hT⟩ := Finset.exists_subset_cardinality_eq
-    (Finset.univ : Finset (Fin n)) (show min n (k * b) ≤ _ by simp)
+  have hn : Fintype.card (Fin (min n (k * b))) ≤ Fintype.card (Fin n) := by simp
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le hn
+  let T := Finset.univ.map f
+  have hT : T.card = min n (k * b) := by simp [T]
   obtain ⟨q, hs, hc⟩ := pack (k := k) T b (hT.trans_le (min_le_right _ _))
   refine ⟨(reaches_iff _ _ _ _ _ _).mpr ⟨q, hc, ?_⟩, ?_⟩
   · rw [welfare_count, hs, hT]
