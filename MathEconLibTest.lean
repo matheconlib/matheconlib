@@ -193,6 +193,7 @@ import MathEconLibTest.Spatial.Gravity.Compatibility
 import MathEconLibTest.Spatial.Gravity.FiniteTrade
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Trade.AndersonVanWincoop
+import MathEconLibTest.Trade.CountingMeasureBridge
 import MathEconLibTest.Trade.PriceChanges
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples

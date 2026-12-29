@@ -75,6 +75,7 @@ public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.Trade.AndersonVanWincoop
 public import MathEconLibExamples.Trade.Armington
+public import MathEconLibExamples.Trade.CountingMeasureBridge
 public import MathEconLibExamples.Trade.Numeraire
 public import MathEconLibExamples.Trade.RealIncome
 public import MathEconLibExamples.Trade.TwoRegion
