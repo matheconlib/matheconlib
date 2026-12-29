@@ -425,4 +425,50 @@ theorem uniform_policy (o : S) {k l R : ℝ}
         (lo s b hb') (hi s b hb')))
   exact ⟨w, g, hg, sol, opt, horizon_regret M β π w g _ sol opt (bias_span M β mix hc hr w g sol)⟩
 
+/-- For a finite schedule of stochastic models, backward induction gives the
+greatest payoff vector among feasible deterministic Markov plans. A *single*
+plan attains the bound from every initial state. Equal models at different
+dates need not use the same decision. The terminal payoff is arbitrary and
+the nonnegative discount need not be smaller than one.
+
+A plan pairs each stage with a feasible state-contingent decision. Projecting
+away decisions must recover exactly the supplied schedule. This generalizes
+the interview-order calculation in PR #1880. -/
+theorem isGreatest_foldr_policyStep (stages : List (Model S A)) (terminal : S → ℝ) :
+    IsGreatest {v | ∃ plan : List (Model S A × (S → A)),
+      plan.map Prod.fst = stages ∧
+      (∀ p ∈ plan, ∀ s, p.2 s ∈ p.1.menu s) ∧
+      plan.foldr (fun p => policyStep p.1 β p.2) terminal = v}
+      (stages.foldr (fun m => bellman m β) terminal) := by
+  induction stages with
+  | nil =>
+    refine ⟨⟨[], rfl, by simp, rfl⟩, ?_⟩
+    rintro _ ⟨plan, hp, _, rfl⟩
+    obtain rfl : plan = [] := List.map_eq_nil_iff.mp hp
+    exact le_rfl
+  | cons m ms ih =>
+    let v := ms.foldr (fun a => bellman a β) terminal
+    constructor
+    · obtain ⟨plan, hp, hf, he⟩ := ih.1
+      choose a ha hopt using attained m β v
+      refine ⟨(m, a) :: plan, by simp [hp], ?_, ?_⟩
+      · intro p h
+        rcases List.mem_cons.mp h with rfl | htail
+        · exact ha
+        · exact hf p htail
+      · rw [List.foldr_cons, he]
+        exact funext fun s => (hopt s).symm
+    · rintro _ ⟨plan, hp, hf, rfl⟩
+      cases plan with
+      | nil => simp at hp
+      | cons p ps =>
+        obtain ⟨m', a⟩ := p
+        obtain ⟨rfl, htail⟩ := List.cons.inj hp
+        have hle : ps.foldr (fun q => policyStep q.1 β q.2) terminal ≤ v :=
+          ih.2 ⟨ps, htail, fun q hq => hf q (List.mem_cons_of_mem _ hq), rfl⟩
+        intro s
+        refine le_trans ?_ (score_le_bellman m' β v s (hf (m', a) (by simp) s))
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left
+          (FinDist.expect_mono _ _ _ hle) β.coe_nonneg)
+
 end MathEconLib.DynamicProgramming.StochasticBellman
