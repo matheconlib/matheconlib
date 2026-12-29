@@ -1,8 +1,8 @@
 /-
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
-  Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
+  Ruy Jose Guerra Barretto de Queiroz, Sven Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz, Sven Benson
 -/
 module
 
@@ -76,9 +76,10 @@ preorders.
 Paul Milgrom and Chris Shannon (1994), *Monotone Comparative Statics*, *Econometrica* **62**(1),
 157–180, Theorem 4. [DOI: 10.2307/2951479](https://doi.org/10.2307/2951479).
 
-The definitions and proofs are ported from
-[milgrom-shannon-monotonicity-lean](https://github.com/Arthur742Ramos/milgrom-shannon-monotonicity-lean/tree/50a69ed78003a84ea849ed72dd24e0146829c4a6)
-by the same authors.
+The Milgrom–Shannon characterization and its original corollaries were ported from the linked
+[formalization](https://github.com/Arthur742Ramos/milgrom-shannon-monotonicity-lean/tree/50a69ed78003a84ea849ed72dd24e0146829c4a6)
+by its original authors. The extremal extensions of observed choices follow from the
+strong-set-order comparison.
 
 ## Tags
 
