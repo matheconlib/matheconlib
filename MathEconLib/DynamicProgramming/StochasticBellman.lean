@@ -6,11 +6,10 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.DynamicProgramming.Bellman
-public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.TotalVariation
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Certifying a stationary policy across discount factors
@@ -56,29 +55,6 @@ variable {S A : Type*} [Fintype S]
 
 /-- Half the L1 distance between two finite transition laws. -/
 def tv (p q : FinDist S) : ℝ := (∑ x, |p.pmf x - q.pmf x|) / 2
-
-private theorem tv_span (p q : FinDist S) (f : S → ℝ) {d : ℝ}
-    (h : ∀ x y, f x - f y ≤ d) : p.expect f - q.expect f ≤ tv p q * d := by
-  obtain ⟨z, _⟩ := p.exists_pmf_pos
-  obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ f ⟨z, Finset.mem_univ _⟩
-  let c := f i + d / 2
-  let g := fun x => f x - c
-  have shift (D : FinDist S) : D.expect g = D.expect f - c := by
-    change D.expect (fun x => f x - (fun _ : S => c) x) = _
-    rw [D.expect_sub, D.expect_const]
-  rw [show p.expect f - q.expect f = p.expect g - q.expect g by
-    rw [shift, shift]; ring]
-  unfold tv
-  rw [show (∑ x, |p.pmf x - q.pmf x|) / 2 * d =
-      (∑ x, |p.pmf x - q.pmf x|) * (d / 2) by ring]
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, ← Finset.sum_sub_distrib, Finset.sum_mul]
-  apply Finset.sum_le_sum
-  intro x _
-  have hx : |g x| ≤ d / 2 := by
-    dsimp only [g, c]
-    exact abs_le.mpr ⟨by linarith [hi x (Finset.mem_univ _)], by linarith [h x i]⟩
-  rw [← sub_mul]
-  exact (le_abs_self _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hx (abs_nonneg _))
 
 /-- A finite stochastic decision problem. Discount and mixing assumptions enter later. -/
 structure Model (S A : Type*) [Fintype S] where
@@ -170,8 +146,11 @@ def gap (v : S → ℝ) (s : S) (a b : A) := score M β v s a - score M β v s b
 theorem gap_loss (v w : S → ℝ) {d : ℝ}
     (h : ∀ i j, (v i - w i) - (v j - w j) ≤ d) (s : S) (a b : A) :
     gap M β v s a b - gap M β w s a b ≤ (β : ℝ) * tv (M.row s a) (M.row s b) * d := by
-  have ht := tv_span (M.row s a) (M.row s b) (fun i => v i - w i) h
+  have ht := (M.row s a).expect_sub_le_tv_mul_of_span_le (M.row s b)
+    (fun i ↦ v i - w i) h
   rw [FinDist.expect_sub, FinDist.expect_sub] at ht
+  change gap M β v s a b - gap M β w s a b ≤
+    (β : ℝ) * (M.row s a).tv (M.row s b) * d
   unfold gap score
   linarith only [mul_le_mul_of_nonneg_left ht β.coe_nonneg]
 
@@ -195,7 +174,8 @@ theorem span_step {k : ℝ} (hk : 0 ≤ k) (mix : RowBound M k)
   obtain ⟨b, hb, hj⟩ := attained M 1 w j
   have ha' := score_le_bellman M 1 w i ha
   have hb' := score_le_bellman M 1 v j hb
-  have ht := (tv_span (M.row i a) (M.row j b) (fun t => v t - w t) h).trans
+  have ht := ((M.row i a).expect_sub_le_tv_mul_of_span_le (M.row j b)
+    (fun t ↦ v t - w t) h).trans
     (mul_le_mul_of_nonneg_right (mix i j hij a ha b hb) hd)
   rw [FinDist.expect_sub, FinDist.expect_sub] at ht
   simp only [score, NNReal.coe_one, one_mul] at hi hj ha' hb'
@@ -404,8 +384,8 @@ theorem bias_span {k R : ℝ} (mix : RowBound M k) (hc : (β : ℝ) * k < 1)
   have hjb := score_le_bellman M β w j hb
   rw [sol] at hi hjb
   have hp : 0 ≤ w i - w j := by simpa only [f, sub_self] using hm (i, i) (Finset.mem_univ _)
-  have ht := (tv_span (M.row i a) (M.row j b) w (d := w i - w j)
-    (fun r t => hm (r, t) (Finset.mem_univ _))).trans
+  have ht := ((M.row i a).expect_sub_le_tv_mul_of_span_le (M.row j b) w
+    (d := w i - w j) (fun r t ↦ hm (r, t) (Finset.mem_univ _))).trans
     (mul_le_mul_of_nonneg_right (mix i j hij a ha b hb) hp)
   apply (le_div_iff₀ (sub_pos.mpr hc)).2
   simp only [score, NNReal.coe_zero, zero_mul, add_zero] at hi hj hia hjb
