@@ -12,8 +12,8 @@ import MathEconLib
 
 The tests distinguish one completion per profile from a single completion for all
 profiles. They check transfer without IRC, feasibility restricted to full menus,
-and the pointwise bound without IRC of the competing completion. Only tests that construct
-the favourite assignment by finite maximization require a finite contract type.
+the smaller pair-menu test, and the precise IRC conditions. Finite contracts are
+required for the favourite construction and exact stable-set realization.
 -/
 
 open MathEconLib.Choice MathEconLib.Matching
@@ -38,6 +38,7 @@ variable {X S : Type*} {seller : X → S} {R : ChoiceFunction S} {C : ChoiceFunc
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
+    (hFullIRC : FullMenuIRC seller R C)
 
 section Roster
 
@@ -65,6 +66,44 @@ example {W : Set S} (A : RosterAssignment seller W) (hf : ∀ Y, Set.InjOn selle
 example {W : Set S} (A : RosterAssignment seller W) (hs : C.Substitutable) (h : C.Consistent) :
     (rosterMarket seller C).Stable A.terms ↔ C A.improvementMenu = A.terms :=
   rosterMarket_stable_terms_iff_of_substitutable seller hs h A
+
+-- Only newly chosen terms from this assignment's improvement menu need be feasible.
+example {W : Set S} (A : RosterAssignment seller W) (h : C.Consistent)
+    (hf : Set.InjOn seller (C A.improvementMenu \ A.terms)) :
+    (rosterMarket seller C).Stable A.terms ↔ C A.improvementMenu = A.terms :=
+  rosterMarket_stable_terms_iff_of_feasible_new seller h A hf
+
+-- Even the staffing identity is unnecessary here.
+example {W : Set S} (A : RosterAssignment seller W) :
+    (∀ D, C.IsCompletionOf seller D → (rosterMarket seller D).Stable A.terms) ↔
+      (rosterMarket seller C).Stable A.terms ∧ A.IsFavourite :=
+  rosterMarket_stable_under_all_completions_iff_of_assignment seller A
+
+-- No global feasibility argument occurs in either supermodularity result.
+example {W : Set S} (h : C.Consistent) (u : RosterAssignment seller W → ℕ)
+    (hs : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
+    (hm : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
+      ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
+    InfClosed {A : RosterAssignment seller W | (rosterMarket seller C).Stable A.terms} :=
+  rosterMarket_infClosed_stable_of_supermodular seller h u hs hm
+
+include hRoster hRSub hRIRC in
+example [Finite X] (h : C.Consistent) (u : RosterAssignment seller (R (Set.range seller)) → ℕ)
+    (hs : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
+    (hm : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
+      ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
+    ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = {A | (rosterMarket seller C).Stable A} :=
+  roster_exact_whole_stable_set_of_supermodular seller hRoster hRSub hRIRC h u hs hm
+
+-- No original hospital IRC or feasibility hypothesis is in scope.
+include hRoster hRSub hRIRC in
+example [Finite X] (T : Set (RosterAssignment seller (R (Set.range seller)))) :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      {A | (rosterMarket seller D).Stable A} = RosterAssignment.terms '' T) ↔
+    (∀ A ∈ T, A.FixedOnImprovements C) ∧
+      RosterAssignment.favourite (R.choose_subset (Set.range seller)) ∈ T ∧ InfClosed T :=
+  roster_attainable_stable_sets_iff_fixedOnImprovements hRoster hRSub hRIRC T
 
 -- No staffing substitutability, hospital IRC or regularity of D is assumed.
 include hRoster hRIRC
@@ -155,24 +194,24 @@ example [∀ i, LinearOrder {x : X // seller x = i}]
     (rosterMarket seller C).Stable (C Set.univ) :=
   rosterMarket_stable_choice_univ hf hCIRC
 
-include hRoster hFeas hCIRC in
+include hRoster hFeas hFullIRC in
 example (h : HasProfilewiseRosterPreservation seller C) : FullRosterContraction seller R C :=
-  fullRosterContraction_of_profilewise_preservation hRoster hFeas hCIRC h
+  fullRosterContraction_of_profilewise_preservation hRoster hFeas hFullIRC h
 
-include hRoster hFeas hCIRC in
+include hRoster hFeas hFullIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
     C.SubstitutablyCompletable seller ∧ FullRosterContraction seller R C :=
   profilewise_preservation_iff_completable_and_contraction
-    hRoster hFeas hCIRC
+    hRoster hFeas hFullIRC
 
-include hRoster hFeas hCIRC in
+include hRoster hFeas hFullIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
     (uniformRosterCompletion seller R C).Substitutable :=
-  profilewise_preservation_iff_uniformRosterCompletion_substitutable hRoster hFeas hCIRC
+  profilewise_preservation_iff_uniformRosterCompletion_substitutable hRoster hFeas hFullIRC
 
-include hRoster hFeas hRSub hCIRC in
+include hRoster hFeas hRSub hFullIRC in
 example : FullRosterContraction seller R C ↔ HasProfilewiseRosterPreservation seller C :=
-  fullRosterContraction_iff_profilewise_preservation hRoster hFeas hRSub hCIRC
+  fullRosterContraction_iff_profilewise_preservation hRoster hFeas hRSub hFullIRC
 
 -- One completion gives exact equality at every profile without original hospital IRC.
 include hRoster hFeas hRSub hRIRC in
@@ -195,12 +234,56 @@ example [∀ i, LinearOrder {x : X // seller x = i}] (Y : Set X) :
       (rosterMarket seller C).Stable Y :=
   rosterMarket_stable_uniformRosterCompletion_iff hRoster hRIRC
 
-include hRoster hFeas hCIRC in
+include hRoster hFeas hFullIRC in
 example :
     IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
       PreservesRosterStability seller C D} (uniformRosterCompletion seller R C) ↔
         HasProfilewiseRosterPreservation seller C :=
-  isGreatest_uniformRosterCompletion_iff_profilewise_preservation hRoster hFeas hCIRC
+  isGreatest_uniformRosterCompletion_iff_profilewise_preservation hRoster hFeas hFullIRC
+
+-- The three comparison classes impose different restrictions on competitors.
+example : IsGreatest {D | C.IsCompletionOf seller D}
+    (ChoiceFunction.unrestrictedCompletion seller C) :=
+  ChoiceFunction.isGreatest_unrestrictedCompletion seller C
+
+include hRoster in
+example (h : C.SubstitutablyCompletable seller) :
+    ChoiceFunction.substituteEnvelope seller C = allRosterTerms seller R :=
+  substituteEnvelope_eq_allRosterTerms hRoster h
+
+include hRoster in
+example : (uniformRosterCompletion seller R C).Consistent ↔
+    StaffingIRCOnRange seller R ∧ FullMenuIRC seller R C :=
+  uniformRosterCompletion_consistent_iff hRoster
+
+-- The gap between ordinary and IRC preservation is staffing IRC on the range.
+include hRoster hFeas hFullIRC in
+example :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
+        ∀ Y : Set X, (rosterMarket seller C).Stable Y ↔ (rosterMarket seller D).Stable Y) ↔
+      HasProfilewiseRosterPreservation seller C ∧ StaffingIRCOnRange seller R :=
+  uniform_preservation_with_irc_iff hRoster hFeas hFullIRC
+
+include hRoster hFeas hFullIRC in
+example : HasProfilewiseRosterPreservation seller C ↔
+    ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesRosterStability seller C D :=
+  profilewise_preservation_iff_uniform_of_fullMenuIRC hRoster hFeas hFullIRC
+
+-- No general full-menu feasibility assumption occurs in these fixed-rule tests.
+include hRoster in
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
+    (hf : FeasibleOnPairMenus seller R C) {D : ChoiceFunction X}
+    (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
+    PreservesRosterStability seller C D ↔ D ≤ uniformRosterCompletion seller R C :=
+  preservesRosterStability_iff_le_of_pairMenus hRoster hW hf hComp hD
+
+include hRoster in
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
+    (hf : FeasibleOnPairMenus seller R C) :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesRosterStability seller C D) ↔
+      (uniformRosterCompletion seller R C).Substitutable :=
+  uniform_preservation_iff_uniformRosterCompletion_substitutable hRoster hW hf
 
 -- Neither hospital rule needs IRC for the fixed-rule tests.
 include hRoster hFeas hRIRC

@@ -16,7 +16,8 @@ counterexample. The original buyer fails unilateral substitutability, and the co
 choice need not contain the original choice. Seller `false` ranks `a` above `b`, and
 seller `true` accepts `c`. The tests use seller irrelevance of rejected
 contracts (IRC) for existence and seller substitutability for transfer of the
-explicit stable outcome `{a, c}`.
+explicit stable outcome `{a, c}`. A second market checks that the same seller
+can sign one contract with each of two buyers.
 -/
 
 @[expose] public section
@@ -154,6 +155,53 @@ example {B S X : Type*} [Finite X] (buyer : X → B) (seller : X → S)
   · exact Market.consistent_choiceS_ofSellerPreferences buyer seller C hsupport pref
   · exact hcomp
 
+/-! ## A seller serving two buyers -/
+
+/-- Each buyer accepts its own contract and the sole seller accepts both. -/
+def sharedSeller : Market Bool Unit Bool where
+  buyer := id
+  seller := fun _ ↦ ()
+  choiceB b := ⟨fun Y ↦ {x ∈ Y | x = b}, fun _ _ hx ↦ hx.1⟩
+  choiceS _ := ⟨id, fun _ ↦ Set.Subset.rfl⟩
+  buyer_eq_of_mem := fun hx ↦ hx.2
+  seller_eq_of_mem := by intro s _ _ _; cases s; rfl
+
+/-- Both contracts transfer, even though the seller signs twice. -/
+theorem sharedSeller_transfer :
+    sharedSeller.Stable Set.univ ∧ ¬sharedSeller.ManyToOneFeasible Set.univ := by
+  have hB (b : Bool) : (sharedSeller.choiceB b).Substitutable := by
+    apply ChoiceFunction.substitutable_iff_chernoff.mpr
+    intro U V _ x hx
+    exact ⟨hx.2, hx.1.2⟩
+  have hS (s : Unit) : (sharedSeller.choiceS s).Substitutable := by
+    apply ChoiceFunction.substitutable_iff_chernoff.mpr
+    intro U V _ x hx
+    exact hx.2
+  have hPair : sharedSeller.OneContractPerPair Set.univ := by
+    intro b x hx y hy _
+    exact hx.2.trans hy.2.symm
+  refine ⟨sharedSeller.stable_of_withBuyerCompletions_of_oneContractPerPair
+    sharedSeller.choiceB
+    (fun b ↦ ChoiceFunction.isCompletionOf_refl _ (sharedSeller.choiceB b)) hB hS hPair ?_, ?_⟩
+  · refine ⟨⟨fun _ ↦ rfl, ?_⟩, ?_⟩
+    · intro s
+      cases s
+      ext x
+      exact ⟨fun hx ↦ ⟨hx, rfl⟩, fun hx ↦ hx.1⟩
+    · rintro Z ⟨⟨z, hz⟩, hd, _, _⟩
+      exact Set.disjoint_left.mp hd hz (Set.mem_univ z)
+  · intro h
+    exact Bool.false_ne_true (h (Set.mem_univ false) (Set.mem_univ true) rfl)
+
+example {B S X : Type*} (M : Market B S X)
+    (hS : ∀ s, (M.choiceS s).Substitutable) (hIRC : ∀ s, (M.choiceS s).Consistent)
+    (hf : ∀ s Y, Set.InjOn M.buyer (M.choiceS s Y))
+    (hC : M.BuyersHaveConsistentSubstitutableCompletions) :
+    ∃ A, M.Stable A ∧ M.OneContractPerPair A :=
+  M.exists_stable_of_buyerCompletions_of_sellerFeasibility hS hIRC hf hC
+
+#print axioms Market.stable_of_withBuyerCompletions_of_oneContractPerPair
+#print axioms Market.exists_stable_of_buyerCompletions_of_sellerFeasibility
 #print axioms Market.stable_of_withBuyerCompletions_of_feasible
 #print axioms Market.stable_of_withBuyerCompletions
 #print axioms Market.exists_stable_of_buyerCompletions
