@@ -285,6 +285,15 @@ example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set
       (uniformRosterCompletion seller R C).Substitutable :=
   uniform_preservation_iff_uniformRosterCompletion_substitutable hRoster hW hf
 
+-- No exact staffing assumption is needed to identify the extra cost of IRC.
+include hRoster in
+example (hf : FeasibleOnPairMenus seller R C) :
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
+      PreservesRosterStability seller C D) ↔
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesRosterStability seller C D) ∧
+      StaffingIRCOnRange seller R :=
+  uniform_preservation_with_irc_iff_of_pairMenus hRoster hf
+
 -- Neither hospital rule needs IRC for the fixed-rule tests.
 include hRoster hFeas hRIRC
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :

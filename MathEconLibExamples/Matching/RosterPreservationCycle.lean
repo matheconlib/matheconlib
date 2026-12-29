@@ -400,6 +400,18 @@ private theorem stable_of_triple (p : ∀ i, LinearOrder {x : Term // doctor x =
   · rw [triple_of_ne hu]
     exact hB b
 
+/-- The two hospitals have exactly the same stable assignments for every
+ranking. For the reverse inclusion, transfer stability back from the common
+completion constructed with the doctor's favourite. -/
+theorem triple_stable_iff (p : ∀ i, LinearOrder {x : Term // doctor x = i}) (A : Set Term) :
+    letI := p
+    (rosterMarket doctor triple).Stable A ↔ (rosterMarket doctor hospital).Stable A := by
+  let _ := p
+  obtain ⟨h, hTop⟩ := Finite.exists_max term
+  exact ⟨stable_of_triple p, fun hA ↦
+    rosterMarket_stable_of_substitutable_completion (triple_isCompletion h) (substitutable h)
+      (preserves p (h := h) (A := A) hTop hA)⟩
+
 /-- The same ranking-dependent witnesses preserve every stable assignment
 of the modified hospital. Each witness is substitutable and satisfies IRC. -/
 theorem triple_profilewise : HasProfilewiseRosterPreservation doctor triple := by
@@ -407,27 +419,17 @@ theorem triple_profilewise : HasProfilewiseRosterPreservation doctor triple := b
   let _ := p
   obtain ⟨h, hTop⟩ := Finite.exists_max term
   exact ⟨completion h, triple_isCompletion h, substitutable h,
-    fun _ hA ↦ preserves p (h := h) hTop (stable_of_triple p hA)⟩
+    fun A hA ↦ preserves p (h := h) hTop ((triple_stable_iff p A).mp hA)⟩
 
 /-- Even under hospital IRC and pair-menu feasibility, no single substitutable
-completion preserves all profiles. Full-menu agreement would retain `a` on
-the triple, whereas contraction to `{a, c}` would require dropping it. -/
+completion preserves all profiles. Such a completion would force the
+hospital's choice on the triple to be feasible. -/
 theorem triple_no_uniform : ¬ ∃ D : ChoiceFunction Term, triple.IsCompletionOf doctor D ∧
     D.Substitutable ∧ PreservesRosterStability doctor triple D := by
   rintro ⟨D, hComp, hD, hPres⟩
-  have hAgree := (preservesRosterStability_iff_agree_of_pairMenus triple_roster
+  have hf := (feasible_and_fullMenuIRC_of_uniform_preservation triple_roster
     (fun Y hY ↦ (triple_roster Y).trans (hY.roster_eq staff_consistent))
-    triple_pair_feasible hComp hD).mp hPres
-  have hFull := fullRosterContraction_of_agreeing_substitutable hD hAgree
-  have hf : RepresentsFinalRoster doctor staff {a, c} := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨a, Set.mem_insert _ _, rfl⟩
-  have ha : a ∈ triple {a, c} :=
-    hFull (Set.subset_univ _) hf ⟨by rw [triple_all]; exact Set.mem_univ _, Set.mem_insert _ _⟩
-  have hPair : ({a, c} : Set Term) ≠ Set.univ := by
-    intro h
-    have hb : b ∈ ({a, c} : Set Term) := h.symm ▸ Set.mem_univ b
-    simp at hb
-  simp [triple_of_ne hPair, hospital_pair] at ha
+    triple_pair_feasible hComp hD hPres).1
+  exact triple_not_feasible.2 (hf _ triple_not_feasible.1)
 
 end MathEconLibExamples.Matching.RosterPreservationCycle

@@ -393,6 +393,14 @@ to full-menu agreement and to lying below the canonical rule pointwise.
 In particular, existence of a single preserving rule is equivalent to
 substitutability of the canonical rule even without hospital IRC.
 
+A preserving substitutable completion then forces feasibility and IRC of
+the original hospital on all full menus. The pair-menu test rules out a
+double hire, and full-menu agreement transfers feasibility and contraction.
+Consequently, even without assuming which doctors full menus hire, pair-menu
+feasibility suffices for `uniform_preservation_with_irc_iff_of_pairMenus`.
+If one substitutable completion works at every profile, one can require IRC
+exactly when staffing satisfies IRC on sets of doctors with contracts.
+
 The example in `MathEconLibExamples.Matching.RosterUniformPreservation`
 also proves uniqueness in that market. `RosterPreservationCycle` gives
 two cycles with profilewise but no uniform preservation. One violates IRC

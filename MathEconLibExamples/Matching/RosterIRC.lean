@@ -76,7 +76,9 @@ theorem switch_roster (Y : Set Term) : doctor '' switchTerm Y = priority (doctor
   · subst Y
     rw [switch_exception]
     ext i
-    cases i <;> simp [priority, partialMenu, doctor]
+    change i ∈ doctor '' ({a'} : Set Term) ↔
+      i ∈ doctor '' partialMenu ∧ (i = B → A ∉ doctor '' partialMenu)
+    cases i <;> simp [partialMenu, doctor]
   rw [switch_normal hY]
   apply Set.Subset.antisymm
   · rintro _ ⟨x, hx, rfl⟩
@@ -91,7 +93,7 @@ theorem switch_roster (Y : Set Term) : doctor '' switchTerm Y = priority (doctor
       by_cases ha : a ∈ Y
       · exact ⟨a, by simp [ha], rfl⟩
       · exact ⟨a', by simp [hx, ha], rfl⟩
-    | b => exact ⟨b, ⟨hx, by simp, h rfl⟩, rfl⟩
+    | b => exact ⟨b, ⟨hx, by simp, fun _ ↦ h rfl⟩, rfl⟩
     | c => exact ⟨c, by simp [hx], rfl⟩
 
 /-- Dropping the rejected `b` changes the chosen term from `a'` to `a`. -/
