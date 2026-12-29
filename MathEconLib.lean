@@ -46,6 +46,7 @@ public import MathEconLib.Choice.Matching.SubstituteEnvelope
 public import MathEconLib.Choice.Matching.WeakSubstitutability
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.Choice.PathIndependentMinorant
+public import MathEconLib.Choice.Stochastic.LogitShocks
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
@@ -226,6 +227,7 @@ public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.Herfindahl
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments
 public import MathEconLib.Probability.FinDist.Kernel
@@ -262,6 +264,7 @@ public import MathEconLib.SingleParameter.IC
 public import MathEconLib.SingleParameter.Payment
 public import MathEconLib.SingleParameter.PostedPrice
 public import MathEconLib.SingleParameter.Revelation
+public import MathEconLib.Spatial.EllisonGlaeser
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.ValueDistribution
