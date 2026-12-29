@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -98,6 +98,42 @@ theorem rate_spec :
   rw [← hr]
   exact ⟨hopt, hcost, ha⟩
 
+/-- A nonempty tight group consists of all stages that need expansion and any subset
+of the stages whose installed capacity equals the optimal rate. -/
+theorem rate_eq_bound_iff {s : Finset ι} (hs : s.Nonempty) :
+    rate c p B = bound c p B s ↔
+      (∀ i, c i < rate c p B → i ∈ s) ∧ (∀ i ∈ s, c i ≤ rate c p B) := by
+  classical
+  let q := rate c p B
+  change q = bound c p B s ↔ (∀ i, c i < q → i ∈ s) ∧ (∀ i ∈ s, c i ≤ q)
+  have hcost : spend c p q = B := (rate_spec c p B hc hp hB).2.1
+  have hbind : q = bound c p B s ↔ ∑ i ∈ s, p i * (q - c i) = B := by
+    rw [bound, eq_div_iff (sum_pos (fun i _ ↦ hp i) hs).ne', ← sub_eq_iff_eq_add]
+    simp_rw [mul_sub]
+    rw [sum_sub_distrib, ← sum_mul, mul_comm (∑ i ∈ s, p i) q]
+  have hsum : ∑ i, (if i ∈ s then p i * (q - c i) else 0) =
+      ∑ i ∈ s, p i * (q - c i) := by
+    rw [← sum_filter]
+    simp
+  have hle (i : ι) : (if i ∈ s then p i * (q - c i) else 0) ≤
+      p i * max 0 (q - c i) := by
+    split
+    · exact mul_le_mul_of_nonneg_left (le_max_right _ _) (hp i).le
+    · exact mul_nonneg (hp i).le (le_max_left _ _)
+  rw [hbind, eq_comm, ← hsum, ← hcost, ← sub_eq_zero, spend, ← sum_sub_distrib,
+    sum_eq_zero_iff_of_nonneg (fun i _ ↦ sub_nonneg.mpr (hle i))]
+  simp only [mem_univ, true_implies]
+  have hterm (i : ι) :
+      p i * max 0 (q - c i) - (if i ∈ s then p i * (q - c i) else 0) = 0 ↔
+        (c i < q → i ∈ s) ∧ (i ∈ s → c i ≤ q) := by
+    by_cases hi : i ∈ s
+    · rw [ite_eq_left hi, sub_eq_zero, mul_right_inj' (hp i).ne', max_eq_right_iff, sub_nonneg]
+      simp [hi]
+    · rw [ite_eq_right hi, sub_zero, mul_eq_zero, or_iff_right (hp i).ne',
+        max_eq_left_iff, sub_nonpos]
+      simp [hi, not_lt]
+  simp_rw [hterm, forall_and]
+
 /-- The unique nonnegative plan supporting the computed rate within budget. -/
 theorem plan_iff (x : ι → K) :
     ((∀ i, 0 ≤ x i) ∧ (∀ i, rate c p B ≤ c i + x i) ∧ ∑ i, p i * x i ≤ B) ↔
@@ -125,6 +161,27 @@ example :
       rate c p 8 = 14 ∧ additions c p 8 2 = 0 ∧
       rate c p 14 = 16 ∧ additions c p 14 2 = 2 := by
   decide +kernel
+
+/-- At budget eight both the first two stages and the full line certify optimality. -/
+example :
+    let c : Fin 3 → ℚ := fun i ↦ if i = 2 then 14 else 10
+    let p : Fin 3 → ℚ := fun _ ↦ 1
+    rate c p 8 = bound c p 8 {0, 1} ∧ rate c p 8 = bound c p 8 univ := by
+  intro c p
+  have hc : ∀ i, 0 ≤ c i := by
+    dsimp only [c]
+    decide +kernel
+  have hp : ∀ i, 0 < p i := by
+    dsimp only [p]
+    decide +kernel
+  have hB : (0 : ℚ) ≤ 8 := by decide +kernel
+  constructor
+  · apply (rate_eq_bound_iff c p 8 hc hp hB (by decide : ({0, 1} : Finset (Fin 3)).Nonempty)).2
+    dsimp only [c, p]
+    decide +kernel
+  · apply (rate_eq_bound_iff c p 8 hc hp hB univ_nonempty).2
+    dsimp only [c, p]
+    decide +kernel
 
 /-- With prices one and three, an extra half unit at each stage costs two. -/
 example :
