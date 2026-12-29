@@ -6,6 +6,7 @@ Authors: Scott Duke Kominers
 module
 
 public import MathEconLib.Choice.Conditions
+public import Mathlib.Order.Bounds.Defs
 
 /-!
 # Completion and substitutable completability
@@ -28,6 +29,9 @@ a completion of **C**. Completion and substitutable completability do not
 include IRC as Lean predicates. `HasConsistentSubstitutableCompletion`
 states the stronger existence hypothesis explicitly, accounting for the
 survey's standing IRC convention.
+
+The greatest unrestricted completion takes all offers on any menu with repeated
+counterparties. The greatest substitutable completion, when it exists, may be smaller.
 
 A completion need not enlarge the original choices pointwise. The result
 `IsCompletionOf.unilaterallySubstitutable_of_le` and the hull
@@ -112,6 +116,49 @@ theorem IsCompletionOf.eq_of_injOn_menu {counterparty : X → A}
   apply hCD.eq_of_injOn
   intro x hx x' hx' heq
   exact hY (D.choose_subset Y hx) (D.choose_subset Y hx') heq
+
+/-- The pointwise greatest unrestricted completion. On menus with repeated
+counterparties it takes every offer. It need not be substitutable or satisfy IRC. -/
+noncomputable def unrestrictedCompletion (counterparty : X → A) (C : ChoiceFunction X) :
+    ChoiceFunction X := by
+  classical
+  refine ⟨fun Y ↦ if Set.InjOn counterparty Y then C Y else Y, ?_⟩
+  intro Y
+  split
+  · exact C.choose_subset Y
+  · exact Set.Subset.rfl
+
+/-- When two offers have the same counterparty, the unrestricted completion can
+keep the entire menu, even if the original choice rejects both offers. -/
+theorem unrestrictedCompletion_eq_of_not_injOn {counterparty : X → A} {Y : Set X}
+    (C : ChoiceFunction X) (hY : ¬Set.InjOn counterparty Y) :
+    unrestrictedCompletion counterparty C Y = Y := by
+  classical
+  exact if_neg hY
+
+/-- Every completion agrees on menus with distinct counterparties. On the other
+menus every choice is contained in the menu itself. These two bounds are attained
+by a single completion. -/
+theorem isGreatest_unrestrictedCompletion (counterparty : X → A) (C : ChoiceFunction X) :
+    IsGreatest {D | C.IsCompletionOf counterparty D} (unrestrictedCompletion counterparty C) := by
+  classical
+  constructor
+  · intro Y
+    by_cases hY : Set.InjOn counterparty Y
+    · exact Or.inl (if_pos hY)
+    · right
+      rw [unrestrictedCompletion_eq_of_not_injOn C hY]
+      unfold Set.InjOn at hY
+      push Not at hY
+      obtain ⟨x, hx, y, hy, he, hn⟩ := hY
+      exact ⟨x, hx, y, hy, hn, he⟩
+  · intro D hD Y
+    change C.IsCompletionOf counterparty D at hD
+    by_cases hY : Set.InjOn counterparty Y
+    · rw [hD.eq_of_injOn_menu hY]
+      exact (show unrestrictedCompletion counterparty C Y = C Y from if_pos hY).ge
+    · rw [unrestrictedCompletion_eq_of_not_injOn C hY]
+      exact D.choose_subset Y
 
 /-- A completion agrees on singleton menus, independently of the
 counterparty map. -/

@@ -123,6 +123,19 @@ theorem terms_subset_improvementMenu (A : RosterAssignment seller W) :
     A.terms ⊆ A.improvementMenu :=
   terms_subset_improvementMenu_iff.mpr le_rfl
 
+/-- The hospital keeps exactly the assignment as any subset of the doctors'
+improving offers is added. The interval includes both the assignment itself and
+the entire improvement menu. This property imposes no condition on other menus. -/
+def FixedOnImprovements (A : RosterAssignment seller W) (C : ChoiceFunction X) : Prop :=
+  ∀ Y, A.terms ⊆ Y → Y ⊆ A.improvementMenu → C Y = A.terms
+
+/-- Under IRC the test throughout the interval reduces to its largest menu. -/
+theorem fixedOnImprovements_iff {A : RosterAssignment seller W} {C : ChoiceFunction X}
+    (hC : C.Consistent) :
+    A.FixedOnImprovements C ↔ C A.improvementMenu = A.terms := by
+  exact ⟨fun h ↦ h _ A.terms_subset_improvementMenu Set.Subset.rfl, fun h Y hAY hY ↦
+    (hC (h.le.trans hAY) hY).trans h⟩
+
 theorem improvementMenu_antitone :
     Antitone (improvementMenu (seller := seller) (W := W)) := by
   intro A B hAB x hx i hi

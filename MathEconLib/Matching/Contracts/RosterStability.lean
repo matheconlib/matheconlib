@@ -23,15 +23,20 @@ Under staffing irrelevance of rejected contracts (IRC), every completion agrees 
 pin down the roster of every stable assignment. Any missing doctors could block together
 by offering one term apiece. Staffing need not be substitutable.
 
-Under the same assumptions, an assignment is stable under **every** completion exactly
-when it gives each final-roster doctor their favourite term and employs no one else.
-A completion that takes every term of every selected doctor tests necessity. Only
-unemployed doctors could block and their offers would leave the menu feasible.
-On an infinite contract set a favourite need not exist.
+For any hospital rule, the assignments stable under every completion are exactly
+the originally stable assignments giving every employed doctor a favourite term.
+The greatest unrestricted completion accepts any new offer to an incumbent, so
+a better term would block by itself. Conversely, against a favourite assignment
+only unemployed doctors could block. Their offers leave the menu feasible.
+
+Under the staffing identity and staffing IRC this characterizes the intersection
+as the favourite assignment of the final roster. If any member lacks a greatest
+term, the intersection is empty.
 
 The improvement menu contains incumbents' terms, all offers they prefer and every
-offer to an unmatched doctor. For a feasible-valued IRC hospital or a substitutable
-IRC hospital, stability is equivalent to choosing the assignment from this menu.
+offer to an unmatched doctor. Under hospital IRC, stability is equivalent to
+choosing the assignment from this menu if the newly chosen terms are feasible
+or if the hospital is substitutable.
 -/
 
 @[expose] public section
@@ -188,38 +193,51 @@ theorem exists_rosterAssignment_of_stable {R : ChoiceFunction S} {C D : ChoiceFu
 
 variable {W : Set S}
 
-private theorem rosterMarket_stable_terms_of_eq {C : ChoiceFunction X} (hIRC : C.Consistent)
-    (A : RosterAssignment seller W) (hEq : C A.improvementMenu = A.terms) :
-    (rosterMarket seller C).Stable A.terms := by
-  let M := rosterMarket seller C
-  have hAC : C A.improvementMenu ⊆ A.terms := hEq.le
-  have hIR : M.IndRational A.terms :=
-    (rosterMarket_indRational_iff_of_feasible seller C A.injOn_terms).mpr
-      ((hIRC hAC A.terms_subset_improvementMenu).trans hEq)
-  refine ⟨hIR, ?_⟩
+/-- A feasible outcome is stable if the hospital keeps it from every menu between
+the outcome and an upper menu containing every potential block. -/
+theorem rosterMarket_stable_of_fixed_interval {F : ChoiceFunction X} {A U : Set X}
+    (hA : Set.InjOn seller A) (hAU : A ⊆ U)
+    (hFix : ∀ Y, A ⊆ Y → Y ⊆ U → F Y = A)
+    (hBlocks : ∀ Z, (rosterMarket seller F).Blocks A Z → Z ⊆ U) :
+    (rosterMarket seller F).Stable A := by
+  refine ⟨(rosterMarket_indRational_iff_of_feasible seller F hA).mpr
+    (hFix _ Set.Subset.rfl hAU), ?_⟩
   intro Z hZ
-  have hZU : Z ⊆ A.improvementMenu := by
-    intro x hx
-    rw [← rosterMarket_toBuyers_terms seller C A]
-    have hxS := hZ.2.2.2 (seller x) (show x ∈ M.sellerSide (seller x) Z from ⟨hx, rfl⟩)
-    have hS := rosterMarket_substitutable_choiceS seller C (seller x)
-    exact hS.mem_of_subset (Set.insert_subset_iff.mpr ⟨Or.inr hx, Set.subset_union_left⟩)
-      hxS (Set.mem_insert _ _)
-  have hChosen : C (A.terms ∪ Z) = A.terms :=
-    (hIRC (hAC.trans Set.subset_union_left)
-      (Set.union_subset A.terms_subset_improvementMenu hZU)).trans hEq
   obtain ⟨x, hx⟩ := hZ.1
-  have hxB : x ∈ C (A.terms ∪ Z) := hZ.2.2.1 ()
-    (show x ∈ M.buyerSide () Z from ⟨hx, rfl⟩)
-  rw [hChosen] at hxB
+  have hxB : x ∈ F (A ∪ Z) := hZ.2.2.1 () ⟨hx, rfl⟩
+  rw [hFix _ Set.subset_union_left (Set.union_subset hAU (hBlocks Z hZ))] at hxB
   exact Set.disjoint_left.mp hZ.2.1 hx hxB
 
-/-- For a feasible-valued IRC hospital, an assignment is stable exactly when it is
-chosen from the incumbents' current terms, all terms they prefer and every term of
-each unmatched doctor. -/
-theorem rosterMarket_stable_terms_iff {C : ChoiceFunction X}
-    (hFeas : ∀ Y, Set.InjOn seller (C Y)) (hIRC : C.Consistent)
-    (A : RosterAssignment seller W) :
+/-- No block can use a term outside the improvement menu. Hence a hospital
+that keeps the assignment throughout this interval makes it stable, without IRC. -/
+theorem rosterMarket_stable_of_fixedOnImprovements {C : ChoiceFunction X}
+    {A : RosterAssignment seller W} (hFix : A.FixedOnImprovements C) :
+    (rosterMarket seller C).Stable A.terms := by
+  let M := rosterMarket seller C
+  apply rosterMarket_stable_of_fixed_interval seller A.injOn_terms
+    A.terms_subset_improvementMenu hFix
+  intro Z hZ
+  intro x hx
+  rw [← rosterMarket_toBuyers_terms seller C A]
+  have hxS := hZ.2.2.2 (seller x) (show x ∈ M.sellerSide (seller x) Z from ⟨hx, rfl⟩)
+  have hS := rosterMarket_substitutable_choiceS seller C (seller x)
+  exact hS.mem_of_subset (Set.insert_subset_iff.mpr ⟨Or.inr hx, Set.subset_union_left⟩)
+    hxS (Set.mem_insert _ _)
+
+/-- If an IRC hospital chooses the assignment from its improvement menu, the
+assignment is stable. This direction needs no feasibility assumption on choices. -/
+theorem rosterMarket_stable_terms_of_eq {C : ChoiceFunction X} (hIRC : C.Consistent)
+    (A : RosterAssignment seller W) (hEq : C A.improvementMenu = A.terms) :
+    (rosterMarket seller C).Stable A.terms :=
+  rosterMarket_stable_of_fixedOnImprovements seller
+    ((RosterAssignment.fixedOnImprovements_iff hIRC).mpr hEq)
+
+/-- At a given assignment, only the newly chosen terms on its improvement menu
+need to be feasible. If nonempty they form a block, since the hospital keeps
+them by IRC and each affected doctor has just one new term to accept. -/
+theorem rosterMarket_stable_terms_iff_of_feasible_new {C : ChoiceFunction X}
+    (hIRC : C.Consistent) (A : RosterAssignment seller W)
+    (hFeas : Set.InjOn seller (C A.improvementMenu \ A.terms)) :
     (rosterMarket seller C).Stable A.terms ↔ C A.improvementMenu = A.terms := by
   refine ⟨?_, rosterMarket_stable_terms_of_eq seller hIRC A⟩
   intro hA
@@ -257,9 +275,18 @@ theorem rosterMarket_stable_terms_iff {C : ChoiceFunction X}
       refine hmax z ?_ hzi
       rcases hz with hzA | hzZ
       · exact Set.mem_insert_of_mem _ hzA
-      · exact Set.mem_insert_iff.mpr (Or.inl (hFeas _ hzZ.1 hyZ.1 (hzi.trans hi.symm)))
+      · exact Set.mem_insert_iff.mpr (Or.inl (hFeas hzZ hyZ (hzi.trans hi.symm)))
   have hCA := (rosterMarket_indRational_iff_of_feasible seller C A.injOn_terms).mp hA.1
   exact (hIRC hSubset A.terms_subset_improvementMenu).symm.trans hCA
+
+/-- For a feasible-valued IRC hospital, an assignment is stable exactly when it
+is chosen from the improvement menu. -/
+theorem rosterMarket_stable_terms_iff {C : ChoiceFunction X}
+    (hFeas : ∀ Y, Set.InjOn seller (C Y)) (hIRC : C.Consistent)
+    (A : RosterAssignment seller W) :
+    (rosterMarket seller C).Stable A.terms ↔ C A.improvementMenu = A.terms :=
+  rosterMarket_stable_terms_iff_of_feasible_new seller hIRC A
+    ((hFeas _).mono Set.sdiff_subset)
 
 /-- For a substitutable IRC hospital, stability is equivalent to choosing the
 assignment from its improvement menu even if the hospital can choose multiple
