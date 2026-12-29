@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Benson. All rights reserved.
+Copyright (c) 2026 Sven Benson, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Benson
+Authors: Sven Benson, Yuanhongde Wang
 -/
 module
 
@@ -31,6 +31,8 @@ introduces no new definitions.
 * `quasisupermodular_ofUtility_of_supermodular`: a supermodular objective is quasisupermodular.
 * `singleCrossing_ofUtility_of_increasingDifferences`: increasing differences give the single
   crossing property.
+* `strongSetLE_ofValue_sub_iff`: on a chain, characterize rising maximizers under all common
+  charges by menu order and increasing differences on the overlap.
 * `increasingDifferences_of_supermodular_prod`: supermodularity on the product lattice `X × T`
   gives increasing differences.
 * `strongSetLE_ofValue_of_supermodular`: under supermodularity in the action and increasing
@@ -127,6 +129,85 @@ theorem increasingDifferences_of_supermodular_prod [Lattice X] [Lattice T] {g : 
   have h := hg (y, t) (x, t')
   rwa [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_eq_left.mpr hxy, sup_eq_right.mpr ht,
     inf_eq_right.mpr hxy, inf_eq_left.mpr ht] at h
+
+/-- For two fixed menus on a chain, maximizers rise under **every common action charge**
+exactly when the menus are strongly ordered and the payoff change is monotone on their
+intersection. Thus increasing differences need only be checked on jointly feasible actions.
+Charges may have either sign, and neither menu needs to attain a maximum for every charge. -/
+theorem strongSetLE_ofValue_sub_iff {W : Type*} [AddCommGroup W] [LinearOrder W]
+    [IsOrderedAddMonoid W] [LinearOrder X] {u v : X → W} {S T : Set X} :
+    (∀ c : X → W, StrongSetLE (ChoiceFunction.ofValue (fun z ↦ u z - c z) S)
+      (ChoiceFunction.ofValue (fun z ↦ v z - c z) T)) ↔
+      StrongSetLE S T ∧ MonotoneOn (fun z ↦ v z - u z) (S ∩ T) := by
+  constructor
+  · intro h
+    classical
+    -- Cap the two net payoffs at 0 and k, binding at x and y respectively.
+    have expose {x y : X} (hx : x ∈ S) (hy : y ∈ T) (hyx : y ≤ x) (k : W)
+        (hkx : x ∈ T → v x - u x ≤ k) (hky : y ∈ S → k ≤ v y - u y) :
+        y ∈ S ∧ x ∈ T ∧ v y - u y ≤ k := by
+      let c (z : X) :=
+        if z ∈ S then
+          if z ∈ T then max (u z) (v z - k) else u z
+        else v z - k
+      have cx : c x = u x := by
+        by_cases ht : x ∈ T
+        · simp [c, hx, ht, max_eq_left (sub_le_comm.mp (hkx ht))]
+        · simp [c, hx, ht]
+      have cy : c y = v y - k := by
+        by_cases hs : y ∈ S
+        · simp [c, hs, hy, max_eq_right (le_sub_comm.mp (hky hs))]
+        · simp [c, hs]
+      have hux : x ∈ ChoiceFunction.ofValue (fun z ↦ u z - c z) S := by
+        rw [ChoiceFunction.mem_ofValue, isMaxOn_iff]
+        refine ⟨hx, fun z hz ↦ ?_⟩
+        rw [cx, sub_self, sub_nonpos]
+        by_cases ht : z ∈ T <;> simp [c, hz, ht]
+      have hvy : y ∈ ChoiceFunction.ofValue (fun z ↦ v z - c z) T := by
+        rw [ChoiceFunction.mem_ofValue, isMaxOn_iff]
+        refine ⟨hy, fun z hz ↦ ?_⟩
+        rw [cy, sub_sub_cancel, sub_le_comm]
+        by_cases hs : z ∈ S <;> simp [c, hs, hz]
+      have hswap := h c hux hvy
+      rw [inf_eq_right.mpr hyx, sup_eq_left.mpr hyx] at hswap
+      simp only [ChoiceFunction.mem_ofValue, isMaxOn_iff] at hswap
+      have he := hswap.1.2 x hx
+      rw [cx, sub_self, sub_nonneg, cy, sub_le_comm] at he
+      exact ⟨hswap.1.1, hswap.2.1, he⟩
+    constructor
+    · intro x hx y hy
+      rcases le_total x y with hxy | hyx
+      · rw [inf_eq_left.mpr hxy, sup_eq_right.mpr hxy]
+        exact ⟨hx, hy⟩
+      rw [inf_eq_right.mpr hyx, sup_eq_left.mpr hyx]
+      -- If either cross-membership fails, only one constraint on k remains.
+      by_cases hxt : x ∈ T
+      · refine ⟨?_, hxt⟩
+        by_contra hys
+        have hf := expose hx hy hyx (v x - u x) (fun _ ↦ le_rfl) (by simp [hys])
+        exact hys hf.1
+      · have hf := expose hx hy hyx (v y - u y) (by simp [hxt]) (fun _ ↦ le_rfl)
+        exact ⟨hf.1, hf.2.1⟩
+    · intro y hy x hx hyx
+      rcases le_total (v y - u y) (v x - u x) with hle | hge
+      · exact hle
+      exact (expose hx.1 hy.2 hyx (v x - u x) (fun _ ↦ le_rfl) (fun _ ↦ hge)).2.2
+  · rintro ⟨hST, hmono⟩ c x hx y hy
+    rcases le_total x y with hxy | hyx
+    · rw [inf_eq_left.mpr hxy, sup_eq_right.mpr hxy]
+      exact ⟨hx, hy⟩
+    -- A reversed pair must be feasible on both menus and tied under both net payoffs.
+    rw [inf_eq_right.mpr hyx, sup_eq_left.mpr hyx]
+    simp only [ChoiceFunction.mem_ofValue, isMaxOn_iff] at hx hy ⊢
+    have hmem := hST hx.1 hy.1
+    rw [inf_eq_right.mpr hyx, sup_eq_left.mpr hyx] at hmem
+    have hd : (v y - c y) - (u y - c y) ≤ (v x - c x) - (u x - c x) := by
+      rw [sub_sub_sub_cancel_right, sub_sub_sub_cancel_right]
+      exact hmono ⟨hmem.1, hy.1⟩ ⟨hx.1, hmem.2⟩ hyx
+    refine ⟨⟨hmem.1, fun z hz ↦ (hx.2 z hz).trans ?_⟩,
+      ⟨hmem.2, fun z hz ↦ (hy.2 z hz).trans ?_⟩⟩
+    · exact (sub_le_sub_iff_left _).mp (hd.trans (sub_le_sub_right (hy.2 x hmem.2) _))
+    · exact (sub_le_sub_iff_right _).mp (hd.trans (sub_le_sub_left (hx.2 y hmem.1) _))
 
 section Lattice
 
