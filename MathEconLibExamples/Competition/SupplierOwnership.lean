@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLibExamples.Competition.AdoptionBargaining
+import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -162,7 +163,7 @@ theorem shortfall (q f : ℝ) :
   unfold welfare loss
   ring
 
-private theorem protected : loss A 1 = 0 := by
+private theorem loss_one : loss A 1 = 0 := by
   have hs : share 1 = 1 := by unfold share; norm_num
   simp [loss, efficient, invest, response, choice, hs]
 
@@ -189,8 +190,8 @@ theorem acquire_iff (q f g : ℝ) :
   have hi := shortfall A D 0 0
   have ha := shortfall A D 1 g
   have hc := shortfall A D q f
-  rw [sub_zero, protected D] at hi
-  rw [sub_self, protected A] at ha
+  rw [sub_zero, loss_one D] at hi
+  rw [sub_self, loss_one A] at ha
   rw [le_sub_iff_add_le, le_min_iff]
   constructor
   · intro h
@@ -207,8 +208,8 @@ theorem contract_iff (q f g : ℝ) :
   have hi := shortfall A D 0 0
   have ha := shortfall A D 1 g
   have hc := shortfall A D q f
-  rw [sub_zero, protected D] at hi
-  rw [sub_self, protected A] at ha
+  rw [sub_zero, loss_one D] at hi
+  rw [sub_self, loss_one A] at ha
   rw [le_sub_iff_add_le, le_min_iff]
   constructor
   · intro h
@@ -225,8 +226,8 @@ theorem independent_iff (q f g : ℝ) :
   have hi := shortfall A D 0 0
   have ha := shortfall A D 1 g
   have hc := shortfall A D q f
-  rw [sub_zero, protected D] at hi
-  rw [sub_self, protected A] at ha
+  rw [sub_zero, loss_one D] at hi
+  rw [sub_self, loss_one A] at ha
   rw [le_min_iff]
   constructor
   · intro h
@@ -263,6 +264,81 @@ theorem agreement_iff (q f : ℝ) :
   · intro h
     exact ⟨_, (price_interval A D q f _).mpr ⟨le_rfl, by linarith⟩⟩
 
+
+/-- At the equilibrium efforts, adding back investment costs, governance cost
+and the fixed transfer recovers exactly the Nash bargain on the residual. -/
+theorem settlement (hq : q ∈ Set.Icc (0 : ℝ) 1) (f p : ℝ) :
+    let i := invest A q
+    let j := invest D (1 - q)
+    let X := gain A.a A.B i
+    let Y := gain D.a D.B j
+    Nash (gross q X Y)
+      (buyer A D q f p i j + spend A.c A.k i + f + p - q * X)
+      (supplier A D q p i j + spend D.c D.k j - p - (1 - q) * Y)
+      (workers A D q) := by
+  intro i j X Y
+  have hx : 0 ≤ X := gain_nonneg A.hB (show 0 ≤ i from le_max_left _ _)
+  have hy : 0 ≤ Y := gain_nonneg D.hB (show 0 ≤ j from le_max_left _ _)
+  apply (receipts_iff hq hx hy _ _ _).mpr
+  unfold buyer supplier payoff
+  dsimp only [X, Y]
+  exact ⟨by ring, by ring, rfl⟩
+
+/-- Investment loss before any fixed cost of contract drafting. -/
+def distortion (q : ℝ) := loss A q + loss D (1 - q)
+
+/-- Attainment even when no split implements both efficient efforts. -/
+theorem best_split :
+    ∃ q ∈ Set.Icc (0 : ℝ) 1, ∀ r ∈ Set.Icc (0 : ℝ) 1,
+      distortion A D q ≤ distortion A D r := by
+  have h : Continuous (distortion A D) := by
+    unfold distortion loss value invest response share spend gain
+    fun_prop
+  obtain ⟨q, hq, hm⟩ := isCompact_Icc.exists_isMinOn
+    (Set.nonempty_Icc.mpr (zero_le_one : (0 : ℝ) ≤ 1)) h.continuousOn
+  exact ⟨q, hq, fun _ hr ↦ hm hr⟩
+
+/-- A zero-loss allocation exists exactly when the two required rights fit.
+When they do not fit, even the best shared contract has strictly positive loss. -/
+theorem minimum_zero_iff (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (hm : ∀ r ∈ Set.Icc (0 : ℝ) 1, distortion A D q ≤ distortion A D r) :
+    distortion A D q = 0 ↔ needed A + needed D ≤ 1 := by
+  have hd : 1 - q ∈ Set.Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr hq.2, sub_le_self _ hq.1⟩
+  have hn := loss_nonneg A q
+  have hp := loss_nonneg D (1 - q)
+  constructor
+  · intro h
+    unfold distortion at h
+    have h₁ := (loss_zero_iff A hq).mp (by linarith)
+    have h₂ := (loss_zero_iff D hd).mp (by linarith)
+    linarith
+  · intro h
+    obtain ⟨r, hr, he⟩ := (implementable_iff A D 0 0).mpr h
+    obtain ⟨ha, hb⟩ := (efficient_iff_rights A D hr 0 0).mp he
+    have hr' : 1 - r ∈ Set.Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr hr.2, sub_le_self _ hr.1⟩
+    have hl := hm r hr
+    unfold distortion at hl ⊢
+    rw [(loss_zero_iff A hr).mpr ha, (loss_zero_iff D hr').mpr (by linarith)] at hl
+    linarith
+
+/-- Once the best split is chosen, the three comparisons also solve the
+problem with all possible contracts at the same drafting cost. -/
+theorem global_iff (hm : ∀ r ∈ Set.Icc (0 : ℝ) 1, distortion A D q ≤ distortion A D r)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (f g : ℝ) (m : Mode) :
+    BestMode A D q f g m ↔ ∀ r ∈ Set.Icc (0 : ℝ) 1, ∀ n,
+      surplus A D r f g n ≤ surplus A D q f g m := by
+  constructor
+  · intro h r hr n
+    apply le_trans _ (h n)
+    cases n with
+    | independent => exact le_rfl
+    | acquire => exact le_rfl
+    | contract =>
+      have hl := hm r hr
+      unfold distortion at hl
+      simp only [surplus]
+      linarith [shortfall A D q f, shortfall A D r f]
+  · exact fun h ↦ h q hq
 
 def client : Project := ⟨1/4, 2, 0, 2, by norm_num, by norm_num, le_rfl, by norm_num⟩
 
