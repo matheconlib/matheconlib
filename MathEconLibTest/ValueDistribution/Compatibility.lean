@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -587,6 +587,49 @@ example :
   rw [ValueDistribution.expectedAllocation_postedPriceProblem]
   unfold ValueDistribution.probAtLeast
   simp [ProbabilityMeasure.coeFn_def]
+
+/-- An interior optimum with positive CDF slope satisfies the virtual-value
+equation without any restriction on atoms away from the optimum. -/
+example (density : ℝ → ℝ) (r k : ℝ) (hp : price ∈ Ioo lowestType highestType)
+    (hcdf : HasDerivAt (cdf (D : Measure ℝ)) (density price) price)
+    (hd : 0 < density price)
+    (hmax : IsLocalMaxOn
+      (fun x ↦ D.sellerProfit (postedPriceProblem lowestType highestType x) r k)
+      (Icc lowestType highestType) price) :
+    D.virtualValue density price = r := by
+  have hprofit := D.hasDerivAt_sellerProfit_postedPriceProblem_of_hasDerivAt_cdf
+    lowestType highestType density r k price hcdf
+  have hzero := (hmax.isLocalMax (Icc_mem_nhds hp.1 hp.2)).hasDerivAt_eq_zero hprofit
+  exact (div_eq_iff hd.ne').mpr (sub_eq_zero.mp (neg_eq_zero.mp hzero))
+
+/-- A single certain value precludes global atomlessness, but every lower
+quote still has unit marginal profit, regardless of continuation or cost. -/
+example (value r k : ℝ) (h : price < value) :
+    HasDerivAt (fun x ↦ ValueDistribution.sellerProfit (diracProba value)
+      (postedPriceProblem lowestType highestType x) r k) 1 price := by
+  have hcdf : HasDerivAt (cdf (Measure.dirac value)) 0 price := by
+    apply (hasDerivAt_const price (0 : ℝ)).congr_of_eventuallyEq
+    filter_upwards [Iio_mem_nhds h] with x hx
+    simp [cdf_eq_real, measureReal_def, hx.not_ge]
+  have hd := ValueDistribution.hasDerivAt_sellerProfit_postedPriceProblem_of_hasDerivAt_cdf
+    (diracProba value) lowestType highestType (fun _ ↦ 0) r k price hcdf
+  simpa [ValueDistribution.virtualSurplusWeight, ValueDistribution.probAtLeast,
+    ProbabilityMeasure.coeFn_def, h.le] using hd
+
+/-- At the tie itself no demand slope is possible: it would make the
+point-mass CDF continuous across a jump from zero to one. -/
+example (d : ℝ) :
+    ¬ HasDerivAt (ValueDistribution.probAtLeast (diracProba price)) (-d) price := by
+  intro hd
+  have hc : ContinuousAt (cdf (Measure.dirac price)) price :=
+    ((ValueDistribution.hasDerivAt_probAtLeast_iff_hasDerivAt_cdf
+      (diracProba price) price d).mp hd).continuousAt
+  have h : cdf (Measure.dirac price) price ≤ 0 := by
+    apply le_of_tendsto (hc.continuousWithinAt (s := Iio price))
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    simp [cdf_eq_real, measureReal_def, hx.not_ge]
+  apply not_le_of_gt (zero_lt_one : (0 : ℝ) < 1)
+  simpa [cdf_eq_real, measureReal_def] using h
 
 end PostedPrice
 
