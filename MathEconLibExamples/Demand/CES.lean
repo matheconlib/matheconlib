@@ -11,6 +11,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -20,6 +21,9 @@ import Mathlib.Tactic.NormNum
 * A household that buys an import and a local good: `import_and_local_demand`,
   `import_price_index`, and `cheaper_import`.
 * Zero weights and essential goods: `zero_weight_demand` and `essential_good`.
+* A variety that is liked more, or a city with more varieties: `taste_weight_demand`,
+  `city_mass_demand`, `city_mass_price_index`, and `city_mass_total_sales`. The two cases have the
+  same total sales and different spending per variety.
 * A continuum of goods on `[0, 1]`: `continuum_price_index` and `continuum_demand`.
 * A firm that uses capital and labor: `capital_labor_unit_cost`, `capital_labor_inputs`, and
   `capital_labor_numbers`.
@@ -28,7 +32,7 @@ import Mathlib.Tactic.NormNum
 @[expose] public section
 
 open MeasureTheory MathEconLib.Choice MathEconLib.Preferences MathEconLib.Demand
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MathEconLib.Examples.Demand.CES
 
@@ -69,6 +73,82 @@ theorem zero_weight_demand {σ E : ℝ} (hσ : 1 < σ) (hE : 0 ≤ E) {p : Fin 2
   · simp only [Fin.sum_univ_two, hpow]
     simp
     field_simp
+
+/-- Two cities make one variety each, and the variety of city 0 has weight two. Both prices are one,
+`σ = 2`, and the budget is three. The household buys two units of the variety of city 0 and one unit
+of the other. Every city has mass one here, so spending per variety and total sales are the same,
+two and one. -/
+theorem taste_weight_demand :
+    maximizers (Preference.ofUtility (cesAggregator Measure.count 2 ![2, 1]))
+        {q : Fin 2 → ℝ | (∀ i, 0 ≤ q i) ∧ ∑ i, (![1, 1] : Fin 2 → ℝ) i * q i ≤ 3} =
+      {![2, 1]} := by
+  rw [maximizers_cesAggregator_finite (by norm_num) (by norm_num) (by norm_num)
+    (by intro i; fin_cases i <;> simp) ⟨0, by simp⟩ (by intro i; fin_cases i <;> simp)]
+  congr 1
+  funext i
+  fin_cases i <;> norm_num [Fin.sum_univ_two]
+
+/-- Two cities that each make identical varieties. City 0 has a mass two of them, and city 1 has a
+mass one. -/
+noncomputable abbrev cityMass : Measure (Fin 2) := (2 : ℝ≥0) • Measure.dirac 0 + Measure.dirac 1
+
+/-- The masses of the two cities. -/
+lemma cityMass_real (i : Fin 2) : cityMass.real {i} = ![2, 1] i := by
+  fin_cases i <;> simp [cityMass, Measure.real]
+
+private lemma integral_cityMass (f : Fin 2 → ℝ) : ∫ i, f i ∂cityMass = 2 * f 0 + f 1 := by
+  rw [integral_fintype Integrable.of_finite, Fin.sum_univ_two, cityMass_real, cityMass_real]
+  simp
+
+private lemma ae_cityMass_iff {f g : Fin 2 → ℝ} : f =ᵐ[cityMass] g ↔ f = g := by
+  rw [Filter.EventuallyEq, ae_iff_of_countable, funext_iff]
+  refine forall_congr' fun i => ⟨fun h => h ?_, fun h _ => h⟩
+  fin_cases i <;> simp [cityMass]
+
+/-- City 0 now has a mass two of varieties instead of one that is liked more. All weights are one,
+and prices, `σ`, and the budget are as in `taste_weight_demand`. The household buys one unit of each
+variety. Spending per variety is one in both cities. Total sales multiply it by the mass of the
+city, so they are two and one. The budget limits the sum of total sales. -/
+theorem city_mass_demand :
+    maximizers (Preference.ofUtility (cesAggregator cityMass 2 fun _ => 1))
+        {q : Fin 2 → ℝ | (∀ i, 0 ≤ q i) ∧
+          ∑ i, cityMass.real {i} * ((![1, 1] : Fin 2 → ℝ) i * q i) ≤ 3} = {![1, 1]} := by
+  have hp : ∀ i, 0 < (![1, 1] : Fin 2 → ℝ) i := by intro i; fin_cases i <;> simp
+  have hM : ∫ i, (1 : ℝ) * (![1, 1] : Fin 2 → ℝ) i ^ ((1 : ℝ) - 2) ∂cityMass = 3 := by
+    rw [integral_cityMass]; norm_num
+  have hD : cesDemand cityMass 2 (fun _ => 1) ![1, 1] 3 = ![1, 1] := by
+    funext i
+    rw [cesDemand_eq (by norm_num) hp (by rw [hM]; norm_num), hM]
+    fin_cases i <;> norm_num
+  have key (q : Fin 2 → ℝ) (hq : ∀ i, 0 ≤ q i) :=
+    mem_maximizers_cesAggregator_iff_ae_eq_cesDemand (μ := cityMass) (σ := 2) (E := 3)
+      (b := fun _ => 1) (p := ![1, 1]) (q := q) (by norm_num) (by norm_num) (by norm_num)
+      (fun _ => zero_le_one) hp Integrable.of_finite (by rw [hM]; norm_num) hq
+  simp only [hD, ae_cityMass_iff, Integrable.of_finite, true_and,
+    integral_fintype Integrable.of_finite, smul_eq_mul] at key
+  ext q
+  exact ⟨fun h => (key q h.1.1).1 h, fun h => (key q fun i => h ▸ (hp i).le).2 h⟩
+
+/-- A mass two of varieties with unit weights gives the same price index as one variety of weight
+two. The formula is meant for positive prices and for `σ > 0` with `σ ≠ 1`. -/
+theorem city_mass_price_index (σ : ℝ) (p : Fin 2 → ℝ) :
+    cesPriceIndex cityMass σ (fun _ => 1) p = cesPriceIndex Measure.count σ ![2, 1] p := by
+  rw [cesPriceIndex, cesPriceIndex, integral_cityMass, integral_count, Fin.sum_univ_two]
+  simp
+
+/-- Total sales of each city are the same whether city 0 has a mass two of varieties with unit
+weights, on the left, or one variety of weight two, on the right. On the left, `p i * cesDemand …`
+is spending per variety, and the mass turns it into total sales. As in `city_mass_price_index`,
+prices are meant to be positive, and `σ > 0` with `σ ≠ 1`.
+
+The two must enter once, as a mass or as a weight. With both, it counts twice. In the example of
+`city_mass_demand`, total sales would then be `12 / 5` and `3 / 5`, a ratio of four instead of
+two. -/
+theorem city_mass_total_sales (σ E : ℝ) (p : Fin 2 → ℝ) (i : Fin 2) :
+    cityMass.real {i} * (p i * cesDemand cityMass σ (fun _ => 1) p E i) =
+      p i * cesDemand Measure.count σ ![2, 1] p E i := by
+  rw [cityMass_real, cesDemand, cesDemand, city_mass_price_index]
+  ring
 
 /-- Lebesgue measure on a continuum of goods indexed by `[0, 1]`. -/
 noncomputable abbrev unitGoods : Measure (Set.Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
