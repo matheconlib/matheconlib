@@ -80,9 +80,10 @@ theorem strictGainCount_le_of_paretoImprovement_chain [Fintype I]
 /-- Each Pareto improvement spends at least one unit of the remaining rank budget.
 The ranks only need to represent the preferences and may use different scales.
 The bound charges neither the number of feasible outcomes nor the number of ties.
-For reassignment of n bundles ranked from zero through n - 1 this gives the
-n(n - 1) bound in PR #1876 without assumptions about which trades are available. -/
-theorem card_le_of_paretoImprovement_chain [Fintype I]
+For N agents reassigned among N fixed bundles, with individual ranks in {0, …, N−1},
+the chain has length at most N(N−1). If at least two agents strictly improve at every
+step, the stronger theorem gives N(N−1)/2. -/
+theorem length_le_of_paretoImprovement_chain [Fintype I]
     (rank : I → X → ℕ) (hr : ∀ i, (R i).IsRepresentedBy (rank i))
     (path : ℕ → X) (n : ℕ)
     (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
