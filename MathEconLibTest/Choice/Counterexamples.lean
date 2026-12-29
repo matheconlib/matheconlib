@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Yuanhongde Wang
 -/
 module
 
@@ -191,6 +191,46 @@ theorem not_monotone_ncard_acceptAll :
   change ({0} : Set ℕ).ncard ≤ (Set.univ : Set ℕ).ncard at hle
   have hinfinite : (Set.univ : Set ℕ).Infinite := Set.infinite_univ
   simp [hinfinite.ncard] at hle
+
+/-- Extended size, unlike natural size, works for the identity choice rule. -/
+theorem monotone_encard_acceptAll (α : Type*) :
+    Monotone (fun Y => (acceptAll α Y).encard) := by
+  have hpi : (acceptAll α).PathIndependent := fun _ _ => rfl
+  exact hpi.sizeMonotone_iff_monotone_encard.mp (sizeMonotone_acceptAll α)
+
+/-- Accepting every finite menu and nothing from infinite menus is substitutable,
+finite-valued and satisfies the finite-menu law, yet fails the unrestricted law. -/
+theorem finite_menu_law_not_sufficient :
+    ∃ C : ChoiceFunction ℕ, C.Substitutable ∧ C.FiniteValued ∧ C.SizeMonotone ∧
+      ¬ C.PathIndependent ∧ ¬ Monotone (fun Y => (C Y).encard) := by
+  classical
+  let C : ChoiceFunction ℕ :=
+    { toFun := fun Y => if Y.Finite then Y else ∅
+      choose_subset := fun Y => by split <;> simp }
+  have finite (Y : Set ℕ) (h : Y.Finite) : C Y = Y := ite_eq_left h
+  have bad : ¬ Monotone (fun Y => (C Y).encard) := by
+    intro h
+    have hle : (C {0}).encard ≤ (C Set.univ).encard := h (Set.subset_univ _)
+    have empty : C Set.univ = ∅ := ite_eq_right Set.infinite_univ
+    rw [finite _ (Set.finite_singleton _), empty] at hle
+    simp at hle
+  have law : C.SizeMonotone := by
+    intro Y Z hZ hYZ
+    rw [finite _ hZ, finite _ (hZ.subset hYZ)]
+    exact Set.ncard_le_ncard hYZ hZ
+  refine ⟨C, ?_, ?_, law, fun hpi => bad (hpi.sizeMonotone_iff_monotone_encard.mp law), bad⟩
+  · apply substitutable_iff_chernoff.mpr
+    intro Y Z hYZ x hx
+    by_cases hZ : Z.Finite
+    · rw [finite Y (hZ.subset hYZ)]
+      exact hx.2
+    · have empty : C Z = ∅ := ite_eq_right hZ
+      exact (Set.notMem_empty x (empty ▸ hx.1)).elim
+  · intro Y
+    change (if Y.Finite then Y else ∅).Finite
+    split
+    · assumption
+    · exact Set.finite_empty
 
 end Counterexamples
 

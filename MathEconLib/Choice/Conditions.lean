@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Yuanhongde Wang
 -/
 module
 
@@ -29,6 +29,8 @@ path independence, and relationships among these conditions. In particular:
   aggregate demand, without requiring a finite alternative type.
 * Path independence is equivalent to substitutability and consistency without
   any finiteness assumption.
+* For path-independent rules the finite-menu law of aggregate demand extends to
+  all menus using extended choice size, even when choices can be infinite.
 
 ## References
 
@@ -455,6 +457,65 @@ theorem pathIndependent_iff_substitutable_and_consistent :
     C.PathIndependent ↔ C.Substitutable ∧ C.Consistent :=
   ⟨fun hpi => ⟨hpi.substitutable, hpi.consistent⟩,
    fun h => h.1.pathIndependent h.2⟩
+
+/-- For a path-independent rule the finite-menu law of aggregate demand is equivalent
+to monotonicity of extended choice size on *all* menus. Here `Set.encard` counts every
+infinite set as `⊤`; this does not compare distinct infinite cardinals.
+
+If the larger choice is finite and the smaller menu selects more alternatives, keep
+just one more than the size of the larger choice. Substitutability makes this finite
+witness self-chosen. Adding the larger choice restores exactly that choice by IRC,
+contradicting the law on two finite menus. -/
+theorem PathIndependent.sizeMonotone_iff_monotone_encard (hpi : C.PathIndependent) :
+    C.SizeMonotone ↔ Monotone (fun Y => (C Y).encard) := by
+  constructor
+  · intro hload Y Z hYZ
+    change (C Y).encard ≤ (C Z).encard
+    by_contra! hlt
+    have hZ := Set.encard_lt_top_iff.mp (lt_of_lt_of_le hlt le_top)
+    rw [← hZ.cast_ncard_eq] at hlt
+    have hbound : ↑((C Z).ncard + 1) ≤ (C Y).encard := by
+      rw [Nat.cast_add, Nat.cast_one]
+      exact (ENat.add_one_le_iff (ENat.natCast_ne_top _)).mpr hlt
+    obtain ⟨T, hTY, hcard⟩ := Set.exists_subset_encard_eq hbound
+    have hT := Set.finite_of_encard_eq_coe hcard
+    have hself : C T = T := Set.Subset.antisymm (C.choose_subset _) fun _ hx =>
+      hpi.substitutable.mem_of_subset (hTY.trans (C.choose_subset _)) (hTY hx) hx
+    have hrestore : C (T ∪ C Z) = C Z :=
+      hpi.consistent Set.subset_union_right
+        (Set.union_subset (hTY.trans ((C.choose_subset Y).trans hYZ)) (C.choose_subset _))
+    have hle := hload.ncard_le_of_finite (hT.union hZ) Set.subset_union_left
+    rw [hself, hrestore] at hle
+    rw [← hT.cast_ncard_eq, Nat.cast_inj] at hcard
+    exact Nat.not_succ_le_self _ (hcard ▸ hle)
+  · intro h Y Z hZ hYZ
+    have hle : (C Y).encard ≤ (C Z).encard := h hYZ
+    have hfin : (C Z).Finite := hZ.subset (C.choose_subset Z)
+    rw [← hfin.cast_ncard_eq] at hle
+    exact (Set.encard_le_coe_iff_finite_ncard_le.mp hle).2
+
+/-- Under path independence, only the *choice* from the larger menu needs to be
+finite to compare natural cardinalities. Neither menu need be finite. -/
+theorem SizeMonotone.ncard_le_of_finite_choice (hload : C.SizeMonotone)
+    (hpi : C.PathIndependent) {Y Z : Set α} (hZ : (C Z).Finite) (hYZ : Y ⊆ Z) :
+    (C Y).ncard ≤ (C Z).ncard := by
+  have hle : (C Y).encard ≤ (C Z).encard :=
+    hpi.sizeMonotone_iff_monotone_encard.mp hload hYZ
+  rw [← hZ.cast_ncard_eq] at hle
+  exact (Set.encard_le_coe_iff_finite_ncard_le.mp hle).2
+
+/-- For finite-valued substitutable rules satisfying the finite-menu law, path
+independence is exactly what extends natural-size monotonicity to arbitrary menus. -/
+theorem Substitutable.pathIndependent_iff_monotone_ncard (hsub : C.Substitutable)
+    (hload : C.SizeMonotone) (hfin : C.FiniteValued) :
+    C.PathIndependent ↔ Monotone (fun Y => (C Y).ncard) := by
+  constructor
+  · exact fun hpi _ Z hYZ => hload.ncard_le_of_finite_choice hpi (hfin Z) hYZ
+  · intro h
+    apply hsub.pathIndependent
+    intro Y Z hCY hZY
+    have hchoice : C Y ⊆ C Z := fun _ hx => hsub.mem_of_subset hZY hx (hCY hx)
+    exact (Set.eq_of_subset_of_ncard_le hchoice (h hZY) (hfin Z)).symm
 
 end Relationships
 
