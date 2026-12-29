@@ -90,6 +90,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
+public import MathEconLib.ForMathlib.Order.AntitoneFixedPoint
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
@@ -175,6 +176,7 @@ public import MathEconLib.Matching.Contracts.Basic
 public import MathEconLib.Matching.Contracts.Completion
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Attainment
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Basic
+public import MathEconLib.Matching.Contracts.CumulativeOffer.Invariants
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Policies
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
@@ -234,6 +236,7 @@ public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.RewardVariance
+public import MathEconLib.Probability.FinDist.ShortfallSlack
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance

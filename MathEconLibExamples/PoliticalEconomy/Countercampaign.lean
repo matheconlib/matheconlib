@@ -64,12 +64,12 @@ def swing (D : ValueDistribution) (mean : ℝ) : ℝ :=
 
 /-- Votes recovered if the fraction of receptive in-group voters is u. -/
 def recovery (u : ℝ) : ℝ :=
-  (1 - e.weight) * r.swing r.outside e.mean + e.weight * u * r.swing e.income e.mean
+  (1 - e.weight) * r.swing r.outside e.ordinary + e.weight * u * r.swing e.income e.ordinary
 
 /-- The effect of substituting non-investigators for investigators. -/
 theorem audience_difference (u : ℝ) :
     r.recovery e u - r.recovery e (1 - u) =
-      e.weight * (2 * u - 1) * r.swing e.income e.mean := by
+      e.weight * (2 * u - 1) * r.swing e.income e.ordinary := by
   unfold recovery
   ring
 
@@ -114,7 +114,7 @@ theorem recovery_mono (h : e.Regular) (hs : 0 ≤ r.shift) :
 
 theorem recovered_nonneg (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift) (f : ℝ) :
     0 ≤ r.recovered e f := by
-  have h₀ (D : ValueDistribution) : 0 ≤ r.swing D e.mean :=
+  have h₀ (D : ValueDistribution) : 0 ≤ r.swing D e.ordinary :=
     sub_nonneg.mpr (monotone_probBelow _ (le_add_of_nonneg_right hs))
   have hu : 0 ≤ 1 - e.accepts f := sub_nonneg.mpr (e.search.probAtLeast_le_one _)
   exact add_nonneg (mul_nonneg (sub_nonneg.mpr hw) (h₀ _))
@@ -123,7 +123,7 @@ theorem recovered_nonneg (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shi
 theorem recovered_mono (h : e.Regular) (hs : 0 ≤ r.shift) :
     MonotoneOn (r.recovered e) (Icc 0 1) :=
   fun _ hf _ hg hfg ↦ recovery_mono h hs (sub_le_sub_left
-    (Election.accepts_antitone h hf hg hfg) _)
+    (Election.accepts_antitone h.prior h.protection hf hg hfg) _)
 
 /-- Higher anticipated fabrication raises the expected loss from a reply. -/
 theorem penalty_mono (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift)
@@ -140,6 +140,12 @@ theorem netCutoff_antitone (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.s
   exact div_le_div_of_nonneg_right (sub_le_sub (e.gain_antitone h hu hv huv)
     (penalty_mono h hw hs hp hu hv huv)) h.funds.le
 
+/-- The sender’s response discrepancy certifies the error even with a reply. -/
+theorem abs_sub_le_residual (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 ≤ r.shift)
+    (hp : 0 < r.price) {f g : ℝ} (hf : f ∈ Icc (0 : ℝ) 1) (hg : r.Equilibrium e g) :
+    |f - g| ≤ |e.cost.probBelow (r.netCutoff e f) - f| :=
+  e.cost.abs_sub_le_residual (netCutoff_antitone h hw hs hp) hf hg.1 hg.2
+
 /-- Equilibrium frequency with a credible countercampaign. No density bound is needed
 under the audience rule from the text. -/
 theorem existsUnique_equilibrium (h : e.Regular) (hw : e.weight ≤ 1)
@@ -147,7 +153,7 @@ theorem existsUnique_equilibrium (h : e.Regular) (hw : e.weight ≤ 1)
     [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)]
     [NullSingletonClass (e.cost : Measure ℝ)] [NullSingletonClass (r.noise : Measure ℝ)] :
     ∃! f, r.Equilibrium e f := by
-  obtain ⟨ha, hg⟩ := e.continuous_accepts_gain h
+  obtain ⟨ha, hg⟩ := e.continuous_accepts_gain h.prior
   have hr : ContinuousOn (r.recovered e) (Icc (0 : ℝ) 1) :=
     continuousOn_const.add ((continuousOn_const.mul (continuousOn_const.sub ha)).mul
       continuousOn_const)

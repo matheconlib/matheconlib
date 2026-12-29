@@ -7,6 +7,7 @@ module
 
 import MathEconLib.ValueDistribution
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.Tactic.Linarith
 
 /-! # Cost cutoffs through the public value-distribution API -/
 
@@ -36,3 +37,33 @@ example (D : ValueDistribution) [NullSingletonClass (D : Measure ℝ)]
     (B : ℝ → ℝ) (hc : ContinuousOn B (Icc 0 1)) (ha : AntitoneOn B (Icc 0 1)) :
     ∃! f, f ∈ Icc (0 : ℝ) 1 ∧ D.probBelow (B f) = f :=
   D.existsUnique_probBelow_fixedPoint hc ha
+
+example (D : ValueDistribution) (K : ℝ → ℝ) (ha : AntitoneOn K (Icc 0 1))
+    {f g : ℝ} (hf : f ∈ Icc (0 : ℝ) 1) (hg : g ∈ Icc (0 : ℝ) 1)
+    (he : D.probBelow (K g) = g) : |f - g| ≤ |D.probBelow (K f) - f| :=
+  D.abs_sub_le_residual ha hf hg he
+
+/-- A point mass at zero enters exactly when the proposed rate is below half.
+The benefit is continuous and decreasing, yet no rate reproduces itself. -/
+example :
+    let D : ValueDistribution := ⟨Measure.dirac 0, inferInstance⟩
+    ¬ ∃ f ∈ Icc (0 : ℝ) 1, D.probBelow (1 / 2 - f) = f := by
+  intro D
+  rintro ⟨f, _, hf⟩
+  rw [D.probBelow_eq_measure_Iio] at hf
+  change (Measure.dirac (0 : ℝ)).real (Iio (1 / 2 - f)) = f at hf
+  rw [Measure.real, Measure.dirac_apply] at hf
+  by_cases h : (0 : ℝ) ∈ Iio (1 / 2 - f)
+  · rw [Set.indicator_of_mem h, Pi.one_apply, ENNReal.toReal_one] at hf
+    rw [mem_Iio] at h
+    linarith
+  · rw [Set.indicator_of_notMem h, ENNReal.toReal_zero] at hf
+    rw [mem_Iio] at h
+    linarith
+
+/-- Two clients use the same first-moment calculation for different income laws. -/
+example {a b : ℝ} (h : a < b) :
+    Integrable (fun y ↦ y) (ValueDistribution.uniformInterval a b h : Measure ℝ) ∧
+    (∫ y, y ∂(ValueDistribution.uniformInterval a b h : Measure ℝ)) = (a + b) / 2 :=
+  ⟨ValueDistribution.uniformInterval_integrable_id h,
+    ValueDistribution.uniformInterval_integral_id h⟩

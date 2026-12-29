@@ -43,8 +43,8 @@ def proVoters (loss residual taxGap f w : ℝ) : Set (ℝ × ℝ) :=
   {v | let p := posterior e.q f
        let checks := v.1 + p * min (e.r + residual) loss + (1 - p) * min e.r 0 <
          min (e.r + p * residual) (p * loss)
-       if checks then 0 < taxGap * (e.mean - v.2) + w
-       else 0 < taxGap * (e.mean - v.2) - p * e.damage * (taxGap * e.base)}
+       if checks then 0 < taxGap * (e.ordinary - v.2) + w
+       else 0 < taxGap * (e.ordinary - v.2) - p * e.damage * (taxGap * e.base)}
 
 /-- Independence makes the two rectangles for investigators and non-investigators
 have product masses. Only the first rectangle changes when the opponent replies. -/
@@ -53,18 +53,18 @@ theorem proVoters_mass (w : ℝ) {loss residual taxGap f : ℝ}
     (ht : e.r ≤ loss - residual) (hg : 0 < taxGap) :
     ((e.search : Measure ℝ).prod (e.income : Measure ℝ)).real
       (e.proVoters loss residual taxGap f w) =
-      (1 - e.accepts f) * e.income.probBelow (e.mean + w / taxGap) +
+      (1 - e.accepts f) * e.income.probBelow (e.ordinary + w / taxGap) +
         e.accepts f * e.income.probBelow (e.threshold f) := by
   let t := searchCutoff e.q e.r f
   have hs : e.proVoters loss residual taxGap f w =
-      (Iio t ×ˢ Iio (e.mean + w / taxGap)) ∪ (Ici t ×ˢ Iio (e.threshold f)) := by
+      (Iio t ×ˢ Iio (e.ordinary + w / taxGap)) ∪ (Ici t ×ˢ Iio (e.threshold f)) := by
     ext v
     simp only [proVoters, mem_ofPred_eq, search_iff e.q f e.r loss residual _ hr hu ht,
       Reply.receptive_iff hg, vote_iff hg, mem_union, mem_prod, mem_Iio, mem_Ici, threshold, t]
     by_cases h : v.1 < searchCutoff e.q e.r f
     · simp [h, h.not_ge]
     simp [h, le_of_not_gt h]
-  have hd : Disjoint (Iio t ×ˢ Iio (e.mean + w / taxGap)) (Ici t ×ˢ Iio (e.threshold f)) :=
+  have hd : Disjoint (Iio t ×ˢ Iio (e.ordinary + w / taxGap)) (Ici t ×ˢ Iio (e.threshold f)) :=
     Set.disjoint_left.mpr fun _ h₁ h₂ ↦ (not_le.mpr h₁.1) h₂.1
   rw [hs, measureReal_union hd (measurableSet_Ici.prod measurableSet_Iio),
     measureReal_prod_prod, measureReal_prod_prod, ← compl_Iio, measureReal_compl measurableSet_Iio,
@@ -100,14 +100,14 @@ theorem response_eq_supply {loss residual taxGap f : ℝ} (outside : ℝ) (hp : 
   rfl
 
 /-- If protection is worthwhile at the prior, it remains so after every warning. -/
-theorem protection_of_prior {loss residual f : ℝ} (h : e.Regular)
+theorem protection_of_prior {loss residual f : ℝ} (hq : e.q ∈ Ioc (0 : ℝ) 1) (hr : 0 ≤ e.r)
     (hprotect : e.r ≤ e.q * (loss - residual)) (hf : f ∈ Icc (0 : ℝ) 1) :
     e.r ≤ posterior e.q f * (loss - residual) ∧ e.r ≤ loss - residual := by
-  have hl : 0 ≤ loss - residual := by nlinarith [h.protection, h.prior.1]
-  have hp := posterior_antitone h.prior hf (right_mem_Icc.mpr zero_le_one) hf.2
+  have hl : 0 ≤ loss - residual := by nlinarith [hq.1]
+  have hp := posterior_antitone hq hf (right_mem_Icc.mpr zero_le_one) hf.2
   rw [show posterior e.q 1 = e.q by simp [posterior]] at hp
   exact ⟨hprotect.trans (mul_le_mul_of_nonneg_right hp hl),
-    hprotect.trans (mul_le_of_le_one_left hl h.prior.2)⟩
+    hprotect.trans (mul_le_of_le_one_left hl hq.2)⟩
 
 /-- Existence and uniqueness stated directly in terms of the individual decisions.
 A sufficient uniform protection condition is to require protection to be worthwhile
@@ -119,7 +119,7 @@ theorem existsUnique_supply (h : e.Regular)
     ∃! f, f ∈ Icc (0 : ℝ) 1 ∧ e.supply outside loss residual taxGap f = f := by
   have he (f : ℝ) (hf : f ∈ Icc (0 : ℝ) 1) :
       e.response f = e.supply outside loss residual taxGap f := by
-    obtain ⟨hu, ht⟩ := e.protection_of_prior h hprotect hf
+    obtain ⟨hu, ht⟩ := e.protection_of_prior h.prior h.protection hprotect hf
     exact e.response_eq_supply outside h.funds h.protection hu ht hg
   obtain ⟨f, hf, hu⟩ := e.existsUnique_equilibrium h
   exact ⟨f, ⟨hf.1, (he f hf.1).symm.trans hf.2⟩, fun g h' ↦
@@ -134,7 +134,7 @@ variable (r : Reply) (e : Election)
 /-- Votes for redistribution after a fabrication. The out-group already knows the
 state. Its members and in-group investigators both respond to the extra cost w. -/
 def ballots (loss residual taxGap f w : ℝ) : ℝ :=
-  (1 - e.weight) * (r.outside : Measure ℝ).real {y | 0 < taxGap * (e.mean - y) + w} +
+  (1 - e.weight) * (r.outside : Measure ℝ).real {y | 0 < taxGap * (e.ordinary - y) + w} +
     e.weight * ((e.search : Measure ℝ).prod (e.income : Measure ℝ)).real
       (e.proVoters loss residual taxGap f w)
 
@@ -144,10 +144,10 @@ private theorem ballots_eq (w : ℝ)
     (hr : 0 ≤ e.r) (hu : e.r ≤ posterior e.q f * (loss - residual))
     (ht : e.r ≤ loss - residual) (hg : 0 < taxGap) :
     r.ballots e loss residual taxGap f w =
-      (1 - e.weight) * r.outside.probBelow (e.mean + w / taxGap) +
-      e.weight * ((1 - e.accepts f) * e.income.probBelow (e.mean + w / taxGap) +
+      (1 - e.weight) * r.outside.probBelow (e.ordinary + w / taxGap) +
+      e.weight * ((1 - e.accepts f) * e.income.probBelow (e.ordinary + w / taxGap) +
         e.accepts f * e.income.probBelow (e.threshold f)) := by
-  have ho : {y | 0 < taxGap * (e.mean - y) + w} = Iio (e.mean + w / taxGap) :=
+  have ho : {y | 0 < taxGap * (e.ordinary - y) + w} = Iio (e.ordinary + w / taxGap) :=
     Set.ext fun _ ↦ receptive_iff hg _ _ _
   rw [ballots, ho, e.proVoters_mass w hr hu ht hg, ← probBelow_eq_measure_Iio]
 
@@ -169,7 +169,7 @@ def supply (loss residual taxGap w f : ℝ) : ℝ :=
   let extra := r.ballots e loss residual taxGap f w - before
   let replies := (r.noise : Measure ℝ).real {a | r.price * (r.fixed + a) < extra}
   (e.cost : Measure ℝ).real {k | e.price * k + replies * extra <
-    e.support (r.outside.probBelow e.mean) 0 f - before}
+    e.support (r.outside.probBelow e.ordinary) 0 f - before}
 
 /-- The same equilibrium frequency solves the game expressed in individual payoffs.
 This equivalence holds even at atoms, with both candidates declining to act at a tie. -/
@@ -177,9 +177,9 @@ theorem equilibrium_iff_supply (h : e.Regular) (hp : 0 < r.price)
     (hprotect : e.r ≤ e.q * (loss - residual)) (hg : 0 < taxGap) (hs : r.shift = w / taxGap) :
     r.Equilibrium e f ↔ f ∈ Icc (0 : ℝ) 1 ∧ r.supply e loss residual taxGap w f = f := by
   refine and_congr_right fun hf ↦ ?_
-  obtain ⟨hu, ht⟩ := e.protection_of_prior h hprotect hf
+  obtain ⟨hu, ht⟩ := e.protection_of_prior h.prior h.protection hprotect hf
   have hb : r.ballots e loss residual taxGap f 0 =
-      e.support (r.outside.probBelow e.mean) (e.accepts f) f := by
+      e.support (r.outside.probBelow e.ordinary) (e.accepts f) f := by
     rw [r.ballots_eq e 0 h.protection hu ht hg, zero_div, add_zero, Election.support]
   have hj : (r.noise : Measure ℝ).real {a | r.price * (r.fixed + a) < r.recovered e f} =
       r.noise.probBelow (r.trigger e f) := by

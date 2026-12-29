@@ -62,6 +62,7 @@ import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Optimization.QuadraticKnapsack
+import MathEconLibTest.ForMathlib.Order.AntitoneFixedPoint
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
@@ -119,6 +120,8 @@ import MathEconLibTest.Matching.CountingFoundations
 import MathEconLibTest.Matching.CountingFoundationsApplications
 import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
+import MathEconLibTest.Matching.CumulativeOfferInvariants
+import MathEconLibTest.Matching.CumulativeOfferInvariantsPublicImport
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
@@ -178,6 +181,7 @@ import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
+import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples

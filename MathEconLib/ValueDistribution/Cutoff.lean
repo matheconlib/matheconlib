@@ -5,6 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
+public import MathEconLib.ForMathlib.Order.AntitoneFixedPoint
 public import MathEconLib.ValueDistribution.StochasticDominance
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
@@ -111,6 +112,16 @@ theorem le_fixedPoint_of_le_probBelow {K : ℝ → ℝ} (D : ValueDistribution)
     f ≤ g := by
   by_contra! hgf
   exact hgf.not_ge (h.trans ((D.monotone_probBelow (ha hg hf hgf.le)).trans he.le))
+
+/-- A trial rate is within its absolute response discrepancy of any fixed point.
+This statement does not require atomless costs or imply existence. -/
+theorem abs_sub_le_residual {K : ℝ → ℝ} (D : ValueDistribution)
+    (ha : AntitoneOn K (Icc 0 1)) {f g : ℝ} (hf : f ∈ Icc (0 : ℝ) 1)
+    (hg : g ∈ Icc (0 : ℝ) 1) (he : D.probBelow (K g) = g) :
+    |f - g| ≤ |D.probBelow (K f) - f| := by
+  have hm : AntitoneOn (fun t ↦ D.probBelow (K t)) (Icc 0 1) :=
+    fun _ hu _ hv huv ↦ D.monotone_probBelow (ha hu hv huv)
+  exact hm.abs_sub_le_abs_residual_of_fixedPoint hf hg he
 
 /-- A continuous, weakly decreasing benefit gives a unique participation rate
 for an atomless cost distribution. No bound on the slope is needed. -/

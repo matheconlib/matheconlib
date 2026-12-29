@@ -19,7 +19,8 @@ of types below that cutoff must reproduce the probability used by voters.
 
 The proof works with two sufficient statistics. The transfer base is (1 − p)Δy,
 where p is the out-group population share. The in-group electorate share is 1 − ℓ,
-which may differ from 1 − p. Mean income and the income laws are taken as inputs.
+which may differ from 1 − p. The reduced form takes voting
+cutoffs as inputs. The population construction derives them from group income laws.
 We work in the protection regime of `search_iff`.
 
 Edward L. Glaeser (2005), *The Political Economy of Hatred*, QJE 120(1), 45–86,
@@ -34,18 +35,26 @@ open MathEconLib MathEconLib.ValueDistribution MeasureTheory Set
 
 namespace MathEconLibExamples.Hatred
 
-/-- Reduced parameters for the election in the harmless state. -/
-structure Election where
-  /-- Prior probability of harm. -/
+/-- A voter compares income to the ordinary cutoff. A believer subtracts the
+perceived harm from the change in out-group resources. Under a general income tax
+alone, the two inputs are mean income and its difference from out-group income.
+Targeted transfers shift both inputs without changing either group mean. -/
+structure VotingCutoffs where
+  /-- Income cutoff for an in-group voter who knows the group is harmless. -/
+  ordinary : ℝ
+  /-- Change in out-group resources per unit increase in the general tax. -/
+  base : ℝ
+
+/-- Reduced parameters for the election in the harmless state. A population and
+policy determine these inputs. The signs in `Regular` apply to the poor-out-group
+comparison, while the vote accounting also applies to a rich out-group. -/
+structure Election extends VotingCutoffs where
+  /-- Prior probability of harm. When q = 1 the harmless state is off path. -/
   q : ℝ
   /-- Price of self-protection. -/
   r : ℝ
   /-- Damage per unit of out-group resources after protection, δd. -/
   damage : ℝ
-  /-- Population mean income, the voting cutoff without a warning. -/
-  mean : ℝ
-  /-- Mean income minus mean out-group income. -/
-  base : ℝ
   /-- Share of votes held by the in-group. -/
   weight : ℝ
   /-- Marginal electoral opportunity cost of funds. -/
@@ -71,17 +80,18 @@ theorem accepts_eq_expectedAllocation (lo hi f : ℝ) :
       (SingleParameterProblem.postedPriceProblem lo hi (searchCutoff e.q e.r f)) :=
   (e.search.expectedAllocation_postedPriceProblem lo hi _).symm
 
-/-- Highest income at which a believer weakly favors redistribution. -/
-def threshold (f : ℝ) : ℝ := e.mean - posterior e.q f * e.damage * e.base
+/-- Income at which a believer is indifferent about redistribution. Ties go against it. -/
+def threshold (f : ℝ) : ℝ := e.ordinary - posterior e.q f * e.damage * e.base
 
 /-- Equation (2). The out-group's pro-redistribution vote share is unaffected by the story. -/
 def support (outside believers f : ℝ) : ℝ :=
   (1 - e.weight) * outside + e.weight *
-    ((1 - believers) * e.income.probBelow e.mean + believers * e.income.probBelow (e.threshold f))
+    ((1 - believers) * e.income.probBelow e.ordinary +
+      believers * e.income.probBelow (e.threshold f))
 
 /-- Share switching away from redistribution in response to a false warning. -/
 def gain (f : ℝ) : ℝ :=
-  e.weight * e.accepts f * (e.income.probBelow e.mean - e.income.probBelow (e.threshold f))
+  e.weight * e.accepts f * (e.income.probBelow e.ordinary - e.income.probBelow (e.threshold f))
 
 /-- Vote accounting cancels the out-group term, even with unequal voting power. -/
 theorem gain_eq (outside f : ℝ) :
@@ -89,16 +99,25 @@ theorem gain_eq (outside f : ℝ) :
   unfold support gain
   ring
 
+/-- For a larger fraction of believers to increase support, the strict CDF
+must rise between the two voting thresholds. Flat subintervals and atoms are
+allowed. This is the exact condition before imposing a sign on the transfer base. -/
+theorem support_increases_iff_probBelow_lt {u v : ℝ} (huv : u < v)
+    (hw : 0 < e.weight) (outside f : ℝ) :
+    e.support outside u f < e.support outside v f ↔
+      e.income.probBelow e.ordinary < e.income.probBelow (e.threshold f) := by
+  rw [← sub_pos, show e.support outside v f - e.support outside u f =
+    e.weight * (v - u) * (e.income.probBelow (e.threshold f) - e.income.probBelow e.ordinary) by
+      unfold support
+      ring, mul_pos_iff_of_pos_left (mul_pos hw (sub_pos.mpr huv)), sub_pos]
+
 /-- Proposition 2. Strict gains require voters between the income cutoffs. Strict
 monotonicity is imposed only on that interval, so bounded income support is allowed. -/
 theorem support_increases_iff {u v f : ℝ} (huv : u < v) (hw : 0 < e.weight)
     (hd : 0 < posterior e.q f * e.damage)
-    (hi : StrictMonoOn (e.income.probBelow) (uIcc e.mean (e.threshold f))) (outside : ℝ) :
+    (hi : StrictMonoOn (e.income.probBelow) (uIcc e.ordinary (e.threshold f))) (outside : ℝ) :
     e.support outside u f < e.support outside v f ↔ e.base < 0 := by
-  rw [← sub_pos, show e.support outside v f - e.support outside u f =
-    e.weight * (v - u) * (e.income.probBelow (e.threshold f) - e.income.probBelow e.mean) by
-      unfold support
-      ring, mul_pos_iff_of_pos_left (mul_pos hw (sub_pos.mpr huv)), sub_pos,
+  rw [e.support_increases_iff_probBelow_lt huv hw outside f,
     hi.lt_iff_lt left_mem_uIcc right_mem_uIcc, threshold, lt_sub_comm, sub_self]
   simp [mul_neg_iff, hd, not_lt.mpr hd.le]
 
@@ -141,33 +160,45 @@ structure Regular : Prop where
   funds : 0 < e.price
 
 /-- A larger verification threshold means fewer voters accept a fabricated warning. -/
-theorem accepts_antitone {e : Election} (h : e.Regular) : AntitoneOn e.accepts (Icc 0 1) := by
+theorem accepts_antitone {e : Election} (hq : e.q ∈ Ioc (0 : ℝ) 1) (hr : 0 ≤ e.r) :
+    AntitoneOn e.accepts (Icc 0 1) := by
   intro f hf g hg hfg
   exact e.search.antitone_probAtLeast (mul_le_mul_of_nonneg_right
-    (sub_le_sub_left (posterior_antitone h.prior hf hg hfg) 1) h.protection)
+    (sub_le_sub_left (posterior_antitone hq hf hg hfg) 1) hr)
 
 /-- The income cutoff moves toward the ordinary voting threshold. -/
-theorem threshold_mono (h : e.Regular) : MonotoneOn e.threshold (Icc 0 1) := by
+theorem threshold_mono (hq : e.q ∈ Ioc (0 : ℝ) 1) (hd : 0 ≤ e.damage) (hb : 0 ≤ e.base) :
+    MonotoneOn e.threshold (Icc 0 1) := by
   intro f hf g hg hfg
   exact sub_le_sub_left (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (posterior_antitone h.prior hf hg hfg) h.harm) h.transfer) _
+    (mul_le_mul_of_nonneg_right (posterior_antitone hq hf hg hfg) hd) hb) _
 
-theorem threshold_le (h : e.Regular) {f : ℝ} (hf : f ∈ Icc (0 : ℝ) 1) :
-    e.threshold f ≤ e.mean :=
+/-- Under a nonnegative transfer, the believer cutoff is weakly lower. -/
+theorem threshold_le (hq : e.q ∈ Ioc (0 : ℝ) 1) (hd : 0 ≤ e.damage) (hb : 0 ≤ e.base)
+    {f : ℝ} (hf : f ∈ Icc (0 : ℝ) 1) :
+    e.threshold f ≤ e.ordinary :=
   sub_le_self _ (mul_nonneg (mul_nonneg
-    (div_nonneg h.prior.1.le (warning_pos h.prior hf.1).le) h.harm) h.transfer)
+    (div_nonneg hq.1.le (warning_pos hq hf.1).le) hd) hb)
 
 /-- Two forces reduce the return to fabrication. More voters check and those
 who do not check change their votes over a smaller income interval. -/
 theorem gain_antitone (h : e.Regular) : AntitoneOn e.gain (Icc 0 1) := by
   intro f hf g hg hfg
-  exact mul_le_mul (mul_le_mul_of_nonneg_left (accepts_antitone h hf hg hfg) h.votes)
-    (sub_le_sub_left (monotone_probBelow _ (e.threshold_mono h hf hg hfg)) _)
-    (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h hg)))
+  exact mul_le_mul
+    (mul_le_mul_of_nonneg_left (accepts_antitone h.prior h.protection hf hg hfg) h.votes)
+    (sub_le_sub_left (monotone_probBelow _
+          (e.threshold_mono h.prior h.harm h.transfer hf hg hfg)) _)
+    (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h.prior h.harm h.transfer hg)))
     (mul_nonneg h.votes (e.search.probAtLeast_nonneg _))
 
 theorem cutoff_antitone (h : e.Regular) : AntitoneOn e.cutoff (Icc 0 1) :=
   fun _ hf _ hg hfg ↦ div_le_div_of_nonneg_right (e.gain_antitone h hf hg hfg) h.funds.le
+
+/-- An approximate conjecture can be checked without iterating the response.
+The conclusion is conditional on a consistent belief g, even with atoms. -/
+theorem abs_sub_le_residual (h : e.Regular) {f g : ℝ} (hf : f ∈ Icc (0 : ℝ) 1)
+    (hg : e.Equilibrium g) : |f - g| ≤ |e.response f - f| :=
+  e.cost.abs_sub_le_residual (e.cutoff_antitone h) hf hg.1 hg.2
 
 /-- At any consistent belief, a larger response evaluated there implies a weakly larger
 equilibrium belief for the second election, despite the endogenous change in credibility. -/
@@ -182,12 +213,12 @@ theorem unique {f g : ℝ} (h : e.Regular) (hf : e.Equilibrium f) (hg : e.Equili
 
 /-- Atomless private information makes both the audience and the electoral return
 continuous functions of expected fabrication. -/
-theorem continuous_accepts_gain (h : e.Regular)
+theorem continuous_accepts_gain (hq : e.q ∈ Ioc (0 : ℝ) 1)
     [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)] :
     ContinuousOn e.accepts (Icc 0 1) ∧ ContinuousOn e.gain (Icc 0 1) := by
   have hp : ContinuousOn (posterior e.q) (Icc (0 : ℝ) 1) :=
     continuousOn_const.div (continuousOn_const.add (continuousOn_const.mul continuousOn_id))
-      (fun _ hf ↦ (warning_pos h.prior hf.1).ne')
+      (fun _ hf ↦ (warning_pos hq hf.1).ne')
   have ha : ContinuousOn e.accepts (Icc (0 : ℝ) 1) :=
     e.search.continuous_probAtLeast.comp_continuousOn
       ((continuousOn_const.sub hp).mul continuousOn_const)
@@ -201,7 +232,8 @@ The cutoff moves against the conjectured frequency of fabrication, giving unique
 theorem existsUnique_equilibrium (h : e.Regular)
     [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)]
     [NullSingletonClass (e.cost : Measure ℝ)] : ∃! f, e.Equilibrium f := by
-  exact e.cost.existsUnique_probBelow_fixedPoint ((e.continuous_accepts_gain h).2.div_const e.price)
+  exact e.cost.existsUnique_probBelow_fixedPoint
+    ((e.continuous_accepts_gain h.prior).2.div_const e.price)
     (e.cutoff_antitone h)
 
 end Election

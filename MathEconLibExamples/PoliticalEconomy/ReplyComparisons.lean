@@ -55,11 +55,9 @@ theorem higher_costs {A c : ℝ} (h : e.Regular) (hw : e.weight ≤ 1) (hs : 0 �
   have hnet : r.netCutoff e f ≤ d.netCutoff e f :=
     div_le_div_of_nonneg_right (sub_le_sub_left
       (mul_le_mul_of_nonneg_right (r.noise.monotone_probBelow htr) h₀) _) h.funds.le
-  have hcut : r.netCutoff e f ≤ d.netCutoff e g := by
-    by_contra! hlt
-    have hgf := hg.2.symm.le.trans ((e.cost.monotone_probBelow hlt.le).trans hf.2.le)
-    exact hlt.not_ge (hnet.trans
-      (netCutoff_antitone (r := d) h hw hs (hp.trans_le hc) hg.1 hf.1 hgf))
+  have hcut : r.netCutoff e f ≤ d.netCutoff e g :=
+    ((netCutoff_antitone (r := d) h hw hs (hp.trans_le hc)).le_iff_le_at_fixedPoint
+      e.cost.monotone_probBelow hf.1 hg.1 hf.2 hg.2).mpr hnet
   have hfg := hf.2.symm.le.trans ((e.cost.monotone_probBelow hcut).trans hg.2.le)
   refine ⟨?_, hcut, hfg⟩
   rcases hfg.eq_or_lt with he | hl
@@ -87,12 +85,13 @@ theorem easier_search {D : ValueDistribution} (h : e.Regular) (hw : e.weight ≤
     by_contra! hrev
     have hgf : g < f := by
       by_contra! hfg
-      exact hrev.not_ge ((Election.accepts_antitone hr hf.1 hg.1 hfg).trans
+      exact hrev.not_ge ((Election.accepts_antitone hr.prior hr.protection hf.1 hg.1 hfg).trans
         (probAtLeast_le_of_stochasticLE hd _))
     have hgains : e.gain f ≤ d.gain g :=
       mul_le_mul (mul_le_mul_of_nonneg_left hrev.le h.votes)
-        (sub_le_sub_left (monotone_probBelow _ (e.threshold_mono h hg.1 hf.1 hgf.le)) _)
-        (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h hf.1)))
+        (sub_le_sub_left (monotone_probBelow _
+          (e.threshold_mono h.prior h.harm h.transfer hg.1 hf.1 hgf.le)) _)
+        (sub_nonneg.mpr (monotone_probBelow _ (e.threshold_le h.prior h.harm h.transfer hf.1)))
         (mul_nonneg h.votes (D.probAtLeast_nonneg _))
     have hrec : r.recovered d g ≤ r.recovered e f :=
       recovery_mono h hs (sub_le_sub_left hrev.le _)
