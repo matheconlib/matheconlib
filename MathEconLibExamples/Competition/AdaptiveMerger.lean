@@ -138,4 +138,163 @@ theorem reduce_cell {b y : ℝ} (hb : 0 ≤ b) (hy : y ∈ outcomes C (fund F b)
     rw [max_eq_right hb] at hl
     exact ⟨some i, hl, hi.2 hy⟩
 
+/-- True permits pooling. False commits separate reserves before the signal. -/
+def reserve (flex : Bool) (z : S → J → ℝ) :=
+  if flex then pooledNeed z else dedicated z
+
+theorem reserve_mono (flex : Bool) {z : S → J → ℝ} (h : ∀ s j, x s j ≤ z s j) :
+    reserve flex x ≤ reserve flex z := by
+  cases flex
+  · refine (dedicated_iff x _).mpr ⟨fun j ↦ peak fun s ↦ z s j, ?_, le_rfl⟩
+    exact fun s j ↦ (h s j).trans (le_peak (fun t ↦ z t j) s)
+  · exact (pooled_iff x _).mpr fun s ↦
+      (Finset.sum_le_sum fun j _ ↦ h s j).trans ((pooled_iff z _).mp le_rfl s)
+
+variable {K : Type} (D : K → S → J → Cell Ω) (fee : K → ℝ)
+
+/-- A design chosen ex ante and the action for each observed signal and deal. -/
+abbrev Plan (K S J Ω : Type) := K × (S → J → Option Ω)
+
+def draws (q : Plan K S J Ω) (s : S) (j : J) := cash (D q.1 s j) (q.2 s j)
+
+def cost (flex : Bool) (q : Plan K S J Ω) :=
+  fee q.1 + reserve flex (draws D q)
+
+def netGain (q : Plan K S J Ω) :=
+  (∑ s, ∑ j, gain (D q.1 s j) F (q.2 s j)) - fee q.1
+
+/-- Continuous intervention allowances and actual posted policy outcomes.
+The finance parameter supplies the fiscal technology. Its old cap is replaced. -/
+def reaches (flex : Bool) (B w : ℝ) : Prop :=
+  ∃ (k : K) (b y : S → J → ℝ), (∀ s j, 0 ≤ b s j) ∧
+    fee k + reserve flex b ≤ B ∧
+    (∀ s j, y s j ∈ outcomes (D k s j) (fund F (b s j))) ∧
+    w ≤ (∑ s, ∑ j, y s j) - fee k
+
+/-- Simultaneous finite reduction for the budget and welfare problems. -/
+theorem reaches_iff (flex : Bool) (B w : ℝ) :
+    reaches F D fee flex B w ↔
+      ∃ q, cost D fee flex q ≤ B ∧ w ≤ netGain F D fee q := by
+  constructor
+  · rintro ⟨k, b, y, hb, hc, hy, hw⟩
+    choose a ha hl using fun s j ↦ reduce_cell (D k s j) F (hb s j) (hy s j)
+    refine ⟨(k, a), le_trans (add_le_add le_rfl (reserve_mono (draws D (k, a)) flex ha)) hc,
+      hw.trans (sub_le_sub ?_ le_rfl)⟩
+    exact Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun j _ ↦ hl s j
+  · rintro ⟨q, hc, hw⟩
+    exact ⟨q.1, draws D q, fun s j ↦ gain (D q.1 s j) F (q.2 s j),
+      fun _ _ ↦ cash_nonneg _ _, hc, fun _ _ ↦ implement_cash _ _ _, hw⟩
+
+theorem relax {B w : ℝ} (h : reaches F D fee false B w) : reaches F D fee true B w := by
+  obtain ⟨q, hc, hw⟩ := (reaches_iff _ _ _ _ _ _).mp h
+  exact (reaches_iff _ _ _ _ _ _).mpr
+    ⟨q, le_trans (add_le_add le_rfl (pooling_le (draws D q))) hc, hw⟩
+
+def optimum (flex : Bool) (B w : ℝ) :=
+  IsGreatest {v | reaches F D fee flex B v} w
+
+def minimum (flex : Bool) (w B : ℝ) :=
+  IsLeast {b | reaches F D fee flex b w} B
+
+section Search
+
+variable [Fintype K]
+
+/-- Search over investigation designs and cutoff tables attains best welfare. -/
+theorem maximize {flex : Bool} {B v : ℝ} (h : reaches F D fee flex B v) :
+    ∃ q, cost D fee flex q ≤ B ∧ optimum F D fee flex B (netGain F D fee q) := by
+  classical
+  let A := Finset.univ.filter fun q ↦ cost D fee flex q ≤ B
+  obtain ⟨q, hc, _⟩ := (reaches_iff _ _ _ _ _ _).mp h
+  obtain ⟨r, hr, hm⟩ := A.exists_max_image (netGain F D fee)
+    ⟨q, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc⟩⟩
+  have hl := (Finset.mem_filter.mp hr).2
+  refine ⟨r, hl, (reaches_iff _ _ _ _ _ _).mpr ⟨r, hl, le_rfl⟩, ?_⟩
+  intro w hw
+  obtain ⟨u, hu, he⟩ := (reaches_iff F D fee flex B w).mp hw
+  exact he.trans (hm u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩))
+
+/-- The least capital for any attainable target is also attained. -/
+theorem minimize {flex : Bool} {B w : ℝ} (h : reaches F D fee flex B w) :
+    ∃ q, w ≤ netGain F D fee q ∧ minimum F D fee flex w (cost D fee flex q) := by
+  classical
+  let A := Finset.univ.filter fun q ↦ w ≤ netGain F D fee q
+  obtain ⟨q, _, hw⟩ := (reaches_iff _ _ _ _ _ _).mp h
+  obtain ⟨r, hr, hm⟩ := A.exists_min_image (cost D fee flex)
+    ⟨q, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩⟩
+  have hl := (Finset.mem_filter.mp hr).2
+  refine ⟨r, hl, (reaches_iff _ _ _ _ _ _).mpr ⟨r, le_rfl, hl⟩, ?_⟩
+  intro b hb
+  obtain ⟨u, hu, he⟩ := (reaches_iff F D fee flex b w).mp hb
+  exact (hm u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩)).trans hu
+
+end Search
+
+/-- Pooling is strictly valuable exactly when every way of matching
+the adaptive optimum would breach the dedicated appropriation. -/
+theorem welfare_strict_iff {B u v : ℝ} (hu : optimum F D fee false B u)
+    (hv : optimum F D fee true B v) :
+    u < v ↔ ∀ q, v ≤ netGain F D fee q → B < cost D fee false q := by
+  constructor
+  · intro h q hq
+    exact lt_of_not_ge fun hc ↦ h.not_ge (hu.2
+      ((reaches_iff F D fee false B v).mpr ⟨q, hc, hq⟩))
+  · intro h
+    obtain ⟨q, hc, hw⟩ := (reaches_iff F D fee false B u).mp hu.1
+    exact lt_of_not_ge fun he ↦ (h q (he.trans hw)).not_ge hc
+
+/-- At a welfare target the savings are strict precisely when *every*
+cheapest pooled implementation lacks a simultaneous peak. -/
+theorem capital_strict_iff {w a b : ℝ} (ha : minimum F D fee true w a)
+    (hb : minimum F D fee false w b) :
+    a < b ↔ ∀ q, w ≤ netGain F D fee q → cost D fee true q = a →
+      ¬ ∃ s, ∀ j, draws D q s j = peak (fun t ↦ draws D q t j) := by
+  have low (q : Plan K S J Ω) (h : w ≤ netGain F D fee q) :
+      a ≤ cost D fee true q :=
+    ha.2 ((reaches_iff _ _ _ _ _ _).mpr ⟨q, le_rfl, h⟩)
+  constructor
+  · intro h q hw he hs
+    have hh : cost D fee true q = cost D fee false q :=
+      congrArg (fee q.1 + ·) ((common_peak_iff _).mpr hs)
+    have hl : b ≤ cost D fee false q :=
+      hb.2 ((reaches_iff _ _ _ _ _ _).mpr ⟨q, le_rfl, hw⟩)
+    exact h.not_ge (hl.trans_eq (hh.symm.trans he))
+  · intro h
+    obtain ⟨q, hc, hw⟩ := (reaches_iff F D fee false b w).mp hb.1
+    have hl := low q hw
+    have hm : cost D fee true q ≤ cost D fee false q :=
+      add_le_add le_rfl (pooling_le (draws D q))
+    refine lt_of_not_ge fun he ↦ h q hw (le_antisymm (hm.trans (hc.trans he)) hl) ?_
+    apply (common_peak_iff _).mp
+    exact add_left_cancel (le_antisymm hm (hc.trans (he.trans hl)))
+
+/-- The exact budget interval on which pooling alone makes a target reachable. -/
+theorem window_iff {w a b : ℝ} (ha : minimum F D fee true w a)
+    (hb : minimum F D fee false w b) (B : ℝ) :
+    (reaches F D fee true B w ∧ ¬ reaches F D fee false B w) ↔ a ≤ B ∧ B < b := by
+  have aux {flex : Bool} {c : ℝ} (h : minimum F D fee flex w c) :
+      reaches F D fee flex B w ↔ c ≤ B := by
+    refine ⟨fun hr ↦ h.2 hr, fun hl ↦ ?_⟩
+    obtain ⟨q, hc, hw⟩ := (reaches_iff F D fee flex c w).mp h.1
+    exact (reaches_iff _ _ _ _ _ _).mpr ⟨q, hc.trans hl, hw⟩
+  rw [aux ha, aux hb, not_le]
+
+/-- Including the certain investigation fee, the ratio is at most the
+number of transactions. Negative fees are excluded for this bound. -/
+theorem capital_bound [Nonempty J] {w a b : ℝ} (ha : minimum F D fee true w a)
+    (hb : minimum F D fee false w b) (hf : ∀ k, 0 ≤ fee k) :
+    a ≤ b ∧ b ≤ Fintype.card J * a := by
+  obtain ⟨q, hc, hw⟩ := (reaches_iff F D fee true a w).mp ha.1
+  have hl : b ≤ cost D fee false q :=
+    hb.2 ((reaches_iff _ _ _ _ _ _).mpr ⟨q, le_rfl, hw⟩)
+  have hn : (1 : ℝ) ≤ Fintype.card J := by
+    exact_mod_cast (show 1 ≤ Fintype.card J from Fintype.card_pos)
+  have hm := factor_bound (draws D q) (fun _ _ ↦ cash_nonneg _ _)
+  refine ⟨ha.2 (relax F D fee hb.1), hl.trans ?_⟩
+  apply le_trans _ (mul_le_mul_of_nonneg_left hc (zero_le_one.trans hn))
+  change fee q.1 + dedicated (draws D q) ≤
+    (Fintype.card J : ℝ) * (fee q.1 + pooledNeed (draws D q))
+  rw [mul_add]
+  exact add_le_add (le_mul_of_one_le_left (hf _) hn) hm
+
 end MathEconLibExamples.SupplierOwnership.SecondBest.Adaptive
