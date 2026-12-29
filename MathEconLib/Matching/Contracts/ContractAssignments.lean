@@ -33,7 +33,7 @@ namespace MathEconLib.Matching
 
 open MathEconLib.Choice
 
-/-- An assignment of one contract to every doctor on the given set of doctors. -/
+/-- An assignment giving each doctor in `W` one of their own contracts. -/
 abbrev ContractAssignment {S X : Type*} (seller : X → S) (W : Set S) :=
   ∀ i : W, {x : X // seller x = i.1}
 
@@ -41,7 +41,7 @@ namespace ContractAssignment
 
 variable {S X : Type*} {seller : X → S} {W : Set S}
 
-/-- The contracts assigned to the doctors on the set of employed doctors. -/
+/-- The set of contracts specified by the assignment. -/
 def terms (A : ContractAssignment seller W) : Set X :=
   Set.range fun i ↦ (A i).1
 
@@ -265,7 +265,8 @@ def singleHospitalMarket : Market Unit S X :=
     (by intro b _ _ _; cases b; rfl)
     (fun i ↦ inferInstanceAs (LinearOrder (WithBot {x : X // seller x = i})))
 
-theorem singleHospitalMarket_sellersUnitDemand : (singleHospitalMarket seller C).SellersUnitDemand :=
+theorem singleHospitalMarket_sellersUnitDemand :
+    (singleHospitalMarket seller C).SellersUnitDemand :=
   Market.sellersUnitDemand_ofSellerPreferences _ _ _ _ _
 
 theorem singleHospitalMarket_consistent_choiceS [Finite X] (i : S) :

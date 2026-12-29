@@ -13,9 +13,10 @@ import Mathlib.Tactic.Tauto
 
 Doctor A has terms `a` and `a'`. Doctors B and C have terms `b` and `c`, respectively.
 The hospital hires A whenever possible and gives `a` priority over `a'`. Independently,
-it hires C if available, otherwise B if available. The set of doctors chosen from all contracts consists of A and C.
+it hires C if available and B otherwise. With all contracts available it hires A and C.
 
-The canonical completion keeps every term of each selected doctor on a partial menu.
+A menu covers the chosen doctors if it contains offers to both A and C. On any
+other menu the canonical completion takes every term of each selected doctor.
 Change just its choice on `{a, a', b}` by dropping `b`. Retaining both terms of A
 permits this change under the definition of completion. The only larger menu includes
 `c`, so the hospital already rejects `b` there. The modified rule is substitutable
@@ -202,7 +203,8 @@ theorem preserves : PreservesStabilityForAllProfiles doctor hospital other :=
 /-- Both completions reproduce the hospital's entire stable set at every profile. -/
 theorem stable_iff (p : ∀ i, LinearOrder {x : Term // doctor x = i}) (Y : Set Term) :
     letI := p
-    ((singleHospitalMarket doctor other).Stable Y ↔ (singleHospitalMarket doctor hospital).Stable Y) ∧
+    ((singleHospitalMarket doctor other).Stable Y ↔
+      (singleHospitalMarket doctor hospital).Stable Y) ∧
     ((singleHospitalMarket doctor (uniformCompletion doctor staff hospital)).Stable Y ↔
       (singleHospitalMarket doctor hospital).Stable Y) := by
   let _ := p
@@ -232,7 +234,7 @@ theorem other_le_canonical : other ≤ uniformCompletion doctor staff hospital :
 def partialMenu : Set Term := {a, a', b}
 
 /-- The exceptional menu omits doctor C. -/
-theorem not_full : ¬Covers doctor (staff (Set.range doctor)) partialMenu := by
+theorem not_covers : ¬Covers doctor (staff (Set.range doctor)) partialMenu := by
   intro h
   have hc := c_mem_of_covers h
   simp [partialMenu] at hc
@@ -245,7 +247,7 @@ theorem hospital_partial : hospital partialMenu = {a, b} := by
 /-- The canonical rule keeps all three terms, including B's contract. -/
 theorem canonical_partial :
     uniformCompletion doctor staff hospital partialMenu = partialMenu := by
-  rw [uniformCompletion_eq_of_not_covers not_full]
+  rw [uniformCompletion_eq_of_not_covers not_covers]
   refine Set.Subset.antisymm (fun _ hx ↦ hx.1) ?_
   intro x hx
   refine ⟨hx, Set.mem_image_of_mem doctor hx, fun _ hc ↦ ?_⟩

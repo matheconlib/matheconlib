@@ -11,12 +11,12 @@ public import MathEconLib.Matching.Contracts.SingleHospitalStability
 /-!
 # Exact stable sets at one ranking profile
 
-Fix the doctors' rankings. The staffing rule `R` is substitutable and satisfies
+Fix the doctors' rankings. The hiring rule `R` is substitutable and satisfies
 irrelevance of rejected contracts (IRC). For example, it may fill a quota from
 a fixed priority list. The hospital applies `R` to the doctors with offers, then
 chooses their terms jointly. Its contract choices can violate IRC or contain
 several terms of one doctor. Every stable outcome employs precisely the doctors
-in `R (Set.range seller)`.
+in `W`, where `W = R (Set.range seller)`.
 
 ## The finite benchmark
 
@@ -139,7 +139,7 @@ private theorem hasLeastAvailable_of_stable
   rw [he, hK]
 
 omit [Finite X] in
-/-- If a final-contract assignment is stable under a substitutable completion,
+/-- If an assignment on `R (Set.range seller)` is stable under a substitutable completion,
 the original hospital must keep it throughout its improvement interval.
 The largest menu represents every doctor with a contract, so staffing pins
 down the choice there. Substitutability retains the incumbents on smaller
@@ -192,7 +192,8 @@ theorem singleHospital_attainable_stable_sets_iff_hasLeastAvailable
     refine ⟨fun _ hA ↦ singleHospitalMarket_fixedOnImprovementInterval_of_stable_completion
       hHiring hComp hDSub (stable_of_mem hA), ?_, ?_⟩
     · intro A hTop
-      exact mem_of_stable ((singleHospitalMarket_stable_under_all_completions_iff seller hHiring hRIRC).mpr
+      exact mem_of_stable
+        ((singleHospitalMarket_stable_under_all_completions_iff seller hHiring hRIRC).mpr
         ⟨A, rfl, hTop⟩ D hComp)
     · exact hasLeastAvailable_of_stable hHiring hComp hDSub (fun _ hA ↦ stable_of_mem hA)
         (fun _ he ↦ mem_of_stable (singleHospitalMarket_stable_terms_of_eq seller hDIRC _ he))
@@ -206,7 +207,8 @@ theorem singleHospital_attainable_stable_sets_iff_hasLeastAvailable
     · intro Y hY
       obtain ⟨A, rfl⟩ :=
         exists_contractAssignment_of_stable seller hHiring hRIRC hComp hY
-      have hEq := (singleHospitalMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC A).mp hY
+      have hEq := (singleHospitalMarket_stable_terms_iff_of_substitutable seller
+        hDSub hDIRC A).mp hY
       by_cases hY : ∃ K ∈ T, K.terms ⊆ A.improvementMenu
       · obtain ⟨K, hK, hKY, hbound⟩ := hT.exists_least hY
         have hKA : K.terms ⊆ A.terms := by
@@ -292,7 +294,8 @@ theorem singleHospital_exact_whole_stable_set_iff_hasLeastAvailable
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) ↔
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) ↔
     (∀ A : ContractAssignment seller (R (Set.range seller)),
       (singleHospitalMarket seller C).Stable A.terms → A.FixedOnImprovementInterval C) ∧
     ContractAssignment.HasLeastAvailable {A : ContractAssignment seller (R (Set.range seller)) |
@@ -326,7 +329,8 @@ theorem singleHospital_exact_whole_stable_set_iff_fixedOnImprovementInterval
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) ↔
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) ↔
     (∀ A : ContractAssignment seller (R (Set.range seller)),
       (singleHospitalMarket seller C).Stable A.terms → A.FixedOnImprovementInterval C) ∧
     InfClosed {A : ContractAssignment seller (R (Set.range seller)) |
@@ -340,10 +344,12 @@ the only remaining condition for exact realization. -/
 theorem singleHospital_exact_whole_stable_set_iff_of_feasible_new
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ A : ContractAssignment seller (R (Set.range seller)),
-      (singleHospitalMarket seller C).Stable A.terms → Set.InjOn seller (C A.improvementMenu \ A.terms))
+      (singleHospitalMarket seller C).Stable A.terms →
+        Set.InjOn seller (C A.improvementMenu \ A.terms))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) ↔
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) ↔
     InfClosed {A : ContractAssignment seller (R (Set.range seller)) |
       (singleHospitalMarket seller C).Stable A.terms} := by
   rw [singleHospital_exact_whole_stable_set_iff_fixedOnImprovementInterval hHiring hRSub hRIRC]
@@ -359,7 +365,8 @@ theorem singleHospital_exact_whole_stable_set_iff
     (hFeas : ∀ Y, Set.InjOn seller (C Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) ↔
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) ↔
     InfClosed {A : ContractAssignment seller (R (Set.range seller)) |
       (singleHospitalMarket seller C).Stable A.terms} :=
   singleHospital_exact_whole_stable_set_iff_of_feasible_new hHiring
@@ -373,11 +380,13 @@ the original hospital may choose several terms of one doctor. This holds
 even for infinite contract types. -/
 theorem singleHospital_preserves_whole_stable_set_iff_exact
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
+    (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hIRC :
+      C.ConsistentOn (Covers seller (R (Set.range seller)))) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
       ∀ A, (singleHospitalMarket seller C).Stable A → (singleHospitalMarket seller D).Stable A) ↔
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) := by
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) := by
   constructor
   · rintro ⟨D, hComp, hDSub, hPres⟩
     apply (singleHospital_exact_whole_stable_set_iff_hasLeastAvailable hHiring hRSub hRIRC).mpr
@@ -402,14 +411,15 @@ hospital satisfies IRC, preservation is equivalent to meet closure. -/
 theorem singleHospital_preserves_whole_stable_set_iff_of_feasible_new
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ A : ContractAssignment seller (R (Set.range seller)),
-      (singleHospitalMarket seller C).Stable A.terms → Set.InjOn seller (C A.improvementMenu \ A.terms))
+      (singleHospitalMarket seller C).Stable A.terms →
+        Set.InjOn seller (C A.improvementMenu \ A.terms))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
       ∀ A, (singleHospitalMarket seller C).Stable A → (singleHospitalMarket seller D).Stable A) ↔
     InfClosed {A : ContractAssignment seller (R (Set.range seller)) |
       (singleHospitalMarket seller C).Stable A.terms} :=
   (singleHospital_preserves_whole_stable_set_iff_exact hHiring hRSub hRIRC
-    (consistentOn_covers_of_consistent hCIRC)).trans
+    (hCIRC.onDomain _)).trans
       (singleHospital_exact_whole_stable_set_iff_of_feasible_new hHiring hFeas hRSub hRIRC hCIRC)
 
 /-- Specialization of `singleHospital_preserves_whole_stable_set_iff_of_feasible_new` to an IRC

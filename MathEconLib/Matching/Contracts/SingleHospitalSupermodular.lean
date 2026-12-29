@@ -10,7 +10,7 @@ public import MathEconLib.Matching.Contracts.SingleHospitalStableSets
 /-!
 # Supermodular hospital payoffs
 
-Fix the doctors' ranking profile and a fixed set of doctors. Starting at assignment `A`, suppose
+Fix a set of doctors and their rankings. Starting at assignment `A`, suppose
 the hospital chooses from the improvement menu by maximizing a payoff over assignments
 each doctor weakly prefers to `A`. Require the chosen assignment to give strictly
 higher payoff than every other such assignment. The payoffs may be partially ordered.
@@ -38,18 +38,20 @@ variable {S X P : Type*} (seller : X → S) {W : Set S} {C : ChoiceFunction X}
   [AddCommMonoid P] [PartialOrder P] [IsOrderedCancelAddMonoid P]
 
 /-- If a supermodular payoff has a strict maximizer on each improvement menu
-and the hospital chooses it, stable assignments on the given set of doctors are closed under meet. -/
+and the hospital chooses it, stable assignments on W are closed under meets. -/
 theorem singleHospitalMarket_infClosed_stable_of_supermodular
     (hCIRC : C.Consistent)
     (u : ContractAssignment seller W → P)
     (hSupermod : ∀ A B, u A + u B ≤ u (A ⊔ B) + u (A ⊓ B))
     (hMax : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
-    InfClosed {A : ContractAssignment seller W | (singleHospitalMarket seller C).Stable A.terms} := by
+    InfClosed {A : ContractAssignment seller W |
+      (singleHospitalMarket seller C).Stable A.terms} := by
   intro A hA B hB
   let M := A ⊓ B
   obtain ⟨Z, hMZ, hCZ, hZmax⟩ := hMax M
-  have hStableMax (P : ContractAssignment seller W) (hP : (singleHospitalMarket seller C).Stable P.terms)
+  have hStableMax (P : ContractAssignment seller W) (hP :
+      (singleHospitalMarket seller C).Stable P.terms)
       (Q : ContractAssignment seller W) (hPQ : P ≤ Q) : u Q ≤ u P := by
     obtain ⟨H, _, hCH, hHmax⟩ := hMax P
     have hFeas : Set.InjOn seller (C P.improvementMenu \ P.terms) := by
@@ -87,14 +89,16 @@ theorem singleHospital_exact_whole_stable_set_of_supermodular [Finite X]
     (hMax : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A} := by
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A} := by
   have hFeas (A : ContractAssignment seller (R (Set.range seller)))
       (_ : (singleHospitalMarket seller C).Stable A.terms) :
       Set.InjOn seller (C A.improvementMenu \ A.terms) := by
     obtain ⟨Q, _, hCQ, _⟩ := hMax A
     rw [hCQ]
     exact Q.injOn_terms.mono Set.sdiff_subset
-  exact (singleHospital_exact_whole_stable_set_iff_of_feasible_new hHiring hFeas hRSub hRIRC hCIRC).mpr
+  exact (singleHospital_exact_whole_stable_set_iff_of_feasible_new
+    hHiring hFeas hRSub hRIRC hCIRC).mpr
     (singleHospitalMarket_infClosed_stable_of_supermodular seller hCIRC u hSupermod hMax)
 
 end MathEconLib.Matching

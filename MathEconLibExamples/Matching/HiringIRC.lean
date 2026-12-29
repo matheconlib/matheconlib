@@ -12,7 +12,8 @@ public import MathEconLibExamples.Matching.PartialMenu
 
 These examples separate the assumptions in `uniform_preservation_with_irc_iff`.
 In both, the hospital satisfies irrelevance of rejected contracts (IRC) whenever
-the smaller menu represents W. In the first example a rejection
+the smaller menu covers the doctors chosen when all contracts are available.
+Write W for that set. In the first example a rejection
 changes the selected contract of a doctor on a partial menu. A single substitutable
 IRC completion preserves every profile. In the second example a rejection changes
 the hired doctors themselves. The hospital is substitutable but no completion
@@ -111,7 +112,8 @@ theorem switch_not_consistent : ¬switchTerm.Consistent := by
 
 -- Covering menus contain a term of A and the unique term of C. Both priority
 -- rules therefore reject b and use the same priority between A's terms.
-private theorem switch_full {Y : Set Term} (hY : Covers doctor (priority (Set.range doctor)) Y) :
+private theorem switch_of_covers {Y : Set Term}
+    (hY : Covers doctor (priority (Set.range doctor)) Y) :
     switchTerm Y = hospital Y := by
   have ha : A ∈ doctor '' Y := hY ⟨⟨a, rfl⟩, by simp⟩
   have hc : c ∈ Y := by
@@ -128,10 +130,11 @@ private theorem switch_full {Y : Set Term} (hY : Covers doctor (priority (Set.ra
   simp [ha, hc]
 
 /-- IRC holds when the smaller menu covers W, despite the partial-menu violation. -/
-theorem switch_full_irc : switchTerm.ConsistentOn (Covers doctor (priority (Set.range doctor))) := by
+theorem switch_consistentOn_covers :
+    switchTerm.ConsistentOn (Covers doctor (priority (Set.range doctor))) := by
   intro U V hU _ hKeep hUV
-  rw [switch_full (hU.mono hUV)] at hKeep
-  rw [switch_full hU, switch_full (hU.mono hUV)]
+  rw [switch_of_covers (hU.mono hUV)] at hKeep
+  rw [switch_of_covers hU, switch_of_covers (hU.mono hUV)]
   exact hospital_consistent hKeep hUV
 
 /-- The canonical completion is substitutable, satisfies IRC and preserves
@@ -142,12 +145,12 @@ theorem switch_uniform :
       PreservesStabilityForAllProfiles doctor switchTerm D := by
   have hFull : switchTerm.SubstitutableOn (Covers doctor (priority (Set.range doctor))) := by
     intro U V hUV hU _
-    rw [switch_full hU, switch_full (hU.mono hUV)]
+    rw [switch_of_covers hU, switch_of_covers (hU.mono hUV)]
     exact (ChoiceFunction.substitutable_iff_chernoff.mp hospital_substitutable) hUV
   exact ⟨uniformCompletion_isCompletionOf switch_hiring,
     uniformCompletion_substitutable switch_hiring priority_sub hFull,
     (uniformCompletion_consistent_iff switch_hiring).mpr
-      ⟨priority_irc.onDomain _, switch_full_irc⟩,
+      ⟨priority_irc.onDomain _, switch_consistentOn_covers⟩,
     preservesStabilityForAllProfiles_of_agree_on_covers switch_hiring priority_irc
       (fun _ hY ↦ uniformCompletion_eq_of_covers hY)⟩
 
@@ -174,7 +177,7 @@ private theorem alone_of_mem {Y : Set Doctor} (h : A ∈ Y) : alone Y = {A} := b
     fun hi ↦ ⟨(Set.mem_singleton_iff.mp hi).symm ▸ h, Or.inl hi⟩⟩
 
 /-- All covering menus hire A alone, so the hospital satisfies IRC on covering menus. -/
-theorem alone_full_irc : alone.ConsistentOn (Covers id (alone (Set.range id))) := by
+theorem alone_consistentOn_covers : alone.ConsistentOn (Covers id (alone (Set.range id))) := by
   intro U V hU _ _ hUV
   have hA : A ∈ id '' U := hU ⟨⟨A, rfl⟩, Or.inl rfl⟩
   have ha : A ∈ U := by simpa using hA
@@ -182,7 +185,8 @@ theorem alone_full_irc : alone.ConsistentOn (Covers id (alone (Set.range id))) :
 
 /-- The hospital itself is a substitutable completion preserving all profiles. -/
 theorem alone_uniform :
-    ∃ D, alone.IsCompletionOf id D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles id alone D :=
+    ∃ D, alone.IsCompletionOf id D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles id alone D :=
   ⟨alone, ChoiceFunction.isCompletionOf_refl _ _, alone_substitutable, fun _ _ h ↦ h⟩
 
 /-- No completion can satisfy IRC. Staffing rejects both B and C together

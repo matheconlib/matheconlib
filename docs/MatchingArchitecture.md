@@ -360,7 +360,7 @@ is unique.
 ### What all completions have in common
 
 In `Matching.Contracts.SingleHospitalStability`, staffing IRC suffices to pin down
-the set of employed doctors under every completion. If a stable assignment omitted
+employment under every completion. If a stable assignment omitted
 any doctors in W, they could offer one term apiece. The enlarged
 menu would be feasible and cover W, so all completions would agree with the
 hospital and accept all of these offers. This would be a block.
@@ -373,7 +373,8 @@ Conversely, any block could involve only unemployed doctors, who each accept
 at most one term. All completions agree on the resulting feasible menu.
 
 With staffing IRC, `singleHospitalMarket_stable_under_all_completions_iff` therefore
-identifies the intersection with the favourite assignments of W. It is empty if a doctor in W lacks a greatest term and is
+identifies the intersection with the favourite assignments of W.
+It is empty if a doctor in W lacks a greatest term and is
 a singleton for finite contract types.
 
 ### Realizing a family at one ranking profile
@@ -393,8 +394,8 @@ meets may miss a required minimum. The interval and cutoff conditions below addr
 The improvement menu of an assignment contains the incumbents, every
 better term and every unemployed doctor's offers. `FixedOnImprovementInterval`
 means that adding any subset of these offers leaves the assignment chosen.
-This suffices for stability. It is also necessary for a chosen
-assignment to be stable under a substitutable completion. Stability rules
+This suffices for stability. It is also necessary for an assignment
+on W to be stable under a substitutable completion. Stability rules
 out any new term on the interval, so the completion has a feasible choice
 and agrees with the hospital. The largest menu represents every doctor with
 a contract, so staffing forces the hospital to keep all the incumbents.
@@ -473,8 +474,8 @@ smaller covering menu containing it. The general choice predicates `Substitutabl
 `ConsistentOn` compare nested menus in a specified domain. Here the domain
 is `Covers seller W`. Since coverage survives adding offers, IRC on this
 domain applies to all deletions of rejected offers
-leaving a covering menu. It implies that every covering menu hires exactly the
-set of doctors chosen from all contracts. Restore every offer of each represented doctor. This retains
+leaving a covering menu. It implies that every covering menu hires exactly W.
+Restore every offer of each represented doctor. This retains
 the choice from the universe, and staffing sees the same doctors as before.
 
 Assume IRC on covering menus and feasibility of choices on covering menus. The following
@@ -488,8 +489,9 @@ are equivalent.
 - The canonical rule `uniformCompletion` is substitutable. In that
   case it is the greatest uniformly preserving substitutable completion.
 
-**Why agreement suffices.** Every stable assignment represents W. Every menu testing a block adds offers to that assignment, so it
-also represents W. A rule agreeing with the hospital on covering
+**Why agreement suffices.** Every stable assignment covers W.
+Every menu testing a block adds offers to that assignment, so it
+also covers W. A rule agreeing with the hospital on covering
 menus gives the same answers to all these tests. On a partial menu the
 canonical rule can therefore accept every term of every selected doctor.
 

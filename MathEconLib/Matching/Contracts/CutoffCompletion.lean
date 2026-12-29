@@ -13,7 +13,8 @@ import Mathlib.Data.Set.Function
 /-!
 # Cutoff completions for a fixed ranking profile
 
-Fix a family of assignments we want to keep stable. On an offer menu `Y`, a target
+Fix a family of assignments on `W = R (Set.range seller)` that we want to keep stable.
+On an offer menu `Y`, a target
 is **eligible** if all its contracts are in `Y`. If a substitutable hospital chooses
 a term that a doctor prefers to the one in an eligible target, the term stays chosen
 when offered alone alongside that target. The doctor would accept, giving a block.
@@ -195,7 +196,8 @@ theorem cutoffCompletion_substitutable (hR : R.Substitutable) :
   exact ⟨hx.2, hR.mem_of_subset (Set.image_mono hYZ) hx.1.2.1 ⟨x, hx.2, rfl⟩,
     fun A hA hAY ↦ hx.1.2.2 A hA (hAY.trans hYZ)⟩
 
-private theorem image_cutoffCompletion (hR : R.Consistent) (hT : ContractAssignment.HasLeastAvailable T)
+private theorem image_cutoffCompletion (hR : R.Consistent)
+    (hT : ContractAssignment.HasLeastAvailable T)
     (Y : Set X) :
     seller '' (cutoffCompletion seller R T Y) = R (seller '' Y) := by
   apply Set.Subset.antisymm
@@ -234,7 +236,8 @@ theorem cutoffCompletion_consistent_of_hasLeastAvailable (hR : R.Consistent)
 /-- With finite contracts, meet closure supplies the cutoffs needed for IRC. -/
 theorem cutoffCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClosed T) :
     (cutoffCompletion seller R T).Consistent :=
-  cutoffCompletion_consistent_of_hasLeastAvailable hR (ContractAssignment.hasLeastAvailable_iff_infClosed.mpr hT)
+  cutoffCompletion_consistent_of_hasLeastAvailable hR
+    (ContractAssignment.hasLeastAvailable_iff_infClosed.mpr hT)
 
 /-- Under staffing IRC and attained cutoffs, it suffices that the hospital
 keep each target throughout its improvement interval. When a target is

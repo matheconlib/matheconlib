@@ -129,9 +129,10 @@ private theorem b_mem_of_covers {Y : Set Term} (hY : Covers doctor (staff (Set.r
   obtain ⟨z, hz, he⟩ := hY (show true ∈ staff (Set.range doctor) from ⟨b, rfl⟩)
   exact eq_b he ▸ hz
 
-/-- On covering menus B is present, so the hospital always gives `a` priority over `a'`.
+/-- On menus covering A and B, so the hospital always gives `a` priority over `a'`.
 Consequently every chosen term that survives a reduction to a covering menu stays chosen. -/
-theorem full : hospital.SubstitutableOn (Covers doctor (staff (Set.range doctor))) := by
+theorem substitutableOn_covers :
+    hospital.SubstitutableOn (Covers doctor (staff (Set.range doctor))) := by
   intro U V hUV hU _ z hz
   have hb := b_mem_of_covers hU
   have h := (mem_hospital.mp hz.1).2
@@ -185,7 +186,7 @@ theorem completion_properties :
       (uniformCompletion doctor staff hospital).Substitutable ∧
       (uniformCompletion doctor staff hospital).Consistent :=
   ⟨uniformCompletion_isCompletionOf hiring,
-    uniformCompletion_substitutable hiring staff_substitutable full,
+    uniformCompletion_substitutable hiring staff_substitutable substitutableOn_covers,
     uniformCompletion_consistent hiring consistent⟩
 
 /-- On all seven other menus the original and completed rules agree. -/
@@ -299,7 +300,8 @@ block against the original stable assignment `{a, b}`. The canonical completion
 avoids this block by keeping the hospital's choice on the three-term menu. -/
 theorem alt_blocks_ab_allTermsOfChosenDoctors :
     letI := p
-    aTerm < altTerm → (singleHospitalMarket doctor (allTermsOfChosenDoctors doctor staff)).Blocks {a, b} {a'} := by
+    aTerm < altTerm →
+      (singleHospitalMarket doctor (allTermsOfChosenDoctors doctor staff)).Blocks {a, b} {a'} := by
   let _ := p
   intro h
   let D := allTermsOfChosenDoctors doctor staff
@@ -319,7 +321,8 @@ theorem stable_alt_iff :
     (singleHospitalMarket doctor hospital).Stable {a', b} ↔ aTerm < altTerm := by
   let _ := p
   change (singleHospitalMarket doctor hospital).Stable {altTerm.1, b} ↔ _
-  rw [← plan_terms altTerm, singleHospitalMarket_stable_terms_iff doctor feasible consistent, plan_terms]
+  rw [← plan_terms altTerm,
+    singleHospitalMarket_stable_terms_iff doctor feasible consistent, plan_terms]
   change hospital (plan altTerm).improvementMenu = {a', b} ↔ _
   have hb : b ∈ (plan altTerm).improvementMenu :=
     (plan altTerm).terms_subset_improvementMenu (by

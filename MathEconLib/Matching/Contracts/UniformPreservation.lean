@@ -33,16 +33,17 @@ selected doctors free to depend on the whole menu `Y`.
 Write `W = R (Set.range seller)` for the doctors chosen when all contracts are
 available. A menu **covers** `W` if each doctor in `W` has an offer. It can
 include other doctors and several offers for the same doctor. In this module,
-a covering menu always means one covering `W`.
+a covering menu always means one covering `W`. A partial menu omits at least
+one member of `W`.
 A **feasible** set contains at most one term per doctor. A completion `D` must
 agree with `C` whenever the *choice* `D Y` is feasible, even if the menu `Y` is not.
 With substitutability, a chosen contract remains chosen on every smaller menu containing it.
 
 ## Why covering menus determine stability
 
-Suppose `C` chooses feasibly on covering menus and satisfies IRC on that domain. This form of
-irrelevance of rejected contracts (IRC) says that deleting any set of rejected
-offers leaves the choice unchanged whenever the remaining menu covers W.
+Suppose `C` chooses feasibly and satisfies irrelevance of rejected contracts (IRC)
+on menus covering W. Deleting rejected offers leaves the choice unchanged
+whenever the remaining menu still covers W.
 
 Every covering menu then hires exactly W. If some of these doctors were
 missing from a feasible assignment, they could block together with one offer apiece. Thus
@@ -127,7 +128,8 @@ theorem hiring_eq_of_consistentOn_range (h : R.ConsistentOn (fun I ↦ I ⊆ Set
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     {Y : Set X} (hY : Covers seller (R (Set.range seller)) Y) :
     seller '' C Y = R (Set.range seller) :=
-  (hHiring Y).trans (h (Set.image_subset_range seller Y) Set.Subset.rfl hY (Set.image_subset_range seller Y))
+  (hHiring Y).trans (h (Set.image_subset_range seller Y) Set.Subset.rfl hY
+    (Set.image_subset_range seller Y))
 
 /-- A covering menu hires exactly W under IRC on covering menus. Restore
 every term of each represented doctor. This keeps staffing unchanged and
@@ -142,7 +144,8 @@ theorem hiring_eq_of_consistentOn_covers (h : C.ConsistentOn (Covers seller (R (
   have hKeep : C Set.univ ⊆ seller ⁻¹' (seller '' Y) := by
     intro x hx
     exact hY (hAll ▸ Set.mem_image_of_mem seller hx)
-  have he := congrArg (Set.image seller) (h hFull (hFull.mono (Set.subset_univ _)) hKeep (Set.subset_univ _))
+  have he := congrArg (Set.image seller)
+    (h hFull (hFull.mono (Set.subset_univ _)) hKeep (Set.subset_univ _))
   rw [hHiring, Set.image_preimage_eq_of_subset (Set.image_subset_range seller Y), hAll] at he
   exact (hHiring Y).trans he
 
@@ -250,12 +253,14 @@ each hired doctor. This comparison imposes no preservation requirement. -/
 theorem isGreatest_allTermsOfChosenDoctors
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hComp : C.SubstitutablyCompletable seller) :
-    IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable} (allTermsOfChosenDoctors seller R) := by
+    IsGreatest {D | C.IsCompletionOf seller D ∧
+      D.Substitutable} (allTermsOfChosenDoctors seller R) := by
   refine ⟨⟨allTermsOfChosenDoctors_isCompletionOf seller hHiring, ?_⟩, ?_⟩
   · rw [← substituteEnvelope_eq_allTermsOfChosenDoctors hHiring hComp]
     exact ChoiceFunction.substituteEnvelope_substitutable _ _
   · rintro D ⟨hD, hSub⟩
-    exact (hD.le_substituteEnvelope hSub).trans (substituteEnvelope_le_allTermsOfChosenDoctors hHiring)
+    exact (hD.le_substituteEnvelope hSub).trans
+      (substituteEnvelope_le_allTermsOfChosenDoctors hHiring)
 
 /-- Feasibility on the smallest covering menus with a repeated doctor. Each
 such menu offers two distinct terms to one doctor in W, a single
@@ -284,7 +289,8 @@ theorem feasibleOnPairMenus_of_covers
 double hire on any covering menu. Keep the two terms and one offer per other
 doctor in W. The hospital may leave hiring positions vacant, provided
 it hires no outsiders on covering menus. -/
-theorem feasible_of_substitutableOn_covers (h : C.SubstitutableOn (Covers seller (R (Set.range seller))))
+theorem feasible_of_substitutableOn_covers (h :
+    C.SubstitutableOn (Covers seller (R (Set.range seller))))
     (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y ⊆ R (Set.range seller))
     (hPair : FeasibleOnPairMenus seller R C)
     (Y : Set X) (hY : Covers seller (R (Set.range seller)) Y) : Set.InjOn seller (C Y) := by
@@ -306,7 +312,8 @@ term of any hired doctor. -/
 theorem consistentOn_covers_of_substitutableOn_covers
     (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = R (Set.range seller))
     (hPair : FeasibleOnPairMenus seller R C)
-    (hFull : C.SubstitutableOn (Covers seller (R (Set.range seller)))) : C.ConsistentOn (Covers seller (R (Set.range seller))) := by
+    (hFull : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
+      C.ConsistentOn (Covers seller (R (Set.range seller))) := by
   intro U V hU _ hKeep hUV
   have hSub : C V ⊆ C U := fun _ hx ↦ hFull hUV hU (hU.mono hUV) ⟨hx, hKeep hx⟩
   have hf := feasible_of_substitutableOn_covers hFull (fun Y hY ↦ (hW Y hY).le) hPair U hU
@@ -336,7 +343,8 @@ apply IRC. No condition on partial menus is required. -/
 theorem contraction_and_pairMenus_iff_consistentOn_covers_and_ownTerms
     (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = R (Set.range seller)) :
     C.SubstitutableOn (Covers seller (R (Set.range seller))) ∧ FeasibleOnPairMenus seller R C ↔
-      C.ConsistentOn (Covers seller (R (Set.range seller))) ∧ OwnOffersDetermineTerm seller R C := by
+      C.ConsistentOn (Covers seller (R (Set.range seller))) ∧
+        OwnOffersDetermineTerm seller R C := by
   constructor
   · rintro ⟨h, hPair⟩
     refine ⟨consistentOn_covers_of_substitutableOn_covers hW hPair h, ?_⟩
@@ -380,7 +388,8 @@ theorem substitutableOn_covers_iff_ownOffersDetermineTerm_of_consistentOn_covers
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hPair : FeasibleOnPairMenus seller R C)
     (hCIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
-    C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔ OwnOffersDetermineTerm seller R C := by
+    C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔
+      OwnOffersDetermineTerm seller R C := by
   have h := contraction_and_pairMenus_iff_consistentOn_covers_and_ownTerms
     (fun _ hY ↦ hiring_eq_of_consistentOn_covers hCIRC hHiring hY)
   exact ⟨fun hc ↦ (h.mp ⟨hc, hPair⟩).2, fun ho ↦ (h.mpr ⟨hCIRC, ho⟩).1⟩
@@ -471,7 +480,8 @@ completion exists and the original hospital choice satisfies substitutability on
 theorem uniformCompletion_substitutable_iff
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y)) :
     (uniformCompletion seller R C).Substitutable ↔
-      C.SubstitutablyCompletable seller ∧ C.SubstitutableOn (Covers seller (R (Set.range seller))) := by
+      C.SubstitutablyCompletable seller ∧
+        C.SubstitutableOn (Covers seller (R (Set.range seller))) := by
   refine ⟨fun h ↦ ⟨⟨_, uniformCompletion_isCompletionOf hHiring, h⟩,
     substitutableOn_covers_of_agreeing_substitutable h
       (fun _ hY ↦ uniformCompletion_eq_of_covers hY)⟩, ?_⟩
@@ -526,7 +536,8 @@ the hired doctors and hence the branch used by the construction. -/
 theorem uniformCompletion_consistent_iff
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y)) :
     (uniformCompletion seller R C).Consistent ↔
-      R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) ∧ C.ConsistentOn (Covers seller (R (Set.range seller))) := by
+      R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) ∧
+        C.ConsistentOn (Covers seller (R (Set.range seller))) := by
   refine ⟨fun h ↦ ⟨consistentOn_range_of_completion hHiring
     (uniformCompletion_isCompletionOf hHiring) h, ?_⟩, ?_⟩
   · intro U V hU _ hKeep hUV
@@ -540,7 +551,8 @@ theorem uniformCompletion_consistent_iff
   have hImg := Set.image_mono (f := seller) hDU
   rw [image_uniformCompletion hHiring] at hImg
   by_cases hV : Covers seller (R (Set.range seller)) V
-  · have he := hR (Set.image_subset_range seller V) Set.Subset.rfl hV (Set.image_subset_range seller V)
+  · have he := hR (Set.image_subset_range seller V) Set.Subset.rfl hV
+    (Set.image_subset_range seller V)
     have hU : Covers seller (R (Set.range seller)) U := by
       rw [he] at hImg
       exact hImg
@@ -548,7 +560,8 @@ theorem uniformCompletion_consistent_iff
     rw [uniformCompletion_eq_of_covers hV] at hDU
     exact hC hU hV hDU hUV
   · have hU : ¬Covers seller (R (Set.range seller)) U := fun h ↦ hV (h.mono hUV)
-    have he := hR (Set.image_subset_range seller U) (Set.image_subset_range seller V) hImg (Set.image_mono hUV)
+    have he := hR (Set.image_subset_range seller U) (Set.image_subset_range seller V) hImg
+      (Set.image_mono hUV)
     rw [uniformCompletion_eq_of_not_covers hU, uniformCompletion_eq_of_not_covers hV]
     rw [uniformCompletion_eq_of_not_covers hV] at hDU
     apply Set.Subset.antisymm
@@ -570,7 +583,8 @@ pair-menu test give IRC of the canonical completion. -/
 theorem uniformCompletion_consistent_of_substitutableOn_covers
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hPair : FeasibleOnPairMenus seller R C)
-    (hRIRC : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller)) (hFull : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
+    (hRIRC : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller)) (hFull :
+      C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
     (uniformCompletion seller R C).Consistent :=
   (uniformCompletion_consistent_iff hHiring).mpr
     ⟨hRIRC, consistentOn_covers_of_substitutableOn_covers
@@ -596,9 +610,8 @@ theorem PreservesStabilityForAllProfiles.stable_iff
     (singleHospitalMarket seller C).Stable A ↔ (singleHospitalMarket seller D).Stable A :=
   ⟨h p A, singleHospitalMarket_stable_of_substitutable_completion hComp hD⟩
 
-/-- It suffices that on feasible covering menus the hospital hires every member of the
-set of doctors chosen from all contracts. Missing doctors could block together with one term apiece, so every
-stable assignment represents W. -/
+/-- It suffices that on feasible covering menus the hospital hires every member of W.
+Missing doctors could block together with one term apiece, so every stable assignment covers W. -/
 theorem covers_of_stable [∀ i, LinearOrder {x : X // seller x = i}]
     (hCover : ∀ Y, Set.InjOn seller Y → Covers seller (R (Set.range seller)) Y →
       R (Set.range seller) ⊆ seller '' C Y)
@@ -671,11 +684,13 @@ stable set at every profile. The hospital need not satisfy IRC. -/
 theorem exists_uniform_completion_of_substitutableOn_covers
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hPair : FeasibleOnPairMenus seller R C)
-    (hComp : C.SubstitutablyCompletable seller) (hRIRC : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller))
+    (hComp : C.SubstitutablyCompletable seller)
+      (hRIRC : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller))
     (hFull : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y := by
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+          (singleHospitalMarket seller D).Stable Y := by
   refine ⟨_, uniformCompletion_isCompletionOf hHiring,
     (uniformCompletion_substitutable_iff hHiring).mpr ⟨hComp, hFull⟩,
     uniformCompletion_consistent_of_substitutableOn_covers hHiring hPair hRIRC hFull, ?_⟩
@@ -795,7 +810,8 @@ The reverse inclusion follows from `singleHospitalMarket_stable_of_substitutable
 def HasProfilewisePreservingCompletion (seller : X → S) (C : ChoiceFunction X) : Prop :=
   ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
-      ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y → (singleHospitalMarket seller D).Stable Y
+      ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y →
+        (singleHospitalMarket seller D).Stable Y
 
 /-- With exact hiring and feasible choices on covering menus, IRC on covering menus makes
 profilewise preservation imply substitutability on covering menus. One profile makes the
@@ -815,7 +831,8 @@ theorem substitutableOn_covers_of_profilewise_preservation
   have hV := hU.mono hUV
   have hFix {T : Set X} (hT : Covers seller (R (Set.range seller)) T) (Z : Set X)
       (hkeep : C T ⊆ Z) (hsub : Z ⊆ T) : C Z = C T :=
-    hCIRC ((show Covers seller (R (Set.range seller)) (C T) from (hW _ hT).ge).mono hkeep) hT hkeep hsub
+    hCIRC ((show Covers seller (R (Set.range seller)) (C T) from (hW _ hT).ge).mono hkeep)
+      hT hkeep hsub
   have hA := hKeep _ (stable_choice_of_upper_menu hW hV (hFeas _ hV) (hFix hV) hVp)
   have hB := hKeep _ (stable_choice_of_upper_menu hW hU (hFeas _ hU) (hFix hU) hUp)
   -- Each term chosen from the union is weakly below both incumbents of its doctor.
@@ -839,13 +856,14 @@ theorem substitutableOn_covers_of_profilewise_preservation
 
 /-- Under IRC on covering menus and feasibility on covering menus, profilewise preservation is
 equivalent to existence of a substitutable completion together with substitutability
-on covering menus. The staffing identity suffices without separate IRC or substitutability of `R`. -/
+on covering menus. The hiring identity suffices without IRC or substitutability of `R`. -/
 theorem profilewise_preservation_iff_completable_and_contraction
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ Y, Covers seller (R (Set.range seller)) Y → Set.InjOn seller (C Y))
     (hCIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
     HasProfilewisePreservingCompletion seller C ↔
-      C.SubstitutablyCompletable seller ∧ C.SubstitutableOn (Covers seller (R (Set.range seller))) := by
+      C.SubstitutablyCompletable seller ∧
+        C.SubstitutableOn (Covers seller (R (Set.range seller))) := by
   constructor
   · intro h
     obtain ⟨o, -⟩ := exists_wellFoundedLT X
@@ -881,7 +899,8 @@ theorem substitutableOn_covers_iff_profilewise_preservation
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hFeas : ∀ Y, Covers seller (R (Set.range seller)) Y → Set.InjOn seller (C Y))
     (hRSub : R.Substitutable) (hCIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
-    C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔ HasProfilewisePreservingCompletion seller C := by
+    C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔
+      HasProfilewisePreservingCompletion seller C := by
   rw [profilewise_preservation_iff_completable_and_contraction
     hHiring hFeas hCIRC]
   exact ⟨fun h ↦ ⟨⟨_, uniformCompletion_isCompletionOf hHiring,
@@ -897,8 +916,10 @@ theorem uniform_preservation_with_irc_iff
     (hCIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
     (∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y) ↔
-      HasProfilewisePreservingCompletion seller C ∧ R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) := by
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+          (singleHospitalMarket seller D).Stable Y) ↔
+      HasProfilewisePreservingCompletion seller C ∧
+        R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) := by
   constructor
   · rintro ⟨D, hComp, hSub, hIRC, hAll⟩
     refine ⟨?_, consistentOn_range_of_completion hHiring hComp hIRC⟩
@@ -919,8 +940,10 @@ theorem profilewise_preservation_iff_uniform_preservation
     HasProfilewisePreservingCompletion seller C ↔
       ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
         ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-          ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y := by
-  rw [uniform_preservation_with_irc_iff hHiring hFeas (hCIRC.onDomain (Covers seller (R (Set.range seller))))]
+          ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+            (singleHospitalMarket seller D).Stable Y := by
+  rw [uniform_preservation_with_irc_iff hHiring hFeas
+    (hCIRC.onDomain (Covers seller (R (Set.range seller))))]
   exact ⟨fun h ↦ ⟨h, hiring_consistentOn_range hHiring hCIRC⟩, And.left⟩
 
 /-! ## The greatest uniformly preserving completion
@@ -1074,7 +1097,8 @@ theorem uniform_preservation_with_irc_iff_of_pairMenus
     (hFeas : FeasibleOnPairMenus seller R C) :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       PreservesStabilityForAllProfiles seller C D) ↔
-    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D) ∧
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles seller C D) ∧
       R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) := by
   constructor
   · rintro ⟨D, hComp, hD, hIRC, hPres⟩
@@ -1111,7 +1135,8 @@ private theorem le_uniformCompletion_of_agree
   · rw [uniformCompletion_eq_of_covers hY, ← h Y hY]
     exact hx
   rw [uniformCompletion_eq_of_not_covers hY]
-  exact ⟨D.choose_subset Y hx, mem_chosenDoctors_of_mem_substitutable_completion hHiring hComp hD hx⟩
+  exact ⟨D.choose_subset Y hx,
+    mem_chosenDoctors_of_mem_substitutable_completion hHiring hComp hD hx⟩
 
 /-- A substitutable completion lies below the canonical rule on every menu exactly
 when it agrees with `C` on covering menus. Covering-menu feasibility forces agreement there,
@@ -1193,7 +1218,8 @@ theorem uniform_preservation_iff_uniformCompletion_substitutable
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y))
     (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = R (Set.range seller))
     (hFeas : FeasibleOnPairMenus seller R C) :
-    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D) ↔
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles seller C D) ↔
       (uniformCompletion seller R C).Substitutable := by
   constructor
   · rintro ⟨D, hComp, hD, hPres⟩
@@ -1212,10 +1238,12 @@ theorem profilewise_preservation_iff_uniform_of_consistentOn_covers
     (hFeas : ∀ Y, Covers seller (R (Set.range seller)) Y → Set.InjOn seller (C Y))
     (hCIRC : C.ConsistentOn (Covers seller (R (Set.range seller)))) :
     HasProfilewisePreservingCompletion seller C ↔
-      ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D :=
+      ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+        PreservesStabilityForAllProfiles seller C D :=
   (profilewise_preservation_iff_uniformCompletion_substitutable hHiring hFeas hCIRC).trans
     (uniform_preservation_iff_uniformCompletion_substitutable hHiring
-      (fun _ hY ↦ hiring_eq_of_consistentOn_covers hCIRC hHiring hY) (feasibleOnPairMenus_of_covers hFeas)).symm
+      (fun _ hY ↦ hiring_eq_of_consistentOn_covers hCIRC hHiring hY)
+        (feasibleOnPairMenus_of_covers hFeas)).symm
 
 /-- With substitutable IRC staffing, pair-menu feasibility and substitutability on covering menus,
 the canonical rule is greatest by pointwise inclusion among substitutable completions
@@ -1248,7 +1276,8 @@ theorem isGreatest_uniformCompletion_iff_profilewise_preservation
     exact ⟨_, hComp, hSub, hPres p⟩
   · intro h
     exact isGreatest_uniformCompletion_of_substitutable hHiring
-      (fun _ hY ↦ hiring_eq_of_consistentOn_covers hCIRC hHiring hY) (feasibleOnPairMenus_of_covers hFeas)
+      (fun _ hY ↦ hiring_eq_of_consistentOn_covers hCIRC hHiring hY)
+        (feasibleOnPairMenus_of_covers hFeas)
       ((profilewise_preservation_iff_uniformCompletion_substitutable
         hHiring hFeas hCIRC).mp h)
 

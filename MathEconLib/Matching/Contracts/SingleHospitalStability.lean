@@ -89,7 +89,8 @@ variable {seller} in
 original rule. This implication needs no staffing assumptions, IRC or finiteness. -/
 theorem singleHospitalMarket_stable_of_substitutable_completion {C D : ChoiceFunction X}
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
-    {A : Set X} (hA : (singleHospitalMarket seller D).Stable A) : (singleHospitalMarket seller C).Stable A :=
+    {A : Set X} (hA : (singleHospitalMarket seller D).Stable A) :
+      (singleHospitalMarket seller C).Stable A :=
   (singleHospitalMarket seller C).stable_of_withBuyerCompletions (fun _ ↦ D)
     (fun _ ↦ hComp) (fun _ ↦ hD) (singleHospitalMarket_sellersUnitDemand seller C)
     (singleHospitalMarket_substitutable_choiceS seller C) hA
@@ -103,7 +104,8 @@ private theorem singleHospitalMarket_buyerSide (C : ChoiceFunction X) (b : Unit)
 
 private theorem singleHospitalMarket_choiceS_eq_of_feasible (C : ChoiceFunction X) {Y : Set X}
     (hY : Set.InjOn seller Y) (i : S) :
-    (singleHospitalMarket seller C).choiceS i Y = (singleHospitalMarket seller C).sellerSide i Y := by
+    (singleHospitalMarket seller C).choiceS i Y =
+      (singleHospitalMarket seller C).sellerSide i Y := by
   refine Market.ManyToOneFeasible.choiceS_eq_sellerSide (singleHospitalMarket seller C) hY i
     (Market.choiceS_sellerSide_ofSellerPreferences _ _ _ _ _ i Y) ?_
   rintro x ⟨_, rfl⟩
@@ -175,7 +177,7 @@ theorem singleHospitalMarket_image_eq_of_stable {W : Set S} {F : ChoiceFunction 
   rwa [(singleHospitalMarket_indRational_iff_of_feasible seller F hFeas).mp hA.1] at he
 
 omit [∀ i, LinearOrder {x : X // seller x = i}] in
-private theorem image_completion_of_feasible_full {R : ChoiceFunction S} {C D : ChoiceFunction X}
+private theorem image_completion_of_feasible_cover {R : ChoiceFunction S} {C D : ChoiceFunction X}
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y)) (hRIRC : R.Consistent)
     (hComp : C.IsCompletionOf seller D) (Y : Set X) (hY : Set.InjOn seller Y)
     (hf : R (Set.range seller) ⊆ seller '' Y) :
@@ -192,7 +194,7 @@ theorem exists_contractAssignment_of_stable {R : ChoiceFunction S} {C D : Choice
   ContractAssignment.exists_terms_eq
     (hA.manyToOneFeasible _ (singleHospitalMarket_sellersUnitDemand seller D))
     (singleHospitalMarket_image_eq_of_stable seller (R.choose_subset _)
-      (image_completion_of_feasible_full seller hHiring hRIRC hComp) hA)
+      (image_completion_of_feasible_cover seller hHiring hRIRC hComp) hA)
 
 variable {W : Set S}
 
@@ -342,7 +344,8 @@ private theorem feasible_of_favourite_block {F : ChoiceFunction X}
       from ⟨hx, rfl⟩)
     obtain ⟨_, _, hmax⟩ := (mem_singleHospitalMarket_choiceS_iff seller F).mp hxS
     have he : A i = (⟨x, rfl⟩ : {t : X // seller t = i.1}) :=
-      le_antisymm (hmax _ (Or.inl (A.term_mem_terms i)) (A i).2) ((ContractAssignment.isTop_iff.mp hTop) i _)
+      le_antisymm (hmax _ (Or.inl (A.term_mem_terms i)) (A i).2)
+        ((ContractAssignment.isTop_iff.mp hTop) i _)
     exact Set.disjoint_left.mp hDisj hx ⟨i, congrArg Subtype.val he⟩
   have hOld {x : X} (hx : x ∈ A.terms) : seller x ∈ W :=
     A.image_terms ▸ Set.mem_image_of_mem seller hx
@@ -356,7 +359,7 @@ private theorem feasible_of_favourite_block {F : ChoiceFunction X}
         (hS _ ⟨hx, rfl⟩) (hS _ ⟨hy, he.symm⟩)
   exact ⟨hFeas, fun _ hx ↦ hNew hx⟩
 
-/-- If feasible covering menus hire exactly the set of employed doctors, giving every doctor in W their
+/-- If feasible menus covering W hire exactly W, giving every doctor in W their
 favourite term is stable. Only unemployed doctors could offer a block, and their
 offers would leave the enlarged menu feasible. -/
 theorem singleHospitalMarket_stable_of_isTop {F : ChoiceFunction X}
@@ -428,7 +431,8 @@ theorem singleHospitalMarket_stable_under_all_completions_iff_of_assignment {C :
 every completion exactly when it gives each doctor in W their favourite
 term and employs no other doctors. If any such doctor lacks a greatest term,
 there is no assignment stable under every completion. -/
-theorem singleHospitalMarket_stable_under_all_completions_iff {R : ChoiceFunction S} {C : ChoiceFunction X}
+theorem singleHospitalMarket_stable_under_all_completions_iff
+    {R : ChoiceFunction S} {C : ChoiceFunction X}
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y)) (hRIRC : R.Consistent) {Y : Set X} :
     (∀ D, C.IsCompletionOf seller D → (singleHospitalMarket seller D).Stable Y) ↔
       ∃ A : ContractAssignment seller (R (Set.range seller)), A.terms = Y ∧ IsTop A := by
@@ -436,10 +440,11 @@ theorem singleHospitalMarket_stable_under_all_completions_iff {R : ChoiceFunctio
   · intro h
     have hC := ChoiceFunction.isCompletionOf_refl seller C
     obtain ⟨A, rfl⟩ := exists_contractAssignment_of_stable seller hHiring hRIRC hC (h C hC)
-    exact ⟨A, rfl, ((singleHospitalMarket_stable_under_all_completions_iff_of_assignment seller A).mp h).2⟩
+    exact ⟨A, rfl,
+      ((singleHospitalMarket_stable_under_all_completions_iff_of_assignment seller A).mp h).2⟩
   · rintro ⟨A, rfl, hTop⟩ D hComp
     exact singleHospitalMarket_stable_of_isTop seller
-      (image_completion_of_feasible_full seller hHiring hRIRC hComp) hTop
+      (image_completion_of_feasible_cover seller hHiring hRIRC hComp) hTop
 
 variable [Finite X]
 
@@ -476,6 +481,7 @@ theorem singleHospitalMarket_favourite_stable_original {R : ChoiceFunction S} {C
     (hHiring : ∀ Y, seller '' C Y = R (seller '' Y)) (hRIRC : R.Consistent) :
     (singleHospitalMarket seller C).Stable
       (ContractAssignment.favourite (R.choose_subset (Set.range seller))).terms :=
-  singleHospitalMarket_favourite_stable seller hHiring hRIRC (ChoiceFunction.isCompletionOf_refl seller C)
+  singleHospitalMarket_favourite_stable seller hHiring hRIRC
+    (ChoiceFunction.isCompletionOf_refl seller C)
 
 end MathEconLib.Matching

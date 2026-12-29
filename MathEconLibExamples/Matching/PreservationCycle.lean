@@ -26,7 +26,8 @@ prevents `h` from displacing its rival and still allows the third term to do so 
 doctor prefers it. The resulting substitutable IRC completion gives exactly the
 original stable set at this ranking.
 
-Every nonempty menu covers W. A single substitutable completion preserving all rankings
+Here W consists of the sole doctor, so every nonempty menu covers W.
+A single substitutable completion preserving all rankings
 would therefore have to agree with the hospital on every nonempty menu. This contradicts
 the failure of substitutability on covering menus, even if that completion need not satisfy IRC.
 
@@ -116,7 +117,8 @@ theorem hospital_pair : hospital {a, c} = {c} := by
 
 /-- The pair `{a, c}` covers W, yet `a` ceases to be chosen when `b` is removed from
 the triple. Hence substitutability on covering menus fails. -/
-theorem not_substitutableOn_covers : ¬hospital.SubstitutableOn (Covers doctor (staff (Set.range doctor))) := by
+theorem not_substitutableOn_covers :
+    ¬hospital.SubstitutableOn (Covers doctor (staff (Set.range doctor))) := by
   intro h
   have hf : Covers doctor (staff (Set.range doctor)) {a, c} := by
     rintro _ ⟨x, rfl⟩
@@ -136,7 +138,8 @@ theorem own_terms : OwnOffersDetermineTerm doctor staff hospital := by
 
 /-- Even IRC on covering menus fails. Otherwise own-terms independence and feasible
 pair choices would force contraction. -/
-theorem not_consistentOn_covers : ¬hospital.ConsistentOn (Covers doctor (staff (Set.range doctor))) := by
+theorem not_consistentOn_covers :
+    ¬hospital.ConsistentOn (Covers doctor (staff (Set.range doctor))) := by
   intro h
   exact not_substitutableOn_covers
     ((substitutableOn_covers_iff_ownOffersDetermineTerm_of_consistentOn_covers hiring
@@ -381,7 +384,8 @@ theorem triple_isCompletion (h : Term) : triple.IsCompletionOf doctor (completio
 -- Stability therefore transfers back, since a stable assignment is feasible.
 private theorem stable_of_triple (p : ∀ i, LinearOrder {x : Term // doctor x = i})
     {A : Set Term} : letI := p
-    (singleHospitalMarket doctor triple).Stable A → (singleHospitalMarket doctor hospital).Stable A := by
+    (singleHospitalMarket doctor triple).Stable A →
+      (singleHospitalMarket doctor hospital).Stable A := by
   let _ := p
   intro hA
   have hInj : Set.InjOn doctor A :=
@@ -410,11 +414,13 @@ ranking. For the reverse inclusion, transfer stability back from the common
 completion constructed with the doctor's favourite. -/
 theorem triple_stable_iff (p : ∀ i, LinearOrder {x : Term // doctor x = i}) (A : Set Term) :
     letI := p
-    (singleHospitalMarket doctor triple).Stable A ↔ (singleHospitalMarket doctor hospital).Stable A := by
+    (singleHospitalMarket doctor triple).Stable A ↔
+      (singleHospitalMarket doctor hospital).Stable A := by
   let _ := p
   obtain ⟨h, hTop⟩ := Finite.exists_max term
   exact ⟨stable_of_triple p, fun hA ↦
-    singleHospitalMarket_stable_of_substitutable_completion (triple_isCompletion h) (substitutable h)
+    singleHospitalMarket_stable_of_substitutable_completion
+      (triple_isCompletion h) (substitutable h)
       (preserves p (h := h) (A := A) hTop hA)⟩
 
 /-- The same ranking-dependent witnesses preserve every stable assignment

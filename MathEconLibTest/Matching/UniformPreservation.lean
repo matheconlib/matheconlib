@@ -106,7 +106,8 @@ example [Finite X] (h : C.Consistent) (u : ContractAssignment seller (R (Set.ran
     (hm : ∀ A, ∃ Q, A ≤ Q ∧ C A.improvementMenu = Q.terms ∧
       ∀ B, A ≤ B → B ≠ Q → u B < u Q) :
     ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A} :=
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A} :=
   singleHospital_exact_whole_stable_set_of_supermodular seller hHiring hRSub hRIRC h u hs hm
 
 end Payoffs
@@ -163,7 +164,8 @@ example [Finite X] (T : Set (ContractAssignment seller (R (Set.range seller)))) 
 include hHiring hRSub hRIRC in
 example [Finite X] :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) ↔
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) ↔
     (∀ A : ContractAssignment seller (R (Set.range seller)),
       (singleHospitalMarket seller C).Stable A.terms → A.FixedOnImprovementInterval C) ∧
     InfClosed {A : ContractAssignment seller (R (Set.range seller)) |
@@ -176,7 +178,8 @@ example :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
       ∀ A, (singleHospitalMarket seller C).Stable A → (singleHospitalMarket seller D).Stable A) ↔
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
-      {A | (singleHospitalMarket seller D).Stable A} = {A | (singleHospitalMarket seller C).Stable A}) :=
+      {A | (singleHospitalMarket seller D).Stable A} =
+        {A | (singleHospitalMarket seller C).Stable A}) :=
   singleHospital_preserves_whole_stable_set_iff_exact hHiring hRSub hRIRC hRestrictedIRC
 
 -- No staffing substitutability, hospital IRC or regularity of D is assumed.
@@ -240,7 +243,8 @@ example : (uniformCompletion seller R C).Substitutable ↔
 
 -- To exclude a double hire we need only the upper bound on who is hired.
 example (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y ⊆ R (Set.range seller))
-    (hp : FeasibleOnPairMenus seller R C) (h : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
+    (hp : FeasibleOnPairMenus seller R C) (h :
+      C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
     ∀ Y, Covers seller (R (Set.range seller)) Y → Set.InjOn seller (C Y) :=
   feasible_of_substitutableOn_covers h hW hp
 
@@ -265,18 +269,21 @@ example : C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔
 example : HasProfilewisePreservingCompletion seller C ↔
     ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
       ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y → (singleHospitalMarket seller D).Stable Y :=
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y →
+          (singleHospitalMarket seller D).Stable Y :=
   Iff.rfl
 
 -- Even on an infinite contract type, a substitutable completion adds no stable outcome.
 example {D : ChoiceFunction X} [∀ i, LinearOrder {x : X // seller x = i}]
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
-    {A : Set X} (hA : (singleHospitalMarket seller D).Stable A) : (singleHospitalMarket seller C).Stable A :=
+    {A : Set X} (hA : (singleHospitalMarket seller D).Stable A) :
+      (singleHospitalMarket seller C).Stable A :=
   singleHospitalMarket_stable_of_substitutable_completion hComp hD hA
 
 example {D : ChoiceFunction X} : PreservesStabilityForAllProfiles seller C D ↔
     ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-      ∀ A : Set X, (singleHospitalMarket seller C).Stable A → (singleHospitalMarket seller D).Stable A :=
+      ∀ A : Set X, (singleHospitalMarket seller C).Stable A →
+        (singleHospitalMarket seller D).Stable A :=
   Iff.rfl
 
 example {D : ChoiceFunction X} [∀ i, LinearOrder {x : X // seller x = i}]
@@ -302,7 +309,8 @@ example [∀ i, LinearOrder {x : X // seller x = i}]
 -- The strong converse uses exact hiring on covering menus only.
 include hFeas hRestrictedIRC in
 example (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = R (Set.range seller))
-    (h : HasProfilewisePreservingCompletion seller C) : C.SubstitutableOn (Covers seller (R (Set.range seller))) :=
+    (h : HasProfilewisePreservingCompletion seller C) :
+      C.SubstitutableOn (Covers seller (R (Set.range seller))) :=
   substitutableOn_covers_of_profilewise_preservation hW hFeas hRestrictedIRC h
 
 include hHiring hFeas hRestrictedIRC in
@@ -317,23 +325,27 @@ example : HasProfilewisePreservingCompletion seller C ↔
   profilewise_preservation_iff_uniformCompletion_substitutable hHiring hFeas hRestrictedIRC
 
 include hHiring hFeas hRSub hRestrictedIRC in
-example : C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔ HasProfilewisePreservingCompletion seller C :=
+example : C.SubstitutableOn (Covers seller (R (Set.range seller))) ↔
+    HasProfilewisePreservingCompletion seller C :=
   substitutableOn_covers_iff_profilewise_preservation hHiring hFeas hRSub hRestrictedIRC
 
 -- Only represented doctors matter for staffing IRC and substitutability.
 include hHiring in
 example (hp : FeasibleOnPairMenus seller R C) (hComp : C.SubstitutablyCompletable seller)
-    (hR : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller)) (h : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
+    (hR : R.ConsistentOn (fun I ↦ I ⊆ Set.range seller)) (h :
+      C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y :=
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+          (singleHospitalMarket seller D).Stable Y :=
   exists_uniform_completion_of_substitutableOn_covers hHiring hp hComp hR h
 
 include hHiring hFeas hCIRC in
 example : HasProfilewisePreservingCompletion seller C ↔
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y :=
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+          (singleHospitalMarket seller D).Stable Y :=
   profilewise_preservation_iff_uniform_preservation hHiring hFeas hCIRC
 
 include hHiring hRIRC in
@@ -361,7 +373,8 @@ example (h : C.SubstitutablyCompletable seller) :
 
 include hHiring in
 example : (uniformCompletion seller R C).Consistent ↔
-    R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) ∧ C.ConsistentOn (Covers seller (R (Set.range seller))) :=
+    R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) ∧
+      C.ConsistentOn (Covers seller (R (Set.range seller))) :=
   uniformCompletion_consistent_iff hHiring
 
 -- The gap between ordinary and IRC preservation is staffing IRC on the range.
@@ -369,13 +382,15 @@ include hHiring hFeas hRestrictedIRC in
 example :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
-        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔ (singleHospitalMarket seller D).Stable Y) ↔
+        ∀ Y : Set X, (singleHospitalMarket seller C).Stable Y ↔
+          (singleHospitalMarket seller D).Stable Y) ↔
       HasProfilewisePreservingCompletion seller C ∧ R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) :=
   uniform_preservation_with_irc_iff hHiring hFeas hRestrictedIRC
 
 include hHiring hFeas hRestrictedIRC in
 example : HasProfilewisePreservingCompletion seller C ↔
-    ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D :=
+    ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles seller C D :=
   profilewise_preservation_iff_uniform_of_consistentOn_covers hHiring hFeas hRestrictedIRC
 
 -- Covering-menu agreement does not require a staffing identity on partial menus.
@@ -397,7 +412,8 @@ example (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = 
 include hHiring in
 example (hW : ∀ Y, Covers seller (R (Set.range seller)) Y → seller '' C Y = R (Set.range seller))
     (hf : FeasibleOnPairMenus seller R C) :
-    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D) ↔
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles seller C D) ↔
       (uniformCompletion seller R C).Substitutable :=
   uniform_preservation_iff_uniformCompletion_substitutable hHiring hW hf
 
@@ -406,7 +422,8 @@ include hHiring in
 example (hf : FeasibleOnPairMenus seller R C) :
     (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       PreservesStabilityForAllProfiles seller C D) ↔
-    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesStabilityForAllProfiles seller C D) ∧
+    (∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧
+      PreservesStabilityForAllProfiles seller C D) ∧
       R.ConsistentOn (fun I ↦ I ⊆ Set.range seller) :=
   uniform_preservation_with_irc_iff_of_pairMenus hHiring hf
 
@@ -424,7 +441,8 @@ example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Subst
 
 -- Membership and the pointwise upper bound hold for the same constructed completion.
 include hHiring hRIRC hRSub in
-example (hp : FeasibleOnPairMenus seller R C) (h : C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
+example (hp : FeasibleOnPairMenus seller R C) (h :
+    C.SubstitutableOn (Covers seller (R (Set.range seller)))) :
     IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
       PreservesStabilityForAllProfiles seller C D} (uniformCompletion seller R C) :=
   isGreatest_uniformCompletion hHiring hp hRSub hRIRC h
