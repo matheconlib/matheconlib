@@ -303,6 +303,14 @@ example : HasProfilewiseRosterPreservation seller C ↔
     ∃ D, C.IsCompletionOf seller D ∧ D.Substitutable ∧ PreservesRosterStability seller C D :=
   profilewise_preservation_iff_uniform_of_fullMenuIRC hRoster hFeas hFullIRC
 
+-- Full-menu agreement does not require a staffing identity on partial menus.
+example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
+    (hf : FeasibleOnPairMenus seller R C) {D : ChoiceFunction X}
+    (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
+    PreservesRosterStability seller C D ↔
+      ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
+  preservesRosterStability_iff_agree_of_pairMenus hW hf hComp hD
+
 -- No general full-menu feasibility assumption occurs in these fixed-rule tests.
 include hRoster in
 example (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))

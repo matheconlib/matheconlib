@@ -59,13 +59,13 @@ both hold, independently of substitutability.
 
 For a fixed substitutable completion, assume full menus hire exactly the final
 roster. It suffices to test feasibility on the menus in `FeasibleOnPairMenus`.
-Preservation is equivalent both to full-menu agreement and to lying below the
-canonical rule on every menu. Neither hospital rule needs IRC. In fact, the
-existence of a preserving substitutable completion then forces feasibility and
-IRC on all full menus. With only pair-menu feasibility, staffing IRC on the
-range is exactly what lets us require IRC of a uniform witness. The two cycles in
-`MathEconLibExamples.Matching.RosterPreservationCycle` explain why the profilewise
-converse needs stronger assumptions.
+Preservation is equivalent to full-menu agreement even if hiring on partial
+menus depends on the terms offered. It forces feasibility and IRC on all full
+menus. Under the staffing identity, preservation is also equivalent to lying
+below the canonical rule on every menu. With only pair-menu feasibility,
+staffing IRC on the range is exactly what lets us require IRC of a uniform
+witness. The two cycles in `MathEconLibExamples.Matching.RosterPreservationCycle`
+explain why the profilewise converse needs stronger assumptions.
 
 Without a preservation requirement, the greatest substitutable completion, when
 one exists, takes every term of every selected doctor on all menus. It is the
@@ -193,18 +193,23 @@ theorem substitutablyCompletable_iff_roster_contraction
     exact ⟨allRosterTerms seller R, allRosterTerms_isCompletionOf seller hRoster,
       allRosterTerms_substitutable_of_contraction hR⟩
 
-/-- The substitute envelope can contain only terms of doctors hired by staffing.
-Retain the tested term and one representative per other doctor. -/
+-- Keep the tested term and one offer per other represented doctor.
+-- On this feasible submenu the hospital chooses the tested term.
+private theorem mem_of_mem_substituteEnvelope {Y : Set X} {x : X} {W : Set S}
+    (hx : x ∈ ChoiceFunction.substituteEnvelope seller C Y)
+    (hW : ∀ T, seller '' T = seller '' Y → seller '' C T = W) : seller x ∈ W := by
+  obtain ⟨T, hxT, hTY, hE, hInj⟩ :=
+    (Set.injOn_singleton seller x).exists_subset_injOn_subset_range_eq
+      (Set.singleton_subset_iff.mpr hx.1)
+  rw [← hW T hE]
+  exact Set.mem_image_of_mem seller (hx.2 T hTY hInj (hxT (Set.mem_singleton x)))
+
+/-- The substitute envelope can contain only terms of doctors hired by staffing. -/
 theorem substituteEnvelope_le_allRosterTerms
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y)) :
     ChoiceFunction.substituteEnvelope seller C ≤ allRosterTerms seller R := by
   intro Y x hx
-  obtain ⟨T, hxT, hTY, hE, hInj⟩ :=
-    (Set.injOn_singleton seller x).exists_subset_injOn_subset_range_eq
-      (Set.singleton_subset_iff.mpr hx.1)
-  refine ⟨hx.1, ?_⟩
-  rw [← hE, ← hRoster]
-  exact Set.mem_image_of_mem seller (hx.2 T hTY hInj (hxT (Set.mem_singleton x)))
+  exact ⟨hx.1, mem_of_mem_substituteEnvelope hx (fun T hT ↦ by rw [hRoster, hT])⟩
 
 /-- Whenever a substitutable completion exists, the rule taking all offered
 terms of selected doctors is exactly the library's substitute envelope. This
@@ -919,7 +924,6 @@ private theorem fixed_of_one_rejection
 -- Both preservation and the canonical upper bound force inclusion on
 -- these small menus. Substitutability then rules out a double hire anywhere full.
 private theorem feasible_of_pair_subset
-    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
     (hFeas : FeasibleOnPairMenus seller R C)
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
@@ -928,9 +932,9 @@ private theorem feasible_of_pair_subset
     (Y : Set X) (hY : RepresentsFinalRoster seller R Y) : Set.InjOn seller (D Y) := by
   intro x hx y hy hxy
   by_contra hne
-  have hxW : seller x ∈ R (Set.range seller) := by
-    rw [← hW Y hY, hRoster]
-    exact mem_roster_of_mem_substitutable_completion hRoster hComp hD hx
+  have hxW : seller x ∈ R (Set.range seller) :=
+    mem_of_mem_substituteEnvelope (hComp.le_substituteEnvelope hD Y hx)
+      (fun T hT ↦ hW T (hY.trans hT.ge))
   -- Keep one representative of every other final-roster doctor.
   have hs : Set.SurjOn seller Y (R (Set.range seller) \ {seller x}) :=
     Set.sdiff_subset.trans hY
@@ -970,9 +974,9 @@ private theorem feasible_of_pair_subset
 
 /-- For a fixed substitutable completion, preservation at every profile is
 equivalent to full-menu agreement. Full menus must hire exactly the final roster,
-but feasibility of the original choices is tested only on pair menus. -/
+but feasibility of the original choices is tested only on pair menus.
+The hospital's hiring decisions on partial menus are unrestricted. -/
 theorem preservesRosterStability_iff_agree_of_pairMenus
-    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
     (hFeas : FeasibleOnPairMenus seller R C)
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
@@ -980,7 +984,7 @@ theorem preservesRosterStability_iff_agree_of_pairMenus
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y := by
   constructor
   · intro h Y hY
-    exact hComp.eq_of_injOn (feasible_of_pair_subset hRoster hW hFeas hComp hD
+    exact hComp.eq_of_injOn (feasible_of_pair_subset hW hFeas hComp hD
       (fun _ hT hf hFix ↦ subset_of_preserves_of_fixed hW hD h hT hf hFix) Y hY)
   · intro h p
     let _ := p
@@ -989,20 +993,20 @@ theorem preservesRosterStability_iff_agree_of_pairMenus
 /-- With exact hiring on full menus and feasibility on pair menus, a fixed
 preserving substitutable completion forces both full-menu assumptions of
 the profilewise theorem. Substitutability rules out a double hire, and
-agreement passes this conclusion and contraction to the original hospital. -/
+agreement passes this conclusion and contraction to the original hospital.
+No staffing identity on partial menus is required. -/
 theorem feasible_and_fullMenuIRC_of_uniform_preservation
-    (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
     (hW : ∀ Y, RepresentsFinalRoster seller R Y → seller '' C Y = R (Set.range seller))
     (hFeas : FeasibleOnPairMenus seller R C)
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable)
     (hPres : PreservesRosterStability seller C D) :
     (∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y)) ∧
       FullMenuIRC seller R C := by
-  have hAgree := (preservesRosterStability_iff_agree_of_pairMenus hRoster hW hFeas hComp hD).mp
+  have hAgree := (preservesRosterStability_iff_agree_of_pairMenus hW hFeas hComp hD).mp
     hPres
   have hf (Y : Set X) (hY : RepresentsFinalRoster seller R Y) : Set.InjOn seller (C Y) := by
     rw [← hAgree Y hY]
-    exact feasible_of_pair_subset hRoster hW hFeas hComp hD
+    exact feasible_of_pair_subset hW hFeas hComp hD
       (fun T hT _ _ ↦ (hAgree T hT).le) Y hY
   exact ⟨hf, fullMenuIRC_of_fullRosterContraction hW hf
     (fullRosterContraction_of_agreeing_substitutable hD hAgree)⟩
@@ -1026,7 +1030,7 @@ theorem uniform_preservation_with_irc_iff_of_pairMenus
         seller '' C Y = R (Set.range seller) :=
       (hRoster Y).trans (hR hY (Set.image_subset_range seller Y) Set.Subset.rfl)
     obtain ⟨hf, hIRC⟩ :=
-      feasible_and_fullMenuIRC_of_uniform_preservation hRoster hW hFeas hComp hD hPres
+      feasible_and_fullMenuIRC_of_uniform_preservation hW hFeas hComp hD hPres
     obtain ⟨E, he, hs, hi, hAll⟩ := (uniform_preservation_with_irc_iff hRoster hf hIRC).mpr
       ⟨fun p ↦ ⟨D, hComp, hD, hPres p⟩, hR⟩
     exact ⟨E, he, hs, hi, fun p Y ↦ (hAll p Y).mp⟩
@@ -1041,7 +1045,7 @@ theorem preservesRosterStability_iff_agree_on_full
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
-  preservesRosterStability_iff_agree_of_pairMenus hRoster
+  preservesRosterStability_iff_agree_of_pairMenus
     (fun Y hY ↦ (hRoster Y).trans (hY.roster_eq hRIRC))
     (feasibleOnPairMenus_of_full hFeas) hComp hD
 
@@ -1084,7 +1088,7 @@ theorem le_uniformRosterCompletion_iff_agree_of_pairMenus
     D ≤ uniformRosterCompletion seller R C ↔
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y := by
   refine ⟨fun h Y hY ↦ hComp.eq_of_injOn
-    (feasible_of_pair_subset hRoster hW hFeas hComp hD ?_ Y hY),
+    (feasible_of_pair_subset hW hFeas hComp hD ?_ Y hY),
     le_uniformRosterCompletion_of_agree hRoster hComp hD⟩
   intro T hT _ _
   have hSub := h T
@@ -1098,7 +1102,7 @@ theorem preservesRosterStability_iff_le_of_pairMenus
     (hFeas : FeasibleOnPairMenus seller R C)
     (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔ D ≤ uniformRosterCompletion seller R C :=
-  (preservesRosterStability_iff_agree_of_pairMenus hRoster hW hFeas hComp hD).trans
+  (preservesRosterStability_iff_agree_of_pairMenus hW hFeas hComp hD).trans
     (le_uniformRosterCompletion_iff_agree_of_pairMenus hRoster hW hFeas hComp hD).symm
 
 /-- Under staffing IRC and feasibility on full menus, a fixed substitutable completion
@@ -1142,7 +1146,7 @@ theorem uniform_preservation_iff_uniformRosterCompletion_substitutable
       (uniformRosterCompletion seller R C).Substitutable := by
   constructor
   · rintro ⟨D, hComp, hD, hPres⟩
-    have hAgree := (preservesRosterStability_iff_agree_of_pairMenus hRoster hW hFeas hComp hD).mp
+    have hAgree := (preservesRosterStability_iff_agree_of_pairMenus hW hFeas hComp hD).mp
       hPres
     exact (uniformRosterCompletion_substitutable_iff hRoster).mpr
       ⟨⟨D, hComp, hD⟩, fullRosterContraction_of_agreeing_substitutable hD hAgree⟩

@@ -427,7 +427,7 @@ hospital's choice on the triple to be feasible. -/
 theorem triple_no_uniform : ¬ ∃ D : ChoiceFunction Term, triple.IsCompletionOf doctor D ∧
     D.Substitutable ∧ PreservesRosterStability doctor triple D := by
   rintro ⟨D, hComp, hD, hPres⟩
-  have hf := (feasible_and_fullMenuIRC_of_uniform_preservation triple_roster
+  have hf := (feasible_and_fullMenuIRC_of_uniform_preservation
     (fun Y hY ↦ (triple_roster Y).trans (hY.roster_eq staff_consistent))
     triple_pair_feasible hComp hD hPres).1
   exact triple_not_feasible.2 (hf _ triple_not_feasible.1)

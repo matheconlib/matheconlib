@@ -331,15 +331,17 @@ a singleton for finite contract types.
 The improvement menu of an assignment contains the incumbents, every
 better term and every unemployed doctor's offers. `FixedOnImprovements`
 means that adding any subset of these offers leaves the assignment chosen.
-This suffices for stability. Conversely, if a final-roster assignment is
-stable under a substitutable completion, the original hospital must keep
-it throughout this interval. The largest menu represents every doctor with
-a contract. Staffing pins down the hires there, and substitutability retains
-the assigned terms as the menu shrinks. This argument needs no IRC.
+This suffices for stability. It is also necessary for a final-roster
+assignment to be stable under a substitutable completion. Stability rules
+out any new term on the interval, so the completion has a feasible choice
+and agrees with the hospital. The largest menu represents every doctor with
+a contract, so staffing forces the hospital to keep all the incumbents.
+Substitutability retains their terms as the menu shrinks. No IRC is needed.
 
 Under hospital IRC, the interval test reduces to its largest menu. If the
 newly chosen terms there contain at most one term per doctor, then original
-stability suffices to pass the test. Any nonempty set of such terms would block.
+stability implies that the test passes. If the set of new terms were
+nonempty, it would form a block.
 
 With finitely many contracts and substitutable IRC staffing, a family of
 final-roster assignments is exactly the stable set of a substitutable IRC
@@ -402,10 +404,11 @@ The comparison is pointwise inclusion of choices on each menu.
 For a fixed substitutable completion assume only that full menus hire exactly
 the final roster and the original hospital chooses feasibly on pair menus.
 These offer two terms to one final-roster doctor, one to each other roster
-doctor and nothing else. Preservation at every ranking is equivalent both
-to full-menu agreement and to lying below the canonical rule pointwise.
-In particular, existence of a single preserving rule is equivalent to
-substitutability of the canonical rule even without hospital IRC.
+doctor and nothing else. Preservation at every ranking is equivalent to
+agreement on full menus, even if hiring on partial menus depends on the
+terms offered. With the staffing identity on all menus, preservation is
+also equivalent to lying below the canonical rule pointwise. A single
+preserving rule then exists exactly when the canonical rule is substitutable.
 
 A preserving substitutable completion then forces feasibility and IRC of
 the original hospital on all full menus. The pair-menu test rules out a
