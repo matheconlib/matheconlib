@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Tetsuya Kaji
 -/
 module
 
@@ -9,6 +9,7 @@ import MathEconLibExamples.Econometrics.SyntheticDiD.Bounds
 import MathEconLibExamples.Econometrics.SyntheticDiD.SmallSystem
 import MathEconLibExamples.Econometrics.SyntheticDiD.Cancellation
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -182,6 +183,66 @@ example (q : ℝ) (hq : q ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)) :
   norm_num [timeRegressionEffect, timeResidual, panel, only, FinDist.expect,
     FinDist.pure, Fin.sum_univ_succ]
   ring
+
+/- The changing-target witness below follows Tetsuya Kaji’s review of PR #1371. -/
+
+/-- The donors stay fixed. The treated pre path is `(q, -q)` and its post mean is `p`. -/
+private def target (q p : ℝ) : Panel (Fin 2) Unit (Fin 2) Unit
+  | .inl c, .inl t => if c = t then 1 else -1
+  | .inl c, .inr _ => if c = 0 then 2 else -2
+  | .inr _, .inl t => if t = 0 then q else -q
+  | .inr _, .inr _ => p
+
+/-- How the donor weights respond to `q`. -/
+@[local simp] private def slope (c : Fin 2) : ℝ := if c = 0 then 1 / 4 else -1 / 4
+
+/-- The all-donor ridge rule at penalty 4. -/
+private def weights (q : ℝ) (hq : q ∈ Set.Icc (-2 : ℝ) 2) : FinDist (Fin 2) := by
+  refine ⟨(fun c ↦ 1 / 2 + slope c * q), ?_, ?_⟩
+  · intro c
+    have h := affine_score_nonneg (1 / 2) (fun c (_ : Unit) ↦ slope c)
+      (fun _ ↦ q) (fun _ ↦ -1 / 4) (fun _ ↦ 1 / 4)
+      (by intro c j; fin_cases c <;> norm_num)
+      (by intro c j; fin_cases c <;> norm_num)
+      (by simp only [Fintype.sum_unique]
+          rw [min_def]
+          split_ifs <;> linarith [hq.1, hq.2]) c
+    simpa using h
+  · norm_num [Fin.sum_univ_two]
+    ring
+
+@[local simp] private theorem weights_apply (q : ℝ) (hq : q ∈ Set.Icc (-2 : ℝ) 2)
+    (c : Fin 2) : weights q hq c = 1 / 2 + slope c * q := rfl
+
+/-- One donor calculation serves every treated target whose scores stay nonnegative. -/
+example (q p : ℝ) (hq : q ∈ Set.Icc (-2 : ℝ) 2) :
+    unitFit only (target q p) 4 (weights q hq) 0 ∧ timeFit only (target q p) 0 first 0 ∧
+      contrast (weights q hq) only first only (target q p) = p - 3 / 2 * q := by
+  have ht : timeFit only (target q p) 0 first 0 := by
+    apply isFit_of_support_kkt _ _ (by norm_num) _ _ (-2)
+    · norm_num [target, only, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+    · intro t
+      fin_cases t <;> norm_num [target, only, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+    · intro t h
+      fin_cases t <;> norm_num [target, only, FinDist.expect, FinDist.pure,
+        Fin.sum_univ_succ] at *
+  refine ⟨?_, ht, ?_⟩
+  · apply isFit_of_support_kkt _ _ (by norm_num) _ _ 2
+    · norm_num [target, only, FinDist.expect, FinDist.pure, Fin.sum_univ_succ]
+      ring
+    · intro i
+      apply le_of_eq
+      fin_cases i <;> norm_num [target, only, FinDist.expect, FinDist.pure,
+        Fin.sum_univ_succ] <;> ring
+    · intro i _
+      fin_cases i <;> norm_num [target, only, FinDist.expect, FinDist.pure,
+        Fin.sum_univ_succ] <;> ring
+  · rw [contrast_eq_affine_prediction (weights q hq) only first only (target q p) ht
+      (1 / 2) (fun c (_ : Unit) ↦ slope c) (fun _ ↦ q)
+      (by intro c; simp only [Fintype.sum_unique]; rfl)]
+    norm_num [timeRegressionEffect, timeResidual, target, only, FinDist.expect,
+      FinDist.pure, Fin.sum_univ_succ]
+    ring
 
 end
 end MathEconLibTest.Econometrics.SyntheticDiDClosedForm

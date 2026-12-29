@@ -136,6 +136,13 @@ $$
 \frac1N+\sum_j\min(L_j\Delta_j,U_j\Delta_j)\ge0.
 $$
 
+The [changing-target example](../MathEconLibTest/Econometrics/SyntheticDiDClosedForm.lean)
+keeps the two donor paths fixed and changes the treated path to $(q,-q,p)$.
+For $q\in[-2,2]$ and any post mean $p$, at donor penalty 4 and zero time
+penalty, the fitted donor weights are $(1/2+q/4,1/2-q/4)$, the time
+weights remain $(1,0)$, and the estimate is $p-3q/2$. Setting $q=1$
+and $p=3$ recovers the boundary example above.
+
 After preparation, a passing check and the effect take $O(T)$ operations
 when the treated means are available. A failed check calls for a donor scan.
 Negative scores require a new fit on a different support. Changing donors,
