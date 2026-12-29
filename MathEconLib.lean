@@ -215,6 +215,7 @@ public import MathEconLib.Optimization.PortfolioFrontier
 public import MathEconLib.Optimization.PriceBreaks
 public import MathEconLib.Optimization.PriceFrontier
 public import MathEconLib.Optimization.QuoteLifetime
+public import MathEconLib.Optimization.ResourceAcquisition
 public import MathEconLib.Optimization.SharedInvestment
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
