@@ -121,6 +121,7 @@ import MathEconLibTest.Matching.CumulativeOffer
 import MathEconLibTest.Matching.CumulativeOfferAttainment
 import MathEconLibTest.Matching.CumulativeOfferInvariants
 import MathEconLibTest.Matching.CumulativeOfferInvariantsPublicImport
+import MathEconLibTest.Matching.CumulativeOfferUnilateralSubstitutes
 import MathEconLibTest.Matching.DistributiveMarriage
 import MathEconLibTest.Matching.Improvements
 import MathEconLibTest.Matching.MarriagePareto
