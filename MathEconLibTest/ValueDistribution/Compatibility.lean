@@ -607,6 +607,21 @@ example (cap c : ℝ) (hc : c < cap) (hd : 0 < D.probAtLeast cap) :
   exact (D.isMaxOn_sellerProfit_postedPriceProblem_acquisitionCost_iff
     lowestType highestType (Iic cap) p c 0 cost).mp hmax
 
+open Filter Topology
+
+/-- With a price floor but no cap, vanishing revenue suffices for a common optimal
+price at every acquisition cost when the continuation value is zero. -/
+example (floor : ℝ) (ht : Tendsto (fun p ↦ p * D.probAtLeast p) atTop (𝓝 0)) :
+    ∃ p ∈ Ici floor, ∀ cost : ℝ, IsMaxOn
+      (fun q ↦ D.sellerProfit (postedPriceProblem lowestType highestType q) 0 cost)
+      (Ici floor) p := by
+  obtain ⟨p, hp, hmax⟩ := D.exists_isMaxOn_sellerProfit_postedPriceProblem_of_tendsto
+    lowestType highestType 0 0 (nonempty_Ici (a := floor)) isClosed_Ici
+    (by simpa only [sub_zero] using ht)
+  refine ⟨p, hp, fun cost ↦ ?_⟩
+  exact (D.isMaxOn_sellerProfit_postedPriceProblem_acquisitionCost_iff
+    lowestType highestType (Ici floor) p 0 0 cost).mp hmax
+
 /-- On the unrestricted menu a certain value strictly above continuation gives a
 unique optimizer. Losing the sale at equality would destroy attainment. -/
 example (v c cost : ℝ) (hc : c < v) :

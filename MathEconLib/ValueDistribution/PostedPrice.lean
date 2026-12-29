@@ -236,13 +236,13 @@ private theorem tendsto_margin_mul_probAtLeast_atTop (D : ValueDistribution) (c 
       (hi.mono_set (Ici_subset_Ici.mpr hp)) measurableSet_Ici
       (fun _ hv ↦ sub_le_sub_right hv _)
 
-/-- A nonempty closed price menu admits a profit maximizer if values are integrable
-above continuation. Neither a price cap nor a moment condition on the lower tail
-is required. At high prices profit tends to continuation minus acquisition cost. -/
-theorem exists_isMaxOn_sellerProfit_postedPriceProblem_of_integrableOn
+/-- A nonempty closed price menu admits a profit maximizer when the expected gain
+over continuation tends to zero at high prices. This requires no moment assumption
+on the value distribution. -/
+theorem exists_isMaxOn_sellerProfit_postedPriceProblem_of_tendsto
     (D : ValueDistribution) (lowestType highestType continuationValue acquisitionCost : ℝ)
     {prices : Set ℝ} (hne : prices.Nonempty) (hclosed : IsClosed prices)
-    (hint : IntegrableOn (fun v : ℝ ↦ v) (Ici continuationValue) (D : Measure ℝ)) :
+    (ht : Tendsto (fun p ↦ (p - continuationValue) * D.probAtLeast p) atTop (𝓝 0)) :
     ∃ p ∈ prices, IsMaxOn
       (fun q ↦ D.sellerProfit (postedPriceProblem lowestType highestType q)
         continuationValue acquisitionCost) prices p := by
@@ -252,7 +252,6 @@ theorem exists_isMaxOn_sellerProfit_postedPriceProblem_of_integrableOn
   simp only [isMaxOn_iff, sellerProfit_postedPriceProblem, add_le_add_iff_left]
   by_cases h : ∃ p ∈ prices, 0 < (p - continuationValue) * D.probAtLeast p
   · obtain ⟨p, hp, hpos⟩ := h
-    have ht := D.tendsto_margin_mul_probAtLeast_atTop continuationValue hint
     obtain ⟨u, hu⟩ := eventually_atTop.1 (ht.eventually (gt_mem_nhds hpos))
     have hpu : p ∈ prices ∩ Iic (max p u) := ⟨hp, le_max_left p u⟩
     obtain ⟨r, hr, hmax⟩ := D.exists_isMaxOn_sellerProfit_postedPriceProblem_of_bddAbove
@@ -267,6 +266,20 @@ theorem exists_isMaxOn_sellerProfit_postedPriceProblem_of_integrableOn
     refine ⟨p, hp, fun q hq ↦ ?_⟩
     exact (le_of_not_gt fun hq' ↦ h ⟨q, hq, hq'⟩).trans
       (mul_nonneg (sub_nonneg.mpr hpc.le) (D.probAtLeast_nonneg p))
+
+/-- A nonempty closed price menu admits a profit maximizer if values are integrable
+above continuation. Neither a price cap nor a moment condition on the lower tail
+is required. At high prices profit tends to continuation minus acquisition cost. -/
+theorem exists_isMaxOn_sellerProfit_postedPriceProblem_of_integrableOn
+    (D : ValueDistribution) (lowestType highestType continuationValue acquisitionCost : ℝ)
+    {prices : Set ℝ} (hne : prices.Nonempty) (hclosed : IsClosed prices)
+    (hint : IntegrableOn (fun v : ℝ ↦ v) (Ici continuationValue) (D : Measure ℝ)) :
+    ∃ p ∈ prices, IsMaxOn
+      (fun q ↦ D.sellerProfit (postedPriceProblem lowestType highestType q)
+        continuationValue acquisitionCost) prices p :=
+  D.exists_isMaxOn_sellerProfit_postedPriceProblem_of_tendsto
+    lowestType highestType continuationValue acquisitionCost hne hclosed
+    (D.tendsto_margin_mul_probAtLeast_atTop continuationValue hint)
 
 end ValueDistribution
 
