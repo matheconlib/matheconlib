@@ -28,6 +28,7 @@ public import MathEconLibExamples.Competition.JointCaps
 public import MathEconLibExamples.Competition.MergerBudget
 public import MathEconLibExamples.Competition.MergerInspection
 public import MathEconLibExamples.Competition.MergerPolicy
+public import MathEconLibExamples.Competition.MergerSignal
 public import MathEconLibExamples.Competition.Permits
 public import MathEconLibExamples.Competition.Pigou
 public import MathEconLibExamples.Competition.ScarcityWages
