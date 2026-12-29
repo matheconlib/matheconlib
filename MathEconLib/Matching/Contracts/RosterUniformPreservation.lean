@@ -15,62 +15,85 @@ import Mathlib.SetTheory.Cardinal.Order
 /-!
 # Uniform preservation under term-independent staffing
 
-The hospital sees a menu of contracts. The staffing rule `R` selects doctors using only
-the set of doctors represented on that menu. The hospital rule `C` chooses their terms.
-Writing `seller` for the map from contracts to doctors, the staffing identity is
-`seller '' C Y = R (seller '' Y)` on each menu `Y`.
-The final roster is `R (Set.range seller)`, the doctors hired when all contracts are
-available. A menu is **full** if it offers at least one term to each of these doctors.
-It may also contain other doctors' offers.
+A hospital may choose different terms for one doctor depending on the offers of
+other doctors. A substitutable completion can help find a stable assignment, yet
+also eliminate an assignment that was stable under the original rule. Accepting
+an additional offer can create a new block. The question here is when a single
+completion preserves **all** stable assignments at **every** ranking profile.
 
-Each doctor ranks their own terms strictly and prefers every term to unemployment.
-Contract sets may be infinite. A doctor chooses the greatest available own term if one
-exists and chooses nothing otherwise. We never assume that every menu has a greatest term.
+## The market
 
-A choice is feasible if it contains at most one term per doctor. A completion `D` must
-agree with `C` whenever `D` makes a feasible choice. Substitutability means that a chosen
-term survives any reduction of the menu that retains it. Irrelevance of rejected
-contracts (IRC) means that removing rejected terms leaves the choice unchanged.
+Doctors strictly rank their own contracts and prefer each to unemployment.
+Menus may be infinite. Doctors choose their greatest available term if it exists
+and nothing otherwise. The hospital `C` applies a staffing rule `R` that observes
+only who has an offer.
+The staffing identity `seller '' C Y = R (seller '' Y)` leaves the terms of the
+selected doctors free to depend on the whole menu `Y`.
 
-Assume `C` makes feasible choices on full menus and satisfies `FullMenuIRC`,
-which requires IRC only when the smaller menu is full. Then the following
-conditions are equivalent.
+The final roster `R (Set.range seller)` consists of the doctors hired when every
+contract is available. A **full** menu offers at least one term to each of these
+doctors. It can include other doctors and several offers for the same doctor.
+A **feasible** set contains at most one term per doctor. A completion `D` must
+agree with `C` whenever the *choice* `D Y` is feasible, even if the menu `Y` is not.
+With substitutability, a chosen contract remains chosen on every smaller menu containing it.
 
-* For each profile, some substitutable completion preserves all originally stable
-  assignments. The completion may depend on the profile.
+## Why full menus determine stability
+
+Suppose `C` chooses feasibly on full menus and satisfies `FullMenuIRC`. This form of
+irrelevance of rejected contracts (IRC) says that deleting any set of rejected
+offers leaves the choice unchanged whenever the remaining menu is full.
+
+Every full menu then hires exactly the final roster. If some of these doctors were
+missing from a feasible assignment, they could block together with one offer apiece. Thus
+every stable assignment is full. Testing a block adds offers to that assignment,
+so the hospital is again choosing on a full menu. Agreement on full menus therefore
+protects the entire stable set.
+
+The canonical rule `uniformRosterCompletion` keeps `C` on full menus. Everywhere
+else it takes every offered term of each doctor selected by `R`. This can retain
+a term that `C` would drop when another doctor's offers disappear. The example in
+`MathEconLibExamples.Matching.RosterUniformPreservation` needs just one such change.
+
+## One rule for every ranking
+
+Under the preceding hypotheses the following conditions are equivalent.
+
+* At each profile some substitutable completion preserves all original stable
+  assignments. This completion may depend on the profile.
 * One substitutable completion gives exactly the original stable set at every profile.
 * A substitutable completion exists and `C` satisfies `FullRosterContraction`. Each
   term chosen on a full menu stays chosen on every smaller full menu containing it.
-* The canonical rule `uniformRosterCompletion` is substitutable. In that case
-  it is the greatest substitutable completion preserving stability at every profile.
+* The canonical rule is substitutable. It is then the greatest uniformly preserving
+  substitutable completion by inclusion of chosen contracts on each menu.
 
-The canonical rule keeps `C` on full menus and takes every term of each selected
-doctor elsewhere. Full-menu IRC implies that every full menu hires exactly the
-final roster. Missing roster doctors could block together, so every stable assignment
-is full and all menus testing a block are full. This explains why agreement on full
-menus suffices. For the converse, one profile makes the choices from two nested full
-menus stable simultaneously. Testing their union forces contraction.
-
-More generally, suppose full menus hire exactly the final roster. Then full-roster
-contraction together with feasibility on the smallest full menus with a repeated
-roster doctor is equivalent to full-menu IRC and `OwnTermsDetermineChoice`. The
-latter condition says that a hired doctor's term depends only on that doctor's
-offers on full menus. In particular it precludes choosing two terms on one menu.
+For necessity, one profile makes the choices on two nested full menus stable
+simultaneously. The same completion must preserve both. Its choice on the union
+of the two assignments forces contraction. Conversely, contraction handles reductions
+to full menus. On a smaller partial menu, substitutability of staffing on represented
+doctors keeps the doctor hired, and the canonical rule keeps all their offers.
 
 A preserving completion can also satisfy IRC exactly when staffing satisfies
 `StaffingIRCOnRange`, provided preservation is possible. Global hospital IRC
 implies both IRC conditions. The canonical rule satisfies IRC if and only if
 both hold, independently of substitutability.
 
-For a fixed substitutable completion, assume full menus hire exactly the final
-roster. It suffices to test feasibility on the menus in `FeasibleOnPairMenus`.
-Preservation is equivalent to full-menu agreement even if hiring on partial
-menus depends on the terms offered. It forces feasibility and IRC on all full
-menus. Under the staffing identity, preservation is also equivalent to lying
-below the canonical rule on every menu. With only pair-menu feasibility,
-staffing IRC on the range is exactly what lets us require IRC of a uniform
-witness. The two cycles in `MathEconLibExamples.Matching.RosterPreservationCycle`
-explain why the profilewise converse needs stronger assumptions.
+## Testing a fixed rule
+
+Suppose full menus hire exactly the final roster. Assume `FeasibleOnPairMenus`,
+which tests feasibility of the hospital's choices only on menus with two offers
+for one roster doctor, one for each other member and nothing else. For a fixed
+substitutable completion, uniform preservation is equivalent to full-menu agreement
+even if hiring on partial menus depends on terms. Agreement then forces feasibility
+and IRC on all full menus.
+
+In fact, contraction and pair-menu feasibility together are equivalent to full-menu
+IRC and `OwnTermsDetermineChoice`. A hired doctor's chosen term then depends only
+on that doctor's offers on full menus.
+
+Under the staffing identity, preservation is also equivalent to lying below the
+canonical rule on every menu. The two cycles in
+`MathEconLibExamples.Matching.RosterPreservationCycle` explain why the converse
+for completions chosen separately at each profile needs stronger assumptions.
 
 Without a preservation requirement, the greatest substitutable completion, when
 one exists, takes every term of every selected doctor on all menus. It is the
@@ -915,10 +938,18 @@ theorem profilewise_preservation_iff_uniform_preservation
 
 /-! ## The greatest uniformly preserving completion
 
-Hold the completion `D` fixed while varying the doctor rankings. If `D` chooses two
-terms of one doctor on a full menu, keep both terms and one offer per other member of
-the final roster. Substitutability keeps both terms chosen by `D`. On this restricted
-menu, we can rank a rejected term first and test preservation without assuming hospital IRC.
+Hold `D` fixed while varying the rankings. On a full menu a substitutable
+completion can choose only roster doctors. To see this, keep the chosen term
+and one offer per other represented doctor. On this feasible menu the completion
+must agree with the hospital.
+
+If `D` chooses two terms of one doctor on a full menu, keep both terms and one
+offer per other roster doctor. Both terms stay chosen by substitutability.
+On this pair menu the original hospital rejects
+exactly one offer. Rank it first and put all offers on this menu above the rest.
+The hospital's choice is stable because it still rejects that offer if proposed
+alone against the assignment. Under `D` it would block. This argument uses no
+hospital IRC and is available for every pair menu because `D` is fixed.
 -/
 
 /-- Every term chosen by a substitutable completion belongs to a doctor selected

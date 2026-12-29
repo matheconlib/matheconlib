@@ -31,6 +31,12 @@ include IRC as Lean predicates. `HasConsistentSubstitutableCompletion`
 states the stronger existence hypothesis explicitly, accounting for the
 survey's standing IRC convention.
 
+For instance, take a menu consisting of two contracts with the same doctor. If a
+completion selects just one, the original hospital must have selected that very
+contract. Selecting both allows the completion to differ. A doctor who accepts at
+most one contract cannot sign both in a stable outcome, but the hospital's response
+to the two offers can still affect which outcomes are blocked.
+
 The greatest unrestricted completion takes all offers on any menu with repeated
 counterparties. The greatest substitutable completion, when it exists, may be smaller.
 

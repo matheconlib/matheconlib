@@ -18,10 +18,15 @@ The staffing rule `R` selects doctors from those represented on the menu. The ho
 all contracts are available. A menu is full if it represents the final roster. It is
 feasible if it has at most one contract per doctor.
 
+A stable assignment must be individually rational and admit no block. A block
+consists of new contracts that the hospital and the doctors involved would all
+accept when offered alongside the assignment. A doctor can switch contracts, so
+a blocking test can present the hospital with several terms of one doctor.
+
 Under staffing irrelevance of rejected contracts (IRC), every completion agrees with
-`C` on feasible full menus and hires exactly the final roster there. This suffices to
-pin down the roster of every stable assignment. Any missing doctors could block together
-by offering one term apiece. Staffing need not be substitutable.
+`C` on feasible full menus and hires exactly the final roster there. Any missing
+roster doctors could block together with one offer apiece. Once they are all present,
+individual rationality rules out any extra hires. Staffing need not be substitutable.
 
 For any hospital rule, the assignments stable under every completion are exactly
 the originally stable assignments giving every employed doctor a favourite term.
@@ -53,8 +58,9 @@ It may contain other doctors' terms. If the final roster is empty, every menu is
 def RepresentsFinalRoster (seller : X → S) (R : ChoiceFunction S) (Y : Set X) : Prop :=
   R (Set.range seller) ⊆ seller '' Y
 
-/-- Hospital IRC restricted to deletions leaving a full menu. No condition
-is imposed on deletions that remove the last offer of a final-roster doctor. -/
+/-- The hospital makes the same choice after any set of rejected offers
+is removed, provided each final-roster doctor still has an offer. This is
+a restriction on contract choices. Staffing IRC instead compares sets of doctors. -/
 def FullMenuIRC (seller : X → S) (R : ChoiceFunction S) (C : ChoiceFunction X) : Prop :=
   ∀ ⦃U V : Set X⦄, RepresentsFinalRoster seller R U → C V ⊆ U → U ⊆ V → C U = C V
 

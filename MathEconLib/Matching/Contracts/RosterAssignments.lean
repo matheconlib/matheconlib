@@ -103,8 +103,10 @@ theorem exists_terms_eq {Y : Set X} (hY : Set.InjOn seller Y) (hR : seller '' Y 
 
 variable [∀ i, LinearOrder {x : X // seller x = i}]
 
-/-- Incumbents, weakly preferred terms for roster doctors, and every term of
-doctors outside the roster. -/
+/-- The menu obtained by adding to `A` every offer its doctor would accept
+as a single deviation. This includes all better terms for incumbents and all
+terms for unemployed doctors. A doctor may accept several offers separately
+even though at most one can be signed. -/
 def improvementMenu (A : RosterAssignment seller W) : Set X :=
   {x | ∀ i : W, ∀ h : seller x = i.1,
     A i ≤ (⟨x, h⟩ : {y : X // seller y = i.1})}
@@ -257,6 +259,8 @@ private theorem contract_le_congr {i j : S} (h : i = j) {x y : X}
   subst j
   rfl
 
+/-- In the single-hospital market, the contracts doctors would accept one at
+a time alongside an assignment are exactly its improvement menu. -/
 theorem rosterMarket_toBuyers_terms {W : Set S} (A : RosterAssignment seller W) :
     (rosterMarket seller C).toBuyers A.terms = A.improvementMenu := by
   ext x

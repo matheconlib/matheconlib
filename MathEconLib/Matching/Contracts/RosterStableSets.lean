@@ -9,28 +9,47 @@ public import MathEconLib.Matching.Contracts.RosterCompletion
 public import MathEconLib.Matching.Contracts.RosterStability
 
 /-!
-# Stable sets attainable under a term-independent roster rule
+# Exact stable sets at one ranking profile
 
-Doctors strictly rank their own terms above unemployment. The hospital hires
-by applying a substitutable IRC staffing rule `R` to the represented doctors.
-It may choose terms jointly, violate IRC and select several terms of one doctor.
-Every stable outcome employs exactly `R (Set.range seller)`.
+Fix the doctors' rankings. The staffing rule `R` is substitutable and satisfies
+irrelevance of rejected contracts (IRC). For example, it may fill a quota from
+a fixed priority list. The hospital applies `R` to the doctors with offers, then
+chooses their terms jointly. Its contract choices can violate IRC or contain
+several terms of one doctor. Every stable outcome employs precisely the doctors
+in `R (Set.range seller)`.
 
-A family of assignments on that roster is exactly the stable set of some
-substitutable IRC completion if and only if it satisfies three conditions.
+## The finite benchmark
 
-* The hospital keeps each target when any subset of its improving offers is added.
-* The family contains the doctor-favourite assignment if one exists.
-* Every menu containing a target has a least available target in the doctors'
-  order (`RosterAssignment.HasCutoffs`).
+Assume finitely many contracts and a hospital that satisfies IRC and always
+chooses at most one term per doctor. A family of assignments on this roster
+is the entire stable set of a substitutable IRC completion exactly when all
+its members were originally stable, it contains the doctors' favourite assignment
+and it is closed under doctorwise meets. The meet gives each doctor the worse
+of their two terms. For the entire original stable set, only meet closure
+needs to be checked.
 
-The contract type and target family may be infinite. For a finite family,
-the last condition reduces to closure under doctorwise meets. With finite
-contracts, the favourite always exists.
+## The general test
 
-With full-menu IRC, if some substitutable completion preserves all original
-stable outcomes, a substitutable IRC completion realizes the original stable
-set exactly. This needs neither finiteness nor feasibility of hospital choices.
+`roster_attainable_stable_sets_iff_hasCutoffs` drops finiteness and both
+restrictions on the hospital's contract choices. It keeps the staffing assumptions.
+
+* Each target must remain chosen by the hospital as any subset of improving offers
+  is added. A substitutable completion could not choose a new improving term without
+  creating a block, and feasibility then forces agreement with the hospital.
+* The family must include the doctors' favourite assignment if it exists, since
+  that assignment survives every completion.
+* Whenever a menu contains some target, it must contain a least target among those
+  available. The coordinatewise worst terms must be attained together in a target.
+  For finite families this is precisely meet closure.
+
+These tests ensure both that every target survives and that the cutoff rule in
+`RosterCompletion` gives no additional stable assignments. The last condition
+matters even when each doctor has a favourite. An infinite family can be closed
+under binary meets and still have no least member.
+
+If the hospital satisfies full-menu IRC, any substitutable completion preserving
+all original stable outcomes can be replaced by a substitutable IRC completion
+with exactly that stable set. The original hospital need not choose feasibly.
 
 The roster stable-set characterization in this module was developed for
 an in-preparation writeup on substitute completions and stable outcomes.

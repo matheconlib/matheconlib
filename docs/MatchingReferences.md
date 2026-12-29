@@ -61,8 +61,8 @@ immediately before Definition 6.1 does not separately impose IRC; the chapter's
 standing convention must still be accounted for. Lean therefore keeps bare substitutable
 completability separate from the existence of one completion satisfying both
 substitutability and IRC. `Matching.Contracts.Completion` now implements
-the market-existence reduction associated with Theorem 6.1:
-`exists_stable_of_buyerCompletions` assumes unit-demand sellers satisfying
+the market-existence reduction associated with Theorem 6.1.
+The theorem `exists_stable_of_buyerCompletions` assumes unit-demand sellers satisfying
 IRC and a substitutable IRC completion per buyer. Both IRC requirements
 apply in the completed market. The original buyers need not satisfy IRC.
 The construction `withBuyerCompletions` preserves the incidence maps
@@ -281,7 +281,7 @@ Lean's nested-menu counterpart of Lemma 2 requires finite and feasible choice
 from the upper menu; it is not a verbatim formalization of the displayed
 one-addition lemma.
 
-**IRC qualification.** The final paragraphs of `5 and 6, both on p. 233,
+**IRC qualification.** The final paragraphs of §§5 and 6, both on p. 233,
 explicitly say that Zhang's constructed completion may fail IRC and leave
 the existence of an IRC completion open. Proposition 2 therefore supports
 the bare completion conclusion only. Lean's hull IRC theorem, the resulting

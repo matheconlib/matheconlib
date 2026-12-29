@@ -11,18 +11,29 @@ import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Set.Function
 
 /-!
-# Cutoff completions for roster choice
+# Cutoff completions for a fixed ranking profile
 
-A target assignment is eligible if all its terms are on offer. The cutoff
-completion hires the doctors selected by the staffing rule `R`. It keeps
-each offered term of a hired doctor that is weakly worse for that doctor
-than their term in every eligible target. If no target is eligible, it
-keeps all offered terms of the selected doctors.
+Fix a family of assignments we want to keep stable. On an offer menu `Y`, a target
+is **eligible** if all its contracts are in `Y`. If a substitutable hospital chooses
+a term that a doctor prefers to the one in an eligible target, the term stays chosen
+when offered alone alongside that target. The doctor would accept, giving a block.
 
-The key condition is `RosterAssignment.HasCutoffs`. Whenever some target
-is eligible, there is a least eligible target in the doctors' order. Its
-terms determine the cutoff. For a finite family of targets this is exactly
-closure under doctorwise meets. The contract type itself may be infinite.
+This explains the direction of the cutoff. Among the offers of each doctor selected
+by staffing, `rosterCompletion` keeps only terms weakly **worse for the doctor** than
+their terms in every eligible target. With no eligible target it keeps them all.
+Shrinking a menu can only remove targets and relax these restrictions.
+
+The formula defines a choice rule for any family. To show that it actually fills
+the selected roster and satisfies irrelevance of rejected contracts (IRC), assume
+staffing IRC and `RosterAssignment.HasCutoffs`. Whenever a target is eligible,
+there must be a least eligible target in the doctors' order. Its terms survive
+the cutoff and remain available after any rejected offers are removed. For finite
+families this condition is equivalent to closure under doctorwise meets, even
+if there are infinitely many contracts.
+
+To make this rule a completion of a particular hospital, also check that the
+hospital keeps each target throughout its improvement interval. See
+`rosterCompletion_isCompletionOf_of_fixedOnImprovements`.
 -/
 
 @[expose] public section
@@ -34,8 +45,9 @@ open MathEconLib.Choice
 variable {S X : Type*} {seller : X → S} {R : ChoiceFunction S}
   [∀ i, LinearOrder {x : X // seller x = i}]
 
-/-- Choose the roster from represented doctors and keep their terms unless a
-target assignment contained in the menu requires rejecting a better term. -/
+/-- For doctors selected by staffing, keep offers that do not improve on
+any eligible target for the doctor. Without an attained cutoff, a selected
+doctor can lose every offer. -/
 def rosterCompletion (seller : X → S) (R : ChoiceFunction S)
     [∀ i, LinearOrder {x : X // seller x = i}]
     (T : Set (RosterAssignment seller (R (Set.range seller)))) : ChoiceFunction X where
@@ -216,9 +228,11 @@ theorem rosterCompletion_consistent [Finite X] (hR : R.Consistent) (hT : InfClos
     (rosterCompletion seller R T).Consistent :=
   rosterCompletion_consistent_of_hasCutoffs hR (RosterAssignment.hasCutoffs_iff_infClosed.mpr hT)
 
-/-- The cutoff rule completes the hospital if each target remains chosen
-throughout its improvement interval. With a binding cutoff, a feasible
-choice equals the least eligible target and the menu lies in its interval. -/
+/-- Under staffing IRC and attained cutoffs, it suffices that the hospital
+keep each target throughout its improvement interval. When a target is
+eligible, the rule keeps the least one's terms and any worse offers. If
+the choice is feasible, no strictly worse offer could have been present.
+The menu therefore lies in that least target's improvement interval. -/
 theorem rosterCompletion_isCompletionOf_of_fixedOnImprovements {C : ChoiceFunction X}
     (hR : R.Consistent)
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y)) (hT : RosterAssignment.HasCutoffs T)

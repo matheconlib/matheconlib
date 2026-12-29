@@ -10,13 +10,21 @@ public import MathEconLib.Matching.Contracts.RosterStableSets
 /-!
 # Supermodular hospital payoffs
 
-Payoffs may be partially ordered. For each assignment `A`, the hospital's
-choice from the improvement menu must yield strictly higher payoff than every
-other assignment weakly above `A` in the doctors' rankings.
-Under hospital IRC, the stable assignments are precisely the fixed points,
-those assignments `A` that maximize the payoff on their own upper set.
-Supermodularity makes these fixed points closed under the doctorwise
-worse term. Feasibility on other menus plays no role.
+Fix the doctors' ranking profile and a roster. Starting at assignment `A`, suppose
+the hospital chooses from the improvement menu by maximizing a payoff over assignments
+each doctor weakly prefers to `A`. Require the chosen assignment to give strictly
+higher payoff than every other such assignment. The payoffs may be partially ordered.
+
+Under hospital IRC, stability means that this maximization returns `A` itself.
+Supermodularity implies that starting at the doctorwise meet of two stable
+assignments also returns that meet. If the maximizer improved on one of the two
+assignments for some doctor, taking its meet with that assignment would strictly
+lower payoff, while taking their join could not raise payoff above the stable
+assignment's. This would contradict supermodularity.
+
+Thus the stable assignments are meet-closed without finiteness. With finite
+contracts and substitutable IRC staffing, this supplies the last condition for
+exact realization by a substitutable IRC completion.
 -/
 
 @[expose] public section
@@ -66,8 +74,10 @@ theorem rosterMarket_infClosed_stable_of_supermodular
   have hZM : Z = M := le_antisymm (le_inf (hZle A inf_le_left hA) (hZle B inf_le_right hB)) hMZ
   exact rosterMarket_stable_terms_of_eq seller hCIRC M (by rw [hCZ, hZM])
 
-/-- Supermodular term payoffs give a substitutable IRC completion that preserves
-exactly the original stable set of a hospital with term-independent staffing. -/
+/-- With finite contracts, hospital IRC and substitutable IRC staffing, strict
+maximization of a supermodular payoff on each improvement menu gives a substitutable
+IRC completion with exactly the original stable set. No feasibility assumption
+is needed on the hospital's other menus. -/
 theorem roster_exact_whole_stable_set_of_supermodular [Finite X]
     {R : ChoiceFunction S}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))

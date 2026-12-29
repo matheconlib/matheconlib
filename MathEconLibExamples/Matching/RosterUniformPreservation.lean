@@ -11,14 +11,21 @@ import Mathlib.Tactic.Tauto
 /-!
 # A completion that changes its choice on just one menu
 
-Doctor A offers terms `a` and `a'`. Doctor B offers only `b`. Hire every represented doctor.
-When both A terms are available, choose `a` if B is present and `a'` otherwise. Removing
-`b` from the three-term menu makes the hospital drop `a`, violating substitutability.
+A hospital hires every doctor who has an offer. Doctor A can work on terms `a` or `a'`,
+and doctor B on term `b`. When both of A's terms are available the hospital chooses
+`a` if B is present and `a'` otherwise. Removing `b` makes the hospital drop `a` even
+though `a` is still on offer. This violates substitutability.
 
-The canonical completion takes both of A's terms on `{a, a'}` and agrees with the hospital
-on the other seven menus. It is the unique substitutable completion preserving every
-original stable assignment under both rankings. The assignment `{a, b}` is always stable.
-The only other possibility, `{a', b}`, is stable exactly when A prefers `a'` to `a`.
+Suppose A prefers `a'`. The assignment `{a, b}` is stable because the hospital rejects
+`a'` when `b` is present. Taking every offer would restore substitutability, but then
+A and the hospital could block `{a, b}` with `a'`. See `alt_blocks_ab_allRosterTerms`.
+
+The canonical completion takes both of A's terms on `{a, a'}` alone. This keeps `a`
+chosen when `b` is removed. The change cannot affect a blocking test at a stable
+assignment, since every such test still includes `b`. The other seven menus are
+unchanged. This is the unique substitutable completion preserving every original
+stable assignment under both rankings. The assignment `{a, b}` is always stable.
+The other possibility, `{a', b}`, is stable exactly when A prefers `a'`.
 -/
 
 @[expose] public section
@@ -286,6 +293,24 @@ theorem stable_ab :
   have h := rosterMarket_stable_choice_univ (seller := doctor) (C := hospital)
     (feasible Set.univ) consistent
   rwa [hospital_all] at h
+
+/-- When A prefers `a'`, accepting every term of every hired doctor creates a
+block against the original stable assignment `{a, b}`. The canonical completion
+avoids this block by keeping the hospital's choice on the three-term menu. -/
+theorem alt_blocks_ab_allRosterTerms :
+    letI := p
+    aTerm < altTerm → (rosterMarket doctor (allRosterTerms doctor staff)).Blocks {a, b} {a'} := by
+  let _ := p
+  intro h
+  let D := allRosterTerms doctor staff
+  refine (rosterMarket doctor D).blocks_singleton_iff.mpr ⟨by simp, ?_, ?_⟩
+  · exact ⟨Set.mem_insert _ _, a', Set.mem_insert _ _, rfl⟩
+  · change a' ∈ (rosterMarket doctor D).toBuyers {aTerm.1, b}
+    rw [← plan_terms aTerm, rosterMarket_toBuyers_terms]
+    rintro ⟨i, hi⟩ he
+    cases i
+    · exact h.le
+    · cases he
 
 /-- The assignment `{a', b}` is stable exactly when A prefers `a'` to `a`. Otherwise
 the hospital and A would both accept `a` as a deviation. -/

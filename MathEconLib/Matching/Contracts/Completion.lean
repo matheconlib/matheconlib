@@ -28,10 +28,16 @@ Thus each completed buyer takes only its own incumbent contracts. Its choice sti
 has at most one contract per seller and must agree with the original buyer's choice,
 contradicting the block.
 
-Transfer requires no irrelevance of rejected contracts (IRC). For existence, assume
-substitutable IRC sellers choosing at most one contract per buyer and substitutable
-IRC buyer completions. Under seller unit demand, seller IRC implies substitutability
-and the stable outcome assigns at most one contract to each seller overall.
+Transfer runs from completed to original stability. It needs no irrelevance of
+rejected contracts (IRC). Going the other way requires more care. A buyer could
+accept a new offer alongside an incumbent contract with the same seller, creating
+a block against a previously stable outcome. The one-hospital case is studied in
+`RosterUniformPreservation`.
+
+For existence, assume substitutable IRC sellers choosing at most one contract
+per buyer and substitutable IRC buyer completions. Under seller unit demand,
+seller IRC implies substitutability and the stable outcome assigns at most one
+contract to each seller overall.
 
 These results allow arbitrary agent and contract types. The unilateral-substitutability
 corollaries use finite-valued buyer choices and include the finite-contract case.
