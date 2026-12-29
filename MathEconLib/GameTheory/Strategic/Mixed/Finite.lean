@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Bo Cowgill
 -/
 module
 
@@ -27,6 +27,7 @@ expectations agree with integration against independent probability measures.
 ## Main statements
 
 * `StrategicGame.finiteExpectedPayoff_eq_sum` gives the finite independent expected-payoff formula.
+* `StrategicGame.finiteExpectedPayoff_update_eq_expect` averages pure unilateral deviations.
 * `StrategicGame.isFiniteMixedNash_iff_isMixedNash` identifies finite and measure equilibria.
 * `StrategicGame.isFiniteMixedNash_iff_ofOutcome_mixed_isNash` identifies finite equilibria with
   equilibria for expected utilities over induced outcome distributions.
@@ -74,6 +75,17 @@ lemma finiteExpectedPayoff_eq_sum [AddCommMonoid V] [Module ℝ V]
     G.finiteExpectedPayoff i σ = ∑ a : ∀ j, A j, (∏ j, σ j (a j)) • G.payoff i a := by
   classical
   rfl
+
+/-- Holding the other players' laws fixed, the expected payoff after player `i` changes their
+law is the average of the payoffs from the corresponding pure deviations. The payoff recipient
+`k` can be any player. -/
+lemma finiteExpectedPayoff_update_eq_expect [AddCommMonoid V] [Module ℝ V]
+    (G : StrategicGame I A V) (k : I) (σ : FiniteMixedStrategy A) (i : I)
+    [DecidableEq (A i)] (τ : FinDist (A i)) :
+    G.finiteExpectedPayoff k (Function.update σ i τ) =
+      τ.expect (fun b ↦ G.finiteExpectedPayoff k (Function.update σ i (FinDist.pure b))) := by
+  unfold finiteExpectedPayoff
+  rw [FinDist.productD_update_eq_finMixture σ i τ, FinDist.expect_finMixture]
 
 /-- A finite game's strategic extension to simplex-valued actions. -/
 def finiteMixedExtension [AddCommMonoid V] [Module ℝ V] (G : StrategicGame I A V) :
