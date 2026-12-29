@@ -22,29 +22,29 @@ with largest off-diagonal score limits all others to one correct observation per
 namespace MathEconLib.Examples.Decision.Exemplar
 
 open Finset
-open scoped Classical
 
 variable {C H R : Type*}
 
+open Classical in
 /-- Feature (d, j) separates exemplar j from the others in action d. -/
 def training (d : C) (e : H) (z : C × H) : ℤ :=
   if z.1 = d then (if e = z.2 then 0 else 3) else 9
 
+open Classical in
 /-- An observation asks for the diagonal in its own block and off-diagonals elsewhere. -/
 def query (i z : C × H) : ℤ :=
   if z.1 = i.1 then (if z.2 = i.2 then 0 else 6) else 3
 
+open Classical in
 /-- Match incidence for the sharpness family. -/
 def panel (i : C × H) (d : C) (e : H) (z : C × H) : Prop :=
   z.1 = d ∧ (if d = i.1 then z.2 = i.2 ∧ e = z.2 else e ≠ z.2)
 
 theorem panel_iff (i : C × H) (d : C) (e : H) (z : C × H) :
     panel i d e z ↔ |training d e z - query i z| ≤ 1 := by
-  by_cases h : z.1 = d
-  · by_cases hd : d = i.1 <;> by_cases he : e = z.2 <;> by_cases hz : z.2 = i.2 <;>
-      norm_num [panel, training, query, h, hd, he, hz] <;> grind
-  · by_cases hd : z.1 = i.1 <;> by_cases hz : z.2 = i.2 <;>
-      norm_num [panel, training, query, h, hd, hz]
+  classical
+  simp only [panel, training, query, abs_le]
+  grind
 
 variable [Fintype C] [Fintype H]
 
@@ -54,6 +54,7 @@ def leak (M : C → H → C × H → ℝ) (d : C) : ℝ :=
 
 theorem panel_score (M : C → H → C × H → ℝ) (c d : C) (i : H) :
     score panel M (c, i) d = if d = c then M d i (d, i) else leak M d := by
+  classical
   unfold score
   rw [Fintype.sum_prod_type, sum_eq_single d]
   · by_cases hd : d = c
@@ -68,6 +69,7 @@ theorem panel_score (M : C → H → C × H → ℝ) (c d : C) (i : H) :
     simp [panel, hb]
   · simp
 
+open Classical in
 /-- Observation indices correctly handled for action c. -/
 def covered (M : C → H → C × H → ℝ) (c : C) : Finset H :=
   univ.filter fun i ↦ wins (score panel M (c, i)) c
@@ -76,12 +78,14 @@ def covered (M : C → H → C × H → ℝ) (c : C) : Finset H :=
 def count (M : C → H → C × H → ℝ) : ℕ :=
   ∑ c, (covered M c).card
 
+open Classical in
 /-- Free coefficients can fit every observation. -/
 def identityTable (d : C) (e : H) (z : C × H) : ℝ :=
   if z = (d, e) then 1 else 0
 
 theorem free_count :
     count (identityTable : C → H → C × H → ℝ) = Fintype.card C * Fintype.card H := by
+  classical
   have hl : ∀ d : C, leak (identityTable : C → H → C × H → ℝ) d = 0 := by
     intro d
     refine sum_eq_zero fun j _ ↦ sum_eq_zero fun e _ ↦ ?_
@@ -108,6 +112,7 @@ theorem missed_le_leak (w : R → C → H → ℝ) (x : R → C × H → ℝ)
     (c : C) (pick : R → H) (hp : ∀ t e, w t c e ≤ w t c (pick t))
     (i : H) (hi : i ∉ univ.image pick) :
     products w x c i (c, i) ≤ leak (products w x) c := by
+  classical
   have nn : ∀ j e : H, 0 ≤ (if e ≠ j then products w x c e (c, j) else 0) := by
     intro j e
     split
@@ -138,6 +143,7 @@ theorem other_bound [Nonempty H] (w : R → C → H → ℝ) (x : R → C × H �
     (hw : ∀ t d e, 0 ≤ w t d e) (hx : ∀ t j, 0 ≤ x t j)
     (c d : C) (ne : c ≠ d) (hd : leak (products w x) c ≤ leak (products w x) d) :
     (covered (products w x) c).card ≤ Fintype.card R := by
+  classical
   choose pick _hmem hp using fun t ↦ exists_max_image univ (w t c) univ_nonempty
   have sub : covered (products w x) c ⊆ univ.image pick := by
     intro i hi
@@ -159,6 +165,7 @@ theorem other_bound [Nonempty H] (w : R → C → H → ℝ) (x : R → C × H �
 theorem panel_bound [Nonempty C] [Nonempty H] (w : R → C → H → ℝ) (x : R → C × H → ℝ)
     (hw : ∀ t d e, 0 ≤ w t d e) (hx : ∀ t j, 0 ≤ x t j) :
     count (products w x) ≤ Fintype.card H + (Fintype.card C - 1) * Fintype.card R := by
+  classical
   obtain ⟨d, _, best⟩ := exists_max_image univ (leak (products w x)) univ_nonempty
   unfold count
   rw [← sum_erase_add _ _ (mem_univ d), add_comm]

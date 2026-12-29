@@ -27,7 +27,6 @@ Nonnegative product budgets and the welfare comparison are additional modeling c
 namespace MathEconLib.Examples.Decision.Exemplar
 
 open Finset MathEconLib.Probability
-open scoped Classical
 
 variable {C H J R I : Type*}
 
@@ -36,15 +35,18 @@ def products [Fintype R] (w : R → C → H → ℝ) (x : R → J → ℝ)
     (c : C) (h : H) (j : J) : ℝ :=
   ∑ t, w t c h * x t j
 
+open Classical in
 /-- The score of action c at observation i under a free coefficient table. -/
 def score [Fintype H] [Fintype J] (a : I → C → H → J → Prop) (M : C → H → J → ℝ)
     (i : I) (c : C) : ℝ :=
   ∑ j, ∑ h, if a i c h j then M c h j else 0
 
+open Classical in
 /-- A strict majority, with no winner when all scores vanish. -/
 def wins [Fintype C] (s : C → ℝ) (c : C) : Prop :=
   ∑ d ∈ univ.erase c, s d < s c
 
+open Classical in
 /-- Payoff on correct decisions only. -/
 def reward [Fintype C] [Fintype H] [Fintype J] (a : I → C → H → J → Prop)
     (y : I → C) (g : I → ℝ) (M : C → H → J → ℝ) (i : I) : ℝ :=
@@ -55,17 +57,20 @@ variable [Fintype C] [Fintype H] [Fintype J]
 omit [Fintype C] in
 theorem score_nonneg (a : I → C → H → J → Prop) {M : C → H → J → ℝ}
     (hM : ∀ c h j, 0 ≤ M c h j) (i : I) (c : C) : 0 ≤ score a M i c := by
+  classical
   refine sum_nonneg fun j _ ↦ sum_nonneg fun h _ ↦ ?_
   split
   · exact hM c h j
   · exact le_rfl
 
+open Classical in
 /-- One profile focused on a single action. -/
 def focus (c d : C) (_h : H) (_j : J) : ℝ := if d = c then 1 else 0
 
 theorem focus_wins (a : I → C → H → J → Prop) {M : C → H → J → ℝ}
     (hM : ∀ c h j, 0 ≤ M c h j) (i : I) (c : C) (h : wins (score a M i) c) :
     wins (score a (focus c) i) c := by
+  classical
   have hp : 0 < score a M i c :=
     lt_of_le_of_lt (sum_nonneg fun d _ ↦ score_nonneg a hM i d) h
   have exists_match : ∃ j e, a i c e j := by
@@ -91,6 +96,7 @@ theorem guarantee [Nonempty C] [Fintype I] (μ : FinDist I)
     (M : C → H → J → ℝ) (hM : ∀ c h j, 0 ≤ M c h j) :
     ∃ c : C, μ.expect (reward a y g M) ≤
       Fintype.card C * μ.expect (reward a y g (focus c)) := by
+  classical
   let p := fun c : C ↦ reward a y g (focus c)
   have nn : ∀ c i, 0 ≤ p c i := by
     intro c i
@@ -121,6 +127,7 @@ omit [Fintype C] [Fintype H] [Fintype J] in
 theorem focus_products [Fintype R] (t₀ : R) (c : C) :
     ∃ (w : R → C → H → ℝ) (x : R → J → ℝ), (∀ t d h, 0 ≤ w t d h) ∧
       (∀ t j, 0 ≤ x t j) ∧ products w x = focus c := by
+  classical
   refine ⟨fun _ d _ ↦ if d = c then 1 else 0, fun t _ ↦ if t = t₀ then 1 else 0,
     fun _ d _ ↦ ?_, fun t _ ↦ ?_, ?_⟩
   · by_cases e : d = c <;> simp [e]
