@@ -88,7 +88,7 @@ theorem market_feasibleChoices : market.BuyersCounterpartyFeasible :=
 /-- Apply the existence reduction to a non-substitutable original buyer. -/
 theorem exists_stable :
     ∃ A : Set Contract, market.Stable A ∧ market.ManyToOneFeasible A :=
-  market.exists_stable_of_buyerCompletions market_unitDemand market_consistent
+  market.exists_stable_of_buyerCompletions market_unitDemand sellerChoice_consistent
     (fun _ => original_hasConsistentSubstitutableCompletion)
 
 /-- This application cannot be reduced to the unilateral-substitutes corollary. -/
@@ -141,14 +141,13 @@ example {B S X : Type*} [Finite X] (buyer : X → B) (seller : X → S)
     (C : B → ChoiceFunction X)
     (hsupport : ∀ ⦃b Y x⦄, x ∈ C b Y → buyer x = b)
     (pref : ∀ s, LinearOrder (Option {x : X // seller x = s}))
-    (hIRC : ∀ b, (C b).Consistent)
     (hcomp : ∀ b, (C b).HasConsistentSubstitutableCompletion seller) :
     ∃ A, (Market.ofSellerPreferences buyer seller C hsupport pref).Stable A ∧
       Set.InjOn seller A := by
   apply Market.exists_stable_of_buyerCompletions
     (Market.ofSellerPreferences buyer seller C hsupport pref)
   · exact Market.sellersUnitDemand_ofSellerPreferences buyer seller C hsupport pref
-  · exact ⟨hIRC, Market.consistent_choiceS_ofSellerPreferences buyer seller C hsupport pref⟩
+  · exact Market.consistent_choiceS_ofSellerPreferences buyer seller C hsupport pref
   · exact hcomp
 
 #print axioms Market.stable_of_withBuyerCompletions

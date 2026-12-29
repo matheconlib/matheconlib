@@ -31,8 +31,8 @@ the proposed block. This uses unit-demand substitutable sellers. Neither the
 original nor the completed buyers need IRC for transfer.
 
 The transfer and completion-based existence results allow arbitrary contract
-and agent types. The existence argument uses IRC to obtain stability in the
-completed market. The unilateral-substitutability corollary uses finite-valued
+and agent types. The existence argument uses IRC of sellers and completed buyers to obtain
+stability in the completed market. The unilateral-substitutability corollary uses finite-valued
 buyer choices. A finite-contract specialization follows. No law of aggregate
 demand hypothesis is required.
 
@@ -116,18 +116,17 @@ theorem stable_of_withBuyerCompletions
   exact Set.disjoint_left.mp hdisj hz (hkeep _ hzB)
 
 omit D hcomp hsub in
-/-- Consistent choices with unit-demand sellers admit a feasible stable outcome
-whenever each buyer's choice function has a substitutable completion satisfying
-IRC. -/
+/-- Unit-demand sellers satisfying IRC admit a feasible stable outcome whenever each
+buyer has a substitutable IRC completion. The original buyers need not satisfy IRC. -/
 theorem exists_stable_of_buyerCompletions
-    (hunit : M.SellersUnitDemand) (hcons : M.Consistent)
+    (hunit : M.SellersUnitDemand) (hScons : ∀ s, (M.choiceS s).Consistent)
     (hcomp : M.BuyersHaveConsistentSubstitutableCompletions) :
     ∃ A : Set X, M.Stable A ∧ M.ManyToOneFeasible A := by
   classical
   choose D hDcomp hDsub hDcons using hcomp
   let N := M.withBuyerCompletions D hDcomp hDsub
-  have hSsub := hunit.substitutable M hcons.2
-  obtain ⟨A, hA⟩ := N.exists_stable ⟨hDsub, hSsub⟩ ⟨hDcons, hcons.2⟩
+  have hSsub := hunit.substitutable M hScons
+  obtain ⟨A, hA⟩ := N.exists_stable ⟨hDsub, hSsub⟩ ⟨hDcons, hScons⟩
   exact ⟨A, M.stable_of_withBuyerCompletions D hDcomp hDsub hunit hSsub hA,
     hA.manyToOneFeasible N hunit⟩
 
@@ -141,7 +140,7 @@ theorem exists_stable_of_buyersUnilaterallySubstitutable_of_finiteValued
     (hUS : M.BuyersUnilaterallySubstitutable)
     (hfinite : ∀ b, (M.choiceB b).FiniteValued) :
     ∃ A : Set X, M.Stable A ∧ M.ManyToOneFeasible A :=
-  M.exists_stable_of_buyerCompletions hunit hcons
+  M.exists_stable_of_buyerCompletions hunit hcons.2
     (M.buyersHaveConsistentSubstitutableCompletions_of_unilaterallySubstitutable_of_finiteValued
       hUS hcons.1 hfeas hfinite)
 

@@ -27,12 +27,22 @@ example {B S X : Type*} (M : Market B S X) (D : B → ChoiceFunction X)
 
 variable {X S : Type*} {seller : X → S} {R : ChoiceFunction S} {C : ChoiceFunction X}
     (hRoster : ∀ Y, seller '' C Y = R (seller '' Y))
-    (hFeas : ∀ Y, Set.InjOn seller (C Y))
+    (hFeas : ∀ Y, RepresentsFinalRoster seller R Y → Set.InjOn seller (C Y))
     (hRSub : R.Substitutable) (hRIRC : R.Consistent) (hCIRC : C.Consistent)
 
-include hRoster hFeas hRIRC hCIRC in
+include hRoster in
+example : C.SubstitutablyCompletable seller ↔
+    ∀ ⦃I J : Set S⦄, I ⊆ J → J ⊆ Set.range seller → R J ∩ I ⊆ R I :=
+  substitutablyCompletable_iff_roster_contraction hRoster
+
+include hRoster in
+example : (uniformRosterCompletion seller R C).Substitutable ↔
+    C.SubstitutablyCompletable seller ∧ FullRosterContraction seller R C :=
+  uniformRosterCompletion_substitutable_iff hRoster
+
+include hRoster hFeas hCIRC in
 example : FullRosterContraction seller R C ↔ OwnTermsDetermineChoice seller R C :=
-  fullRosterContraction_iff_ownTermsDetermineChoice hRoster hFeas hRIRC hCIRC
+  fullRosterContraction_iff_ownTermsDetermineChoice hRoster hFeas hCIRC
 
 include hRoster hRSub in
 example : FullRosterContraction seller R C ↔
@@ -65,56 +75,68 @@ example {D : ChoiceFunction X} [∀ i, LinearOrder {x : X // seller x = i}]
   h.stable_iff hComp hD
 
 -- Agreement and the upper bound can be compared before introducing rankings.
-include hRoster hFeas hCIRC in
+include hRoster hFeas in
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     D ≤ uniformRosterCompletion seller R C ↔
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
-  le_uniformRosterCompletion_iff_agree_on_full hRoster hFeas hCIRC hComp hD
+  le_uniformRosterCompletion_iff_agree_on_full hRoster hFeas hComp hD
 
-variable [Finite X]
+-- All preservation statements work with arbitrary contract types.
+include hCIRC in
+example [∀ i, LinearOrder {x : X // seller x = i}]
+    (hf : Set.InjOn seller (C Set.univ)) :
+    (rosterMarket seller C).Stable (C Set.univ) :=
+  rosterMarket_stable_choice_univ hf hCIRC
 
--- In particular, the converse uses no substitutability assumption on R.
-include hRoster hFeas hRIRC hCIRC in
+include hRoster hFeas hCIRC in
 example (h : HasProfilewiseRosterPreservation seller C) : FullRosterContraction seller R C :=
-  fullRosterContraction_of_profilewise_preservation hRoster hFeas hRIRC hCIRC h
+  fullRosterContraction_of_profilewise_preservation hRoster hFeas hCIRC h
 
-include hRoster hFeas hRSub hRIRC hCIRC
+include hRoster hFeas hCIRC in
+example : HasProfilewiseRosterPreservation seller C ↔
+    C.SubstitutablyCompletable seller ∧ FullRosterContraction seller R C :=
+  profilewise_preservation_iff_substitutablyCompletable_and_fullRosterContraction
+    hRoster hFeas hCIRC
 
+include hRoster hFeas hRSub hCIRC in
 example : FullRosterContraction seller R C ↔ HasProfilewiseRosterPreservation seller C :=
-  fullRosterContraction_iff_profilewise_preservation hRoster hFeas hRSub hRIRC hCIRC
+  fullRosterContraction_iff_profilewise_preservation hRoster hFeas hRSub hCIRC
 
--- One completion gives exact equality at every profile.
+-- One completion gives exact equality at every profile without original hospital IRC.
+include hRoster hFeas hRSub hRIRC in
 example (h : FullRosterContraction seller R C) :
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
         ∀ Y : Set X, (rosterMarket seller C).Stable Y ↔ (rosterMarket seller D).Stable Y :=
-  exists_uniform_completion_of_fullRosterContraction hRoster hFeas hRSub hRIRC hCIRC h
+  exists_uniform_completion_of_fullRosterContraction hRoster hFeas hRSub hRIRC h
 
+include hRoster hFeas hCIRC in
 example : HasProfilewiseRosterPreservation seller C ↔
     ∃ D : ChoiceFunction X, C.IsCompletionOf seller D ∧ D.Substitutable ∧ D.Consistent ∧
       ∀ p : ∀ i, LinearOrder {x : X // seller x = i}, letI := p
         ∀ Y : Set X, (rosterMarket seller C).Stable Y ↔ (rosterMarket seller D).Stable Y :=
-  profilewise_preservation_iff_uniform_preservation hRoster hFeas hRSub hRIRC hCIRC
+  profilewise_preservation_iff_uniform_preservation hRoster hFeas hCIRC
 
-example [∀ i, LinearOrder {x : X // seller x = i}]
-    (h : FullRosterContraction seller R C) (Y : Set X) :
+include hRoster hRIRC in
+example [∀ i, LinearOrder {x : X // seller x = i}] (Y : Set X) :
     (rosterMarket seller (uniformRosterCompletion seller R C)).Stable Y ↔
       (rosterMarket seller C).Stable Y :=
-  rosterMarket_stable_uniformRosterCompletion_iff hRoster hFeas hRSub hRIRC hCIRC h
+  rosterMarket_stable_uniformRosterCompletion_iff hRoster hRIRC
 
--- No IRC assumption on D and no contraction assumption in the fixed-rule tests.
+-- Neither hospital rule needs IRC for the fixed-rule tests.
+include hRoster hFeas hRIRC
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔
       ∀ Y, RepresentsFinalRoster seller R Y → D Y = C Y :=
-  preservesRosterStability_iff_agree_on_full hRoster hFeas hRSub hRIRC hCIRC hComp hD
+  preservesRosterStability_iff_agree_on_full hRoster hFeas hRIRC hComp hD
 
 example {D : ChoiceFunction X} (hComp : C.IsCompletionOf seller D) (hD : D.Substitutable) :
     PreservesRosterStability seller C D ↔ D ≤ uniformRosterCompletion seller R C :=
-  preservesRosterStability_iff_le_uniformRosterCompletion hRoster hFeas hRSub hRIRC hCIRC
-    hComp hD
+  preservesRosterStability_iff_le_uniformRosterCompletion hRoster hFeas hRIRC hComp hD
 
 -- Membership and the pointwise upper bound hold for the same constructed completion.
+include hRSub in
 example (h : FullRosterContraction seller R C) :
     IsGreatest {D | C.IsCompletionOf seller D ∧ D.Substitutable ∧
       PreservesRosterStability seller C D} (uniformRosterCompletion seller R C) :=
-  isGreatest_uniformRosterCompletion hRoster hFeas hRSub hRIRC hCIRC h
+  isGreatest_uniformRosterCompletion hRoster hFeas hRSub hRIRC h

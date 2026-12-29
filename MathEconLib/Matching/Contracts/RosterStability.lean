@@ -46,7 +46,9 @@ private theorem rosterMarket_choiceS_eq_of_feasible (C : ChoiceFunction X) {Y : 
   subst y
   exact le_rfl
 
-private theorem rosterMarket_indRational_iff_of_feasible (C : ChoiceFunction X) {Y : Set X}
+/-- On a feasible assignment each doctor accepts their sole term. Individual rationality
+therefore amounts to the hospital choosing the assignment itself. -/
+theorem rosterMarket_indRational_iff_of_feasible (C : ChoiceFunction X) {Y : Set X}
     (hY : Set.InjOn seller Y) :
     (rosterMarket seller C).IndRational Y ↔ C Y = Y := by
   constructor

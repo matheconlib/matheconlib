@@ -165,7 +165,7 @@ theorem completion_properties :
       (uniformRosterCompletion doctor staff hospital).Consistent :=
   ⟨uniformRosterCompletion_isCompletionOf roster,
     uniformRosterCompletion_substitutable roster staff_substitutable full,
-    uniformRosterCompletion_consistent roster staff_consistent consistent⟩
+    uniformRosterCompletion_consistent roster consistent⟩
 
 /-- On all seven other menus the original and completed rules agree. -/
 theorem completion_eq_of_ne_pair {Y : Set Term} (hY : Y ≠ {a, a'}) :
@@ -195,20 +195,15 @@ theorem unique_preserving_completion {D : ChoiceFunction Term}
     (hComp : hospital.IsCompletionOf doctor D) (hD : D.Substitutable)
     (hPres : PreservesRosterStability doctor hospital D) :
     D = uniformRosterCompletion doctor staff hospital := by
-  have hGreat := isGreatest_uniformRosterCompletion roster feasible staff_substitutable
-    staff_consistent consistent full
-  have hLe : D ≤ uniformRosterCompletion doctor staff hospital :=
-    hGreat.2 ⟨hComp, hD, hPres⟩
-  have agree (Y : Set Term) (hY : Y ≠ {a, a'}) : D Y = hospital Y := by
-    have hSub := hLe Y
-    rw [completion_eq_of_ne_pair hY] at hSub
-    exact hComp.eq_of_injOn ((feasible Y).mono hSub)
+  have agree := (preservesRosterStability_iff_agree_on_full roster
+    (fun Y _ ↦ feasible Y) staff_consistent hComp hD).mp hPres
   have hAll : D Set.univ = {a, b} := by
-    have hne : (Set.univ : Set Term) ≠ {a, a'} := by
-      intro he
-      have hb : b ∈ ({a, a'} : Set Term) := he ▸ Set.mem_univ b
-      simp at hb
-    exact (agree _ hne).trans hospital_all
+    have hf : RepresentsFinalRoster doctor staff Set.univ := by
+      rintro _ ⟨z, rfl⟩
+      exact ⟨z, Set.mem_univ _, rfl⟩
+    exact (agree _ hf).trans hospital_all
+  have hLe := (le_uniformRosterCompletion_iff_agree_on_full roster
+    (fun Y _ ↦ feasible Y) hComp hD).mpr agree
   apply ChoiceFunction.ext
   intro Y
   by_cases hY : Y = {a, a'}
@@ -220,15 +215,17 @@ theorem unique_preserving_completion {D : ChoiceFunction Term}
     refine Set.Subset.antisymm (D.choose_subset _) (Set.insert_subset_iff.mpr ⟨ha, ?_⟩)
     apply Set.singleton_subset_iff.mpr
     by_contra h
-    have only (z : Term) (hz : z ∈ D {a, a'}) : z = a := by
-      rcases Set.mem_insert_iff.mp (D.choose_subset _ hz) with hz' | hz'
-      · exact hz'
-      · exact (h (Set.mem_singleton_iff.mp hz' ▸ hz)).elim
-    have hInj : Set.InjOn doctor (D {a, a'}) :=
-      fun x hx y hy _ ↦ (only x hx).trans (only y hy).symm
-    rw [hComp.eq_of_injOn hInj, hospital_pair] at ha
+    have hSub : D {a, a'} ⊆ {a} := by
+      intro z hz
+      rcases Set.mem_insert_iff.mp (D.choose_subset _ hz) with he | he
+      · exact Set.mem_singleton_iff.mpr he
+      · exact (h (Set.mem_singleton_iff.mp he ▸ hz)).elim
+    rw [hComp.eq_of_injOn ((Set.injOn_singleton doctor a).mono hSub), hospital_pair] at ha
     simp at ha
-  · exact (agree Y hY).trans (completion_eq_of_ne_pair hY).symm
+  · rw [completion_eq_of_ne_pair hY]
+    have hSub := hLe Y
+    rw [completion_eq_of_ne_pair hY] at hSub
+    exact hComp.eq_of_injOn ((feasible Y).mono hSub)
 
 /-- The term `a` as an element of A's set of contracts. -/
 def aTerm : {z : Term // doctor z = false} := ⟨a, rfl⟩
@@ -343,7 +340,7 @@ theorem stable_completion_iff (Y : Set Term) :
     (rosterMarket doctor (uniformRosterCompletion doctor staff hospital)).Stable Y ↔
       Y = {a, b} ∨ Y = {a', b} ∧ aTerm < altTerm := by
   let _ := p
-  exact (rosterMarket_stable_uniformRosterCompletion_iff roster feasible staff_substitutable
-    staff_consistent consistent full).trans (stable_iff p Y)
+  exact (rosterMarket_stable_uniformRosterCompletion_iff roster staff_consistent).trans
+    (stable_iff p Y)
 
 end MathEconLibExamples.Matching.RosterUniformPreservation
