@@ -192,6 +192,7 @@ import MathEconLibTest.RevealedPreference.Geometry
 import MathEconLibTest.RevealedPreference.IncomePattern
 import MathEconLibTest.RevealedPreference.InfiniteAfriat
 import MathEconLibTest.RevealedPreference.MonotoneGeometry
+import MathEconLibTest.RevealedPreference.ObservationCount
 import MathEconLibTest.RevealedPreference.PricePattern
 import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
