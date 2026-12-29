@@ -153,4 +153,23 @@ example : market.ManyToOneFeasible {1, 2} ∧ market.IndRational {1, 2} := by
     let := sellerOrder (seller x)
     exact Market.mem_choiceS_singleton_ofSellerPreferences _ _ _ _ _ x (lt_iff_le_not_ge.mpr hx)
 
+private noncomputable def simultaneousPolicy : Policy (Fin 3) :=
+  liftStatePolicy (process.simultaneous inferInstance)
+
+/-- The simultaneous policy with the contract order on `Fin 3` yields a feasible and
+individually rational outcome in the unilateral-substitutes fixture. -/
+example : market.ManyToOneFeasible (process.rawOutcome simultaneousPolicy) ∧
+    market.IndRational (process.rawOutcome simultaneousPolicy) := by
+  have hp : process.ValidPolicy simultaneousPolicy :=
+    (process.simultaneous_valid_of_finite inferInstance).lift process
+  have hUS : market.BuyersUnilaterallySubstitutable := fun _ ↦ buyerChoice_unilateral
+  have hIRC : ∀ b, (market.choiceB b).Consistent := fun _ ↦ buyerChoice_consistent
+  have hfeas : market.BuyersCounterpartyFeasible := fun _ ↦ buyerChoice_feasible
+  refine ⟨manyToOneFeasible_rawOutcome_of_unilaterallySubstitutable market pref hUS hIRC hfeas hp,
+    indRational_rawOutcome_of_unilaterallySubstitutable market pref hUS hIRC hfeas ?_ ?_ hp⟩
+  · exact Market.choiceS_sellerSide_ofSellerPreferences _ _ _ _ _
+  · intro x hx
+    let := sellerOrder (seller x)
+    exact Market.mem_choiceS_singleton_ofSellerPreferences _ _ _ _ _ x (lt_iff_le_not_ge.mpr hx)
+
 end MathEconLibTest.Matching.CumulativeOfferUnilateralSubstitutes
