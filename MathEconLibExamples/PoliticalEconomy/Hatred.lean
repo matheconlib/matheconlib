@@ -72,6 +72,20 @@ structure Election where
   /-- Candidate's private cost of fabrication. -/
   cost : ValueDistribution
 
+/-- One fixed-point argument covers the baseline and the countercampaign. -/
+theorem existsUnique_frequency {K : ℝ → ℝ} (D : ValueDistribution)
+    [NullSingletonClass (D : Measure ℝ)]
+    (hc : ContinuousOn K (Icc 0 1)) (ha : AntitoneOn K (Icc 0 1)) :
+    ∃! f, f ∈ Icc (0 : ℝ) 1 ∧ below D (K f) = f := by
+  obtain ⟨f, hf, he⟩ := exists_mem_Icc_isFixedPt_of_mapsTo
+    ((continuous_below D).comp_continuousOn hc) zero_le_one (fun _ _ ↦ below_mem _ _)
+  have hle {a b : ℝ} (ha' : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1)
+      (ea : below D (K a) = a) (eb : below D (K b) = b) : a ≤ b := by
+    by_contra! hba
+    exact hba.not_ge (ea.symm.le.trans ((below_mono D (ha hb ha' hba.le)).trans eb.le))
+  exact ⟨f, ⟨hf, he⟩, fun _ hg ↦
+    le_antisymm (hle hg.1 hf hg.2 he) (hle hf hg.1 he hg.2)⟩
+
 namespace Election
 
 variable (e : Election)
@@ -148,25 +162,34 @@ structure Regular : Prop where
   /-- Positive marginal cost of campaign funds. -/
   funds : 0 < e.price
 
+/-- A larger verification threshold means fewer voters accept a fabricated warning. -/
+theorem accepts_antitone {e : Election} (h : e.Regular) : AntitoneOn e.accepts (Icc 0 1) := by
+  intro f hf g hg hfg
+  exact sub_le_sub_left (below_mono _ (mul_le_mul_of_nonneg_right
+    (sub_le_sub_left (posterior_antitone h.prior hf hg hfg) 1) h.protection)) _
+
+/-- The income cutoff moves toward the ordinary voting threshold. -/
+theorem threshold_mono (h : e.Regular) : MonotoneOn e.threshold (Icc 0 1) := by
+  intro f hf g hg hfg
+  exact sub_le_sub_left (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (posterior_antitone h.prior hf hg hfg) h.harm) h.transfer) _
+
+theorem threshold_le (h : e.Regular) {f : ℝ} (hf : f ∈ Icc (0 : ℝ) 1) :
+    e.threshold f ≤ e.mean :=
+  sub_le_self _ (mul_nonneg (mul_nonneg
+    (div_nonneg h.prior.1.le (warning_pos h.prior hf.1).le) h.harm) h.transfer)
+
 /-- Two forces reduce the return to fabrication. More voters check and those
 who do not check change their votes over a smaller income interval. -/
-theorem cutoff_antitone (h : e.Regular) : AntitoneOn e.cutoff (Icc 0 1) := by
+theorem gain_antitone (h : e.Regular) : AntitoneOn e.gain (Icc 0 1) := by
   intro f hf g hg hfg
-  have hpost := posterior_antitone h.prior hf hg hfg
-  have ha : e.accepts g ≤ e.accepts f :=
-    sub_le_sub_left (below_mono _ (mul_le_mul_of_nonneg_right
-      (sub_le_sub_left hpost 1) h.protection)) _
-  have ht : e.threshold f ≤ e.threshold g :=
-    sub_le_sub_left (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right hpost h.harm) h.transfer) _
-  have hgt : e.threshold g ≤ e.mean :=
-    sub_le_self _ (mul_nonneg (mul_nonneg
-      (div_nonneg h.prior.1.le (warning_pos h.prior hg.1).le) h.harm) h.transfer)
-  apply div_le_div_of_nonneg_right _ h.funds.le
-  exact mul_le_mul (mul_le_mul_of_nonneg_left ha h.votes)
-    (sub_le_sub_left (below_mono _ ht) _)
-    (sub_nonneg.mpr (below_mono _ hgt))
+  exact mul_le_mul (mul_le_mul_of_nonneg_left (accepts_antitone h hf hg hfg) h.votes)
+    (sub_le_sub_left (below_mono _ (e.threshold_mono h hf hg hfg)) _)
+    (sub_nonneg.mpr (below_mono _ (e.threshold_le h hg)))
     (mul_nonneg h.votes (sub_nonneg.mpr (below_mem _ _).2))
+
+theorem cutoff_antitone (h : e.Regular) : AntitoneOn e.cutoff (Icc 0 1) :=
+  fun _ hf _ hg hfg ↦ div_le_div_of_nonneg_right (e.gain_antitone h hf hg hfg) h.funds.le
 
 /-- At any consistent belief, a larger response evaluated there implies a weakly larger
 equilibrium belief for the second election, despite the endogenous change in credibility. -/
@@ -180,11 +203,11 @@ theorem equilibrium_le {e' : Election} {f g : ℝ} (h : e'.Regular) (hf : e.Equi
 theorem unique {f g : ℝ} (h : e.Regular) (hf : e.Equilibrium f) (hg : e.Equilibrium g) :
     f = g := le_antisymm (e.equilibrium_le h hf hg le_rfl) (e.equilibrium_le h hg hf le_rfl)
 
-/-- Proposition 3 with endogenous beliefs. Atomless type laws give existence by continuity.
-The cutoff moves against the conjectured frequency of fabrication, giving uniqueness. -/
-theorem existsUnique_equilibrium (h : e.Regular)
-    [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)]
-    [NullSingletonClass (e.cost : Measure ℝ)] : ∃! f, e.Equilibrium f := by
+/-- Atomless private information makes both the audience and the electoral return
+continuous functions of expected fabrication. -/
+theorem continuous_accepts_gain (h : e.Regular)
+    [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)] :
+    ContinuousOn e.accepts (Icc 0 1) ∧ ContinuousOn e.gain (Icc 0 1) := by
   have hp : ContinuousOn (posterior e.q) (Icc (0 : ℝ) 1) :=
     continuousOn_const.div (continuousOn_const.add (continuousOn_const.mul continuousOn_id))
       (fun _ hf ↦ (warning_pos h.prior hf.1).ne')
@@ -193,12 +216,16 @@ theorem existsUnique_equilibrium (h : e.Regular)
       ((continuousOn_const.sub hp).mul continuousOn_const))
   have ht : ContinuousOn e.threshold (Icc (0 : ℝ) 1) :=
     continuousOn_const.sub ((hp.mul continuousOn_const).mul continuousOn_const)
-  have hc : ContinuousOn e.response (Icc (0 : ℝ) 1) :=
-    (continuous_below _).comp_continuousOn (((continuousOn_const.mul ha).mul
-      (continuousOn_const.sub ((continuous_below _).comp_continuousOn ht))).div_const _)
-  obtain ⟨f, hf, he⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hc zero_le_one
-    (fun _ _ ↦ below_mem _ _)
-  exact ⟨f, ⟨hf, he⟩, fun _ hg ↦ e.unique h hg ⟨hf, he⟩⟩
+  exact ⟨ha, (continuousOn_const.mul ha).mul
+    (continuousOn_const.sub ((continuous_below _).comp_continuousOn ht))⟩
+
+/-- Proposition 3 with endogenous beliefs. Atomless type laws give existence by continuity.
+The cutoff moves against the conjectured frequency of fabrication, giving uniqueness. -/
+theorem existsUnique_equilibrium (h : e.Regular)
+    [NullSingletonClass (e.search : Measure ℝ)] [NullSingletonClass (e.income : Measure ℝ)]
+    [NullSingletonClass (e.cost : Measure ℝ)] : ∃! f, e.Equilibrium f := by
+  exact existsUnique_frequency e.cost ((e.continuous_accepts_gain h).2.div_const e.price)
+    (e.cutoff_antitone h)
 
 end Election
 

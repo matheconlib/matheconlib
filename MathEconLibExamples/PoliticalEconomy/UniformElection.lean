@@ -5,7 +5,7 @@ Authors: Scott Duke Kominers
 -/
 module
 
-public import MathEconLibExamples.PoliticalEconomy.Hatred
+public import MathEconLibExamples.PoliticalEconomy.ReplyComparisons
 public import MathEconLib.ValueDistribution.Uniform
 import Mathlib.Tactic.NormNum
 
@@ -16,7 +16,11 @@ Let the two groups have equal population and voting weights and mean incomes fou
 and two. The in-group has uniform income on [2,6]. At a fabrication probability of
 one half, half the recipients check. Among the rest, voters with income between 5/2
 and 3 switch sides. This attracts 1/32 of all votes, enough to make exactly half the
-candidate types fabricate. The example applies Glaeser (2005), Propositions 1–3.
+candidate types fabricate. With a countercampaign the frequency falls to one quarter.
+
+Edward L. Glaeser (2005), *The Political Economy of Hatred*, QJE 120(1), 45–86.
+[DOI: 10.1162/0033553053327434](https://doi.org/10.1162/0033553053327434).
+These illustrative parameters exercise Propositions 1–3 and 5.
 -/
 
 @[expose] public section
@@ -69,5 +73,74 @@ theorem equilibrium_iff (f : ℝ) : election.Equilibrium f ↔ f = 1 / 2 := by
     rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
     norm_num
   exact ⟨fun hf ↦ election.unique regular hf he, fun h ↦ h.symm ▸ he⟩
+
+/-- Reply costs have a uniform component and a fixed charge. The out-group income
+law has mean two. Receptive voters raise their cutoff by one half. -/
+def reply : Reply where
+  outside := uniformInterval 0 4 (by norm_num)
+  shift := 1 / 2
+  noise := uniformInterval 0 1 (by norm_num)
+  fixed := 1 / 48
+  price := 1 / 6
+
+private lemma checked : 1 - election.accepts (1 / 4) = 1 / 3 := by
+  norm_num [Election.accepts, election, below, searchCutoff, posterior]
+  rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
+  norm_num
+
+private lemma swings :
+    reply.swing reply.outside election.mean = 1 / 8 ∧
+    reply.swing election.income election.mean = 1 / 8 := by
+  constructor <;> norm_num [Reply.swing, election, reply, below] <;>
+    rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
+      uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])] <;> norm_num
+
+/-- With a third of recipients checking, the two readings of the reply audience
+give different numbers of votes. The first follows the text and the second the appendix. -/
+theorem audiences :
+    reply.recovered election (1 / 4) = 1 / 12 ∧
+    reply.recovery election (election.accepts (1 / 4)) = 5 / 48 := by
+  have ha : election.accepts (1 / 4) = 2 / 3 := by linarith [checked]
+  rw [Reply.recovered, checked, ha]
+  unfold Reply.recovery
+  rw [swings.1, swings.2]
+  norm_num [election]
+
+/-- The reply cutoff is 23/48. The reply cost shock is uniform on the unit interval. -/
+theorem trigger : reply.trigger election (1 / 4) = 23 / 48 := by
+  rw [Reply.trigger, audiences.1]
+  norm_num [reply]
+
+/-- Anticipating a countercampaign cuts the equilibrium frequency from 1/2 to 1/4. -/
+theorem with_reply_iff (f : ℝ) : reply.Equilibrium election f ↔ f = 1 / 4 := by
+  have hgain : election.gain (1 / 4) = 1 / 18 := by
+    have ha : election.accepts (1 / 4) = 2 / 3 := by linarith [checked]
+    rw [Election.gain, ha]
+    norm_num [election, below, Election.threshold, posterior]
+    rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc]),
+      uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
+    norm_num
+  have hreply : below reply.noise (reply.trigger election (1 / 4)) = 23 / 48 := by
+    rw [trigger, below]
+    norm_num [reply]
+    rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
+    norm_num
+  have he : reply.Equilibrium election (1 / 4) := by
+    refine ⟨by norm_num [mem_Icc], ?_⟩
+    rw [Reply.netCutoff, Reply.penalty, hgain, hreply, audiences.1, below]
+    norm_num [election]
+    rw [uniformInterval_probAtLeast _ _ _ _ (by norm_num [mem_Icc])]
+    norm_num
+  have : MeasureTheory.NullSingletonClass (election.search : MeasureTheory.Measure ℝ) :=
+    uniformInterval_noAtoms 0 1 (by norm_num)
+  have : MeasureTheory.NullSingletonClass (election.income : MeasureTheory.Measure ℝ) :=
+    uniformInterval_noAtoms 2 6 (by norm_num)
+  have : MeasureTheory.NullSingletonClass (election.cost : MeasureTheory.Measure ℝ) :=
+    uniformInterval_noAtoms 0 1 (by norm_num)
+  have : MeasureTheory.NullSingletonClass (reply.noise : MeasureTheory.Measure ℝ) :=
+    uniformInterval_noAtoms 0 1 (by norm_num)
+  have hu := Reply.existsUnique_equilibrium (r := reply) regular
+    (by norm_num [election]) (by norm_num [reply]) (by norm_num [reply])
+  exact ⟨fun hf ↦ hu.unique hf he, fun h ↦ h.symm ▸ he⟩
 
 end MathEconLibExamples.Hatred.UniformElection
