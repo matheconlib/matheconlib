@@ -194,6 +194,7 @@ import MathEconLibTest.RevealedPreference.InfiniteAfriat
 import MathEconLibTest.RevealedPreference.MonotoneGeometry
 import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
+import MathEconLibTest.RevealedPreference.TwoGoods
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
