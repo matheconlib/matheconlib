@@ -94,8 +94,11 @@ Concrete economic models illustrate the library's definitions and results.
   for individuals and aggregate crime under a fixed type distribution.
 * A two-couple marriage market has distinct stable outcomes whose lattice join,
   meet, and intrinsic ideal representations are checked explicitly.
-* In a one-hospital market, a substitutable completion changes the choice on exactly one
-  menu and preserves the entire stable set under both rankings of a doctor’s two terms.
+* In a two-doctor market the unique uniformly preserving substitutable completion
+  changes the choice on one of eight menus and preserves the stable set at both rankings.
+* In a one-doctor market with cyclic pair choices each ranking admits a substitutable
+  IRC completion giving the original stable set. No single substitutable completion
+  preserves all rankings.
 * Concrete marriage markets exercise the stable-matching counting foundations:
   an infeasible threshold, an unmatched man, an originally unacceptable
   reservation cutoff whose stability does not transfer back, and the empty market.

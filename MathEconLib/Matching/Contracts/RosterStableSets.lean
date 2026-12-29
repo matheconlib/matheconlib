@@ -60,15 +60,11 @@ private theorem choose_improvementMenu_inf_of_stable
     have reject (P : RosterAssignment seller (R (Set.range seller)))
         (hP : (rosterMarket seller D).Stable P.terms) (hle : M ≤ P)
         (hxP : x ∈ P.improvementMenu) (hxNotP : x ∉ P.terms) : False := by
-      have hmenu : insert x P.terms ⊆ M.improvementMenu :=
-        Set.insert_subset_iff.mpr
-          ⟨hxU, P.terms_subset_improvementMenu.trans
-            (RosterAssignment.improvementMenu_antitone hle)⟩
-      have hxD : x ∈ D (insert x P.terms) :=
-        hDSub.mem_of_subset hmenu hx (Set.mem_insert _ _)
-      have hxS : x ∈ (rosterMarket seller D).toBuyers P.terms := by
-        rwa [rosterMarket_toBuyers_terms seller D P]
-      exact hxNotP ((rosterMarket seller D).not_blocking_singleton hP hxD hxS)
+      have hPY : P.terms ⊆ M.improvementMenu :=
+        P.terms_subset_improvementMenu.trans (RosterAssignment.improvementMenu_antitone hle)
+      apply hxNotP
+      apply (rosterMarket seller D).mem_of_stable_of_mem_choiceB hP () hDSub hPY hx
+      rwa [rosterMarket_toBuyers_terms]
     by_cases hs : seller x ∈ R (Set.range seller)
     · let i : R (Set.range seller) := ⟨seller x, hs⟩
       have reject_at_term (P : RosterAssignment seller (R (Set.range seller)))
@@ -124,13 +120,9 @@ theorem roster_attainable_stable_sets_iff
       obtain ⟨B, hB, hBA⟩ := hmem
       exact RosterAssignment.terms_injective hBA ▸ hB
     refine ⟨?_, mem_of_stable
-      (rosterMarket_favourite_stable seller hRoster hRIRC hComp hDSub), ?_⟩
+      (rosterMarket_favourite_stable seller hRoster hRIRC hComp), ?_⟩
     · intro A hA
-      have hD := (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC A).mp
-        (stable_of_mem hA)
-      apply (rosterMarket_stable_terms_iff seller hFeas hCIRC A).mpr
-      have hChoice : Set.InjOn seller (D A.improvementMenu) := hD ▸ A.injOn_terms
-      exact (hComp.eq_of_injOn hChoice).symm.trans hD
+      exact rosterMarket_stable_of_substitutable_completion hComp hDSub (stable_of_mem hA)
     · intro A hA B hB
       apply mem_of_stable
       apply (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC _).mpr
@@ -146,7 +138,7 @@ theorem roster_attainable_stable_sets_iff
     refine ⟨D, hComp, hDSub, hDIRC, Set.Subset.antisymm ?_ ?_⟩
     · intro Y hY
       obtain ⟨A, rfl⟩ :=
-        exists_rosterAssignment_of_stable seller hRoster hRSub hRIRC hComp hY
+        exists_rosterAssignment_of_stable seller hRoster hRIRC hComp hY
       have hEq := (rosterMarket_stable_terms_iff_of_substitutable seller hDSub hDIRC A).mp hY
       have hTopMenu : (RosterAssignment.favourite
           (R.choose_subset (Set.range seller))).terms ⊆ A.improvementMenu :=
@@ -183,7 +175,7 @@ theorem roster_exact_whole_stable_set_iff
     apply Set.Subset.antisymm
     · intro A hA
       obtain ⟨B, hBA⟩ :=
-        exists_rosterAssignment_of_stable seller hRoster hRSub hRIRC
+        exists_rosterAssignment_of_stable seller hRoster hRIRC
           (ChoiceFunction.isCompletionOf_refl seller C) hA
       have hB : B ∈ T := by
         change (rosterMarket seller C).Stable B.terms
@@ -193,7 +185,7 @@ theorem roster_exact_whole_stable_set_iff
       exact hA
   rw [hOriginal, roster_attainable_stable_sets_iff hRoster hFeas hRSub hRIRC hCIRC T]
   exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨fun _ hA ↦ hA,
-    rosterMarket_favourite_stable_original seller hRoster hRIRC hFeas hCIRC, h⟩⟩
+    rosterMarket_favourite_stable_original seller hRoster hRIRC, h⟩⟩
 
 /-- One substitutable completion preserves every original stable outcome iff
 the original stable set is closed under doctorwise meets. When this holds,

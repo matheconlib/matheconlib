@@ -11,11 +11,12 @@ public import MathEconLibTest.Choice.CompletionCounterexamples
 /-!
 # Completion-transfer regression checks
 
-The public matching umbrella must expose the reduction. Reuse the existing
-three-contract counterexample, whose original buyer is not unilaterally
-substitutable and whose completion is not a pointwise enlargement. Add
-unit-demand sellers to exercise stable existence in an actual market.
-The false seller ranks `a` above `b`; the true seller accepts `c`.
+These tests use the public matching import and the three-contract completion
+counterexample. The original buyer fails unilateral substitutability, and the completed
+choice need not contain the original choice. Seller `false` ranks `a` above `b`, and
+seller `true` accepts `c`. The tests use seller irrelevance of rejected
+contracts (IRC) for existence and seller substitutability for transfer of the
+explicit stable outcome `{a, c}`.
 -/
 
 @[expose] public section
@@ -26,7 +27,7 @@ open MathEconLib.Choice MathEconLib.Matching
 open ChoiceFunction.Counterexamples.Completion
 open Contract
 
-/-- Two sellers, with the first choosing `a` before `b`. -/
+/-- Seller `false` chooses `a` in preference to `b`. Seller `true` chooses `c` if offered. -/
 def sellerChoice (s : Bool) : ChoiceFunction Contract where
   toFun Y := {x | match x with
     | a => s = false ∧ a ∈ Y
@@ -38,19 +39,24 @@ def sellerChoice (s : Bool) : ChoiceFunction Contract where
     | b => exact hx.2.1
     | c => exact hx.2
 
+/-- Only seller `false` chooses `a`, and does so whenever it is available. -/
 @[simp] theorem mem_sellerChoice_a {s : Bool} {Y : Set Contract} :
     a ∈ sellerChoice s Y ↔ s = false ∧ a ∈ Y := Iff.rfl
 
+/-- Seller `false` chooses `b` exactly when offered without `a`. Seller `true` never does. -/
 @[simp] theorem mem_sellerChoice_b {s : Bool} {Y : Set Contract} :
     b ∈ sellerChoice s Y ↔ s = false ∧ b ∈ Y ∧ a ∉ Y := Iff.rfl
 
+/-- Only seller `true` chooses `c`, and does so whenever it is available. -/
 @[simp] theorem mem_sellerChoice_c {s : Bool} {Y : Set Contract} :
     c ∈ sellerChoice s Y ↔ s = true ∧ c ∈ Y := Iff.rfl
 
+/-- Each seller chooses at most one contract. -/
 theorem sellerChoice_unitDemand (s : Bool) : (sellerChoice s).UnitDemand := by
   intro Y x hx y hy
   cases x <;> cases y <;> simp_all
 
+/-- Deleting rejected offers leaves each seller's choice unchanged. -/
 theorem sellerChoice_consistent (s : Bool) : (sellerChoice s).Consistent := by
   intro Y Z hCY hZY
   have ha := @hCY a
@@ -64,6 +70,7 @@ theorem sellerChoice_consistent (s : Bool) : (sellerChoice s).Consistent := by
   ext x
   cases x <;> simp only [mem_sellerChoice_a, mem_sellerChoice_b, mem_sellerChoice_c] <;> tauto
 
+/-- Pair the original buyer from the completion counterexample with the two sellers. -/
 def market : Market Unit Bool Contract where
   buyer := fun _ => ()
   seller := counterparty
@@ -74,31 +81,27 @@ def market : Market Unit Bool Contract where
     intro s Y x hx
     cases x <;> exact hx.1.symm
 
+/-- The two sellers in the example satisfy unit demand. -/
 theorem market_unitDemand : market.SellersUnitDemand := sellerChoice_unitDemand
 
 private theorem market_sellers_substitutable : ∀ s, (market.choiceS s).Substitutable :=
   market_unitDemand.substitutable market sellerChoice_consistent
 
-theorem market_consistent : market.Consistent :=
-  ⟨fun _ => original_consistent, sellerChoice_consistent⟩
-
-theorem market_feasibleChoices : market.BuyersCounterpartyFeasible :=
-  fun _ => original_feasible
-
-/-- Apply the existence reduction to a non-substitutable original buyer. -/
+/-- Apply the existence reduction to a buyer that fails unilateral substitutability. -/
 theorem exists_stable :
     ∃ A : Set Contract, market.Stable A ∧ market.ManyToOneFeasible A :=
   market.exists_stable_of_buyerCompletions market_unitDemand sellerChoice_consistent
     (fun _ => original_hasConsistentSubstitutableCompletion)
 
-/-- This application cannot be reduced to the unilateral-substitutes corollary. -/
+/-- The buyer violates the unilateral substitutability required by the corollary. -/
 example : ¬ market.BuyersUnilaterallySubstitutable :=
   fun h => original_not_unilaterallySubstitutable (h ())
 
-/-- Nor can the transfer theorem assume that completion enlarges choices. -/
+/-- The completion drops `c` from the grand-menu choice, so the transfer example
+also tests the case where completion fails to enlarge choices pointwise. -/
 example : ¬ original ≤ completed := completed_not_enlargement
 
-/-- An explicit completed-market certificate transfers through the public API. -/
+/-- Every stable assignment of this completed market transfers to the original one. -/
 example {A : Set Contract}
     (hA : (market.withBuyerCompletions (fun _ => completed)
       (fun _ => isCompletionOf) (fun _ => completed_substitutable)).Stable A) :
@@ -107,8 +110,8 @@ example {A : Set Contract}
     (fun _ => isCompletionOf) (fun _ => completed_substitutable)
     market_unitDemand market_sellers_substitutable hA
 
-/-- The completed market selects both sellers at their preferred available
-contracts. This is a concrete certificate, not only an existence assertion. -/
+/-- The assignment `{a, c}` is stable in the completed market. Each seller obtains
+their preferred contract. -/
 theorem stable_completed_ac :
     (market.withBuyerCompletions (fun _ => completed)
       (fun _ => isCompletionOf) (fun _ => completed_substitutable)).Stable {a, c} := by
@@ -136,7 +139,8 @@ theorem stable_ac : market.Stable {a, c} :=
     (fun _ => isCompletionOf) (fun _ => completed_substitutable)
     market_unitDemand market_sellers_substitutable stable_completed_ac
 
-/-- A client can construct markets directly from sellers' strict preferences. -/
+/-- On a finite contract type, strict seller preferences supply the unit demand
+and seller IRC needed for existence. The buyer hypotheses omit original buyer IRC. -/
 example {B S X : Type*} [Finite X] (buyer : X → B) (seller : X → S)
     (C : B → ChoiceFunction X)
     (hsupport : ∀ ⦃b Y x⦄, x ∈ C b Y → buyer x = b)
@@ -150,6 +154,7 @@ example {B S X : Type*} [Finite X] (buyer : X → B) (seller : X → S)
   · exact Market.consistent_choiceS_ofSellerPreferences buyer seller C hsupport pref
   · exact hcomp
 
+#print axioms Market.stable_of_withBuyerCompletions_of_feasible
 #print axioms Market.stable_of_withBuyerCompletions
 #print axioms Market.exists_stable_of_buyerCompletions
 #print axioms Market.exists_stable_of_buyersUnilaterallySubstitutable_of_finiteValued

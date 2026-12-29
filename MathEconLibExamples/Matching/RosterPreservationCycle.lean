@@ -11,17 +11,24 @@ import Mathlib.Tactic.Tauto
 /-!
 # Why hospital IRC matters for profilewise preservation
 
-One doctor offers three terms. On pairs the hospital chooses `a` over `b`, `b` over `c`
-and `c` over `a`. It chooses `a` from all three. Staffing always hires the doctor if
-represented. Hospital choice violates irrelevance of rejected contracts (IRC).
+One doctor has three acceptable terms. The hospital always hires the doctor when
+represented. It chooses `a` over `b`, `b` over `c` and `c` over `a` on pairs, and `a` on
+the triple. Removing the rejected `b` reverses the choice from `a` to `c`, violating
+irrelevance of rejected contracts (IRC) and full-roster contraction.
 
-For each ranking, let `h` be the doctor's favorite. Keep every offer except that `h` is
-dropped when its pairwise rival is present. This is a substitutable IRC completion
-giving exactly the original stable assignments at this ranking.
+For a given ranking let `h` be the doctor's favorite. Its rival is the unique term
+that defeats `h` in a pair. A stable incumbent must be `h` or its rival, since otherwise
+`h` blocks. The favorite is always stable. Its rival is stable exactly when the doctor
+ranks that rival second, since the third term defeats the rival in a pair.
 
-No fixed substitutable completion can preserve them for all rankings, even if that
-completion may violate IRC. Thus the strong converse needs a restriction on the
-original hospital choice, even with one doctor and substitutable IRC staffing.
+Keep every offer except that `h` is dropped whenever its rival is present. This rule
+prevents `h` from displacing its rival and still allows the third term to do so if the
+doctor prefers it. The resulting substitutable IRC completion gives exactly the
+original stable set at this ranking.
+
+Every nonempty menu is full. A single substitutable completion preserving all rankings
+would therefore have to agree with the hospital on every nonempty menu. This contradicts
+the failure of full-roster contraction, even if that completion need not satisfy IRC.
 -/
 
 @[expose] public section
@@ -49,13 +56,15 @@ def doctor (_ : Term) : Unit := ()
 /-- Hire the doctor whenever represented. -/
 def staff : ChoiceFunction Unit := ⟨id, fun _ ↦ Set.Subset.rfl⟩
 
+/-- The doctor stays hired whenever still represented after a menu reduction. -/
 theorem staff_substitutable : staff.Substitutable :=
   ChoiceFunction.substitutable_iff_chernoff.mpr (by intro U V _ z hz; exact hz.2)
 
+/-- Staffing satisfies IRC because the represented doctor is always hired. -/
 theorem staff_consistent : staff.Consistent :=
   by intro V U hkeep hUV; exact Set.Subset.antisymm hUV hkeep
 
-/-- The term the hospital chooses against this one on a two-term menu. -/
+/-- The unique other term that the hospital chooses over the given term in a pair. -/
 def rival : Term → Term
   | a => c
   | b => a
@@ -63,18 +72,22 @@ def rival : Term → Term
 
 private theorem rival_ne (x : Term) : rival x ≠ x := by cases x <;> decide
 
-/-- The triple is the sole exception to choosing a term exactly when its rival is absent. -/
+/-- Choose a sole offer, the pairwise winner from a pair, and `a` from the triple. -/
 def hospital : ChoiceFunction Term where
   toFun Y := {x ∈ Y | rival x ∉ Y ∨ (x = a ∧ b ∈ Y)}
   choose_subset _ _ hx := hx.1
 
+/-- An offered term is chosen when its rival is absent, with an additional clause
+ensuring that `a` is chosen on the triple. -/
 theorem mem_hospital {Y : Set Term} {x : Term} :
     x ∈ hospital Y ↔ x ∈ Y ∧ (rival x ∉ Y ∨ (x = a ∧ b ∈ Y)) := Iff.rfl
 
+/-- The original hospital takes at most one term on any menu. -/
 theorem feasible (Y : Set Term) : Set.InjOn doctor (hospital Y) := by
   intro x hx y hy _
   cases x <;> cases y <;> simp [mem_hospital, rival] at hx hy ⊢ <;> tauto
 
+/-- Every nonempty menu leads to hiring the doctor, as required by `staff`. -/
 theorem roster (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
   refine Set.Subset.antisymm (Set.image_mono (hospital.choose_subset Y)) ?_
   rintro _ ⟨x, hx, rfl⟩
@@ -85,22 +98,18 @@ theorem roster (Y : Set Term) : doctor '' hospital Y = staff (doctor '' Y) := by
   refine ⟨c, ?_, rfl⟩
   cases x <;> simp [mem_hospital, rival] at ha hb hx ⊢ <;> tauto
 
+/-- From the triple the hospital chooses only `a`. -/
 theorem hospital_all : hospital Set.univ = {a} := by
   ext x
   cases x <;> simp [mem_hospital, rival]
 
+/-- From the pair left after removing `b` the hospital chooses only `c`. -/
 theorem hospital_pair : hospital {a, c} = {c} := by
   ext x
   cases x <;> simp [mem_hospital, rival]
 
-theorem not_consistent : ¬hospital.Consistent := by
-  intro h
-  have he : hospital {a, c} = hospital Set.univ :=
-    h (by rw [hospital_all]; exact Set.singleton_subset_iff.mpr (Set.mem_insert _ _))
-      (Set.subset_univ _)
-  have ha : a ∈ hospital {a, c} := by rw [he, hospital_all]; exact Set.mem_singleton a
-  simp [hospital_pair] at ha
-
+/-- The pair `{a, c}` is full, yet `a` ceases to be chosen when `b` is removed from
+the triple. Hence full-roster contraction fails. -/
 theorem not_fullRosterContraction : ¬FullRosterContraction doctor staff hospital := by
   intro h
   have hf : RepresentsFinalRoster doctor staff {a, c} := by
@@ -110,14 +119,24 @@ theorem not_fullRosterContraction : ¬FullRosterContraction doctor staff hospita
     h (Set.subset_univ _) hf ⟨by rw [hospital_all]; exact Set.mem_singleton a, Set.mem_insert _ _⟩
   simp [hospital_pair] at ha
 
-/-- With a single doctor, fixing that doctor's offers fixes the entire menu. -/
+/-- The doctor's own offers determine the entire menu. Thus own-terms independence
+holds here even though full-roster contraction fails. -/
 theorem own_terms : OwnTermsDetermineChoice doctor staff hospital := by
   intro U V _ _ x y hx hy hxy he
   have hUV : U = V := by simpa [doctor] using he
   subst V
   exact feasible U hx hy hxy
 
-/-- Suppress the doctor's favorite term only when the hospital's rival to it is present. -/
+/-- The hospital violates IRC. Otherwise own-terms independence would imply
+full-roster contraction, contradicted by deleting the rejected offer `b`. -/
+theorem not_consistent : ¬hospital.Consistent := by
+  intro h
+  exact not_fullRosterContraction
+    ((fullRosterContraction_iff_ownTermsDetermineChoice roster (fun Y _ ↦ feasible Y) h).mpr
+      own_terms)
+
+/-- Keep all terms other than `h`, and keep `h` exactly when offered without its
+rival. In the preservation argument `h` is the doctor's favorite. -/
 def completion (h : Term) : ChoiceFunction Term where
   toFun Y := {x ∈ Y | x = h → rival h ∉ Y}
   choose_subset _ _ hx := hx.1
@@ -125,6 +144,9 @@ def completion (h : Term) : ChoiceFunction Term where
 private theorem mem_completion {h x : Term} {Y : Set Term} :
     x ∈ completion h Y ↔ x ∈ Y ∧ (x = h → rival h ∉ Y) := Iff.rfl
 
+/-- For each `h`, whenever the completed choice has at most one term, it coincides
+with the hospital's choice. In particular, the two rules agree on the pair consisting
+of `h` and its rival. -/
 theorem isCompletion (h : Term) : hospital.IsCompletionOf doctor (completion h) := by
   intro Y
   -- The third term is always retained. Beside either other term this gives two offers.
@@ -139,11 +161,15 @@ theorem isCompletion (h : Term) : hospital.IsCompletionOf doctor (completion h) 
     ext x
     cases h <;> cases x <;> simp [mem_completion, mem_hospital, rival] at hTwo ⊢ <;> tauto
 
+/-- A chosen term stays chosen whenever the menu shrinks around it. In particular,
+removing offers cannot introduce the rival of `h`. -/
 theorem substitutable (h : Term) : (completion h).Substitutable := by
   apply ChoiceFunction.substitutable_iff_chernoff.mpr
   intro U V hUV x hx
   exact ⟨hx.2, fun he hm ↦ hx.1.2 he (hUV hm)⟩
 
+/-- Removing rejected offers leaves the choice unchanged. The only possible
+rejection is `h`, and the rival responsible for it is retained. -/
 theorem consistent (h : Term) : (completion h).Consistent := by
   intro V U hKeep hUV
   have keep (hm : rival h ∈ V) : rival h ∈ U :=
@@ -207,7 +233,8 @@ private theorem preserves (p : ∀ i, LinearOrder {x : Term // doctor x = i})
     have hxM : x ≠ rival h := fun he ↦ Set.disjoint_left.mp hdisj hxZ (he.symm ▸ hm)
     exact mem_hospital.mpr ⟨Or.inr hxZ, Or.inl (by rw [rival_of_third hxH hxM]; exact hn)⟩
 
-/-- Every profile admits a substitutable IRC completion giving exactly its stable set. -/
+/-- For each ranking, the rule constructed from its favorite is a substitutable IRC
+completion with exactly the original stable set. -/
 theorem exists_exact (p : ∀ i, LinearOrder {x : Term // doctor x = i}) :
     letI := p
     ∃ D : ChoiceFunction Term, hospital.IsCompletionOf doctor D ∧ D.Substitutable ∧
@@ -219,12 +246,14 @@ theorem exists_exact (p : ∀ i, LinearOrder {x : Term // doctor x = i}) :
     fun A ↦ ⟨preserves p (h := h) (A := A) hTop,
       rosterMarket_stable_of_substitutable_completion (isCompletion h) (substitutable h)⟩⟩
 
+/-- The exact completion at each profile witnesses profilewise preservation. -/
 theorem profilewise : HasProfilewiseRosterPreservation doctor hospital := by
   intro p
   obtain ⟨D, hComp, hD, -, hExact⟩ := exists_exact p
   exact ⟨D, hComp, hD, fun A ↦ (hExact A).mp⟩
 
-/-- No single substitutable completion works at all profiles, even without IRC on it. -/
+/-- No single substitutable completion preserves every original stable assignment
+at every ranking, even if the completion is allowed to violate IRC. -/
 theorem no_uniform : ¬ ∃ D : ChoiceFunction Term, hospital.IsCompletionOf doctor D ∧
     D.Substitutable ∧ PreservesRosterStability doctor hospital D := by
   rintro ⟨D, hComp, hD, hPres⟩
