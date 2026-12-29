@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -85,6 +85,40 @@ theorem isWeaklyParetoEfficient_domRestrict_univ_iff :
     IsWeaklyParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔
       IsWeaklyParetoEfficient R F x :=
   isWeaklyParetoEfficient_reindex_iff R (r := Subtype.val) fun i ↦ ⟨⟨i, Set.mem_univ i⟩, rfl⟩
+
+/-- Test Pareto efficiency for every electorate in a nonempty upward-closed family `𝒜`.
+For each feasible alternative that strictly benefits someone, it suffices to exclude one
+electorate from `𝒜`: all agents who weakly prefer the alternative. This electorate contains
+every strict beneficiary and every electorate for which the move is a Pareto improvement. -/
+theorem forall_isParetoEfficient_domRestrict_iff_of_isUpperSet {𝒜 : Set (Set I)}
+    (h𝒜 : IsUpperSet 𝒜) (hne : 𝒜.Nonempty) :
+    (∀ A ∈ 𝒜, IsParetoEfficient (A.domRestrict R) F x) ↔
+      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → {i | (R i).le x y} ∉ 𝒜 := by
+  constructor
+  · intro h
+    obtain ⟨A, hA⟩ := hne
+    refine ⟨(h A hA).1, ?_⟩
+    rintro y hy ⟨i, hi⟩ hs
+    apply ((isParetoEfficient_iff _ _ _).mp (h _ hs)).2 y hy
+    exact (paretoImprovement_domRestrict_iff R _ x y).mpr ⟨fun _ hj ↦ hj, i, hi.1, hi⟩
+  · rintro ⟨hx, h⟩ A hA
+    refine (isParetoEfficient_iff _ _ _).mpr ⟨hx, fun y hy hxy ↦ ?_⟩
+    obtain ⟨hle, i, _, hi⟩ := (paretoImprovement_domRestrict_iff R A x y).mp hxy
+    have hsub : A ⊆ {j | (R j).le x y} := fun j hj ↦ hle j hj
+    exact h y hy ⟨i, hi⟩ (h𝒜 hsub hA)
+
+/-- Pareto efficiency survives the absence of at most one agent exactly when the candidate
+is feasible and each feasible alternative with a strict beneficiary fails the weak comparison
+for at least two distinct agents. For incomplete preferences, incomparability also counts. -/
+theorem forall_isParetoEfficient_domRestrict_compl_subsingleton_iff :
+    (∀ A : Set I, Aᶜ.Subsingleton → IsParetoEfficient (A.domRestrict R) F x) ↔
+      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → {i | ¬ (R i).le x y}.Nontrivial := by
+  have h : IsUpperSet {A : Set I | Aᶜ.Subsingleton} :=
+    fun _ _ hAB hA ↦ Set.Subsingleton.anti hA (Set.compl_subset_compl.mpr hAB)
+  refine (forall_isParetoEfficient_domRestrict_iff_of_isUpperSet R h
+    ⟨Set.univ, by simp⟩).trans ?_
+  exact and_congr_right' <| forall₂_congr fun _ _ ↦
+    imp_congr_right fun _ ↦ Set.not_subsingleton_iff
 
 variable {R}
 

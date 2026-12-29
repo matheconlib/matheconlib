@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -100,6 +100,42 @@ example :
       (hrep true).lt_iff_lt.2 Nat.zero_lt_one⟩
     intro i
     exact (hrep i false true).2 (by cases i <;> decide)
+
+-- On linear utility scales, any reform with a winner must have two distinct losers
+-- if the status quo remains efficient when at most one agent is absent.
+example {V : I → Type*} [∀ i, LinearOrder (V i)] (u : (i : I) → X → V i)
+    (hu : ∀ i, (R i).IsRepresentedBy (u i))
+    (hx : ∀ A : Set I, Aᶜ.Subsingleton → IsParetoEfficient (A.domRestrict R) F x)
+    (hy : y ∈ F) {i : I} (hi : u i x < u i y) :
+    ∃ j k, j ≠ k ∧ u j y < u j x ∧ u k y < u k x := by
+  have h := (forall_isParetoEfficient_domRestrict_compl_subsingleton_iff R).mp hx
+  obtain ⟨j, hj, k, hk, hjk⟩ := h.2 y hy ⟨i, (hu i).lt_iff_lt.mpr hi⟩
+  exact ⟨j, k, hjk, lt_of_not_ge (fun hle ↦ hj ((hu j x y).mpr hle)),
+    lt_of_not_ge (fun hle ↦ hk ((hu k x y).mpr hle))⟩
+
+-- With incomplete rankings there need not be any loser. Only the first agent ranks
+-- adoption above the status quo; the other two find them incomparable.
+example :
+    let P : Option Bool → Preference Bool := fun i ↦
+      match i with
+      | none => Preference.ofUtility (fun a ↦ if a then (1 : ℕ) else 0)
+      | some _ => ⟨Eq, inferInstance⟩
+    (∀ A : Set (Option Bool), Aᶜ.Subsingleton →
+      IsParetoEfficient (A.domRestrict P) Set.univ false) ∧
+      (P none).lt false true ∧ ¬ ∃ i, (P i).lt true false := by
+  intro P
+  constructor
+  · apply (forall_isParetoEfficient_domRestrict_compl_subsingleton_iff P).mpr
+    refine ⟨Set.mem_univ _, ?_⟩
+    rintro y _ ⟨i, hi⟩
+    cases y
+    · exact (hi.2 (P i).le_rfl).elim
+    · exact ⟨some false, Bool.false_ne_true, some true, Bool.false_ne_true, by decide⟩
+  · refine ⟨⟨Nat.zero_le _, Nat.not_succ_le_zero 0⟩, ?_⟩
+    rintro ⟨i, hi⟩
+    cases i
+    · exact Nat.not_succ_le_zero 0 hi.1
+    · exact Bool.noConfusion hi.1
 
 end AgentRestriction
 
