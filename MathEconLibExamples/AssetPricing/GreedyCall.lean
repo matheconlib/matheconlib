@@ -61,7 +61,8 @@ def seek (ok : S → Bool) : ℕ → List S → Option S
 section Order
 variable [LinearOrder α] (x : S → α)
 
-private theorem seek_spec (ok : S → Bool) (down : ∀ i j, x i ≤ x j → ok j → ok i)
+/-- Binary search returns the last admissible price, or certifies that none pass. -/
+theorem seek_spec (ok : S → Bool) (down : ∀ i j, x i ≤ x j → ok j → ok i)
     (d : ℕ) (l : List S) (ord : l.Pairwise fun i j => x i ≤ x j)
     (len : l.length < 2 ^ d) :
     match seek ok d l with
