@@ -73,6 +73,8 @@ public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.Spatial.Gravity.MatrixScaling
+public import MathEconLibExamples.Spatial.Gravity.PriceSystemExponents
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
@@ -119,6 +121,13 @@ Concrete economic models illustrate the library's definitions and results.
 * In a two-region economy with constant elasticity of substitution two and shipping costs of two
   across regions, at most one third of a change in the log relative producer price passes through
   to the log relative basket price, and strictly less whenever the relative producer price changes.
+* A positive trade kernel with different origins and destinations has exactly one pair of positive
+  row and column factors that turns it into a sales table with given positive incomes and
+  expenditures, once one row factor is normalized. The totals must agree. Two updates of the factors
+  shrink the gap in relative factors by the square of the Birkhoff-Hopf coefficient.
+* With a positive demand elasticity and a nonnegative supply elasticity, a transformed price system
+  of a gravity model with isoelastic supply has exactly one anchored solution. The unknowns combine
+  producer prices and price indices, and each equation has a free multiplier.
 
 ## Tags
 

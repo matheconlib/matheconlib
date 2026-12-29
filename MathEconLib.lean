@@ -75,6 +75,7 @@ public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
 public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.BirkhoffHopf
+public import MathEconLib.ForMathlib.BirkhoffHopfSystems
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
 public import MathEconLib.ForMathlib.Data.List.BoundedChunks
@@ -104,6 +105,7 @@ public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
 public import MathEconLib.ForMathlib.Spread
+public import MathEconLib.ForMathlib.SpreadContraction
 public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
