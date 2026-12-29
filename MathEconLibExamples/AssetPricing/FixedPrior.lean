@@ -76,8 +76,8 @@ theorem cut_contiguous : Contiguous cut := by
     by_contra hk
     exact (top k hk).not_ge (eq ▸ hjk)
 
--- Checking all sixteen binary assignments requires repeated rational normalization.
 set_option maxHeartbeats 2000000 in
+-- Checking all sixteen binary assignments requires repeated rational normalization.
 /-- The two test strikes separate all nonalternating maps from the optimum. -/
 theorem obstruction (r : Fin 4 → Bool) :
     (r 0 = r 2 ∧ r 1 = r 3 ∧ r 0 ≠ r 1 ∧ loss r (8/3) = 4/9) ∨
