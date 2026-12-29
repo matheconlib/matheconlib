@@ -26,6 +26,10 @@ both sides of a tie. The chooser takes a best side and the cutter keeps the rest
 
 ## Source and scope
 
+For the maximin-share benchmark, see Eric Budish (2011), *The Combinatorial Assignment
+Problem: Approximate Competitive Equilibrium from Equal Incomes*, Journal of Political
+Economy 119(6), 1061–1103, [DOI](https://doi.org/10.1086/664613).
+
 Yuanhongde Wang (2026), *Exact Distortion and Query Complexity Bounds for Comparison-Based
 Fair Division*, §2, Proposition 2 (Two agents), [DOI](https://doi.org/10.5281/zenodo.24963154).
 The [companion Lean development](https://github.com/zianyan233/comparison-based-mms-distortion)
@@ -99,5 +103,18 @@ theorem maximin_of_cut_and_choose {P Q : CompletePreference (Finset I)} {S B : F
     have hle : (∑ i ∈ Bᶜ, w i) ≤ ∑ i ∈ B, w i := hchoose hother
     rw [div_le_iff₀ zero_lt_two, mul_two, ← Finset.sum_add_sum_compl B w]
     exact add_le_add le_rfl hle
+
+-- One allocation meets both maximin shares, even when item values have mixed signs.
+example (I : Type*) [Fintype I] [DecidableEq I] (v w : I → ℝ) :
+    ∃ B : Finset I,
+      (⨆ T : Finset I, min (∑ i ∈ T, v i) (∑ i ∈ Tᶜ, v i)) ≤ ∑ i ∈ Bᶜ, v i ∧
+      (⨆ T : Finset I, min (∑ i ∈ T, w i) (∑ i ∈ Tᶜ, w i)) ≤ ∑ i ∈ B, w i := by
+  obtain ⟨cut, pick, hcut, hpick⟩ := exists_ordinal_rules I
+  let P := CompletePreference.ofUtility fun T : Finset I ↦ ∑ i ∈ T, v i
+  let Q := CompletePreference.ofUtility fun T : Finset I ↦ ∑ i ∈ T, w i
+  have h := maximin_of_cut_and_choose (hcut P) (hpick Q (cut P))
+    (u := fun T ↦ ∑ i ∈ T, v i) (Preference.isRepresentedBy_ofUtility _)
+    (w := w) (Preference.isRepresentedBy_ofUtility _)
+  exact ⟨pick Q (cut P), h.1, h.2.1.trans h.2.2⟩
 
 end MathEconLib.Choice.Examples.OrdinalCutAndChoose
