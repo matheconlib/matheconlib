@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Order.Monotone.Monovary
+import MathEconLib.ForMathlib.WeightedSums
 import Mathlib.Algebra.Order.Monovary
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -37,29 +38,29 @@ private noncomputable def pairContribution (p : FinDist α) (f g : α → ℝ) (
 private theorem sum_pairContribution (p : FinDist α) (f g : α → ℝ) :
     (∑ x ∈ p.support ×ˢ p.support, pairContribution p f g x) =
       2 * (p.expect (f * g) - p.expect f * p.expect g) := by
-  have hsub (u v : α → ℝ) : p.expect (u - v) = p.expect u - p.expect v := p.expect_sub u v
-  have hinner (i : α) :
-      (fun j ↦ (f i - f j) * (g i - g j)) =
-        (fun _ ↦ f i * g i) - f i • g - g i • f + f * g := by
-    funext j
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply]
-    ring
-  have houter : (fun i ↦ p.expect (fun j ↦ (f i - f j) * (g i - g j))) =
-      f * g - p.expect g • f - p.expect f • g + (fun _ ↦ p.expect (f * g)) := by
-    funext i
-    rw [hinner i, p.expect_add, hsub, hsub]
-    simp only [p.expect_const, p.expect_smul, Pi.add_apply, Pi.sub_apply,
-      Pi.smul_apply, smul_eq_mul, Pi.mul_apply]
-    ring
+  rw [Finset.sum_product]
   calc
-    _ = p.expect (fun i ↦ p.expect (fun j ↦ (f i - f j) * (g i - g j))) := by
-      rw [Finset.sum_product]
-      simp only [p.expect_eq_sum_support, smul_eq_mul, pairContribution,
-        mul_assoc, Finset.mul_sum]
-    _ = _ := by
-      rw [houter, p.expect_add, hsub, hsub]
-      simp only [p.expect_const, p.expect_smul, smul_eq_mul]
+    _ = ∑ i ∈ p.support, ∑ j ∈ p.support,
+        (p.pmf i * (p.pmf j * g j) - p.pmf i * g i * p.pmf j) * (f j - f i) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro j _
+      simp only [pairContribution]
       ring
+    _ = _ := by
+      have hf : (∑ i ∈ p.support, p.pmf i * f i) = p.expect f := by
+        simp only [p.expect_eq_sum_support, smul_eq_mul]
+      have hg : (∑ i ∈ p.support, p.pmf i * g i) = p.expect g := by
+        simp only [p.expect_eq_sum_support, smul_eq_mul]
+      have hfg : (∑ i ∈ p.support, p.pmf i * g i * f i) = p.expect (f * g) := by
+        simp only [p.expect_eq_sum_support, smul_eq_mul, Pi.mul_apply]
+        apply Finset.sum_congr rfl
+        intro i _
+        ring
+      have hcross := Finset.sum_sum_cross_mul_sub p.support p.pmf (fun i ↦ p.pmf i * g i) f
+      rw [p.sum_support_pmf, one_mul, hf, hg, hfg, mul_comm (p.expect g) (p.expect f)] at hcross
+      exact hcross
 
 private theorem pairContribution_nonpos (p : FinDist α) {f g : α → ℝ}
     (hfg : AntivaryOn f g (p.support : Set α)) {i j : α}
