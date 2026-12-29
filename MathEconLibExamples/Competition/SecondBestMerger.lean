@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.Competition.MergerPolicy
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -177,10 +178,10 @@ theorem tighten {d t : ℝ} (h : Allowed C F d t)
     ⟨h.1, fun k hk ↦ h.2.2 k ((he k).mpr hk)⟩
   have ht : t ≤ ceiling C (C.joint j) := by unfold ceiling; linarith
   refine ⟨j, h.2.1.trans ht, he, Finset.sum_le_sum fun k _ ↦ ?_⟩
-  rw [he k]
-  split
-  · exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (fiscal_best C F ht)) (C.nonneg k)
-  · exact le_rfl
+  by_cases hk : d + t ≤ C.joint k
+  · rw [ite_eq_left hk, ite_eq_left ((he k).mp hk)]
+    exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (fiscal_best C F ht)) (C.nonneg k)
+  · rw [ite_eq_right hk, ite_eq_right (mt (he k).mpr hk)]
 
 /-- Finite test for bounding every policy, including outright prohibition. -/
 theorem upper_iff (v : ℝ) :
@@ -232,7 +233,6 @@ theorem solve :
   have hv := (Finset.mem_filter.mp hj).2
   exact Or.inr ⟨j, hv, attainable C F hv, fun _ hy ↦
     (upper_iff C F _).mpr ⟨hp.le.trans (hu i hi), hu⟩ _ hy⟩
-
 
 /-- Populate a signal cell from state-specific ownership equilibria. -/
 def ownership (A D : Ω → Project) (q f m : Ω → ℝ) (hm : ∀ i, 0 ≤ m i) : Cell Ω where
@@ -304,5 +304,62 @@ theorem pooled_ban_iff :
     rcases h with h | h
     · exact (h.not_ge (hv.mp hi)).elim
     · linarith
+
+/-- Perfect inspection reveals which state occurred. Keep the original
+masses, so the two optimal values add without renormalizing. -/
+def inspected (i : Bool) : Cell Unit where
+  joint _ := pooled.joint i
+  damage _ := pooled.damage i
+  mass _ := pooled.mass i
+  nonneg _ := pooled.nonneg i
+
+private theorem inspected_floor (i : Bool) :
+    protection (inspected i) 1 = pooled.damage i := by
+  apply le_antisymm
+  · refine (protection_iff _ _ _).mpr ⟨?_, fun _ _ ↦ le_rfl⟩
+    cases i <;> norm_num [pooled]
+  · exact ((protection_iff (inspected i) 1 _).mp le_rfl).2 () (by simp [inspected, pooled])
+
+/-- With information the high-displacement deal is blocked at every budget. -/
+theorem inspected_ban : IsGreatest (outcomes (inspected true) F) 0 := by
+  apply (prohibition_iff _ _).mpr
+  intro i _
+  have hl : levy (inspected true) F 1 = -(1/2) := by
+    rw [levy, ceiling, inspected_floor]
+    change min F.peak (1 - 3/2) = -(1/2)
+    rw [min_eq_right (by linarith [F.peak_nonneg])]
+    norm_num
+  change candidate (inspected true) F 1 ≤ 0
+  rw [candidate, hl]
+  have hf : fiscal F (-(1/2)) ≤ 0 := by
+    unfold fiscal
+    apply mul_nonpos_of_nonneg_of_nonpos F.cost_pos.le
+    linarith [F.peak_nonneg]
+  have hs : score (inspected true) F 1 (-(1/2)) = 1/4 * (1 - 3/2 + fiscal F (-(1/2))) := by
+    simp [score, inspected, pooled]
+  rw [hs]
+  linarith
+
+/-- The low-displacement state admits the fiscal peak if it is at most
+one. When the pooled deal is blocked this is the full value of inspection. -/
+theorem inspected_approve (hp : F.peak ≤ 1) :
+    IsGreatest (outcomes (inspected false) F) (3/4 * (1 + F.cost * F.peak ^ 2)) := by
+  have he : ceiling (inspected false) 1 = 1 := by
+    rw [ceiling, inspected_floor]
+    simp [pooled]
+  have hv : viable (inspected false) F 1 := by
+    unfold viable
+    rw [he]
+    linarith [F.budget_nonneg]
+  have hl : levy (inspected false) F 1 = F.peak := by
+    rw [levy, he, min_eq_left hp]
+  have hs : candidate (inspected false) F 1 = 3/4 * (1 + F.cost * F.peak ^ 2) := by
+    rw [candidate, hl]
+    simp [score, inspected, pooled, fiscal]
+  refine ⟨hs ▸ attainable (inspected false) F hv, ?_⟩
+  have hn : 0 ≤ 3/4 * (1 + F.cost * F.peak ^ 2) := by
+    have hc := F.cost_pos
+    positivity
+  exact fun _ hy ↦ (upper_iff (inspected false) F _).mpr ⟨hn, fun _ _ ↦ hs.le⟩ _ hy
 
 end MathEconLibExamples.SupplierOwnership.SecondBest
