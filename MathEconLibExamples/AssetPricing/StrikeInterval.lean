@@ -39,7 +39,7 @@ theorem compressed_eq_conditional :
   rw [FinDist.expect_sub, FinDist.expect_const, smul_eq_mul] at h
   rw [mul_max_of_nonneg _ _ (p.probEvent_nonneg _), mul_zero, h, FinDist.expect_eq_sum,
     sum_filter]
-  simp only [e, Set.mem_setOf_eq, smul_eq_mul, mul_ite, mul_zero]
+  simp only [e, Set.mem_ofPred_eq, smul_eq_mul, mul_ite, mul_zero]
 
 private def offsetLoss (b : B) : ℝ :=
   min (∑ i ∈ univ with r i = b, p.pmf i * max 0 (t - x i))
