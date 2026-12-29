@@ -25,6 +25,10 @@ it has the same sign. Bergemann and Morris assume a full-support common prior;
 this formalization also permits zero-prior states, where the ex-ante weighted obedience
 inequalities remain valid.
 
+Against followers, `isGreatest_response_payoff_sub` gives the exact loss of a response relative
+to a best response. The weighted local bounds in `response_payoff_le_follow_add` suffice for
+the same ex-ante bound, without conditioning on null observations.
+
 ## References
 
 Dirk Bergemann and Stephen Morris (2016), *Bayes correlated equilibrium and the comparison of
@@ -228,12 +232,53 @@ private lemma follow_sub_response_eq_sum (i : I) (d : T i → A i → A i) :
   simp only [obedienceSlack, observation, Set.mem_ofPred_eq, sum_expect, ite_and,
     Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
-private lemma response_payoff_sub_eq_sum (i : I) (d e : T i → A i → A i) :
+/-- Against opponents who follow, the payoff difference between two responses is the sum over
+signals and recommendations of the reversed difference in weighted slacks. -/
+theorem response_payoff_sub_eq_sum (i : I) (d e : T i → A i → A i) :
     (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) -
       (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e) =
       ∑ s, ∑ r, (obedienceSlack G ψ π σ i s r (e s r) -
         obedienceSlack G ψ π σ i s r (d s r)) := by
   simp only [Finset.sum_sub_distrib, ← follow_sub_response_eq_sum, sub_sub_sub_cancel_left]
+
+/-- Against opponents who follow, the largest ex-ante gain from replacing the response `d` is the
+sum over signals and recommendations of the excess of its weighted slack over the least one.
+The gain is attained by minimizing slack at each observation separately. -/
+theorem isGreatest_response_payoff_sub (i : I) (d : T i → A i → A i) :
+    IsGreatest (Set.range fun e ↦
+        (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e) -
+          (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d))
+      (∑ s, ∑ r, (obedienceSlack G ψ π σ i s r (d s r) -
+        ⨅ b, obedienceSlack G ψ π σ i s r b)) := by
+  simp only [response_payoff_sub_eq_sum]
+  constructor
+  · have least (s : T i) (r : A i) :=
+      haveI : Nonempty (A i) := ⟨r⟩
+      exists_eq_ciInf_of_finite (f := obedienceSlack G ψ π σ i s r)
+    choose e he using least
+    exact ⟨e, by simp only [he]⟩
+  · rintro _ ⟨e, rfl⟩
+    exact Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun r _ ↦
+      sub_le_sub_left (ciInf_le (Set.finite_range _).bddBelow _) _
+
+/-- The observations of a player partition the ex-ante law. -/
+theorem sum_observationMass (i : I) : ∑ s, ∑ r, observationMass ψ π σ i s r = 1 := by
+  classical
+  simp only [observationMass_eq_expect, sum_expect, ite_and, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, FinDist.expect_const]
+
+/-- If no switch gains more than `δ` in conditional payoff at any observation, then no response
+gains more than `δ` ex ante over following. The hypothesis is weighted by the observation
+probability, so it holds automatically at null observations. -/
+theorem response_payoff_le_follow_add (i : I) {δ : ℝ}
+    (h : ∀ s r b, -δ * observationMass ψ π σ i s r ≤ obedienceSlack G ψ π σ i s r b)
+    (d : T i → A i → A i) :
+    (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) ≤
+      (responseGame G ψ π σ).payoff i (fun _ _ r ↦ r) + δ := by
+  have bound := Finset.sum_le_sum fun s (_ : s ∈ Finset.univ) ↦
+    Finset.sum_le_sum fun r (_ : r ∈ Finset.univ) ↦ h s r (d s r)
+  simp only [← Finset.mul_sum, sum_observationMass, ← follow_sub_response_eq_sum] at bound
+  linarith
 
 open Classical in
 private lemma response_payoff_sub_switch (i : I) (d : T i → A i → A i)

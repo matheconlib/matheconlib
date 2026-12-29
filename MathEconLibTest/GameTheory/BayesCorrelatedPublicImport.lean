@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Yuanhongde Wang
 -/
 module
 
@@ -61,6 +61,42 @@ example : IsObedient G ψ π σ ↔ ∀ i (d : T i → A i → A i),
     (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) ≤
       (responseGame G ψ π σ).payoff i (fun _ _ r ↦ r) :=
   (isObedient_iff_isNash_follow ..).trans (StrategicGame.isNash_iff ..)
+
+example (i : I) (d : T i → A i → A i) :
+    IsMaxOn (fun e ↦ (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e))
+      Set.univ d ↔
+      ∀ s r b, obedienceSlack G ψ π σ i s r (d s r) ≤ obedienceSlack G ψ π σ i s r b :=
+  isMaxOn_response_payoff_iff G ψ π σ i d
+
+example :
+    (responseGame G ψ π σ).IsStrictNash (fun _ _ r ↦ r) ↔
+      ∀ i s r b, b ≠ r → 0 < obedienceSlack G ψ π σ i s r b :=
+  isStrictNash_follow_iff G ψ π σ
+
+example (i : I) (d e : T i → A i → A i) :
+    (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) -
+      (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e) =
+      ∑ s, ∑ r, (obedienceSlack G ψ π σ i s r (e s r) -
+        obedienceSlack G ψ π σ i s r (d s r)) :=
+  response_payoff_sub_eq_sum G ψ π σ i d e
+
+example (i : I) (d : T i → A i → A i) :
+    IsGreatest (Set.range fun e ↦
+        (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e) -
+          (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d))
+      (∑ s, ∑ r, (obedienceSlack G ψ π σ i s r (d s r) -
+        ⨅ b, obedienceSlack G ψ π σ i s r b)) :=
+  isGreatest_response_payoff_sub G ψ π σ i d
+
+example (i : I) : ∑ s, ∑ r, observationMass ψ π σ i s r = 1 :=
+  sum_observationMass ψ π σ i
+
+example (i : I) {δ : ℝ}
+    (h : ∀ s r b, -δ * observationMass ψ π σ i s r ≤ obedienceSlack G ψ π σ i s r b)
+    (d : T i → A i → A i) :
+    (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i d) ≤
+      (responseGame G ψ π σ).payoff i (fun _ _ r ↦ r) + δ :=
+  response_payoff_le_follow_add G ψ π σ i h d
 
 section BayesianGame
 
