@@ -15,6 +15,7 @@ public import MathEconLib.Matching.Classical.Marriage.Improvements
 public import MathEconLib.Matching.Classical.Marriage.LoneWolf
 public import MathEconLib.Matching.Classical.Marriage.OrderIdeals
 public import MathEconLib.Matching.Classical.Marriage.Pareto
+public import MathEconLib.Matching.Classical.Marriage.PartnerCover
 public import MathEconLib.Matching.Classical.Marriage.RandomPreferences
 public import MathEconLib.Matching.Classical.Marriage.RandomPreferencesUniform
 public import MathEconLib.Matching.Classical.Marriage.RankInput
