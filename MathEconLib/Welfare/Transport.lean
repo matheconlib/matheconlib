@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -125,6 +125,44 @@ theorem isWeaklyParetoEfficient_comap_iff (f : Y → X) (hF : F ⊆ Set.range f)
       IsWeaklyParetoEfficient R F (f y) := by
   rw [isWeaklyParetoEfficient_comap_image_iff, Set.image_preimage_eq_of_subset hF]
   exact and_iff_right_of_imp fun h ↦ h.1
+
+/-- Compare an admissible action with the full feasible menu without requiring every outcome
+to be attainable. Only feasible alternatives unanimously weakly preferred to `f a` need an
+admissible action whose outcome is at least as good for every agent. -/
+theorem isParetoEfficient_comap_iff_of_cofinal (f : Y → X) {C : Set Y} {a : Y}
+    (hf : Set.MapsTo f C F)
+    (hcof : ∀ y ∈ F, (unanimousPreference R).le (f a) y →
+      ∃ b ∈ C, (unanimousPreference R).le y (f b)) :
+    IsParetoEfficient (fun i ↦ (R i).comap f) C a ↔ a ∈ C ∧ IsParetoEfficient R F (f a) := by
+  rw [isParetoEfficient_comap_image_iff]
+  refine and_congr_right fun ha ↦ ⟨fun hx ↦ ⟨hf ha, ?_⟩,
+    fun hx ↦ hx.mono hf.image_subset (Set.mem_image_of_mem f ha)⟩
+  intro y hy hay
+  obtain ⟨b, hb, hyb⟩ := hcof y hy hay
+  have hba := hx.2 (Set.mem_image_of_mem f hb) ((unanimousPreference R).le_trans hay hyb)
+  exact (unanimousPreference R).le_trans hyb hba
+
+/-- Recover even the efficient outcomes outside the image of `f`. If admissible actions cover
+the feasible upper contour of `x` up to unanimous weak dominance, then `x` is efficient exactly
+when it is feasible and all agents are indifferent between it and an efficient action's outcome. -/
+theorem isParetoEfficient_iff_exists_comap_of_cofinal (f : Y → X) {C : Set Y}
+    (hf : Set.MapsTo f C F)
+    (hcof : ∀ y ∈ F, (unanimousPreference R).le x y →
+      ∃ b ∈ C, (unanimousPreference R).le y (f b)) :
+    IsParetoEfficient R F x ↔ x ∈ F ∧
+      ∃ a, IsParetoEfficient (fun i ↦ (R i).comap f) C a ∧ x ~[unanimousPreference R] f a := by
+  let U := unanimousPreference R
+  constructor
+  · intro hx
+    obtain ⟨a, ha, hxa⟩ := hcof x hx.1 U.le_rfl
+    refine ⟨hx.1, a, ⟨ha, ?_⟩, hxa, hx.2 (hf ha) hxa⟩
+    intro b hb hab
+    exact U.le_trans (hx.2 (hf hb) (U.le_trans hxa hab)) hxa
+  · rintro ⟨hx, a, ha, hxa, hax⟩
+    have hfa : IsParetoEfficient R F (f a) :=
+      ((isParetoEfficient_comap_iff_of_cofinal R f (a := a) hf
+        fun y hy hay ↦ hcof y hy (U.le_trans hxa hay)).mp ha).2
+    exact ⟨hx, fun _ hy hxy ↦ U.le_trans (hfa.2 hy (U.le_trans hax hxy)) hax⟩
 
 variable (F)
 
