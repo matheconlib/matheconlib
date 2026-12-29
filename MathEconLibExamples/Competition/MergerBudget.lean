@@ -70,7 +70,7 @@ theorem viable_iff (c : ℝ) : viable C F c ↔ draw C c ≤ F.budget := by
 def fund (b : ℝ) : Finance := { F with budget := max 0 b, budget_nonneg := le_max_left _ _ }
 
 theorem value_le {a b : ℝ} (h : ∀ i, draw C (C.joint i) ≤ max 0 a →
-    draw C (C.joint i) ≤ max 0 b) : value C (fund F a) ≤ value C (fund F b) := by
+    draw C (C.joint i) ≤ max 0 b) : Inspection.value C (fund F a) ≤ Inspection.value C (fund F b) := by
   apply (upper_iff C (fund F a) _).mpr _ _ (attained C _).1
   refine ⟨value_nonneg _ _, fun i hi ↦ ?_⟩
   have hv := (viable_iff C (fund F b) _).mpr (h i ((viable_iff C _ _).mp hi))
@@ -88,7 +88,7 @@ def levels : Finset ℝ :=
 For a signal family it suffices to cover the largest required draw. -/
 theorem round_down (b : ℝ) (hb : 0 ≤ b) :
     ∃ a ∈ levels D, 0 ≤ a ∧ a ≤ b ∧
-      value (pool D) (fund F b) ≤ value (pool D) (fund F a) ∧
+      Inspection.value (pool D) (fund F b) ≤ Inspection.value (pool D) (fund F a) ∧
       informed (fund F b) D ≤ informed (fund F a) D := by
   let A := (levels D).filter fun x ↦ x ≤ b
   have hz : (0 : ℝ) ∈ A := Finset.mem_filter.mpr ⟨by simp [levels], hb⟩
@@ -100,7 +100,7 @@ theorem round_down (b : ℝ) (hb : 0 ≤ b) :
     rw [max_eq_right hb] at h
     rw [max_eq_right ha]
     exact Finset.le_max' A x (Finset.mem_filter.mpr ⟨hx, h⟩)
-  refine ⟨a, hm, ha, hl, value_le _ _ (fun i ↦ step _ ?_), ?_⟩
+  refine ⟨a, hm, ha, hl, value_le (pool D) F (fun i ↦ step _ ?_), ?_⟩
   · exact Finset.mem_insert_of_mem (Finset.mem_union_left _
       (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩))
   · refine Finset.sum_le_sum fun i _ ↦ value_le (D i) F fun j ↦ step _ ?_
@@ -110,7 +110,7 @@ theorem round_down (b : ℝ) (hb : 0 ≤ b) :
 /-- At an assigned total allowance b, the invoice displaces intervention
 capacity. This is the exact extra term relative to the separate-budget test. -/
 theorem inspect_iff (b p : ℝ) (hp : 0 ≤ p) :
-    (p ≤ b ∧ value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) ↔
+    (p ≤ b ∧ Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) ↔
     p ≤ b ∧ p + (informed (fund F b) D - informed (fund F (b - p)) D) ≤
       feeLimit (fund F b) D ∧ 0 ≤ informed (fund F b) D - informed (fund F (b - p)) D := by
   have hm : informed (fund F (b - p)) D ≤ informed (fund F b) D := by
@@ -127,7 +127,7 @@ theorem inspect_iff (b p : ℝ) (hp : 0 ≤ p) :
 def outlay (p : ℝ) (q : Bool × ℝ) := (if q.1 then p else 0) + q.2
 
 def payoff (p : ℝ) (q : Bool × ℝ) :=
-  if q.1 then informed (fund F q.2) D - p else value (pool D) (fund F q.2)
+  if q.1 then informed (fund F q.2) D - p else Inspection.value (pool D) (fund F q.2)
 
 /-- All attainable payoffs, including policies that do not spend the reserve. -/
 def policies (p : ℝ) (q : Bool × ℝ) : Set ℝ :=
@@ -139,7 +139,7 @@ theorem payoff_spec (p : ℝ) (q : Bool × ℝ) :
     IsGreatest (policies F D p q) (payoff F D p q) := by
   unfold policies payoff
   split
-  · refine ⟨⟨fun i ↦ value (D i) (fund F q.2), fun i ↦ (attained _ _).1, rfl⟩, ?_⟩
+  · refine ⟨⟨fun i ↦ Inspection.value (D i) (fund F q.2), fun i ↦ (attained _ _).1, rfl⟩, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     exact sub_le_sub (show (∑ i, y i) ≤ informed (fund F q.2) D from
       (contingent _ _).2 ⟨y, hy, rfl⟩) le_rfl
@@ -202,10 +202,10 @@ theorem optimize (hB : 0 ≤ B) :
 /-- At each possible reserve a, the fee must fit both the remaining cash
 and the welfare improvement against the fully funded pooled policy. -/
 def feeAt (b a : ℝ) :=
-  min (b - a) (informed (fund F a) D - value (pool D) (fund F b))
+  min (b - a) (informed (fund F a) D - Inspection.value (pool D) (fund F b))
 
 theorem affordable_fee_iff (b p : ℝ) :
-    (p ≤ b ∧ value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) ↔
+    (p ≤ b ∧ Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) ↔
       ∃ a ∈ levels D, 0 ≤ a ∧ p ≤ feeAt F D b a := by
   constructor
   · rintro ⟨hp, h⟩
@@ -221,19 +221,88 @@ theorem affordable_fee_iff (b p : ℝ) :
 /-- The largest justified invoice is attained, including at zero budget. -/
 theorem maximum_fee (b : ℝ) (hb : 0 ≤ b) :
     ∃ a ∈ levels D, 0 ≤ a ∧ IsGreatest
-      {p | p ≤ b ∧ value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p}
+      {p | p ≤ b ∧ Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p}
       (feeAt F D b a) ∧ 0 ≤ feeAt F D b a := by
   let A := (levels D).filter fun x ↦ 0 ≤ x
   have hn : A.Nonempty := ⟨0, by simp [A, levels]⟩
   obtain ⟨a, ha, hm⟩ := A.exists_max_image (feeAt F D b) hn
   obtain ⟨hl, hu⟩ := Finset.mem_filter.mp ha
   have upper (p : ℝ) (h : p ≤ b ∧
-      value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) : p ≤ feeAt F D b a := by
+      Inspection.value (pool D) (fund F b) ≤ informed (fund F (b - p)) D - p) : p ≤ feeAt F D b a := by
     obtain ⟨x, hx, hx', he⟩ := (affordable_fee_iff F D b p).mp h
     exact he.trans (hm x (Finset.mem_filter.mpr ⟨hx, hx'⟩))
   refine ⟨a, hl, hu, ⟨(affordable_fee_iff F D b _).mpr ⟨a, hl, hu, le_rfl⟩,
     fun {p} h ↦ upper p h⟩, upper 0 ⟨hb, ?_⟩⟩
   rw [sub_zero, sub_zero]
   exact sub_nonneg.mp (fee_nonneg _ _)
+
+section Example
+
+/-- Each deal loses one privately. Only the first signal brings worker gains. -/
+def rescue (i : Bool) : Cell Unit where
+  joint _ := -1
+  damage _ := if i then 0 else -5
+  mass _ := 1/2
+  nonneg _ := by norm_num
+
+def unitFund : Finance := ⟨1, 0, 1, zero_le_one, le_rfl, zero_lt_one⟩
+
+private theorem rescue_value [Nonempty Ω] (hj : ∀ i, C.joint i = -1)
+    (hd : ∀ i, C.damage i ≤ 0) (b : ℝ) :
+    Inspection.value C (fund unitFund b) =
+      if 1 ≤ b then max 0 (score C unitFund (-1) (-1)) else 0 := by
+  let G := fund unitFund b
+  have hp : protection C (-1) = 0 :=
+    le_antisymm ((protection_iff _ _ _).mpr ⟨le_rfl, fun i _ ↦ hd i⟩)
+      (((protection_iff C (-1) _).mp le_rfl).1)
+  have hv : viable C G (-1) ↔ 1 ≤ b := by
+    rw [viable_iff, draw_eq, hp]
+    change max 0 ((0 : ℝ) - -1) ≤ max 0 b ↔ _
+    norm_num [le_max_iff]
+  have he : candidate C G (-1) = score C unitFund (-1) (-1) := by
+    have ht : levy C G (-1) = -1 := by
+      rw [levy, ceiling, hp]
+      norm_num [G, fund, unitFund, min_def]
+    rw [candidate, ht]
+    rfl
+  split
+  next hb =>
+    refine le_antisymm ((upper_iff C G _).mpr ⟨le_max_left _ _, ?_⟩ _
+      (attained C G).1) (max_le (value_nonneg C G) ?_)
+    · intro i _
+      rw [hj, he]
+      exact le_max_right _ _
+    · rw [← he]
+      exact (attained C G).2 (attainable C G (hv.mpr hb))
+  next hb =>
+    apply (attained C G).unique
+    apply (prohibition_iff C G).mpr
+    intro i hi
+    rw [hj, hv] at hi
+    exact (hb hi).elim
+
+/-- A separately funded investigation is worth one. Under one shared unit
+every strictly positive invoice blocks the necessary subsidy. -/
+theorem liquidity_reversal :
+    feeLimit (fund unitFund 1) rescue = 1 ∧
+      IsGreatest {p : ℝ | p ≤ 1 ∧ Inspection.value (pool rescue) (fund unitFund 1) ≤
+        informed (fund unitFund (1 - p)) rescue - p} 0 := by
+  have hd (i : Bool) (s : Unit) : (rescue i).damage s ≤ 0 := by
+    cases i <;> norm_num [rescue]
+  have hu : Inspection.value (pool rescue) (fund unitFund 1) = 1/2 := by
+    rw [rescue_value _ (fun _ ↦ rfl) (fun x ↦ hd x.1 x.2)]
+    norm_num [score, Fintype.sum_sigma, pool, rescue, unitFund, fiscal, max_def]
+  have hi (b : ℝ) : informed (fund unitFund b) rescue = if 1 ≤ b then 3/2 else 0 := by
+    unfold informed
+    simp only [fun i ↦ rescue_value (rescue i) (fun _ ↦ rfl) (hd i) b]
+    by_cases h : 1 ≤ b <;> norm_num [h, score, rescue, unitFund, fiscal, max_def]
+  rw [feeLimit, hu, hi]
+  refine ⟨by norm_num, ⟨?_, ?_⟩⟩
+  · exact ⟨zero_le_one, by rw [hi]; norm_num⟩
+  · rintro p ⟨_, h⟩
+    rw [hi] at h
+    split at h <;> linarith
+
+end Example
 
 end MathEconLibExamples.SupplierOwnership.SecondBest.Shared
