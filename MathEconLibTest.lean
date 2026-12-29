@@ -189,6 +189,8 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
+import MathEconLibTest.Spatial.Gravity.Compatibility
+import MathEconLibTest.Spatial.Gravity.FiniteTrade
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Trade.AndersonVanWincoop
 import MathEconLibTest.Trade.PriceChanges
