@@ -273,6 +273,53 @@ theorem mul_expect_le_expect_mul_of_monotone [LinearOrder α] (d : FinDist α)
     d.expect f * d.expect g ≤ d.expect (fun a ↦ f a * g a) :=
   d.mul_expect_le_expect_mul_of_monovaryOn ((hf.monovary hg).monovaryOn _)
 
+/-- Strict expected loss for a random commitment is equivalent to a shortfall
+at one supported plan-state pair. In particular, a lottery is lossless exactly
+when every plan it actually uses attains the benchmark in every possible state. -/
+theorem expect_plan_lt_iff_exists_shortfall {P : Type*} [Fintype P]
+    (d : FinDist α) (plans : FinDist P) (pay : P → α → ℝ) (benchmark : α → ℝ)
+    (cap : ∀ p ∈ plans.support, ∀ a ∈ d.support, pay p a ≤ benchmark a) :
+    plans.expect (fun p => d.expect (pay p)) < d.expect benchmark ↔
+      ∃ p ∈ plans.support, ∃ a ∈ d.support, pay p a < benchmark a := by
+  constructor
+  · intro h
+    by_contra! hn
+    refine h.not_ge ?_
+    rw [← plans.expect_const (d.expect benchmark)]
+    exact plans.expect_mono_of_support _ _ fun p hp =>
+      d.expect_mono_of_support _ _ (hn p hp)
+  · rintro ⟨p, hp, a, ha, hlt⟩
+    have gap : d.expect (pay p) < d.expect benchmark := by
+      rw [expect_eq_sum_support, expect_eq_sum_support]
+      simp only [smul_eq_mul]
+      exact Finset.sum_lt_sum
+        (fun b hb => mul_le_mul_of_nonneg_left (cap p hp b hb) (d.nonneg b))
+        ⟨a, ha, mul_lt_mul_of_pos_left hlt (Finset.mem_filter.mp ha).2⟩
+    refine lt_of_lt_of_eq ?_ (plans.expect_const (d.expect benchmark))
+    rw [expect_eq_sum_support, expect_eq_sum_support plans]
+    simp only [smul_eq_mul]
+    exact Finset.sum_lt_sum (fun q hq => mul_le_mul_of_nonneg_left
+      (d.expect_mono_of_support _ _ (cap q hq)) (plans.nonneg q))
+      ⟨p, hp, mul_lt_mul_of_pos_left gap (Finset.mem_filter.mp hp).2⟩
+
+/-- A lottery over plans cannot attain the expected statewise benchmark if
+each supported plan falls short at some state of positive probability. The
+witness state may depend on the plan. Neither payoff dominance nor a strict
+witness is required outside the respective supports. The state law is fixed
+before the lottery is evaluated.
+
+For example, the plans may commit to one inspection mode before seeing a
+fallback, whereas the benchmark can adapt to it (PR #1881). -/
+theorem expect_lt_of_support_shortfall {P : Type*} [Fintype P]
+    (d : FinDist α) (plans : FinDist P) (pay : P → α → ℝ) (benchmark : α → ℝ)
+    (cap : ∀ p ∈ plans.support, ∀ a ∈ d.support, pay p a ≤ benchmark a)
+    (miss : ∀ p ∈ plans.support, ∃ a ∈ d.support, pay p a < benchmark a) :
+    plans.expect (fun p => d.expect (pay p)) < d.expect benchmark := by
+  obtain ⟨p, hp⟩ := plans.exists_pmf_pos
+  have hmem : p ∈ plans.support := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩
+  exact (expect_plan_lt_iff_exists_shortfall d plans pay benchmark cap).mpr
+    ⟨p, hmem, miss p hmem⟩
+
 end FinDist
 
 end MathEconLib.Probability
