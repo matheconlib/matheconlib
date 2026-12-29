@@ -38,7 +38,7 @@ noncomputable def loss (μ : FinDist I) (u : I → A → ℝ) (f : I → A) (b :
 theorem exists_plans [Finite A] [Nonempty A] (μ : FinDist I) (u : I → A → ℝ) :
     ∃ (f : I → A) (b : A), (∀ i a, u i a ≤ u i (f i)) ∧
       ∀ a, μ.expect (fun i ↦ u i a) ≤ μ.expect (fun i ↦ u i b) := by
-  letI := Fintype.ofFinite A
+  let _ := Fintype.ofFinite A
   have best (v : A → ℝ) : ∃ b, ∀ a, v a ≤ v b := by
     obtain ⟨b, _, hb⟩ := Finset.univ.exists_max_image v Finset.univ_nonempty
     exact ⟨b, fun a ↦ hb a (Finset.mem_univ a)⟩
