@@ -6,7 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 import MathEconLib.Welfare.SharedInfrastructure
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.NormNum
 
 /-! # A single line shared by two districts -/
@@ -33,7 +33,8 @@ example : charge line (fun _ => (0 : ℝ)) {false} false = 0 ∧
 
 example : ¬ (∑ i ∈ ({false} : Finset Bool),
     charge line (fun _ => (0 : ℝ)) Finset.univ i) < cost line (fun _ => 0) {false} := by
-  rw [bill_lt_cost_iff line (fun _ => (0 : ℝ)) (fun _ => le_rfl) (Finset.subset_univ _)]
+  rw [bill_lt_cost_iff (users := line) (c := fun _ => (0 : ℝ))
+    (fun _ => le_rfl) (Finset.subset_univ _)]
   simp
 
 end MathEconLib.Welfare.SharedInfrastructure.Tests
