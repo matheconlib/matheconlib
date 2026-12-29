@@ -200,11 +200,13 @@ theorem preserves : PreservesRosterStability doctor hospital other :=
   preservesRosterStability_of_agree_on_full roster staff_consistent agree
 
 /-- Both completions reproduce the hospital's entire stable set at every profile. -/
-theorem stable_iff [∀ i, LinearOrder {x : Term // doctor x = i}] (Y : Set Term) :
+theorem stable_iff (p : ∀ i, LinearOrder {x : Term // doctor x = i}) (Y : Set Term) :
+    letI := p
     ((rosterMarket doctor other).Stable Y ↔ (rosterMarket doctor hospital).Stable Y) ∧
     ((rosterMarket doctor (uniformRosterCompletion doctor staff hospital)).Stable Y ↔
-      (rosterMarket doctor hospital).Stable Y) :=
-  ⟨(preserves.stable_iff isCompletion substitutable).symm,
+      (rosterMarket doctor hospital).Stable Y) := by
+  let _ := p
+  exact ⟨(preserves.stable_iff isCompletion substitutable).symm,
     rosterMarket_stable_uniformRosterCompletion_iff roster staff_consistent⟩
 
 /-- The canonical rule is the greatest uniformly preserving substitutable completion
