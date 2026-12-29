@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Afriat
+public import MathEconLib.Choice.RevealedPreference.Afriat
 public import MathEconLib.Choice.Basic
 public import MathEconLib.Choice.Maximizers
 
@@ -29,7 +29,7 @@ Ported and adapted from Victor H. Aguiar's Apache-2.0 development
 The observation-to-maximizer interpretation follows the design discussion in
 [MathEconLib issue #201](https://github.com/matheconlib/matheconlib/issues/201).
 The complete finite Afriat theorem and its bibliography are in
-`MathEconLib.RevealedPreference.Afriat`.
+`MathEconLib.Choice.RevealedPreference.Afriat`.
 -/
 
 @[expose] public section

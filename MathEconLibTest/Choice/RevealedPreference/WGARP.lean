@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLib.RevealedPreference
-import MathEconLibExamples.RevealedPreference.WGARP
+import MathEconLib.Choice.RevealedPreference
+import MathEconLibExamples.Choice.RevealedPreference.WGARP
 
 /-!
 # WGARP applications and boundary cases

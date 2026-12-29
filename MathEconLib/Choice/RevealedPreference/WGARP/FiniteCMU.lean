@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.WGARP.Basic
+public import MathEconLib.Choice.RevealedPreference.WGARP.Basic
 
 /-!
 # Finite coherent coalitional multi-utility

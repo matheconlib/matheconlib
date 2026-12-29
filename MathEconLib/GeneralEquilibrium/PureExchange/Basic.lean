@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Basic
+public import MathEconLib.Choice.RevealedPreference.Basic
 public import MathEconLib.Preferences.Complete
 public import MathEconLib.Choice.Maximizers
 public import Mathlib.Topology.Order.Compact

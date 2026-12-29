@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLib.RevealedPreference
-import MathEconLibExamples.RevealedPreference
+import MathEconLib.Choice.RevealedPreference
+import MathEconLibExamples.Choice.RevealedPreference
 
 /-!
 # Checked finite Afriat applications

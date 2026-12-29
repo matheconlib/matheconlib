@@ -7,7 +7,8 @@ by a finite coherent coalitional multi-utility (CMU) function. Continuity of the
 preference is joint, strict increase is in its first bundle argument, and every
 component utility of the CMU witness is continuous, strictly increasing, and concave.
 
-Import `MathEconLib.RevealedPreference.WGARP`. The declarations live in
+Import `MathEconLib.Choice.RevealedPreference.WGARP`. The previous import
+`MathEconLib.RevealedPreference.WGARP` is also supported. The declarations live in
 `MathEconLib.RevealedPreference` and reuse its `Dataset`, affordability,
 coordinatewise strict dominance, GARP, and finite Afriat theorem.
 
@@ -56,7 +57,7 @@ lemmas require a topology and monotonicity lemmas require a preorder, with the
 stated regularity assumptions on participating agents.
 Witness selection is noncomputable and supplies no numerical fitting algorithm.
 
-The [checked examples](../MathEconLibExamples/RevealedPreference/WGARP.lean)
+The [checked examples](../MathEconLibExamples/Choice/RevealedPreference/WGARP.lean)
 apply the characterization and choice bridge to the existing three-observation
 cycle, which satisfies WGARP and violates GARP. Separate applications handle
 expenditure ties and a prohibited binary reversal. The `disagreement` example
@@ -99,4 +100,4 @@ restrictions are unnecessary for these formal results. Its full six-way theorem,
 the symmetric-matrix/simplex CMU representation and numerical skew symmetry,
 and the pairwise Afriat/Varian certificate equivalences are outside this module's
 scope. The reused Afriat theorem has its own bibliography in
-[`Afriat.lean`](../MathEconLib/RevealedPreference/Afriat.lean).
+[`Afriat.lean`](../MathEconLib/Choice/RevealedPreference/Afriat.lean).

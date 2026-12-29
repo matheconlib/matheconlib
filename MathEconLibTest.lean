@@ -19,6 +19,13 @@ import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
+import MathEconLibTest.Choice.RevealedPreference.Compatibility
+import MathEconLibTest.Choice.RevealedPreference.Equilibrium
+import MathEconLibTest.Choice.RevealedPreference.EquilibriumExamples
+import MathEconLibTest.Choice.RevealedPreference.Examples
+import MathEconLibTest.Choice.RevealedPreference.Geometry
+import MathEconLibTest.Choice.RevealedPreference.WGARP
+import MathEconLibTest.Choice.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Choice.SubstituteEnvelope
 import MathEconLibTest.Choice.Value
 import MathEconLibTest.Choice.WeakPreferences
@@ -141,13 +148,6 @@ import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.Uniform
-import MathEconLibTest.RevealedPreference.Compatibility
-import MathEconLibTest.RevealedPreference.Equilibrium
-import MathEconLibTest.RevealedPreference.EquilibriumExamples
-import MathEconLibTest.RevealedPreference.Examples
-import MathEconLibTest.RevealedPreference.Geometry
-import MathEconLibTest.RevealedPreference.WGARP
-import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.ValueDistribution.Compatibility

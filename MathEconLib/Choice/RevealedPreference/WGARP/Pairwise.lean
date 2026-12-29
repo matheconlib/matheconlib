@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Afriat
-public import MathEconLib.RevealedPreference.WGARP.Basic
+public import MathEconLib.Choice.RevealedPreference.Afriat
+public import MathEconLib.Choice.RevealedPreference.WGARP.Basic
 
 /-!
 # Apply finite Afriat to each observation pair

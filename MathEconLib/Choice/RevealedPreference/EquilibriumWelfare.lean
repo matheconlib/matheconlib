@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.EquilibriumElimination
+public import MathEconLib.Choice.RevealedPreference.EquilibriumElimination
 
 /-!
 # Welfare consequences of finite revealed equilibrium

@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Equilibrium
+public import MathEconLib.Choice.RevealedPreference.Equilibrium
 
 /-!
 # A finite ordinal linear characterization of revealed equilibrium

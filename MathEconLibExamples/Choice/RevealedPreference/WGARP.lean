@@ -5,8 +5,8 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference
-public import MathEconLibExamples.RevealedPreference
+public import MathEconLib.Choice.RevealedPreference
+public import MathEconLibExamples.Choice.RevealedPreference
 
 /-!
 # WGARP rationalization beyond ordinary utility
@@ -15,7 +15,7 @@ The canonical three-observation example satisfies WGARP but violates GARP. Apply
 both characterization theorems to those same data supplies a finite coherent CMU
 rationalization and excludes a regular ordinary utility rationalization. The underlying
 prices, choices, and exact arithmetic are defined once in
-`MathEconLibExamples.RevealedPreference`.
+`MathEconLibExamples.Choice.RevealedPreference`.
 
 An explicit three-agent majority witness also proves regularity and rationalization
 on three observed budgets, then applies the supplied-witness converse. Its scores

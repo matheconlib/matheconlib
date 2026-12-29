@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-public import MathEconLib.RevealedPreference.Afriat
+public import MathEconLib.Choice.RevealedPreference.Afriat
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 
 /-!

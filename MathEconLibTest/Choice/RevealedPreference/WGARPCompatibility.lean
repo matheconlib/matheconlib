@@ -5,13 +5,13 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLib.RevealedPreference
+import MathEconLib.RevealedPreference.WGARP
 
 /-!
 # Public WGARP contracts
 
-This module imports only the public revealed-preference umbrella. The expanded
-preference contract pins joint continuity, strict commodity dominance, both sign
+This module imports only the WGARP compatibility module. The expanded preference
+contract pins joint continuity, strict commodity dominance, both sign
 asymmetry implications, and rationalization on every nonnegative observed budget.
 The pairwise contract has no global finiteness or nonemptiness assumptions.
 -/

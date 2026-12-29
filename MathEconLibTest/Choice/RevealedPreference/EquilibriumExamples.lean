@@ -5,7 +5,7 @@ Authors: Victor H. Aguiar
 -/
 module
 
-import MathEconLibExamples.RevealedEquilibrium
+import MathEconLibExamples.Choice.RevealedPreference.Equilibrium
 
 /-!
 # Revealed-equilibrium example regressions
