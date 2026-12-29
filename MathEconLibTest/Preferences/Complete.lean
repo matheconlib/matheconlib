@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Yuanhongde Wang
 -/
 
 module
@@ -74,5 +74,59 @@ example : CompletePreference HalfScore := CompletePreference.ofUtility id
 
 example : (⟨0⟩ : HalfScore) ~[CompletePreference.ofUtility (id : HalfScore → HalfScore)] ⟨1⟩ :=
   ⟨by change (0 : ℕ) / 2 ≤ 1 / 2; decide, by change (1 : ℕ) / 2 ≤ 0 / 2; decide⟩
+
+/-- Individual minima over all permitted scales can be attained simultaneously,
+even when different scales witness those minima and the allowed sets have gaps. -/
+example {X : Type*} (R : CompletePreference X) (allowed : X → Set ℕ)
+    (h : ∃ v : X → ℕ, R.IsRepresentedBy v ∧ ∀ x, v x ∈ allowed x) :
+    ∃ u, IsLeast {v : X → ℕ | R.IsRepresentedBy v ∧ ∀ x, v x ∈ allowed x} u := by
+  classical
+  have hex (x : X) : ∃ n : ℕ, ∃ v : X → ℕ,
+      R.IsRepresentedBy v ∧ (∀ z, v z ∈ allowed z) ∧ v x = n := by
+    obtain ⟨v, hv, ha⟩ := h
+    exact ⟨v x, v, hv, ha, rfl⟩
+  let cap (x : X) := Nat.find (hex x)
+  have hlocal (x : X) (s : Finset X) (hx : x ∈ s) : ∃ v : s → ℕ,
+      (R.toPreference.comap Subtype.val).IsRepresentedBy v ∧
+        (∀ z : s, v z ∈ allowed z) ∧ v ⟨x, hx⟩ ≤ cap x := by
+    obtain ⟨v, hv, ha, he⟩ := Nat.find_spec (hex x)
+    exact ⟨v ∘ Subtype.val, hv.comap _, fun z => ha z, he.le⟩
+  obtain ⟨u, hu, hb⟩ :=
+    (R.toPreference.exists_isRepresentedBy_nat_le_iff_forall_finset allowed cap).mpr hlocal
+  refine ⟨u, ⟨hu, fun x => (hb x).1⟩, ?_⟩
+  rintro v ⟨hv, ha⟩ x
+  exact (hb x).2.trans (Nat.find_min' (hex x) ⟨v, hv, ha, rfl⟩)
+
+/-- Rank successive pairs in descending order. Every finite menu admits natural scores,
+but no fixed cap at the top can accommodate arbitrarily many worse indifference classes. -/
+example :
+    let R := CompletePreference.ofUtility (fun n : ℕ => OrderDual.toDual (n / 2))
+    (∀ s : Finset ℕ, ∃ v : s → ℕ, (R.comap Subtype.val).IsRepresentedBy v) ∧
+      ¬∃ u : ℕ → ℕ, R.IsRepresentedBy u := by
+  intro R
+  refine ⟨fun s => (R.comap (Subtype.val : s → ℕ)).exists_isRepresentedBy_nat, ?_⟩
+  rintro ⟨u, hu⟩
+  let s := Finset.range (2 * u 0 + 3)
+  have mem (i : ℕ) (hi : i ≤ u 0 + 1) : 2 * i ∈ s :=
+    Finset.mem_range.mpr (by omega)
+  have h0 : 0 ∈ s := mem 0 (by omega)
+  obtain ⟨v, hv, _, hb⟩ :=
+    (R.toPreference.exists_isRepresentedBy_nat_le_iff_forall_finset (fun _ => Set.univ) u).mp
+      ⟨u, hu, fun _ => ⟨Set.mem_univ _, le_rfl⟩⟩ 0 s h0
+  have drop (i : ℕ) (hi : i ≤ u 0 + 1) : v ⟨2 * i, mem i hi⟩ + i ≤ u 0 := by
+    induction i with
+    | zero => exact hb
+    | succ i ih =>
+      have hi' : i ≤ u 0 + 1 := by omega
+      have hlt : v ⟨2 * (i + 1), mem _ hi⟩ < v ⟨2 * i, mem _ hi'⟩ := by
+        apply hv.lt_iff_lt.mp
+        change (2 * (i + 1)) ≺[R] (2 * i)
+        simp only [R, CompletePreference.toPreference_ofUtility, Preference.ofUtility_lt_iff]
+        change (2 * i) / 2 < (2 * (i + 1)) / 2
+        omega
+      have := ih hi'
+      omega
+  have := drop (u 0 + 1) le_rfl
+  omega
 
 end MathEconLib.Preferences.Tests
