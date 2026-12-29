@@ -22,6 +22,7 @@ coordinate has zero probability.
 
 ## Main statements
 
+* `FinDist.productD_pmf`: A profile probability is the product of the coordinate probabilities.
 * `FinDist.productD_pure`: Independent point masses recover the profile point mass.
 * `FinDist.marginalD_sum_one`: Coordinate marginals sum to one.
 * `FinDist.condProbD_sum_one_of_pos`: Positive-marginal conditionals sum to one.
@@ -52,6 +53,11 @@ noncomputable def productD (d : ∀ i, FinDist (β i)) : FinDist (∀ i, β i) :
     exact (Finset.prod_univ_sum (fun _ ↦ Finset.univ) (fun i b ↦ d i b)).symm
   rw [h]
   exact Finset.prod_eq_one (fun i _ ↦ (d i).sum_one)
+
+omit [∀ i, DecidableEq (β i)] in
+/-- A profile probability under independent coordinates is the product of their probabilities. -/
+lemma productD_pmf (d : ∀ i, FinDist (β i)) (x : ∀ i, β i) :
+    (productD d).pmf x = ∏ i, (d i).pmf (x i) := rfl
 
 /-- Independent point masses at the coordinates of a profile form the point mass at that profile. -/
 lemma productD_pure (x : ∀ i, β i) :
