@@ -281,6 +281,13 @@ theorem feasible_iff_voluntary {rs : List K} :
       · rintro ⟨⟨ha, hz, hc, hu, ht⟩, hv⟩
         exact ⟨ha, hz, hc, ht, by linarith only [hu], hv⟩
 
+private theorem Voluntary.payoff_bounds {rs : List K} (h : Voluntary w ss k rs) :
+    (frontier w ss).reserve ≤ k ∧
+      payoff w ss rs ≤ min (frontier w ss).ceiling (k - (frontier w ss).spread) := by
+  obtain ⟨hceiling, hcapital⟩ := (feasible_iff_voluntary.mpr ⟨h, le_rfl⟩).bounds
+  exact ⟨(le_max_left _ _).trans hcapital,
+    le_min hceiling (le_sub_iff_add_le.mpr ((le_max_right _ _).trans hcapital))⟩
+
 /-- With a nonnegative terminal stake and starting cash at least the reserve,
 the reserve rule attains the highest voluntary household payoff. -/
 theorem schedule_payoff (hw : 0 ≤ w) (hk : (frontier w ss).reserve ≤ k) :
@@ -290,10 +297,15 @@ theorem schedule_payoff (hw : 0 ≤ w) (hk : (frontier w ss).reserve ≤ k) :
   have hu : u + (frontier w ss).spread ≤ k :=
     le_sub_iff_add_le.mp (min_le_right _ _)
   have h := feasible_iff_voluntary.mp (schedule_feasible hw hv (max_le hk hu))
-  have hupper {rs : List K} (hr : Voluntary w ss k rs) : payoff w ss rs ≤ u := by
-    obtain ⟨hceiling, hcapital⟩ := (feasible_iff_voluntary.mpr ⟨hr, le_rfl⟩).bounds
-    exact le_min hceiling (le_sub_iff_add_le.mpr ((le_max_right _ _).trans hcapital))
-  exact le_antisymm (hupper h.1) h.2
+  exact le_antisymm h.1.payoff_bounds.2 h.2
+
+/-- At the same starting capital, the reserve rule gives at least as much household payoff
+as any voluntary repayment schedule. -/
+theorem schedule_payoff_max (hw : 0 ≤ w) {rs : List K} (h : Voluntary w ss k rs) :
+    payoff w ss rs ≤ payoff w ss (schedule w ss k) := by
+  obtain ⟨hreserve, hpayoff⟩ := h.payoff_bounds
+  rw [schedule_payoff hw hreserve]
+  exact hpayoff
 
 /-- In two identical seasons, each advance and surplus equals `d` and each
 gross benefit is `b` with `0 ≤ b ≤ d`. With zero terminal stake, a promise
@@ -317,6 +329,29 @@ theorem two_seasons_of_benefit_le_advance {b d : K} (hd : 0 ≤ d) (hb : 0 ≤ b
     max_eq_right (sub_nonneg.mpr hbd)]
   rw [← two_mul, show d + (d - b) = 2 * d - b by linarith,
     show v + (2 * d - b - b) = v + 2 * d - 2 * b by linarith]
+
+/-- For two identical seasons with zero terminal stake, a voluntary schedule exists
+exactly when initial capital is at least `2 * d - b`, where `d` is both the advance
+and surplus and `0 ≤ b ≤ d` is the gross benefit. -/
+theorem two_seasons_benefit_zero {b d : K} (hd : 0 ≤ d) (hb : 0 ≤ b) (hbd : b ≤ d) :
+    let a : Season K := ⟨d, b, d, hd, hb⟩
+    (∃ rs, Voluntary 0 [a, a] k rs) ↔ 2 * d - b ≤ k := by
+  intro a
+  have h := two_seasons_of_benefit_le_advance (k := k) (v := 0) hd hb hbd
+  have hm : max (2 * d - b) (0 + 2 * d - 2 * b) = 2 * d - b :=
+    max_eq_left (by linarith)
+  rw [hm] at h
+  constructor
+  · rintro ⟨rs, hvol⟩
+    have hp : 0 ≤ payoff 0 [a, a] rs := by
+      cases rs with
+      | nil => exact False.elim hvol
+      | cons r rs => exact a.benefit_nonneg.trans hvol.2.2.2.1
+    exact (h.mp ⟨rs, hvol, hp⟩).2
+  · intro hk
+    have hv : (0 : K) ≤ 2 * b := by linarith
+    obtain ⟨rs, hvol, _⟩ := h.mpr ⟨hv, hk⟩
+    exact ⟨rs, hvol⟩
 
 /-- Two identical seasons. Each advance, gross benefit and collectible
 surplus equals d. Without a terminal stake, promising d requires d of
