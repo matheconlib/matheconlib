@@ -21,7 +21,7 @@ The Krishna references below were checked against chapters 1–4 of the second e
 | [Expected revenue equals the expected second-highest value](../MathEconLib/Auction/RevenueEquivalence.lean) and [the supporting order-statistic identity](../MathEconLib/Statistics/OrderStatistics.lean) | Krishna, §2.4, equations (2.6)–(2.7), pp. 18–19 | The textbook calculation motivates `expected_second_highest` and `total_revenue`; the latter extends the comparison through revenue equivalence. |
 | [All-pay benchmark bid](../MathEconLib/Auction/AllPurchase/Basic.lean) | Krishna, §3.2.1, pp. 29–30, especially the unnumbered all-pay equilibrium formula on p. 30 | This is the standard all-pay benchmark used within the all-purchase analysis. |
 | [Uniform-distribution all-pay formula](../MathEconLib/Auction/AllPurchase/UniformDistribution.lean) | Krishna, Example 3.1, p. 29, and §3.2.1, p. 30 | Krishna uses `[0, 1]`; the library derives the rescaled formula on `[0, vbar]`. |
-| [Envelope and payment characterization](../MathEconLib/SingleParameter/Payment.lean), including [the bidder-facing API](../MathEconLib/BidderProblem/TypeDeviationIC.lean) | Myerson (1981), §4, Lemma 2, pp. 63–64, equations (4.2)–(4.3) | The monotonicity and utility-integral characterization supplies necessity and sufficiency. The library isolates the one-agent IC content from feasibility and participation conditions, and supports arbitrary action types. |
+| [Envelope and payment characterization](../MathEconLib/Pricing/SingleParameter/Payment.lean), including [the bidder-facing API](../MathEconLib/BidderProblem/TypeDeviationIC.lean) | Myerson (1981), §4, Lemma 2, pp. 63–64, equations (4.2)–(4.3) | The monotonicity and utility-integral characterization supplies necessity and sufficiency. The library isolates the one-agent IC content from feasibility and participation conditions, and supports arbitrary action types. |
 
 **Supplementary primary source:** Roger B. Myerson, “Optimal Auction Design,”
 *Mathematics of Operations Research* 6(1), 1981, pp. 58–73
@@ -29,7 +29,7 @@ The Krishna references below were checked against chapters 1–4 of the second e
 Krishna's §5.1.2, “Incentive Compatibility,” is further textbook reading; its detailed
 statements were not included in the chapter excerpt used to verify this map.
 
-The [general envelope development](../MathEconLib/SingleParameter/EnvelopeIC.lean)
+The [general envelope development](../MathEconLib/Pricing/SingleParameter/EnvelopeIC.lean)
 proves Lipschitz continuity, almost-everywhere differentiability, and the utility
 integral representation under its stated envelope-IC condition. These analytic
 formulations should not be presented as verbatim textbook theorem statements.
