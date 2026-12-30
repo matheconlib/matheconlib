@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.Identification
+public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.TrimmingInterval
 import Mathlib.Tactic.FieldSimp
