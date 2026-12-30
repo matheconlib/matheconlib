@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-import MathEconLib.Identification.Linear
+import MathEconLib.Econometrics.Identification.Linear
 
 /-! # The linear identification criterion through its public import -/
 
