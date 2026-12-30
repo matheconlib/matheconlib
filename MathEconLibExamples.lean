@@ -76,6 +76,8 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.Transportation.AlternativePort
+public import MathEconLibExamples.Transportation.Freight
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
