@@ -179,6 +179,7 @@ import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistRewardVariance
+import MathEconLibTest.Probability.FinDistSeparateConfidenceCover
 import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistTotalVariation
