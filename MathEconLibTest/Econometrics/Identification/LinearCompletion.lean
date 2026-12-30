@@ -120,14 +120,20 @@ private noncomputable def alwaysShare : (Fin 16 → ℝ) →ₗ[ℝ] ℝ :=
 private noncomputable def armLaw : FinDist (Fin 16) :=
   FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩ (FinDist.pure 0) (FinDist.pure 5)
 
+private theorem armLaw_mass (i : Fin 16) : armLaw i =
+    (1 / 2 : ℝ) * (if (0 : Fin 16) = i then 1 else 0) +
+      (1 - 1 / 2) * (if (5 : Fin 16) = i then 1 else 0) := by
+  change armLaw.pmf i = _
+  simp only [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf]
+
 private noncomputable def swapDirection : Fin 16 → ℝ :=
   ![1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0]
 
 -- Full arm table: control all (D,Y)=(0,0), encouraged half (0,0), half (1,1).
 example : responseObs armLaw.pmf = ![1, 0, 0, 0, 1 / 2, 0, 0, 1 / 2] := by
   funext j
-  fin_cases j <;> norm_num [responseObs, responseRows, responseProj, armLaw,
-    FinDist.mixture_pmf, FinDist.pure_pmf, LinearMap.pi_apply, LinearMap.add_apply]
+  fin_cases j <;> norm_num [responseObs, responseRows, responseProj, armLaw_mass,
+    LinearMap.pi_apply, LinearMap.add_apply]
 
 -- The always-taker share is identified by the null-cell criterion.
 example :
@@ -135,14 +141,14 @@ example :
       (fun q => alwaysShare q.pmf) (responseObs armLaw.pmf) := by
   apply (isPointIdentified_finDist_iff responseObs alwaysShare armLaw).mpr
   intro d _ h0 hM
-  have h8 : 0 ≤ d 8 := h0 8 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h9 : 0 ≤ d 9 := h0 9 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h10 : 0 ≤ d 10 := h0 10 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h11 : 0 ≤ d 11 := h0 11 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h12 : 0 ≤ d 12 := h0 12 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h13 : 0 ≤ d 13 := h0 13 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h14 : 0 ≤ d 14 := h0 14 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
-  have h15 : 0 ≤ d 15 := h0 15 (by norm_num [armLaw, FinDist.mixture_pmf, FinDist.pure_pmf])
+  have h8 : 0 ≤ d 8 := h0 8 (by norm_num [armLaw_mass])
+  have h9 : 0 ≤ d 9 := h0 9 (by norm_num [armLaw_mass])
+  have h10 : 0 ≤ d 10 := h0 10 (by norm_num [armLaw_mass])
+  have h11 : 0 ≤ d 11 := h0 11 (by norm_num [armLaw_mass])
+  have h12 : 0 ≤ d 12 := h0 12 (by norm_num [armLaw_mass])
+  have h13 : 0 ≤ d 13 := h0 13 (by norm_num [armLaw_mass])
+  have h14 : 0 ≤ d 14 := h0 14 (by norm_num [armLaw_mass])
+  have h15 : 0 ≤ d 15 := h0 15 (by norm_num [armLaw_mass])
   have ha := congrFun hM (2 : Fin 8)
   have hb := congrFun hM (3 : Fin 8)
   norm_num [responseObs, responseRows, responseProj, LinearMap.pi_apply,
