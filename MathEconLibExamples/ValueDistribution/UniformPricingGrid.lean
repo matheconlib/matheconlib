@@ -99,21 +99,26 @@ theorem profit_oneThird : profit (1/3) = 2/9 := by
 theorem profit_twoThirds : profit (2/3) = 2/9 := by
   rw [profit_eq ⟨by norm_num, by norm_num⟩]; norm_num
 
-theorem profit_le_grid {p : ℝ} (hp : p ∈ grid) : profit p ≤ 2/9 := by
-  rcases hp with rfl | rfl | rfl | rfl
-  · rw [profit_eq ⟨le_rfl, zero_le_one⟩]; norm_num
-  · exact profit_oneThird.le
-  · exact profit_twoThirds.le
-  · rw [profit_eq ⟨zero_le_one, le_rfl⟩]; norm_num
-
-theorem isMaxOn_profit_grid_oneThird : IsMaxOn profit grid (1/3) := fun _ hp ↦
-  (profit_le_grid hp).trans_eq profit_oneThird.symm
-
-theorem isMaxOn_profit_grid_twoThirds : IsMaxOn profit grid (2/3) := fun _ hp ↦
-  (profit_le_grid hp).trans_eq profit_twoThirds.symm
-
 theorem uniformOptimalPrice_eq : uniformOptimalPrice 0 1 0 = 1/2 := by
   rw [uniformOptimalPrice_eq_peak 0 1 0 ⟨by norm_num, by norm_num⟩]; norm_num
+
+private theorem isMaxOn_profit_grid_of_distance {price : ℝ} (hprice : price ∈ grid)
+    (hdist : |(1/2 : ℝ) - price| = 1/6) : IsMaxOn profit grid price := by
+  apply (isMaxOn_sellerProfit_uniformInterval_iff_isMinOn_abs_sub 0 1 (zero_lt_one' ℝ)
+    0 0 grid_subset hprice).2
+  intro q hq
+  change |uniformOptimalPrice 0 1 0 - price| ≤ |uniformOptimalPrice 0 1 0 - q|
+  rw [uniformOptimalPrice_eq, hdist]
+  rcases hq with rfl | rfl | rfl | rfl <;> norm_num
+
+theorem isMaxOn_profit_grid_oneThird : IsMaxOn profit grid (1/3) :=
+  isMaxOn_profit_grid_of_distance (by simp [grid]) (by norm_num)
+
+theorem isMaxOn_profit_grid_twoThirds : IsMaxOn profit grid (2/3) :=
+  isMaxOn_profit_grid_of_distance (by simp [grid]) (by norm_num)
+
+theorem profit_le_grid {p : ℝ} (hp : p ∈ grid) : profit p ≤ 2/9 :=
+  (isMaxOn_profit_grid_oneThird hp).trans_eq profit_oneThird
 
 /-- The continuous optimum earns `1/4`. -/
 theorem profit_optimal : profit (uniformOptimalPrice 0 1 0) = 1/4 := by
@@ -209,10 +214,12 @@ private theorem isCover_clippedGrid : Metric.IsCover (1/6 : ℝ≥0) (Icc (0 : �
   · exact ⟨5/6, by simp [clippedGrid], by rw [abs_le]; constructor <;> linarith⟩
 
 private theorem isMaxOn_clippedProfit_grid : IsMaxOn clippedProfit clippedGrid (1/6) := by
-  intro p hp
-  change clippedProfit p ≤ clippedProfit (1/6)
-  rw [clippedProfit_eq (clippedGrid_subset hp), clippedProfit_eq ⟨by norm_num, by norm_num⟩]
-  rcases hp with rfl | rfl | rfl <;> norm_num
+  apply (isMaxOn_sellerProfit_uniformInterval_iff_isMinOn_abs_sub 0 1 (zero_lt_one' ℝ)
+    (-2) 0 clippedGrid_subset (grid := 1/6) (by simp [clippedGrid])).2
+  intro q hq
+  change |uniformOptimalPrice 0 1 (-2) - 1/6| ≤ |uniformOptimalPrice 0 1 (-2) - q|
+  rw [uniformOptimalPrice_clipped]
+  rcases hq with rfl | rfl | rfl <;> norm_num
 
 /-- With the optimum clipped to `0`, the best of `1/6`, `1/2`, and `5/6` loses at most `7/36`
 by the grid certificate with the linear term. The exact loss is `7/36`. -/

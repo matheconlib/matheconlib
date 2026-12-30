@@ -70,6 +70,12 @@ example {q : ℝ} (hq : q ∈ Icc a b) :
       (|p - q| ^ 2 + 2 * |m - p| * |p - q|) / (b - a) :=
   sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab r c hq
 
+/-- On a feasible grid, profit maximizers are exactly the nearest quotes. -/
+example {G : Set ℝ} (hGS : G ⊆ Icc a b) {g : ℝ} (hg : g ∈ G) :
+    IsMaxOn (fun p ↦ (uniformInterval a b hab).sellerProfit (postedPriceProblem a b p) r c) G g ↔
+      IsMinOn (fun p ↦ |uniformOptimalPrice a b r - p|) G g :=
+  isMaxOn_sellerProfit_uniformInterval_iff_isMinOn_abs_sub a b hab r c hGS hg
+
 example {δ : ℝ≥0} {G : Set ℝ} (hG : Metric.IsCover δ (Icc a b) G) (hGS : G ⊆ Icc a b)
     {g : ℝ} (hgG : g ∈ G)
     (hg : IsMaxOn (fun p ↦
