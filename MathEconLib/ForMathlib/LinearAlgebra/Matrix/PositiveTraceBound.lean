@@ -1,4 +1,9 @@
 /-
+Copyright (c) 2026 Sven Hardy Benson (adaptation). All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sven Hardy Benson, anonymous constantterm/gln contributors
+-/
+/-
 Adapted from anonymous constantterm/gln contributors, Apache-2.0:
 https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/ForMathlib/LinearAlgebra/PositiveForm/Basic.lean
 Source blob a0782efb1abac58fcd0e3942576057dda088930b.
