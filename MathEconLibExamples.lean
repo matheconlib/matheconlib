@@ -70,6 +70,7 @@ public import MathEconLibExamples.Optimization.Liquidation
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
+public import MathEconLibExamples.Probability.HealthConcentration
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
