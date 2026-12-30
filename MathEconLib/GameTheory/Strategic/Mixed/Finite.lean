@@ -231,6 +231,41 @@ theorem exists_pure_regretPairing_min :
   rintro _ ⟨ρ, rfl⟩
   exact (G.le_regretPairing_iff τ m r c _).mpr (fun b ↦ ha b (Finset.mem_univ _)) ρ
 
+/-- Independent play minimizes the pairing exactly when every pure profile in the
+Cartesian product of the marginal supports minimizes the pure table. The scales
+may be signed and the comparator need not be an equilibrium. -/
+theorem isLeast_regretPairing_iff :
+    IsLeast (Set.range fun ρ ↦ G.regretPairing ρ τ m r c) (G.regretPairing σ τ m r c) ↔
+      ∀ a : ∀ i, A i, (∀ i, 0 < σ i (a i)) →
+        ∀ b, G.pureRegretEntry τ r c a ≤ G.pureRegretEntry τ r c b := by
+  let f := G.pureRegretEntry τ r c
+  let d := FinDist.productD σ
+  have pos (a : ∀ i, A i) : 0 < d.pmf a ↔ ∀ i, 0 < σ i (a i) := by
+    change 0 < ∏ i, σ i (a i) ↔ _
+    constructor
+    · intro hp i
+      by_contra! hn
+      exact hp.ne' (Finset.prod_eq_zero (Finset.mem_univ i)
+        (le_antisymm hn ((σ i).nonneg _)))
+    · exact fun h ↦ Finset.prod_pos fun i _ ↦ h i
+  have opt : (∀ a, 0 < d.pmf a → ∀ b, f a ≤ f b) ↔
+      ∀ q : FinDist (∀ i, A i), d.expect f ≤ q.expect f := by
+    simpa only [FinDist.expect_eq_sum, smul_eq_mul, mul_neg, Finset.sum_neg_distrib,
+      neg_le_neg_iff] using
+        (FinDist.forall_pmf_pos_le_iff_forall_expect_le (d := d) (f := fun a ↦ -f a))
+  simp_rw [pos] at opt
+  refine Iff.trans ?_ opt.symm
+  constructor
+  · intro h q
+    have hmin := (G.le_regretPairing_iff τ m r c _).mp fun ρ ↦ h.2 ⟨ρ, rfl⟩
+    rw [regretPairing_eq_expect] at hmin
+    exact (q.expect_const _).symm.le.trans (q.expect_mono _ _ hmin)
+  · intro h
+    refine ⟨⟨σ, rfl⟩, ?_⟩
+    rintro _ ⟨ρ, rfl⟩
+    simp only [regretPairing_eq_expect]
+    exact h _
+
 end Regret
 
 /-- For two zero-sum players, each pure test uses just the row payoff, the payoff against
