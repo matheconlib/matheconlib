@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Yuanhongde Wang
 -/
 module
 
@@ -22,6 +22,26 @@ variable {I Ω : Type*} {T A : I → Type*}
   [Fintype I] [DecidableEq I] [Fintype Ω] [∀ i, Fintype (T i)] [∀ i, Fintype (A i)]
   (G : Ω → StrategicGame I A ℝ) (ψ : FinDist Ω) (π : Ω → FinDist (∀ i, T i))
   (σ : Ω → (∀ i, T i) → FinDist (∀ i, A i))
+
+-- Strict excess ignores all choices on null observations.
+example (i : I) (s : T i) (r b : A i) (h : observationMass ψ π σ i s r = 0) :
+    slackExcess G ψ π σ i s r b = 0 :=
+  slackExcess_eq_zero_of_observationMass_eq_zero G ψ π σ i s r b h
+
+example (i : I) (d : T i → A i → A i)
+    (h : ¬ ∃ s r b, 0 < slackExcess G ψ π σ i s r b) :
+    IsMaxOn (fun e ↦ (responseGame G ψ π σ).payoff i (Function.update (fun _ _ r ↦ r) i e))
+      Set.univ d :=
+  isMaxOn_response_of_no_positive_excess G ψ π σ i h d
+
+-- The same attained margin governs every approximate response of this player.
+example (i : I) (h : ∃ s r b, 0 < slackExcess G ψ π σ i s r b) :
+    ∃ γ : ℝ, 0 < γ ∧ (∃ d, responseLoss G ψ π σ i d = γ) ∧
+      ∀ (d : T i → A i → A i) (ε : ℝ), responseLoss G ψ π σ i d ≤ ε →
+        (Finset.univ.filter fun x : T i × A i ↦
+          0 < slackExcess G ψ π σ i x.1 x.2 (d x.1 x.2)).card ≤ ⌊ε / γ⌋₊ := by
+  obtain ⟨γ, hγ, hmin⟩ := exists_least_positive_responseLoss G ψ π σ i h
+  exact ⟨γ, hmin.1.1, hmin.1.2, fun d _ hε ↦ card_suboptimal_le_floor G ψ π σ i d hγ hε⟩
 
 example (i : I) (f : (j : I) → T j → A j → A j) :
     (responseGame G ψ π σ).payoff i f =
