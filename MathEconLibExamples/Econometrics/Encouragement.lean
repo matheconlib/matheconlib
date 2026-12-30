@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.GrossFlow
 public import MathEconLib.Probability.FinDist.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Data.Fintype.Option

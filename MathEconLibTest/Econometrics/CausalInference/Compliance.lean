@@ -6,15 +6,15 @@ Authors: Tetsuya Kaji
 module
 
 import MathEconLib
-import MathEconLibExamples.CausalInference.Encouragement
+import MathEconLibExamples.Econometrics.Encouragement
 
 /-!
 # Compliance restrictions: compatibility and boundary cases
 
 Check the bridge to the no-defiers assumption, and separate restrictions that are easy to confuse.
-The definitions are pinned in `MathEconLibTest.CausalInference.CompliancePublicImport`. Most cases
-use a single instrument contrast, `false` to `true`, and describe each type by its move, such as
-`0 → 1`.
+The definitions are pinned in
+`MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport`. Most cases use a single
+instrument contrast, `false` to `true`, and describe each type by its move, such as `0 → 1`.
 -/
 
 set_option linter.privateModule false
