@@ -269,6 +269,7 @@ public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.IncomePattern
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
+public import MathEconLib.RevealedPreference.WelfareIdentification
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
 public import MathEconLib.SingleParameter.Choice

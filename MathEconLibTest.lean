@@ -197,6 +197,7 @@ import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
+import MathEconLibTest.RevealedPreference.WelfareIdentification
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
