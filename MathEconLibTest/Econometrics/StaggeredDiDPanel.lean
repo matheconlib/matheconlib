@@ -59,11 +59,33 @@ example (t : ℤ) (i : Fin 3) :
 example (t : ℤ) (i : Fin 3) : panel.potential none t i = 0 := by
   simp [panel, potential]
 
--- Late versus never recovers the true late effect.
+-- Late versus never recovers the true late effect via `did_eq_att` on window 1 → 2.
 example : mean panel (cohort 1) (mass 1) (panel.observed 2 - panel.observed 1) -
     mean panel (cohort 2) (mass 2) (panel.observed 2 - panel.observed 1) = 4 := by
-  rw [mean_type, mean_type]
-  norm_num [panel, cohort, potential]
+  let w : Window := ⟨2, none, 1, 2, 0, by decide, le_rfl, by simp⟩
+  have hdid := did_eq_att panel w (mass 1) (mass 2)
+    (fun _ _ _ ↦ rfl)
+    (fun s k i hki hlt ↦ by
+      fin_cases i
+      · have hk : k = 1 := by simpa [panel, cohort] using hki.symm
+        subst hk
+        have hs : s < 1 := by omega
+        simp [panel, potential, hs]
+      · have hk : k = 2 := by simpa [panel, cohort] using hki.symm
+        subst hk
+        have hs : s < 2 := by omega
+        simp [panel, potential, hs]
+      · simp [panel, cohort] at hki)
+    (by
+      change mean panel (cohort 1) (mass 1) _ = mean panel (cohort 2) (mass 2) _
+      rw [mean_type, mean_type]
+      norm_num [panel, potential])
+  have hatt : mean panel (some w.g) (mass 1)
+      (panel.potential (some w.g) w.t - panel.potential none w.t) = 4 := by
+    change mean panel (cohort 1) (mass 1) _ = 4
+    rw [mean_type]
+    norm_num [panel, cohort, potential, w]
+  exact hdid.trans hatt
 
 -- The early cohort's effect grows by 6, giving the contaminated comparison 4 - 6 = -2.
 example : mean panel (cohort 1) (mass 1) (panel.observed 2 - panel.observed 1) -

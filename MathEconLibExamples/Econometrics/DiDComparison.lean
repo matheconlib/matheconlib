@@ -35,7 +35,7 @@ namespace MathEconLib.Examples.Econometrics.StaggeredDiD
 
 variable {Ω X : Type*} [Fintype Ω] [Fintype X] {D : Panel Ω}
 
-/-- A prespecified cohort-date comparison with a nonempty, uncontaminated control pool. -/
+/-- A prespecified cohort-date comparison with a positive-mass, calendar-eligible control pool. -/
 structure Comparison (D : Panel Ω) where
   g : ℤ
   b : ℤ

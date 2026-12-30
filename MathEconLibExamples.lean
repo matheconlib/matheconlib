@@ -110,11 +110,14 @@ Concrete economic models illustrate the library's definitions and results.
 * Staggered difference-in-differences identifies cohort effects and their weighted
   averages under explicit timing, anticipation and parallel-trends assumptions.
   Using an already-treated control subtracts the change in its own treatment effect.
-  When trends are parallel within covariate strata, a correct control regression
-  or covariate density ratio identifies each effect. Finite-sample intervals cover
-  prespecified contrasts under independent panel sampling or fixed weighted
-  averages under independent sampling of blocks. With imperfect adjustments,
-  the interval widens by a weighted sum of products of known error bounds.
+  When trends are parallel within covariate strata and controls have support wherever
+  the target has positive mass, a correct control regression or covariate density
+  ratio identifies each effect. With known bounds on unit changes under independent
+  panel sampling, or on whole-block scores under independent sampling of blocks,
+  finite-sample intervals cover the prespecified population contrast. Coverage of the
+  ATT also uses the identification assumptions and, with imperfect adjustments, widens
+  the interval by a bias allowance equal to a weighted sum of products of known error
+  bounds.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security

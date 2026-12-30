@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalExpect
+public import MathEconLib.Probability.FinDist.Map
 
 /-!
 # Finite stratification
@@ -27,7 +28,7 @@ attribute [local instance] Classical.propDecidable
 
 /-- The pushforward of a population law to its finite covariate strata. -/
 noncomputable def marginal (d : FinDist Ω) (x : Ω → X) : FinDist X :=
-  FinDist.finMixture d (fun i ↦ FinDist.pure (x i))
+  d.map x
 
 /-- A stratum mean, with value zero on zero-mass strata. -/
 noncomputable def condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) (s : X) : ℝ :=
@@ -38,15 +39,13 @@ noncomputable def condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) (s :
 /-- The marginal mass is the probability of the corresponding stratum. -/
 theorem marginal_apply (d : FinDist Ω) (x : Ω → X) (s : X) :
     marginal d x s = d.probEvent {i | x i = s} := by
-  change (FinDist.finMixture d (fun i ↦ FinDist.pure (x i))).pmf s = _
-  simp only [FinDist.finMixture_pmf, FinDist.pure_pmf, FinDist.probEvent_eq_sum_ite,
-    Set.mem_ofPred_eq, mul_ite, mul_one, mul_zero]
-  rfl
+  rw [marginal, FinDist.map_apply, FinDist.probEvent_eq_sum_filter]
+  congr 1
 
 /-- Expectations of stratum functions can be taken under either law. -/
 theorem expect_marginal (d : FinDist Ω) (x : Ω → X) (r : X → ℝ) :
-    (marginal d x).expect r = d.expect (fun i ↦ r (x i)) := by
-  simp [marginal, FinDist.expect_finMixture, FinDist.expect_pure]
+    (marginal d x).expect r = d.expect (fun i ↦ r (x i)) :=
+  FinDist.expect_map d x r
 
 omit [Fintype X] in
 /-- Conditional means depend only on values at positive-mass population points. -/
@@ -71,9 +70,9 @@ theorem condMean_sub (d : FinDist Ω) (x : Ω → X) (f g : Ω → ℝ) :
     condMean d x (f - g) = condMean d x f - condMean d x g := by
   funext s
   simp only [condMean, Pi.sub_apply]
-  split_ifs <;>
-    simp only [FinDist.expect_eq_sum, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib,
-      sub_zero]
+  split_ifs
+  · exact FinDist.expect_sub _ f g
+  · simp only [sub_zero]
 
 /-- Multiplying a stratum mean by its mass recovers its unnormalized sum. -/
 theorem marginal_mul_condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) (s : X) :
