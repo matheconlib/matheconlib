@@ -233,6 +233,19 @@ Scholarly peer review is a separate process. While MathEconLib reviewers may off
 feedback on novelty claims, a full assessment of novelty or literature priority
 is generally beyond the scope of MathEconLib review.
 
+## Classification labels
+
+Classification labels are optional on issues and pull requests. To label an
+issue or pull request you opened, post each command by itself in a new
+comment. On a pull request, use the Conversation tab.
+
+- `+jel:D44` adds a Journal of Economic Literature (JEL) classification.
+- `+arxiv:econ.TH` adds an arXiv subject category.
+- `+msc:91B26` adds a Mathematics Subject Classification (MSC2020) code.
+
+A 👍 reaction means the command succeeded. A 😕 means the classification code
+was invalid or unsupported.
+
 ## Copyright headers
 
 Every Lean file starts with the Mathlib-style header below; CI checks it. Add your name to the copyright and `Authors` lines of a file you contribute to substantially.

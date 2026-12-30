@@ -96,13 +96,14 @@ body:
         reviewers resolve before implementation?
         -->
 
-        ## JEL codes
+        ## Classification labels
 
         <!--
-        List any relevant JEL codes. After opening the issue, post a standalone comment
+        List any relevant classification codes. After opening the issue, post a standalone comment
         such as `+jel:D44` for each code.
 
         You can also add arXiv or MSC codes with `+arxiv:econ.TH` or `+msc:91B26`.
+        See the [classification label guide](https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md#classification-labels).
 
         A 👍 means the command succeeded. A 😕 means the classification code was invalid.
         -->
