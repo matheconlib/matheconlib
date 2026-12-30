@@ -6,7 +6,7 @@ Authors: Bo Cowgill
 module
 
 public import MathEconLib.Auction.Typeclasses
-public import MathEconLib.ValueDistribution.Basic
+public import MathEconLib.Pricing.ValueDistribution.Basic
 
 /-!
 # Bidder Value Distributions
