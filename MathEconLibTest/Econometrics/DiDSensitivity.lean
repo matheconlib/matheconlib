@@ -299,6 +299,37 @@ example : identify (TrendBounds.mk design fun _ => 1) Effect.att panel.observed 
   · rintro ⟨h₁, h₂⟩
     exact ⟨⟨by linarith, h₂⟩, h₁, by linarith⟩
 
+/-- A second recorded outcome on the same three units: target gains 5,
+the never adopter 2, and the later adopter 1. -/
+private def secondOutcome (t : ℤ) (i : Fin 3) : ℝ :=
+  if t = 1 then (if i = 0 then 5 else if i = 1 then 1 else 2) else 0
+
+-- Reusing the same design on a second recorded outcome gives contrasts 3 and 4,
+-- hence the sharp ATT interval [3, 4] at tolerance one.
+example : identify (TrendBounds.mk design fun _ => 1) Effect.att secondOutcome =
+    Set.Icc 3 4 := by
+  have h (c : Bool) :
+      mean panel (some design.g) design.hg (secondOutcome design.t - secondOutcome design.b) -
+        mean panel (design.control c) (design.hc c)
+          (secondOutcome design.t - secondOutcome design.b) =
+      if c then 4 else 3 := by
+    cases c
+    · change mean panel (cohort 0) (mass 0) _ - mean panel (cohort 2) (mass 2) _ = _
+      rw [mean_type, mean_type]
+      norm_num [design, secondOutcome]
+    · change mean panel (cohort 0) (mass 0) _ - mean panel (cohort 1) (mass 1) _ = _
+      rw [mean_type, mean_type]
+      norm_num [design, secondOutcome]
+  rw [identify_trend_att_data]
+  ext θ
+  simp only [mem_band_iff, h, Bool.forall_bool, Set.mem_Icc]
+  norm_num [abs_le]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+
 -- At tolerance two, the outcome bound clips the unbounded ATT interval [0, 3] to [0, 2].
 example : design.boundedSet (fun _ => 2) 0 2 = Set.Icc 0 2 := by
   have hobs : ∀ s i, panel.observed s i ∈ Set.Icc (0 : ℝ) 2 := by
