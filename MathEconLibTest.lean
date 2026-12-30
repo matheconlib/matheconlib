@@ -38,6 +38,8 @@ import MathEconLibTest.Competition.Permits
 import MathEconLibTest.Competition.PermitsExamples
 import MathEconLibTest.Competition.Pigou
 import MathEconLibTest.Competition.PigouExamples
+import MathEconLibTest.Competition.PigouGroves
+import MathEconLibTest.Competition.PigouGrovesExamples
 import MathEconLibTest.Competition.SupportingPrice
 import MathEconLibTest.Competition.WeitzmanExamples
 import MathEconLibTest.ContractTheory.HiddenAction
