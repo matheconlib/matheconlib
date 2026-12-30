@@ -21,6 +21,7 @@ public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.ExpectedExternality
+public import MathEconLib.Mechanism.ExpectedExternalityTV
 public import MathEconLib.Mechanism.Groves
 
 /-!
