@@ -13,6 +13,7 @@ public import Mathlib.Data.Set.Restrict
 # Transport of Pareto efficiency
 
 Reindexing the agents preserves both efficiency criteria when every agent is represented.
+For two groups of agents, `isParetoEfficient_sum_iff` separates the possible strict gains.
 Use `S.domRestrict R` to count only agents in `S` while keeping the same outcomes and feasible set.
 For a feasible action set `C` and an outcome map `f`, compare outcomes on the attainable set
 `f '' C`. If feasibility is given on outcomes instead, use its preimage and check that each
@@ -53,6 +54,37 @@ theorem isWeaklyParetoEfficient_reindex_iff {r : J → I} (hr : Function.Surject
     IsWeaklyParetoEfficient (R ∘ r) F x ↔ IsWeaklyParetoEfficient R F x :=
   and_congr_right' <| forall₂_congr fun y _ ↦
     not_congr (hr.forall (p := fun i ↦ (R i).lt x y)).symm
+
+/-- A strict gain must be witnessed on one side of a population split, with
+weak gains throughout the other side. -/
+theorem paretoImprovement_sum_iff (R : I ⊕ J → Preference X) (x y : X) :
+    ParetoImprovement R x y ↔
+      (ParetoImprovement (fun i ↦ R (.inl i)) x y ∧ (∀ j, (R (.inr j)).le x y)) ∨
+      ((∀ i, (R (.inl i)).le x y) ∧ ParetoImprovement (fun j ↦ R (.inr j)) x y) := by
+  constructor
+  · rintro ⟨h, (i | j), hstrict⟩
+    · exact .inl ⟨⟨fun k ↦ h (.inl k), i, hstrict⟩, fun k ↦ h (.inr k)⟩
+    · exact .inr ⟨fun k ↦ h (.inl k), fun k ↦ h (.inr k), j, hstrict⟩
+  · rintro (⟨⟨hl, i, hi⟩, hr⟩ | ⟨hl, hr, j, hj⟩)
+    · exact ⟨fun | .inl k => hl k | .inr k => hr k, .inl i, hi⟩
+    · exact ⟨fun | .inl k => hl k | .inr k => hr k, .inr j, hj⟩
+
+/-- Test Pareto efficiency against two classes of feasible alternatives, according
+to which group witnesses a strict gain. -/
+theorem isParetoEfficient_sum_iff (R : I ⊕ J → Preference X) (F : Set X) (x : X) :
+    IsParetoEfficient R F x ↔ x ∈ F ∧
+      (∀ y ∈ F, ParetoImprovement (fun i ↦ R (.inl i)) x y → ¬ ∀ j, (R (.inr j)).le x y) ∧
+      (∀ y ∈ F, (∀ i, (R (.inl i)).le x y) → ¬ ParetoImprovement (fun j ↦ R (.inr j)) x y) := by
+  rw [isParetoEfficient_iff]
+  refine and_congr_right' ?_
+  constructor
+  · intro h
+    exact ⟨fun y hy hl hr ↦ h y hy ((paretoImprovement_sum_iff R x y).mpr (.inl ⟨hl, hr⟩)),
+      fun y hy hl hr ↦ h y hy ((paretoImprovement_sum_iff R x y).mpr (.inr ⟨hl, hr⟩))⟩
+  · rintro ⟨h₁, h₂⟩ y hy h
+    rcases (paretoImprovement_sum_iff R x y).mp h with ⟨hl, hr⟩ | ⟨hl, hr⟩
+    · exact h₁ y hy hl hr
+    · exact h₂ y hy hl hr
 
 section AgentRestriction
 
