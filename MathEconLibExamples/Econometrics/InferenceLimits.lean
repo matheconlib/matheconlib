@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.Identification.Linear
+public import MathEconLib.Econometrics.Identification.Linear
 public import MathEconLib.Statistics.InferenceLimits
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.Basic
