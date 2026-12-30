@@ -7,6 +7,8 @@ module
 
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.Welfare.Pareto
+public import Mathlib.Order.Preorder.Chain
+import Mathlib.Data.Nat.Find
 
 /-!
 # Unanimous choice and Pareto efficiency
@@ -92,5 +94,88 @@ theorem exists_pareto_score_maximizers_iff {I X : Type*} (R : I → Preference X
         · exact (hT t ht).2 x hx h
         · exact (hT u hu).2 x hx h
       · exact fun hx ↦ ⟨(hT x hx).1.1, fun y _ ↦ Finset.card_le_card (top hx y)⟩
+
+/-- On the whole outcome space, a permissible nonempty selection can be implemented
+with scores in `0, …, k` exactly when each strict Pareto chain outside the selection
+has at most `k` vertices. Thus on a finite space the least possible maximum score is
+the longest such chain's cardinality, zero if everything is selected.
+
+The whole-space hypothesis matters: an infeasible predecessor can also need a level
+below a selected outcome. The bound itself does not require a finite outcome space. -/
+theorem exists_bounded_pareto_score_maximizers_iff {I X : Type*} (R : I → Preference X)
+    {T : Set X} (hne : T.Nonempty)
+    (hT : ∀ x ∈ T, IsParetoEfficient R Set.univ x ∧
+      ∀ y, (unanimousPreference R).le x y → y ∈ T) (k : ℕ) :
+    (∃ s : X → ℕ, (∀ x, s x ≤ k) ∧
+      (∀ x y, (unanimousPreference R).le x y → s x ≤ s y) ∧
+      (∀ x y, ParetoImprovement R x y → s x < s y) ∧
+      Choice.maximizers (Preference.ofUtility s) Set.univ = T) ↔
+    ∀ C : Finset X, (∀ x ∈ C, x ∉ T) → IsChain (ParetoImprovement R) (C : Set X) →
+      C.card ≤ k := by
+  classical
+  obtain ⟨t, ht⟩ := hne
+  constructor
+  · rintro ⟨s, hbound, _, hstrict, heq⟩ C hout hc
+    -- The scores along the chain inject into the levels strictly below the top.
+    refine (Finset.card_le_card_of_injOn (t := Finset.range k) s ?_ ?_).trans
+      (Finset.card_range k).le
+    · intro x hx
+      apply Finset.mem_range.mpr
+      by_contra! h
+      apply hout x hx
+      rw [← heq, Choice.mem_maximizers_ofUtility]
+      exact ⟨Set.mem_univ _, fun y _ ↦ (hbound y).trans h⟩
+    · intro x hx y hy he
+      by_contra hne
+      rcases hc hx hy hne with h | h
+      · exact (hstrict x y h).ne he
+      · exact (hstrict y x h).ne he.symm
+  · intro hcap
+    let P := unanimousPreference R
+    -- Count vertices strictly below x; at a selected point admit all outside chains.
+    let level (x : X) (n : ℕ) := ∃ C : Finset X, C.card = n ∧
+      IsChain (ParetoImprovement R) (C : Set X) ∧
+      ∀ z ∈ C, z ∉ T ∧ (P.lt z x ∨ x ∈ T)
+    let s (x : X) := Nat.findGreatest (level x) k
+    have attain (x : X) : level x (s x) := by
+      apply Nat.findGreatest_spec (Nat.zero_le k)
+      exact ⟨∅, rfl, by simp, by simp⟩
+    have mono {x y : X} (h : P.le x y ∨ y ∈ T) : s x ≤ s y := by
+      obtain ⟨C, he, hc, hm⟩ := attain x
+      refine Nat.le_findGreatest (Nat.findGreatest_le _) ⟨C, he, hc, ?_⟩
+      intro z hz
+      refine ⟨(hm z hz).1, ?_⟩
+      rcases h with hxy | hy
+      · exact (hm z hz).2.imp (fun hzx ↦ P.lt_of_lt_of_le hzx hxy)
+          (fun hx ↦ (hT x hx).2 y hxy)
+      · exact Or.inr hy
+    have step {x y : X} (hx : x ∉ T) (h : P.lt x y ∨ y ∈ T) : s x < s y := by
+      obtain ⟨C, he, hc, hm⟩ := attain x
+      have below (z) (hz : z ∈ C) : P.lt z x := (hm z hz).2.resolve_right hx
+      have fresh : x ∉ C := fun hxC ↦ P.lt_irrefl x (below x hxC)
+      have chain : IsChain (ParetoImprovement R) (↑(insert x C) : Set X) := by
+        rw [Finset.coe_insert]
+        exact hc.insert fun z hz _ ↦ Or.inr ((unanimousPreference_lt_iff R z x).mp (below z hz))
+      have out : ∀ z ∈ insert x C, z ∉ T := by
+        intro z hz
+        rcases Finset.mem_insert.mp hz with rfl | hz
+        · exact hx
+        · exact (hm z hz).1
+      have size : (insert x C).card = s x + 1 := by
+        rw [Finset.card_insert_of_notMem fresh, he]
+      refine Nat.le_findGreatest (size.ge.trans (hcap _ out chain)) ⟨insert x C, size, chain, ?_⟩
+      intro z hz
+      refine ⟨out z hz, ?_⟩
+      rcases Finset.mem_insert.mp hz with rfl | hz
+      · exact h
+      · exact h.imp_left (P.lt_trans (below z hz))
+    refine ⟨s, fun _ ↦ Nat.findGreatest_le _, fun _ _ h ↦ mono (.inl h), ?_, ?_⟩
+    · intro x y h
+      refine step (fun hx ↦ ?_) (.inl ((unanimousPreference_lt_iff R x y).mpr h))
+      exact ((isParetoEfficient_iff R Set.univ x).mp (hT x hx).1).2 y (Set.mem_univ _) h
+    · ext x
+      rw [Choice.mem_maximizers_ofUtility]
+      exact ⟨fun h ↦ by_contra fun hx ↦ (step hx (.inr ht)).not_ge (h.2 (Set.mem_univ t)),
+        fun hx ↦ ⟨Set.mem_univ _, fun _ _ ↦ mono (.inr hx)⟩⟩
 
 end MathEconLib.Welfare

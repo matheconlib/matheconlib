@@ -85,6 +85,36 @@ example :
     have htwo := (h.2 1 rfl).2 2 (Set.mem_univ _) (fun _ ↦ le_refl (1 : ℕ))
     exact (by decide : (2 : Fin 3) ≠ 1) (Set.mem_singleton_iff.mp htwo)
 
+-- Selecting every outcome requires no positive score: there are no outside vertices.
+example [Nonempty X] (heff : ∀ a, IsParetoEfficient R Set.univ a) :
+    ∃ s : X → ℕ, (∀ a, s a ≤ 0) ∧
+      (∀ a b, (unanimousPreference R).le a b → s a ≤ s b) ∧
+      (∀ a b, ParetoImprovement R a b → s a < s b) ∧
+      Choice.maximizers (Preference.ofUtility s) Set.univ = Set.univ := by
+  apply (exists_bounded_pareto_score_maximizers_iff R Set.univ_nonempty
+    (fun a _ ↦ ⟨heff a, fun b _ ↦ Set.mem_univ b⟩) 0).mpr
+  intro C hout _
+  have hempty := Finset.eq_empty_of_forall_notMem fun a ha ↦ hout a ha (Set.mem_univ a)
+  simp [hempty]
+
+-- Two comparable rejected outcomes already rule out binary scores.
+example {T : Set X} (hne : T.Nonempty)
+    (hT : ∀ a ∈ T, IsParetoEfficient R Set.univ a ∧
+      ∀ b, (unanimousPreference R).le a b → b ∈ T)
+    (hx : x ∉ T) (hy : y ∉ T) (hxy : ParetoImprovement R x y) :
+    ¬ ∃ s : X → ℕ, (∀ a, s a ≤ 1) ∧
+      (∀ a b, (unanimousPreference R).le a b → s a ≤ s b) ∧
+      (∀ a b, ParetoImprovement R a b → s a < s b) ∧
+      Choice.maximizers (Preference.ofUtility s) Set.univ = T := by
+  classical
+  intro hs
+  have hne' : x ≠ y := by
+    rintro rfl
+    exact (unanimousPreference R).lt_irrefl x ((unanimousPreference_lt_iff R x x).mpr hxy)
+  have h := (exists_bounded_pareto_score_maximizers_iff R hne hT 1).mp hs {x, y}
+    (by simp [hx, hy]) (by simpa using IsChain.pair hxy)
+  simp [hne'] at h
+
 section AgentRestriction
 
 variable (A B : Set I)
