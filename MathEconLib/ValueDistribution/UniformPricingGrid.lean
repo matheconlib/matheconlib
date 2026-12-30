@@ -46,6 +46,8 @@ The grid certificate for arbitrary `r` bounds the loss by
 ## Main statements
 
 * `lipschitzOnWith_sellerProfit_uniformInterval`: the seller's profit is Lipschitz on `[a, b]`.
+* `isMaxOn_sellerProfit_uniformInterval_iff_isMinOn_abs_sub`: the best quotes in any feasible
+  grid are those closest to the optimal uniform price.
 * `sellerProfit_uniformInterval_le_add_of_isCover`: if `g` maximizes profit over the grid, the
   profit at every feasible price is at most the profit at `g` plus `L * δ`.
 * `sellerProfit_uniformOptimalPrice_sub_mem_of_isCover`: the loss relative to the optimal price
@@ -103,6 +105,37 @@ theorem lipschitzOnWith_sellerProfit_uniformInterval (a b : ℝ) (hab : a < b)
     abs_div, abs_mul, abs_of_pos hden, div_mul_eq_mul_div, mul_comm _ |p - q|]
   exact div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_left hmid (abs_nonneg _)) hden.le
+
+/-- A quote in a feasible grid maximizes uniform posted-price profit exactly when it is closest
+to the optimal uniform price. This includes ties and optima clipped to a support endpoint. -/
+theorem isMaxOn_sellerProfit_uniformInterval_iff_isMinOn_abs_sub (a b : ℝ) (hab : a < b)
+    (continuationValue acquisitionCost : ℝ) {G : Set ℝ} (hGS : G ⊆ Icc a b) {grid : ℝ}
+    (hgridG : grid ∈ G) :
+    IsMaxOn (fun price ↦ (uniformInterval a b hab).sellerProfit (postedPriceProblem a b price)
+      continuationValue acquisitionCost) G grid ↔
+    IsMinOn (fun price ↦ |uniformOptimalPrice a b continuationValue - price|) G grid := by
+  let p := uniformOptimalPrice a b continuationValue
+  let m := (b + continuationValue) / 2
+  let profit (price : ℝ) :=
+    (uniformInterval a b hab).sellerProfit (postedPriceProblem a b price)
+      continuationValue acquisitionCost
+  let loss (d : ℝ) := (d ^ 2 + 2 * |m - p| * d) / (b - a)
+  have hloss : StrictMonoOn loss (Ici 0) := by
+    intro d hd e he hde
+    exact div_lt_div_of_pos_right
+      (add_lt_add_of_lt_of_le ((sq_lt_sq₀ hd he).2 hde)
+        (mul_le_mul_of_nonneg_left hde.le (by positivity))) (sub_pos.mpr hab)
+  have loss_eq {price : ℝ} (hprice : price ∈ Icc a b) : profit p - profit price = loss |p - price| :=
+    sellerProfit_uniformOptimalPrice_sub_eq_sq_add_mul a b hab continuationValue acquisitionCost
+      hprice
+  change (∀ price ∈ G, profit price ≤ profit grid) ↔ ∀ price ∈ G, |p - grid| ≤ |p - price|
+  refine forall₂_congr fun price hprice ↦ ?_
+  calc
+    profit price ≤ profit grid ↔ profit p - profit grid ≤ profit p - profit price :=
+      (sub_le_sub_iff_left _).symm
+    _ ↔ loss |p - grid| ≤ loss |p - price| := by
+      rw [loss_eq (hGS hgridG), loss_eq (hGS hprice)]
+    _ ↔ |p - grid| ≤ |p - price| := hloss.le_iff_le (abs_nonneg _) (abs_nonneg _)
 
 /-- If `grid` maximizes the seller's profit over a grid `G ⊆ [a, b]` that covers `[a, b]` within
 `δ`, then the profit at every feasible price is at most the profit at `grid` plus `L * δ`. -/
