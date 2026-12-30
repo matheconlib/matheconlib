@@ -111,6 +111,7 @@ public import MathEconLib.ForMathlib.WeightedSum
 public import MathEconLib.GameTheory.Approachability.Basic
 public import MathEconLib.GameTheory.Approachability.Cone
 public import MathEconLib.GameTheory.Approachability.Orthant
+public import MathEconLib.GameTheory.Approachability.Sampled
 public import MathEconLib.GameTheory.Approachability.ScalarResponse
 public import MathEconLib.GameTheory.Equilibrium.Choice
 public import MathEconLib.GameTheory.Equilibrium.Problem
@@ -229,6 +230,8 @@ public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.History
+public import MathEconLib.Probability.FinDist.HistoryVariance
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments
 public import MathEconLib.Probability.FinDist.Kernel

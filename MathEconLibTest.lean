@@ -96,6 +96,7 @@ import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.ProductPriorPublicImport
 import MathEconLibTest.GameTheory.ProductPriorUmbrellaImport
 import MathEconLibTest.GameTheory.RockPaperScissors
+import MathEconLibTest.GameTheory.SampledApproachability
 import MathEconLibTest.GameTheory.SignedApproachability
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Stochastic.Machine
