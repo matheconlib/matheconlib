@@ -898,3 +898,20 @@ example : ∀ {I : Type u} {X : Type v} {R : I → Preference X} {F : Set X} {x 
   @isParetoEfficient_of_mem_maximizers
 
 end OrdinalWelfare
+
+/-! ## Production recovery — used by the free-disposal characterization -/
+
+namespace ApiStability.Production
+
+open MathEconLib.Production
+
+/-- Promoted from `MathEconLibTest.Production.RecoveryAPI` when
+`admitsDisposal_iff_nonneg_of_mem_profitDomain` became an in-library consumer. -/
+theorem pin_eq_observedHull_validPriceBounds :
+    ∀ {E : Type u} [AddCommGroup E] [Module ℝ E] {Y : Set E} [TopologicalSpace E]
+      [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E],
+      IsClosed Y → Convex ℝ Y →
+      Y = observedHull (fun b : ValidPriceBound Y ↦ b.val.1.toLinearMap) (fun b ↦ b.val.2) :=
+  @MathEconLib.Production.eq_observedHull_validPriceBounds
+
+end ApiStability.Production
