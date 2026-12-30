@@ -231,6 +231,7 @@ public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.History
+public import MathEconLib.Probability.FinDist.HistoryMaximal
 public import MathEconLib.Probability.FinDist.HistoryVariance
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments

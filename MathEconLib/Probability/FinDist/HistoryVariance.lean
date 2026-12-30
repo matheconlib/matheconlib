@@ -49,27 +49,47 @@ theorem expect_norm_sub_expect_sq (d : FinDist A) (f : A → E) (z : E) :
 
 namespace History
 
+/-- The second moment of the cumulative sum is exactly the sum of the
+expected conditional second moments. Centering is required at positive-mass
+prefixes only. -/
+theorem expect_norm_cumulative_sq_eq_sum (k : Kernel A) (f : ∀ n, History A n → A → E)
+    (hmean : ∀ n h, h ∈ (law k n).support → (k n h).expect (f n h) = 0) (T : ℕ) :
+    (law k T).expect (fun h ↦ ‖cumulative f T h‖ ^ 2) =
+      ∑ t ∈ Finset.range T, (law k t).expect (fun h ↦ (k t h).expect (fun a ↦ ‖f t h a‖ ^ 2)) := by
+  induction T with
+  | zero => simp [cumulative, expect_const]
+  | succ n ih =>
+    rw [expect_law_succ, Finset.sum_range_succ, ← ih, ← expect_add]
+    rw [expect_eq_sum_support (law k n), expect_eq_sum_support (law k n)]
+    apply Finset.sum_congr rfl
+    intro h hh
+    rw [Pi.add_apply]
+    exact congrArg (fun x : ℝ ↦ (law k n).pmf h • x)
+      (expect_norm_add_sq (k n h) (f n h) (cumulative f n h) (hmean n h hh))
+
+/-- A variance budget can depend on the time and the observed prefix. Only
+the budgets on positive-mass prefixes before the horizon are used. -/
+theorem expect_norm_cumulative_sq_le_budget (k : Kernel A)
+    (f : ∀ n, History A n → A → E)
+    (hmean : ∀ n h, h ∈ (law k n).support → (k n h).expect (f n h) = 0)
+    (T : ℕ) (budget : ∀ n, History A n → ℝ)
+    (hvar : ∀ n < T, ∀ h ∈ (law k n).support,
+      (k n h).expect (fun a ↦ ‖f n h a‖ ^ 2) ≤ budget n h) :
+    (law k T).expect (fun h ↦ ‖cumulative f T h‖ ^ 2) ≤
+      ∑ t ∈ Finset.range T, (law k t).expect (budget t) := by
+  rw [expect_norm_cumulative_sq_eq_sum k f hmean]
+  exact Finset.sum_le_sum fun t ht ↦
+    expect_mono_of_support _ _ _ (hvar t (Finset.mem_range.mp ht))
+
 /-- The sum of the first `T` increments of a centered history process has second
-moment at most `T * C` when each conditional second moment is bounded by `C`.
-At each step the conditional mean makes the increment orthogonal in expectation
-to the accumulated past. -/
+moment at most `T * C` when each conditional second moment is bounded by `C`. -/
 theorem expect_norm_cumulative_sq_le (k : Kernel A) (f : ∀ n, History A n → A → E)
     {C : ℝ} (hmean : ∀ n h, (k n h).expect (f n h) = 0)
     (hvar : ∀ n h, (k n h).expect (fun a ↦ ‖f n h a‖ ^ 2) ≤ C) (T : ℕ) :
     (law k T).expect (fun h ↦ ‖cumulative f T h‖ ^ 2) ≤ (T : ℝ) * C := by
-  induction T with
-  | zero => simp [cumulative, expect_const]
-  | succ n ih =>
-    rw [expect_law_succ]
-    simp only [cumulative, expect_norm_add_sq _ _ _ (hmean _ _)]
-    calc
-      _ ≤ (law k n).expect (fun h ↦ ‖cumulative f n h‖ ^ 2 + C) :=
-        expect_mono _ _ _ fun h ↦ add_le_add_right (hvar n h) _
-      _ = (law k n).expect (fun h ↦ ‖cumulative f n h‖ ^ 2) + C := by
-        have he := expect_add (law k n) (fun h ↦ ‖cumulative f n h‖ ^ 2) (fun _ ↦ C)
-        rw [expect_const] at he
-        exact he
-      _ ≤ ((n + 1 : ℕ) : ℝ) * C := by push_cast; linarith
+  simpa only [expect_const, Finset.sum_const, Finset.card_range, nsmul_eq_mul] using
+    expect_norm_cumulative_sq_le_budget k f (fun n h _ ↦ hmean n h) T
+      (fun _ _ ↦ C) (fun n _ h _ ↦ hvar n h)
 
 end History
 end MathEconLib.Probability.FinDist
