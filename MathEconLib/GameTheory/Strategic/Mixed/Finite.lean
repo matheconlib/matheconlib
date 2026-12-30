@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng
+Authors: Daniel Lyng, Yuanhongde Wang
 -/
 module
 
@@ -92,6 +92,159 @@ def IsFiniteMixedNash [AddCommMonoid V] [Module ℝ V] [LE V] (G : StrategicGame
       G.finiteExpectedPayoff i σ := isNash_iff _ _
 
 end Payoff
+
+/-! ### Pure tests for weighted regret pairings
+
+Pair current payoff minus deviation payoff with the difference of scaled mixed actions.
+The current masses cancel. The remainder averages a finite table, so testing pure profiles
+suffices. This uses neither a Nash comparator nor a zero-sum assumption.
+The pure-pair test for two-player zero-sum games was suggested by Svyable on #1813.
+-/
+
+section Regret
+
+variable [Fintype I] [DecidableEq I] [∀ i, DecidableEq (A i)]
+  (G : StrategicGame I A ℝ) (σ τ : FiniteMixedStrategy A) (m r c : I → ℝ)
+
+/-- Weighted pairing of negative deviation gains with scaled current minus comparator play. -/
+def regretPairing : ℝ :=
+  ∑ i, c i * ∑ b, (G.finiteExpectedPayoff i σ -
+    G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) *
+      (m i * σ i b - r i * τ i b)
+
+/-- At pure play only the comparator-weighted deviation gains remain. -/
+def pureRegretEntry (a : ∀ j, A j) : ℝ :=
+  ∑ i, c i * r i * ((τ i).expect (fun b ↦ G.payoff i (Function.update a i b)) - G.payoff i a)
+
+omit [∀ i, DecidableEq (A i)] in
+private lemma expectedPayoff_replace (i : I) (q : FinDist (A i)) :
+    G.finiteExpectedPayoff i (Function.update σ i q) =
+      (FinDist.productD σ).expect fun a ↦
+        q.expect fun b ↦ G.payoff i (Function.update a i b) := by
+  let swap (x : (∀ j, A j) × A i) := (Function.update x.1 i x.2, x.1 i)
+  have inv : Function.Involutive swap := by
+    rintro ⟨a, b⟩
+    simp [swap]
+  let f (x : (∀ j, A j) × A i) :=
+    (∏ j, σ j (x.1 j)) * (q x.2 * G.payoff i (Function.update x.1 i x.2))
+  have step (a : ∀ j, A j) (b : A i) :
+      f (swap (a, b)) = σ i b *
+        ((∏ j, Function.update σ i q j (a j)) * G.payoff i a) := by
+    have rest :
+        (∏ j ∈ Finset.univ.erase i, σ j (Function.update a i b j)) =
+          ∏ j ∈ Finset.univ.erase i, Function.update σ i q j (a j) := by
+      refine Finset.prod_congr rfl fun j hj ↦ ?_
+      simp only [Function.update_of_ne (Finset.mem_erase.mp hj).1]
+    unfold f swap
+    dsimp only
+    rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ i),
+      ← Finset.prod_erase_mul Finset.univ (fun j ↦ Function.update σ i q j (a j))
+        (Finset.mem_univ i), rest]
+    simp only [Function.update_self, Function.update_idem, Function.update_eq_self]
+    ring
+  have h := (show ((∀ j, A j) × A i) ≃ ((∀ j, A j) × A i) from
+    ⟨swap, swap, inv, inv⟩).sum_comp f
+  change ∑ x, f (swap x) = ∑ x, f x at h
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
+  have hs : (∑ b, σ i b) = 1 := (σ i).sum_one
+  simp only [step, ← Finset.sum_mul, hs, one_mul] at h
+  rw [finiteExpectedPayoff_eq_sum]
+  simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
+  exact h
+
+/-- Reweighting a player's pure deviations is equivalent to directly replacing their mixed
+action. -/
+private lemma avg_deviation (i : I) (q : FinDist (A i)) :
+    (∑ b, q b * G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) =
+      G.finiteExpectedPayoff i (Function.update σ i q) := by
+  simp only [expectedPayoff_replace, FinDist.expect_pure]
+  simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+    mul_left_comm _ _ _
+
+/-- The regret pairing averages the finite pure table under independent play. In particular,
+the current masses `m` do not affect its value. All scales may be signed. -/
+theorem regretPairing_eq_expect :
+    G.regretPairing σ τ m r c = (FinDist.productD σ).expect (G.pureRegretEntry τ r c) := by
+  have block (i : I) (q : FinDist (A i)) (w : ℝ) :
+      (∑ b, (G.finiteExpectedPayoff i σ -
+          G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) * (w * q b)) =
+        w * (G.finiteExpectedPayoff i σ - G.finiteExpectedPayoff i (Function.update σ i q)) := by
+    rw [← G.avg_deviation σ i q, mul_sub]
+    simp_rw [show ∀ x y z : ℝ, (x - y) * (w * z) = w * x * z - w * (z * y) by
+      intros; ring]
+    have hq : (∑ b, q b) = 1 := q.sum_one
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hq, mul_one]
+  have split (i : I) : (∑ b, (G.finiteExpectedPayoff i σ -
+      G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) *
+        (m i * σ i b - r i * τ i b)) =
+      r i * (G.finiteExpectedPayoff i (Function.update σ i (τ i)) -
+        G.finiteExpectedPayoff i σ) := by
+    simp only [mul_sub, Finset.sum_sub_distrib]
+    rw [block, block, Function.update_eq_self]
+    ring
+  unfold regretPairing
+  simp only [split]
+  have dist (d : FinDist (∀ j, A j)) (f : I → (∀ j, A j) → ℝ) :
+      d.expect (fun a ↦ ∑ i, f i a) = ∑ i, d.expect (f i) := by
+    simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+  unfold pureRegretEntry
+  rw [dist _ (fun i a ↦ c i * r i *
+    ((τ i).expect (fun b ↦ G.payoff i (Function.update a i b)) - G.payoff i a))]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [expectedPayoff_replace]
+  have lin (d : FinDist (∀ j, A j)) (f g : (∀ j, A j) → ℝ) (k : ℝ) :
+      d.expect (fun a ↦ k * (f a - g a)) = k * (d.expect f - d.expect g) :=
+    (d.expect_smul k (f - g)).trans (congrArg (k * ·) (d.expect_sub f g))
+  rw [lin _ (fun a ↦ (τ i).expect (fun b ↦ G.payoff i (Function.update a i b))) (G.payoff i),
+    mul_assoc]
+  rfl
+
+/-- Every pure entry is attained by the corresponding profile of point masses. -/
+theorem regretPairing_pure (a : ∀ j, A j) :
+    G.regretPairing (fun j ↦ FinDist.pure (a j)) τ m r c = G.pureRegretEntry τ r c a := by
+  rw [regretPairing_eq_expect, FinDist.productD_pure, FinDist.expect_pure]
+
+/-- The global lower bounds of the pairing are exactly those of its finite pure table.
+Take `z = 0` for the Minty sign test. -/
+theorem le_regretPairing_iff (z : ℝ) :
+    (∀ ρ, z ≤ G.regretPairing ρ τ m r c) ↔ ∀ a, z ≤ G.pureRegretEntry τ r c a := by
+  constructor
+  · intro h a
+    rw [← G.regretPairing_pure τ m r c a]
+    exact h _
+  · intro h ρ
+    rw [regretPairing_eq_expect]
+    exact (FinDist.expect_const (FinDist.productD ρ) z).symm.le.trans
+      (FinDist.expect_mono _ _ _ h)
+
+/-- A pure profile attains the minimum over all independent mixed profiles. -/
+theorem exists_pure_regretPairing_min :
+    ∃ a, IsLeast (Set.range fun ρ ↦ G.regretPairing ρ τ m r c) (G.pureRegretEntry τ r c a) := by
+  obtain ⟨a₀, _⟩ := (FinDist.productD τ).exists_pmf_pos
+  have hn : (Finset.univ : Finset (∀ j, A j)).Nonempty := ⟨a₀, Finset.mem_univ _⟩
+  obtain ⟨a, _, ha⟩ := Finset.univ.exists_min_image (G.pureRegretEntry τ r c) hn
+  refine ⟨a, ⟨_, G.regretPairing_pure τ m r c a⟩, ?_⟩
+  rintro _ ⟨ρ, rfl⟩
+  exact (G.le_regretPairing_iff τ m r c _).mpr (fun b ↦ ha b (Finset.mem_univ _)) ρ
+
+end Regret
+
+/-- For two zero-sum players, each pure test uses just the row payoff, the payoff against
+the comparator's column, and the comparator's payoff against the current column. -/
+theorem pureRegretEntry_zero_sum {B : Fin 2 → Type*} [∀ i, Fintype (B i)]
+    (H : StrategicGame (Fin 2) B ℝ) (hz : ∀ a, H.payoff 1 a = -H.payoff 0 a)
+    (ρ : FiniteMixedStrategy B) (s w : Fin 2 → ℝ) (a : ∀ j, B j) :
+    H.pureRegretEntry ρ s w a =
+      w 0 * s 0 * (ρ 0).expect (fun b ↦ H.payoff 0 (Function.update a 0 b)) -
+      w 1 * s 1 * (ρ 1).expect (fun b ↦ H.payoff 0 (Function.update a 1 b)) +
+      (w 1 * s 1 - w 0 * s 0) * H.payoff 0 a := by
+  simp only [pureRegretEntry, Fin.sum_univ_two, hz, FinDist.expect_eq_sum, smul_eq_mul,
+    mul_neg, Finset.sum_neg_distrib]
+  ring
 
 section Measurable
 
