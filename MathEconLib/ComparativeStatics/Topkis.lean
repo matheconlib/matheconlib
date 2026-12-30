@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Benson. All rights reserved.
+Copyright (c) 2026 Sven Benson, Arthur Freitas Ramos. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Benson
+Authors: Sven Benson, Arthur Freitas Ramos
 -/
 module
 
@@ -31,6 +31,8 @@ introduces no new definitions.
 * `quasisupermodular_ofUtility_of_supermodular`: a supermodular objective is quasisupermodular.
 * `singleCrossing_ofUtility_of_increasingDifferences`: increasing differences give the single
   crossing property.
+* `strictSingleCrossing_ofUtility_of_strictIncreasingDifferences`: strictly increasing
+  differences give strict single crossing.
 * `increasingDifferences_of_supermodular_prod`: supermodularity on the product lattice `X × T`
   gives increasing differences.
 * `strongSetLE_ofValue_of_supermodular`: under supermodularity in the action and increasing
@@ -54,8 +56,8 @@ between previously incomparable values.
 The library's `SingleCrossing.strict` propagates a strict preference to a strict preference.
 The paper's separate strict single crossing condition takes a weak preference to a strict
 preference when both the action and parameter comparisons are strict. Strictly increasing
-differences on strictly ordered pairs suffice. The Boolean test has gains of 2 and then 1,
-so it satisfies that stronger crossing condition even though increasing differences fail.
+differences on strictly ordered pairs suffice. The Boolean test with gains of 2 and then 1
+satisfies strict single crossing despite the decrease in the utility gain.
 
 ## References
 
@@ -118,6 +120,19 @@ theorem singleCrossing_ofUtility_of_increasingDifferences [Preorder X] [Preorder
     calc f x t' + f x t = f x t + f x t' := add_comm _ _
       _ < f y t + f x t' := by gcongr
       _ ≤ f y t' + f x t := hf hxy ht
+
+/-- Strictly increasing differences turn a weak preference for the larger action into a
+strict preference at the higher parameter. -/
+theorem strictSingleCrossing_ofUtility_of_strictIncreasingDifferences [Preorder X] [Preorder T]
+    {f : X → T → V}
+    (hf : ∀ ⦃x y : X⦄ ⦃t t' : T⦄, x < y → t < t' → f y t + f x t' < f y t' + f x t) :
+    StrictSingleCrossing fun t ↦ Preference.ofUtility (f · t) := by
+  rw [strictSingleCrossing_ofUtility_iff]
+  intro x y t t' hxy ht h
+  refine lt_of_add_lt_add_right (a := f x t) ?_
+  calc f x t' + f x t = f x t + f x t' := add_comm _ _
+    _ ≤ f y t + f x t' := by gcongr
+    _ < f y t' + f x t := hf hxy ht
 
 omit [IsOrderedCancelAddMonoid V] in
 /-- Supermodularity on the product lattice `X × T` gives increasing differences in `(x; t)`. -/
