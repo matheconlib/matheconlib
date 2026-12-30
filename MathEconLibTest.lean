@@ -197,6 +197,9 @@ import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
+import MathEconLibTest.Production.RecoveryAPI
+import MathEconLibTest.Production.RecoveryExamples
+import MathEconLibTest.Production.RecoveryImports
 import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples

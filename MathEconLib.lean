@@ -279,6 +279,12 @@ public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
+public import MathEconLib.Production.CounterfactualProfit
+public import MathEconLib.Production.FiniteTechnology
+public import MathEconLib.Production.ProfitObservations
+public import MathEconLib.Production.Recession
+public import MathEconLib.Production.Recovery
+public import MathEconLib.Production.RichPrices
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
