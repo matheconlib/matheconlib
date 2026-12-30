@@ -98,6 +98,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
+public import MathEconLib.ForMathlib.Order.AntitoneFixedPoint
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
@@ -281,6 +282,7 @@ public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.ValueDistribution
 public import MathEconLib.ValueDistribution.Basic
+public import MathEconLib.ValueDistribution.Cutoff
 public import MathEconLib.ValueDistribution.Demand
 public import MathEconLib.ValueDistribution.Density
 public import MathEconLib.ValueDistribution.ExpectedPayment

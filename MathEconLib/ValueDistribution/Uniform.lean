@@ -10,17 +10,19 @@ public import MathEconLib.ValueDistribution.Density
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Distributions.Uniform
 
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Uniform Value Distributions on Real Intervals
 
 The uniform law on a nondegenerate interval is Mathlib's Lebesgue measure
 conditioned on that interval, viewed as a `ValueDistribution`. The construction
-adds no new measure representation. Its support, atomlessness, density, CDF,
+adds no new measure representation. Its support, atomlessness, density, mean, CDF,
 and demand facts can be used independently of posted pricing.
 -/
 
@@ -52,6 +54,24 @@ theorem toMeasure_uniformInterval (a b : ℝ) (hab : a < b) :
     ((uniformInterval a b hab : ValueDistribution) : Measure ℝ) =
       ProbabilityTheory.cond volume (Icc a b) :=
   rfl
+
+/-- The uniform law on a bounded interval has a finite first moment. -/
+theorem uniformInterval_integrable_id {a b : ℝ} (h : a < b) :
+    Integrable (fun t : ℝ ↦ t) (uniformInterval a b h : Measure ℝ) := by
+  rw [toMeasure_uniformInterval, ProbabilityTheory.cond]
+  refine Integrable.smul_measure (continuous_id.continuousOn.integrableOn_Icc) ?_
+  rw [Real.volume_Icc]
+  exact ENNReal.inv_ne_top.mpr (ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr h))
+
+/-- The mean of a uniform draw is the midpoint of its interval. -/
+theorem uniformInterval_integral_id {a b : ℝ} (h : a < b) :
+    (∫ t : ℝ, t ∂(uniformInterval a b h : Measure ℝ)) = (a + b) / 2 := by
+  rw [toMeasure_uniformInterval, ProbabilityTheory.cond, integral_smul_measure,
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le h.le, integral_id,
+    Real.volume_Icc, ENNReal.toReal_inv, ENNReal.toReal_ofReal (sub_nonneg.mpr h.le),
+    smul_eq_mul]
+  field_simp
+  ring
 
 /-- The interval-uniform law satisfies Mathlib's uniform-distribution predicate. -/
 theorem isUniform_uniformInterval (a b : ℝ) (hab : a < b) :
