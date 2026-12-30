@@ -3,7 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import MathEconLib.CausalInference.GrossFlow
+import MathEconLib.Econometrics.CausalInference.MeasureGrossFlow
 
 /-! # Switching bound and exit recovery for probability measures -/
 
