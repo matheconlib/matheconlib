@@ -5,7 +5,7 @@ Authors: Yuanhongde Wang
 -/
 import MathEconLib.Matching.Contracts.StableOrder
 
-/-! # Contract persistence and strict moves in a stable-outcome chain -/
+/-! # Contract sets along increasing sequences of stable outcomes -/
 
 open MathEconLib.Matching
 
@@ -21,8 +21,9 @@ variable (hc : M.Consistent)
 example {A D : M.StableOutcomes hs hc} : A.outcome ⊆ D.outcome ↔ A = D :=
   Market.StableOutcomes.outcome_subset_iff hc
 
--- Along a strictly increasing sequence, one can charge each step to a distinct
--- departing contract. This gives an injection without enumerating the market.
+-- For a sequence strictly increasing in the seller choice order, choose
+-- `x i ∈ (f i).outcome` outside `(f (i + 1)).outcome`. For every `j > i`,
+-- `x i ∉ (f j).outcome`, whereas `x j ∈ (f j).outcome`. Thus `x` is injective.
 example (f : ℕ → M.StableOutcomes hs hc) (hf : StrictMono f) :
     ∃ x : ℕ → X, Function.Injective x ∧ ∀ i, x i ∈ (f i).outcome := by
   have loss (i : ℕ) :=
