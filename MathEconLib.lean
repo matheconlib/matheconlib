@@ -230,9 +230,9 @@ public import MathEconLib.Preferences.Representation.Basic
 public import MathEconLib.Preferences.Representation.Finite
 public import MathEconLib.Probability.FinDist.AffineObservation
 public import MathEconLib.Probability.FinDist.Basic
-public import MathEconLib.Probability.FinDist.ConfidenceCover
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.ConfidenceCover
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Coupling
 public import MathEconLib.Probability.FinDist.Expect
