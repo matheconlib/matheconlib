@@ -28,6 +28,8 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.Compliance
+public import MathEconLib.CausalInference.GrossFlow
 public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
@@ -68,6 +70,11 @@ public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.Econometrics.CausalInference.Compliance
+public import MathEconLib.Econometrics.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.PotentialResponse
+public import MathEconLib.Econometrics.Identification
+public import MathEconLib.Econometrics.Identification.Linear
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
@@ -250,6 +257,7 @@ public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
+public import MathEconLib.Probability.FinDist.Coupling
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments
@@ -283,6 +291,7 @@ public import MathEconLib.RevealedPreference.WGARP.Characterization
 public import MathEconLib.RevealedPreference.WGARP.Choice
 public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
+public import MathEconLib.RevealedPreference.WGARP.IncomePattern
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
@@ -292,4 +301,5 @@ public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
 public import MathEconLib.Welfare.Pareto
 public import MathEconLib.Welfare.Representation
+public import MathEconLib.Welfare.ReserveInformation
 public import MathEconLib.Welfare.Transport
