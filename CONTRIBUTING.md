@@ -394,7 +394,7 @@ build pass. Once the API change is approved, update the signature and its pin
 together in the same PR.
 
 New layers pin their own public API next to themselves in `MathEconLibTest/` (see
-`MathEconLibTest/SingleParameter/Compatibility.lean`), so early iteration stays cheap
+`MathEconLibTest/Pricing/SingleParameter/Compatibility.lean`), so early iteration stays cheap
 while a layer is young. Once a layer has downstream users inside the library, its
 pins are promoted into `ApiStability.lean`; from then on its statements follow the
 design-first rule.

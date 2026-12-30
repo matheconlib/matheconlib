@@ -6,7 +6,7 @@ Authors: Scott Duke Kominers
 module
 
 public import MathEconLib.Auction.Typeclasses
-public import MathEconLib.ValueDistribution.Uniform
+public import MathEconLib.Pricing.ValueDistribution.Uniform
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 import Mathlib.Tactic.FunProp
