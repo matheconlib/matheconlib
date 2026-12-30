@@ -21,6 +21,7 @@ import MathEconLibTest.Choice.MatchingConditionsImport
 import MathEconLibTest.Choice.Optimality
 import MathEconLibTest.Choice.OptimalityPublicImport
 import MathEconLibTest.Choice.PublicImport
+import MathEconLibTest.Choice.RankingPathsPublicImport
 import MathEconLibTest.Choice.RankingScorePublicImport
 import MathEconLibTest.Choice.StochasticPublicImport
 import MathEconLibTest.Choice.SubstituteEnvelope
