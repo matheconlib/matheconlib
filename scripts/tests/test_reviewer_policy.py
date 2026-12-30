@@ -1801,8 +1801,9 @@ class Shapes(unittest.TestCase):
         self.assertEqual(d["slots"]["subject"], {"state": rp.TRIAGE, "reason": "subject-unclear: subject-unmapped"})
         self.assertEqual(d["tombstoned"], {R[8]: "removed-by-self"})
         self.assertEqual(d["needs_refresh"], [R[1], R[2]])
-        self.assertEqual((d["slots"]["second_reader"]["login"], d["slots"]["second_reader"]["independence"]), (R[2], "unknown"))
-        self.assertEqual(d["extra_engaged"], [R[1]])
+        # While the subject is unclear, nobody already on the pull request is given a role.
+        self.assertEqual(d["slots"]["second_reader"]["state"], rp.TRIAGE)
+        self.assertEqual(d["extra_engaged"], [R[1], R[2]])
         self.assertEqual(named(d), set())
 
     def test_shape_570_core_process_doc(self):
