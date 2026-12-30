@@ -28,6 +28,8 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.Compliance
+public import MathEconLib.CausalInference.GrossFlow
 public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
@@ -68,6 +70,11 @@ public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.Econometrics.CausalInference.Compliance
+public import MathEconLib.Econometrics.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.PotentialResponse
+public import MathEconLib.Econometrics.Identification
+public import MathEconLib.Econometrics.Identification.Linear
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
@@ -83,6 +90,7 @@ public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
 public import MathEconLib.ForMathlib.Kakutani
+public import MathEconLib.ForMathlib.LogicalCompactness
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
@@ -225,6 +233,7 @@ public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Convex
+public import MathEconLib.Probability.FinDist.Coupling
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments
@@ -246,12 +255,19 @@ public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
 public import MathEconLib.RevealedPreference.GARP
+public import MathEconLib.RevealedPreference.InfiniteAfriat
+public import MathEconLib.RevealedPreference.RenyData
+public import MathEconLib.RevealedPreference.RenyFinite
+public import MathEconLib.RevealedPreference.RenyNormalization
+public import MathEconLib.RevealedPreference.RenyStrictness
+public import MathEconLib.RevealedPreference.RenyWeights
 public import MathEconLib.RevealedPreference.WGARP
 public import MathEconLib.RevealedPreference.WGARP.Basic
 public import MathEconLib.RevealedPreference.WGARP.Characterization
 public import MathEconLib.RevealedPreference.WGARP.Choice
 public import MathEconLib.RevealedPreference.WGARP.Counterfactual
 public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
+public import MathEconLib.RevealedPreference.WGARP.IncomePattern
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.SingleParameter.Basic
@@ -284,4 +300,5 @@ public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
 public import MathEconLib.Welfare.Pareto
 public import MathEconLib.Welfare.Representation
+public import MathEconLib.Welfare.ReserveInformation
 public import MathEconLib.Welfare.Transport

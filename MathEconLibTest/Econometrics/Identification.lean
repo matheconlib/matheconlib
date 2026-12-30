@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-import MathEconLib.Identification
+import MathEconLib.Econometrics.Identification
 
 /-! # Public API pins for identification without linear algebra or probability -/
 
