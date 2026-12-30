@@ -223,6 +223,43 @@ is what makes the difference.
 The interface concerns ordinal social welfare functions. It does not cover randomized
 rules, approximate independence, strategic implementation or every restricted domain.
 
+## Limited consideration and incomplete social preferences
+
+On complete individual rankings, Arrow’s theorem yields a dictator. When each agent has
+**limited consideration**—ranking alternatives inside a finite consideration set while leaving
+pairs involving unconsidered alternatives **incomparable** (rather than ranked at the bottom)—the
+outcome changes sharply. The modules
+[`LimitedConsideration.lean`](../MathEconLib/SocialChoice/LimitedConsideration.lean) and
+[`ArrowLimitedConsideration.lean`](../MathEconLib/SocialChoice/ArrowLimitedConsideration.lean)
+formalize three regimes:
+
+* **No complete social welfare function (total impossibility).** Whenever a domain contains
+  unanimous pairwise comparisons on a triple `{a, b, c}` that leave the third alternative
+  incomparable (`PairOmissionRich`), **no** complete, transitive social welfare function satisfies
+  unanimous weak Pareto and IIA—not even a dictatorship, and even with one voter. By a
+  tournament-parity argument on the omitted-pair default relation, this holds for
+  `boundedConsiderationProfiles N X k` (`k ≥ 2`), for `exactCapacityLinearProfiles N X k`
+  (`2 ≤ k < |X|`), and for all incomplete preference profiles `Set.univ`.
+* **Informed (active-voter) Pareto fails even without social completeness.** If society may output
+  an incomplete `Preference X` but must respect unanimity among the agents who actually compare a
+  pair (`IsInformedPareto`), impossibility persists: three distinct voters generate a Sen-style
+  consideration cycle without IIA (`not_isInformedPareto_of_three_voters`), and two voters with IIA
+  contradict transitivity (`not_isInformedPareto_of_isIncompleteIIA`).
+* **Incomplete social rules with majority allowing (possibility).** Allowing an incomplete
+  transitive social preference under unanimous weak Pareto restores anonymous, neutral, IIA,
+  nondictatorial rules. At capacity `2`, strict supporters of any two distinct consecutive pairs
+  are disjoint, so every quota rule with `2 * q > |N|`—in particular **simple majority**
+  (`capacityTwoMajorityRule`)—is automatically a transitive, antisymmetric `Preference X` for
+  arbitrary agendas `X` (`exists_majority_incompleteRule_capacityTwo`). Any quota with
+  `3 * q > |N|` eliminates all simple directed cycles of length at least three, independent of
+  `|X|` (`not_simple_cycle_quotaStrict_of_capacity_two`). For any capacity `k ≥ 2`, unanimity
+  (`unanimityIncompleteRule`) also satisfies all five properties.
+
+Concrete finite applications are checked in
+[`ArrowLimitedConsideration.lean`](../MathEconLibExamples/SocialChoice/ArrowLimitedConsideration.lean)
+and public-import regression tests live in
+[`MathEconLibTest/SocialChoice/ArrowLimitedConsideration.lean`](../MathEconLibTest/SocialChoice/ArrowLimitedConsideration.lean).
+
 ## Checking the development
 
 Use the pinned Lean toolchain and the repository’s normal dependency setup.

@@ -8,9 +8,11 @@ module
 public import MathEconLib.SocialChoice.Arrow
 public import MathEconLib.SocialChoice.ArrowBoundary
 public import MathEconLib.SocialChoice.ArrowDispatch
+public import MathEconLib.SocialChoice.ArrowLimitedConsideration
 public import MathEconLib.SocialChoice.Basic
 public import MathEconLib.SocialChoice.Defs
 public import MathEconLib.SocialChoice.Dictatorship
+public import MathEconLib.SocialChoice.LimitedConsideration
 public import MathEconLib.SocialChoice.Majority
 public import MathEconLib.SocialChoice.May
 
@@ -30,6 +32,11 @@ preference may have ties.
   alternative, serial priority and the finite winning split criterion on infinite electorates.
 * `decisiveUltrafilter` records which coalitions can enforce their strict comparisons.
   `ultrafilterRule` constructs an aggregation rule from any ultrafilter.
+* Limited consideration: `boundedConsiderationProfiles` and `exactCapacityLinearProfiles` model
+  incomplete preferences where unconsidered alternatives are incomparable. Complete Pareto, IIA
+  social welfare functions do not exist at capacity `2 ≤ k < |X|`; informed Pareto fails even
+  without completeness; allowing incomplete social output restores anonymous, neutral, Pareto,
+  IIA, nondictatorial simple majority at capacity `2` (`capacityTwoMajorityRule`).
 * Majority rule: the relation `majority P`, which need not be transitive (the Condorcet paradox).
 * May's theorem: with two alternatives, the anonymous, neutral, positively responsive social
   welfare functions on linear profiles are majority rule, ties included.
