@@ -61,6 +61,8 @@ import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.Econometrics.MixedLogitAutomobile
 import MathEconLibTest.Econometrics.MixedLogitPolynomialGMM
+import MathEconLibTest.Econometrics.PetrinFull
+import MathEconLibTest.Econometrics.PetrinSurveyAdjoint
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
