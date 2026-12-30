@@ -61,6 +61,7 @@ import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
+import MathEconLibTest.ForMathlib.BirkhoffHopfSystems
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.LogicalCompactness.Compatibility
@@ -71,6 +72,7 @@ import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
+import MathEconLibTest.ForMathlib.SpreadContraction
 import MathEconLibTest.ForMathlib.Topology.MetricSpace.CoverMax
 import MathEconLibTest.ForMathlib.WeightedSum
 import MathEconLibTest.GameTheory.ActionMaps
@@ -199,6 +201,8 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.SingleParameter.BeckerCrime
 import MathEconLibTest.SingleParameter.Compatibility
+import MathEconLibTest.Spatial.Gravity.MatrixScaling
+import MathEconLibTest.Spatial.Gravity.PriceSystemExponents
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.ValueDistribution.Compatibility
 import MathEconLibTest.ValueDistribution.Examples
