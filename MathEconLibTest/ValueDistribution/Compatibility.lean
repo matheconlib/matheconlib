@@ -28,6 +28,33 @@ namespace ValueDistributionCompatibility
 
 universe u
 
+/-! ## A common rule across auction rounds -/
+
+section
+
+variable {A R : Type*} [Finite A] [MeasurableSpace A] [MeasurableSingletonClass A]
+  [Fintype R] {D : ValueDistribution} {l u : ℝ}
+
+example (hd : D.IsSupportedOnInterval l u)
+    (P : R → SingleParameterProblem A) (w : R → ℝ) {s : ℝ → A} (hs : Measurable s)
+    (h : ∀ v ∈ Icc l u, ∀ i, ∑ r, w r * (P r).payoff v i ≤
+      ∑ r, w r * (P r).payoff v (s v)) :
+    IsGreatest ((fun t ↦ ∑ r, w r * ∫ v, ((P r).withStrategy t).U v ∂(D : Measure ℝ)) ''
+        {t | Measurable t})
+      (∑ r, w r * ∫ v, ((P r).withStrategy s).U v ∂(D : Measure ℝ)) :=
+  ValueDistribution.isGreatest_weightedUtility_of_pointwise hd P w hs h
+
+example [Nonempty A]
+    (hd : D.IsSupportedOnInterval l u) (P : R → SingleParameterProblem A) (w : R → ℝ) :
+    ∃ s : ℝ → A, Measurable s ∧
+      (∀ v i, ∑ r, w r * (P r).payoff v i ≤ ∑ r, w r * (P r).payoff v (s v)) ∧
+      IsGreatest ((fun t ↦ ∑ r, w r * ∫ v, ((P r).withStrategy t).U v ∂(D : Measure ℝ)) ''
+          {t | Measurable t})
+        (∑ r, w r * ∫ v, ((P r).withStrategy s).U v ∂(D : Measure ℝ)) :=
+  ValueDistribution.exists_measurable_isGreatest_weightedUtility hd P w
+
+end
+
 /-! ## Distribution and demand semantics -/
 
 /-- The distribution of a random variable uses the ordinary pushforward

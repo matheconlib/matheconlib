@@ -6,6 +6,7 @@ Authors: Bo Cowgill
 module  -- shake: keep-all
 
 public import MathEconLib.ValueDistribution.Basic
+public import MathEconLib.ValueDistribution.BestFixedRule
 public import MathEconLib.ValueDistribution.Demand
 public import MathEconLib.ValueDistribution.Density
 public import MathEconLib.ValueDistribution.ExpectedPayment
