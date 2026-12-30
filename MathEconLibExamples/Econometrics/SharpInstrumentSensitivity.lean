@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.Identification.LinearSensitivity
+public import MathEconLib.Econometrics.Identification.LinearSensitivity
 public import MathEconLibExamples.Econometrics.DualRepresentation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith

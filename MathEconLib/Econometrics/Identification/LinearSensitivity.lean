@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.Identification.Linear
+public import MathEconLib.Econometrics.Identification.Linear
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Order.Interval.Set.Group
