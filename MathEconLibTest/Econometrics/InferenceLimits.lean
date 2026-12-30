@@ -13,10 +13,11 @@ import Mathlib.Tactic.NormNum
 /-!
 # Applications of the limits on inference
 
-These applications check that the hypotheses can be met and that the constant `2 * α` in the
-diameter bound cannot be improved. The remaining sections apply the general results to a concrete
-coefficient, to independent normal estimates, to a regression discontinuity design with normal
-running variables, and to intervals centered at a difference in means or at a sample mean.
+These applications check that the hypotheses can be met, that the constant `2 * α` in the diameter
+bound cannot be improved, and that the bound on estimation error is attained. The remaining sections
+apply the general results to a concrete coefficient, to independent normal estimates, to a
+regression discontinuity design with normal running variables, and to intervals centered at a
+difference in means or at a sample mean.
 -/
 
 -- This module only contains `example`s and private lemmas, which are never public.
@@ -69,6 +70,62 @@ example : (threeLaw 0.05).real {x | Metric.ediam (report x) < Metric.ediam ({0, 
   have := isProbabilityMeasure_threeLaw (a := 0.05) (by norm_num) (by norm_num)
   exact ⟨by rw [report_ediam (by norm_num)]; norm_num,
     measureReal_ediam_lt_ediam_le (by norm_num) fun t ht ↦ (report_miss (by norm_num) t ht).le⟩
+
+/-! ### Sharpness of the bound on estimation error -/
+
+/-- Two outcomes. The first has probability `p`. -/
+private noncomputable def twoLaw (p : ℝ) : Measure (Fin 2) :=
+  ENNReal.ofReal p • Measure.dirac 0 + ENNReal.ofReal (1 - p) • Measure.dirac 1
+
+private theorem isProbabilityMeasure_twoLaw {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) :
+    IsProbabilityMeasure (twoLaw p) := by
+  refine ⟨?_⟩
+  simp only [twoLaw, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
+  rw [← ENNReal.ofReal_add h0 (by linarith)]
+  norm_num
+
+private theorem twoLaw_real {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (A : Set (Fin 2)) :
+    (twoLaw p).real A = p * A.indicator 1 0 + (1 - p) * A.indicator 1 1 := by
+  by_cases h : (0 : Fin 2) ∈ A <;> by_cases h' : (1 : Fin 2) ∈ A <;>
+    simp [twoLaw, measureReal_def, h, h', h0, h1, ENNReal.toReal_add]
+
+/-- The estimator that reports the target `0` after the first outcome and `2` after the second. -/
+private def twoPoint : Fin 2 → ℝ := ![0, 2]
+
+/-- The laws with first probabilities `(1 + d) / 2` and `(1 - d) / 2` differ by at most `d` on every
+event and by exactly `d` on the first outcome. For the targets `0` and `2`, the error of `twoPoint`
+is at least half the distance between the targets with probability exactly `(1 - d) / 2` under each
+law. -/
+private theorem twoPoint_error {d : ℝ} (h0 : 0 ≤ d) (h1 : d ≤ 1) :
+    (∀ A, MeasurableSet A → (twoLaw ((1 + d) / 2)).real A ≤ (twoLaw ((1 - d) / 2)).real A + d) ∧
+    (twoLaw ((1 + d) / 2)).real {0} = (twoLaw ((1 - d) / 2)).real {0} + d ∧
+    (twoLaw ((1 + d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 0} = (1 - d) / 2 ∧
+    (twoLaw ((1 - d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 2} = (1 - d) / 2 := by
+  have hP := twoLaw_real (p := (1 + d) / 2) (by linarith) (by linarith)
+  have hQ := twoLaw_real (p := (1 - d) / 2) (by linarith) (by linarith)
+  refine ⟨fun A _ ↦ ?_, ?_, ?_, ?_⟩
+  · rw [hP, hQ]
+    by_cases h : (0 : Fin 2) ∈ A <;> by_cases h' : (1 : Fin 2) ∈ A <;> simp [h, h'] <;> linarith
+  · rw [hP, hQ]
+    simp
+    ring
+  · rw [hP]
+    norm_num [twoPoint, indicator, Real.dist_eq]
+    ring
+  · rw [hQ]
+    simp [twoPoint, indicator, Real.dist_eq]
+
+/-- The bound on estimation error applies to these laws, and it is attained at every `d` from `0` to
+`1`. -/
+example {d : ℝ} (h0 : 0 ≤ d) (h1 : d ≤ 1) :
+    let total := (twoLaw ((1 + d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 0} +
+      (twoLaw ((1 - d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 2} + d
+    1 ≤ total ∧ total = 1 := by
+  have := isProbabilityMeasure_twoLaw (p := (1 + d) / 2) (by linarith) (by linarith)
+  obtain ⟨h, -, hP, hQ⟩ := twoPoint_error h0 h1
+  refine ⟨one_le_measureReal_half_dist_le_add h twoPoint 0 2, ?_⟩
+  rw [hP, hQ]
+  ring
 
 /-! ### A coefficient that is not identified -/
 
