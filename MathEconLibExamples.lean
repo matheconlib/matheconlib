@@ -76,6 +76,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.SingleParameter.BeckerCrime
+public import MathEconLibExamples.Spatial.Armington.TwoCities
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
 public import MathEconLibExamples.Welfare.Pareto
@@ -122,6 +123,11 @@ Concrete economic models illustrate the library's definitions and results.
 * In a two-region economy with constant elasticity of substitution two and shipping costs of two
   across regions, at most one third of a change in the log relative producer price passes through
   to the log relative basket price, and strictly less whenever the relative producer price changes.
+* Two cities trade under constant elasticity of substitution, with trade costs that can differ by
+  direction. For every elasticity above one, unit producer prices determine the ratio of positive
+  endowments, and we exhibit an equilibrium with total endowment one. With elasticity two and trade
+  costs two and three, each city spends `1/7` of world income on imports, and one city receives half
+  of what the other ships to it.
 
 ## Tags
 
