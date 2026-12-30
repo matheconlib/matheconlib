@@ -172,6 +172,7 @@ import MathEconLibTest.Pricing.ValueDistribution.Examples
 import MathEconLibTest.Pricing.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricing
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
+import MathEconLibTest.Probability.BayesianTailRestart
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
