@@ -5,7 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-import MathEconLib.ValueDistribution.PostedPrice
+import MathEconLib.Pricing.ValueDistribution.PostedPrice
 import Mathlib.MeasureTheory.Measure.DiracProba
 
 /-!
