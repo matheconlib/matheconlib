@@ -178,4 +178,49 @@ example {C : Set X} (hx : IsWeaklyParetoEfficient R F x) (hCF : C ⊆ F) (hcx : 
     IsWeaklyParetoEfficient R C x :=
   hx.mono hCF hcx
 
+section Product
+
+-- On a rectangle, both groups may use incomplete preferences.
+example (P : I → Preference X) (Q : J → Preference Y) {C : Set (X × Y)}
+    (hC : C = (Prod.fst '' C) ×ˢ (Prod.snd '' C)) (a : X) (b : Y)
+    (ha : IsParetoEfficient P {u | (u, b) ∈ C} a)
+    (hb : IsParetoEfficient Q {v | (a, v) ∈ C} b) :
+    IsParetoEfficient
+      (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) :=
+  (isParetoEfficient_iff_fibers_of_prod P Q hC a b).mpr ⟨ha, hb⟩
+
+-- On the two-point diagonal both fibers are singletons, but moving jointly to
+-- (true, true) helps the first agent and leaves the second indifferent.
+example :
+    let C : Set (Bool × Bool) := {p | p.1 = p.2}
+    let T := Preference.ofPreorder (inferInstance : Preorder Prop)
+    let P : Unit → Preference Bool := fun _ ↦ T.comap (fun z ↦ z = true)
+    let Q : Unit → Preference Bool := fun _ ↦ T.comap (fun _ ↦ True)
+    IsParetoEfficient P {u | (u, false) ∈ C} false ∧
+    IsParetoEfficient Q {v | (false, v) ∈ C} false ∧
+    ¬ IsParetoEfficient
+      (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd))
+        C (false, false) := by
+  intro C T P Q
+  refine ⟨⟨rfl, ?_⟩, ⟨rfl, fun _ _ _ _ ↦ id⟩, ?_⟩
+  · intro u hu _ i
+    change u = false at hu
+    subst u
+    exact (P i).le_refl _
+  · intro h
+    have e : false = true := h.2 (y := (true, true)) rfl
+      (fun | .inl _ => fun _ ↦ rfl | .inr _ => id) (.inl ()) rfl
+    cases e
+
+-- Even if one group is empty, universal validity still detects the missing cross.
+example (C : Set (X × Y))
+    (h : ∀ (P : Empty → Preference X) (Q : Unit → Preference Y) (a : X) (b : Y),
+      IsParetoEfficient
+          (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) ↔
+        IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b) :
+    C = (Prod.fst '' C) ×ˢ (Prod.snd '' C) :=
+  (forall_isParetoEfficient_fiberwise_iff_prod Empty Unit C).mp h
+
+end Product
+
 end MathEconLib.Welfare.Tests

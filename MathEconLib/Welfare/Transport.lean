@@ -14,6 +14,8 @@ public import Mathlib.Data.Set.Restrict
 
 Reindexing the agents preserves both efficiency criteria when every agent is represented.
 Use `S.domRestrict R` to count only agents in `S` while keeping the same outcomes and feasible set.
+For groups comparing separate coordinates, `forall_isParetoEfficient_fiberwise_iff_prod` identifies
+when the two fiber tests suffice for every profile.
 For a feasible action set `C` and an outcome map `f`, compare outcomes on the attainable set
 `f '' C`. If feasibility is given on outcomes instead, use its preimage and check that each
 feasible outcome is attainable.
@@ -140,5 +142,83 @@ theorem isWeaklyParetoEfficient_subtype_iff (x : F) :
       IsWeaklyParetoEfficient R F ↑x := by
   simpa only [Subtype.coe_preimage_self] using
     isWeaklyParetoEfficient_comap_iff R Subtype.val (fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩) (y := x)
+
+section Product
+
+/-- When the two groups care only about their respective coordinates, a jointly
+efficient outcome is efficient on each fiber, even for a coupled feasible set. -/
+theorem IsParetoEfficient.fibers (P : I → Preference X) (Q : J → Preference Y)
+    {C : Set (X × Y)} {a : X} {b : Y}
+    (h : IsParetoEfficient
+      (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b)) :
+    IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b := by
+  constructor
+  · refine ⟨h.1, ?_⟩
+    intro u hu hw i
+    exact h.2 (y := (u, b)) hu
+      (fun | .inl k => hw k | .inr j => (Q j).le_refl b) (.inl i)
+  · refine ⟨h.1, ?_⟩
+    intro v hv hw j
+    exact h.2 (y := (a, v)) hv
+      (fun | .inl i => (P i).le_refl a | .inr k => hw k) (.inr j)
+
+/-- On a rectangle, either group can change its coordinate without moving the
+other one. Thus the two fiber tests together characterize joint efficiency. -/
+theorem isParetoEfficient_iff_fibers_of_prod (P : I → Preference X) (Q : J → Preference Y)
+    {C : Set (X × Y)} (hC : C = (Prod.fst '' C) ×ˢ (Prod.snd '' C)) (a : X) (b : Y) :
+    IsParetoEfficient
+        (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) ↔
+      IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b := by
+  refine ⟨IsParetoEfficient.fibers P Q, ?_⟩
+  rintro ⟨ha, hb⟩
+  have hab : (a, b) ∈ C := ha.1
+  refine ⟨hab, ?_⟩
+  rintro ⟨u, v⟩ huv hw (i | j)
+  · have hub : (u, b) ∈ C := hC.symm ▸
+      (show (u, b) ∈ (Prod.fst '' C) ×ˢ (Prod.snd '' C) from
+        ⟨⟨(u, v), huv, rfl⟩, ⟨(a, b), hab, rfl⟩⟩)
+    exact ha.2 (y := u) hub (fun k ↦ hw (.inl k)) i
+  · have hav : (a, v) ∈ C := hC.symm ▸
+      (show (a, v) ∈ (Prod.fst '' C) ×ˢ (Prod.snd '' C) from
+        ⟨⟨(a, b), hab, rfl⟩, ⟨(u, v), huv, rfl⟩⟩)
+    exact hb.2 (y := v) hav (fun k ↦ hw (.inr k)) j
+
+/-- With at least one agent, the fiber test is exact for every pair of group
+profiles precisely on rectangles. For a missing cross, it suffices to make one
+group care only about attaining the missing coordinate and the other indifferent. -/
+theorem forall_isParetoEfficient_fiberwise_iff_prod (I J : Type*) [Nonempty (I ⊕ J)]
+    (C : Set (X × Y)) :
+    (∀ (P : I → Preference X) (Q : J → Preference Y) (a : X) (b : Y),
+      IsParetoEfficient
+          (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) ↔
+        IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b) ↔
+      C = (Prod.fst '' C) ×ˢ (Prod.snd '' C) := by
+  refine ⟨fun h ↦ Set.Subset.antisymm Set.subset_prod ?_,
+    fun hC P Q ↦ isParetoEfficient_iff_fibers_of_prod P Q hC⟩
+  rintro ⟨a, b⟩ ⟨⟨⟨x, v⟩, hxv, hx⟩, ⟨⟨u, y⟩, huy, hy⟩⟩
+  change x = a at hx
+  change y = b at hy
+  subst x y
+  by_contra hab
+  let T := Preference.ofPreorder (inferInstance : Preorder Prop)
+  obtain ⟨i | j⟩ := ‹Nonempty (I ⊕ J)›
+  · let P : I → Preference X := fun _ ↦ T.comap (fun z ↦ z = a)
+    let Q : J → Preference Y := fun _ ↦ T.comap (fun _ ↦ True)
+    have he := (h P Q u b).mpr
+      ⟨⟨huy, fun {z} hz _ _ (e : z = a) ↦ (hab (e ▸ hz)).elim⟩,
+       ⟨huy, fun _ _ _ _ ↦ id⟩⟩
+    have e : u = a := he.2 (y := (a, v)) hxv
+      (fun | .inl _ => fun _ ↦ rfl | .inr _ => id) (.inl i) rfl
+    exact hab (e ▸ huy)
+  · let P : I → Preference X := fun _ ↦ T.comap (fun _ ↦ True)
+    let Q : J → Preference Y := fun _ ↦ T.comap (fun z ↦ z = b)
+    have he := (h P Q a v).mpr
+      ⟨⟨hxv, fun _ _ _ _ ↦ id⟩,
+       ⟨hxv, fun {z} hz _ _ (e : z = b) ↦ (hab (e ▸ hz)).elim⟩⟩
+    have e : v = b := he.2 (y := (u, b)) huy
+      (fun | .inl _ => id | .inr _ => fun _ ↦ rfl) (.inr j) rfl
+    exact hab (e ▸ hxv)
+
+end Product
 
 end MathEconLib.Welfare
