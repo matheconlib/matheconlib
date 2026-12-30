@@ -15,6 +15,9 @@ public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
+public import MathEconLibExamples.Choice.RationalInattention.Entry
+public import MathEconLibExamples.Choice.RationalInattention.Posterior
+public import MathEconLibExamples.Choice.RationalInattention.Revealed
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SerialExpansion
 public import MathEconLibExamples.Choice.SubstituteEnvelope
