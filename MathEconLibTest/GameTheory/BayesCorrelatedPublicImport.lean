@@ -82,6 +82,40 @@ example : IsObedient G ψ π σ ↔ ∀ i (d : T i → A i → A i),
       (responseGame G ψ π σ).payoff i (fun _ _ r ↦ r) :=
   (isObedient_iff_isNash_follow ..).trans (StrategicGame.isNash_iff ..)
 
+-- A one-unit gap and all other gaps at least ten (e.g. 1, 10, 10).
+-- Budget two funds one mistake but not two, despite the scalar floor bound of two.
+example (i : I) (x : T i × A i) (hx : x ∈ lossObservations G ψ π σ i)
+    (hone : localLossGap G ψ π σ i x = 1)
+    (hrest : ∀ y ∈ lossObservations G ψ π σ i, y ≠ x → 10 ≤ localLossGap G ψ π σ i y) :
+    (∃ d, (responseMistakes G ψ π σ i d).card = 1 ∧ responseLoss G ψ π σ i d = 1) ∧
+    ¬ ∃ d, 2 ≤ (responseMistakes G ψ π σ i d).card ∧ responseLoss G ψ π σ i d ≤ 2 := by
+  classical
+  constructor
+  · obtain ⟨d, hd, he⟩ := exists_responseLoss_eq_sum_localLossGap G ψ π σ i
+      (Finset.singleton_subset_iff.mpr hx)
+    exact ⟨d, by simp [hd], by simp [he, hone]⟩
+  · rw [responseLoss_budget_iff]
+    rintro ⟨S, hS, hcost⟩
+    obtain ⟨sub, hc⟩ := Finset.mem_powersetCard.mp hS
+    have small : S ⊆ {x} := by
+      intro y hy
+      apply Finset.mem_singleton.mpr
+      by_contra hne
+      have h := (hrest y (sub hy) hne).trans ((Finset.single_le_sum
+        (f := localLossGap G ψ π σ i) (fun z hz ↦
+          (isLeast_localLossGap G ψ π σ i (sub hz)).1.1.le) hy).trans hcost)
+      norm_num at h
+    have h := Finset.card_le_card small
+    simp [hc] at h
+
+-- At k = 0 the cheapest set is empty, including the all-optimal case.
+example (i : I) :
+    IsLeast {z | ∃ d, (responseMistakes G ψ π σ i d).card = 0 ∧
+      responseLoss G ψ π σ i d = z} 0 := by
+  obtain ⟨S, hS, _, h, _⟩ := isLeast_responseLoss_card G ψ π σ i (Nat.zero_le _)
+  have hs := Finset.card_eq_zero.mp (Finset.mem_powersetCard.mp hS).2
+  simpa [hs] using h
+
 section BayesianGame
 
 variable [∀ i, DecidableEq (T i)] [∀ i, DecidableEq (A i)]

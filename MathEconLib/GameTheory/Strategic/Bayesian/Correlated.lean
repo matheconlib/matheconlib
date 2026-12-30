@@ -328,6 +328,128 @@ theorem card_suboptimal_le_floor (i : I) (d : T i → A i → A i) {γ ε : ℝ}
       fun _ _ _ ↦ slackExcess_nonneg G ψ π σ i _ _ _
     _ ≤ ε := hε
 
+/-- Observations where a deterministic response makes a strictly suboptimal choice. -/
+def responseMistakes (i : I) (d : T i → A i → A i) : Finset (T i × A i) :=
+  Finset.univ.filter fun x ↦ 0 < slackExcess G ψ π σ i x.1 x.2 (d x.1 x.2)
+
+/-- Only observations with a strictly suboptimal action can contribute a mistake.
+In particular, null observations and all-optimal rows are excluded. -/
+def lossObservations (i : I) : Finset (T i × A i) :=
+  Finset.univ.filter fun x ↦ ∃ b, 0 < slackExcess G ψ π σ i x.1 x.2 b
+
+/-- The least positive local excess, used only on `lossObservations`. -/
+def localLossGap (i : I) (x : T i × A i) : ℝ :=
+  sInf {z | 0 < z ∧ ∃ b, slackExcess G ψ π σ i x.1 x.2 b = z}
+
+/-- Each eligible observation has an attained positive gap, even with tied best actions. -/
+theorem isLeast_localLossGap (i : I) {x : T i × A i}
+    (hx : x ∈ lossObservations G ψ π σ i) :
+    IsLeast {z | 0 < z ∧ ∃ b, slackExcess G ψ π σ i x.1 x.2 b = z}
+      (localLossGap G ψ π σ i x) := by
+  let f := slackExcess G ψ π σ i x.1 x.2
+  let actions := Finset.univ.filter fun b ↦ 0 < f b
+  obtain ⟨b, hb⟩ := (Finset.mem_filter.mp hx).2
+  obtain ⟨a, ha, hmin⟩ := actions.exists_min_image f
+    ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩⟩
+  have least : IsLeast {z | 0 < z ∧ ∃ c, f c = z} (f a) := by
+    refine ⟨⟨(Finset.mem_filter.mp ha).2, a, rfl⟩, ?_⟩
+    rintro _ ⟨hz, c, rfl⟩
+    exact hmin c (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩)
+  unfold localLossGap
+  exact least.csInf_eq.symm ▸ least
+
+private lemma responseMistakes_bound (i : I) (d : T i → A i → A i) :
+    responseMistakes G ψ π σ i d ⊆ lossObservations G ψ π σ i ∧
+    ∑ x ∈ responseMistakes G ψ π σ i d, localLossGap G ψ π σ i x ≤
+      responseLoss G ψ π σ i d := by
+  have sub : responseMistakes G ψ π σ i d ⊆ lossObservations G ψ π σ i := by
+    intro x hx
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, _, (Finset.mem_filter.mp hx).2⟩
+  refine ⟨sub, ?_⟩
+  rw [responseLoss_sum]
+  refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.subset_univ (responseMistakes G ψ π σ i d))
+    fun _ _ _ ↦ slackExcess_nonneg G ψ π σ i _ _ _)
+  exact Finset.sum_le_sum fun x hx ↦ (isLeast_localLossGap G ψ π σ i (sub hx)).2
+    ⟨(Finset.mem_filter.mp hx).2, _, rfl⟩
+
+/-- A prescribed set of mistakes can be realized at exactly the sum of its local gaps. -/
+theorem exists_responseLoss_eq_sum_localLossGap (i : I) {S : Finset (T i × A i)}
+    (hS : S ⊆ lossObservations G ψ π σ i) :
+    ∃ d, responseMistakes G ψ π σ i d = S ∧
+      responseLoss G ψ π σ i d = ∑ x ∈ S, localLossGap G ψ π σ i x := by
+  classical
+  obtain ⟨e, he⟩ := exists_zero_excess G ψ π σ i
+  have realize (x : T i × A i) : ∃ b, slackExcess G ψ π σ i x.1 x.2 b =
+      if x ∈ S then localLossGap G ψ π σ i x else 0 := by
+    split
+    · next hx => exact (isLeast_localLossGap G ψ π σ i (hS hx)).1.2
+    · exact ⟨_, he _ _⟩
+  choose a ha using realize
+  refine ⟨fun s r ↦ a (s, r), ?_, ?_⟩
+  · ext x
+    rw [responseMistakes, Finset.mem_filter, and_iff_right (Finset.mem_univ _), ha]
+    by_cases hx : x ∈ S
+    · simp [hx, (isLeast_localLossGap G ψ π σ i (hS hx)).1.1]
+    · simp [hx]
+  · rw [responseLoss_sum]
+    exact (Finset.sum_congr rfl fun x _ ↦ ha x).trans (by rw [← Finset.sum_filter]; simp)
+
+/-- A loss budget permits at least `k` mistakes precisely when it covers the gaps
+of some `k` eligible observations. In that case exactly `k` mistakes suffice. -/
+theorem responseLoss_budget_iff (i : I) (k : ℕ) (ε : ℝ) :
+    (∃ d, k ≤ (responseMistakes G ψ π σ i d).card ∧ responseLoss G ψ π σ i d ≤ ε) ↔
+      ∃ S ∈ (lossObservations G ψ π σ i).powersetCard k,
+        ∑ x ∈ S, localLossGap G ψ π σ i x ≤ ε := by
+  constructor
+  · rintro ⟨d, hd, hε⟩
+    obtain ⟨sub, bound⟩ := responseMistakes_bound G ψ π σ i d
+    obtain ⟨S, hS, hc⟩ := Finset.exists_subset_card_eq hd
+    refine ⟨S, Finset.mem_powersetCard.mpr ⟨hS.trans sub, hc⟩, ?_⟩
+    exact (Finset.sum_le_sum_of_subset_of_nonneg hS fun x hx _ ↦
+      (isLeast_localLossGap G ψ π σ i (sub hx)).1.1.le).trans (bound.trans hε)
+  · rintro ⟨S, hS, hε⟩
+    obtain ⟨sub, hc⟩ := Finset.mem_powersetCard.mp hS
+    obtain ⟨d, hd, he⟩ := exists_responseLoss_eq_sum_localLossGap G ψ π σ i sub
+    exact ⟨d, by rw [hd, hc], he.trans_le hε⟩
+
+/-- Choose the `k` smallest gaps without fixing a tie-breaking order. The pairwise
+comparison certifies a sorted prefix, and its sum is the attained minimum loss
+for exactly `k` mistakes and the sharp threshold for at least `k` mistakes. -/
+theorem isLeast_responseLoss_card (i : I) {k : ℕ}
+    (hk : k ≤ (lossObservations G ψ π σ i).card) :
+    ∃ S ∈ (lossObservations G ψ π σ i).powersetCard k,
+      (∀ x ∈ S, ∀ y ∈ lossObservations G ψ π σ i, y ∉ S →
+        localLossGap G ψ π σ i x ≤ localLossGap G ψ π σ i y) ∧
+      IsLeast {z | ∃ d, (responseMistakes G ψ π σ i d).card = k ∧
+        responseLoss G ψ π σ i d = z} (∑ x ∈ S, localLossGap G ψ π σ i x) ∧
+      ∀ ε, (∃ d, k ≤ (responseMistakes G ψ π σ i d).card ∧
+        responseLoss G ψ π σ i d ≤ ε) ↔ ∑ x ∈ S, localLossGap G ψ π σ i x ≤ ε := by
+  classical
+  let g := localLossGap G ψ π σ i
+  let E := lossObservations G ψ π σ i
+  obtain ⟨S, hS, least⟩ := (E.powersetCard k).exists_min_image
+    (fun U ↦ ∑ x ∈ U, g x) (Finset.powersetCard_nonempty.mpr hk)
+  obtain ⟨sub, hc⟩ := Finset.mem_powersetCard.mp hS
+  have budget (ε : ℝ) : (∃ d, k ≤ (responseMistakes G ψ π σ i d).card ∧
+      responseLoss G ψ π σ i d ≤ ε) ↔ ∑ x ∈ S, g x ≤ ε := by
+    rw [responseLoss_budget_iff]
+    exact ⟨fun ⟨U, hU, hu⟩ ↦ (least U hU).trans hu, fun h ↦ ⟨S, hS, h⟩⟩
+  refine ⟨S, hS, ?_, ?_, budget⟩
+  · intro x hx y hy hny
+    have hn : y ∉ S.erase x := fun h ↦ hny (Finset.mem_of_mem_erase h)
+    have swap : insert y (S.erase x) ∈ E.powersetCard k := by
+      refine Finset.mem_powersetCard.mpr ⟨Finset.insert_subset hy
+        ((Finset.erase_subset x S).trans sub), ?_⟩
+      rw [Finset.card_insert_of_notMem hn, Finset.card_erase_add_one hx, hc]
+    have h := least _ swap
+    rw [Finset.sum_insert hn, ← Finset.add_sum_erase S g hx] at h
+    exact le_of_add_le_add_right h
+  · obtain ⟨d, hd, he⟩ := exists_responseLoss_eq_sum_localLossGap G ψ π σ i sub
+    refine ⟨⟨d, by rw [hd, hc], he⟩, ?_⟩
+    rintro _ ⟨e, hcard, rfl⟩
+    exact (budget _).mp ⟨e, hcard.ge, le_rfl⟩
+
 /-- Obedience is equivalent to following being a Nash equilibrium among all deterministic
 responses to one's own signal and recommended action. -/
 theorem isObedient_iff_isNash_follow :
