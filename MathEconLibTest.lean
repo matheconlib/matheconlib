@@ -100,6 +100,7 @@ import MathEconLibTest.GameTheory.ProductPriorPublicImport
 import MathEconLibTest.GameTheory.ProductPriorUmbrellaImport
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
+import MathEconLibTest.GameTheory.StateTransport
 import MathEconLibTest.GameTheory.Stochastic.Machine
 import MathEconLibTest.GameTheory.Stochastic.Repeated
 import MathEconLibTest.GameTheory.Strategic
