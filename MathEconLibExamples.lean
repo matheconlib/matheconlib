@@ -16,6 +16,7 @@ public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.ProductionLot
+public import MathEconLibExamples.Choice.ProductionLotPacks
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SerialExpansion
 public import MathEconLibExamples.Choice.SubstituteEnvelope
