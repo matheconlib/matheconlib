@@ -121,3 +121,19 @@ example (S T : Finset (Fin 2)) (hc : S.card = T.card) :
   · exact fun _ _ => isLocallyNonsatiated_of_strongMono (by decide) sumPreference
       sumPreference_regularity.strong_mono
   · simp [endowment, hc]
+
+-- At half prices and unit coefficients, two additional utility units cost one dollar.
+example (x : Unit → Orthant 2)
+    (hx : ∀ i, x i ∈ demand sumPreference (1 : Bundle 2) halfPrice) :
+    IsLeast {c : ℝ | ∃ y : Unit → Orthant 2,
+        (∀ i, dot 1 (x i).val + 2 ≤ dot 1 (y i).val) ∧
+        ∑ i, dot halfPrice (y i).val = c} 2 := by
+  have hp : ∀ j, 0 < halfPrice j := by intro j; fin_cases j <;> norm_num [halfPrice]
+  have hβ : IsGreatest (Set.range fun j => (1 : Bundle 2) j / halfPrice j) 2 := by
+    refine ⟨⟨0, by norm_num [halfPrice]⟩, ?_⟩
+    rintro _ ⟨j, rfl⟩
+    fin_cases j <;> norm_num [halfPrice]
+  convert isLeast_pooled_expenditure (e := fun _ => 1) (x := x) hp (fun _ => 1)
+    (β := fun _ => 2) (Δ := fun _ => 2) (fun _ => hβ) (fun _ => by norm_num)
+    (fun _ => by norm_num) hx using 1
+  norm_num [dot, dotProduct, Fin.sum_univ_two, halfPrice]

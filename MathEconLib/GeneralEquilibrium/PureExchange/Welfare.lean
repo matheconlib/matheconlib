@@ -7,6 +7,8 @@ module
 
 public import MathEconLib.GeneralEquilibrium.PureExchange.Basic
 public import MathEconLib.Welfare.Pareto
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # First welfare theorem for finite pure exchange
@@ -217,5 +219,78 @@ theorem IsWalrasianEquilibrium.not_paretoImprovement_of_group_redistribution
   have hd := (forall_mem_demand_iff_pooled_budget_and_unanimousPreference
     h.price_nonneg hx hP y).mpr ⟨hpool, hweak⟩
   exact hstrict.2 (h.optimal i (y i) (hd i).1)
+
+section Linear
+
+variable {u : Bundle L} {β : ℝ}
+
+/-- The best utility per dollar bounds the value of every nonnegative bundle. -/
+theorem linear_value_le_expenditure (hp : ∀ j, 0 < p j)
+    (hβ : IsGreatest (Set.range fun j => u j / p j) β) (y : Orthant L) :
+    dot u y.val ≤ β * dot p y.val := by
+  unfold dot dotProduct
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro j _
+  rw [← mul_assoc]
+  exact mul_le_mul_of_nonneg_right ((div_le_iff₀ (hp j)).mp (hβ.2 ⟨j, rfl⟩)) (y.property j)
+
+/-- Spending the whole amount on one maximizing good attains the value bound,
+including at zero income. -/
+theorem exists_linear_bundle_of_income (hp : ∀ j, 0 < p j)
+    (hβ : IsGreatest (Set.range fun j => u j / p j) β) {m : ℝ} (hm : 0 ≤ m) :
+    ∃ y : Orthant L, dot p y.val = m ∧ dot u y.val = β * m := by
+  obtain ⟨j, hj⟩ := hβ.1
+  let y : Orthant L := ⟨fun k => if k = j then m / p j else 0, by
+    intro k
+    exact ite_nonneg (div_nonneg hm (hp j).le) le_rfl⟩
+  have eval (a : Bundle L) : dot a y.val = a j * (m / p j) := by
+    simp [dot, dotProduct, y, mul_ite]
+  refine ⟨y, ?_, ?_⟩
+  · rw [eval, mul_div_cancel₀ _ (hp j).ne']
+  · rw [eval, ← hj]
+    ring
+
+/-- Every demanded bundle has value equal to income times the best utility per dollar. -/
+theorem linear_value_of_mem_demand (hp : ∀ j, 0 < p j)
+    (hβ : IsGreatest (Set.range fun j => u j / p j) β) (hpos : 0 < β)
+    {a : Bundle L} {z : Orthant L}
+    (hz : z ∈ demand (CompletePreference.ofUtility fun y => dot u y.val) a p) :
+    dot u z.val = β * dot p a := by
+  have hz' : dot p z.val ≤ dot p a := hz.1
+  have hm := (dotProduct_nonneg_of_nonneg (fun j => (hp j).le) z.property).trans hz'
+  obtain ⟨y, hy, hu⟩ := exists_linear_bundle_of_income hp hβ hm
+  exact le_antisymm ((linear_value_le_expenditure hp hβ z).trans
+    (mul_le_mul_of_nonneg_left hz' hpos.le)) (hu ▸ (show dot u y.val ≤ dot u z.val from
+      hz.2 hy.le))
+
+/-- Exact cost of simultaneous weak linear utility gains over individual demands.
+This is a minimum over the expenditure menu, not a claim of physical market clearing. -/
+theorem isLeast_pooled_expenditure (hp : ∀ j, 0 < p j)
+    (u : I → Bundle L) {β Δ : I → ℝ}
+    (hβ : ∀ i, IsGreatest (Set.range fun j => u i j / p j) (β i))
+    (hpos : ∀ i, 0 < β i) (hΔ : ∀ i, 0 ≤ Δ i)
+    (hx : ∀ i, x i ∈ demand (CompletePreference.ofUtility fun y => dot (u i) y.val) (e i) p) :
+    IsLeast {c : ℝ | ∃ y : I → Orthant L,
+        (∀ i, dot (u i) (x i).val + Δ i ≤ dot (u i) (y i).val) ∧
+        ∑ i, dot p (y i).val = c}
+      (∑ i, (dot p (e i) + Δ i / β i)) := by
+  have val (i : I) := linear_value_of_mem_demand hp (hβ i) (hpos i) (hx i)
+  constructor
+  · have hm (i : I) : 0 ≤ dot p (e i) + Δ i / β i := by
+      have hi : dot p (x i).val ≤ dot p (e i) := (hx i).1
+      exact add_nonneg ((dotProduct_nonneg_of_nonneg (fun j => (hp j).le)
+        (x i).property).trans hi) (div_nonneg (hΔ i) (hpos i).le)
+    choose y hy hu using fun i => exists_linear_bundle_of_income hp (hβ i) (hm i)
+    refine ⟨y, fun i => ?_, Finset.sum_congr rfl fun i _ => hy i⟩
+    rw [val, hu, mul_add, mul_div_cancel₀ _ (hpos i).ne']
+  · rintro _ ⟨y, hg, rfl⟩
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hi := (hg i).trans (linear_value_le_expenditure hp (hβ i) (y i))
+    rw [val] at hi
+    rw [add_comm, ← le_sub_iff_add_le, div_le_iff₀ (hpos i)]
+    linarith only [hi]
+
+end Linear
 
 end MathEconLib.GeneralEquilibrium.PureExchange
