@@ -19,7 +19,6 @@ public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SerialExpansion
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
-public import MathEconLibExamples.CausalInference.Encouragement
 public import MathEconLibExamples.ComparativeStatics.Topkis
 public import MathEconLibExamples.ComparativeStatics.UniformPricing
 public import MathEconLibExamples.Competition.Cap
@@ -41,6 +40,7 @@ public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.DualRepresentation
+public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
