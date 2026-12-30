@@ -61,6 +61,24 @@ theorem expect_law_succ {V : Type*} [AddCommMonoid V] [Module ℝ V]
   change ((law k n) h * k n h a) • f (h, a) = _
   exact mul_smul _ _ _
 
+omit [Fintype A] in
+/-- The first `t` draws of a history with at least `t` draws. -/
+def takePrefix : ∀ {T t : ℕ}, t ≤ T → History A T → History A t
+  | 0, t, ht, h => (Nat.eq_zero_of_le_zero ht).symm ▸ h
+  | T + 1, t, ht, h =>
+    if hs : t ≤ T then takePrefix hs h.1
+    else (show T + 1 = t by omega) ▸ h
+
+omit [Fintype A] in
+@[simp] theorem takePrefix_self {T : ℕ} (h : History A T) : takePrefix le_rfl h = h := by
+  cases T <;> simp [takePrefix]
+
+omit [Fintype A] in
+/-- A prefix ending before the most recent draw ignores that draw. -/
+theorem takePrefix_succ {T t : ℕ} (ht : t ≤ T) (h : History A T) (a : A) :
+    takePrefix (ht.trans (Nat.le_succ T)) (h, a) = takePrefix ht h := by
+  simp only [takePrefix, dite_eq_left ht]
+
 variable {V : Type*} [AddMonoid V]
 
 /-- Sum an increment evaluated at each prefix and its next draw. -/
