@@ -146,6 +146,10 @@ as defaults for source formatting, documentation layout, and declaration names.
 Prefer notation familiar to the mathematical or economic setting. Discuss
 departures when they materially affect readability or consistency.
 
+Prefer focused imports. Use a narrower public module when it provides what the
+file needs. Tests that check what a documented umbrella module exports should
+import that umbrella.
+
 MathEconLib's documented policies on [namespaces and public APIs](#public-api),
 [citations](#citing-sources), [copyright headers](#copyright-headers), and
 [API stability](#api-stability-pins) take precedence.
