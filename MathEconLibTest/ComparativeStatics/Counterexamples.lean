@@ -1,8 +1,8 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
   Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang, Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
@@ -238,6 +238,48 @@ theorem not_quasisupermodular_incompleteLowerChain :
   intro h
   rcases h.weak (true, false) (false, true) (Or.inr ⟨rfl, rfl⟩) with h | ⟨h, -⟩ <;>
     exact absurd h (by decide)
+
+/-- After `incompleteLowerChain`, an upper preference works on all rising menus exactly
+when turning off the first coordinate is never a weak improvement. Incomparability on
+either horizontal edge is allowed, but a tie on even one edge breaks the comparison. -/
+example (R : Preference (Bool × Bool)) :
+    (∀ ⦃S S' : Set (Bool × Bool)⦄, StrongSetLE S S' →
+        StrongSetLE (maximizers incompleteLowerChain S) (maximizers R S')) ↔
+      ∀ b : Bool, ¬(true, b) ≼[R] (false, b) := by
+  rw [strongSetLE_maximizers_iff_inf_sup]
+  constructor
+  · intro h b hb
+    have hi : (true, false) ⊓ (false, b) ≼[incompleteLowerChain] (true, false) :=
+      Or.inr ⟨by simp, rfl⟩
+    have hdown := (h (true, false) (false, b) hi (by simpa using hb)).1
+    simp [incompleteLowerChain] at hdown
+  · intro h x y hx hy
+    rcases hx with heq | ⟨_, rfl⟩
+    · rw [heq, sup_eq_right.mpr (inf_eq_left.mp heq)]
+      exact ⟨incompleteLowerChain.le_rfl, R.le_rfl⟩
+    · rcases y with ⟨_ | _, b⟩
+      · exact (h b (by simpa using hy)).elim
+      · simp
+
+/-- Both atoms are preferred to the bottom and the top, but are incomparable with each
+other. The weak gain to the first atom is reversed on the opposite edge, so some rising
+menus fail the maximizer comparison even without a complete preference. -/
+example :
+    let R := Preference.ofUtility (fun p : Bool × Bool ↦ if p.1 = p.2 then (false, false) else p)
+    ¬(true, false) ≼[R] (false, true) ∧ ¬(false, true) ≼[R] (true, false) ∧
+      ¬∀ ⦃S S' : Set (Bool × Bool)⦄, StrongSetLE S S' →
+        StrongSetLE (maximizers R S) (maximizers R S') := by
+  intro R
+  refine ⟨?_, ?_, fun h ↦ ?_⟩
+  · simp [R]
+  · simp [R]
+  · have htotal : ∀ ⦃x y : Bool × Bool⦄, x ≤ y → x ≼[R] y ∨ y ≼[R] x := by
+      simp only [R, Preference.ofUtility_le_iff]
+      decide
+    have hq := ((strongSetLE_maximizers_iff_of_total_on_chains (R := fun _ : Unit ↦ R)
+      (fun _ ↦ htotal)).mp (fun _ _ _ ↦ h)).1 ()
+    have hbad := hq.weak (true, false) (false, true) (by simp [R])
+    simp [R, Bool.le_iff_imp] at hbad
 
 /-! ## An objective with no maximizer -/
 
