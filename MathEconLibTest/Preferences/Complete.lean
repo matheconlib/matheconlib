@@ -129,4 +129,23 @@ example :
   have := drop (u 0 + 1) le_rfl
   omega
 
+-- The first two alternatives are tied. Their individual minima disagree,
+-- but the common score 2 permits the strictly better class to take 3.
+private def scanExample (top : ℕ) : Except ℕ (ℕ × ℕ × ℕ) :=
+  let v (i : Fin 3) := i.val / 2
+  let R := CompletePreference.ofUtility v
+  letI : DecidableRel (fun x y : Fin 3 => x ≼[R] y) :=
+    fun x y => inferInstanceAs (Decidable (v x ≤ v y))
+  let allowed (i : Fin 3) : Finset ℕ :=
+    if i = 0 then {0, 2} else if i = 1 then {1, 2} else {1, 3}
+  let cap (i : Fin 3) := if i = 2 then top else 2
+  match R.greedyNatUtility allowed cap with
+  | .ok u => .ok (u 0, u 1, u 2)
+  | .error j => .error j
+
+example : scanExample 3 = .ok (2, 2, 3) := by rfl
+
+-- Lowering just the better class's cap rules out any strictly higher score.
+example : scanExample 2 = .error 3 := by rfl
+
 end MathEconLib.Preferences.Tests
