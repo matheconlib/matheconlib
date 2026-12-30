@@ -75,6 +75,7 @@ public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
+public import MathEconLibExamples.Resources.Extraction
 public import MathEconLibExamples.SingleParameter.BeckerCrime
 public import MathEconLibExamples.ValueDistribution.StochasticDominance
 public import MathEconLibExamples.ValueDistribution.UniformPricingGrid
