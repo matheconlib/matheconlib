@@ -6,6 +6,7 @@ Authors: Yuanhongde Wang
 module
 
 public import MathEconLib.Probability.FinDist.Expect
+public import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # How income bands change a health service concentration index
@@ -19,6 +20,11 @@ When incomes are replaced by ordered bands, only comparisons within a band disap
 `band_comparison` gives a sufficient condition for the signed index not to increase: within
 each band, strictly higher incomes on the support have weakly higher use. Equality then holds
 exactly when every newly tied pair on the support has equal use. Original income ties are free.
+
+When only the bands are known, `concentration_interval` bounds the deviation by a weighted
+within-band absolute difference. With unrestricted within-band ranks, `attained_bounds`
+realizes both ends by sorting on use or its negative. This asserts neither attainability of
+every interior value nor sharpness under extra constraints such as known income ties.
 
 Here observations and weights are fixed. The comparison is not about absolute values, sampling
 bias, causal effects, the desirability of more use, or a bias-corrected estimator.
@@ -41,6 +47,8 @@ Motivation for the grouping question; we do not formalize the paper's correction
 open MathEconLib.Probability
 
 namespace MathEconLib.Examples.Probability.HealthConcentration
+
+section Basic
 
 variable {I Y Z : Type*} [Fintype I] [LinearOrder Y] [LinearOrder Z]
 
@@ -244,5 +252,92 @@ theorem band_comparison (hm : 0 < μ.expect h) (hb : Monotone band)
       · simp [lost, pairTerm, cmp, ne]
       · simp [lost, pairTerm, e i j hi hj ne same]
     · simp [lost, same]
+
+end Basic
+
+section SharpBounds
+
+variable {I Y Z : Type*} [Fintype I] [LinearOrder Y] [LinearOrder Z]
+  (μ : FinDist I) (b : I → Z) (h : I → ℝ)
+
+/-- Absolute difference in use, counting only pairs recorded in the same band. -/
+def spread (i j : I) : ℝ :=
+  if b i = b j then |h i - h j| else 0
+
+/-- Worst possible absolute change when the only income information is the ordered band. -/
+def radius : ℝ :=
+  μ.expect (fun i ↦ μ.expect (spread b h i)) / (2 * μ.expect h)
+
+private lemma ex_neg (f : I → ℝ) :
+    μ.expect (fun i ↦ -f i) = -μ.expect f := by
+  have e := μ.expect_sub (fun _ ↦ (0 : ℝ)) f
+  simpa [FinDist.expect_const] using e
+
+private lemma neg_radius :
+    -radius μ b h =
+      μ.expect (fun i ↦ μ.expect (fun j ↦ -spread b h i j)) / (2 * μ.expect h) := by
+  simp only [radius, ex_neg, neg_div]
+
+omit [Fintype I] in
+/-- A pair's signed contribution can be lost only within a band. -/
+theorem lost_bound (y : I → Y) (band : Y → Z) (i j : I) :
+    |lost y h band i j| ≤ spread (band ∘ y) h i j := by
+  by_cases same : band (y i) = band (y j)
+  · simp only [lost, spread, same, Function.comp_apply, ↓reduceIte, pairTerm, abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) (by unfold cmp; split_ifs <;> norm_num)
+  · simp [lost, spread, same]
+
+/-- Sharp bound using the observed bands only, without within-band monotonicity. -/
+theorem concentration_interval (y : I → Y) (band : Y → Z)
+    (hm : 0 < μ.expect h) (hb : Monotone band) :
+    |concentration μ y h - concentration μ (band ∘ y) h| ≤
+      radius μ (band ∘ y) h := by
+  rw [abs_le, concentration_band_loss μ y h band hm hb, neg_radius]
+  have hd : 0 ≤ 2 * μ.expect h := by positivity
+  constructor
+  · apply div_le_div_of_nonneg_right _ hd
+    exact μ.expect_mono _ _ fun i ↦ μ.expect_mono _ _ fun j ↦
+      (abs_le.mp (lost_bound h y band i j)).1
+  · apply div_le_div_of_nonneg_right _ hd
+    exact μ.expect_mono _ _ fun i ↦ μ.expect_mono _ _ fun j ↦
+      (abs_le.mp (lost_bound h y band i j)).2
+
+/-- Rank first by the observed band, then by a freely chosen within-band score. -/
+def refineBy (s : I → ℝ) (i : I) : Z ×ₗ ℝ := toLex (b i, s i)
+
+/-- Recover the observed band from the lexicographic rank. -/
+def project (x : Z ×ₗ ℝ) : Z := (ofLex x).1
+
+omit [Fintype I] in
+private theorem extremal_pair (i j : I) :
+    lost (refineBy b h) h project i j = spread b h i j ∧
+    lost (refineBy b (-h)) h project i j = -spread b h i j := by
+  by_cases e : b i = b j
+  · rcases lt_trichotomy (h i) (h j) with a | a | a
+    · simp [lost, project, refineBy, pairTerm, cmp, spread, e, Prod.Lex.toLex_lt_toLex,
+        a, not_lt.mpr a.le, abs_of_neg (sub_neg.mpr a)]
+    · simp [lost, project, refineBy, pairTerm, spread, e, a]
+    · simp [lost, project, refineBy, pairTerm, cmp, spread, e, Prod.Lex.toLex_lt_toLex,
+        a, not_lt.mpr a.le, abs_of_pos (sub_pos.mpr a)]
+  · simp [lost, project, refineBy, spread, e]
+
+/-- Both endpoint values are obtained by more detailed rankings that preserve band order. -/
+theorem attained_bounds (hm : 0 < μ.expect h) :
+    concentration μ (refineBy b h) h - concentration μ b h = radius μ b h ∧
+    concentration μ (refineBy b (-h)) h - concentration μ b h = -radius μ b h := by
+  have hp : Monotone (project (Z := Z)) := Prod.Lex.monotone_fst_ofLex
+  constructor
+  · exact (concentration_band_loss μ (refineBy b h) h project hm hp).trans (by
+      unfold radius
+      congr 1
+      exact congrArg μ.expect (funext fun i ↦ congrArg μ.expect
+        (funext fun j ↦ (extremal_pair b h i j).1)))
+  · rw [neg_radius]
+    exact (concentration_band_loss μ (refineBy b (-h)) h project hm hp).trans (by
+      congr 1
+      exact congrArg μ.expect (funext fun i ↦ congrArg μ.expect
+        (funext fun j ↦ (extremal_pair b h i j).2)))
+
+end SharpBounds
 
 end MathEconLib.Examples.Probability.HealthConcentration
