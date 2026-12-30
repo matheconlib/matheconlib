@@ -5,7 +5,7 @@ Authors: Yuanhongde Wang
 -/
 module
 
-import MathEconLib.GameTheory.Strategic.Mixed.Finite
+public import MathEconLib.GameTheory.Strategic.Mixed.Finite
 
 /-!
 # Regression tests for the pure regret table
@@ -18,7 +18,8 @@ open MathEconLib.GameTheory MathEconLib.Probability
 
 namespace MathEconLibTest.GameTheory.RegretPairing
 
-example {I : Type*} {A : I → Type*} [Fintype I] [DecidableEq I]
+/-- The public minimizer theorem is usable without assuming nonempty action types. -/
+public theorem pure_minimum {I : Type*} {A : I → Type*} [Fintype I] [DecidableEq I]
     [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)] (G : StrategicGame I A ℝ)
     (τ : StrategicGame.FiniteMixedStrategy A) (m r c : I → ℝ) :
     ∃ a, IsLeast (Set.range fun ρ ↦ G.regretPairing ρ τ m r c) (G.pureRegretEntry τ r c a) :=
