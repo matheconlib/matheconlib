@@ -2,11 +2,14 @@
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
 Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
+Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
 public import MathEconLib.Mechanism.CyclicMonotonicity
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finset.Prod
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
 import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.PotentialUniqueness
@@ -184,6 +187,100 @@ theorem exists_payment_mem_Icc_iff (h : CyclicallyMonotone v f) (S : Set T)
     · obtain ⟨p, hp⟩ := (exists_payment_iff_cyclicallyMonotone v f).2 h
       exact ⟨p, hp, by simp⟩
     · exact ⟨_, (isGreatest_payment_mem_Icc h hS lower upper hcompat).1⟩
+
+/-- The dual lower envelope gives the least truthful charges on *all* reports.
+The constrained menu need not be finite and the supremum need not be attained. -/
+theorem isLeast_payment_mem_Icc (h : CyclicallyMonotone v f) {S : Set T} (hS : S.Nonempty)
+    (lower upper : T → ℝ)
+    (hcompat : ∀ s ∈ S, ∀ t ∈ S, lower t - upper s ≤
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩) :
+    IsLeast {p : T → ℝ | (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧
+        ∀ t ∈ S, p t ∈ Set.Icc (lower t) (upper t)}
+      fun t ↦ ⨆ s : S, lower s -
+        Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨t⟩ ⟨s⟩ := by
+  let q (s : S) (t : T) := lower s -
+    Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨t⟩ ⟨s⟩
+  have hq (s : S) (x y : T) : q s y - q s x ≤ misreportLoss v f x y := by
+    have hi := (truthful_iff_sub_le_misreportLoss v f _).1 (isLeast_payment h s).1.1 x y
+    dsimp only [q]
+    linarith only [hi]
+  have bound (p : T → ℝ) (hp : ∀ t s, v t (f s) - p s ≤ v t (f t) - p t)
+      (hpS : ∀ t ∈ S, p t ∈ Set.Icc (lower t) (upper t)) (t : T) (s : S) :
+      q s t ≤ p t := by
+    have hd := Quiver.le_pathPotential ((truthful_iff_potential p).1 hp) (a := ⟨t⟩) (t := ⟨s⟩)
+    exact sub_le_comm.mp ((sub_le_sub_right (hpS s s.property).1 _).trans hd)
+  obtain ⟨p, hp, hpS⟩ := (exists_payment_mem_Icc_iff h S lower upper).2 hcompat
+  have : Nonempty S := hS.to_subtype
+  have hb (t : T) : BddAbove (Set.range fun s : S ↦ q s t) := by
+    refine ⟨p t, ?_⟩
+    rintro _ ⟨s, rfl⟩
+    exact bound p hp hpS t s
+  have hle (t : T) (s : S) : q s t ≤ ⨆ r : S, q r t := le_ciSup (hb t) s
+  refine ⟨⟨(truthful_iff_sub_le_misreportLoss v f _).2 ?_, ?_⟩, ?_⟩
+  · intro x y
+    rw [sub_le_iff_le_add]
+    refine ciSup_le fun s ↦ ?_
+    exact (sub_le_iff_le_add.mp (hq s x y)).trans (add_le_add_right (hle x s) _)
+  · intro t ht
+    refine ⟨?_, (ciSup_le (bound p hp hpS t)).trans (hpS t ht).2⟩
+    simpa only [q, h.pathPotential_self, sub_zero] using hle t ⟨t, ht⟩
+  · rintro r ⟨hr, hrS⟩ t
+    exact ciSup_le (bound r hr hrS t)
+
+/-- Worst positive shortfall over ordered pairs. Only the observations are finite;
+the path potential still uses the whole report space. -/
+noncomputable def paymentViolation (v : T → O → ℝ) (f : T → O)
+    {S : Finset T} (hS : S.Nonempty) (lower upper : T → ℝ) : ℝ :=
+  max 0 ((S ×ˢ S).sup' (hS.product hS) fun st ↦ lower st.2 - upper st.1 -
+    Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨st.1⟩ ⟨st.2⟩)
+
+section Relaxation
+
+variable {S : Finset T} (hS : S.Nonempty) (lower upper : T → ℝ)
+
+/-- One ordered pair witnesses every insufficient nonnegative total widening. -/
+theorem exists_paymentViolation_pair :
+    ∃ s ∈ S, ∃ t ∈ S, paymentViolation v f hS lower upper =
+      max 0 (lower t - upper s -
+        Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨s⟩ ⟨t⟩) := by
+  obtain ⟨⟨s, t⟩, hst, he⟩ := Finset.exists_mem_eq_sup' (hS.product hS) fun st ↦
+    lower st.2 - upper st.1 -
+      Quiver.pathPotential (Quiver.Complete.weight (misreportLoss v f)) ⟨st.1⟩ ⟨st.2⟩
+  exact ⟨s, (Finset.mem_product.mp hst).1, t, (Finset.mem_product.mp hst).2, congrArg (max 0) he⟩
+
+/-- Only the total widening matters. In particular, moving just one endpoint costs
+the full violation, whether it is the floor or the ceiling. -/
+theorem exists_payment_relaxed_iff (h : CyclicallyMonotone v f)
+    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    (∃ p : T → ℝ, (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧
+      ∀ t ∈ S, p t ∈ Set.Icc (lower t - a) (upper t + b)) ↔
+      paymentViolation v f hS lower upper ≤ a + b := by
+  refine (exists_payment_mem_Icc_iff h (S : Set T) (fun t ↦ lower t - a)
+    (fun t ↦ upper t + b)).trans ?_
+  rw [paymentViolation, max_le_iff, and_iff_right (add_nonneg ha hb), Finset.sup'_le_iff]
+  constructor
+  · rintro hc ⟨s, t⟩ hst
+    obtain ⟨hs, ht⟩ := Finset.mem_product.mp hst
+    dsimp only
+    linarith only [hc s hs t ht]
+  · intro hc s hs t ht
+    have hst := hc (s, t) (Finset.mem_product.mpr ⟨hs, ht⟩)
+    dsimp only at hst
+    linarith only [hst]
+
+/-- The sharp symmetric relaxation is attained, including when the data already fit. -/
+theorem isLeast_symmetric_payment_relaxation (h : CyclicallyMonotone v f) :
+    IsLeast {δ : ℝ | 0 ≤ δ ∧ ∃ p : T → ℝ,
+        (∀ t s, v t (f s) - p s ≤ v t (f t) - p t) ∧
+        ∀ t ∈ S, p t ∈ Set.Icc (lower t - δ) (upper t + δ)}
+      (paymentViolation v f hS lower upper / 2) := by
+  have hδ : 0 ≤ paymentViolation v f hS lower upper / 2 :=
+    div_nonneg (le_max_left _ _) (by norm_num)
+  refine ⟨⟨hδ, (exists_payment_relaxed_iff hS lower upper h hδ hδ).2 (by linarith)⟩, ?_⟩
+  rintro δ ⟨hd, hp⟩
+  linarith only [(exists_payment_relaxed_iff hS lower upper h hd hd).1 hp]
+
+end Relaxation
 
 /-- **Uniqueness of anchored payments** for one agent. For a cyclically monotone rule, exactly one
 payment schedule makes truthful reporting optimal and vanishes at the anchor `a` if and only if the

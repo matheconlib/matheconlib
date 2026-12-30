@@ -2,7 +2,8 @@
 Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
 Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
+Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
@@ -116,6 +117,25 @@ theorem not_existsUnique_transfer :
   simp only [slice_rule] at this
   rw [pathPotential_low_high, pathPotential_high_low] at this
   norm_num at this
+
+-- Exact observations 0 and 4 overshoot the feasible spread by 2.
+example : paymentViolation value buyIfHigh (Finset.univ_nonempty (α := Bool))
+    (fun b => if b then 4 else 0) (fun b => if b then 4 else 0) / 2 = 1 := by
+  obtain ⟨s, _, t, _, hst⟩ := exists_paymentViolation_pair (v := value) (f := buyIfHigh)
+    (Finset.univ_nonempty (α := Bool)) (fun b => if b then 4 else 0) (fun b => if b then 4 else 0)
+  have h := (isLeast_symmetric_payment_relaxation Finset.univ_nonempty
+    (fun b => if b then 4 else 0) (fun b => if b then 4 else 0) cyclicallyMonotone_buyIfHigh).1
+  obtain ⟨p, hp, hpS⟩ := h.2
+  apply le_antisymm
+  · rw [hst]
+    cases s <;> cases t <;> norm_num [pathPotential_low_high, pathPotential_high_low,
+      cyclicallyMonotone_buyIfHigh.pathPotential_self]
+  · have hx := hp true false
+    norm_num [value, buyIfHigh] at hx
+    have h₁ := (hpS true (Finset.mem_univ _)).1
+    have h₀ := (hpS false (Finset.mem_univ _)).2
+    simp only [ite_true, Bool.false_eq_true, ite_false] at h₁ h₀
+    linarith only [hx, h₁, h₀]
 
 end TwoTypes
 
