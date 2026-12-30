@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 FinanceLib contributors. All rights reserved.
+Copyright (c) 2026 Victor Xiao. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: FinanceLib contributors
+Authors: Victor Xiao
 -/
 module
 
