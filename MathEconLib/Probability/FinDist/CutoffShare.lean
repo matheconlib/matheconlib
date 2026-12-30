@@ -17,8 +17,9 @@ at a given return fill the jump between the strict and weak cumulative probabili
 When the return itself can range over a closed interval, **one** return still suffices
 for every share between the outer bounds: there is no need to mix over returns.
 
-These statements concern participation, not the cost of the lowest fraction of a population
-as in the Lorenz bottom-mass formula. Costs may be negative, tied or have zero probability.
+At a fixed share, `cutoff_cost_le` shows that a cutoff profile minimizes expected cost.
+By `cutoff_cost_eq_iff`, all minimizers agree on positive-mass types away from the cutoff.
+Costs may be negative, tied or have zero probability.
 -/
 
 public section
@@ -109,5 +110,57 @@ theorem exists_cutoff_share_Icc_iff {l u p : ℝ} (hlu : l ≤ u) :
     have hgood : r ∈ good := Finset.mem_filter.mpr
       ⟨hr.1, ⟨Finset.le_max' prev l hlp, hr.2.le.trans htu⟩, h.le.trans (d.probEvent_mono hsub)⟩
     exact hr.2.not_ge (Finset.min'_le good r hgood)
+
+/-- At equal participation, centering costs at the cutoff leaves the cost gap unchanged. -/
+theorem cutoff_cost_sub (t : ℝ) {b u : α → ℝ} (he : d.expect b = d.expect u) :
+    d.expect (fun a ↦ c a * b a) - d.expect (fun a ↦ c a * u a) =
+      d.expect (fun a ↦ (c a - t) * (b a - u a)) := by
+  have scale (f : α → ℝ) : d.expect (fun a ↦ t * f a) = t * d.expect f :=
+    d.expect_smul t f
+  simp only [sub_mul, mul_sub, expect_sub, scale, he]
+  ring
+
+omit [Fintype α] in
+private theorem cutoff_cost_term {t : ℝ} {b u : α → ℝ}
+    (hu : ∀ a, u a ∈ Set.Icc 0 1 ∧ (c a < t → u a = 1) ∧ (t < c a → u a = 0))
+    (hb : ∀ a, b a ∈ Set.Icc 0 1) (a : α) :
+    0 ≤ (c a - t) * (b a - u a) := by
+  rcases lt_trichotomy (c a) t with h | h | h
+  · rw [(hu a).2.1 h]
+    exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr h.le) (sub_nonpos.mpr (hb a).2)
+  · simp [h]
+  · rw [(hu a).2.2 h, sub_zero]
+    exact mul_nonneg (sub_nonneg.mpr h.le) (hb a).1
+
+/-- A cutoff profile minimizes expected participation cost at its own share.
+Costs need not be nonnegative. -/
+theorem cutoff_cost_le {t : ℝ} {b u : α → ℝ}
+    (hu : ∀ a, u a ∈ Set.Icc 0 1 ∧ (c a < t → u a = 1) ∧ (t < c a → u a = 0))
+    (hb : ∀ a, b a ∈ Set.Icc 0 1) (he : d.expect b = d.expect u) :
+    d.expect (fun a ↦ c a * u a) ≤ d.expect (fun a ↦ c a * b a) := by
+  rw [← sub_nonneg, d.cutoff_cost_sub c t he]
+  exact d.expect_nonneg _ (cutoff_cost_term c hu hb)
+
+/-- At the same share, a competitor attains the cutoff cost exactly when it agrees
+with the cutoff profile on all positive-mass types strictly away from the cutoff. -/
+theorem cutoff_cost_eq_iff {t : ℝ} {b u : α → ℝ}
+    (hu : ∀ a, u a ∈ Set.Icc 0 1 ∧ (c a < t → u a = 1) ∧ (t < c a → u a = 0))
+    (hb : ∀ a, b a ∈ Set.Icc 0 1) (he : d.expect b = d.expect u) :
+    d.expect (fun a ↦ c a * b a) = d.expect (fun a ↦ c a * u a) ↔
+      ∀ a, 0 < d.pmf a → c a ≠ t → b a = u a := by
+  rw [← sub_eq_zero, d.cutoff_cost_sub c t he, expect_eq_sum]
+  simp only [smul_eq_mul]
+  rw [Finset.sum_eq_zero_iff_of_nonneg
+    (fun a _ ↦ mul_nonneg (d.nonneg a) (cutoff_cost_term c hu hb a))]
+  constructor
+  · intro h a ha hn
+    have e := (mul_eq_zero.mp (h a (Finset.mem_univ _))).resolve_left ha.ne'
+    exact sub_eq_zero.mp ((mul_eq_zero.mp e).resolve_left (sub_ne_zero.mpr hn))
+  · intro h a _
+    rcases (d.nonneg a).eq_or_lt with ha | ha
+    · rw [← ha, zero_mul]
+    by_cases e : c a = t
+    · simp [e]
+    · simp [h a ha e]
 
 end MathEconLib.Probability.FinDist

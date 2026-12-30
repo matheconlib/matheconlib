@@ -5,7 +5,8 @@ Authors: Yuanhongde Wang
 -/
 module
 
-import MathEconLib
+import MathEconLib.Probability.FinDist.CutoffShare
+import MathEconLib.Probability.FinDist.Lorenz
 
 /-!
 # Public API and boundary cases for cutoff participation
@@ -45,5 +46,34 @@ example {p : ℝ} (hp : 0 < p) :
       ((0 : ℝ) < 1 → b a = 0)) ∧ d.expect b = p := by
   rw [d.exists_cutoff_share_iff (fun _ ↦ 1) (t := 0)]
   norm_num [FinDist.probEvent_eq_sum_ite, hp.ne']
+
+-- The attainable cutoff witness realizes the Lorenz bottom mass and gives a
+-- lower bound for every fractional rule at that share, even with negative costs.
+example {t p : ℝ} (hl : d.probEvent {a | c a < t} ≤ p)
+    (hu : p ≤ d.probEvent {a | c a ≤ t}) :
+    ∃ u : α → ℝ, d.expect u = p ∧ d.expect (fun a ↦ c a * u a) = d.bottomMass c p ∧
+      ∀ b : α → ℝ, (∀ a, b a ∈ Set.Icc 0 1) → d.expect b = p →
+        d.bottomMass c p ≤ d.expect (fun a ↦ c a * b a) := by
+  obtain ⟨u, hc, he⟩ := (d.exists_cutoff_share_iff c (t := t) (p := p)).mpr ⟨hl, hu⟩
+  have atCost : d.expect (fun a ↦ c a * u a) = d.bottomMass c p := by
+    have hw (a : α) : c a * u a = t * u a - max (t - c a) 0 := by
+      rcases lt_trichotomy (c a) t with h | h | h
+      · rw [(hc a).2.1 h, max_eq_left (sub_nonneg.mpr h.le), mul_one, mul_one, sub_sub_cancel]
+      · simp [h]
+      · simp [(hc a).2.2 h, max_eq_right (sub_nonpos.mpr h.le)]
+    have hs : d.expect (fun a ↦ t * u a) = t * d.expect u := d.expect_smul t u
+    simp only [hw, FinDist.expect_sub, hs, he, d.bottomMass_cutoff_eq c hl hu, mul_comm t p]
+  refine ⟨u, he, atCost, ?_⟩
+  intro b hb h
+  rw [← atCost]
+  exact d.cutoff_cost_le c hc hb (h.trans he.symm)
+
+-- Two profiles may differ at every tied type without changing the total cost.
+example (b u : α → ℝ) (hb : ∀ a, b a ∈ Set.Icc 0 1) (hu : ∀ a, u a ∈ Set.Icc 0 1)
+    (he : d.expect b = d.expect u) :
+    d.expect (fun a ↦ -2 * b a) = d.expect (fun a ↦ -2 * u a) := by
+  apply (d.cutoff_cost_eq_iff (fun _ ↦ -2) (t := -2)
+    (fun a ↦ ⟨hu a, by simp, by simp⟩) hb he).mpr
+  exact fun _ _ h ↦ (h rfl).elim
 
 end MathEconLibTest.Probability.CutoffShare
