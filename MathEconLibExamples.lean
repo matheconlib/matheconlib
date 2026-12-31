@@ -78,6 +78,7 @@ public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.PublicChoice.Niskanen
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
@@ -125,6 +126,8 @@ Concrete economic models illustrate the library's definitions and results.
 * In a two-region economy with constant elasticity of substitution two and shipping costs of two
   across regions, at most one third of a change in the log relative producer price passes through
   to the log relative basket price, and strictly less whenever the relative producer price changes.
+* At a point on the axis of Niskanen's (1968) Figure 5, a budget-maximizing bureau leaves more total
+  surplus than a monopoly that charges one price per unit.
 
 ## Tags
 
