@@ -147,6 +147,14 @@ theorem pin_eq_observedHull_of_recession {Y P : Set (Fin n → ℝ)} {v : P → 
   exact MathEconLib.Production.RichPrices.eq_observedHull_of_recession
     hne hc hconv hfree hr hP hrich hdata
 
+theorem pin_eq_observedHull_of_dense_positive_rays {Y P : Set (Fin n → ℝ)} {v : P → ℝ}
+    (hne : Y.Nonempty) (hc : IsClosed Y) (hconv : Convex ℝ Y) (hfree : IsLowerSet Y)
+    (hr : RecessionCondition Y) (hrich : positivePrices n ⊆ closure (priceRays P))
+    (hdata : AttainsReports (fun t : P ↦ dotProductBilin ℝ ℝ t.val) v Y) :
+    Y = observedHull (fun t : P ↦ dotProductBilin ℝ ℝ t.val) v := by
+  exact MathEconLib.Production.RichPrices.eq_observedHull_of_dense_positive_rays
+    hne hc hconv hfree hr hrich hdata
+
 end RichPrices
 
 /-- The observation envelope expands to its bounds. -/

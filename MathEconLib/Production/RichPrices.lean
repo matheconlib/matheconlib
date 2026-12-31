@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -16,13 +16,15 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FunProp
 
-/-! # Identification under rich strictly positive price directions
+/-! # Identification under rich price directions
 
-At a fixed productivity type, the Lean rich-price result specializes Theorem 3(iii) to strictly
-positive observed prices. Their sufficiently rich rays identify a nonempty closed convex production
-set with free disposal and the recession property. The paper also permits observations on the
-boundary of the nonnegative orthant when the reported profits are attained.
-See Victor H. Aguiar, Nail Kashaev and Roy Allen (2023),
+At a fixed productivity type, a nonempty closed convex production set with free disposal
+and the recession property is identified when the observed rays are dense throughout the
+strictly positive orthant and every reported profit is attained. Observations can include
+prices with zero coordinates. The recession condition supplies attainment at strictly
+positive prices.
+
+See Theorem 3(iii) of Victor H. Aguiar, Nail Kashaev and Roy Allen (2023),
 *Prices, Profits, Proxies, and Production*, Journal of Econometrics 235, 666–693.
 [Journal article](https://doi.org/10.1016/j.jeconom.2022.06.007).
 -/
@@ -293,5 +295,37 @@ theorem eq_observedHull_of_recession {Y P : Set (Fin n → ℝ)} {v : P → ℝ}
         exact (hx p.val p.property).trans_eq (he p)
       · intro hx p hp
         exact (hx ⟨p, hp⟩).trans_eq (he ⟨p, hp⟩).symm
+
+/-- Observed price rays dense throughout the strictly positive orthant recover a nonempty
+closed convex technology with free disposal and the recession condition from attained reports.
+The observed set may include prices on the boundary of the nonnegative orthant. -/
+theorem eq_observedHull_of_dense_positive_rays {Y P : Set (Fin n → ℝ)} {v : P → ℝ}
+    (hne : Y.Nonempty) (hc : IsClosed Y) (hconv : Convex ℝ Y) (hfree : IsLowerSet Y)
+    (hr : RecessionCondition Y) (hrich : positivePrices n ⊆ closure (priceRays P))
+    (hdata : AttainsReports (fun t : P ↦ dotProductBilin ℝ ℝ t.val) v Y) :
+    Y = observedHull (fun t : P ↦ dotProductBilin ℝ ℝ t.val) v := by
+  let Q := P ∩ positivePrices n
+  have hQ : Q ⊆ positivePrices n := inter_subset_right
+  have hopen : IsOpen (positivePrices n) := by
+    change IsOpen {p : Fin n → ℝ | ∀ i, p i ∈ Ioi 0}
+    simp only [ofPred_forall]
+    exact isOpen_iInter_of_finite fun i ↦ isOpen_Ioi.preimage (continuous_apply i)
+  have hrays : positivePrices n ∩ priceRays P ⊆ priceRays Q := by
+    rintro q ⟨hq, p, hp, t, ht, rfl⟩
+    have hpos (i : Fin n) : 0 < p i := by
+      by_contra! hi
+      exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos ht.le hi)) (hq i)
+    exact ⟨p, ⟨hp, hpos⟩, t, ht, rfl⟩
+  have hQrich : positivePrices n ⊆ closure (priceRays Q) := by
+    intro p hp
+    exact closure_mono hrays (hopen.inter_closure ⟨hp, hrich hp⟩)
+  let w (p : Q) : ℝ := v ⟨p.val, p.property.1⟩
+  have hobs : AttainsReports (fun t : Q ↦ dotProductBilin ℝ ℝ t.val) w Y :=
+    fun p ↦ hdata ⟨p.val, p.property.1⟩
+  have he := eq_observedHull_of_recession hne hc hconv hfree hr hQ ((rich_iff hQ).2 hQrich) hobs
+  apply Subset.antisymm (subset_observedHull_of_attainsReports _ _ hdata)
+  intro y hy
+  rw [he]
+  exact fun q ↦ hy ⟨q.val, q.property.1⟩
 
 end MathEconLib.Production.RichPrices
