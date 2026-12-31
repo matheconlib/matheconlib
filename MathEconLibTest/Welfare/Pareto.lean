@@ -103,6 +103,37 @@ example :
 
 end AgentRestriction
 
+-- The three-point L is not a rectangle. The test works at its elbow for all
+-- populations. At either tip it works exactly when the obstructed group is empty.
+example (a b : Bool) (hab : a = false ∨ b = false) :
+    let C : Set (Bool × Bool) := {p | p.1 = false ∨ p.2 = false}
+    (∀ (P : I → Preference Bool) (Q : J → Preference Bool),
+      IsParetoEfficient
+          (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) ↔
+        IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b) ↔
+      (Nonempty I → b = false) ∧ (Nonempty J → a = false) := by
+  intro C
+  rw [forall_isParetoEfficient_at_iff_fibers_eq_projections I J (show (a, b) ∈ C from hab)]
+  have h₁ : {u | (u, b) ∈ C} = Prod.fst '' C ↔ b = false := by
+    constructor
+    · intro h
+      have ht : true ∈ {u | (u, b) ∈ C} := by
+        rw [h]
+        exact ⟨(true, false), Or.inr rfl, rfl⟩
+      exact Or.resolve_left ht (by decide : true ≠ false)
+    · intro h
+      exact Set.Subset.antisymm (fun u hu ↦ ⟨(u, b), hu, rfl⟩) (fun _ _ ↦ Or.inr h)
+  have h₂ : {v | (a, v) ∈ C} = Prod.snd '' C ↔ a = false := by
+    constructor
+    · intro h
+      have ht : true ∈ {v | (a, v) ∈ C} := by
+        rw [h]
+        exact ⟨(false, true), Or.inl rfl, rfl⟩
+      exact Or.resolve_right ht (by decide : true ≠ false)
+    · intro h
+      exact Set.Subset.antisymm (fun v hv ↦ ⟨(a, v), hv, rfl⟩) (fun _ _ ↦ Or.inl h)
+  simp only [h₁, h₂]
+
 section Representation
 
 variable {V : I → Type*} [∀ i, Preorder (V i)] (u : (i : I) → X → V i)

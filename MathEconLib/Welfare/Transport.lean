@@ -96,6 +96,64 @@ theorem IsWeaklyParetoEfficient.domRestrict_mono {A B : Set I}
 
 end AgentRestriction
 
+/-- At a fixed feasible outcome, testing the two fibers characterizes joint efficiency
+for every profile exactly when each nonempty group's fiber covers its projection.
+The feasible set need not be a rectangle. For necessity, make one group prefer
+coordinates outside its fiber and the other group indifferent. -/
+theorem forall_isParetoEfficient_at_iff_fibers_eq_projections (I J : Type*)
+    {C : Set (X × Y)} {a : X} {b : Y} (hab : (a, b) ∈ C) :
+    (∀ (P : I → Preference X) (Q : J → Preference Y),
+      IsParetoEfficient
+          (Sum.elim (fun i ↦ (P i).comap Prod.fst) (fun j ↦ (Q j).comap Prod.snd)) C (a, b) ↔
+        IsParetoEfficient P {u | (u, b) ∈ C} a ∧ IsParetoEfficient Q {v | (a, v) ∈ C} b) ↔
+      (Nonempty I → {u | (u, b) ∈ C} = Prod.fst '' C) ∧
+      (Nonempty J → {v | (a, v) ∈ C} = Prod.snd '' C) := by
+  constructor
+  · intro h
+    let T := Preference.ofPreorder (inferInstance : Preorder Prop)
+    constructor
+    · rintro ⟨i⟩
+      refine Set.Subset.antisymm (fun u hu ↦ ⟨(u, b), hu, rfl⟩) ?_
+      rintro _ ⟨⟨u, v⟩, huv, rfl⟩
+      let P : I → Preference X := fun _ ↦ T.comap (fun z ↦ (z, b) ∉ C)
+      let Q : J → Preference Y := fun _ ↦ T.comap (fun _ ↦ True)
+      have he := (h P Q).mpr
+        ⟨⟨hab, fun {_} hz _ _ hn ↦ (hn hz).elim⟩, ⟨hab, fun _ _ _ _ ↦ id⟩⟩
+      by_contra hn
+      exact he.2 (y := (u, v)) huv
+        (fun | .inl _ => fun _ ↦ hn | .inr _ => id) (.inl i) hn hab
+    · rintro ⟨j⟩
+      refine Set.Subset.antisymm (fun v hv ↦ ⟨(a, v), hv, rfl⟩) ?_
+      rintro _ ⟨⟨u, v⟩, huv, rfl⟩
+      let P : I → Preference X := fun _ ↦ T.comap (fun _ ↦ True)
+      let Q : J → Preference Y := fun _ ↦ T.comap (fun z ↦ (a, z) ∉ C)
+      have he := (h P Q).mpr
+        ⟨⟨hab, fun _ _ _ _ ↦ id⟩, ⟨hab, fun {_} hz _ _ hn ↦ (hn hz).elim⟩⟩
+      by_contra hn
+      exact he.2 (y := (u, v)) huv
+        (fun | .inl _ => id | .inr _ => fun _ ↦ hn) (.inr j) hn hab
+  · rintro ⟨h₁, h₂⟩ P Q
+    constructor
+    · intro he
+      refine ⟨⟨hab, ?_⟩, ⟨hab, ?_⟩⟩
+      · intro u hu hw i
+        exact he.2 (y := (u, b)) hu
+          (fun | .inl k => hw k | .inr j => (Q j).le_refl b) (.inl i)
+      · intro v hv hw j
+        exact he.2 (y := (a, v)) hv
+          (fun | .inl i => (P i).le_refl a | .inr k => hw k) (.inr j)
+    · rintro ⟨ha, hb⟩
+      refine ⟨hab, ?_⟩
+      rintro ⟨u, v⟩ huv hw (i | j)
+      · have hu : u ∈ {z | (z, b) ∈ C} := by
+          rw [h₁ ⟨i⟩]
+          exact ⟨(u, v), huv, rfl⟩
+        exact ha.2 hu (fun k ↦ hw (.inl k)) i
+      · have hv : v ∈ {z | (a, z) ∈ C} := by
+          rw [h₂ ⟨j⟩]
+          exact ⟨(u, v), huv, rfl⟩
+        exact hb.2 hv (fun k ↦ hw (.inr k)) j
+
 /-- An efficient action is feasible and yields an efficient outcome among those attainable from
 `C`. Feasibility of the action matters when several actions give the same outcome. -/
 theorem isParetoEfficient_comap_image_iff (f : Y → X) (C : Set Y) (a : Y) :
