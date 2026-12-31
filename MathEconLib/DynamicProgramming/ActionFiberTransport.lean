@@ -36,6 +36,7 @@ variable {S T A B : Type*} [Fintype S] [Fintype T] [DecidableEq T]
 /-- A state map with an exact action-fiber relabeling. No new control model is
 needed; all feasibility, returns and rows are those of the native models. -/
 structure ActionFiberTransport (M : Model S A) (Q : Model T B) (q : S → T) where
+  /-- Statewise bijection between the source and destination feasible action fibers. -/
   action : ∀ s, ↥(M.menu s) ≃ ↥(Q.menu (q s))
   reward_eq : ∀ s (a : ↥(M.menu s)), M.reward s a.val = Q.reward (q s) (action s a).val
   row_eq : ∀ s (a : ↥(M.menu s)), (M.row s a.val).map q = Q.row (q s) (action s a).val
