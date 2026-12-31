@@ -6,7 +6,7 @@ Authors: Bo Cowgill, Jujian Zhang, Scott Duke Kominers, Ruiz Chen
 module
 
 public import MathEconLib.BidderProblem.Basic
-public import MathEconLib.SingleParameter.EnvelopeIC
+public import MathEconLib.Pricing.SingleParameter.EnvelopeIC
 
 /-!
 # Envelope IC (Level 0) for `BidderProblem`
