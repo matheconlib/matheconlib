@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -9,6 +9,7 @@ public import MathEconLib.Production.RichPrices
 public import MathEconLib.Production.CounterfactualProfit
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-! # Rich and sparse price observations
 
@@ -72,6 +73,10 @@ theorem sparse_counterfactual_control :
   have h21 : ∀ i : Fin 2, 0 ≤ (![2, 1] : Fin 2 → ℝ) i := by intro i; fin_cases i <;> norm_num
   simp [h _ _ h11, h _ _ h21, dotProduct, Fin.sum_univ_two]
 
+private theorem monotone_revenue (p : Fin 2 → ℝ) (hp : 0 ≤ p) :
+    Monotone (dotProductBilin ℝ ℝ p) :=
+  fun _ _ hxy ↦ dotProduct_le_dotProduct_of_nonneg_left hxy hp
+
 /-- A single observed profit of one admits counterfactual profit two at `(2,1)`.
 The named finite test supplies all structural properties of the witness technology. -/
 theorem finite_counterfactual :
@@ -80,15 +85,28 @@ theorem finite_counterfactual :
       AttainsReports (fun _ : Unit => dotProductBilin ℝ ℝ ![1, 1]) (fun _ => 1) Y ∧
       ![1, 0] ∈ Firm.profitMaximizers (dotProductBilin ℝ ℝ ![2, 1]) Y ∧
       dotProductBilin ℝ ℝ ![2, 1] (![1, 0] : Fin 2 → ℝ) = 2 := by
-  have hm (p : Fin 2 → ℝ) (hp : ∀ i, 0 ≤ p i) :
-      Monotone (dotProductBilin ℝ ℝ p) := by
-    intro x y hxy
-    change p ⬝ᵥ x ≤ p ⬝ᵥ y
-    exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hxy i) (hp i)
   apply (exists_admissible_counterfactual_iff _ _ _ _ _
-    (fun _ => hm ![1, 1] (by intro i; fin_cases i <;> norm_num))
-    (hm ![2, 1] (by intro i; fin_cases i <;> norm_num))).2
+    (fun _ ↦ monotone_revenue ![1, 1] (by intro i; fin_cases i <;> norm_num))
+    (monotone_revenue ![2, 1] (by intro i; fin_cases i <;> norm_num))).2
   refine ⟨?_, ?_, (fun _ => ![1, 0]), ⟨?_, ?_⟩, ?_⟩ <;>
     simp [dotProduct, Fin.sum_univ_two]
+
+/-- A single observed profit of one at `(1,1)` permits every real profit at `(2,1)`. -/
+theorem scalar_counterfactual (w : ℝ) :
+    ∃ Y : Set (Fin 2 → ℝ), Y.Nonempty ∧ IsClosed Y ∧ Convex ℝ Y ∧ IsLowerSet Y ∧
+      BddAbove Y ∧
+      AttainsReports (fun _ : Unit ↦ dotProductBilin ℝ ℝ ![1, 1]) (fun _ ↦ 1) Y ∧
+      Firm.AttainsProfit (dotProductBilin ℝ ℝ ![2, 1]) Y w := by
+  apply (exists_admissible_counterfactual_profit_iff _ _ _ w
+    (fun _ ↦ monotone_revenue ![1, 1] (by intro i; fin_cases i <;> norm_num))
+    (monotone_revenue ![2, 1] (by intro i; fin_cases i <;> norm_num))).2
+  let z : Fin 2 → ℝ := ![w - 1, 2 - w]
+  have hpz : dotProductBilin ℝ ℝ (![1, 1] : Fin 2 → ℝ) z = 1 := by
+    simp [z, dotProduct, Fin.sum_univ_two]
+    ring
+  have hqz : dotProductBilin ℝ ℝ (![2, 1] : Fin 2 → ℝ) z = w := by
+    simp [z, dotProduct, Fin.sum_univ_two]
+    ring
+  exact ⟨⟨z, fun _ ↦ hpz.le, hqz⟩, fun _ ↦ ⟨z, fun _ ↦ hpz.le, hpz, hqz.le⟩⟩
 
 end MathEconLibExamples.Production.Recovery

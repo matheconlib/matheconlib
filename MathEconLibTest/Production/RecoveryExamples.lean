@@ -45,4 +45,11 @@ theorem pin_finite_counterfactual :
       dotProductBilin ℝ ℝ ![2, 1] (![1, 0] : Fin 2 → ℝ) = 2 := by
   apply MathEconLibExamples.Production.Recovery.finite_counterfactual
 
+theorem pin_scalar_counterfactual (w : ℝ) :
+    ∃ Y : Set (Fin 2 → ℝ), Y.Nonempty ∧ IsClosed Y ∧ Convex ℝ Y ∧ IsLowerSet Y ∧
+      BddAbove Y ∧
+      AttainsReports (fun _ : Unit ↦ dotProductBilin ℝ ℝ ![1, 1]) (fun _ ↦ 1) Y ∧
+      Firm.AttainsProfit (dotProductBilin ℝ ℝ ![2, 1]) Y w :=
+  MathEconLibExamples.Production.Recovery.scalar_counterfactual w
+
 end MathEconLibTest.Production.RecoveryExamples
