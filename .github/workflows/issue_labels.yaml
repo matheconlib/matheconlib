@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 2
     permissions:
       issues: write
+      pull-requests: write
     concurrency:
       group: author-labels-${{ github.event.issue.number }}
       queue: max

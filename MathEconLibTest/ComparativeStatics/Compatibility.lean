@@ -155,6 +155,28 @@ example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → Pref
           (∀ s ∈ D, t ≤ s → a ≤ x s) → a = y t) :=
   @unique_monotone_maximizer_iff
 
+example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → CompletePreference X},
+    (∀ t, Quasisupermodular (R t : Preference X)) →
+    (SingleCrossing fun t ↦ (R t : Preference X)) → ∀ {S : T → Set X},
+      (∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t')) →
+      (∀ t, (S t).Finite) → (∀ t, (S t).Nonempty) →
+      ∀ {D : Set T} {x : T → X}, MonotoneOn x D →
+        (∀ t ∈ D, x t ∈ maximizers (R t) (S t)) →
+        ∃ y : T → X, IsLeast {z | Monotone z ∧ Set.EqOn z x D ∧
+          ∀ t, z t ∈ maximizers (R t) (S t)} y :=
+  @exists_least_monotone_maximizer_extension
+
+example : ∀ {X : Type u} {T : Type v} [Lattice X] [Preorder T] {R : T → CompletePreference X},
+    (∀ t, Quasisupermodular (R t : Preference X)) →
+    (SingleCrossing fun t ↦ (R t : Preference X)) → ∀ {S : T → Set X},
+      (∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t')) →
+      (∀ t, (S t).Finite) → (∀ t, (S t).Nonempty) →
+      ∀ {D : Set T} {x : T → X}, MonotoneOn x D →
+        (∀ t ∈ D, x t ∈ maximizers (R t) (S t)) →
+        ∃ y : T → X, IsGreatest {z | Monotone z ∧ Set.EqOn z x D ∧
+          ∀ t, z t ∈ maximizers (R t) (S t)} y :=
+  @exists_greatest_monotone_maximizer_extension
+
 /-! ## The paper's statement -/
 
 /-- Theorem 4 for a real-valued objective, with the paper's `≤` and `<` clauses. -/

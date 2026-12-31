@@ -3,8 +3,8 @@
 # Paths not listed here have no default reviewer.
 
 # Single-parameter layer
-/MathEconLib/SingleParameter/     @bocowgill
-/MathEconLibTest/SingleParameter/ @bocowgill
+/MathEconLib/Pricing/SingleParameter/     @bocowgill
+/MathEconLibTest/Pricing/SingleParameter/ @bocowgill
 
 # Lean engineering and the Mathlib interface
 /.github/                @Ruizsolveall
@@ -15,5 +15,5 @@
 /MathEconLib/ForMathlib/ @Ruizsolveall
 
 # Stochastic orders and affiliation
-/MathEconLib/ValueDistribution/StochasticDominance.lean @Ruizsolveall
+/MathEconLib/Pricing/ValueDistribution/StochasticDominance.lean @Ruizsolveall
 /MathEconLib/Auction/Affiliation/                      @Ruizsolveall
