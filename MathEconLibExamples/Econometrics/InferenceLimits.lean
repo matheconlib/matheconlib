@@ -25,30 +25,32 @@ Five econometric designs in which every region with a uniform coverage guarantee
 of models is unbounded with probability at least `1 - α` at some law. All apply
 `MathEconLib.Statistics.InferenceLimits`.
 
-* **Difference-in-differences without parallel trends** (`did_isBounded_le`). The data identify the
-  pretrend and the sum of the effect and the posttreatment trend. If nothing links the two trends,
-  the region is unbounded even when the pretrend is exactly zero. This is an instance of
-  `linear_isBounded_le`, which covers any linear target that is not identified in a linear system
-  with unrestricted coefficients.
+* **Difference-in-differences without parallel trends** (`did_isBounded_le`). The sampling law
+  depends on the pretrend and on the sum of the effect and the posttreatment trend. If the
+  posttreatment trend is unrestricted, the region is unbounded even when the pretrend is exactly
+  zero. This is an instance of `linear_isBounded_le`, which covers any linear target that is not
+  identified in a linear system with unrestricted coefficients.
 * **Weak instruments** (`weakIV_isBounded_le`, `weakIV_unbounded_pos`). The data are estimated
   reduced-form and first-stage vectors with additive errors, whose joint density is continuous and
   does not depend on the parameters. Coverage of the slope at every nonzero first stage forces
   unbounded regions when the first stage is zero, and with positive probability at every first stage
-  if the density is also positive everywhere.
-* **Sharp regression discontinuity** (`rd_isBounded_le`). The regression functions on the two sides
-  of the cutoff are infinitely differentiable, without a bound on their derivatives. A steep change
-  near the cutoff can mimic or hide any jump.
-* **Average treatment effects** (`ate_isBounded_le`). In a randomized experiment with i.i.d.
-  outcomes in each arm and only finite means, a rare unit with an extreme outcome can account for
-  any average effect.
+  if the density is also positive everywhere and `α < 1`.
+* **Sharp regression discontinuity** (`rd_isBounded_le`). Outcomes are an additive location
+  function of the running variable plus an error. The location functions on the two sides of the
+  cutoff are infinitely differentiable, without a bound on their derivatives. A steep change near
+  the cutoff can mimic or hide any jump between them.
+* **Average treatment effects** (`ate_isBounded_le`). With independent i.i.d. samples from the two
+  arms of a randomized experiment and only finite means, a rare unit with an extreme outcome can
+  account for any average effect.
 * **Means** (`mean_isBounded_le`, `exists_lt_mean_error`). The same holds for the mean of an i.i.d.
   sample. No estimator of the mean has a uniform error bound over the laws with a finite mean.
 
 The designs differ in why inference fails. Without parallel trends, different effects are exactly
 observationally equivalent. With weak instruments, identification is lost at a point of the
-parameter space. In the other three designs the target is identified (for the jump, when there are
-units arbitrarily close to the cutoff on both sides), but it is not continuous in the distance
-between laws.
+parameter space. In the other three designs the target is point identified when the data can reveal
+it: for the jump, when units fall arbitrarily close to the cutoff on both sides with positive
+probability, for the average treatment effect, when both arms have observations, and for the mean,
+when the sample is nonempty. It is still not continuous in the distance between laws.
 
 In the last three designs, the region contains each fixed real number `m` with probability at least
 `1 - α`. The probability is for one `m` at a time, so the region need not equal the whole line with
@@ -57,9 +59,9 @@ probability at least `1 - α`. Failure probabilities are outer probabilities, as
 
 These results do not depend on how the region is built. They say that it must sometimes be
 unbounded, not what shape it has. They concern coverage that holds uniformly over the stated class.
-A restriction that links the two trends, a lower bound on the first stage, a bound on the
-derivatives of the regression functions, or a bound on the tails of the outcomes changes the class
-and can remove the conclusion.
+A restriction on the posttreatment trend, either directly or through the pretrend, a lower bound on
+the first stage, a bound on the derivatives of the location functions, or a bound on the tails of
+the outcomes changes the class and can remove the conclusion.
 
 ## References
 
@@ -80,7 +82,7 @@ Discontinuity Design", *Econometric Theory* 34(3), 694-703,
 [doi:10.1017/S0266466617000196](https://doi.org/10.1017/S0266466617000196): in finite samples, no
 test of a given jump has power above its size. Both papers consider i.i.d. samples and classes of
 joint laws of the running variable and the outcome. Here the joint law of the running variables and
-errors is fixed, only the regression functions vary, and they need not be bounded. Theorem 4.2 of
+errors is fixed, only the location functions vary, and they need not be bounded. Theorem 4.2 of
 Kamat (2018) shows that bounds that are uniform over the class, including bounds on the derivatives,
 allow a test with uniform asymptotic size control.
 
@@ -177,9 +179,11 @@ theorem linear_exists_half_le (h : ¬ A.ker ≤ L.ker) (f : X → V) (b : B) (r 
 
 /-- Difference-in-differences without parallel trends. The coefficients are the effect `τ`, the
 differential trend `pre` before treatment, and the differential trend `post` that would have
-occurred without treatment. The data identify only `pre` and `τ + post`. If a region covers `τ`
+occurred without treatment. The sampling law depends on `(pre, τ + post)`. If a region covers `τ`
 whatever the two trends are, it is bounded with probability at most `α`, even when the pretrend is
-exactly zero. A finite region needs a restriction that links `post` to `pre`. -/
+exactly zero. The reason is that even exact observation of `(p, s)` leaves every `τ` compatible,
+with `post = s - τ`. Linking `post` to `pre` is one way to restrict the effect. A direct bound
+`|post| ≤ B` is another, since it restricts `τ` to `[s - B, s + B]`. -/
 theorem did_isBounded_le {law : ℝ × ℝ → Measure X} [∀ p, IsProbabilityMeasure (law p)]
     {C : X → Set ℝ} {α : ℝ}
     (hC : ∀ τ pre post : ℝ, (law (pre, τ + post)).real {x | τ ∉ C x} ≤ α) (p : ℝ × ℝ) :
@@ -221,7 +225,7 @@ theorem isProbabilityMeasure_estimateLaw (h1 : ∫⁻ z, f z = 1) (γ π : ι �
 
 /-- With a continuous error density, the law of the estimates is setwise continuous in its
 center. -/
-theorem tendsto_estimateLaw (hf : Continuous f) (hfin : ∀ z, f z ≠ ∞) (h1 : ∫⁻ z, f z = 1)
+theorem tendsto_estimateLaw (hf : Continuous f) (h1 : ∫⁻ z, f z = 1)
     {γ π : ℕ → ι → ℝ} {γ₀ π₀ : ι → ℝ} (hγ : Tendsto γ atTop (𝓝 γ₀)) (hπ : Tendsto π atTop (𝓝 π₀))
     {A : Set ((ι → ℝ) × (ι → ℝ))} (hA : MeasurableSet A) :
     Tendsto (fun n ↦ (estimateLaw f (γ n) (π n)).real A) atTop
@@ -231,14 +235,15 @@ theorem tendsto_estimateLaw (hf : Continuous f) (hfin : ∀ z, f z ≠ ∞) (h1 
   exact tendsto_measureReal_withDensity (g := fun n z ↦ f (z - (γ n, π n)))
     (g₀ := fun z ↦ f (z - (γ₀, π₀)))
     (fun n ↦ (hf.comp (continuous_id.sub continuous_const)).measurable)
-    (hf.comp (continuous_id.sub continuous_const)).measurable (fun _ ↦ hfin _)
-    (fun z ↦ (hf.tendsto _).comp (tendsto_const_nhds.sub (hγ.prodMk_nhds hπ))) hA
+    (hf.comp (continuous_id.sub continuous_const)).measurable
+    (Eventually.of_forall fun z ↦
+      (hf.tendsto _).comp (tendsto_const_nhds.sub (hγ.prodMk_nhds hπ))) hA
 
 /-- Suppose a region covers the slope `β` at every nonzero first stage `π`, where the reduced form
 is `β • π`. If the first stage is zero, the region is bounded with probability at most `α`, whatever
 the reduced form `γ`. When `γ ≠ 0`, this limit cannot satisfy `γ = β • π` for any `β`, so it is not
 a model in which `β` has a meaning, but the bound still holds there. -/
-theorem weakIV_isBounded_le [Nonempty ι] (hf : Continuous f) (hfin : ∀ z, f z ≠ ∞)
+theorem weakIV_isBounded_le [Nonempty ι] (hf : Continuous f)
     (h1 : ∫⁻ z, f z = 1) {C : (ι → ℝ) × (ι → ℝ) → Set ℝ} {α : ℝ}
     (hC : ∀ (β : ℝ) (π : ι → ℝ), π ≠ 0 → (estimateLaw f (β • π) π).real {z | β ∉ C z} ≤ α)
     (γ : ι → ℝ) : (estimateLaw f γ 0).real {z | Bornology.IsBounded (C z)} ≤ α := by
@@ -254,12 +259,12 @@ theorem weakIV_isBounded_le [Nonempty ι] (hf : Continuous f) (hfin : ∀ z, f z
     have hπ : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • (1 : ι → ℝ)) atTop (𝓝 0) := by
       simpa using hs.smul_const (1 : ι → ℝ)
     exact measureReal_notMem_le
-      (fun A hA ↦ tendsto_estimateLaw hf hfin h1 (by simpa using hπ.const_smul β) hπ hA)
+      (fun A hA ↦ tendsto_estimateLaw hf h1 (by simpa using hπ.const_smul β) hπ hA)
       fun n ↦ hC β _ (smul_ne_zero (inv_ne_zero (hp n)) one_ne_zero)
   · -- the slope `n + 1` with first stage `γ / (n + 1)` keeps the reduced form at `γ`
     refine measureReal_isBounded_le (τ := fun n : ℕ ↦ (n : ℝ) + 1)
       (P := fun n ↦ estimateLaw f γ (((n : ℝ) + 1)⁻¹ • γ))
-      (fun A hA ↦ tendsto_estimateLaw hf hfin h1 tendsto_const_nhds
+      (fun A hA ↦ tendsto_estimateLaw hf h1 tendsto_const_nhds
         (by simpa using hs.smul_const γ) hA) ?_ fun n ↦ ?_
     · rw [← tendsto_norm_atTop_iff_cobounded]
       exact tendsto_norm_atTop_atTop.comp
@@ -270,7 +275,7 @@ theorem weakIV_isBounded_le [Nonempty ι] (hf : Continuous f) (hfin : ∀ z, f z
 /-- If the error density is also positive everywhere, the region is unbounded with positive
 probability at every reduced form and first stage, however strong the instruments. The conclusion
 gives a measurable event, so it does not rest on outer probability. -/
-theorem weakIV_unbounded_pos [Nonempty ι] (hf : Continuous f) (hfin : ∀ z, f z ≠ ∞)
+theorem weakIV_unbounded_pos [Nonempty ι] (hf : Continuous f)
     (hpos : ∀ z, f z ≠ 0) (h1 : ∫⁻ z, f z = 1) {C : (ι → ℝ) × (ι → ℝ) → Set ℝ} {α : ℝ}
     (hα : α < 1)
     (hC : ∀ (β : ℝ) (π : ι → ℝ), π ≠ 0 → (estimateLaw f (β • π) π).real {z | β ∉ C z} ≤ α)
@@ -278,7 +283,7 @@ theorem weakIV_unbounded_pos [Nonempty ι] (hf : Continuous f) (hfin : ∀ z, f 
       MeasurableSet F ∧ 0 < (estimateLaw f γ π).real F := by
   have := isProbabilityMeasure_estimateLaw h1
   refine exists_measurableSet_subset_compl_pos (P₀ := estimateLaw f 0 0) ?_ hα
-    (weakIV_isBounded_le hf hfin h1 hC 0)
+    (weakIV_isBounded_le hf h1 hC 0)
   exact (withDensity_absolutelyContinuous _ _).trans (withDensity_absolutelyContinuous'
     (hf.comp (continuous_id.sub continuous_const)).measurable.aemeasurable
     (Eventually.of_forall fun _ ↦ hpos _))
@@ -293,7 +298,7 @@ open scoped ContDiff
 
 variable {ι : Type*} [Finite ι]
 
-/-- The regression function that equals `g₀` below the cutoff `c` and `g₁` from `c` on. -/
+/-- The location function that equals `g₀` below the cutoff `c` and `g₁` from `c` on. -/
 def cutoffRegression (c : ℝ) (g₀ g₁ : ℝ → ℝ) (x : ℝ) : ℝ := if x < c then g₀ x else g₁ x
 
 /-- The sample of running variables and outcomes built from running variables and errors. -/
@@ -353,12 +358,18 @@ theorem tendsto_map_rdSample {ρ : Measure (ι → ℝ × ℝ)} [IsProbabilityMe
 variable {ρ : Measure (ι → ℝ × ℝ)} [IsProbabilityMeasure ρ] {c : ℝ} {C : (ι → ℝ × ℝ) → Set ℝ}
   {α : ℝ}
 
-/-- Sharp regression discontinuity. The running variables and errors have a known joint law `ρ`,
-and no running variable equals the cutoff `c` with positive probability. The errors need not be
-independent or normal. Suppose a region covers the jump `g₁ c - g₀ c` for all infinitely
-differentiable regression functions `g₀` and `g₁`. Then for each fixed `m`, it misses `m` with
-probability at most `α`, whatever the true jump. A steep change arbitrarily close to the cutoff
-moves the jump to `m`, but few units are close enough to reveal it. -/
+/-- Sharp regression discontinuity. The running variables and errors have a known joint law `ρ`, and
+no running variable equals the cutoff `c` with positive probability. The errors need not be
+independent or normal. Outcomes are the additive location function `g₀` below the cutoff, or `g₁`
+from the cutoff on, plus the error. Suppose a region covers the jump `g₁ c - g₀ c` for all
+infinitely differentiable `g₀` and `g₁`. Then for each fixed `m`, it misses `m` with probability at
+most `α`, whatever the true jump. A steep change arbitrarily close to the cutoff moves the jump to
+`m`, but few units are close enough to reveal it.
+
+The jump in the location functions need not be the jump in the conditional mean of the outcome. If
+both functions are zero and the error is `1` from the cutoff on and `0` below it, the first is zero
+and the second is one. The two agree when the outcome is integrable and the conditional mean of the
+error is continuous at the cutoff. -/
 theorem rd_notMem_le (hc : ∀ i, ρ {z | (z i).1 = c} = 0)
     (hC : ∀ g₀ g₁ : ℝ → ℝ, ContDiff ℝ ∞ g₀ → ContDiff ℝ ∞ g₁ →
       (ρ.map (rdSample c g₀ g₁)).real {x | g₁ c - g₀ c ∉ C x} ≤ α)
@@ -378,8 +389,8 @@ theorem rd_notMem_le (hc : ∀ i, ρ {z | (z i).1 = c} = 0)
       ring
     simpa only [hjump] using hC g₀ (g n) h₀ (hg n)
 
-/-- Hence the region is bounded with probability at most `α`, whatever the regression functions. A
-bounded region with a guarantee needs a bound on how fast the regression functions can change. -/
+/-- Hence the region is bounded with probability at most `α`, whatever the location functions. A
+bound on their derivatives is one way to rule out the local perturbations used by the proof. -/
 theorem rd_isBounded_le (hc : ∀ i, ρ {z | (z i).1 = c} = 0)
     (hC : ∀ g₀ g₁ : ℝ → ℝ, ContDiff ℝ ∞ g₀ → ContDiff ℝ ∞ g₁ →
       (ρ.map (rdSample c g₀ g₁)).real {x | g₁ c - g₀ c ∉ C x} ≤ α)
@@ -504,32 +515,19 @@ theorem exists_lt_mean_notMem (hb : ∀ x, Bornology.IsBounded (C x)) (hα : α 
   simp only [hb, ofPred_true, probReal_univ] at h
   linarith
 
-/-- No estimator of the mean has a uniform error bound: for every `r` and every `c < 1 / 2`, its
-error is at least `r` with probability above `c` under some law with a finite mean. -/
-theorem exists_lt_mean_error (f : (ι → ℝ) → ℝ) {r c : ℝ} (hr : 0 ≤ r) (hc : c < 1 / 2) :
+/-- No estimator of the mean has a uniform error bound: for every `r` and every `c < 1`, its
+error exceeds `r` with probability above `c` under some law with a finite mean. -/
+theorem exists_lt_mean_error (f : (ι → ℝ) → ℝ) {r c : ℝ} (hc : c < 1) :
     ∃ P : Measure ℝ, IsProbabilityMeasure P ∧ Integrable id P ∧
-      c < (Measure.pi fun _ : ι ↦ P).real {x | r ≤ |f x - ∫ y, y ∂P|} := by
-  have hP : Integrable id (Measure.dirac (0 : ℝ)) := integrable_dirac (by simp)
-  obtain ⟨Q, hQ, hint, hmean, hle⟩ := exists_mean_eq_near (ι := ι) (Measure.dirac 0) hP (2 * r)
-    (δ := (1 - 2 * c) / 2) (by linarith)
-  have h := one_le_measureReal_half_dist_le_add 
-    (fun A _ ↦ measureReal_le_add_of_smul_le (by linarith) hle A) f 0 (2 * r)
-  have hd : dist 0 (2 * r) / 2 = r := by
-    rw [Real.dist_eq, zero_sub, abs_neg, abs_of_nonneg (by linarith)]
-    ring
-  rw [hd] at h
-  by_contra! H
-  have h₁ := H _ inferInstance hP
-  have h₂ := H Q hQ hint
-  rw [hmean] at h₂
-  simp only [integral_dirac] at h₁
-  simp only [Real.dist_eq] at h
-  linarith
+      c < (Measure.pi fun _ : ι ↦ P).real {x | r < |f x - ∫ y, y ∂P|} := by
+  simpa only [Metric.mem_closedBall, Real.dist_eq, abs_sub_comm, not_le] using
+    exists_lt_mean_notMem (C := fun x ↦ Metric.closedBall (f x) r)
+      (fun _ ↦ Metric.isBounded_closedBall) hc
 
-/-- A randomized experiment with i.i.d. outcomes from `P₁` in the treated arm and `P₀` in the
-control arm. If a region covers the average treatment effect for all outcome laws with finite means,
-then for each fixed `m` it misses `m` with probability at most `α`, whatever the true effect. A rare
-treated unit with an extreme outcome can account for any effect. -/
+/-- A randomized experiment with independent i.i.d. samples, from `P₁` in the treated arm and from
+`P₀` in the control arm. If a region covers the average treatment effect for all outcome laws with
+finite means, then for each fixed `m` it misses `m` with probability at most `α`, whatever the true
+effect. A rare treated unit with an extreme outcome can account for any effect. -/
 theorem ate_notMem_le {κ : Type*} [Fintype κ] {C : (ι → ℝ) × (κ → ℝ) → Set ℝ}
     (hC : ∀ P₁ P₀ : Measure ℝ, IsProbabilityMeasure P₁ → IsProbabilityMeasure P₀ →
       Integrable id P₁ → Integrable id P₀ →

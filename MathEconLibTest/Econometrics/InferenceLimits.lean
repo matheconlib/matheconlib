@@ -162,19 +162,18 @@ example {C : (Unit → ℝ) × (Unit → ℝ) → Set ℝ} {α : ℝ} (hα : α 
       (estimateLaw normalErrors (β • π) π).real {z | β ∉ C z} ≤ α) :
     ∃ F ⊆ {z | ¬ Bornology.IsBounded (C z)},
       MeasurableSet F ∧ 0 < (estimateLaw normalErrors 0 fun _ ↦ 100).real F := by
-  refine weakIV_unbounded_pos ?_ (fun z ↦ ?_) (fun z ↦ ?_) lintegral_normalErrors hα hC _ _
+  refine weakIV_unbounded_pos ?_ (fun z ↦ ?_) lintegral_normalErrors hα hC _ _
   · have hc : Continuous (gaussianPDF 0 1) := by
       unfold gaussianPDF gaussianPDFReal
       exact ENNReal.continuous_ofReal.comp (by fun_prop)
     exact (hc.comp (by fun_prop)).ennreal_mul (hc.comp (by fun_prop))
       (fun _ ↦ .inr ENNReal.ofReal_ne_top) fun _ ↦ .inr ENNReal.ofReal_ne_top
-  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   · exact mul_ne_zero (gaussianPDF_pos _ one_ne_zero _).ne' (gaussianPDF_pos _ one_ne_zero _).ne'
 
 /-! ### Regression discontinuity with normal running variables and errors -/
 
 /-- With independent standard normal running variables and errors and cutoff zero, the region for
-the jump is bounded with probability at most `α` even when both regression functions are zero. -/
+the jump is bounded with probability at most `α` even when both location functions are zero. -/
 example {n : ℕ} {C : (Fin n → ℝ × ℝ) → Set ℝ} {α : ℝ}
     (hC : ∀ g₀ g₁ : ℝ → ℝ, ContDiff ℝ ∞ g₀ → ContDiff ℝ ∞ g₁ →
       ((Measure.pi fun _ ↦ (gaussianReal 0 1).prod (gaussianReal 0 1)).map

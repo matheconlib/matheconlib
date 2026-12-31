@@ -56,7 +56,9 @@ The laws in a sequence describe different parameter values in one fixed experime
 not a sample size.
 
 Closeness is stated as `P.real A ≤ Q.real A + d` for measurable `A`. For probability measures this
-says that the total variation distance is at most `d`. The limit theorems need only convergence on
+says that `P` and `Q` differ by at most `d` on every event, which is the total variation distance in
+the convention with values in `[0, 1]`. Mathlib's `MeasureTheory.tvDist` takes values in `[0, 2]`,
+so the condition is `MeasureTheory.tvDist P Q / 2 ≤ d`. The limit theorems need only convergence on
 each measurable set. `tendsto_measureReal_of_le_add` and `tendsto_measureReal_withDensity` give
 sufficient conditions.
 
@@ -290,12 +292,12 @@ theorem tendsto_measureReal_of_le_add {P : ℕ → Measure X} {P₀ : Measure X}
     rw [probReal_compl_eq_one_sub hA, probReal_compl_eq_one_sub hA] at this
     linarith
 
-/-- Scheffé's lemma: probability measures whose densities converge pointwise to a probability
-density converge on every measurable set. -/
+/-- Scheffé's lemma: probability measures whose densities converge almost everywhere to a
+probability density converge on every measurable set. -/
 theorem tendsto_measureReal_withDensity {μ : Measure X} {g : ℕ → X → ℝ≥0∞} {g₀ : X → ℝ≥0∞}
     [∀ n, IsProbabilityMeasure (μ.withDensity (g n))] [IsProbabilityMeasure (μ.withDensity g₀)]
-    (hg : ∀ n, Measurable (g n)) (hg₀ : Measurable g₀) (hfin : ∀ x, g₀ x ≠ ∞)
-    (h : ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x))) {A : Set X} (hA : MeasurableSet A) :
+    (hg : ∀ n, Measurable (g n)) (hg₀ : Measurable g₀)
+    (h : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x))) {A : Set X} (hA : MeasurableSet A) :
     Tendsto (fun n ↦ (μ.withDensity (g n)).real A) atTop (𝓝 ((μ.withDensity g₀).real A)) := by
   have hint : ∫⁻ x, g₀ x ∂μ ≠ ∞ := by
     rw [← setLIntegral_univ, ← withDensity_apply _ .univ]
@@ -305,8 +307,9 @@ theorem tendsto_measureReal_withDensity {μ : Measure X} {g : ℕ → X → ℝ�
     simpa using tendsto_lintegral_of_dominated_convergence (μ := μ)
       (F := fun n x ↦ g₀ x - g n x) (f := fun _ ↦ 0) g₀ (fun n ↦ hg₀.sub (hg n))
       (fun n ↦ Eventually.of_forall fun x ↦ tsub_le_self) hint
-      (Eventually.of_forall fun x ↦ by
-        simpa using ENNReal.Tendsto.sub (tendsto_const_nhds (x := g₀ x)) (h x) (Or.inl (hfin x)))
+      (by
+        filter_upwards [h, ae_lt_top hg₀ hint] with x hx hfin
+        simpa using ENNReal.Tendsto.sub (tendsto_const_nhds (x := g₀ x)) hx (Or.inl hfin.ne))
   refine tendsto_measureReal_of_le_add (δ := fun n ↦ (∫⁻ x, (g₀ x - g n x) ∂μ).toReal)
     (by simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hl)
     (fun n B hB ↦ ?_) hA
