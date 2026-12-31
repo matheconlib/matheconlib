@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Bo Cowgill, Sven Benson
+Authors: Daniel Lyng, Bo Cowgill, Sven Benson, Tetsuya Kaji
 -/
 module
 
@@ -166,9 +166,9 @@ lemma expect_lt_expect_iff_of_le_on_support (d : FinDist α) {f g : α → V}
     exact (Finset.sum_congr rfl fun a ha ↦
       congrArg _ (((h a ha).lt_or_eq.resolve_left (hn a ha)).symm)).not_gt
   · rintro ⟨a, ha, hlt⟩
+    let : PosSMulStrictMono ℝ V := PosSMulMono.toPosSMulStrictMono
     exact Finset.sum_lt_sum (fun b hb ↦ smul_le_smul_of_nonneg_left (h b hb) (d.nonneg b))
-      ⟨a, ha, (smul_le_smul_of_nonneg_left hlt.le (d.nonneg a)).lt_of_ne
-        fun he ↦ hlt.ne (smul_right_injective V (Finset.mem_filter.mp ha).2.ne' he)⟩
+      ⟨a, ha, smul_lt_smul_of_pos_left hlt (Finset.mem_filter.mp ha).2⟩
 
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/

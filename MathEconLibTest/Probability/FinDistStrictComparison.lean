@@ -1,9 +1,9 @@
 /-
-Copyright (c) 2026 Yuanhongde Wang. All rights reserved.
+Copyright (c) 2026 Yuanhongde Wang, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yuanhongde Wang
+Authors: Yuanhongde Wang, Tetsuya Kaji
 -/
-import MathEconLib.Probability.FinDist.Expect
+import MathEconLib
 
 /-!
 # Strict comparison of expectations on the support
