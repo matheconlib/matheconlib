@@ -56,6 +56,28 @@ example [Fintype N] {P : IncompleteProfile N X} (hP : P ∈ boundedConsideration
     ¬ (quotaStrict P q a b ∧ quotaStrict P q b c ∧ quotaStrict P q c a) :=
   not_three_cycle_quotaStrict_of_capacity_two hP hq hab hbc hac
 
+example [Fintype N] {q : ℕ} (hq : 0 < q) (E : Finset (X × X)) :
+    (∃ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ u v, quotaStrict P q u v ↔ (u, v) ∈ E) ↔
+      (∀ e ∈ E, e.1 ≠ e.2) ∧ q * E.card ≤ Fintype.card N :=
+  exists_profile_quotaStrict_iff_of_capacity_two hq E
+
+example [Fintype N] {q : ℕ} (hq : 0 < q) {r : ℕ} (hr : 2 ≤ r) (f : Fin r → X)
+    (hf : Function.Injective f) :
+    (∃ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ t : Fin r, quotaStrict P q (f t) (f ⟨(t.val + 1) % r, Nat.mod_lt _ (by omega)⟩)) ↔
+      q * r ≤ Fintype.card N :=
+  exists_simple_cycle_quotaStrict_iff_of_capacity_two hq hr f hf
+
+example [Fintype N] {q : ℕ} (hq : 0 < q) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    (∀ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ x y z : X,
+          (x = y ∨ quotaStrict P q x y) →
+          (y = z ∨ quotaStrict P q y z) →
+          (x = z ∨ quotaStrict P q x z)) ↔
+      Fintype.card N < 2 * q :=
+  forall_transitive_quotaRefl_iff_of_capacity_two hq hab hac hbc
+
 example [Nonempty N] [Nontrivial N] [Nontrivial X] {k : ℕ} (hk : 2 ≤ k) :
     ∃ F : IncompleteSocialWelfareFunction (boundedConsiderationProfiles N X k),
       IsIncompleteAnonymous F ∧

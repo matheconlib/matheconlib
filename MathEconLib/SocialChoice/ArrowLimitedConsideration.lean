@@ -34,10 +34,13 @@ whether society must output a complete ranking and which Pareto condition is imp
    nondictatorial aggregation. At consideration capacity `k = 2`, strict supporters of any two
    distinct non-trivial pairs are disjoint, so every quota rule with `2 * q > |N|`—and in
    particular **simple majority** (`2 * supporters > |N|`)—is automatically a transitive,
-   antisymmetric `Preference X` for arbitrary alternative sets `X`. Moreover, any quota with
-   `3 * q > |N|` eliminates all simple directed cycles of length at least three, independent of
-   `|X|`. For arbitrary capacity `k`, unanimity (and nonempty oligarchies) still yields an
-   incomplete Pareto, IIA rule.
+   antisymmetric `Preference X` for arbitrary alternative sets `X`. More generally, a finite
+   directed edge set `E` is the exact `q`-quota strict graph of some capacity-2 profile (`q > 0`)
+   if and only if `E` is loopless and `q * |E| ≤ |N|`. This edge-conservation law gives sharp
+   arbitrary cycle-length thresholds (`q * r ≤ |N|` for directed `r`-cycles) and proves that
+   `|N| < 2 * q` is necessary as well as sufficient for universal transitivity of the reflexive
+   `q`-quota relation whenever `|X| ≥ 3`. For arbitrary capacity `k`, unanimity (and nonempty
+   oligarchies) still yields an incomplete Pareto, IIA rule.
 
 ## Main definitions
 
@@ -58,8 +61,13 @@ whether society must output a complete ranking and which Pareto condition is imp
   impossibility under informed Pareto even without social completeness.
 * `exists_majority_incompleteRule_capacityTwo`: anonymous, neutral, Pareto, IIA, nondictatorial
   simple-majority aggregation at capacity `2`.
-* `not_simple_cycle_quotaStrict_of_capacity_two`: cycle-freeness of `q`-quota comparisons at
-  capacity `2` whenever `3 * q > |N|`.
+* `exists_profile_quotaStrict_iff_of_capacity_two`: exact combinatorial characterization of
+  realizable `q`-quota strict graphs at capacity `2` (`E` loopless and `q * |E| ≤ |N|`).
+* `exists_simple_cycle_quotaStrict_iff_of_capacity_two`,
+  `not_simple_cycle_quotaStrict_of_capacity_two`: sharp `r`-cycle realizability and elimination
+  thresholds at capacity `2`.
+* `forall_transitive_quotaRefl_iff_of_capacity_two`: necessity and sufficiency of `|N| < 2 * q`
+  for universal transitivity of the reflexive `q`-quota relation at capacity `2`.
 * `exists_unanimity_incompleteRule_boundedConsideration`: anonymous, neutral, Pareto, IIA,
   nondictatorial unanimity aggregation for arbitrary capacity `k ≥ 2`.
 
@@ -792,6 +800,262 @@ theorem exists_majority_incompleteRule_capacityTwo [Fintype N] [Nontrivial N] [N
 to `y`. -/
 def quotaStrict [Fintype N] (P : IncompleteProfile N X) (q : ℕ) (y x : X) : Prop :=
   q ≤ (incompleteSupporters P x y).card
+
+/-- At consideration capacity `2`, every voter strictly supports at most one ordered pair of
+alternatives, so the supporter sets of any two distinct ordered pairs are disjoint. -/
+theorem disjoint_incompleteSupporters_of_capacity_two_ne [Fintype N]
+    {P : IncompleteProfile N X} (hP : P ∈ boundedConsiderationProfiles N X 2)
+    {u₁ v₁ u₂ v₂ : X} (hne : (u₁, v₁) ≠ (u₂, v₂)) :
+    Disjoint (incompleteSupporters P v₁ u₁) (incompleteSupporters P v₂ u₂) := by
+  classical
+  refine Finset.disjoint_left.2 fun i hi₁ hi₂ => ?_
+  have h₁ : u₁ ≺[P i] v₁ := mem_incompleteSupporters.1 hi₁
+  have h₂ : u₂ ≺[P i] v₂ := mem_incompleteSupporters.1 hi₂
+  have hne₁ : u₁ ≠ v₁ := fun h => by subst h; exact (P i).lt_irrefl u₁ h₁
+  have hne₂ : u₂ ≠ v₂ := fun h => by subst h; exact (P i).lt_irrefl u₂ h₂
+  obtain ⟨C, hCcard, hCmem⟩ := hP i
+  have h₁C := hCmem u₁ v₁ hne₁ h₁.1
+  have h₂C := hCmem u₂ v₂ hne₂ h₂.1
+  have hsub : ({u₁, v₁} : Finset X) ⊆ C := by
+    intro w hw
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl
+    · exact h₁C.1
+    · exact h₁C.2
+  have hpair_card : ({u₁, v₁} : Finset X).card = 2 := Finset.card_pair hne₁
+  have hCeq : ({u₁, v₁} : Finset X) = C :=
+    Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hu₂ : u₂ ∈ ({u₁, v₁} : Finset X) := hCeq ▸ h₂C.1
+  have hv₂ : v₂ ∈ ({u₁, v₁} : Finset X) := hCeq ▸ h₂C.2
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hu₂ hv₂
+  rcases hu₂ with rfl | rfl <;> rcases hv₂ with rfl | rfl
+  · exact hne₂ rfl
+  · exact hne rfl
+  · exact (P i).lt_asymm h₁ h₂
+  · exact hne₂ rfl
+
+private theorem mul_card_le_of_quotaStrict_subset [Fintype N]
+    {P : IncompleteProfile N X} (hP : P ∈ boundedConsiderationProfiles N X 2)
+    {q : ℕ} {E : Finset (X × X)} :
+    ∀ S : Finset N,
+      (∀ e ∈ E, quotaStrict P q e.1 e.2 ∧ incompleteSupporters P e.2 e.1 ⊆ S) →
+      q * E.card ≤ S.card := by
+  classical
+  induction E using Finset.induction with
+  | empty =>
+    intro S _
+    simp
+  | @insert a E ha ih =>
+    intro S hS
+    have ha_spec := hS a (Finset.mem_insert_self a E)
+    have hih := ih (S \ incompleteSupporters P a.2 a.1) (fun e he => by
+      have he_spec := hS e (Finset.mem_insert_of_mem he)
+      refine ⟨he_spec.1, Finset.subset_sdiff.2 ⟨he_spec.2, ?_⟩⟩
+      exact disjoint_incompleteSupporters_of_capacity_two_ne hP (fun h => by
+        have hea : e = a := by rw [← Prod.eta e, h, Prod.eta a]
+        exact ha (hea ▸ he)))
+    have hcard_sdiff :
+        (S \ incompleteSupporters P a.2 a.1).card + (incompleteSupporters P a.2 a.1).card =
+          S.card :=
+      Finset.card_sdiff_add_card_eq_card ha_spec.2
+    rw [Finset.card_insert_of_notMem ha, Nat.mul_add, Nat.mul_one]
+    have hqa : q ≤ (incompleteSupporters P a.2 a.1).card := ha_spec.1
+    omega
+
+/-- **Edge-conservation bound at capacity `2`**: for any finite set `E` of ordered pairs cleared
+by a `q`-quota rule on a capacity-2 profile, `q * |E| ≤ |N|`. -/
+theorem mul_card_le_of_quotaStrict_of_capacity_two [Fintype N]
+    {P : IncompleteProfile N X} (hP : P ∈ boundedConsiderationProfiles N X 2)
+    {q : ℕ} {E : Finset (X × X)} (hE : ∀ e ∈ E, quotaStrict P q e.1 e.2) :
+    q * E.card ≤ Fintype.card N := by
+  simpa using mul_card_le_of_quotaStrict_subset hP Finset.univ
+    (fun e he => ⟨hE e he, Finset.subset_univ _⟩)
+
+/-- **Combinatorial characterization of capacity-2 quota graphs**: for any positive quota `q`, a
+finite directed edge set `E` is the exact `q`-quota strict relation of some capacity-2
+limited-consideration profile if and only if `E` is loopless and `q * |E| ≤ |N|`. -/
+theorem exists_profile_quotaStrict_iff_of_capacity_two [Fintype N] {q : ℕ} (hq : 0 < q)
+    (E : Finset (X × X)) :
+    (∃ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ u v, quotaStrict P q u v ↔ (u, v) ∈ E) ↔
+      (∀ e ∈ E, e.1 ≠ e.2) ∧ q * E.card ≤ Fintype.card N := by
+  classical
+  constructor
+  · rintro ⟨P, hP, hiff⟩
+    refine ⟨?_, mul_card_le_of_quotaStrict_of_capacity_two hP (fun e he => (hiff e.1 e.2).2 he)⟩
+    intro e he heq
+    have hqle : q ≤ (incompleteSupporters P e.2 e.1).card := (hiff e.1 e.2).2 he
+    have hemp : incompleteSupporters P e.2 e.1 = ∅ :=
+      Finset.eq_empty_of_forall_notMem fun i hi => by
+        have hlt : e.1 ≺[P i] e.2 := mem_incompleteSupporters.1 hi
+        rw [heq] at hlt
+        exact (P i).lt_irrefl e.2 hlt
+    rw [hemp, Finset.card_empty] at hqle
+    omega
+  · rintro ⟨hloop, hbound⟩
+    let eN : N ≃ Fin (Fintype.card N) := Fintype.equivFin N
+    let eE : E ≃ Fin E.card := E.equivFin
+    let P : IncompleteProfile N X := fun i =>
+      if h : (eN i).val / q < E.card then
+        let edge := (eE.symm ⟨(eN i).val / q, h⟩).1
+        singlePairPreference edge.1 edge.2
+      else
+        incomparablePreference
+    have hP : P ∈ boundedConsiderationProfiles N X 2 := by
+      intro i
+      by_cases h : (eN i).val / q < E.card
+      · let edge := (eE.symm ⟨(eN i).val / q, h⟩).1
+        refine ⟨{edge.1, edge.2}, Finset.card_le_two, ?_⟩
+        intro x y hxy hle
+        simp only [P, h, ↓reduceDIte, singlePairPreference_le_iff] at hle
+        rcases hle with rfl | ⟨rfl, rfl⟩
+        · exact (hxy rfl).elim
+        · simp [edge]
+      · refine ⟨∅, by simp, ?_⟩
+        intro x y hxy hle
+        simp only [P, h, ↓reduceDIte, incomparablePreference_le_iff] at hle
+        exact (hxy hle).elim
+    refine ⟨P, hP, fun u v => ?_⟩
+    constructor
+    · intro hqv
+      have hpos : 0 < (incompleteSupporters P v u).card := lt_of_lt_of_le hq hqv
+      obtain ⟨i, hi⟩ := Finset.card_pos.1 hpos
+      have hlt : u ≺[P i] v := mem_incompleteSupporters.1 hi
+      by_cases h : (eN i).val / q < E.card
+      · simp only [P, h, ↓reduceDIte] at hlt
+        have hle := hlt.1
+        simp only [singlePairPreference_le_iff] at hle
+        rcases hle with rfl | ⟨hu, hv⟩
+        · exact ((singlePairPreference _ _).lt_irrefl u hlt).elim
+        · have hmem := (eE.symm ⟨(eN i).val / q, h⟩).2
+          have hpair : (u, v) = (eE.symm ⟨(eN i).val / q, h⟩).1 := Prod.ext hu hv
+          exact hpair ▸ hmem
+      · simp only [P, h, ↓reduceDIte] at hlt
+        exact (not_incomparablePreference_lt u v hlt).elim
+    · intro huv
+      let idx : Fin E.card := eE ⟨(u, v), huv⟩
+      let f : Fin q → N := fun r =>
+        eN.symm ⟨q * idx.val + r.val, by
+          have h1 : idx.val + 1 ≤ E.card := idx.isLt
+          have h2 : q * (idx.val + 1) ≤ q * E.card := Nat.mul_le_mul_left q h1
+          have h3 : q * idx.val + r.val < q * (idx.val + 1) := by
+            rw [Nat.mul_add, Nat.mul_one]
+            exact Nat.add_lt_add_left r.isLt _
+          omega⟩
+      have hf_inj : Function.Injective f := by
+        intro r₁ r₂ hEq
+        have hfin := congrArg Fin.val (eN.symm.injective hEq)
+        dsimp [f] at hfin
+        exact Fin.ext (by omega)
+      have hf_mem : ∀ r : Fin q, f r ∈ incompleteSupporters P v u := by
+        intro r
+        rw [mem_incompleteSupporters]
+        have hdiv : (eN (f r)).val / q = idx.val := by
+          simp only [f, Equiv.apply_symm_apply]
+          rw [Nat.mul_add_div hq, Nat.div_eq_of_lt r.isLt, Nat.add_zero]
+        have hlt_card : (eN (f r)).val / q < E.card := by
+          rw [hdiv]
+          exact idx.isLt
+        have hedge : (eE.symm ⟨(eN (f r)).val / q, hlt_card⟩).1 = (u, v) := by
+          have hfin : (⟨(eN (f r)).val / q, hlt_card⟩ : Fin E.card) = idx := Fin.ext hdiv
+          rw [hfin]
+          simp [idx]
+        have hpi : P (f r) = singlePairPreference u v := by
+          simp only [P, hlt_card, ↓reduceDIte, hedge]
+        rw [hpi]
+        exact singlePairPreference_lt (hloop (u, v) huv)
+      have hsub : Finset.univ.image f ⊆ incompleteSupporters P v u := by
+        intro i hi
+        rcases Finset.mem_image.1 hi with ⟨r, _, rfl⟩
+        exact hf_mem r
+      have hcard_img : (Finset.univ.image f).card = q := by
+        rw [Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_fin]
+      unfold quotaStrict
+      calc
+        q = (Finset.univ.image f).card := hcard_img.symm
+        _ ≤ (incompleteSupporters P v u).card := Finset.card_le_card hsub
+
+/-- **Sharp cycle-length threshold at capacity `2`**: for any `r ≥ 2` distinct alternatives and
+positive quota `q`, a directed `r`-cycle clears the `q`-quota at some capacity-2 profile if and
+only if `q * r ≤ |N|`. -/
+theorem exists_simple_cycle_quotaStrict_iff_of_capacity_two [Fintype N] {q : ℕ} (hq : 0 < q)
+    {r : ℕ} (hr : 2 ≤ r) (f : Fin r → X) (hf : Function.Injective f) :
+    (∃ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ t : Fin r, quotaStrict P q (f t) (f ⟨(t.val + 1) % r, Nat.mod_lt _ (by omega)⟩)) ↔
+      q * r ≤ Fintype.card N := by
+  classical
+  let edge : Fin r → X × X := fun t => (f t, f ⟨(t.val + 1) % r, Nat.mod_lt _ (by omega)⟩)
+  have hedge_inj : Function.Injective edge := by
+    intro t₁ t₂ h
+    exact hf (congrArg Prod.fst h)
+  let E : Finset (X × X) := Finset.univ.image edge
+  have hEcard : E.card = r := by
+    rw [Finset.card_image_of_injective _ hedge_inj, Finset.card_univ, Fintype.card_fin]
+  have hEloop : ∀ e ∈ E, e.1 ≠ e.2 := by
+    intro e he
+    rcases Finset.mem_image.1 he with ⟨t, _, rfl⟩
+    intro heq
+    have hidx := congrArg Fin.val (hf heq)
+    dsimp [edge] at hidx
+    by_cases hlast : t.val + 1 < r
+    · rw [Nat.mod_eq_of_lt hlast] at hidx
+      omega
+    · have hEq : t.val + 1 = r := by omega
+      rw [hEq, Nat.mod_self] at hidx
+      omega
+  constructor
+  · rintro ⟨P, hP, hcyc⟩
+    have hbound := mul_card_le_of_quotaStrict_of_capacity_two hP (E := E) (by
+      intro e he
+      rcases Finset.mem_image.1 he with ⟨t, _, rfl⟩
+      exact hcyc t)
+    rwa [hEcard] at hbound
+  · intro hbound
+    have hEbound : q * E.card ≤ Fintype.card N := by rwa [hEcard]
+    obtain ⟨P, hP, hiff⟩ :=
+      (exists_profile_quotaStrict_iff_of_capacity_two hq E).2 ⟨hEloop, hEbound⟩
+    refine ⟨P, hP, fun t => (hiff _ _).2 (Finset.mem_image.2 ⟨t, Finset.mem_univ _, rfl⟩)⟩
+
+/-- **Sharpness of the above-half transitivity threshold at capacity `2`**: with at least three
+distinct alternatives and any positive quota `q`, the raw reflexive `q`-quota relation
+`x = y ∨ quotaStrict P q x y` is transitive across all capacity-2 profiles if and only if
+`|N| < 2 * q`. -/
+theorem forall_transitive_quotaRefl_iff_of_capacity_two [Fintype N] {q : ℕ} (hq : 0 < q)
+    {a b c : X} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    (∀ P ∈ boundedConsiderationProfiles N X 2,
+        ∀ x y z : X,
+          (x = y ∨ quotaStrict P q x y) →
+          (y = z ∨ quotaStrict P q y z) →
+          (x = z ∨ quotaStrict P q x z)) ↔
+      Fintype.card N < 2 * q := by
+  classical
+  constructor
+  · intro htrans
+    by_contra hle
+    have h2q : q * 2 ≤ Fintype.card N := by omega
+    let E : Finset (X × X) := {(a, b), (b, c)}
+    have hpair_ne : (a, b) ≠ (b, c) := fun h => hab (congrArg Prod.fst h)
+    have hEcard : E.card = 2 := Finset.card_pair hpair_ne
+    have hEloop : ∀ e ∈ E, e.1 ≠ e.2 := by
+      intro e he
+      simp only [E, Finset.mem_insert, Finset.mem_singleton] at he
+      rcases he with rfl | rfl
+      · exact hab
+      · exact hbc
+    have hEbound : q * E.card ≤ Fintype.card N := by rwa [hEcard]
+    obtain ⟨P, hP, hiff⟩ :=
+      (exists_profile_quotaStrict_iff_of_capacity_two hq E).2 ⟨hEloop, hEbound⟩
+    have hab_q : quotaStrict P q a b := (hiff a b).2 (by simp [E])
+    have hbc_q : quotaStrict P q b c := (hiff b c).2 (by simp [E])
+    rcases htrans P hP a b c (Or.inr hab_q) (Or.inr hbc_q) with hEq | hac_q
+    · exact hac hEq
+    · have hmem : (a, c) ∈ E := (hiff a c).1 hac_q
+      simp only [E, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hmem
+      rcases hmem with ⟨_, hEq⟩ | ⟨hEq, _⟩
+      · exact hbc hEq.symm
+      · exact hab hEq
+  · intro hlt P hP x y z hxy hyz
+    exact (capacityTwoQuotaRule q hlt ⟨P, hP⟩).le_trans hxy hyz
 
 /-- At capacity `2`, if `|N| < 3 * q`, no directed three-step path `a → b → c → d` with distinct
 `a, b, c` and `b ≠ d, c ≠ d` can clear the quota `q`. -/

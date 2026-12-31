@@ -27,6 +27,7 @@ complete or an incomplete social preference.
   `Preference X`.
 * `considerationPreference C R`: restrict a preference `R` to pairs inside a consideration set `C`,
   leaving all non-reflexive comparisons outside `C` incomparable.
+* `incomparablePreference`: the trivial preference leaving every distinct pair incomparable.
 * `singlePairPreference x y`: the preference that strictly ranks `y` above `x` and leaves every
   other distinct pair incomparable.
 * `boundedConsiderationProfiles N X k`: profiles in which each agent only compares alternatives
@@ -169,6 +170,23 @@ theorem considerationPreference_antisymm {C : Set X} {R : Preference X} [Std.Ant
   · rcases hyx with rfl | ⟨_, _, hyx⟩
     · rfl
     · exact antisymm hxy hyx
+
+/-- The trivial preference leaving every pair of distinct alternatives incomparable. -/
+def incomparablePreference : Preference X where
+  le u v := u = v
+  isPreorder :=
+    { refl := fun _ => rfl
+      trans := fun _ _ _ huv hvw => huv.trans hvw }
+
+@[simp]
+theorem incomparablePreference_le_iff {u v : X} :
+    u ≼[(incomparablePreference : Preference X)] v ↔ u = v :=
+  Iff.rfl
+
+theorem not_incomparablePreference_lt (u v : X) :
+    ¬ (u ≺[(incomparablePreference : Preference X)] v) := by
+  rintro ⟨rfl, h⟩
+  exact h rfl
 
 /-- The incomplete preference that strictly prefers `y` to `x` and leaves every other pair of
 distinct alternatives incomparable. -/

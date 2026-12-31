@@ -247,13 +247,20 @@ formalize three regimes:
   contradict transitivity (`not_isInformedPareto_of_isIncompleteIIA`).
 * **Incomplete social rules with majority allowing (possibility).** Allowing an incomplete
   transitive social preference under unanimous weak Pareto restores anonymous, neutral, IIA,
-  nondictatorial rules. At capacity `2`, strict supporters of any two distinct consecutive pairs
-  are disjoint, so every quota rule with `2 * q > |N|`—in particular **simple majority**
-  (`capacityTwoMajorityRule`)—is automatically a transitive, antisymmetric `Preference X` for
-  arbitrary agendas `X` (`exists_majority_incompleteRule_capacityTwo`). Any quota with
-  `3 * q > |N|` eliminates all simple directed cycles of length at least three, independent of
-  `|X|` (`not_simple_cycle_quotaStrict_of_capacity_two`). For any capacity `k ≥ 2`, unanimity
-  (`unanimityIncompleteRule`) also satisfies all five properties.
+  nondictatorial rules. At capacity `2`, each voter strictly supports at most one ordered pair,
+  so the supporter sets of distinct ordered pairs are pairwise disjoint. Every quota rule with
+  `2 * q > |N|`—in particular **simple majority** (`capacityTwoMajorityRule`)—is therefore
+  automatically a transitive, antisymmetric `Preference X` for arbitrary agendas `X`
+  (`exists_majority_incompleteRule_capacityTwo`). More generally, a finite directed edge set `E`
+  is the exact `q`-quota strict graph of some capacity-2 profile (`q > 0`) if and only if `E` is
+  loopless and `q * |E| ≤ |N|` (`exists_profile_quotaStrict_iff_of_capacity_two`). This
+  edge-conservation law gives sharp arbitrary `r`-cycle thresholds (`q * r ≤ |N|`,
+  `exists_simple_cycle_quotaStrict_iff_of_capacity_two`), shows `3 * q > |N|` eliminates all
+  simple directed cycles of length at least three independent of `|X|`
+  (`not_simple_cycle_quotaStrict_of_capacity_two`), and establishes that `|N| < 2 * q` is
+  necessary as well as sufficient for universal transitivity of the reflexive `q`-quota relation
+  whenever `|X| ≥ 3` (`forall_transitive_quotaRefl_iff_of_capacity_two`). For any capacity
+  `k ≥ 2`, unanimity (`unanimityIncompleteRule`) also satisfies all five properties.
 
 Concrete finite applications are checked in
 [`ArrowLimitedConsideration.lean`](../MathEconLibExamples/SocialChoice/ArrowLimitedConsideration.lean)

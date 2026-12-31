@@ -161,4 +161,24 @@ theorem no_four_cycle_five_voters_quota_two
   not_simple_cycle_quotaStrict_of_capacity_two hP (q := 2) (by decide) (r := 4) (by decide)
     id Function.injective_id
 
+/-- On eight voters with capacity `2` and quota `2`, the directed `4`-cycle over `Fin 4` is
+realizable (`2 * 4 ≤ 8`), whereas on seven voters it is impossible (`2 * 4 > 7`). -/
+theorem exists_four_cycle_eight_voters_quota_two :
+    ∃ P ∈ boundedConsiderationProfiles (Fin 8) (Fin 4) 2,
+      ∀ t : Fin 4, quotaStrict P 2 t ⟨(t.val + 1) % 4, Nat.mod_lt _ (by decide)⟩ :=
+  (exists_simple_cycle_quotaStrict_iff_of_capacity_two (N := Fin 8) (X := Fin 4) (q := 2)
+    (by decide) (r := 4) (by decide) id Function.injective_id).2 (by decide)
+
+/-- On four voters and three alternatives at capacity `2`, the reflexive `2`-quota relation (`50%`)
+fails universal transitivity (`2 * 2 ≤ 4`), matching the sharp `|N| < 2 * q` threshold. -/
+theorem not_forall_transitive_four_voters_quota_two :
+    ¬ ∀ P ∈ boundedConsiderationProfiles (Fin 4) (Fin 3) 2,
+        ∀ x y z : Fin 3,
+          (x = y ∨ quotaStrict P 2 x y) →
+          (y = z ∨ quotaStrict P 2 y z) →
+          (x = z ∨ quotaStrict P 2 x z) := by
+  rw [forall_transitive_quotaRefl_iff_of_capacity_two (N := Fin 4) (X := Fin 3) (q := 2)
+    (by decide) (a := 0) (b := 1) (c := 2) (by decide) (by decide) (by decide)]
+  decide
+
 end MathEconLibExamples.SocialChoice.ArrowLimitedConsideration
