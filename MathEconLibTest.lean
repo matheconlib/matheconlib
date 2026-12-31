@@ -208,11 +208,6 @@ import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.ScoringRule.Contract
 import MathEconLibTest.ScoringRule.Finite
 import MathEconLibTest.ScoringRule.Regression
-import MathEconLibTest.SingleParameter.BeckerCrime
-import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
-import MathEconLibTest.ValueDistribution.Compatibility
-import MathEconLibTest.ValueDistribution.Examples
-import MathEconLibTest.ValueDistribution.UniformPricing
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
