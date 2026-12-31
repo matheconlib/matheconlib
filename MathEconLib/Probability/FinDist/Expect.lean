@@ -173,11 +173,13 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
 
 end Ordered
 
-/-- Equality in monotonicity of expectation is equivalent to equality on the support. -/
+/-- For payoffs ordered on the support, their expectations are equal exactly when
+they agree on the support. -/
 lemma expect_eq_expect_iff_of_le_on_support [PartialOrder V]
-    [IsOrderedCancelAddMonoid V] [PosSMulMono ℝ V]
+    [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
     (d : FinDist α) {f g : α → V} (h : ∀ a ∈ d.support, f a ≤ g a) :
     d.expect f = d.expect g ↔ ∀ a ∈ d.support, f a = g a := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
   simp only [expect_eq_sum_support]
   rw [Finset.sum_eq_sum_iff_of_le fun a ha ↦
     smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)]
