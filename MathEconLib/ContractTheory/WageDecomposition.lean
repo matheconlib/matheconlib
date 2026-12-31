@@ -72,8 +72,8 @@ theorem Participates.joint_wage_eq_iff
   have htI : ∀ x, 0 < (P a).pmf x → t x ∈ I := fun x _ ↦ (ht x).1
   have hle := fun x ↦ (ht x).le_expect hI hr hm (hw x)
   have hmin := hp'.le_expect_wage hI hr hm hb he htI
-  have hcmp := (P a).expect_eq_iff_of_le_on_support t (fun x ↦ (Q x).expect (w ∘ Prod.mk x))
-    (fun x _ ↦ hle x)
+  have hcmp := (P a).expect_eq_expect_iff_of_le_on_support
+    (f := t) (g := fun x ↦ (Q x).expect (w ∘ Prod.mk x)) (fun x _ ↦ hle x)
   simp only [FinDist.support, Finset.mem_filter, Finset.mem_univ, true_and] at hcmp
   rw [← hp'.expect_wage_eq_iff hI hr hm hb he htI, expect_jointSignal]
   constructor

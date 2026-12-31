@@ -56,7 +56,8 @@ theorem agentUtility_jointSignal (c : A → ℝ)
   rw [agentUtility, agentUtility, expect_jointSignal]
   exact congrArg (· - c a) (congrArg (P a).expect (funext fun x ↦ (ht x).2))
 
-/-- Expected wage savings are the expected row risk premium. -/
+/-- Expected wage savings equal the expected row wage reduction. When each `t x` is a row
+certainty equivalent, the corresponding reduction is the conditional risk premium. -/
 theorem jointSignal_savings (a : A) (w : X × Y → ℝ) (t : X → ℝ) :
     (jointSignal P Q a).expect w - (P a).expect t =
       (P a).expect (fun x ↦ (Q x).expect (w ∘ Prod.mk x) - t x) := by
@@ -70,8 +71,8 @@ theorem jointSignal_strict_savings_iff (a : A)
       ∃ x, 0 < (P a).pmf x ∧ t x < (Q x).expect (w ∘ Prod.mk x) := by
   rw [expect_jointSignal]
   simpa only [FinDist.support, Finset.mem_filter, Finset.mem_univ, true_and] using
-    (P a).expect_lt_iff_of_le_on_support t (fun x ↦ (Q x).expect (w ∘ Prod.mk x))
-      (fun x _ ↦ hle x)
+    (P a).expect_lt_expect_iff_of_le_on_support
+      (f := t) (g := fun x ↦ (Q x).expect (w ∘ Prod.mk x)) (fun x _ ↦ hle x)
 
 /-- A feasible output-only wage preserves weak IC and participation at every outside option
 and weakly reduces expected wages under every effort. Only supported signal wages matter. -/

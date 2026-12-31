@@ -37,10 +37,8 @@ expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum
 * `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
-* `FinDist.expect_lt_iff_of_le_on_support`: For ordered real payoffs, expectation is strictly
-  ordered exactly when the payoffs are strictly ordered at some supported point.
-* `FinDist.expect_eq_iff_of_le_on_support`: Under the same ordering, equality of expectations
-  is equivalent to agreement on the support.
+* `FinDist.expect_lt_expect_iff_of_le_on_support`: Under weak dominance on the support, strict
+  comparison of expectations is equivalent to strict comparison at some supported outcome.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -155,6 +153,23 @@ lemma expect_mono_of_support (d : FinDist α) (f g : α → V)
   simp only [expect_eq_sum_support]
   exact Finset.sum_le_sum fun a ha ↦ smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)
 
+/-- For payoffs ordered on the support, the expectations are strictly ordered exactly when the
+payoffs are strictly ordered at some outcome of the support. -/
+lemma expect_lt_expect_iff_of_le_on_support (d : FinDist α) {f g : α → V}
+    (h : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f < d.expect g ↔ ∃ a ∈ d.support, f a < g a := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
+  simp only [expect_eq_sum_support]
+  constructor
+  · contrapose!
+    intro hn
+    exact (Finset.sum_congr rfl fun a ha ↦
+      congrArg _ (((h a ha).lt_or_eq.resolve_left (hn a ha)).symm)).not_gt
+  · rintro ⟨a, ha, hlt⟩
+    exact Finset.sum_lt_sum (fun b hb ↦ smul_le_smul_of_nonneg_left (h b hb) (d.nonneg b))
+      ⟨a, ha, (smul_le_smul_of_nonneg_left hlt.le (d.nonneg a)).lt_of_ne
+        fun he ↦ hlt.ne (smul_right_injective V (Finset.mem_filter.mp ha).2.ne' he)⟩
+
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/
 lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
@@ -177,33 +192,18 @@ lemma expect_le_expect_of_support_max {d : FinDist α} {f : α → V}
 
 end Ordered
 
-/-- For real payoffs ordered on the support, expectations are strictly ordered exactly when the
-payoffs are strictly ordered at some supported point. -/
-lemma expect_lt_iff_of_le_on_support (d : FinDist α) (f g : α → ℝ)
-    (hfg : ∀ a ∈ d.support, f a ≤ g a) :
-    d.expect f < d.expect g ↔ ∃ a ∈ d.support, f a < g a := by
-  constructor
-  · intro h
-    by_contra! hn
-    exact h.not_ge (d.expect_mono_of_support g f hn)
-  · rintro ⟨a, ha, h⟩
-    simp only [expect_eq_sum_support, smul_eq_mul]
-    exact Finset.sum_lt_sum
-      (fun b hb ↦ mul_le_mul_of_nonneg_left (hfg b hb) (d.nonneg b))
-      ⟨a, ha, mul_lt_mul_of_pos_left h (Finset.mem_filter.mp ha).2⟩
-
-/-- For real payoffs ordered on the support, equal expectations are equivalent to agreement on
-the support. -/
-lemma expect_eq_iff_of_le_on_support (d : FinDist α) (f g : α → ℝ)
-    (hfg : ∀ a ∈ d.support, f a ≤ g a) :
+/-- For payoffs ordered on the support, their expectations are equal exactly when
+they agree on the support. -/
+lemma expect_eq_expect_iff_of_le_on_support [PartialOrder V]
+    [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
+    (d : FinDist α) {f g : α → V} (h : ∀ a ∈ d.support, f a ≤ g a) :
     d.expect f = d.expect g ↔ ∀ a ∈ d.support, f a = g a := by
-  constructor
-  · intro he a ha
-    refine (hfg a ha).antisymm (le_of_not_gt fun h ↦ ?_)
-    exact ((d.expect_lt_iff_of_le_on_support f g hfg).mpr ⟨a, ha, h⟩).ne he
-  · intro he
-    simp only [expect_eq_sum_support]
-    exact Finset.sum_congr rfl fun a ha ↦ by rw [he a ha]
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
+  simp only [expect_eq_sum_support]
+  rw [Finset.sum_eq_sum_iff_of_le fun a ha ↦
+    smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)]
+  exact forall_congr' fun a ↦ forall_congr' fun ha ↦
+    smul_right_inj (Finset.mem_filter.mp ha).2.ne'
 
 end Module
 
