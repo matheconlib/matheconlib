@@ -64,6 +64,7 @@ import MathEconLibTest.ForMathlib.BirkhoffHopf
 import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.LogicalCompactness.Compatibility
+import MathEconLibTest.ForMathlib.MeasureTheory.ClosedSelection
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Optimization.QuadraticKnapsack

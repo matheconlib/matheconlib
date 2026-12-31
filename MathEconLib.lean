@@ -94,6 +94,7 @@ public import MathEconLib.ForMathlib.LogicalCompactness
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.ClosedSelection
 public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
