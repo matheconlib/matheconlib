@@ -22,6 +22,20 @@ open MathEconLib.Examples.Econometrics
 namespace EconometricsCompatibility
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+section
+
+variable {ι : Type*} [Finite ι]
+
+example (x : ι → E) : (Submodule.span ℝ (Set.range x)).HasOrthogonalProjection :=
+  hasOrthogonalProjection_span_range x
+
+example (x : ι → E) (v : E) :
+    v ∈ (Submodule.span ℝ (Set.range x))ᗮ ↔ ∀ i, ⟪v, x i⟫_ℝ = 0 :=
+  mem_orthogonal_span_range_iff x v
+
+end
+
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 example (x : ι → E) (y : E) (c : ι → ℝ) :
