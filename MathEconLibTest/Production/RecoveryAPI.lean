@@ -110,6 +110,15 @@ theorem pin_exists_admissible_counterfactual_iff {T D : Type*} [Finite T] [Finit
         ∃ y : T → D → ℝ, CandidateFits p v y ∧ ∀ t, q (y t) ≤ w := by
   exact MathEconLib.Production.exists_admissible_counterfactual_iff p v q z w hp hq
 
+theorem pin_exists_admissible_counterfactual_profit_iff {T D : Type*} [Finite T] [Finite D]
+    (p : T → (D → ℝ) →ₗ[ℝ] ℝ) (v : T → ℝ) (q : (D → ℝ) →ₗ[ℝ] ℝ) (w : ℝ)
+    (hp : ∀ t, Monotone (p t)) (hq : Monotone q) :
+    (∃ Y : Set (D → ℝ), Y.Nonempty ∧ IsClosed Y ∧ Convex ℝ Y ∧ IsLowerSet Y ∧
+      BddAbove Y ∧ AttainsReports p v Y ∧ Firm.AttainsProfit q Y w) ↔
+      (∃ z ∈ observedHull p v, q z = w) ∧
+      ∀ t, ∃ y ∈ observedHull p v, p t y = v t ∧ q y ≤ w := by
+  exact MathEconLib.Production.exists_admissible_counterfactual_profit_iff p v q w hp hq
+
 end CounterfactualProfit
 
 section RichPrices

@@ -30,3 +30,13 @@ recover coordinatewise capacity technologies from all strictly positive prices. 
 A separate application of the finite counterfactual test constructs an admissible
 technology for the first counterfactual. These are deterministic model examples;
 no statistical identification or empirical calibration is asserted.
+
+## Scalar counterfactual profits
+
+For finite data and finitely many goods with monotone prices, a proposed profit $w$
+at price $q$ is feasible exactly when some netput in the baseline envelope has value
+$w$ at $q$ and each observed face contains a netput valued at most $w$ at $q$.
+The rationalizing technology may depend on $w$. In the two-good example, every
+real $w$ is feasible at $(2,1)$ given only profit one at $(1,1)$. The netput
+$(w-1,2-w)$ witnesses both tests.
+[Scalar counterfactual theorem](../MathEconLib/Production/CounterfactualProfit.lean)
