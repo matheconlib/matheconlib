@@ -116,6 +116,19 @@ lemma recovers_iff_upperSum {D : Set (Menu X)} (q : X → Finset X → ℝ) (p :
     exact (h j.1 j.2).trans (observe_edgeVector q j).symm
 
 omit [Nonempty X] in
+/-- A rule recovered from nonnegative edges satisfies regularity on nested observed menus. -/
+theorem Recovers.regularity {D : Set (Menu X)} {q : X → Finset X → ℝ} {p : Rule D}
+    (hp : Recovers q p) (hq : ∀ x S, x ∈ S → 0 ≤ q x S) {A B : D}
+    (hAB : A.val.val ⊆ B.val.val) (x : ↥A.val.val) :
+    (p B).pmf ⟨x, hAB x.property⟩ ≤ (p A).pmf x := by
+  have h := (recovers_iff_upperSum q p).mp hp
+  rw [h B ⟨x, hAB x.property⟩, h A x]
+  unfold upperSum
+  refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.monotone_filter_right _ ?_) ?_
+  · exact fun S _ hBS ↦ hAB.trans hBS
+  · exact fun S hS _ ↦ hq x S ((Finset.mem_filter.mp hS).2 x.property)
+
+omit [Nonempty X] in
 lemma IsUnitFlow.toIsFlow {q : X → Finset X → ℝ} (hq : IsUnitFlow q) :
     Falmagne.IsFlow q 1 := ⟨hq.nonneg, hq.source, hq.conserve⟩
 
@@ -317,6 +330,17 @@ theorem partialMenu_iff_flow (D : Set (Menu X)) (p : Rule D) :
     funext fun r => funext fun j => (observe_edges r j).symm
   rw [h]
   exact affine_edgeMixture_iff_flow incidence 0 (Scores.vector p)
+
+omit [Nonempty X] in
+/-- In a common ranking mixture, expanding an observed menu weakly reduces
+the choice probability of every alternative in the smaller menu. -/
+theorem regularity_of_commonMixture {D : Set (Menu X)} {p : Rule D}
+    (hp : IsCommonMixture (Ranking.choose (X := X)) p) {A B : D}
+    (hAB : A.val.val ⊆ B.val.val) (x : ↥A.val.val) :
+    (p B).pmf ⟨x, hAB x.property⟩ ≤ (p A).pmf x := by
+  let hX : Nonempty X := ⟨x.val⟩
+  obtain ⟨q, hq, hrecovers⟩ := (partialMenu_iff_flow D p).mp hp
+  exact hrecovers.regularity hq.nonneg hAB x
 
 /-- Full-menu random utility is equivalent to a feasible nonnegative unit flow
 whose superset sums reproduce every choice probability. -/
