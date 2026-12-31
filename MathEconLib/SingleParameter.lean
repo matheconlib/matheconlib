@@ -5,10 +5,6 @@ Authors: Bo Cowgill
 -/
 module  -- shake: keep-all
 
-public import MathEconLib.SingleParameter.Basic
-public import MathEconLib.SingleParameter.Choice
-public import MathEconLib.SingleParameter.EnvelopeIC
-public import MathEconLib.SingleParameter.IC
-public import MathEconLib.SingleParameter.Payment
-public import MathEconLib.SingleParameter.PostedPrice
-public import MathEconLib.SingleParameter.Revelation
+public import MathEconLib.Pricing.SingleParameter
+
+/-! Compatibility import for `MathEconLib.Pricing.SingleParameter`. -/

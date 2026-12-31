@@ -2,15 +2,9 @@
 # area. They do not block merges (code-owner reviews are not required).
 # Paths not listed here have no default reviewer.
 
-# Core layers
-/MathEconLib/Mechanism/     @jjaassoonn
-/MathEconLib/BidderProblem/ @jjaassoonn
-/MathEconLib/GameTheory/    @jjaassoonn
-/MathEconLib/Auction/       @jjaassoonn
-
 # Single-parameter layer
-/MathEconLib/SingleParameter/     @bocowgill
-/MathEconLibTest/SingleParameter/ @bocowgill
+/MathEconLib/Pricing/SingleParameter/     @bocowgill
+/MathEconLibTest/Pricing/SingleParameter/ @bocowgill
 
 # Lean engineering and the Mathlib interface
 /.github/                @Ruizsolveall
@@ -21,5 +15,5 @@
 /MathEconLib/ForMathlib/ @Ruizsolveall
 
 # Stochastic orders and affiliation
-/MathEconLib/ValueDistribution/StochasticDominance.lean @Ruizsolveall
-/MathEconLib/Auction/Affiliation/                      @Ruizsolveall @jjaassoonn
+/MathEconLib/Pricing/ValueDistribution/StochasticDominance.lean @Ruizsolveall
+/MathEconLib/Auction/Affiliation/                      @Ruizsolveall

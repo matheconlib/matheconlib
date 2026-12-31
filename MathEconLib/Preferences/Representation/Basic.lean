@@ -99,6 +99,11 @@ theorem IsRepresentedBy.comap {R : Preference Y} [Preorder U] {u : Y → U}
     (hu : R.IsRepresentedBy u) (f : X → Y) :
     (R.comap f).IsRepresentedBy (u ∘ f) := fun x y => hu (f x) (f y)
 
+/-- A utility representation also identifies strict comparisons. -/
+theorem IsRepresentedBy.lt_iff_lt {R : Preference X} [Preorder U] {u : X → U}
+    (hu : R.IsRepresentedBy u) {x y : X} : x ≺[R] y ↔ u x < u y := by
+  rw [Preference.lt, hu x y, hu y x, lt_iff_le_not_ge]
+
 /-- A strictly increasing transformation of a representing utility also represents the
 preference. -/
 theorem IsRepresentedBy.comp_strictMono {R : Preference X} [LinearOrder U] [Preorder V]
