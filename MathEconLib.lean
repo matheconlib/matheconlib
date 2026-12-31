@@ -111,6 +111,7 @@ public import MathEconLib.ForMathlib.Order.WeightedEventComparison
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
+public import MathEconLib.ForMathlib.SchauderCompactImage
 public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
@@ -274,6 +275,7 @@ public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
 public import MathEconLib.Probability.FinDist.TotalVariation.Event
+public import MathEconLib.Probability.InvariantDistribution
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
