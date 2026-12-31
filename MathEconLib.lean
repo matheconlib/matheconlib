@@ -217,6 +217,7 @@ public import MathEconLib.SocialChoice.Arrow
 public import MathEconLib.SocialChoice.ArrowAxioms
 public import MathEconLib.SocialChoice.ArrowBoundary
 public import MathEconLib.SocialChoice.ArrowDispatch
+public import MathEconLib.SocialChoice.ArrowLimitedConsideration
 public import MathEconLib.SocialChoice.ArrowNonimposition
 public import MathEconLib.SocialChoice.ArrowPolarity
 public import MathEconLib.SocialChoice.ArrowRepresentation
@@ -225,6 +226,7 @@ public import MathEconLib.SocialChoice.ArrowUltrafilter
 public import MathEconLib.SocialChoice.Basic
 public import MathEconLib.SocialChoice.Defs
 public import MathEconLib.SocialChoice.Dictatorship
+public import MathEconLib.SocialChoice.LimitedConsideration
 public import MathEconLib.SocialChoice.Majority
 public import MathEconLib.SocialChoice.May
 public import MathEconLib.SocialChoice.MixedProfiles
