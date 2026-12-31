@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bolton Bailey. All rights reserved.
+Copyright (c) 2026 Bolton Bailey, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bolton Bailey
+Authors: Bolton Bailey, Bo Cowgill
 -/
 module
 
@@ -11,13 +11,14 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-!
-# Weighted sums supported on maximizers without normalization
+# Weighted-sum comparisons without normalization
 
 Pin the generic characterization and apply it directly to unnormalized weights. With zero total
 weight, the support condition holds vacuously even for a nonconstant function, and the
 characterization still gives the weighted-sum comparison: every comparison weight of total zero
 vanishes. With total weight two, weights on the maximizer pass and weights on a nonmaximizer fail,
-with no division by the total.
+with no division by the total. The strict comparison tests
+also cover weights supported at a single strict outcome, with reversed payoffs at null terms.
 -/
 
 @[expose] public noncomputable section
@@ -58,6 +59,14 @@ example {α : Type*} [Fintype α] {w f : α → ℝ} (hw : ∀ a, 0 ≤ w a) :
       ∀ v : α → ℝ, (∀ a, 0 ≤ v a) → ∑ a, v a = ∑ a, w a →
         ∑ a, v a * f a ≤ ∑ a, w a * f a :=
   Fintype.forall_pos_le_iff_forall_sum_mul_le hw
+
+example {α V : Type*} [AddCommMonoid V] [Module ℝ V]
+    [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
+    (s : Finset α) (w : α → ℝ) {f g : α → V}
+    (hw : ∀ a ∈ s, 0 ≤ w a) (hle : ∀ a ∈ s, 0 < w a → f a ≤ g a) :
+    (∑ a ∈ s, w a • f a) < (∑ a ∈ s, w a • g a) ↔
+      ∃ a ∈ s, 0 < w a ∧ f a < g a :=
+  Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos s w hw hle
 
 /-! ## Zero total weight -/
 
@@ -101,5 +110,20 @@ example : ¬∀ v : Fin 3 → ℝ, (∀ a, 0 ≤ v a) → ∑ a, v a = ∑ a, on
   have := Fintype.le_of_pos_of_forall_sum_mul_le
     (fun a ↦ by fin_cases a <;> norm_num [onMin]) h (a := 0) (by norm_num [onMin]) 2
   norm_num [f] at this
+
+/-! ## Strict comparison with fixed weights -/
+
+/-- Zero weights cannot give a strict comparison, even with different payoffs. -/
+example : ¬ ((∑ a : Fin 3, (0 : ℝ) • f a) < ∑ a : Fin 3, (0 : ℝ) • (1 - f a)) := by
+  rw [Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos Finset.univ (fun _ ↦ (0 : ℝ))
+    (fun _ _ ↦ le_rfl) (fun _ _ h ↦ (lt_irrefl _ h).elim)]
+  simp
+
+/-- Weight two at a strict witness gives strict comparison despite reversals at null terms. -/
+example : (∑ a, onMin a • f a) < ∑ a, onMin a • (1 - f a) := by
+  refine (Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos (f := f) (g := fun a ↦ 1 - f a)
+    Finset.univ onMin (fun a _ ↦ by fin_cases a <;> norm_num [onMin])
+    (fun a _ ha ↦ by fin_cases a <;> norm_num [onMin, f] at *)).mpr ?_
+  exact ⟨0, Finset.mem_univ 0, by norm_num [onMin], by norm_num [f]⟩
 
 end MathEconLibTest.ForMathlib.WeightedSum

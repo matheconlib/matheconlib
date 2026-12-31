@@ -1,23 +1,30 @@
 /-
-Copyright (c) 2026 Bolton Bailey. All rights reserved.
+Copyright (c) 2026 Bolton Bailey, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bolton Bailey
+Authors: Bolton Bailey, Bo Cowgill
 -/
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Tactic.Linarith
 
 /-!
-# Weighted sums supported on maximizers
+# Weighted sums with nonnegative weights
 
 Nonnegative weights `w` on a finite type are supported on maximizers of `f` exactly when
 `∑ a, w a * f a` is at least `∑ a, v a * f a` for all nonnegative weights `v` with the same total.
-The total may be zero, and the weights need not be normalized.
+The total may be zero, and the weights need not be normalized. When payoffs are weakly
+ordered at all positive-weight terms, the sums with those weights are strictly ordered
+exactly when a positive-weight term is strict.
 
 ## Main statements
+
+* `Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos`: Strict comparison for fixed weights.
 
 * `Fintype.sum_mul_le_sum_mul_of_forall_pos_le`: Weights supported on maximizers attain the
   largest weighted sum among weights with the same total.
@@ -33,6 +40,42 @@ weighted sum, maximizer, variational inequality
 @[expose] public section
 
 open Finset
+
+namespace Finset
+
+/-- With nonnegative weights and weak dominance where the weight is positive, the weighted
+sums are strictly ordered exactly when a positive-weight term is strict. -/
+theorem sum_smul_lt_sum_smul_iff_of_le_on_pos {α V : Type*} [AddCommMonoid V] [Module ℝ V]
+    [PartialOrder V] [IsOrderedAddMonoid V] [PosSMulMono ℝ V]
+    (s : Finset α) (w : α → ℝ) {f g : α → V}
+    (hw : ∀ a ∈ s, 0 ≤ w a) (hle : ∀ a ∈ s, 0 < w a → f a ≤ g a) :
+    (∑ a ∈ s, w a • f a) < (∑ a ∈ s, w a • g a) ↔
+      ∃ a ∈ s, 0 < w a ∧ f a < g a := by
+  classical
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
+  let : PosSMulStrictMono ℝ V := PosSMulMono.toPosSMulStrictMono
+  have hsum (u : α → V) :
+      (∑ a ∈ s.filter (fun a ↦ 0 < w a), w a • u a) = ∑ a ∈ s, w a • u a := by
+    apply Finset.sum_filter_of_ne
+    intro a ha hne
+    exact lt_of_le_of_ne (hw a ha) fun hz ↦ hne (by rw [← hz, zero_smul])
+  have hwitness : (∃ a ∈ s, 0 < w a ∧ f a < g a) ↔
+      ∃ a ∈ s.filter (fun a ↦ 0 < w a), f a < g a := by
+    simp only [Finset.mem_filter, and_assoc]
+  rw [← hsum f, ← hsum g, hwitness]
+  have hle' (a : α) (ha : a ∈ s.filter (fun a ↦ 0 < w a)) : f a ≤ g a :=
+    hle a (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp ha).2
+  constructor
+  · contrapose!
+    intro hn
+    exact (Finset.sum_congr rfl fun a ha ↦
+      congrArg _ (((hle' a ha).lt_or_eq.resolve_left (hn a ha)).symm)).not_gt
+  · rintro ⟨a, ha, hlt⟩
+    exact Finset.sum_lt_sum (fun b hb ↦ smul_le_smul_of_nonneg_left (hle' b hb)
+      (hw b (Finset.mem_filter.mp hb).1))
+      ⟨a, ha, smul_lt_smul_of_pos_left hlt (Finset.mem_filter.mp ha).2⟩
+
+end Finset
 
 namespace Fintype
 
