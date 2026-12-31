@@ -28,6 +28,7 @@ public import MathEconLib.BidderProblem.Basic
 public import MathEconLib.BidderProblem.EnvelopeIC
 public import MathEconLib.BidderProblem.TypeDeviationIC
 public import MathEconLib.BidderProblem.UniversalIC
+public import MathEconLib.CausalInference.BinaryBenefitCoupling
 public import MathEconLib.CausalInference.Compliance
 public import MathEconLib.CausalInference.GrossFlow
 public import MathEconLib.CausalInference.PotentialResponse
