@@ -87,8 +87,8 @@ theorem remainder_zero (p q : FinDist X) (b r ρ : X → ℝ)
 
 /-- Regression adjustment averages both conditional changes under the target law. -/
 theorem regressionAdjustment_eq (p : FinDist X) (a b : X → ℝ) :
-    p.expect a - p.expect b = p.expect (a - b) := by
-  simp only [FinDist.expect_eq_sum, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+    p.expect a - p.expect b = p.expect (a - b) :=
+  (FinDist.expect_sub p a b).symm
 
 /-- Correct regression or exact balancing suffices for the augmented score. -/
 theorem doublyRobust_eq (p q : FinDist X) (a b r ρ : X → ℝ)

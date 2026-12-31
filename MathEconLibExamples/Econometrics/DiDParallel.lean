@@ -10,12 +10,13 @@ public import MathEconLibExamples.Econometrics.DiDComparison
 /-!
 # From groupwise adjacent parallel trends to a pooled long difference
 
-The partition `j` may label the control adoption cohorts. The adjacent-date premise
-then supplies the cohortwise restriction in Baker, Callaway, Cunningham, Goodman-Bacon
-and Sant'Anna (2026), *Difference-in-Differences Designs: A Practitioner's Guide*,
-[Section 5.2.5](https://psantanna.com/files/DiD_JEL.pdf#page=49). With `a = 0` and
-`b = g - 1`, the required dates are `g, …, t`. An earlier baseline requires the
-additional dates `b + 1, …, g - 1` as explicit extra premises.
+The partition `j` may label the control adoption cohorts. To group by adoption cohort,
+use `j := Set.rangeFactorization D.cohort` with `Fintype.ofFinite (Set.range D.cohort)`.
+The adjacent-date premise then supplies the cohortwise restriction in Baker, Callaway,
+Cunningham, Goodman-Bacon and Sant'Anna (2026), *Difference-in-Differences Designs:
+A Practitioner's Guide*, [Section 5.2.5](https://psantanna.com/files/DiD_JEL.pdf#page=49).
+With `a = 0` and `b = g - 1`, the required dates are `g, …, t`. An earlier baseline
+requires the additional dates `b + 1, …, g - 1` as explicit extra premises.
 Pooling uses the actual conditional control law, so its group shares are preserved.
 The other identification premises must be checked separately.
 -/
