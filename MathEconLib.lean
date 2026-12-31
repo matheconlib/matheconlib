@@ -75,6 +75,8 @@ public import MathEconLib.Econometrics.CausalInference.GrossFlow
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
+public import MathEconLib.Finance.FixedIncome.CurveReserve
+public import MathEconLib.Finance.FixedIncome.QuoteGrid
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
