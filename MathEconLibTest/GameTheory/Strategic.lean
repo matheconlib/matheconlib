@@ -5,7 +5,7 @@ Authors: Daniel Lyng
 -/
 module
 
-public import MathEconLib.SingleParameter.PostedPrice
+public import MathEconLib.Pricing.SingleParameter.PostedPrice
 public import MathEconLibExamples
 
 /-!

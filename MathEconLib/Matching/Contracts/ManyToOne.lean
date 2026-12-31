@@ -70,6 +70,35 @@ def BuyersCounterpartyFeasible : Prop :=
 /-- A feasible many-to-one outcome assigns at most one contract to each seller. -/
 def ManyToOneFeasible (A : Set X) : Prop := Set.InjOn M.seller A
 
+/-- In a feasible allocation `A`, seller `s` has either no contract or a single contract.
+If restricting `A` to the seller's own contracts leaves the choice unchanged and the seller
+accepts the assigned contract when offered alone, the seller chooses exactly their share of `A`. -/
+theorem ManyToOneFeasible.choiceS_eq_sellerSide {A : Set X} (hA : M.ManyToOneFeasible A)
+    (s : S) (hlocal : M.choiceS s (M.sellerSide s A) = M.choiceS s A)
+    (haccept : ∀ x ∈ M.sellerSide s A, x ∈ M.choiceS s {x}) :
+    M.choiceS s A = M.sellerSide s A := by
+  apply Set.Subset.antisymm (M.choiceS_subset_sellerSide s A)
+  intro x hx
+  have hsingle : M.sellerSide s A = {x} := by
+    ext y
+    constructor
+    · intro hy
+      exact Set.mem_singleton_iff.mpr (hA hy.1 hx.1 (hy.2.trans hx.2.symm))
+    · rintro rfl
+      exact hx
+  rw [← hlocal, hsingle]
+  exact haccept x hx
+
+/-- A feasible allocation `A` is individually rational if each buyer chooses their share from
+`A`, each seller's choice is local at `A`, and each assigned seller accepts their contract
+when offered alone. No locality condition on other allocations is needed. -/
+theorem ManyToOneFeasible.indRational {A : Set X} (hA : M.ManyToOneFeasible A)
+    (hbuyer : ∀ b, M.choiceB b A = M.buyerSide b A)
+    (hlocal : ∀ s, M.choiceS s (M.sellerSide s A) = M.choiceS s A)
+    (haccept : ∀ x ∈ A, x ∈ M.choiceS (M.seller x) {x}) : M.IndRational A :=
+  ⟨hbuyer, fun s ↦ hA.choiceS_eq_sellerSide M s (hlocal s) fun x hx ↦
+    hx.2 ▸ haccept x hx.1⟩
+
 /-- Individual rationality and seller unit demand imply outcome feasibility. -/
 theorem IndRational.manyToOneFeasible (hunit : M.SellersUnitDemand)
     {A : Set X} (hA : M.IndRational A) : M.ManyToOneFeasible A := by
@@ -154,6 +183,31 @@ variable (buyer : X → B) (seller : X → S)
     (choiceB : B → ChoiceFunction X)
     (hB : ∀ ⦃b Y x⦄, x ∈ choiceB b Y → buyer x = b)
     (pref : ∀ s, LinearOrder (Option {x : X // seller x = s}))
+
+/-- Restricting the menu to a seller's own contracts leaves their preference-induced choice
+unchanged, even if the menu is infinite and has no best option. -/
+theorem choiceS_sellerSide_ofSellerPreferences (s : S) (A : Set X) :
+    let M := ofSellerPreferences buyer seller choiceB hB pref
+    M.choiceS s (M.sellerSide s A) = M.choiceS s A := by
+  have hmenu : (Subtype.val : {x : X // seller x = s} → X) ⁻¹' {x ∈ A | seller x = s} =
+      Subtype.val ⁻¹' A := by
+    ext y
+    exact ⟨fun hy ↦ hy.1, fun hy ↦ ⟨hy, y.property⟩⟩
+  exact congrArg (fun Y ↦ Subtype.val '' (ChoiceFunction.ofOptionLinearOrder (pref s)) Y) hmenu
+
+/-- A seller whose strict ranking puts `x` above the outside option accepts `x` from `{x}`.
+The comparison with the outside option suffices even when the contract type is infinite. -/
+theorem mem_choiceS_singleton_ofSellerPreferences (x : X)
+    (hx : (pref (seller x)).lt none (some ⟨x, rfl⟩)) :
+    x ∈ (ofSellerPreferences buyer seller choiceB hB pref).choiceS (seller x) {x} := by
+  change ∃ y : {z : X // seller z = seller x},
+    y ∈ ChoiceFunction.ofOptionLinearOrder (pref (seller x)) (Subtype.val ⁻¹' {x}) ∧ y.val = x
+  let := pref (seller x)
+  refine ⟨⟨x, rfl⟩, (ChoiceFunction.mem_ofOptionLinearOrder _).2 ⟨?_, le_of_lt hx, ?_⟩, rfl⟩
+  · exact Set.mem_singleton x
+  · intro y hy
+    have he : y = ⟨x, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp hy)
+    rw [he]
 
 /-- The preference constructor has unit-demand sellers on arbitrary types. -/
 theorem sellersUnitDemand_ofSellerPreferences :
