@@ -142,8 +142,8 @@ theorem posted_eq (d : FinDist α) (v : α → ℝ) (r : ℝ) :
       change -r * below d v r + 0 * below d v r + r = _
       ring
 
-/-- Raising a reserve across a support gap produces a positive atom/tie
-correction relative to the corresponding one-buyer revenue difference. -/
+/-- Raising a reserve across a support gap produces a tie correction, nonnegative when `0 ≤ r`,
+relative to the corresponding one-buyer revenue difference. -/
 theorem tie_correction (d : FinDist α) (v : α → ℝ) {r s : ℝ}
     (hrs : r < s) (hgap : ∀ a, v a < s → v a ≤ r) :
     expectedRevenue d v s - expectedRevenue d v r =
