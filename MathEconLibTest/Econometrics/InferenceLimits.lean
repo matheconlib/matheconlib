@@ -1,10 +1,11 @@
 /-
-Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
+Copyright (c) 2026 Tetsuya Kaji, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
+import MathEconLib.Probability.FinDist.TotalVariation.Measure
 import MathEconLibExamples.Econometrics.InferenceLimits
 import MathEconLibExamples.Econometrics.LinearIdentification
 import Mathlib.Probability.Distributions.Gaussian.Real
@@ -24,7 +25,7 @@ difference in means or at a sample mean.
 set_option linter.privateModule false
 
 open MeasureTheory ProbabilityTheory Set
-open MathEconLib.Statistics MathEconLib.Examples.Econometrics.InferenceLimits
+open MathEconLib.Probability MathEconLib.Statistics MathEconLib.Examples.Econometrics.InferenceLimits
 open MathEconLib.Examples.Econometrics.LinearIdentification (moments)
 open scoped ContDiff ENNReal
 
@@ -73,59 +74,76 @@ example : (threeLaw 0.05).real {x | Metric.ediam (report x) < Metric.ediam ({0, 
 
 /-! ### Sharpness of the bound on estimation error -/
 
-/-- Two outcomes. The first has probability `p`. -/
-private noncomputable def twoLaw (p : ℝ) : Measure (Fin 2) :=
-  ENNReal.ofReal p • Measure.dirac 0 + ENNReal.ofReal (1 - p) • Measure.dirac 1
+/-- Two outcomes, with probability `p` on the first outcome. -/
+private noncomputable def twoLaw (p : ℝ) (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) : FinDist (Fin 2) := by
+  refine ⟨![p, 1 - p], ?_, ?_⟩
+  · intro i
+    fin_cases i
+    · exact hp₀
+    · exact sub_nonneg.mpr hp₁
+  · rw [Fin.sum_univ_two]
+    change p + (1 - p) = 1
+    ring
 
-private theorem isProbabilityMeasure_twoLaw {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) :
-    IsProbabilityMeasure (twoLaw p) := by
-  refine ⟨?_⟩
-  simp only [twoLaw, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_add h0 (by linarith)]
-  norm_num
-
-private theorem twoLaw_real {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (A : Set (Fin 2)) :
-    (twoLaw p).real A = p * A.indicator 1 0 + (1 - p) * A.indicator 1 1 := by
+private theorem twoLaw_real {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (A : Set (Fin 2)) :
+    (twoLaw p hp₀ hp₁).toMeasure.real A = p * A.indicator 1 0 + (1 - p) * A.indicator 1 1 := by
+  classical
+  rw [FinDist.toMeasure_real_apply _ MeasurableSet.of_discrete,
+    FinDist.probEvent_eq_sum_ite, Fin.sum_univ_two]
+  have h₀ : twoLaw p hp₀ hp₁ 0 = p := rfl
+  have h₁ : twoLaw p hp₀ hp₁ 1 = 1 - p := rfl
   by_cases h : (0 : Fin 2) ∈ A <;> by_cases h' : (1 : Fin 2) ∈ A <;>
-    simp [twoLaw, measureReal_def, h, h', h0, h1, ENNReal.toReal_add]
+    simp [h, h', h₀, h₁]
 
-/-- The estimator that reports the target `0` after the first outcome and `2` after the second. -/
+private theorem twoLaw_tv {d : ℝ} (h₀ : 0 ≤ d) (h₁ : d ≤ 1) :
+    (twoLaw ((1 + d) / 2) (by linarith) (by linarith)).tv
+      (twoLaw ((1 - d) / 2) (by linarith) (by linarith)) = d := by
+  rw [FinDist.tv, Fin.sum_univ_two]
+  change (|((1 + d) / 2) - ((1 - d) / 2)| + |(1 - (1 + d) / 2) - (1 - (1 - d) / 2)|) / 2 = d
+  have h₀' : (1 + d) / 2 - (1 - d) / 2 = d := by ring
+  have h₁' : (1 - (1 + d) / 2) - (1 - (1 - d) / 2) = -d := by ring
+  rw [h₀', h₁', abs_of_nonneg h₀, abs_neg, abs_of_nonneg h₀]
+  ring
+
+/-- The estimator reports the target `0` after the first outcome and `2` after the second. -/
 private def twoPoint : Fin 2 → ℝ := ![0, 2]
 
-/-- The laws with first probabilities `(1 + d) / 2` and `(1 - d) / 2` differ by at most `d` on every
-event and by exactly `d` on the first outcome. For the targets `0` and `2`, the error of `twoPoint`
-is at least half the distance between the targets with probability exactly `(1 - d) / 2` under each
-law. -/
-private theorem twoPoint_error {d : ℝ} (h0 : 0 ≤ d) (h1 : d ≤ 1) :
-    (∀ A, MeasurableSet A → (twoLaw ((1 + d) / 2)).real A ≤ (twoLaw ((1 - d) / 2)).real A + d) ∧
-    (twoLaw ((1 + d) / 2)).real {0} = (twoLaw ((1 - d) / 2)).real {0} + d ∧
-    (twoLaw ((1 + d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 0} = (1 - d) / 2 ∧
-    (twoLaw ((1 - d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 2} = (1 - d) / 2 := by
-  have hP := twoLaw_real (p := (1 + d) / 2) (by linarith) (by linarith)
-  have hQ := twoLaw_real (p := (1 - d) / 2) (by linarith) (by linarith)
-  refine ⟨fun A _ ↦ ?_, ?_, ?_, ?_⟩
-  · rw [hP, hQ]
-    by_cases h : (0 : Fin 2) ∈ A <;> by_cases h' : (1 : Fin 2) ∈ A <;> simp [h, h'] <;> linarith
-  · rw [hP, hQ]
-    simp
-    ring
-  · rw [hP]
+/-- The finite TV bound supplies the eventwise comparison. The event containing only the first
+outcome attains the TV distance, and the error sum attains the inference bound for every
+`d ∈ [0, 1]`. This uses the two-point example suggested by Sven Benson. -/
+example {d : ℝ} (h₀ : 0 ≤ d) (h₁ : d ≤ 1) :
+    let p := twoLaw ((1 + d) / 2) (by linarith) (by linarith)
+    let q := twoLaw ((1 - d) / 2) (by linarith) (by linarith)
+    let total := p.toMeasure.real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 0} +
+      q.toMeasure.real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 2} + d
+    1 ≤ total ∧ total = 1 ∧ p.toMeasure.real {0} = q.toMeasure.real {0} + d := by
+  intro p q total
+  have htv : p.tv q = d := twoLaw_tv h₀ h₁
+  have hgap (A : Set (Fin 2)) (hA : MeasurableSet A) :
+      p.toMeasure.real A ≤ q.toMeasure.real A + d := by
+    simpa only [htv] using p.toMeasure_real_le_add_tv q hA
+  refine ⟨one_le_measureReal_half_dist_le_add hgap twoPoint 0 2, ?_, ?_⟩
+  · dsimp only [total, p, q]
+    rw [twoLaw_real, twoLaw_real]
     norm_num [twoPoint, indicator, Real.dist_eq]
     ring
-  · rw [hQ]
-    simp [twoPoint, indicator, Real.dist_eq]
+  · dsimp only [p, q]
+    rw [twoLaw_real, twoLaw_real]
+    simp
+    ring
 
-/-- The bound on estimation error applies to these laws, and it is attained at every `d` from `0` to
-`1`. -/
-example {d : ℝ} (h0 : 0 ≤ d) (h1 : d ≤ 1) :
-    let total := (twoLaw ((1 + d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 0} +
-      (twoLaw ((1 - d) / 2)).real {x | dist (0 : ℝ) 2 / 2 ≤ dist (twoPoint x) 2} + d
-    1 ≤ total ∧ total = 1 := by
-  have := isProbabilityMeasure_twoLaw (p := (1 + d) / 2) (by linarith) (by linarith)
-  obtain ⟨h, -, hP, hQ⟩ := twoPoint_error h0 h1
-  refine ⟨one_le_measureReal_half_dist_le_add h twoPoint 0 2, ?_⟩
-  rw [hP, hQ]
-  ring
+/-! ### The finite event bound through the measure interface -/
+
+example : ∀ {X : Type*} [Fintype X] [MeasurableSpace X] (p q : FinDist X) {A : Set X},
+    MeasurableSet A → p.toMeasure.real A ≤ q.toMeasure.real A + p.tv q :=
+  @FinDist.toMeasure_real_le_add_tv
+
+/-- An eventwise comparison from finite TV supplies the diameter bound with two coverage budgets. -/
+example {X T : Type*} [Fintype X] [MeasurableSpace X] [PseudoEMetricSpace T]
+    (p q : FinDist X) {C : X → Set T} {s t : T} {a b : ℝ}
+    (hp : p.toMeasure.real {x | s ∉ C x} ≤ a) (hq : q.toMeasure.real {x | t ∉ C x} ≤ b) :
+    p.toMeasure.real {x | Metric.ediam (C x) < edist s t} ≤ a + b + p.tv q :=
+  measureReal_ediam_lt_edist_le (fun _ hA ↦ p.toMeasure_real_le_add_tv q hA) hp hq
 
 /-! ### A coefficient that is not identified -/
 
