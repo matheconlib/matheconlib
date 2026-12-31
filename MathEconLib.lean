@@ -76,6 +76,7 @@ public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Algebra.Order.Netting
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
