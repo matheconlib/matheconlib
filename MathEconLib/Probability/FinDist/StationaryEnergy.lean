@@ -59,21 +59,20 @@ theorem eq_on_stationary_edges_of_harmonic (hμ : finMixture μ P = μ) {v : α 
     {i j : α} (hi : 0 < μ.pmf i) (hij : 0 < (P i).pmf j) : v j = v i := by
   have hz := stationary_energy hμ v
   have he : μ.expect (fun k ↦ v k * (v k - (P k).expect v)) = 0 := by
-    rw [expect_eq_sum]
-    apply Finset.sum_eq_zero
-    intro k _
-    rcases (μ.nonneg k).eq_or_lt with h | h
-    · rw [← h, zero_smul]
-    · rw [hv k h, sub_self, mul_zero, smul_zero]
+    rw [expect_eq_sum_support]
+    refine Finset.sum_eq_zero fun k hk ↦ ?_
+    rw [hv k (Finset.mem_filter.mp hk).2, sub_self, mul_zero, smul_zero]
   rw [he, mul_zero] at hz
-  simp only [expect_eq_sum, smul_eq_mul] at hz
-  have hi' := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ mul_nonneg (μ.nonneg k)
-    (Finset.sum_nonneg fun l _ ↦ mul_nonneg ((P k).nonneg l) (sq_nonneg (v l - v k)))).mp
-    hz i (Finset.mem_univ i)
-  have hj := (Finset.sum_eq_zero_iff_of_nonneg fun l _ ↦
-    mul_nonneg ((P i).nonneg l) (sq_nonneg (v l - v i))).mp
-      ((mul_eq_zero.mp hi').resolve_left hi.ne') j (Finset.mem_univ j)
-  exact sub_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp hj).resolve_left hij.ne'))
+  have eq_zero_on_support (d : FinDist α) {f : α → ℝ}
+      (hn : ∀ k ∈ d.support, 0 ≤ f k) (hzero : d.expect f = 0)
+      (k : α) (hk : 0 < d.pmf k) : f k = 0 := by
+    have h := (d.expect_eq_expect_iff_of_le_on_support (f := fun _ ↦ 0) hn).mp
+      ((d.expect_const 0).trans hzero.symm)
+    exact (h k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩)).symm
+  have hrow := eq_zero_on_support μ
+    (fun k _ ↦ (P k).expect_nonneg _ (fun l ↦ sq_nonneg (v l - v k))) hz i hi
+  exact sub_eq_zero.mp
+    (sq_eq_zero_iff.mp (eq_zero_on_support (P i) (fun l _ ↦ sq_nonneg (v l - v i)) hrow j hij))
 
 /-- All solutions for the same reward and gain give the same realized changes
 on stationary transitions, even when the chain has multiple closed classes. -/
