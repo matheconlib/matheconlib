@@ -197,6 +197,7 @@ import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.GARP
+import MathEconLibTest.RevealedPreference.GapTransport
 import MathEconLibTest.RevealedPreference.Geometry
 import MathEconLibTest.RevealedPreference.IncomePattern
 import MathEconLibTest.RevealedPreference.InfiniteAfriat
