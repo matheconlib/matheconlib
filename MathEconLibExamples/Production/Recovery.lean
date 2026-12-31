@@ -1,21 +1,23 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Production.RichPrices
 public import MathEconLib.Production.CounterfactualProfit
+public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-! # Rich and sparse price observations
 
-Coordinatewise capacity sets illustrate recovery from all positive prices. Two
-capacities agree at `(1,1)` and disagree at `(2,1)`, showing why sparse observations
-leave counterfactual profits undetermined. The finite feasibility theorem constructs
-an admissible technology for one such counterfactual.
+Coordinatewise capacity sets illustrate recovery from all strictly positive prices
+and from the closed two-good price simplex. Two capacities agree at `(1,1)` and
+disagree at `(2,1)`, showing why sparse observations leave counterfactual profits
+undetermined. The finite feasibility theorem constructs an admissible technology
+for one such counterfactual.
 -/
 
 @[expose] public section
@@ -24,6 +26,10 @@ namespace MathEconLibExamples.Production.Recovery
 
 open Set MathEconLib MathEconLib.Production MathEconLib.Production.RichPrices
 open scoped BigOperators
+
+local notation "priceSimplex" =>
+  Set.range (fun p : Convexity.StdSimplex ℝ (Fin 2) ↦
+    (Convexity.StdSimplex.weights p : Fin 2 → ℝ))
 
 /-- A free-disposal capacity technology. -/
 def capacity (u : Fin 2 → ℝ) : Set (Fin 2 → ℝ) := Iic u
@@ -58,6 +64,36 @@ theorem rich_capacity_recovery (u : Fin 2 → ℝ) :
   obtain ⟨hn, hc, hv, hf, hr⟩ := capacity_admissible u
   exact eq_observedHull_of_recession hn hc hv hf hr Subset.rfl positive_rich
     (fun p => capacity_attains u p.val (fun i => (p.property i).le))
+
+/-- The normalized price set is closed and includes the prices that value only one good. -/
+theorem price_simplex_closed_and_contains_endpoints :
+    IsClosed priceSimplex ∧
+      (![1, 0] : Fin 2 → ℝ) ∈ priceSimplex ∧
+      (![0, 1] : Fin 2 → ℝ) ∈ priceSimplex := by
+  refine ⟨?_, ?_⟩
+  · exact (Convexity.StdSimplex.isClosedEmbedding_toFun_comp_weights ℝ (Fin 2)).isClosed_range
+  · simp [Convexity.StdSimplex.range_toFun_comp_weights, Fin.forall_fin_two, Fin.sum_univ_two]
+
+/-- Attained profits on the whole normalized price simplex recover each capacity technology. -/
+theorem closed_simplex_capacity_recovery (u : Fin 2 → ℝ) :
+    capacity u = observedHull
+      (fun p : priceSimplex ↦ dotProductBilin ℝ ℝ p.val)
+      (fun p ↦ p.val ⬝ᵥ u) := by
+  obtain ⟨hn, hc, hv, hf, hr⟩ := capacity_admissible u
+  apply eq_observedHull_of_dense_positive_rays hn hc hv hf hr
+  · intro p hp
+    let total := ∑ i, p i
+    have htotal : 0 < total := Finset.sum_pos (fun i _ ↦ hp i) Finset.univ_nonempty
+    have hnorm : total⁻¹ • p ∈ priceSimplex := by
+      rw [Convexity.StdSimplex.range_toFun_comp_weights]
+      refine ⟨mem_iInter.2 (fun i ↦ mul_nonneg (inv_nonneg.mpr htotal.le) (hp i).le), ?_⟩
+      change (∑ i, total⁻¹ * p i) = 1
+      rw [← Finset.mul_sum]
+      exact inv_mul_cancel₀ htotal.ne'
+    exact subset_closure ⟨total⁻¹ • p, hnorm, total, htotal, by
+      rw [smul_smul, mul_inv_cancel₀ htotal.ne', one_smul]⟩
+  · rintro ⟨_, p, rfl⟩
+    exact capacity_attains u p.weights p.weights_nonneg
 
 /-- Sparse observations agree, while the counterfactual price distinguishes the sets. -/
 theorem sparse_counterfactual_control :

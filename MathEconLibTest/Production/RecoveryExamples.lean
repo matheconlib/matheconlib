@@ -30,6 +30,22 @@ theorem pin_rich_capacity_recovery (u : Fin 2 → ℝ) :
       (fun p => p.val ⬝ᵥ u) := by
   apply MathEconLibExamples.Production.Recovery.rich_capacity_recovery
 
+local notation "priceSimplex" =>
+  Set.range (fun p : Convexity.StdSimplex ℝ (Fin 2) ↦
+    (Convexity.StdSimplex.weights p : Fin 2 → ℝ))
+
+theorem pin_price_simplex_closed_and_contains_endpoints :
+    IsClosed priceSimplex ∧
+      (![1, 0] : Fin 2 → ℝ) ∈ priceSimplex ∧
+      (![0, 1] : Fin 2 → ℝ) ∈ priceSimplex :=
+  MathEconLibExamples.Production.Recovery.price_simplex_closed_and_contains_endpoints
+
+theorem pin_closed_simplex_capacity_recovery (u : Fin 2 → ℝ) :
+    capacity u = observedHull
+      (fun p : priceSimplex ↦ dotProductBilin ℝ ℝ p.val)
+      (fun p ↦ p.val ⬝ᵥ u) :=
+  MathEconLibExamples.Production.Recovery.closed_simplex_capacity_recovery u
+
 theorem pin_sparse_counterfactual_control :
     profit (capacity ![1, 0]) ![1, 1] = 1 ∧
     profit (capacity ![0, 1]) ![1, 1] = 1 ∧
