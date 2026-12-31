@@ -79,6 +79,7 @@ public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.PublicChoice.Niskanen
+public import MathEconLibExamples.PublicChoice.NiskanenCournot
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
@@ -128,6 +129,7 @@ Concrete economic models illustrate the library's definitions and results.
   to the log relative basket price, and strictly less whenever the relative producer price changes.
 * At a point on the axis of Niskanen's (1968) Figure 5, a budget-maximizing bureau leaves more total
   surplus than a monopoly that charges one price per unit.
+  A one-firm Cournot game with the same outlay has the same monopoly outputs.
 
 ## Tags
 
