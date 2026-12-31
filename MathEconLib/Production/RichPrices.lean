@@ -12,6 +12,7 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import MathEconLib.Production.ProfitDomain
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FunProp
@@ -209,22 +210,10 @@ theorem exists_positive_separator {Y : Set (Fin n → ℝ)} (hne : Y.Nonempty)
       simp [Finset.sum_apply, Pi.single_apply, apply_ite]
     conv_rhs => rw [hz, map_sum]
     simp [dotProduct, p, mul_comm]
-  obtain ⟨z, hz⟩ := hne
-  have hp (i : Fin n) : 0 ≤ p i := by
-    by_contra! hneg
-    let t := (u - f z) / (-p i)
-    have ht : 0 ≤ t := div_nonneg (sub_nonneg.mpr (hu z hz).le) (by linarith)
-    have hle : z - t • Pi.single i (1 : ℝ) ≤ z := by
-      intro j
-      change z j - t * (Pi.single i (1 : ℝ) : Fin n → ℝ) j ≤ z j
-      simp only [tsub_le_iff_right, le_add_iff_nonneg_right]
-      apply mul_nonneg ht
-      by_cases hij : j = i <;> simp [hij]
-    have hh := hu _ (hfree hle hz)
-    rw [map_sub, map_smul] at hh
-    change f z - t * p i < u at hh
-    have heq : t * (-p i) = u - f z := div_mul_cancel₀ _ (by linarith)
-    linarith
+  have hf : f ∈ profitDomain Y :=
+    mem_profitDomain_iff.mpr ⟨u, fun y hy ↦ (hu y hy).le⟩
+  have hp (i : Fin n) : 0 ≤ p i :=
+    nonneg_of_mem_profitDomain_of_isLowerSet hne hfree hf (Pi.single_nonneg.2 zero_le_one)
   obtain ⟨t, ht, hsmall⟩ := exists_pos_mul_lt (sub_pos.mpr hux) (M - (1 : Fin n → ℝ) ⬝ᵥ x)
   refine ⟨p + t • 1, fun i => ?_, u + t * M, ?_, ?_⟩
   · simpa using add_pos_of_nonneg_of_pos (hp i) ht
