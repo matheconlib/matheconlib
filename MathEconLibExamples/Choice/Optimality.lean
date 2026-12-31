@@ -5,8 +5,8 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.SingleParameter.Choice
-public import MathEconLib.SingleParameter.PostedPrice
+public import MathEconLib.Pricing.SingleParameter.Choice
+public import MathEconLib.Pricing.SingleParameter.PostedPrice
 public import MathEconLib.Mechanism.Choice
 
 /-!
