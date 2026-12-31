@@ -44,7 +44,7 @@ namespace MathEconLibExamples.RevealedPreference.WeightedVoting
 
 open MathEconLib.RevealedPreference
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- A coalition `S` is winning in the weighted voting game with weights `w` and quota
 `q` when the total weight of its members reaches the quota. -/
@@ -57,6 +57,7 @@ theorem not_winning_and_winning_of_disjoint (w : ι → ℝ) (q : ℝ)
     (hw : ∀ i, 0 ≤ w i) (hq : ∑ i, w i < 2 * q)
     {S T : Finset ι} (hST : Disjoint S T) :
     ¬ (Winning w q S ∧ Winning w q T) := by
+  classical
   rintro ⟨hS, hT⟩
   have hsum : ∑ i ∈ S ∪ T, w i = ∑ i ∈ S, w i + ∑ i ∈ T, w i :=
     Finset.sum_union hST
@@ -78,11 +79,11 @@ theorem deckWeights_two : deckWeights 2 = 1 / 5 := rfl
 theorem deckWeights_nonneg : ∀ i, 0 ≤ deckWeights i := by
   intro i
   fin_cases i
-  · show (0 : ℝ) ≤ 1 / 2
+  · change (0 : ℝ) ≤ 1 / 2
     norm_num
-  · show (0 : ℝ) ≤ 3 / 10
+  · change (0 : ℝ) ≤ 3 / 10
     norm_num
-  · show (0 : ℝ) ≤ 1 / 5
+  · change (0 : ℝ) ≤ 1 / 5
     norm_num
 
 theorem deckWeights_total : ∑ i, deckWeights i = 1 := by
@@ -105,9 +106,9 @@ theorem deck_half_quota_not_proper :
     Winning deckWeights (1 / 2 : ℝ) {0} ∧ Winning deckWeights (1 / 2 : ℝ) {1, 2} ∧
       Disjoint ({0} : Finset (Fin 3)) {1, 2} := by
   refine ⟨?_, ?_, by decide⟩
-  · show (1 / 2 : ℝ) ≤ ∑ i ∈ ({0} : Finset (Fin 3)), deckWeights i
+  · change (1 / 2 : ℝ) ≤ ∑ i ∈ ({0} : Finset (Fin 3)), deckWeights i
     rw [Finset.sum_singleton, deckWeights_zero]
-  · show (1 / 2 : ℝ) ≤ ∑ i ∈ ({1, 2} : Finset (Fin 3)), deckWeights i
+  · change (1 / 2 : ℝ) ≤ ∑ i ∈ ({1, 2} : Finset (Fin 3)), deckWeights i
     rw [Finset.sum_pair (by decide : (1 : Fin 3) ≠ 2), deckWeights_one, deckWeights_two]
     norm_num
 
