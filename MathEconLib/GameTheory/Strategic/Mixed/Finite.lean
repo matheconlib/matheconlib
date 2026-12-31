@@ -152,38 +152,34 @@ private lemma expectedPayoff_replace (i : I) (q : FinDist (A i)) :
   simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
   exact h
 
-/-- Reweighting a player's pure deviations is equivalent to directly replacing their mixed
-action. -/
-private lemma avg_deviation (i : I) (q : FinDist (A i)) :
-    (∑ b, q b * G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) =
-      G.finiteExpectedPayoff i (Function.update σ i q) := by
-  simp only [expectedPayoff_replace, FinDist.expect_pure]
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
-    mul_left_comm _ _ _
-
 /-- The regret pairing averages the finite pure table under independent play. In particular,
 the current masses `m` do not affect its value. All scales may be signed. -/
 theorem regretPairing_eq_expect :
     G.regretPairing σ τ m r c = (FinDist.productD σ).expect (G.pureRegretEntry τ r c) := by
-  have block (i : I) (q : FinDist (A i)) (w : ℝ) :
-      (∑ b, (G.finiteExpectedPayoff i σ -
-          G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) * (w * q b)) =
-        w * (G.finiteExpectedPayoff i σ - G.finiteExpectedPayoff i (Function.update σ i q)) := by
-    rw [← G.avg_deviation σ i q, mul_sub]
-    simp_rw [show ∀ x y z : ℝ, (x - y) * (w * z) = w * x * z - w * (z * y) by
-      intros; ring]
-    have hq : (∑ b, q b) = 1 := q.sum_one
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hq, mul_one]
   have split (i : I) : (∑ b, (G.finiteExpectedPayoff i σ -
       G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))) *
         (m i * σ i b - r i * τ i b)) =
       r i * (G.finiteExpectedPayoff i (Function.update σ i (τ i)) -
         G.finiteExpectedPayoff i σ) := by
-    simp only [mul_sub, Finset.sum_sub_distrib]
-    rw [block, block, Function.update_eq_self]
-    ring
+    let gain (b : A i) := G.finiteExpectedPayoff i σ -
+      G.finiteExpectedPayoff i (Function.update σ i (FinDist.pure b))
+    have avg (q : FinDist (A i)) :
+        q.expect gain = G.finiteExpectedPayoff i σ -
+          G.finiteExpectedPayoff i (Function.update σ i q) := by
+      dsimp only [gain]
+      rw [FinDist.expect_sub, FinDist.expect_const]
+      congr 1
+      simp only [expectedPayoff_replace, FinDist.expect_pure]
+      simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+        mul_left_comm _ _ _
+    calc
+      _ = m i * (σ i).expect gain - r i * (τ i).expect gain := by
+        simp only [gain, FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe,
+          Finset.mul_sum, ← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun _ _ ↦ by ring
+      _ = _ := by rw [avg, avg, Function.update_eq_self]; ring
   unfold regretPairing
   simp only [split]
   have dist (d : FinDist (∀ j, A j)) (f : I → (∀ j, A j) → ℝ) :
