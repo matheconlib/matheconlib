@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
 
+import MathEconLib.ForMathlib.WeightedSum
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import Mathlib.Algebra.Order.Module.Field
 import Mathlib.Algebra.Order.Pi
@@ -44,8 +45,9 @@ private theorem strictMono_dotProduct_of_pos {q : ι → ℝ} (hq : ∀ i, 0 < q
     StrictMono (dotProduct q) := by
   intro u v huv
   obtain ⟨hle, i, hi⟩ := Pi.lt_def.mp huv
-  exact Finset.sum_lt_sum (fun j _ ↦ mul_le_mul_of_nonneg_left (hle j) (hq j).le)
-    ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_left hi (hq i)⟩
+  have h := (Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos (f := u) (g := v) Finset.univ q
+    (fun j _ ↦ (hq j).le) (fun j _ _ ↦ hle j)).mpr ⟨i, Finset.mem_univ i, hq i, hi⟩
+  simpa only [dotProduct, smul_eq_mul] using h
 
 /-- A value `r` for a vector `y` outside the range of `D` is consistent with strictly
 positive weights iff it lies strictly above the cost of each lower cover and strictly below

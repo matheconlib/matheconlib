@@ -158,17 +158,9 @@ payoffs are strictly ordered at some outcome of the support. -/
 lemma expect_lt_expect_iff_of_le_on_support (d : FinDist α) {f g : α → V}
     (h : ∀ a ∈ d.support, f a ≤ g a) :
     d.expect f < d.expect g ↔ ∃ a ∈ d.support, f a < g a := by
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
-  simp only [expect_eq_sum_support]
-  constructor
-  · contrapose!
-    intro hn
-    exact (Finset.sum_congr rfl fun a ha ↦
-      congrArg _ (((h a ha).lt_or_eq.resolve_left (hn a ha)).symm)).not_gt
-  · rintro ⟨a, ha, hlt⟩
-    let : PosSMulStrictMono ℝ V := PosSMulMono.toPosSMulStrictMono
-    exact Finset.sum_lt_sum (fun b hb ↦ smul_le_smul_of_nonneg_left (h b hb) (d.nonneg b))
-      ⟨a, ha, smul_lt_smul_of_pos_left hlt (Finset.mem_filter.mp ha).2⟩
+  simpa only [expect_eq_sum, support, Finset.mem_filter, Finset.mem_univ, true_and] using
+    Finset.sum_smul_lt_sum_smul_iff_of_le_on_pos (f := f) (g := g) Finset.univ d.pmf
+      (fun a _ ↦ d.nonneg a) (fun a ha hw ↦ h a (Finset.mem_filter.mpr ⟨ha, hw⟩))
 
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/
