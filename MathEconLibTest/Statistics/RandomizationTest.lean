@@ -45,6 +45,21 @@ example {X Y G : Type*} [MeasurableSpace X] [MeasurableSpace Y] [Group G] [Finit
     μ {x | (Nat.card {g : G // T (r x) ≤ T (g • r x)} : ℝ≥0∞) ≤ α * Nat.card G} ≤ α :=
   measure_card_orbit_tail_comp_le μ hr hT α
 
+example {Y G : Type*} [MeasurableSpace Y] [Group G] [Finite G] [MulAction G Y]
+    [MeasurableConstSMul G Y] (μ ν : Measure Y) [IsProbabilityMeasure ν]
+    [SMulInvariantMeasure G Y ν] {T : Y → ℝ} (hT : Measurable T) (α : ℝ≥0∞) {δ : ℝ≥0∞}
+    (h : ∀ A, MeasurableSet A → μ A ≤ ν A + δ) :
+    μ {y | (Nat.card {g : G // T y ≤ T (g • y)} : ℝ≥0∞) ≤ α * Nat.card G} ≤ α + δ :=
+  measure_card_orbit_tail_le_add μ ν hT α h
+
+example {Y G : Type*} [MeasurableSpace Y] [Group G] [Fintype G] [MulAction G Y]
+    [MeasurableConstSMul G Y] (μ : Measure Y) [IsProbabilityMeasure μ] {T : Y → ℝ}
+    (hT : Measurable T) (α : ℝ≥0∞) {δ : ℝ≥0∞}
+    (h : ∀ A, MeasurableSet A →
+      μ A ≤ (Fintype.card G : ℝ≥0∞)⁻¹ * ∑ g : G, μ ((g • ·) ⁻¹' A) + δ) :
+    μ {y | (Nat.card {g : G // T y ≤ T (g • y)} : ℝ≥0∞) ≤ α * Nat.card G} ≤ α + δ :=
+  measure_card_orbit_tail_le_add_of_average μ hT α h
+
 /-! ### The bound is attained -/
 
 /-- For a fair coin and the statistic that counts heads, the p-value is at most one half exactly

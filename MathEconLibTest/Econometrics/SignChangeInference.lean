@@ -14,7 +14,8 @@ import Mathlib.Tactic.NormNum
 
 The checks cover normal estimates with a different variance in each cluster, the number of
 clusters needed at the 5% level, dependent errors that share a random magnitude, the formula for
-the p-value, and a law with symmetric estimates for which the test fails.
+the p-value, a law with symmetric estimates for which the test fails, and the sharpness of the
+bound under approximate symmetry.
 -/
 
 -- This module only contains `example`s and private lemmas, which are never public.
@@ -89,23 +90,84 @@ example {I : Type*} (x : I → ℝ) (t : ℝ) {A : Finset I} (hA : A.Nonempty) :
 private noncomputable def commonSign : Measure (Fin 2 → ℝ) :=
   (2⁻¹ : ℝ≥0∞) • Measure.dirac (fun _ ↦ 1) + (2⁻¹ : ℝ≥0∞) • Measure.dirac (fun _ ↦ -1)
 
+private theorem commonSign_region : commonSign.real {x | (0 : ℝ) ∉ region (1 / 2) x} = 1 := by
+  have h (x : Fin 2 → ℝ) (hx : (∀ j, 0 < x j) ∨ ∀ j, x j < 0) : (0 : ℝ) ∉ region (1 / 2) x := by
+    rw [region, mem_ofPred_eq, pValue_eq_of_forall_pos hx]
+    norm_num
+  have h₁ := h (fun _ ↦ 1) (by simp)
+  have h₂ := h (fun _ ↦ -1) (by simp)
+  simp only [commonSign, measureReal_def, add_apply, smul_apply,
+    Measure.dirac_apply, indicator, mem_ofPred_eq, h₁, h₂]
+  simp [ENNReal.inv_two_add_inv_two]
+
 /-- Symmetry of each estimate is not enough. The law `commonSign` does not change when all signs are
 changed together, and each estimate is symmetric around zero. But the region at `α = 1 / 2` misses
 zero with probability one, because the law changes when one sign is changed alone. -/
 example : commonSign.map (fun x ↦ -x) = commonSign ∧
     commonSign.real {x | (0 : ℝ) ∉ region (1 / 2) x} = 1 := by
-  constructor
+  refine ⟨?_, commonSign_region⟩
   · rw [commonSign, Measure.map_add _ _ measurable_neg, Measure.map_smul, Measure.map_smul,
       Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop), add_comm]
     · simp [Pi.neg_def]
     all_goals exact measurable_neg.aemeasurable
-  · have h (x : Fin 2 → ℝ) (hx : (∀ j, 0 < x j) ∨ ∀ j, x j < 0) : (0 : ℝ) ∉ region (1 / 2) x := by
-      rw [region, mem_ofPred_eq, pValue_eq_of_forall_pos hx]
-      norm_num
-    have h₁ := h (fun _ ↦ 1) (by simp)
-    have h₂ := h (fun _ ↦ -1) (by simp)
-    simp only [commonSign, measureReal_def, add_apply, smul_apply,
-      Measure.dirac_apply, indicator, mem_ofPred_eq, h₁, h₂]
-    simp [ENNReal.inv_two_add_inv_two]
+
+/-- Two clusters that always have opposite signs. -/
+private noncomputable def oppositeSign : Measure (Fin 2 → ℝ) :=
+  (2⁻¹ : ℝ≥0∞) • Measure.dirac ![1, -1] + (2⁻¹ : ℝ≥0∞) • Measure.dirac ![-1, 1]
+
+/-- The bound `α + δ` cannot be improved, in an example due to Sven Hardy Benson. Two clusters have
+the same sign with probability `1 / 2 + δ`. No event is more likely than under independent signs by
+more than `δ`, and the region at `α = 1 / 2` misses zero with probability exactly `1 / 2 + δ`. -/
+example {δ : ℝ} (h₀ : 0 ≤ δ) (h₁ : δ ≤ 1 / 2) :
+    let μ (p : ℝ) : Measure (Fin 2 → ℝ) :=
+      ENNReal.ofReal p • commonSign + ENNReal.ofReal (1 - p) • oppositeSign
+    IsProbabilityMeasure (μ (1 / 2 + δ)) ∧ IsProbabilityMeasure (μ (1 / 2)) ∧
+      SMulInvariantMeasure (Fin 2 → ℤˣ) (Fin 2 → ℝ) (μ (1 / 2)) ∧
+      (∀ A, MeasurableSet A → (μ (1 / 2 + δ)).real A ≤ (μ (1 / 2)).real A + δ) ∧
+      (μ (1 / 2 + δ)).real {x | (0 : ℝ) ∉ region (1 / 2) x} = 1 / 2 + δ := by
+  intro μ
+  have hc : IsProbabilityMeasure commonSign := ⟨by simp [commonSign, ENNReal.inv_two_add_inv_two]⟩
+  have ho : IsProbabilityMeasure oppositeSign :=
+    ⟨by simp [oppositeSign, ENNReal.inv_two_add_inv_two]⟩
+  have hμ {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (A : Set (Fin 2 → ℝ)) :
+      (μ p).real A = p * commonSign.real A + (1 - p) * oppositeSign.real A := by
+    simp only [μ, measureReal_def, add_apply, smul_apply, smul_eq_mul]
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal hp, ENNReal.toReal_ofReal (sub_nonneg.mpr hp')]
+  have hprob {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) : IsProbabilityMeasure (μ p) :=
+    ⟨by simp [μ, ← ENNReal.ofReal_add hp (sub_nonneg.mpr hp')]⟩
+  refine ⟨hprob (by linarith) (by linarith), hprob (by norm_num) (by norm_num), ?_, fun A _ ↦ ?_,
+    ?_⟩
+  · refine ⟨fun g s hs ↦ ?_⟩
+    have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+    have hsmul (a b : ℝ) : g • ![a, b] = ![g 0 • a, g 1 • b] := by
+      ext j
+      fin_cases j <;> rfl
+    have hconst (a : ℝ) : (fun _ : Fin 2 ↦ a) = ![a, a] := by
+      ext j
+      fin_cases j <;> rfl
+    have hind (x : Fin 2 → ℝ) : ((g • ·) ⁻¹' s).indicator (1 : (Fin 2 → ℝ) → ℝ≥0∞) x =
+        s.indicator 1 (g • x) := rfl
+    simp only [μ, commonSign, oppositeSign, hhalf, hconst, add_apply, smul_apply,
+      Measure.dirac_apply' _ hs, Measure.dirac_apply' _ (measurable_const_smul g hs), hind, hsmul]
+    rcases Int.units_eq_one_or (g 0) with h | h <;>
+      rcases Int.units_eq_one_or (g 1) with h' | h' <;>
+      simp only [h, h', one_smul, Units.neg_smul, neg_neg, smul_eq_mul] <;> ring
+  · rw [hμ (by linarith) (by linarith), hμ (by norm_num) (by norm_num)]
+    nlinarith [measureReal_le_one (μ := commonSign) (s := A),
+      measureReal_nonneg (μ := oppositeSign) (s := A)]
+  · rw [hμ (by linarith) (by linarith)]
+    have h₁ : commonSign.real {x | (0 : ℝ) ∉ region (1 / 2) x} = 1 := commonSign_region
+    have h₂ : oppositeSign.real {x | (0 : ℝ) ∉ region (1 / 2) x} = 0 := by
+      have h (x : Fin 2 → ℝ) (hx : ∑ j, (x j - 0) = 0) : (0 : ℝ) ∈ region (1 / 2) x := by
+        rw [region, mem_ofPred_eq, pValue_eq_one hx]
+        norm_num
+      have h₁ := h ![1, -1] (by simp)
+      have h₂ := h ![-1, 1] (by simp)
+      simp only [oppositeSign, measureReal_def, add_apply, smul_apply, Measure.dirac_apply,
+        indicator, mem_ofPred_eq, h₁, h₂]
+      simp
+    rw [h₁, h₂]
+    ring
 
 end MathEconLibTest.Econometrics.SignChangeInference

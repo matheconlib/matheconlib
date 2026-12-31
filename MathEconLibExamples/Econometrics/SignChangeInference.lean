@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import MathEconLib.Statistics.RandomizationTest
+import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -52,6 +53,8 @@ nonempty subset counts exactly when its average estimate is at most the candidat
 * `smulInvariantMeasure_pi`: Independent symmetric errors have a sign-invariant joint law.
 * `measure_notMem_region_le`: The region misses `θ` with probability at most `α` whenever the
   joint law of the errors is sign-invariant.
+* `measure_notMem_region_le_add`: The bound `α + δ` when no event is more likely under the joint law
+  of the errors than under some sign-invariant law by more than `δ`.
 * `measure_pi_notMem_region_le`: The same for independent estimates symmetric around `θ`.
 * `region_eq_univ`, `region_subset_Icc`, and `region_eq_Icc`: The cases described above.
 * `pValue_eq_of_sum_pos`, `pValue_eq_of_sum_neg`, and `pValue_eq_one`: The p-value in terms of sums
@@ -59,7 +62,7 @@ nonempty subset counts exactly when its average estimate is at most the candidat
 
 ## References
 
-This is the finite-sample case with exact symmetry. The paper below shows that sign changes remain
+These are finite-sample results. The paper below shows that sign changes remain
 asymptotically valid when the cluster estimates are only approximately symmetric, for example
 asymptotically normal, as the clusters grow and their number stays fixed. That result is not
 formalized here.
@@ -119,23 +122,43 @@ theorem smulInvariantMeasure_pi (ν : I → Measure ℝ) [∀ j, IsProbabilityMe
     · simpa [hj, Units.smul_def] using ⟨measurable_neg, hν j⟩
   exact h.measure_preimage hs.nullMeasurableSet
 
-/-- The region misses `θ` with probability at most `α` under every law of the estimates for which
-the errors `x j - θ` have a sign-invariant joint law. -/
-theorem measure_notMem_region_le (μ : Measure (I → ℝ)) [IsProbabilityMeasure μ] (θ : ℝ)
-    [SMulInvariantMeasure (I → ℤˣ) (I → ℝ) (μ.map fun x j ↦ x j - θ)] {α : ℝ} (hα : 0 ≤ α) :
-    μ.real {x | θ ∉ region α x} ≤ α := by
-  classical
-  have h := Statistics.measure_card_orbit_tail_comp_le (G := I → ℤˣ) μ
-    (r := fun x j ↦ x j - θ) (by fun_prop) (T := stat) (by unfold stat; fun_prop)
-    (ENNReal.ofReal α)
-  refine ENNReal.toReal_le_of_le_ofReal hα (le_of_eq_of_le (congrArg μ ?_) h)
+/-- If no event is more likely under the law of the errors `x j - θ` than under some sign-invariant
+law by more than `δ`, the region misses `θ` with probability at most `α + δ`. -/
+theorem measure_notMem_region_le_add (μ : Measure (I → ℝ)) [IsProbabilityMeasure μ] (θ : ℝ)
+    (ν : Measure (I → ℝ)) [IsProbabilityMeasure ν] [SMulInvariantMeasure (I → ℤˣ) (I → ℝ) ν]
+    {α δ : ℝ} (hα : 0 ≤ α)
+    (h : ∀ A, MeasurableSet A → (μ.map fun x j ↦ x j - θ).real A ≤ ν.real A + δ) :
+    μ.real {x | θ ∉ region α x} ≤ α + δ := by
+  have hδ : 0 ≤ δ := by simpa using h ∅ .empty
+  have hr : Measurable fun (x : I → ℝ) j ↦ x j - θ := by fun_prop
+  have : IsProbabilityMeasure (μ.map fun x j ↦ x j - θ) :=
+    (Measure.isProbabilityMeasure_map_iff hr.aemeasurable).mpr ‹_›
+  have key := (Measure.le_map_apply hr.aemeasurable _).trans
+    (Statistics.measure_card_orbit_tail_le_add (G := I → ℤˣ) (μ.map fun x j ↦ x j - θ) ν
+      (T := stat) (by unfold stat; fun_prop) (ENNReal.ofReal α) (δ := ENNReal.ofReal δ)
+      fun A hA ↦ by
+        rw [← ofReal_measureReal, ← ofReal_measureReal (μ := ν),
+          ← ENNReal.ofReal_add measureReal_nonneg hδ]
+        exact ENNReal.ofReal_le_ofReal (h A hA))
+  rw [← ENNReal.ofReal_add hα hδ] at key
+  refine ENNReal.toReal_le_of_le_ofReal (add_nonneg hα hδ) (le_of_eq_of_le (congrArg μ ?_) key)
   ext x
-  simp only [region, mem_ofPred_eq, not_lt, pValue]
+  simp only [region, mem_ofPred_eq, not_lt, pValue, mem_preimage]
   rw [div_le_iff₀ (by positivity), card_signs, Nat.card_eq_fintype_card (α := I),
     ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul hα,
     ENNReal.ofReal_le_ofReal_iff (by positivity)]
   push_cast
   rfl
+
+/-- The region misses `θ` with probability at most `α` under every law of the estimates for which
+the errors `x j - θ` have a sign-invariant joint law. -/
+theorem measure_notMem_region_le (μ : Measure (I → ℝ)) [IsProbabilityMeasure μ] (θ : ℝ)
+    [SMulInvariantMeasure (I → ℤˣ) (I → ℝ) (μ.map fun x j ↦ x j - θ)] {α : ℝ} (hα : 0 ≤ α) :
+    μ.real {x | θ ∉ region α x} ≤ α := by
+  have : IsProbabilityMeasure (μ.map fun x j ↦ x j - θ) :=
+    (Measure.isProbabilityMeasure_map_iff
+      (Measurable.aemeasurable (by fun_prop))).mpr ‹_›
+  simpa using measure_notMem_region_le_add μ θ (μ.map fun x j ↦ x j - θ) hα (δ := 0) (by simp)
 
 /-- Independent cluster estimates, each symmetric around `θ`: the region misses `θ` with
 probability at most `α`. The laws may differ across clusters in any other way. -/

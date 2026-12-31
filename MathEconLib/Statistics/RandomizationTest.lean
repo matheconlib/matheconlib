@@ -22,6 +22,10 @@ of the data, the share of group elements that give a statistic at least as large
 one is a valid p-value. The null hypothesis contains every invariant law, so it is composite and
 nonparametric, and the result holds in finite samples.
 
+If the law is only close to an invariant one, in the sense that no event is more likely by more than
+`δ`, the bound becomes `α + δ`. The average of the law over the group is always invariant, so it can
+serve as the comparison.
+
 The statistic in `measure_tail_le` need not be measurable. If the rejection event is not
 measurable, the bound is on its outer probability. The randomization tests do need a measurable
 statistic: without it, invariance of the law under the group is not enough.
@@ -32,6 +36,9 @@ statistic: without it, invariance of the law under the group is not enough.
 * `measure_card_orbit_tail_le`: Randomization p-values are valid under every invariant law.
 * `measure_card_orbit_tail_comp_le`: The same after transforming the data, for example by
   recentering them at a candidate parameter. This is the form used to invert the test.
+* `measure_card_orbit_tail_le_add`: The bound `α + δ` for a law within `δ` of an invariant law.
+* `measure_card_orbit_tail_le_add_of_average`: The same for a law within `δ` of its average over the
+  group.
 
 ## References
 
@@ -139,5 +146,41 @@ theorem measure_card_orbit_tail_comp_le (μ : Measure X) [IsProbabilityMeasure �
     (Measure.isProbabilityMeasure_map_iff hr.aemeasurable).mpr ‹_›
   (Measure.le_map_apply hr.aemeasurable _).trans
     (measure_card_orbit_tail_le (G := G) (μ.map r) hT α)
+
+/-- Randomization tests under approximate invariance. If no event is more likely under the law of
+the data than under some invariant law by more than `δ`, the randomization p-value is at most `α`
+with probability at most `α + δ`. -/
+theorem measure_card_orbit_tail_le_add (μ ν : Measure Y) [IsProbabilityMeasure ν]
+    [SMulInvariantMeasure G Y ν] {T : Y → ℝ} (hT : Measurable T) (α : ℝ≥0∞) {δ : ℝ≥0∞}
+    (h : ∀ A, MeasurableSet A → μ A ≤ ν A + δ) :
+    μ {y | (Nat.card {g : G // T y ≤ T (g • y)} : ℝ≥0∞) ≤ α * Nat.card G} ≤ α + δ := by
+  refine (h _ ?_).trans (by gcongr; exact measure_card_orbit_tail_le ν hT α)
+  classical
+  cases nonempty_fintype G
+  have hm : Measurable fun y ↦ ∑ g : G, {y | T y ≤ T (g • y)}.indicator (1 : Y → ℝ≥0∞) y :=
+    Finset.measurable_sum _ fun g _ ↦
+      measurable_one.indicator (measurableSet_le hT (hT.comp (measurable_const_smul g)))
+  convert measurableSet_le hm (measurable_const (a := α * Nat.card G)) using 4 with y
+  simp [indicator_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+/-- The same bound when the comparison is the average of the law over the group. -/
+theorem measure_card_orbit_tail_le_add_of_average {G : Type*} [Group G] [Fintype G] [MulAction G Y]
+    [MeasurableConstSMul G Y] (μ : Measure Y) [IsProbabilityMeasure μ] {T : Y → ℝ}
+    (hT : Measurable T) (α : ℝ≥0∞) {δ : ℝ≥0∞}
+    (h : ∀ A, MeasurableSet A →
+      μ A ≤ (Fintype.card G : ℝ≥0∞)⁻¹ * ∑ g : G, μ ((g • ·) ⁻¹' A) + δ) :
+    μ {y | (Nat.card {g : G // T y ≤ T (g • y)} : ℝ≥0∞) ≤ α * Nat.card G} ≤ α + δ := by
+  let ν : Measure Y := (Fintype.card G : ℝ≥0∞)⁻¹ • ∑ g : G, μ.map (g • ·)
+  have hν {A : Set Y} (hA : MeasurableSet A) :
+      ν A = (Fintype.card G : ℝ≥0∞)⁻¹ * ∑ g : G, μ ((g • ·) ⁻¹' A) := by
+    simp [ν, Measure.map_apply (measurable_const_smul _) hA]
+  have : IsProbabilityMeasure ν :=
+    ⟨by simp [hν .univ, ENNReal.inv_mul_cancel]⟩
+  have : SMulInvariantMeasure G Y ν := ⟨fun k A hA ↦ by
+    rw [hν hA, hν (measurable_const_smul k hA)]
+    congr 1
+    refine Fintype.sum_equiv (Equiv.mulLeft k) _ _ fun g ↦ ?_
+    simp [preimage_preimage, mul_smul]⟩
+  exact measure_card_orbit_tail_le_add μ ν hT α fun A hA ↦ (h A hA).trans_eq (by rw [hν hA])
 
 end MathEconLib.Statistics
