@@ -16,6 +16,12 @@ weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
 linter.style.longLine = true
 
+# Ranking-path decomposition and Boolean-lattice inversion.
+[[require]]
+name = "economics-next-proof"
+git = "https://github.com/vaguiarl/falmagne-block-marschak-lean.git"
+rev = "841db4ad57a9c9235f85fcc0e5e548a337c66496"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

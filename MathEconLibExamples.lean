@@ -18,6 +18,7 @@ public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.ProductionLot
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SerialExpansion
+public import MathEconLibExamples.Choice.StochasticFlow
 public import MathEconLibExamples.Choice.SubstituteEnvelope
 public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.Choice.RevolvingCredit
