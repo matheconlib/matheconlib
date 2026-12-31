@@ -6,7 +6,7 @@ Authors: Bo Cowgill, Jujian Zhang, Scott Duke Kominers, Ruiz Chen
 module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
-public import MathEconLib.SingleParameter.Basic
+public import MathEconLib.Pricing.SingleParameter.Basic
 
 /-! # BidderProblem — Per-Bidder Interim View -/
 
