@@ -78,6 +78,12 @@ lemma expect_eq_sum_support (d : FinDist α) (f : α → V) :
   refine (Finset.sum_filter_of_ne fun a _ h ↦ ?_).symm
   exact lt_of_le_of_ne (d.nonneg a) fun hz ↦ h (by rw [← hz, zero_smul])
 
+/-- Restricting a payoff and its law to the support preserves its expectation. -/
+lemma expect_supportLaw (d : FinDist α) (f : α → V) :
+    d.supportLaw.expect (fun a ↦ f a) = d.expect f := by
+  rw [d.expect_eq_sum_support, expect_eq_sum, Finset.univ_eq_attach]
+  exact Finset.sum_attach _ (fun a ↦ d.pmf a • f a)
+
 /-- The expectation of a constant is that constant. -/
 lemma expect_const (d : FinDist α) (c : V) : d.expect (fun _ ↦ c) = c := by
   rw [expect, ← Finset.sum_smul, d.sum_one, one_smul]
