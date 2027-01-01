@@ -36,6 +36,11 @@ example : ∃ (p p' : Fin 2 → ℝ) (J J' : Fin 2 → Fin 3),
       pair.cons1 p (J 1) - pair.y1 = 10 ∧ pair.cons1 p' (J' 1) - pair.y1 = 8 :=
   pair_two_receipts
 
+example (p : Fin 2 → ℝ) (J : Fin 2 → Fin 3) :
+    pair.IsClean p J ↔
+      (p, J) = (![3 / 4, 1 / 2], ![1, 2]) ∨ (p, J) = (![1 / 2, 1 / 2], ![0, 2]) :=
+  pair_clean_iff p J
+
 -- A weakening of any field should break this check even when the witnesses still work.
 example {Θ S : Type*} [Fintype Θ] [Fintype S] {n : ℕ} (E : Economy Θ S n) (p : Fin n → ℝ)
     (J : Θ → Fin (n + 1)) (h : E.IsClean p J) :

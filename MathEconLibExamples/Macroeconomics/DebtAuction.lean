@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 jaewoolee013. All rights reserved.
+Copyright (c) 2026 jaewoolee013, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: jaewoolee013
+Authors: jaewoolee013, Bo Cowgill
 -/
 module
 
@@ -307,6 +307,59 @@ lemma pair_low : pair.IsClean ![1 / 2, 1 / 2] ![0, 2] := by
     fin_cases k <;> norm_num
   · rw [pair_breaksEven_iff]
     fin_cases k <;> norm_num [r1, r2]
+
+/-- The two displayed price schedules and issuance profiles exhaust the clean equilibria of
+`pair`. -/
+theorem pair_clean_iff (p : Fin 2 → ℝ) (J : Fin 2 → Fin 3) :
+    pair.IsClean p J ↔
+      (p, J) = (![3 / 4, 1 / 2], ![1, 2]) ∨ (p, J) = (![1 / 2, 1 / 2], ![0, 2]) := by
+  constructor
+  · intro h
+    have hlast : p 1 = 1 / 2 := by
+      have hdebt : ∀ θ ∈ sellers J (1 : Fin 2), J θ = 2 := by
+        intro θ hθ
+        change (1 : Fin 3) < J θ at hθ
+        omega
+      have hp := pair.price_eq_of_common_debt p J (h.equilibrium.valid.2 1) (h.traded 1) hdebt
+      simpa only [pair_repay.2.2, show pair.δ = 1 by rfl, one_mul] using hp
+    obtain ⟨a, rfl⟩ : ∃ a : ℝ, p = ![a, 1 / 2] := by
+      refine ⟨p 0, ?_⟩
+      funext k
+      fin_cases k
+      · rfl
+      · exact hlast
+    obtain ⟨i, j, rfl⟩ : ∃ i j : Fin 3, J = ![i, j] := by
+      refine ⟨J 0, J 1, ?_⟩
+      funext θ
+      fin_cases θ <;> rfl
+    have htrade := h.traded 1
+    rw [pair_types, coin_probEvent] at htrade
+    have hprice := h.equilibrium.valid.2 (0 : Fin 2)
+    change pair.BreaksEven ![a, 1 / 2] ![i, j] 0 at hprice
+    rw [pair_breaksEven_iff] at hprice
+    obtain ⟨r0, r1, r2⟩ := pair_repay
+    fin_cases i <;> fin_cases j <;> norm_num at htrade
+    all_goals norm_num [r0, r1, r2] at hprice
+    · have ha : a = 1 / 2 := by linarith
+      subst a
+      exact Or.inr rfl
+    · have ha : a = 3 / 4 := by linarith
+      subst a
+      exact Or.inl rfl
+    all_goals
+      exfalso
+      have hs := h.strict 0 1 (by decide)
+      change pair.payoff ![a, 1 / 2] 0 1 < pair.payoff ![a, 1 / 2] 0 2 at hs
+      rw [(pair_payoff a (1 / 2) 0).2.1, (pair_payoff a (1 / 2) 0).2.2] at hs
+      norm_num [pair] at hs
+      linarith
+  · rintro (h | h)
+    · injection h with hp hJ
+      rw [hp, hJ]
+      exact pair_high
+    · injection h with hp hJ
+      rw [hp, hJ]
+      exact pair_low
 
 /-- **Two self-fulfilling prices.** The economy `pair` has two clean equilibria. In both, debt `16`
 is chosen by the second type, and the first eight bonds, sold on the way, cost `3 / 4` in one and
