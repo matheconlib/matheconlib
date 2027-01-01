@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # Bounds for averages of dependent statistics
@@ -19,6 +20,23 @@ give a variance bound with explicit constants.
 open Filter MeasureTheory ProbabilityTheory
 open scoped Topology BigOperators
 namespace MathEconLib.Statistics.Subsampling.Oracle
+open scoped Classical in
+/-- The real indicator of a measurable event is square-integrable and has variance at most one. -/
+theorem indicator_moments {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (E : Set Ω) (hE : MeasurableSet E) :
+    MemLp (fun ω => if ω ∈ E then (1 : ℝ) else 0) 2 μ ∧
+      variance (fun ω => if ω ∈ E then (1 : ℝ) else 0) μ ≤ 1 := by
+  classical
+  have hm : Measurable (fun ω => if ω ∈ E then (1 : ℝ) else 0) :=
+    measurable_const.ite hE measurable_const
+  have hb : ∀ᵐ ω ∂μ, (0 : ℝ) ≤ (if ω ∈ E then (1 : ℝ) else 0) ∧
+      (if ω ∈ E then (1 : ℝ) else 0) ≤ 1 :=
+    Eventually.of_forall (fun ω => by split_ifs <;> norm_num)
+  refine ⟨memLp_of_bounded hb hm.aestronglyMeasurable 2, ?_⟩
+  have h := variance_le_sq_of_bounded hb hm.aemeasurable
+  norm_num at h ⊢
+  linarith
+
 /-- Chebyshev's inequality with a real-valued outer probability. -/
 theorem real_chebyshev {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
