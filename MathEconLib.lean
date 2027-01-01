@@ -56,9 +56,11 @@ public import MathEconLib.ComparativeStatics.MilgromShannon
 public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
+public import MathEconLib.Competition.FirmSupport
 public import MathEconLib.Competition.JointCaps
 public import MathEconLib.Competition.Permits
 public import MathEconLib.Competition.Pigou
+public import MathEconLib.Competition.PriceSupportAlternative
 public import MathEconLib.Competition.SupportingPrice
 public import MathEconLib.ContractTheory.HiddenAction
 public import MathEconLib.ContractTheory.RedundantSignal
@@ -75,6 +77,9 @@ public import MathEconLib.Econometrics.CausalInference.GrossFlow
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
+public import MathEconLib.Firm
+public import MathEconLib.Firm.Aggregation
+public import MathEconLib.Firm.PriceSupport
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
@@ -97,6 +102,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
 public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
+public import MathEconLib.ForMathlib.NormalizedConeSeparation
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
@@ -301,6 +307,7 @@ public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
 public import MathEconLib.Welfare.Pareto
+public import MathEconLib.Welfare.PriceSupport
 public import MathEconLib.Welfare.Representation
 public import MathEconLib.Welfare.ReserveInformation
 public import MathEconLib.Welfare.Transport

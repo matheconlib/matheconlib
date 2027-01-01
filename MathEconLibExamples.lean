@@ -43,9 +43,10 @@ public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.Encouragement
-public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
+public import MathEconLibExamples.Econometrics.PricingErrors
+public import MathEconLibExamples.Firm.PriceSupport
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
@@ -89,6 +90,8 @@ Concrete economic models illustrate the library's definitions and results.
 
 ## Main statements
 
+* For countably many firms sharing a two-point production set, one numéraire admits a
+  common supporting price and another is ruled out by a feasible deviation.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
