@@ -253,7 +253,7 @@ theorem prefixTilt_value (p : FinDist α) (c : α → ℕ) (f : α → ℝ) (j :
   rw [prefixTilt_numerator, hd]
 
 /-- Explicit approximation: a positive prefix mass and maximum at least the full mean
-admit strictly positive decreasing weights within every positive error of the prefix. -/
+allow strictly positive decreasing weights within every positive error of the prefix. -/
 theorem exists_tilt_above_prefix_sub (p : FinDist α) (c : α → ℕ) (f : α → ℝ)
     (j : ℕ) (hm : 0 < prefixMass p c j)
     (hb : p.expect f ≤ prefixMean p c f j) {ε : ℝ} (hε : 0 < ε) :
