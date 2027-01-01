@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -23,7 +23,7 @@ difference in means or at a sample mean.
 -- This module only contains `example`s and private lemmas, which are never public.
 set_option linter.privateModule false
 
-open MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory Set
 open MathEconLib.Statistics MathEconLib.Examples.Econometrics.InferenceLimits
 open MathEconLib.Examples.Econometrics.LinearIdentification (moments)
 open scoped ContDiff ENNReal
@@ -70,6 +70,62 @@ example : (threeLaw 0.05).real {x | Metric.ediam (report x) < Metric.ediam ({0, 
   have := isProbabilityMeasure_threeLaw (a := 0.05) (by norm_num) (by norm_num)
   exact ⟨by rw [report_ediam (by norm_num)]; norm_num,
     measureReal_ediam_lt_ediam_le (by norm_num) fun t ht ↦ (report_miss (by norm_num) t ht).le⟩
+
+/-! ### Sharpness of simultaneous interval coverage -/
+
+/-- The first two outcomes report overlapping halves of the feasible interval. The third reports
+the entire interval. -/
+private noncomputable def intervalReport : Fin 3 → Set ℝ := ![Icc 0 (1 / 2), Icc (1 / 2) 1, Icc 0 1]
+
+private theorem intervalReport_miss_le {a : ℝ} (h0 : 0 ≤ a) [IsProbabilityMeasure (threeLaw a)]
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : (threeLaw a).real {x | t ∉ intervalReport x} ≤ a := by
+  rcases le_or_gt t (1 / 2) with h | h
+  · have hsub : {x | t ∉ intervalReport x} ⊆ ({1} : Set (Fin 3)) := by
+      intro x hx
+      fin_cases x <;> simp_all [intervalReport, mem_Icc]
+    exact (measureReal_mono hsub).trans_eq (by simp [threeLaw, measureReal_def, indicator, h0])
+  · have hsub : {x | t ∉ intervalReport x} ⊆ ({0} : Set (Fin 3)) := by
+      intro x hx
+      fin_cases x <;> simp_all [intervalReport, mem_Icc]
+      linarith
+    exact (measureReal_mono hsub).trans_eq (by simp [threeLaw, measureReal_def, indicator, h0])
+
+private theorem intervalReport_cover {a : ℝ} (h1 : a ≤ 1 / 2) :
+    (threeLaw a).real {x | Icc (0 : ℝ) 1 ⊆ intervalReport x} = 1 - 2 * a := by
+  have hfull : {x | Icc (0 : ℝ) 1 ⊆ intervalReport x} = ({2} : Set (Fin 3)) := by
+    ext x
+    fin_cases x <;> norm_num [intervalReport, Icc_subset_Icc_iff]
+  rw [hfull]
+  simp [threeLaw, measureReal_def, indicator, show 0 ≤ 1 - 2 * a by linarith]
+
+/-- At a common sampling law compatible with every target in `[0, 1]`, this report covers each
+target with probability at least `1 - a`. It covers the whole interval with probability exactly
+`1 - 2 * a`, attaining the guarantee for closed interval reports. -/
+example {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 2) :
+    let targets := MathEconLib.Identification.identifiedSet (Icc (0 : ℝ) 1) (fun _ ↦ ()) id ()
+    (∀ t ∈ targets, (threeLaw a).real {x | t ∉ intervalReport x} ≤ a) ∧
+    (threeLaw a).real {x | targets ⊆ intervalReport x} = 1 - 2 * a ∧
+    ∃ F ⊆ {x | targets ⊆ intervalReport x}, MeasurableSet F ∧
+      1 - 2 * a ≤ (threeLaw a).real F := by
+  have htargets :
+      MathEconLib.Identification.identifiedSet (Icc (0 : ℝ) 1) (fun _ ↦ ()) id () = Icc 0 1 := by
+    ext t
+    rw [MathEconLib.Identification.mem_identifiedSet]
+    exact ⟨fun ⟨_, hm, _, heq⟩ ↦ heq ▸ hm, fun ht ↦ ⟨t, ht, rfl, rfl⟩⟩
+  dsimp only
+  rw [htargets]
+  have := isProbabilityMeasure_threeLaw h0 h1
+  have hmiss (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := intervalReport_miss_le h0 ht
+  refine ⟨hmiss, intervalReport_cover h1, ?_⟩
+  refine exists_measurableSet_Icc_subset_of_tendsto
+    (P := fun _ ↦ threeLaw a) (Q := fun _ ↦ threeLaw a)
+    (τ := fun _ ↦ 0) (σ := fun _ ↦ 1) (fun _ _ ↦ tendsto_const_nhds)
+    (fun _ _ ↦ tendsto_const_nhds) tendsto_const_nhds tendsto_const_nhds ?_ ?_
+    (fun _ ↦ hmiss 0 (by norm_num)) (fun _ ↦ hmiss 1 (by norm_num))
+  · intro x
+    fin_cases x <;> simp [intervalReport, isClosed_Icc]
+  · intro x
+    fin_cases x <;> simpa [intervalReport] using ordConnected_Icc
 
 /-! ### Sharpness of the bound on estimation error -/
 
