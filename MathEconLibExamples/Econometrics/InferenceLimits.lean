@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import MathEconLib.ForMathlib.MeasureTheory.PiMono
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
@@ -34,7 +35,7 @@ of models is unbounded with probability at least `1 - α` at some law. All apply
   reduced-form and first-stage vectors with additive errors, whose joint density is continuous and
   does not depend on the parameters. Coverage of the slope at every nonzero first stage forces
   unbounded regions when the first stage is zero, and with positive probability at every first stage
-  if the density is also positive everywhere and `α < 1`.
+  if the density is also positive almost everywhere and `α < 1`.
 * **Sharp regression discontinuity** (`rd_isBounded_le`). Outcomes are an additive location
   function of the running variable plus an error. The location functions on the two sides of the
   cutoff are infinitely differentiable, without a bound on their derivatives. A steep change near
@@ -46,11 +47,13 @@ of models is unbounded with probability at least `1 - α` at some law. All apply
   sample. No estimator of the mean has a uniform error bound over the laws with a finite mean.
 
 The designs differ in why inference fails. Without parallel trends, different effects are exactly
-observationally equivalent. With weak instruments, identification is lost at a point of the
-parameter space. In the other three designs the target is point identified when the data can reveal
-it: for the jump, when units fall arbitrarily close to the cutoff on both sides with positive
-probability, for the average treatment effect, when both arms have observations, and for the mean,
-when the sample is nonempty. It is still not continuous in the distance between laws.
+observationally equivalent. With weak instruments, all slopes give the same law of the data when
+both the first stage and the reduced form are zero. In the other three designs the target is point
+identified when the data can reveal it: for the jump, when the joint law of the running variables
+and errors is held fixed across the candidate location functions and units fall arbitrarily close to
+the cutoff on both sides with positive probability, for the average treatment effect, when both arms
+have observations, and for the mean, when the sample is nonempty. It is still not continuous in the
+distance between laws.
 
 In the last three designs, the region contains each fixed real number `m` with probability at least
 `1 - α`. The probability is for one `m` at a time, so the region need not equal the whole line with
@@ -272,21 +275,23 @@ theorem weakIV_isBounded_le [Nonempty ι] (hf : Continuous f)
     · simpa [smul_smul, hp n] using
         hC ((n : ℝ) + 1) (((n : ℝ) + 1)⁻¹ • γ) (smul_ne_zero (inv_ne_zero (hp n)) hγ)
 
-/-- If the error density is also positive everywhere, the region is unbounded with positive
+/-- If the error density is also positive almost everywhere, the region is unbounded with positive
 probability at every reduced form and first stage, however strong the instruments. The conclusion
 gives a measurable event, so it does not rest on outer probability. -/
 theorem weakIV_unbounded_pos [Nonempty ι] (hf : Continuous f)
-    (hpos : ∀ z, f z ≠ 0) (h1 : ∫⁻ z, f z = 1) {C : (ι → ℝ) × (ι → ℝ) → Set ℝ} {α : ℝ}
+    (hpos : ∀ᵐ z, f z ≠ 0) (h1 : ∫⁻ z, f z = 1) {C : (ι → ℝ) × (ι → ℝ) → Set ℝ} {α : ℝ}
     (hα : α < 1)
     (hC : ∀ (β : ℝ) (π : ι → ℝ), π ≠ 0 → (estimateLaw f (β • π) π).real {z | β ∉ C z} ≤ α)
     (γ π : ι → ℝ) : ∃ F ⊆ {z | ¬ Bornology.IsBounded (C z)},
       MeasurableSet F ∧ 0 < (estimateLaw f γ π).real F := by
   have := isProbabilityMeasure_estimateLaw h1
+  have : (volume : Measure ((ι → ℝ) × (ι → ℝ))).IsAddRightInvariant :=
+    inferInstanceAs ((volume.prod volume).IsAddRightInvariant)
   refine exists_measurableSet_subset_compl_pos (P₀ := estimateLaw f 0 0) ?_ hα
     (weakIV_isBounded_le hf h1 hC 0)
   exact (withDensity_absolutelyContinuous _ _).trans (withDensity_absolutelyContinuous'
     (hf.comp (continuous_id.sub continuous_const)).measurable.aemeasurable
-    (Eventually.of_forall fun _ ↦ hpos _))
+    ((measurePreserving_sub_right volume (γ, π)).quasiMeasurePreserving.ae hpos))
 
 end WeakInstruments
 
@@ -412,24 +417,7 @@ comparison with `c` raised to the sample size. -/
 theorem pow_smul_pi_le {P Q : Measure ℝ} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {c : ℝ≥0∞} (h : c • P ≤ Q) :
     c ^ Fintype.card ι • Measure.pi (fun _ : ι ↦ P) ≤ Measure.pi fun _ ↦ Q := by
-  let ν : OuterMeasure (ι → ℝ) := .pi fun _ ↦ Q.toOuterMeasure
-  -- on measurable sets the product of `Q` is the outer measure `ν`
-  have hν : Measure.pi (fun _ : ι ↦ Q) = ν.toMeasure (Measure.pi_caratheodory fun _ ↦ Q) := by
-    refine Measure.pi_eq fun s hs ↦ ?_
-    rw [toMeasure_apply _ _ (.univ_pi hs)]
-    refine le_antisymm (OuterMeasure.pi_pi_le _ _) ?_
-    have : (Measure.pi fun _ : ι ↦ Q).toOuterMeasure ≤ ν :=
-      OuterMeasure.le_pi.mpr fun t _ ↦ (Measure.pi_pi _ t).le
-    simpa using this (univ.pi s)
-  have hle : (c ^ Fintype.card ι • Measure.pi fun _ : ι ↦ P).toOuterMeasure ≤ ν := by
-    refine OuterMeasure.le_pi.mpr fun s _ ↦ ?_
-    calc
-      c ^ Fintype.card ι * Measure.pi (fun _ ↦ P) (univ.pi s) = ∏ i, c * P (s i) := by
-        rw [Measure.pi_pi, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-      _ ≤ ∏ i, Q (s i) := Finset.prod_le_prod fun i _ ↦ h (s i)
-  refine Measure.le_iff.mpr fun A hA ↦ ?_
-  rw [hν, toMeasure_apply _ _ hA]
-  exact hle A
+  simpa using Measure.prod_smul_pi_le_pi (ι := ι) (c := fun _ ↦ c) fun _ ↦ h
 
 /-- For any real `m`, some law with mean `m` gives i.i.d. samples almost the same law as `P`
 does. It mixes `P` with a rare draw far out in the tail. -/

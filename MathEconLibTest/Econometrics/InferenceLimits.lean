@@ -162,7 +162,7 @@ example {C : (Unit → ℝ) × (Unit → ℝ) → Set ℝ} {α : ℝ} (hα : α 
       (estimateLaw normalErrors (β • π) π).real {z | β ∉ C z} ≤ α) :
     ∃ F ⊆ {z | ¬ Bornology.IsBounded (C z)},
       MeasurableSet F ∧ 0 < (estimateLaw normalErrors 0 fun _ ↦ 100).real F := by
-  refine weakIV_unbounded_pos ?_ (fun z ↦ ?_) lintegral_normalErrors hα hC _ _
+  refine weakIV_unbounded_pos ?_ (.of_forall fun z ↦ ?_) lintegral_normalErrors hα hC _ _
   · have hc : Continuous (gaussianPDF 0 1) := by
       unfold gaussianPDF gaussianPDFReal
       exact ENNReal.continuous_ofReal.comp (by fun_prop)
