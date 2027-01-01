@@ -20,6 +20,11 @@ open MathEconLib.Statistics MathEconLib.Statistics.Subsampling
 
 namespace SubsamplingPublicImport
 
+example {n : ℕ} (z : Fin n → ℝ) (k : Fin n) :
+    Quantile.empiricalCutoff z ((↑(k.val + 1) : ℝ) / (n : ℝ)) =
+      MathEconLib.orderStatistics z k :=
+  Quantile.empiricalCutoff_eq_orderStatistics z k
+
 variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
 variable {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
 

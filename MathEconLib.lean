@@ -296,6 +296,7 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.EmpiricalQuantile
 public import MathEconLib.Statistics.EmpiricalQuantileContinuity
+public import MathEconLib.Statistics.EmpiricalQuantileOrderStatistics
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Statistics.Subsampling.AllSubsets
