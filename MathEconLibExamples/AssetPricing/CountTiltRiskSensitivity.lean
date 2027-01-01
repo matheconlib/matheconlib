@@ -42,6 +42,7 @@ theorem baseline_mean : baseline.expect payoff = 1 := by
 
 theorem prefix_zero_mass : prefixMass baseline count 0 = 1/2 := by
   norm_num [prefixMass, FinDist.probEvent_eq_sum_ite, baseline, count, Fin.sum_univ_two]
+  rfl
 
 theorem prefix_zero_mean : prefixMean baseline count payoff 0 = 2 := by
   have h := expect_restricted_eq_prefix baseline count payoff 0
