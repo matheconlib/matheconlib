@@ -5,7 +5,7 @@ Authors: jaewoolee013
 -/
 module
 
-import MathEconLibExamples.Macroeconomics.DebtAuction
+import MathEconLibExamples
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
