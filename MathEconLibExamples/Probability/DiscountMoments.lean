@@ -82,10 +82,12 @@ theorem sharp_forecasts {m q : ℝ} (hm : 0 < m) (hm' : m < 1)
       (div_le_one hq₀).2 hv⟩, ⟨div_nonneg hq₀.le hm.le, (div_le_one hm).2 hq⟩, ?_⟩
     unfold weight
     refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> ring
-  · refine ⟨(1 - m) ^ 2 / (1 - 2 * m + q), (m - q) / (1 - m),
+  · let D := 1 - 2 * m + q
+    have hD : D ≠ 0 := hd.ne'
+    refine ⟨(1 - m) ^ 2 / D, (m - q) / (1 - m),
       ⟨div_nonneg (sq_nonneg _) hd.le, (div_le_one hd).2 (by nlinarith)⟩,
       ⟨div_nonneg (sub_nonneg.mpr hq) hn.le, (div_le_one hn).2 (by linarith)⟩, ?_⟩
     unfold weight
-    refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> ring
+    refine ⟨?_, ?_, ?_⟩ <;> field_simp [hD, hn.ne'] <;> dsimp [D] <;> ring
 
 end MathEconLibExamples.DiscountMoments
