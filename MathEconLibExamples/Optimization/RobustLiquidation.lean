@@ -65,8 +65,8 @@ costs at most 1/24 above the best realized temporary impact. -/
 theorem schedule_robust {b w : Fin 3 → ℝ}
     (lower : ∀ i, 4 / 5 * impact i ≤ b i) (upper : ∀ i, b i ≤ 6 / 5 * impact i)
     (hw : IsFeasible caps 5 w) : 24 * cost b schedule ≤ 25 * cost b w := by
-  have h := realized_cost_le (l := 4 / 5) (u := 6 / 5) (by norm_num) (by norm_num) impact_pos lower upper
-    schedule_isOptimal hw
+  have h := realized_cost_le (l := 4 / 5) (u := 6 / 5) (by norm_num) (by norm_num)
+    impact_pos lower upper schedule_isOptimal hw
   linarith
 
 /-- Any fixed split can be forced to pay the full factor. For a flat forecast
@@ -90,8 +90,8 @@ theorem two_period_lower {l u : ℝ} (hl : 0 < l) (hlu : l ≤ u)
   rw [Fin.sum_univ_two] at total
   have h := mul_nonneg (mul_nonneg (mul_nonneg hl.le hu.le) (add_pos hl hu).le)
     (sq_nonneg (v 0 - v 1))
-  have eq := congrArg (fun z : ℝ ↦ l * u * (l + u) * z ^ 2) total
-  dsimp only at eq
+  have eq : l * u * (l + u) * (v 0 + v 1) ^ 2 = l * u * (l + u) * (l + u) ^ 2 := by
+    rw [total]
   norm_num [cost, Fin.sum_univ_two]
   by_cases h₁ : (l + u) ^ 2 * (l * u ^ 2 + u * l ^ 2) ≤
       4 * l * u * (l * v 0 ^ 2 + u * v 1 ^ 2)
