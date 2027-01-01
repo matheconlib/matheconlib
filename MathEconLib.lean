@@ -102,6 +102,7 @@ public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.LikelihoodRatio
+public import MathEconLib.ForMathlib.Order.LikelihoodRatioComposition
 public import MathEconLib.ForMathlib.Order.LipschitzSupremum
 public import MathEconLib.ForMathlib.Order.Refinement
 public import MathEconLib.ForMathlib.Order.SaddlePoint
@@ -262,6 +263,7 @@ public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
 public import MathEconLib.Probability.FinDist.Instruments
 public import MathEconLib.Probability.FinDist.Kernel
+public import MathEconLib.Probability.FinDist.LikelihoodRatio
 public import MathEconLib.Probability.FinDist.Lorenz
 public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
