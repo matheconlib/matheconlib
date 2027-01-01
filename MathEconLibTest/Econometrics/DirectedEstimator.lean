@@ -15,7 +15,7 @@ set_option linter.privateModule false
 
 open MathEconLib.Identification
 
-private def cap (p q : Bool) : ℝ := if p = q then 0 else 3
+private def cap (p q : Bool) : ℝ := if q ∧ ¬ p then 3 else 0
 
 private def target (p : Bool) : ℝ := if p then 9 else 2
 
