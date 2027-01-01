@@ -5,10 +5,12 @@ Authors: Sven Hardy Benson
 -/
 module
 
-import MathEconLib.Probability.FinDist.DeductibleSeverity
+public import MathEconLib.Probability.FinDist.DeductibleSeverity
 import Mathlib.Tactic.NormNum
 
 /-! # Deductible activation controls -/
+
+public section
 
 open MathEconLib.Probability
 

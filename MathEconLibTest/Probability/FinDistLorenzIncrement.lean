@@ -5,12 +5,14 @@ Authors: Sven Hardy Benson
 -/
 module
 
-import MathEconLib.Probability.FinDist.LorenzIncrement
+public import MathEconLib.Probability.FinDist.LorenzIncrement
 import Mathlib.Tactic.NormNum
 
 /-!
 # Exact endpoint-increment controls
 -/
+
+public section
 
 open MathEconLib.Probability
 

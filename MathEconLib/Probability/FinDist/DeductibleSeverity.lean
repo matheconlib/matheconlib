@@ -74,7 +74,7 @@ theorem expectedDeductibleClaim_sub_le_endpoint (hL : ∀ x, 0 ≤ loss x)
       d.expectedDeductibleClaim loss D G -
         d.expectedDeductibleClaim loss D (max 0 (G - δ)) :=
   (d.convexOn_expectedDeductibleClaim loss D G).sub_le_endpoint_increment
-    (d.monotone_expectedDeductibleClaim loss D hL).monotoneOn hδ ha hab hb hstep
+    ((d.monotone_expectedDeductibleClaim loss D hL).monotoneOn (Set.Icc 0 G)) hδ ha hab hb hstep
 
 /-- Exact universal upper bound over gain pairs in the cap and width constraints.
 It is attained at the rightmost pair; for a more restricted observation model
@@ -86,6 +86,6 @@ theorem expectedDeductibleClaim_premium_iff (hL : ∀ x, 0 ≤ loss x)
       d.expectedDeductibleClaim loss D G -
         d.expectedDeductibleClaim loss D (max 0 (G - δ)) ≤ W :=
   (d.convexOn_expectedDeductibleClaim loss D G).endpoint_increment_le_iff
-    (d.monotone_expectedDeductibleClaim loss D hL).monotoneOn hG hδ
+    ((d.monotone_expectedDeductibleClaim loss D hL).monotoneOn (Set.Icc 0 G)) hG hδ
 
 end MathEconLib.Probability.FinDist
