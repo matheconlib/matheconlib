@@ -65,6 +65,16 @@ lemma expect_map {V : Type*} [AddCommMonoid V] [Module ℝ V] (d : FinDist α) (
     (g : β → V) : (d.map f).expect g = d.expect (g ∘ f) := by
   simp only [map, expect_finMixture, expect_pure, Function.comp_def]
 
+/-- Pushing the restricted law forward along the inclusion recovers the original law. -/
+lemma map_supportLaw [DecidableEq α] (d : FinDist α) :
+    d.supportLaw.map Subtype.val = d := by
+  apply FinDist.ext
+  intro a
+  have h (p : FinDist α) : p.expect (fun b ↦ if b = a then (1 : ℝ) else 0) = p.pmf a := by
+    simp [expect_eq_sum, smul_eq_mul]
+  rw [← h, ← h d, expect_map]
+  exact d.expect_supportLaw (fun b ↦ if b = a then (1 : ℝ) else 0)
+
 end FinDist
 
 end MathEconLib.Probability

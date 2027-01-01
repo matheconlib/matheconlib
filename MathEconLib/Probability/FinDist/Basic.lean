@@ -89,6 +89,19 @@ lemma sum_support_pmf (d : FinDist α) : ∑ a ∈ d.support, d.pmf a = 1 := by
   rw [← d.sum_one]
   exact Finset.sum_filter_of_ne fun a _ h ↦ lt_of_le_of_ne (d.nonneg a) (Ne.symm h)
 
+/-- The law on the positive-mass outcomes, with the original masses and no rescaling. -/
+noncomputable def supportLaw (d : FinDist α) : FinDist d.support :=
+  ⟨fun a ↦ d.pmf a, fun a ↦ d.nonneg a, by
+    rw [Finset.univ_eq_attach, Finset.sum_attach]
+    exact d.sum_support_pmf⟩
+
+/-- Restricting to the support preserves each retained mass. -/
+lemma supportLaw_pmf (d : FinDist α) (a : d.support) : d.supportLaw.pmf a = d.pmf a := rfl
+
+/-- Every outcome of the restricted law has positive probability. -/
+lemma supportLaw_pos (d : FinDist α) (a : d.support) : 0 < d.supportLaw.pmf a :=
+  (Finset.mem_filter.mp a.property).2
+
 /-- The two probability masses of a distribution on `Fin 2` sum to one. -/
 lemma sum_pmf_two (d : FinDist (Fin 2)) : d.pmf 0 + d.pmf 1 = 1 := by
   have h := d.sum_one
