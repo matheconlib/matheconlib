@@ -24,24 +24,30 @@ both face the same linear demand and the same linear factor supply price.
 
 ## The offer
 
-The bureau makes an all-or-nothing offer: a whole output `q` in exchange for a whole budget.
-Consumers accept when the output is worth at least the budget to them, and they also accept when
-the two are equal. The largest budget the bureau can get for `q` is therefore the total value `V q`.
-Niskanen says that a bureau can take all of the consumer surplus (p. 294); acceptance at
-indifference is how this module makes that precise.
+The bureau makes an all-or-nothing offer: a whole output `q` in exchange for a whole budget `B`. The
+total value `V q` is the most that consumers would pay for `q` rather than reject the offer. They
+accept when `B ≤ V q`, so they also accept when they are indifferent. The budget must cover the
+bureau's outlay `C q`, so an offer needs `C q ≤ B ≤ V q`. Such a budget exists when `C q ≤ V q`, and
+the largest is `V q`. Niskanen says that a bureau can take all of the consumer surplus (p. 294);
+acceptance at indifference is how this module makes that precise.
 
-The budget must cover the bureau's outlay `C q`. `budgetMaximizers V C` is the set of outputs with
-the largest `V q` among those with `0 ≤ q` and `C q ≤ V q`.
+`budgetMaximizers V C` is the set of outputs with the largest `V q` among those with `0 ≤ q` and
+`C q ≤ V q`. It allows any real-valued `V` and `C`, so budgets can be negative in general. In the
+linear model `V 0 = C 0 = 0`. Zero output for a zero budget is then a feasible offer, so the largest
+budget is never negative.
 
 ## Two costs
 
-In the linear model, inverse demand is `a - b * q` and the factor supply price is `c + d * q`. Both
-are used without truncation at zero. Every factor is paid the same price, so some factors are paid
-more than they need. That excess is a transfer to factor owners.
+In the linear model, inverse demand is `a - b * q` and the factor supply price is `c + d * q`, where
+`d` is the signed slope of the factor price. Both are used without truncation at zero. Every factor
+is paid the same price, `c + d * q`, so outlay exceeds resource cost by `d * q ^ 2 / 2`. At positive
+output this gap is a positive rent to factor owners when `0 < d`, zero when `d = 0`, and negative
+when `d < 0`.
 
-* `outlay` includes the transfer. It decides which outputs the bureau can afford, and it is the cost
-  in the monopoly's profit.
-* `resourceCost` leaves the transfer out. It is the cost in the surplus of both producers.
+* `outlay` includes the gap. It decides which outputs the bureau can afford, and it is the cost in
+  the monopoly's profit.
+* `resourceCost` leaves the gap out, because it is a transfer between the producer and factor
+  owners. It is the cost in the surplus of both producers.
 
 ## Main statements
 
@@ -49,11 +55,14 @@ more than they need. That excess is a transfer to factor owners.
 * `mem_budgetMaximizers_linear_iff`: when the budget constraint binds, the bureau's output is
   `2 * (a - c) / (b + 2 * d)`.
 * `bureau_surplus_lt_monopoly_iff`: when the budget constraint binds, the bureau leaves less surplus
-  than the monopoly if and only if `2 * d < b`.
+  than the monopoly if and only if `2 * d < b`, where `d` is the signed slope of the factor price.
 * `bureau_surplus_eq_monopoly_iff`: the two surpluses are equal if and only if `2 * d = b`.
 
-The assumption `a * (b - 2 * d) ≤ 2 * b * c` says that the constraint binds. For `2 * d < b` it is
-the condition `a ≤ 2 * b * c / (b - 2 * d)` on p. 295, without the division.
+The assumption `hbind : a * (b - 2 * d) ≤ 2 * b * c` says that the largest affordable output,
+`2 * (a - c) / (b + 2 * d)`, is at or below `a / b`, where marginal value reaches zero. When
+`2 * d < b`, this is the cutoff printed on p. 295, `a < 2 * b * c / (b - 2 * d)`, with equality
+included. At equality the article's two output formulas, `2 * (a - c) / (b + 2 * d)` and `a / b`,
+coincide, and the budget still equals the outlay.
 
 ## Relation to the source
 
@@ -85,20 +94,22 @@ open Preferences
 
 /-- The outputs that bring a bureau the largest budget, given total value `V` and outlay `C`.
 
-The bureau makes an all-or-nothing offer and consumers accept at indifference, so the budget for
-output `q` is `V q`. An output is feasible when it is nonnegative and its budget covers its
-outlay. -/
+The bureau makes an all-or-nothing offer and consumers accept at indifference, so the largest budget
+for output `q` is `V q`, the most they would pay rather than reject the offer. An output is feasible
+when it is nonnegative and this budget covers its outlay. -/
 def budgetMaximizers (V C : ℝ → ℝ) : Set ℝ :=
   Choice.maximizers (Preference.ofUtility V) {q | 0 ≤ q ∧ C q ≤ V q}
 
 /-- Total value to consumers of output `q` under inverse demand `a - b * q`. -/
 def totalValue (a b q : ℝ) : ℝ := a * q - b * q ^ 2 / 2
 
-/-- Spending on output `q` when every factor is paid the supply price `c + d * q`. -/
+/-- Spending on output `q` when every factor is paid the supply price `c + d * q`. The slope `d` is
+signed. -/
 def outlay (c d q : ℝ) : ℝ := c * q + d * q ^ 2
 
 /-- Resource cost of output `q`: the area under the factor supply price `c + d * q`. It is `outlay`
-less the transfer to factor owners. -/
+less `d * q ^ 2 / 2`. At positive output that gap is a positive rent to factor owners when `0 < d`,
+zero when `d = 0`, and negative when `d < 0`. -/
 def resourceCost (c d q : ℝ) : ℝ := c * q + d * q ^ 2 / 2
 
 /-- Total surplus from output `q`: total value less resource cost. -/
@@ -124,7 +135,7 @@ theorem mem_monopolyOutputs_iff (hbd : 0 < b + d) (hca : c < a) :
   · have h1 : (a - b * m) * m - outlay c d m ≤ (a - b * q) * q - outlay c d q := h hm0
     have h2 : (b + d) * (q - m) ^ 2 ≤ 0 := by linarith [gap q]
     have h3 : (q - m) ^ 2 = 0 := le_antisymm (nonpos_of_mul_nonpos_right h2 hbd) (sq_nonneg _)
-    linarith [pow_eq_zero_iff two_ne_zero |>.1 h3]
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp h3)
   · rintro rfl
     refine ⟨hm0, fun x _ ↦ ?_⟩
     change (a - b * x) * x - outlay c d x ≤ (a - b * m) * m - outlay c d m
@@ -185,8 +196,7 @@ private theorem exists_pos_surplus_sub_eq (hb : 0 < b) (hb2d : 0 < b + 2 * d) (h
   ring
 
 /-- When the budget constraint binds (`hbind`), a bureau leaves less total surplus than a monopoly
-if and only if `2 * d < b`: demand falls more than twice as steeply as the factor supply price
-rises. -/
+if and only if `2 * d < b`, where `d` is the signed slope of the factor price. -/
 theorem bureau_surplus_lt_monopoly_iff (hb : 0 < b) (hb2d : 0 < b + 2 * d) (hca : c < a)
     (hbind : a * (b - 2 * d) ≤ 2 * b * c) (hm : qm ∈ monopolyOutputs a b c d)
     (hn : qn ∈ budgetMaximizers (totalValue a b) (outlay c d)) :

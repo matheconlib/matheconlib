@@ -24,6 +24,9 @@ example (a b c d : ℝ) :
         (Preference.ofUtility fun q ↦ (a - b * q) * q - (c * q + d * q ^ 2)) (Ici 0) :=
   rfl
 
+example (c d q : ℝ) : resourceCost c d q = c * q + d * q ^ 2 / 2 :=
+  rfl
+
 example (a b c d q : ℝ) :
     surplus a b c d q = (a * q - b * q ^ 2 / 2) - (c * q + d * q ^ 2 / 2) :=
   rfl
