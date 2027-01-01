@@ -122,4 +122,93 @@ theorem robust_budget_iff (hs : ∀ j i, 0 ≤ share j i)
     simp only [← Finset.mul_sum]
     exact blend_bound hw one cost
 
+/-- Committing capital before learning the scenario costs at most one reserve per
+scenario. This bound is attained below, even without interbank claims. -/
+theorem fixed_budget (hs : ∀ j i, 0 ≤ share j i)
+    (outside : ∀ j, ∑ i, share j i < 1) (hf : ∀ i, 0 ≤ face i)
+    (cash : S → I → ℝ) (he : ∀ s i, 0 ≤ cash s i) (B : ℝ)
+    (h : ∀ s, ∃ z, safe share face (cash s) floor z ∧ (∑ i, z i) ≤ B) :
+    ∃ z : I → ℝ, (∑ i, z i) ≤ Fintype.card S * B ∧
+      ∀ w : S → ℝ, (∀ s, 0 ≤ w s) → ∑ s, w s = 1 →
+        safe share face (blend w cash) floor z := by
+  choose c ok cost using h
+  let z := fun i => ∑ s, c s i
+  refine ⟨z, ?_, ?_⟩
+  · unfold z
+    rw [Finset.sum_comm]
+    simpa using Finset.sum_le_sum (s := Finset.univ) (fun s _ => cost s)
+  have each (s : S) : safe share face (cash s) floor z := by
+    obtain ⟨p, _, hp, _, _⟩ := extremal share face (cash s + c s) 0 hs hf (fun _ => le_rfl)
+    refine safe_of_payments share face floor hs outside
+      (fun i => Finset.sum_nonneg fun t _ => (ok t).1 i)
+      ((ok s).2 p hp) (fun i => (hp.1 i).2) ?_
+    intro i
+    have le : c s i ≤ z i :=
+      Finset.single_le_sum (f := fun t => c t i) (fun t _ => (ok t).1 i) (Finset.mem_univ s)
+    have eq := congrFun hp.2 i
+    have hn : 0 ≤ cash s i + c s i + receipts share p i :=
+      add_nonneg (add_nonneg (he s i) ((ok s).1 i))
+        (Finset.sum_nonneg fun j _ => mul_nonneg (hs j i) (hp.1 j).1)
+    simp only [step, Pi.add_apply, Pi.zero_apply, max_eq_right hn] at eq
+    have bound := eq.ge.trans (min_le_right _ _)
+    linarith
+  intro w hw one
+  have eq : blend w (fun _ => z) = z := by
+    funext i
+    simp only [blend, ← Finset.sum_mul, one, one_mul]
+  have result := safe_blend share face floor hs outside hf he (c := fun _ => z) each hw one
+  rwa [eq] at result
+
+/-- One bank at a time loses its unit of cash. -/
+def outage [DecidableEq I] (s i : I) : ℝ := if i = s then 0 else 1
+
+/-- The exact adaptive threshold is one for any nonempty finite number of banks. -/
+theorem outage_adaptive [DecidableEq I] [Nonempty I] (B : ℝ) :
+    (∀ w : I → ℝ, (∀ s, 0 ≤ w s) → ∑ s, w s = 1 →
+      ∃ z, safe 0 1 (blend w outage) 1 z ∧ (∑ i, z i) ≤ B) ↔ 1 ≤ B := by
+  have hs (j i : I) : 0 ≤ (0 : I → I → ℝ) j i := le_rfl
+  have out (j : I) : ∑ i, (0 : I → I → ℝ) j i < 1 := by simp
+  have hf (i : I) : 0 ≤ (1 : I → ℝ) i := zero_le_one
+  have he (s i : I) : 0 ≤ outage s i := by unfold outage; split <;> norm_num
+  rw [robust_budget_iff 0 1 1 hs out hf outage he B]
+  have test (s : I) : (∃ z, safe 0 1 (outage s) 1 z ∧ (∑ i, z i) ≤ B) ↔ 1 ≤ B := by
+    rw [all_banks 0 1 (outage s) hs out (he s) hf B]
+    have gap (i : I) :
+        max 0 ((1 : I → ℝ) i - (outage s i + receipts 0 1 i)) =
+          if i = s then (1 : ℝ) else 0 := by
+      by_cases h : i = s <;> simp [outage, h, receipts]
+    simp only [gap]
+    simp
+  obtain ⟨s⟩ := (inferInstance : Nonempty I)
+  exact ⟨fun h => (test s).mp (h s), fun h t => (test t).mpr h⟩
+
+/-- A preassigned allocation must cover every bank's entire unit loss. -/
+theorem outage_fixed [DecidableEq I] [Nonempty I] (B : ℝ) :
+    (∃ z : I → ℝ, (∑ i, z i) ≤ B ∧
+      ∀ w : I → ℝ, (∀ s, 0 ≤ w s) → ∑ s, w s = 1 →
+        safe 0 1 (blend w outage) 1 z) ↔ (Fintype.card I : ℝ) ≤ B := by
+  have hs (j i : I) : 0 ≤ (0 : I → I → ℝ) j i := le_rfl
+  have out (j : I) : ∑ i, (0 : I → I → ℝ) j i < 1 := by simp
+  have hf (i : I) : 0 ≤ (1 : I → ℝ) i := zero_le_one
+  have he (s i : I) : 0 ≤ outage s i := by unfold outage; split <;> norm_num
+  constructor
+  · rintro ⟨z, cost, ok⟩
+    have le (i : I) : 1 ≤ z i := by
+      let w : I → ℝ := fun t => if t = i then 1 else 0
+      have protect := ok w (fun t => by unfold w; split <;> norm_num) (by simp [w])
+      obtain ⟨p, _, hp, _, _⟩ :=
+        extremal 0 1 (blend w outage + z) 0 hs hf (fun _ => le_rfl)
+      have h : 1 ≤ p i := protect.2 p hp i
+      have eq := congrFun hp.2 i
+      have hz := protect.1 i
+      simp [step, receipts, blend, w, outage, max_eq_right hz] at eq
+      grind
+    simpa using (Finset.sum_le_sum (s := Finset.univ) (fun i _ => le i)).trans cost
+  · intro h
+    have scenarios := (robust_budget_iff 0 1 1 hs out hf outage he 1).mp
+      ((outage_adaptive (I := I) 1).mpr le_rfl)
+    obtain ⟨z, cost, ok⟩ := fixed_budget 0 1 1 hs out hf outage he 1 scenarios
+    rw [mul_one] at cost
+    exact ⟨z, cost.trans h, ok⟩
+
 end MathEconLib.Examples.Choice.ContagionCapital
