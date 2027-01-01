@@ -52,6 +52,7 @@ import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.FrischWaughLovell
+import MathEconLibTest.Econometrics.IntervalMoments
 import MathEconLibTest.Econometrics.RomanoShaikh
 import MathEconLibTest.Econometrics.Subsampling
 import MathEconLibTest.Econometrics.SubsamplingPublicImport

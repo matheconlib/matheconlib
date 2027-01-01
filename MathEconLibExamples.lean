@@ -35,10 +35,15 @@ public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.AdaptiveGMM
 public import MathEconLibExamples.Econometrics.BoundedExclusion
+public import MathEconLibExamples.Econometrics.CHT.IntervalCoverage
+public import MathEconLibExamples.Econometrics.CHT.IntervalData
+public import MathEconLibExamples.Econometrics.CHT.IntervalRegression
+public import MathEconLibExamples.Econometrics.CHT.SubsamplingCoverage
 public import MathEconLibExamples.Econometrics.FairCoinSubsampling
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.IdentifiedInterval
+public import MathEconLibExamples.Econometrics.IncomeShortfall
 public import MathEconLibExamples.Econometrics.IntervalCensoring
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.Econometrics.SubsampleMean
