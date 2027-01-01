@@ -58,6 +58,7 @@ import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
+import MathEconLibTest.Econometrics.InferenceLimits
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
@@ -65,6 +66,7 @@ import MathEconLibTest.ForMathlib.Combinatorics.Quiver.Path.Potential
 import MathEconLibTest.ForMathlib.Data.List.BoundedChunks
 import MathEconLibTest.ForMathlib.LogicalCompactness.Compatibility
 import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
+import MathEconLibTest.ForMathlib.MeasureTheory.PiMono
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Optimization.QuadraticKnapsack
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
@@ -206,6 +208,7 @@ import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
+import MathEconLibTest.Statistics.InferenceLimits
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
