@@ -58,6 +58,8 @@ import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
+import MathEconLibTest.Econometrics.Identification.LinearSensitivity
+import MathEconLibTest.Econometrics.SharpInstrumentSensitivity
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
