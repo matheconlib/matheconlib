@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -56,3 +56,14 @@ example [PseudoMetricSpace T] {P Q : Measure X} [IsProbabilityMeasure P] {d : �
 example {P : Measure X} [IsProbabilityMeasure P] {E : Set X} {α : ℝ} (hE : P.real E ≤ α) :
     ∃ F ⊆ Eᶜ, MeasurableSet F ∧ 1 - α ≤ P.real F :=
   exists_measurableSet_subset_compl hE
+
+example {P₀ : Measure X} [IsProbabilityMeasure P₀]
+    {P Q : ℕ → Measure X} [∀ n, IsFiniteMeasure (P n)] [∀ n, IsFiniteMeasure (Q n)]
+    (hp : ∀ A, MeasurableSet A → Tendsto (fun n ↦ (P n).real A) atTop (𝓝 (P₀.real A)))
+    (hq : ∀ A, MeasurableSet A → Tendsto (fun n ↦ (Q n).real A) atTop (𝓝 (P₀.real A)))
+    {a b α : ℝ} {τ σ : ℕ → ℝ} (ht : Tendsto τ atTop (𝓝 a)) (hs : Tendsto σ atTop (𝓝 b))
+    {C : X → Set ℝ} (hc : ∀ x, IsClosed (C x)) (ho : ∀ x, OrdConnected (C x))
+    (ha : ∀ n, (P n).real {x | τ n ∉ C x} ≤ α)
+    (hb : ∀ n, (Q n).real {x | σ n ∉ C x} ≤ α) :
+    ∃ F ⊆ {x | Icc a b ⊆ C x}, MeasurableSet F ∧ 1 - 2 * α ≤ P₀.real F :=
+  exists_measurableSet_Icc_subset_of_tendsto hp hq ht hs hc ho ha hb

@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Tactic.Linarith
@@ -274,6 +275,34 @@ theorem exists_measurableSet_subset_compl_pos {P₀ Q : Measure X} [IsProbabilit
   have h1 : P₀ F = 0 := hPQ ((measureReal_eq_zero_iff).mp h0.symm)
   rw [measureReal_def, h1, ENNReal.toReal_zero] at hP
   linarith
+
+/-- If two sequences of covered targets tend to `a` and `b` as their sampling laws both converge
+setwise to `P₀`, a closed order-connected report contains the whole interval `Icc a b` on a
+measurable event of probability at least `1 - 2 * α`. Each sequence has outer failure probability
+at most `α`. The sequences may be constant when both targets are compatible with the same law. -/
+theorem exists_measurableSet_Icc_subset_of_tendsto
+    {P₀ : Measure X} [IsProbabilityMeasure P₀]
+    {P Q : ℕ → Measure X} [∀ n, IsFiniteMeasure (P n)] [∀ n, IsFiniteMeasure (Q n)]
+    (hp : ∀ A, MeasurableSet A → Tendsto (fun n ↦ (P n).real A) atTop (𝓝 (P₀.real A)))
+    (hq : ∀ A, MeasurableSet A → Tendsto (fun n ↦ (Q n).real A) atTop (𝓝 (P₀.real A)))
+    {a b α : ℝ} {τ σ : ℕ → ℝ} (ht : Tendsto τ atTop (𝓝 a)) (hs : Tendsto σ atTop (𝓝 b))
+    {C : X → Set ℝ} (hc : ∀ x, IsClosed (C x)) (ho : ∀ x, OrdConnected (C x))
+    (ha : ∀ n, (P n).real {x | τ n ∉ C x} ≤ α)
+    (hb : ∀ n, (Q n).real {x | σ n ∉ C x} ≤ α) :
+    ∃ F ⊆ {x | Icc a b ⊆ C x}, MeasurableSet F ∧ 1 - 2 * α ≤ P₀.real F := by
+  have hclosure (x) : closure (C x) = C x := (hc x).closure_eq
+  have ha' : P₀.real {x | a ∉ C x} ≤ α := by
+    simpa only [hclosure] using measureReal_notMem_closure_le hp ht ha
+  have hb' : P₀.real {x | b ∉ C x} ≤ α := by
+    simpa only [hclosure] using measureReal_notMem_closure_le hq hs hb
+  have hbad : P₀.real {x | ¬ (a ∈ C x ∧ b ∈ C x)} ≤ 2 * α := by
+    simpa only [add_zero, two_mul] using
+      measureReal_not_mem_and_mem_le (d := 0) (fun _ _ ↦ (add_zero _).ge) ha' hb'
+  obtain ⟨F, hF, hm, hprob⟩ := exists_measurableSet_subset_compl hbad
+  refine ⟨F, fun x hx ↦ ?_, hm, hprob⟩
+  have hboth : a ∈ C x ∧ b ∈ C x := by
+    simpa only [mem_compl_iff, mem_ofPred_eq, not_not] using hF hx
+  exact (ho x).out hboth.1 hboth.2
 
 /-! ### Sufficient conditions for convergence -/
 
