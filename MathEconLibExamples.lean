@@ -10,6 +10,7 @@ public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 public import MathEconLibExamples.AllPurchase.Welfare
 public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
+public import MathEconLibExamples.AssetPricing.VegaConditioning
 public import MathEconLibExamples.AssetPricing.PortfolioAllocation
 public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
