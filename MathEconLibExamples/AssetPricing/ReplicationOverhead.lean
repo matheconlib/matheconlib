@@ -141,7 +141,7 @@ theorem frequently_pow_le_exp_add_iff (hx : 0 < x) (hy : 0 < y) (κ C : ℝ) :
 /-- For a constant log cost per period the premium bound is also sufficient. -/
 theorem frequently_pow_le_exp_iff (hx : 0 < x) (hy : 0 < y) (κ : ℝ) :
     (∃ᶠ n : ℕ in atTop, x ^ n ≤ y ^ n * Real.exp (κ * n)) ↔ Real.log (x / y) ≤ κ := by
-  simpa only [add_zero, le_refl, and_true, lt_or_eq_iff_le] using
+  simpa only [add_zero, le_refl, and_true, ← le_iff_lt_or_eq] using
     frequently_pow_le_exp_add_iff hx hy κ 0
 
 /-- A positive exponential charge can exactly offset a strict advantage for every horizon. -/
