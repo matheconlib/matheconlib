@@ -69,7 +69,7 @@ theorem layer_sum (w : ℕ → ℝ) {n k : ℕ} (hk : k ≤ n) :
     simp [he]
   | succ n ih =>
     by_cases hkn : k ≤ n
-    · rw [Finset.sum_range_succ, if_pos hkn]
+    · rw [Finset.sum_range_succ, ite_eq_left hkn]
       linarith only [ih hkn]
     · have he : k = n + 1 :=
         le_antisymm hk (Nat.succ_le_of_lt (lt_of_not_ge hkn))
@@ -79,12 +79,13 @@ theorem layer_sum (w : ℕ → ℝ) {n k : ℕ} (hk : k ≤ n) :
             if n + 1 ≤ j then w j - w (j + 1) else 0) = 0 := by
         apply Finset.sum_eq_zero
         intro j hj
-        rw [if_neg (not_le_of_gt (Finset.mem_range.mp hj))]
+        rw [ite_eq_right (not_le_of_gt (Finset.mem_range.mp hj))]
       rw [hz, add_zero]
 
 private theorem expect_mul (p : FinDist α) (b : ℝ) (f : α → ℝ) :
     p.expect (fun a ↦ b * f a) = b * p.expect f := by
-  simpa only [Pi.smul_apply, smul_eq_mul] using p.expect_smul b f
+  change p.expect (b • f) = b • p.expect f
+  exact p.expect_smul b f
 
 private theorem expect_sum (p : FinDist α) {J : Type*}
     (s : Finset J) (f : J → α → ℝ) :
@@ -114,7 +115,7 @@ theorem expect_restricted_eq_prefix (p : FinDist α) (c : α → ℕ)
 /-- The full prefix has mass one. -/
 theorem prefixMass_full (p : FinDist α) (c : α → ℕ) {n : ℕ} (hc : ∀ a, c a ≤ n) :
     prefixMass p c n = 1 := by
-  simp only [prefixMass, p.probEvent_eq_sum_ite, Set.mem_setOf_eq, hc, ite_true]
+  simp only [prefixMass, p.probEvent_eq_sum_ite, Set.mem_ofPred_eq, hc, ite_true]
   exact p.sum_one
 
 /-- The full prefix has the baseline mean. -/
@@ -228,7 +229,7 @@ theorem prefixTilt_antitone (j : ℕ) {b : ℝ} (hb : 0 ≤ b) : Antitone (prefi
 omit [Fintype α] in
 theorem prefixTilt_pos (j : ℕ) {b : ℝ} (hb : 0 ≤ b) (i : ℕ) : 0 < prefixTilt j b i := by
   by_cases hi : i ≤ j
-  · simp only [prefixTilt, if_pos hi]
+  · simp only [prefixTilt, ite_eq_left hi]
     linarith
   · simp [prefixTilt, hi]
 
@@ -282,7 +283,7 @@ theorem prefixTilt_gap (p : FinDist α) (c : α → ℕ) (f : α → ℝ) (j : �
   have hden : 0 < 1 + b * prefixMass p c j := by
     have h := mul_nonneg hb hm
     linarith only [h]
-  field_simp [hden.ne'] <;> ring
+  field_simp [hden.ne']; ring
 
 /-- Attainable normalized means for strictly positive antitone count weights. -/
 def tiltValues (p : FinDist α) (c : α → ℕ) (f : α → ℝ) : Set ℝ :=
