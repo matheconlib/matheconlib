@@ -55,10 +55,12 @@ import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.DiDAdjustment
 import MathEconLibTest.Econometrics.DiDComparison
 import MathEconLibTest.Econometrics.DiDInference
+import MathEconLibTest.Econometrics.DiDJointSensitivity
 import MathEconLibTest.Econometrics.DiDModules
 import MathEconLibTest.Econometrics.DiDSensitivity
 import MathEconLibTest.Econometrics.DiDSharedControl
 import MathEconLibTest.Econometrics.DualRepresentation
+import MathEconLibTest.Econometrics.ExclusionSensitivity
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
@@ -116,6 +118,7 @@ import MathEconLibTest.GeneralEquilibrium.PureExchange.PublicImport
 import MathEconLibTest.GeneralEquilibrium.PureExchange.Welfare
 import MathEconLibTest.GeneralEquilibrium.PureExchange.ZeroIncome
 import MathEconLibTest.Identification
+import MathEconLibTest.Identification.DepartureBudget
 import MathEconLibTest.Identification.Linear
 import MathEconLibTest.Macroeconomics.Solow
 import MathEconLibTest.Manual.BeckerResearch

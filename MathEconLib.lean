@@ -140,6 +140,7 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.FixedPoint
 public import MathEconLib.GeneralEquilibrium.PureExchange.HouseholdProgram
 public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
 public import MathEconLib.Identification
+public import MathEconLib.Identification.DepartureBudget
 public import MathEconLib.Identification.Linear
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
