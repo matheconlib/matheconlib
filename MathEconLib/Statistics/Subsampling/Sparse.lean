@@ -5,8 +5,10 @@ Authors: Victor H. Aguiar
 -/
 module
 
+public import MathEconLib.Statistics.Subsampling.Blocks
 public import MathEconLib.Statistics.Subsampling.Transfer
-public import MathEconLib.Statistics.Subsampling.Tail
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # Count control for sparsely dependent block designs
@@ -39,10 +41,10 @@ theorem sparse_tail_bound {κ : Type*} [Fintype κ] [Nonempty κ]
   let W : κ → Ω → ℝ := fun i ω => if Y ω i < c then 1 else 0
   let G : Ω → ℝ := fun ω => (∑ i, W i ω) / Fintype.card κ
   have hW : ∀ i, MemLp (W i) 2 μ := fun i =>
-    (AllSubsets.witness_moments μ {ω | Y ω i < c}
+    (Oracle.indicator_moments μ {ω | Y ω i < c}
       (measurableSet_lt (hY i) measurable_const)).1
   have hv : ∀ i, variance (W i) μ ≤ 1 := fun i =>
-    (AllSubsets.witness_moments μ {ω | Y ω i < c}
+    (Oracle.indicator_moments μ {ω | Y ω i < c}
       (measurableSet_lt (hY i) measurable_const)).2
   have hzero : ∀ i j, ¬ R i j → covariance (W i) (W j) μ = 0 := by
     intro i j hij
