@@ -58,6 +58,8 @@ import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
+import MathEconLibTest.FairDivision.Compatibility
+import MathEconLibTest.FairDivision.RoundRobin
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
