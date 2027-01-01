@@ -10,6 +10,9 @@ import Mathlib.Tactic.NormNum
 
 /-! Regression tests for directed report bounds. -/
 
+-- This test module exports no declarations.
+set_option linter.privateModule false
+
 open MathEconLib.Identification
 
 private def cap (p q : Bool) : ℝ := if p = q then 0 else 3
@@ -40,3 +43,19 @@ example (B : ℝ) :
   apply (exists_directed_estimator_iff_identifiedSet (M := ∅) (O := id) (T := target)
     (fun p ↦ by simp [cap]) cap_triangle B).mpr
   simp [identifiedSet]
+
+-- A report evaluated at estimated moments incurs at most the extra Lipschitz error.
+example {α β : Type*} (M : Set α) (O : α → β) (T : α → ℝ) (d : β → β → ℝ)
+    (B L : ℝ) (hL : 0 ≤ L) (hd : ∀ p, d p p = 0)
+    (ht : ∀ p q r, d p r ≤ d p q + d q r) (hs : ∀ p q, d p q = d q p)
+    (h : ∀ x ∈ M, ∀ y ∈ M, T y - T x ≤ B + L * d (O x) (O y) + B) :
+    ∃ f : β → ℝ, ∀ x ∈ M, ∀ q, |f q - T x| ≤ B + L * d (O x) q := by
+  have hc (p q r : β) : L * d p r ≤ L * d p q + L * d q r := by
+    rw [← mul_add]
+    exact mul_le_mul_of_nonneg_left (ht p q r) hL
+  obtain ⟨f, hf, he⟩ := (exists_directed_estimator_iff (M := M) (T := T) (O := O)
+    (c := fun p q ↦ L * d p q) (fun p ↦ by simp [hd]) hc (fun _ ↦ B)).mpr h
+  refine ⟨f, fun x hx q ↦ abs_le.mpr ?_⟩
+  have hq := hf q (O x)
+  rw [hs q (O x)] at hq
+  constructor <;> linarith [(abs_le.mp (he x hx)).1, (abs_le.mp (he x hx)).2, hf (O x) q]
