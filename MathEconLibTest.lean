@@ -208,5 +208,6 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Statistics.LinearRegressionMatrix
+import MathEconLibTest.Statistics.Panel
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation

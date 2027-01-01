@@ -298,6 +298,7 @@ public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.LinearRegression.Matrix
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Statistics.Panel
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
