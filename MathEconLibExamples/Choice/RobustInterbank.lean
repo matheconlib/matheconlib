@@ -201,8 +201,15 @@ theorem outage_fixed [DecidableEq I] [Nonempty I] (B : ℝ) :
       have h : 1 ≤ p i := protect.2 p hp i
       have eq := congrFun hp.2 i
       have hz := protect.1 i
-      simp [step, receipts, blend, w, outage, max_eq_right hz] at eq
-      grind
+      have lost : blend w outage i = 0 := by
+        apply Finset.sum_eq_zero
+        intro s _
+        by_cases e : s = i
+        · subst s
+          simp [outage]
+        · simp [w, e]
+      simp [step, receipts, lost, max_eq_right hz] at eq
+      exact h.trans (eq.ge.trans (min_le_right _ _))
     simpa using (Finset.sum_le_sum (s := Finset.univ) (fun i _ => le i)).trans cost
   · intro h
     have scenarios := (robust_budget_iff 0 1 1 hs out hf outage he 1).mp
