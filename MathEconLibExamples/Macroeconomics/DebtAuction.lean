@@ -22,15 +22,16 @@ own price. Debt levels are `0 = debt 0 < ... < debt n`, and rank `k` is the bloc
 
 1. Investors are risk neutral, discount with `δ`, and bid a price for every rank.
 2. The government learns its type, sees the bids, and chooses a debt level. It accepts the highest
-   bids first.
+   bids first. For equal bids, the earlier rank has priority.
 3. In period 2 income is drawn, and the government repays or defaults, whichever leaves more
    consumption. At a tie it repays.
 
-A bid breaks even given that the bond is sold, so the price of a rank is the discounted average
-repayment probability over the types that sell it (`price_eq_conditional`). This average depends on
-who sells, and that depends on the price. `pair_two_prices` is an economy with two types, three debt
-levels and two income states in which the same bonds, sold with positive probability in both
-equilibria below the same debt level, cost `3 / 4` or `1 / 2`.
+Each rank earns zero expected profit before the government type is known. When a rank sells
+with positive probability, its price equals the discounted average repayment probability
+conditional on sale (`price_eq_conditional`). The set of sellers depends on the bids.
+In `pair_two_prices`, two types choose among three debt levels. Both types sell the first eight
+bonds in one equilibrium, but only the second type sells them in the other. The first block
+therefore costs `3 / 4` per bond in one equilibrium and `1 / 2` in the other.
 
 The theorem `pair_two_receipts` gives both price schedules, choices and receipts together.
 
@@ -43,13 +44,13 @@ The theorem `pair_two_receipts` gives both price schedules, choices and receipts
 
 ## Scope
 
-The solution concept is competitive, as in the source: a price breaks even, and nobody bids
-strategically. A bidder could gain by lowering one winning bid in the high-price equilibrium.
-In the low-price equilibrium, a large investor could bid more for the first block and induce
-the first type to sell.
-Neither deviation is part of competitive pricing. The two witnesses do not classify all equilibria.
-In particular, unsold ranks have unrestricted break-even quotes. A zero-volume equilibrium
-fails `IsClean`. Randomized issuance is outside this example.
+Pricing is competitive. A government type can change how much it issues at fixed bids.
+The model does not allow a lender to change a bid strategically.
+
+If a rank has zero probability of sale, its break-even equation reduces to `0 = 0`. Bid ordering
+and optimal issuance can still constrain the quote. When there is at least one rank, `IsClean`
+rules out zero-volume equilibria. The two examples do not classify all equilibria.
+Randomized issuance is outside the model.
 
 ## References
 
@@ -57,11 +58,16 @@ Ricardo Alves Monteiro and Stelios Fourakis (2025), *Discriminatory Price Auctio
 Self-Fulfilling Crises*, version of February 14, 2025.
 [Link](https://sfourakis.github.io/Discriminatory_Price_Auctions_and_Self_Fulfilling_Crises.pdf).
 
-The auction protocol, the break-even condition and the question come from this paper. Theorem 1 of
-the paper (Section 4.2) proves uniqueness under linear utility when the
-ratio of two choice probabilities is a strictly increasing function of the difference in value, with
-limits `0` and `∞`. Here choice probabilities come from finitely many types and jump, so that
-hypothesis fails and the two results do not conflict.
+The auction protocol and the break-even condition follow this paper. For given government and
+lender continuation values, Theorem 1 (Section 4.2) proves uniqueness of the conditional auction
+equilibrium under linear utility and the paper's assumptions on choice probabilities. In
+particular, the ratio of two choice probabilities must be a strictly increasing function of
+the difference in values before taste shocks, with limits `0` and `∞`.
+
+In `pair`, before adding taste, issuing `8` is worth one unit less than issuing `16` at both
+price schedules. Yet the probability of issuing `8` divided by that of issuing `16` is `1` at
+the high prices and `0` at the low prices. The same value difference gives two different
+ratios, so the assumption fails.
 -/
 
 @[expose] public section
@@ -130,8 +136,9 @@ omit [Fintype Θ] in
 instance (k : Fin n) : DecidablePred (· ∈ sellers J k) := fun θ ↦
   inferInstanceAs (Decidable (k.castSucc < J θ))
 
-/-- The bid for rank `k` earns zero expected profit given that the rank is sold. Stated without
-division, so that it also covers a rank that is never sold. -/
+/-- Rank `k` earns zero expected profit ex ante, before the government type is known.
+The lender pays and receives zero when the rank is unsold. At zero sale probability the
+equation is `0 = 0`. The conditional price formula requires positive sale probability. -/
 def BreaksEven (k : Fin n) : Prop :=
   p k * E.types.probEvent (sellers J k) =
     E.δ * E.types.expect fun θ ↦ if θ ∈ sellers J k then E.repay (J θ) else 0
@@ -162,11 +169,10 @@ probability conditional on the sale. -/
 theorem price_eq_conditional {k : Fin n} (h : E.BreaksEven p J k)
     (hk : 0 < E.types.probEvent (sellers J k)) :
     p k = E.δ * (E.types.conditionalOn (sellers J k) hk).expect fun θ ↦ E.repay (J θ) := by
-  have e := E.types.probEvent_smul_expect_conditionalOnOrSelf (sellers J k)
-    (fun θ ↦ E.repay (J θ))
-  rw [BreaksEven, ← e, ← E.types.conditionalOn_eq_conditionalOnOrSelf _ hk, smul_eq_mul] at h
-  refine mul_right_cancel₀ hk.ne' (h.trans ?_)
-  ring
+  rw [BreaksEven, ← E.types.probEvent_smul_expect_conditionalOnOrSelf (sellers J k)
+    (fun θ ↦ E.repay (J θ)), ← E.types.conditionalOn_eq_conditionalOnOrSelf _ hk, smul_eq_mul,
+    mul_left_comm E.δ, mul_comm (p k)] at h
+  exact mul_left_cancel₀ hk.ne' h
 
 /-- If all sellers of a rank end at the same debt level `j`, its price is the price of total debt
 `j`: the discounted probability that `j` is repaid. -/
@@ -249,18 +255,18 @@ lemma pair_breaksEven_iff (p : Fin 2 → ℝ) (J : Fin 2 → Fin 3) (k : Fin 2) 
   rw [pair_types, coin_probEvent, coin_expect, hδ, one_mul]
   simp only [mem_sellers]
 
-/-- Payoffs: resources `8`, receipts, the discounted value of period 2, taste. -/
-lemma pair_payoff (a b : ℝ) (θ : Fin 2) : pair.payoff ![a, b] θ 0 = 24 ∧
-    pair.payoff ![a, b] θ 1 = 20 + 8 * a + pair.taste θ 1 ∧
-    pair.payoff ![a, b] θ 2 = 17 + 8 * a + 8 * b + pair.taste θ 2 := by
-  refine ⟨?_, ?_, ?_⟩ <;> fin_cases θ <;>
-    norm_num [payoff, cons1, cons2, size, pair, FinDist.expect_eq_sum, Fin.sum_univ_two,
-      coin_apply] <;> ring
-
 /-- Consumption of period 1 at the three debt levels. -/
 lemma pair_cons1 (a b : ℝ) : pair.cons1 ![a, b] 0 = 8 ∧ pair.cons1 ![a, b] 1 = 8 + 8 * a ∧
     pair.cons1 ![a, b] 2 = 8 + 8 * a + 8 * b := by
   refine ⟨?_, ?_, ?_⟩ <;> norm_num [cons1, size, pair, Fin.sum_univ_two] <;> ring
+
+/-- Payoffs: resources `8`, receipts, the discounted value of period 2, taste. -/
+lemma pair_payoff (a b : ℝ) (θ : Fin 2) : pair.payoff ![a, b] θ 0 = 24 ∧
+    pair.payoff ![a, b] θ 1 = 20 + 8 * a + pair.taste θ 1 ∧
+    pair.payoff ![a, b] θ 2 = 17 + 8 * a + 8 * b + pair.taste θ 2 := by
+  obtain ⟨h0, h1, h2⟩ := pair_cons1 a b
+  simp only [payoff, h0, h1, h2]
+  fin_cases θ <;> norm_num [cons2, pair, coin_expect] <;> ring_nf <;> simp
 
 /-- What has to be checked for a clean equilibrium of `pair`. -/
 lemma pair_isClean {a b : ℝ} {J : Fin 2 → Fin 3} (hb : 0 < b) (hab : b ≤ a)
