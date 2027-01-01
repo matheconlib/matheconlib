@@ -200,20 +200,23 @@ example (hx : ∀ t, ∃ i, Nonempty (Quiver.Path (x i) t))
       Set.Icc (Quiver.lowerPotential w y l t) (Quiver.upperPotential w x u t) :=
   Quiver.image_potential_bounds hx hy h t
 
-example (a t : V) [Nonempty (Quiver.Path a t)] (h : Quiver.HasNoNegativeCycle w)
-    (q : Quiver.Path t a) :
+example (a t : V) :
     Quiver.upperPotential w (fun _ : Unit ↦ a) (fun _ ↦ 0) t = Quiver.pathPotential w a t :=
-  Quiver.upperPotential_unit a t h q
+  Quiver.upperPotential_unit a t
 
-example [Nonempty ι] (hV : Quiver.IsStronglyConnected V) (h : Quiver.HasNoNegativeCycle w) (t : V)
+example (a t : V) :
+    Quiver.lowerPotential w (fun _ : Unit ↦ a) (fun _ ↦ 0) t = -Quiver.pathPotential w t a :=
+  Quiver.lowerPotential_unit a t
+
+example (t : V) (hx : ∀ i, Nonempty (Quiver.Path (x i) t))
     (hb : BddBelow (Set.range fun q : Σ i, Quiver.Path (x i) t ↦ u q.1 + q.2.addWeight w)) :
     Quiver.upperPotential w x u t = ⨅ i, u i + Quiver.pathPotential w (x i) t :=
-  Quiver.upperPotential_eq hV h x u t hb
+  Quiver.upperPotential_eq x u t hx hb
 
-example [Nonempty κ] (hV : Quiver.IsStronglyConnected V) (h : Quiver.HasNoNegativeCycle w) (t : V)
+example (t : V) (hy : ∀ j, Nonempty (Quiver.Path t (y j)))
     (hb : BddAbove (Set.range fun q : Σ j, Quiver.Path t (y j) ↦ l q.1 - q.2.addWeight w)) :
     Quiver.lowerPotential w y l t = ⨆ j, l j - Quiver.pathPotential w t (y j) :=
-  Quiver.lowerPotential_eq hV h y l t hb
+  Quiver.lowerPotential_eq y l t hy hb
 
 example {α : Type*} {c : α → α → ℝ} (h0 : ∀ a, c a a = 0)
     (ht : ∀ a b d, c a d ≤ c a b + c b d) (x : ι → α) (l u : ι → ℝ) :

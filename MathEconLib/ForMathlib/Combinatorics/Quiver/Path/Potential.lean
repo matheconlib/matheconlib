@@ -57,6 +57,7 @@ arrows supply both paths. Rochet's cyclic monotonicity theorem in mechanism desi
   bounded in the appropriate direction at every vertex.
 * `Quiver.exists_potential_bounds_iff`, `Quiver.image_potential_bounds`: with bounds on both sides,
   the existence criterion and the interval of feasible values at each vertex.
+* `Quiver.upperPotential_eq`, `Quiver.lowerPotential_eq`: the envelopes in terms of `pathPotential`.
 * `Quiver.Complete.exists_mem_Icc_iff`: interval bounds for a cost function that satisfies the
   triangle inequality.
 
@@ -322,52 +323,61 @@ theorem image_potential_bounds (hx : ∀ t, ∃ i, Nonempty (Path (x i) t))
 end Bounds
 
 /-- With the single upper bound `0` at an anchor, `upperPotential` is `pathPotential`. -/
-theorem upperPotential_unit (a t : V) [Nonempty (Path a t)] (h : HasNoNegativeCycle w)
-    (q : Path t a) : upperPotential w (fun _ : Unit ↦ a) (fun _ ↦ 0) t = pathPotential w a t := by
-  have : Nonempty (Σ _ : Unit, Path a t) := ⟨⟨(), Classical.arbitrary _⟩⟩
-  refine le_antisymm (le_ciInf fun p ↦ ?_) (le_ciInf fun p ↦ ?_)
-  · refine (ciInf_le ⟨-q.addWeight w, Set.forall_mem_range.2 fun r ↦ ?_⟩
-      (⟨(), p⟩ : Σ _ : Unit, Path a t)).trans_eq (zero_add _)
-    simpa using h.neg_addWeight_le q r.2
-  · simpa using h.pathPotential_le q p.2
+theorem upperPotential_unit (a t : V) :
+    upperPotential w (fun _ : Unit ↦ a) (fun _ ↦ 0) t = pathPotential w a t :=
+  (Equiv.uniqueSigma fun _ : Unit ↦ Path a t).iInf_congr fun _ ↦ (zero_add _).symm
 
-/-- On a strongly connected quiver, `upperPotential` is an infimum of path potentials. -/
-theorem upperPotential_eq (hV : IsStronglyConnected V) (h : HasNoNegativeCycle w) {ι : Type*}
-    [Nonempty ι] (x : ι → V) (u : ι → ℝ) (t : V)
+/-- With the single lower bound `0` at an anchor, `lowerPotential` is minus `pathPotential`. -/
+theorem lowerPotential_unit (a t : V) :
+    lowerPotential w (fun _ : Unit ↦ a) (fun _ ↦ 0) t = -pathPotential w t a := by
+  rw [pathPotential, iInf, Real.sInf_def, neg_neg, ← Set.image_neg_eq_neg, ← Set.range_comp]
+  exact (Equiv.uniqueSigma fun _ : Unit ↦ Path t a).iSup_congr fun _ ↦ (zero_sub _).symm
+
+/-- If every `x i` reaches `t` and the path values at `t` are bounded below, `upperPotential` is an
+infimum of path potentials. The path potential from a vertex that does not reach `t` is `0` by
+convention, which could give a spurious bound. Such vertices do not affect `upperPotential`, so the
+index can be restricted to those that reach `t`. -/
+theorem upperPotential_eq {ι : Type*} (x : ι → V) (u : ι → ℝ) (t : V)
+    (hx : ∀ i, Nonempty (Path (x i) t))
     (hb : BddBelow (Set.range fun q : Σ i, Path (x i) t ↦ u q.1 + q.2.addWeight w)) :
     upperPotential w x u t = ⨅ i, u i + pathPotential w (x i) t := by
-  have hp i := hV (x i) t
-  have : Nonempty (Σ i, Path (x i) t) := ⟨⟨Classical.arbitrary _, (hp _).some⟩⟩
-  have hb' : BddBelow (Set.range fun i ↦ u i + pathPotential w (x i) t) := by
-    obtain ⟨m, hm⟩ := hb
-    refine ⟨m, Set.forall_mem_range.2 fun i ↦ ?_⟩
-    rw [← sub_le_iff_le_add']
-    exact le_ciInf fun p ↦ by have := hm ⟨⟨i, p⟩, rfl⟩; dsimp only at this; linarith
-  refine le_antisymm (le_ciInf fun i ↦ ?_) (le_ciInf fun q ↦ ?_)
-  · rw [← sub_le_iff_le_add']
-    exact le_ciInf fun p ↦ by
-      have : upperPotential w x u t ≤ _ := ciInf_le hb ⟨i, p⟩
-      dsimp only at this; linarith
-  · linarith [ciInf_le hb' q.1, h.pathPotential_le (hV t (x q.1)).some q.2]
+  rcases isEmpty_or_nonempty ι with _ | hι
+  · simp [upperPotential]
+  obtain ⟨i₀⟩ := id hι
+  have : Nonempty (Σ i, Path (x i) t) := ⟨⟨i₀, (hx i₀).some⟩⟩
+  obtain ⟨m, hm⟩ := id hb
+  have hm' i (p : Path (x i) t) : m ≤ u i + p.addWeight w := hm ⟨⟨i, p⟩, rfl⟩
+  have hp i (p : Path (x i) t) : pathPotential w (x i) t ≤ p.addWeight w :=
+    ciInf_le ⟨m - u i, Set.forall_mem_range.2 fun q ↦ by linarith [hm' i q]⟩ p
+  have hb' : BddBelow (Set.range fun i ↦ u i + pathPotential w (x i) t) :=
+    ⟨m, Set.forall_mem_range.2 fun i ↦ sub_le_iff_le_add'.1 (le_ciInf fun p ↦ by
+      linarith [hm' i p])⟩
+  refine le_antisymm (le_ciInf fun i ↦ sub_le_iff_le_add'.1 (le_ciInf fun p ↦ ?_))
+    (le_ciInf fun q ↦ (ciInf_le hb' q.1).trans (add_le_add_right (hp q.1 q.2) _))
+  exact sub_le_iff_le_add'.2 (ciInf_le hb ⟨i, p⟩)
 
-/-- On a strongly connected quiver, `lowerPotential` is a supremum involving path potentials. -/
-theorem lowerPotential_eq (hV : IsStronglyConnected V) (h : HasNoNegativeCycle w) {ι : Type*}
-    [Nonempty ι] (x : ι → V) (l : ι → ℝ) (t : V)
-    (hb : BddAbove (Set.range fun q : Σ i, Path t (x i) ↦ l q.1 - q.2.addWeight w)) :
-    lowerPotential w x l t = ⨆ i, l i - pathPotential w t (x i) := by
-  have hp i := hV t (x i)
-  have : Nonempty (Σ i, Path t (x i)) := ⟨⟨Classical.arbitrary _, (hp _).some⟩⟩
-  have hb' : BddAbove (Set.range fun i ↦ l i - pathPotential w t (x i)) := by
-    obtain ⟨m, hm⟩ := hb
-    refine ⟨m, Set.forall_mem_range.2 fun i ↦ ?_⟩
-    rw [sub_le_comm]
-    exact le_ciInf fun p ↦ by have := hm ⟨⟨i, p⟩, rfl⟩; dsimp only at this; linarith
-  refine le_antisymm (ciSup_le fun q ↦ ?_) (ciSup_le fun i ↦ ?_)
-  · linarith [le_ciSup hb' q.1, h.pathPotential_le (hV (x q.1) t).some q.2]
-  · rw [sub_le_comm]
-    exact le_ciInf fun p ↦ by
-      have : _ ≤ lowerPotential w x l t := le_ciSup hb ⟨i, p⟩
-      dsimp only at this; linarith
+/-- If `t` reaches every `y j` and the path values at `t` are bounded above, `lowerPotential` is a
+supremum involving path potentials. The path potential to a vertex that `t` does not reach is `0` by
+convention, which could give a spurious bound. Such vertices do not affect `lowerPotential`, so the
+index can be restricted to those that `t` reaches. -/
+theorem lowerPotential_eq {κ : Type*} (y : κ → V) (l : κ → ℝ) (t : V)
+    (hy : ∀ j, Nonempty (Path t (y j)))
+    (hb : BddAbove (Set.range fun q : Σ j, Path t (y j) ↦ l q.1 - q.2.addWeight w)) :
+    lowerPotential w y l t = ⨆ j, l j - pathPotential w t (y j) := by
+  rcases isEmpty_or_nonempty κ with _ | hκ
+  · simp [lowerPotential]
+  obtain ⟨j₀⟩ := id hκ
+  have : Nonempty (Σ j, Path t (y j)) := ⟨⟨j₀, (hy j₀).some⟩⟩
+  obtain ⟨m, hm⟩ := id hb
+  have hm' j (p : Path t (y j)) : l j - p.addWeight w ≤ m := hm ⟨⟨j, p⟩, rfl⟩
+  have hp j (p : Path t (y j)) : pathPotential w t (y j) ≤ p.addWeight w :=
+    ciInf_le ⟨l j - m, Set.forall_mem_range.2 fun q ↦ by linarith [hm' j q]⟩ p
+  have hb' : BddAbove (Set.range fun j ↦ l j - pathPotential w t (y j)) :=
+    ⟨m, Set.forall_mem_range.2 fun j ↦ sub_le_comm.1 (le_ciInf fun p ↦ by
+      linarith [hm' j p])⟩
+  refine le_antisymm (ciSup_le fun q ↦ (sub_le_sub_left (hp q.1 q.2) _).trans
+    (le_ciSup hb' q.1)) (ciSup_le fun j ↦ sub_le_comm.1 (le_ciInf fun p ↦ ?_))
+  exact sub_le_comm.1 (le_ciSup hb ⟨j, p⟩)
 
 namespace Complete
 
