@@ -207,5 +207,7 @@ import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
+import MathEconLibTest.Statistics.SimplexLeastSquares
+import MathEconLibTest.Statistics.SimplexLeastSquaresPublicImport
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
