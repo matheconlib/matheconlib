@@ -258,6 +258,7 @@ public import MathEconLib.Statistics.RomanoShaikh.Coverage
 public import MathEconLib.Statistics.RomanoShaikh.Extended
 public import MathEconLib.Statistics.RomanoShaikh.Iteration
 public import MathEconLib.Statistics.RomanoShaikh.Limits
+public import MathEconLib.Statistics.RomanoShaikh.Partition
 public import MathEconLib.Statistics.RomanoShaikh.Pilot
 public import MathEconLib.Statistics.RomanoShaikh.Procedure
 public import MathEconLib.Statistics.RomanoShaikh.Profile
