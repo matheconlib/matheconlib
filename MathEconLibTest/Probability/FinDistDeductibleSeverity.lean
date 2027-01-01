@@ -16,9 +16,9 @@ open MathEconLib.Probability
 
 namespace MathEconLibTest.DeductibleSeverity
 
-private def severity (i : Fin 2) : ℝ := if i = 0 then 2 else 4
+def severity (i : Fin 2) : ℝ := if i = 0 then 2 else 4
 
-private noncomputable def law : FinDist (Fin 2) := FinDist.uniform
+noncomputable def law : FinDist (Fin 2) := FinDist.uniform
 
 private theorem severity_nonneg (i : Fin 2) : 0 ≤ severity i := by
   by_cases h : i = 0
