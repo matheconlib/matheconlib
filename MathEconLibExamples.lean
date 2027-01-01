@@ -60,6 +60,10 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.Aggregation
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Draw
 public import MathEconLibExamples.Econometrics.StaggeredDiD.EventBridge
+public import MathEconLibExamples.Econometrics.StaggeredDiD.JointBounds
+public import MathEconLibExamples.Econometrics.StaggeredDiD.JointControls
+public import MathEconLibExamples.Econometrics.StaggeredDiD.JointFrontier
+public import MathEconLibExamples.Econometrics.StaggeredDiD.JointIdentification
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
 public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityBand
 public import MathEconLibExamples.Econometrics.StaggeredDiD.SensitivityClusters

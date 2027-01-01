@@ -55,6 +55,7 @@ import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.DiDAdjustment
 import MathEconLibTest.Econometrics.DiDComparison
 import MathEconLibTest.Econometrics.DiDInference
+import MathEconLibTest.Econometrics.DiDJointSensitivity
 import MathEconLibTest.Econometrics.DiDModules
 import MathEconLibTest.Econometrics.DiDSensitivity
 import MathEconLibTest.Econometrics.DiDSharedControl
