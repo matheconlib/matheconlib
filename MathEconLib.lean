@@ -89,6 +89,7 @@ public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
+public import MathEconLib.ForMathlib.InvariantDistribution
 public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.LogicalCompactness
 public import MathEconLib.ForMathlib.MeasureTheory
@@ -275,7 +276,6 @@ public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
 public import MathEconLib.Probability.FinDist.TotalVariation.Event
-public import MathEconLib.Probability.InvariantDistribution
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
