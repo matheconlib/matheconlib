@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.Econometrics.CHT.IntervalCoverage
 public import MathEconLibExamples.Econometrics.IdentifiedInterval
+public import MathEconLib.Statistics.RomanoShaikh.Partition
 import MathEconLib.Statistics.Subsampling.Continuous
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.FunProp
@@ -16,8 +17,9 @@ import Mathlib.Tactic.FunProp
 
 For ordered endpoint observations, the Romano–Shaikh example's true-set
 supremum is the square root of the CHT statistic. The CHT limit supplies the
-oracle law for pointwise all-subsets calibration. A target level above the
-limit CDF at zero gives a positive first crossing, where the CDF is continuous.
+oracle law for pointwise calibration with all subsets or consecutive blocks.
+A target level above the limit CDF at zero gives a positive first crossing,
+where the CDF is continuous.
 -/
 
 @[expose] public section
@@ -107,22 +109,18 @@ private theorem sqrt_statistic_ae_eq {Ω : Type*} [MeasurableSpace Ω]
   change Real.sqrt (IntervalData.statistic X P.μ n ω) = _
   rw [IntervalData.statistic, hlo, hup, hmL, hmU, supremum_eq_sqrt_criterion hLU n _ hmeans]
 
-/-- The stochastic interval model supplies the oracle limit for the step-down
-procedure. Each level above the limit CDF at zero has asymptotic coverage of
-the whole identified interval under all-subsets subsampling. -/
-theorem coverage_of_ordered_endpoints {Ω : Type*} [MeasurableSpace Ω]
+private theorem ordered_endpoints_calibration {Ω : Type*} [MeasurableSpace Ω]
     (P : Sample Ω (ℝ × ℝ)) {L U : Parameter} (hLU : L < U)
     (hL : (∫ ω, (P.X 0 ω).1 ∂P.μ) = (L : ℝ))
     (hU : (∫ ω, (P.X 0 ω).2 ∂P.μ) = (U : ℝ))
     (hLp : MemLp (fun ω => toEndpoints (P.X 0 ω)) 2 P.μ)
-    (horder : ∀ i, ∀ᵐ ω ∂P.μ, (P.X i ω).1 ≤ (P.X i ω).2)
-    {b : ℕ → ℕ} (hb : BlockRate b) :
+    (horder : ∀ i, ∀ᵐ ω ∂P.μ, (P.X i ω).1 ≤ (P.X i ω).2) :
     ∃ Q : ProbabilityMeasure IntervalData.Endpoints, IsGaussian (Q : Measure IntervalData.Endpoints) ∧
       let F := Q.map (Real.sqrt ∘ IntervalData.limitScore)
       Tendsto (oracleLaw P statistic (regular hLU.le)) atTop (𝓝 F) ∧
         ∀ p : ℝ, (F : Measure ℝ).real (Set.Iic 0) < p → p < 1 →
-          ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
-            Guarantees P statistic (Set.Icc L U) n (b n) p ε := by
+          ∃ q : ℝ, IsLeast {x : ℝ | p ≤ (F : Measure ℝ).real (Set.Iic x)} q ∧
+            ContinuousAt (fun x : ℝ => (F : Measure ℝ).real (Set.Iic x)) q := by
   let X := fun i ω => toEndpoints (P.X i ω)
   have hi : iIndepFun X P.μ := P.independent.comp _ (fun _ => measurable_toEndpoints)
   have hd : ∀ i, IdentDistrib (X i) (X 0) P.μ P.μ :=
@@ -152,6 +150,56 @@ theorem coverage_of_ordered_endpoints {Ω : Type*} [MeasurableSpace Ω]
       positivity
     change IntervalData.limitScore z = q ^ 2
     rw [← hzq, Real.sq_sqrt hz0]
-  exact coverage P hLU hb F hlaw hp0 hp1 hq (continuous_cdf_at_of_zero _ hnull)
+  exact ⟨q, hq, continuous_cdf_at_of_zero _ hnull⟩
+
+/-- The stochastic interval model supplies the oracle limit for the step-down
+procedure. Each level above the limit CDF at zero has asymptotic coverage of
+the whole identified interval under all-subsets subsampling. -/
+theorem coverage_of_ordered_endpoints {Ω : Type*} [MeasurableSpace Ω]
+    (P : Sample Ω (ℝ × ℝ)) {L U : Parameter} (hLU : L < U)
+    (hL : (∫ ω, (P.X 0 ω).1 ∂P.μ) = (L : ℝ))
+    (hU : (∫ ω, (P.X 0 ω).2 ∂P.μ) = (U : ℝ))
+    (hLp : MemLp (fun ω => toEndpoints (P.X 0 ω)) 2 P.μ)
+    (horder : ∀ i, ∀ᵐ ω ∂P.μ, (P.X i ω).1 ≤ (P.X i ω).2)
+    {b : ℕ → ℕ} (hb : BlockRate b) :
+    ∃ Q : ProbabilityMeasure IntervalData.Endpoints, IsGaussian (Q : Measure IntervalData.Endpoints) ∧
+      let F := Q.map (Real.sqrt ∘ IntervalData.limitScore)
+      Tendsto (oracleLaw P statistic (regular hLU.le)) atTop (𝓝 F) ∧
+        ∀ p : ℝ, (F : Measure ℝ).real (Set.Iic 0) < p → p < 1 →
+          ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
+            Guarantees P statistic (Set.Icc L U) n (b n) p ε := by
+  obtain ⟨Q, hGaussian, hlaw, hcal⟩ :=
+    ordered_endpoints_calibration P hLU hL hU hLp horder
+  refine ⟨Q, hGaussian, hlaw, ?_⟩
+  intro p hp hp1
+  obtain ⟨q, hq, hcont⟩ := hcal p hp hp1
+  exact coverage P hLU hb _ hlaw (measureReal_nonneg.trans_lt hp) hp1 hq hcont
+
+/-- Both procedures cover the whole stochastic identified interval with the
+same asymptotic lower guarantee. For each level above the common limit CDF at
+zero, the eventual guarantee holds for all subsets and consecutive complete
+blocks on the same sample sizes. -/
+theorem coverage_by_both_designs_of_ordered_endpoints {Ω : Type*} [MeasurableSpace Ω]
+    (P : Sample Ω (ℝ × ℝ)) {L U : Parameter} (hLU : L < U)
+    (hL : (∫ ω, (P.X 0 ω).1 ∂P.μ) = (L : ℝ))
+    (hU : (∫ ω, (P.X 0 ω).2 ∂P.μ) = (U : ℝ))
+    (hLp : MemLp (fun ω => toEndpoints (P.X 0 ω)) 2 P.μ)
+    (horder : ∀ i, ∀ᵐ ω ∂P.μ, (P.X i ω).1 ≤ (P.X i ω).2)
+    {b : ℕ → ℕ} (hb : BlockRate b) :
+    ∃ Q : ProbabilityMeasure IntervalData.Endpoints, IsGaussian (Q : Measure IntervalData.Endpoints) ∧
+      let F := Q.map (Real.sqrt ∘ IntervalData.limitScore)
+      Tendsto (oracleLaw P statistic (regular hLU.le)) atTop (𝓝 F) ∧
+        ∀ p : ℝ, (F : Measure ℝ).real (Set.Iic 0) < p → p < 1 →
+          ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
+            Guarantees P statistic (Set.Icc L U) n (b n) p ε ∧
+              PartitionGuarantees P statistic (Set.Icc L U) n (b n) p ε := by
+  obtain ⟨Q, hGaussian, hlaw, hcal⟩ :=
+    ordered_endpoints_calibration P hLU hL hU hLp horder
+  refine ⟨Q, hGaussian, hlaw, ?_⟩
+  intro p hp hp1 ε hε
+  obtain ⟨q, hq, hcont⟩ := hcal p hp hp1
+  have hp0 := measureReal_nonneg.trans_lt hp
+  exact (coverage P hLU hb _ hlaw hp0 hp1 hq hcont ε hε).and
+    (partition_pointwise P (regular hLU.le) hb _ hlaw hp0 hp1 hq hcont ε hε)
 
 end MathEconLib.Examples.Econometrics.IdentifiedInterval

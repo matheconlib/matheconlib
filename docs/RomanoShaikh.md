@@ -157,7 +157,9 @@ subsampling and dependent data for separate arguments.
   the true-set maximum is the square root of the CHT statistic. The CHT
   central limit theorem gives its oracle law. If the target level exceeds
   the limiting CDF at zero, the first quantile crossing is positive. The CDF
-  is continuous there, yielding pointwise coverage of the whole interval.
+  is continuous there. The all-subsets and consecutive-block procedures
+  both give asymptotic lower coverage of the whole interval at that level.
+  Their finite-sample cutoffs and reported regions can differ.
 * [Deterministic interval censoring](../MathEconLibExamples/Econometrics/IntervalCensoring.lean).
   Every observation reports the same bounds. The oracle law is a point mass
   at zero for every sample size. The uniform theorem applies across all intervals
