@@ -8,7 +8,7 @@ module
 public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.ConditionalExpect
-import Mathlib.Tactic.Linarith
+import MathEconLib.Probability.FinDist.ConditionalProjection
 import Mathlib.Tactic.Ring
 
 /-!
@@ -78,56 +78,25 @@ theorem contrast_mse (d : FinDist I) (Y : PotentialResponse Bool I ℝ)
   simp [adjustedContrast, Pi.add_apply]
   ring
 
-variable [DecidableEq G] [Finite G]
+variable [DecidableEq G]
 
 /-- Oracle adjustment, including the native harmless fallback on null cells. -/
 def cellMean (d : FinDist I) (g : I → G) (s : I → ℝ) (j : G) : ℝ :=
   (d.conditionalOnOrSelf {i | g i = j}).expect s
 
-omit [Finite G] in
-private theorem cell_center (d : FinDist I) (g : I → G) (s : I → ℝ) (j : G) :
-    ∑ i with g i = j, d.pmf i * (s i - cellMean d g s j) = 0 := by
-  let e : Set I := {i | g i = j}
-  have h := d.probEvent_smul_expect_conditionalOnOrSelf e
-    (fun i ↦ s i - cellMean d g s j)
-  have hz : (d.conditionalOnOrSelf e).expect (fun i ↦ s i - cellMean d g s j) = 0 := by
-    rw [FinDist.expect_sub, FinDist.expect_const]
-    exact sub_self _
-  rw [hz, smul_zero] at h
-  simpa [e, FinDist.expect, smul_eq_mul, Finset.sum_filter, mul_ite] using h.symm
-
 /-- Conditional centering is orthogonal to every fixed function of the reports.
 Zero-probability reports contribute exactly zero. -/
 theorem center_orthogonal (d : FinDist I) (g : I → G) (s : I → ℝ) (b : G → ℝ) :
     d.expect (fun i ↦ (s i - cellMean d g s (g i)) * b (g i)) = 0 := by
-  let _ := Fintype.ofFinite G
-  rw [FinDist.expect_eq_sum]
-  simp only [smul_eq_mul]
-  rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.univ) (g := g) (by simp)]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  calc
-    _ = ∑ i with g i = j, (d.pmf i * (s i - cellMean d g s j)) * b j := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [(Finset.mem_filter.mp hi).2, mul_assoc]
-    _ = 0 := by rw [← Finset.sum_mul, cell_center, zero_mul]
+  simpa only [cellMean, mul_comm] using
+    (d.isFiberMean_conditionalOnOrSelf g s).expect_mul_residual_eq_zero b
 
 /-- Exact least-squares loss from using any alternative group adjustment. -/
 theorem adjustment_gap (d : FinDist I) (g : I → G) (s : I → ℝ) (a : G → ℝ) :
     d.expect (fun i ↦ (s i - a (g i))^2) =
       d.expect (fun i ↦ (s i - cellMean d g s (g i))^2) +
-      d.expect (fun i ↦ (cellMean d g s (g i) - a (g i))^2) := by
-  have h := center_orthogonal d g s (fun j ↦ cellMean d g s j - a j)
-  have he : d.expect (fun i ↦ (s i - a (g i))^2) =
-      d.expect ((fun i ↦ (s i - cellMean d g s (g i))^2) +
-        ((2 : ℝ) • (fun i ↦ (s i - cellMean d g s (g i)) *
-          (cellMean d g s (g i) - a (g i)))) +
-        (fun i ↦ (cellMean d g s (g i) - a (g i))^2)) := by
-    congr 1
-    funext i
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [he, FinDist.expect_add, FinDist.expect_add, FinDist.expect_smul, h, smul_zero, add_zero]
+      d.expect (fun i ↦ (cellMean d g s (g i) - a (g i))^2) :=
+  (d.isFiberMean_conditionalOnOrSelf g s).sq_loss_eq a
 
 /-- The exact extra precision of a deterministic report refinement:
 compare oracle adjustments from coarse and fine reports. -/
@@ -139,12 +108,10 @@ theorem refinement_mse_gap [DecidableEq H] (d : FinDist I)
     (trialLaw d).expect (fun z ↦ (adjustedContrast Y g (cellMean d g s) z - target)^2) +
       d.expect (fun i ↦ (cellMean d g s (g i) - cellMean d (k ∘ g) s (k (g i)))^2) := by
   dsimp only
-  rw [contrast_mse, contrast_mse]
-  have h := adjustment_gap d g (fun i ↦ Y true i + Y false i)
-    (fun j ↦ cellMean d (k ∘ g) (fun i ↦ Y true i + Y false i) (k j))
-  change _ = _
-  simp only [Function.comp_apply] at *
-  linarith only [h]
+  rw [contrast_mse, contrast_mse, add_assoc]
+  let s := fun i ↦ Y true i + Y false i
+  exact congrArg (_ + ·) ((d.isFiberMean_conditionalOnOrSelf g s).sq_loss_eq
+    (cellMean d (k ∘ g) s ∘ k))
 
 /-- Fine reports weakly reduce the mean squared error of the oracle contrast. -/
 theorem refined_mse_le [DecidableEq H] (d : FinDist I)
@@ -169,17 +136,9 @@ theorem refinement_no_gain_iff [DecidableEq H] (d : FinDist I)
         cellMean d g s (g i) = cellMean d (k ∘ g) s (k (g i)) := by
   dsimp only
   rw [refinement_mse_gap d Y g k target, add_eq_left]
-  rw [FinDist.expect_eq_sum]
-  simp only [smul_eq_mul]
-  rw [Finset.sum_eq_zero_iff_of_nonneg (fun i _ ↦ mul_nonneg (d.nonneg i) (sq_nonneg _))]
-  constructor
-  · intro h i hi
-    have hs := (mul_eq_zero.mp (h i (Finset.mem_univ i))).resolve_left (ne_of_gt hi)
-    nlinarith only [hs]
-  · intro h i _
-    rcases eq_or_lt_of_le (d.nonneg i) with hz | hp
-    · rw [← hz, zero_mul]
-    · rw [h i hp, sub_self, zero_pow (by decide), mul_zero]
+  let s := fun i ↦ Y true i + Y false i
+  exact d.expect_sq_sub_eq_zero_iff (fun i ↦ cellMean d g s (g i))
+    (fun i ↦ cellMean d (k ∘ g) s (k (g i)))
 
 end MathEconLib.CausalInference.PotentialResponse
 
