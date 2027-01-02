@@ -32,3 +32,7 @@ name = "MathEconLibTest"
 
 [[lean_lib]]
 name = "MathEconLibExamples"
+
+# Optional reviewer tool, also built by the all-source integrity check.
+[[lean_lib]]
+name = "scripts.ReviewEvidence"
