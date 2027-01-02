@@ -49,12 +49,16 @@ import MathEconLibTest.Decision.ExpectedUtilityAPI
 import MathEconLibTest.Decision.RiskAversionExamples
 import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
+import MathEconLibTest.Econometrics.AR1Repurchase
+import MathEconLibTest.Econometrics.AR1Transition
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.CausalInference.Compliance
 import MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport
 import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
 import MathEconLibTest.Econometrics.DualRepresentation
+import MathEconLibTest.Econometrics.DynamicChoice.Applications
+import MathEconLibTest.Econometrics.DynamicChoice.Pricing
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
