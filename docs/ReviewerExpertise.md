@@ -78,6 +78,10 @@ Demand, exchange economies, market clearing, and welfare results for equilibrium
 allocations. [General equilibrium](../MathEconLib/GeneralEquilibrium/) · [Welfare](../MathEconLib/Welfare/)
 
 - vaguiarl
+- flin2
+
+  Review CES demand, price indices, gravity and trade models, and spatial
+  equilibrium assumptions and welfare results.
 
 ### Industrial organization and pricing
 
