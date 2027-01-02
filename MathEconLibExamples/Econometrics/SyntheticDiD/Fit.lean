@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
-public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Statistics.SimplexLeastSquares
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Continuity
@@ -21,11 +22,13 @@ The common optimization problem for the unit and time axes in Arkhangelsky et al
 (2021), *Synthetic Difference in Differences*, equations (2.1) and (2.3), https://doi.org/10.1257/aer.20190159.
 `ridge` is the coefficient of the squared weight norm (including any sample-size
 scaling). Setting it to zero gives the unregularized time-weight problem.
+The intercept is the single constant control in the shared simplex least-squares problem.
+Its normal equation is exactly the zero-sum residual condition.
 -/
 
 @[expose] public section
 
-open BigOperators MathEconLib.Probability
+open BigOperators MathEconLib.Probability MathEconLib.Statistics LinearRegression
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD
 
@@ -93,19 +96,103 @@ theorem continuous_profileLoss (x : I → J → ℝ) (y : J → ℝ) (ridge : �
   unfold loss intercept
   simp only [FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf]
   aesop (config := { terminal := false, warnOnNonterminal := false }) (rule_sets := [Continuous])
-  all_goals first
-    | exact (continuous_apply (A := fun _ : I ↦ ℝ) _).comp
+  all_goals
+    exact (continuous_apply (A := fun _ : I ↦ ℝ) _).comp
         (continuous_subtype_val : Continuous (fun w : FinDist I ↦ w.val))
-    | exact continuous_const.sub continuous_id
+
+/-! ## The constant control and the shared least-squares problem -/
+
+namespace Profile
+
+/-- A series indexed by observations, with Euclidean geometry for squared error. -/
+noncomputable def series (z : J → ℝ) : EuclideanSpace ℝ J := WithLp.toLp 2 z
+
+/-- The design for the free intercept. -/
+noncomputable def constant (J : Type*) [Fintype J] : ℝ →ₗ[ℝ] EuclideanSpace ℝ J where
+  toFun a := series fun _ ↦ a
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Remove the constant control from an observed series. -/
+noncomputable def centered (z : J → ℝ) : EuclideanSpace ℝ J :=
+  residualMaker (constant J) (series z)
+
+omit [Fintype J] in
+/-- Taking fitted values commutes with selecting a date. -/
+theorem expect_series (x : I → J → ℝ) (w : FinDist I) (j : J) :
+    w.expect (fun i ↦ series (x i)) j = w.expect (fun i ↦ x i j) := by
+  let p : EuclideanSpace ℝ J →ₗ[ℝ] ℝ := EuclideanSpace.projₗ j
+  change p (w.expect (fun i ↦ series (x i))) = _
+  simp only [FinDist.expect_eq_sum, map_sum, map_smul]
+  rfl
+
+/-- Orthogonality to the constant series is equivalent to a centered residual. -/
+theorem normal_iff (x : I → J → ℝ) (y : J → ℝ) (w : FinDist I) (a : ℝ) :
+    IsLeastSquaresCoeff (constant J) (series y - w.expect (fun i ↦ series (x i))) a ↔
+      ∑ j, (a + w.expect (fun i ↦ x i j) - y j) = 0 := by
+  have he (b : ℝ) : inner ℝ (series y - w.expect (fun i ↦ series (x i)) - constant J a)
+      (constant J b) = - (∑ j, (a + w.expect (fun i ↦ x i j) - y j)) * b := by
+    rw [PiLp.inner_apply, ← Finset.sum_neg_distrib, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Real.inner_apply, PiLp.sub_apply, PiLp.sub_apply, expect_series]
+    change (y j - _ - a) * b = _
+    ring
+  rw [IsLeastSquaresCoeff, Submodule.mem_orthogonal']
+  constructor
+  · intro h
+    simpa only [he, mul_one, neg_eq_zero] using h _ ((constant J).mem_range_self 1)
+  · rintro h _ ⟨b, rfl⟩
+    rw [he, h, neg_zero, zero_mul]
+
+/-- The matrix formula is precisely the shared joint criterion with an intercept. -/
+theorem loss_eq_joint (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ) (w : FinDist I) (a : ℝ) :
+    loss x y ridge w a =
+      ‖series y - w.expect (fun i ↦ series (x i)) - constant J a‖ ^ 2 +
+        w.expect (fun _ ↦ (0 : ℝ)) + ∑ i, ridge * w.pmf i ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, FinDist.expect_const, add_zero, ← Finset.mul_sum]
+  unfold loss
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [PiLp.sub_apply, PiLp.sub_apply, expect_series]
+  change _ = (y j - _ - a) ^ 2
+  ring
+
+/-- The joint fit amounts to the intercept normal equation and a fit on centered series. -/
+theorem isFit_iff (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ) (w : FinDist I) (a : ℝ) :
+    IsFit x y ridge w a ↔
+      (∑ j, (a + w.expect (fun i ↦ x i j) - y j) = 0) ∧
+      ∀ v, SimplexLeastSquares.loss (fun i ↦ centered (x i)) (centered y) (fun _ ↦ 0)
+        (fun _ ↦ ridge) w ≤ SimplexLeastSquares.loss (fun i ↦ centered (x i))
+          (centered y) (fun _ ↦ 0) (fun _ ↦ ridge) v := by
+  unfold IsFit
+  simp only [loss_eq_joint]
+  rw [SimplexLeastSquares.forall_profile_le_iff (constant J), normal_iff]
+  rfl
+
+/-- The extra cost of a specified intercept is its squared distance from the fitted control. -/
+theorem loss_eq_add (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ) (w : FinDist I) (a : ℝ) :
+    loss x y ridge w a =
+      SimplexLeastSquares.loss (fun i ↦ centered (x i)) (centered y) (fun _ ↦ 0)
+        (fun _ ↦ ridge) w +
+      ‖(constant J).range.starProjection (series y - w.expect (fun i ↦ series (x i))) -
+        constant J a‖ ^ 2 := by
+  have he : residualMaker (constant J) (series y - w.expect (fun i ↦ series (x i))) =
+      centered y - w.expect (fun i ↦ centered (x i)) := by
+    simp only [centered, map_sub, FinDist.expect_eq_sum, map_sum, map_smul]
+  rw [loss_eq_joint, norm_sub_sq_eq (constant J), he, SimplexLeastSquares.loss]
+  ring
+
+end Profile
+
+open Profile
 
 /-- A fit exists on every pair of nonempty finite axes, even when ridge is zero. -/
 theorem exists_fit (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
     [Nonempty I] [Nonempty J] : ∃ (w : FinDist I) (a : ℝ), IsFit x y ridge w a := by
-  have hn : (Set.univ : Set (FinDist I)).Nonempty := ⟨FinDist.uniform, Set.mem_univ _⟩
-  obtain ⟨w, _, hw⟩ := isCompact_univ.exists_isMinOn hn
-    (continuous_profileLoss x y ridge).continuousOn
-  refine ⟨w, intercept x y w, fun v b ↦ ?_⟩
-  exact (hw (Set.mem_univ v)).trans (loss_intercept_le x y ridge v b)
+  obtain ⟨w, hw⟩ := SimplexLeastSquares.exists_forall_loss_le
+    (fun i ↦ centered (x i)) (centered y) (fun _ ↦ 0) (fun _ ↦ ridge)
+  exact ⟨w, intercept x y w, (Profile.isFit_iff x y ridge w _).2
+    ⟨sum_residual_intercept x y w, hw⟩⟩
 
 /-- Exact midpoint loss identity, separating prediction and weight distances.
 No sign restriction on the ridge coefficient is needed for this identity. -/
@@ -142,22 +229,7 @@ theorem loss_midpoint (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
 theorem IsFit.weights_unique (x : I → J → ℝ) (y : J → ℝ) {ridge : ℝ}
     (hr : 0 < ridge) {w v : FinDist I} {a b : ℝ}
     (hw : IsFit x y ridge w a) (hv : IsFit x y ridge v b) : w = v := by
-  let t : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
-  let m := FinDist.mixture t w v
-  have hid := loss_midpoint x y ridge w v a b
-  have h1 := hw m ((a + b) / 2)
-  have h2 := hv m ((a + b) / 2)
-  have hsq : 0 ≤ ∑ j, ((a + w.expect (fun i ↦ x i j)) -
-      (b + v.expect (fun i ↦ x i j)))^2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hdist : (∑ i, (w.pmf i - v.pmf i)^2) = 0 := by
-    have hn : 0 ≤ ∑ i, (w.pmf i - v.pmf i)^2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    nlinarith
-  apply Subtype.ext
-  funext i
-  have hi : (w.pmf i - v.pmf i)^2 ≤ ∑ i, (w.pmf i - v.pmf i)^2 :=
-    Finset.single_le_sum (fun j _ ↦ sq_nonneg (w.pmf j - v.pmf j)) (Finset.mem_univ i)
-  rw [hdist] at hi
-  have hz : w.pmf i - v.pmf i = 0 := (sq_eq_zero_iff).mp (le_antisymm hi (sq_nonneg _))
-  exact sub_eq_zero.mp hz
+  exact SimplexLeastSquares.eq_of_ridge_pos (fun _ ↦ hr)
+    ((Profile.isFit_iff x y ridge v b).mp hv).2 ((Profile.isFit_iff x y ridge w a).mp hw).2
 
 end MathEconLib.Examples.Econometrics.SyntheticDiD

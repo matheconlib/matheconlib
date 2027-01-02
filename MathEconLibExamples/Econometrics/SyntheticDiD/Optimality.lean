@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -20,7 +20,7 @@ a separate implementation obligation.
 
 @[expose] public section
 
-open BigOperators MathEconLib.Probability
+open BigOperators MathEconLib.Probability MathEconLib.Statistics LinearRegression
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD
 
@@ -30,6 +30,28 @@ variable {I J : Type*} [Fintype I] [Fintype J]
 noncomputable def weightGradient (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
     (w : FinDist I) (a : ℝ) (i : I) : ℝ :=
   2 * ((∑ j, (a + w.expect (fun k ↦ x k j) - y j) * x i j) + ridge * w.pmf i)
+
+open Profile
+
+/-- At a centered residual, profiling the intercept preserves every weight derivative. -/
+theorem partialDeriv_centered (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ) (w : FinDist I) (a : ℝ)
+    (hcenter : ∑ j, (a + w.expect (fun i ↦ x i j) - y j) = 0) :
+    SimplexLeastSquares.partialDeriv (fun i ↦ centered (x i)) (centered y)
+      (fun _ ↦ 0) (fun _ ↦ ridge) w = weightGradient x y ridge w a := by
+  have h := SimplexLeastSquares.partialDeriv_profile (constant J) (c := fun _ ↦ 0)
+    (r := fun _ ↦ ridge) ((normal_iff x y w a).2 hcenter)
+  unfold centered
+  rw [h]
+  funext i
+  have he : inner ℝ (series y - w.expect (fun k ↦ series (x k)) - constant J a)
+      (series (x i)) = -∑ j, (a + w.expect (fun k ↦ x k j) - y j) * x i j := by
+    rw [PiLp.inner_apply, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Real.inner_apply, PiLp.sub_apply, PiLp.sub_apply, expect_series]
+    change (y j - _ - a) * x i j = _
+    ring
+  rw [he, weightGradient]
+  ring
 
 /-- Pairing the weight gradient with a displacement of simplex weights. -/
 theorem gradient_pairing (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
@@ -74,32 +96,16 @@ theorem loss_gap_le_gradient (x : I → J → ℝ) (y : J → ℝ) (ridge : ℝ)
       ridge * ∑ i, (w.pmf i - v.pmf i)^2 ≤
       w.expect (weightGradient x y ridge w a) -
         v.expect (weightGradient x y ridge w a) := by
-  rw [gradient_pairing]
-  have he : (∑ j, (a + w.expect (fun i ↦ x i j) - y j)^2) -
-      (∑ j, (b + v.expect (fun i ↦ x i j) - y j)^2) ≤
-      2 * ∑ j, (a + w.expect (fun i ↦ x i j) - y j) *
-        (w.expect (fun i ↦ x i j) - v.expect (fun i ↦ x i j)) := by
-    have hh : ∑ j, ((a + w.expect (fun i ↦ x i j) - y j)^2 -
-        (b + v.expect (fun i ↦ x i j) - y j)^2) ≤
-        ∑ j, (2 * (a + w.expect (fun i ↦ x i j) - y j) *
-          (w.expect (fun i ↦ x i j) - v.expect (fun i ↦ x i j)) +
-          (2 * (a - b)) * (a + w.expect (fun i ↦ x i j) - y j)) := by
-      apply Finset.sum_le_sum
-      intro j _
-      nlinarith [sq_nonneg ((a + w.expect (fun i ↦ x i j) - y j) -
-        (b + v.expect (fun i ↦ x i j) - y j))]
-    simpa only [Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      mul_assoc, ← Finset.mul_sum, hcenter, mul_zero, add_zero] using hh
-  have hp : (∑ i, (w.pmf i)^2) - (∑ i, (v.pmf i)^2) +
-      (∑ i, (w.pmf i - v.pmf i)^2) =
-      2 * ∑ i, w.pmf i * (w.pmf i - v.pmf i) := by
-    rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  unfold loss
-  have hpr := congrArg (fun z : ℝ ↦ ridge * z) hp
-  nlinarith [hpr]
+  have ha := (isLeastSquaresCoeff_iff_fitted_eq_starProjection (constant J) _ a).1
+    ((normal_iff x y w a).2 hcenter)
+  have h := SimplexLeastSquares.loss_sub_loss (x := fun i ↦ centered (x i)) (y := centered y)
+    (c := fun _ ↦ 0) (r := fun _ ↦ ridge) w v
+  rw [partialDeriv_centered x y ridge w a hcenter, ← Finset.mul_sum] at h
+  simp_rw [sub_sq_comm (v.pmf _) (w.pmf _)] at h
+  rw [loss_eq_add x y ridge w a, loss_eq_add x y ridge v b, ← ha, sub_self, norm_zero]
+  linarith only [h, sq_nonneg ‖v.expect (fun i ↦ centered (x i)) -
+    w.expect (fun i ↦ centered (x i))‖, sq_nonneg ‖(constant J).range.starProjection
+      (series y - v.expect (fun i ↦ series (x i))) - constant J b‖]
 
 /-- A lower bound on every gradient coordinate gives a computable gap certificate.
 The extra ridge term measures squared weight distance from any competitor. -/

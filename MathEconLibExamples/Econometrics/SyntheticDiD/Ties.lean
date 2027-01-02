@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -19,11 +19,25 @@ the entire optimal weight set by linear equalities on the simplex.
 
 @[expose] public section
 
-open BigOperators MathEconLib.Probability
+open BigOperators MathEconLib.Probability MathEconLib.Statistics LinearRegression
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD
 
 variable {I J : Type*} [Fintype I] [Fintype J]
+
+open Profile
+
+private theorem centered_residual {x : I → J → ℝ} {y : J → ℝ} {w : FinDist I} {a : ℝ}
+    (hw : IsFit x y 0 w a) :
+    centered y - w.expect (fun i ↦ centered (x i)) =
+      series y - w.expect (fun i ↦ series (x i)) - constant J a := by
+  have ha := (isLeastSquaresCoeff_iff_fitted_eq_starProjection (constant J) _ a).1
+    ((normal_iff x y w a).2 ((Profile.isFit_iff x y 0 w a).1 hw).1)
+  have he : residualMaker (constant J) (series y - w.expect (fun i ↦ series (x i))) =
+      series y - w.expect (fun i ↦ series (x i)) - _ :=
+    Submodule.starProjection_orthogonal_val (K := (constant J).range) _
+  rw [ha, ← he]
+  simp only [centered, map_sub, FinDist.expect_eq_sum, map_sum, map_smul]
 
 /-- A zero-ridge candidate is optimal exactly when its fitted predictions match
 those of an existing optimum. This includes empty observation types. -/
@@ -33,28 +47,15 @@ theorem IsFit.zero_iff {x : I → J → ℝ} {y : J → ℝ} {w : FinDist I} {a 
       a + w.expect (fun i ↦ x i j) := by
   constructor
   · intro hv
-    let t : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
-    let m := FinDist.mixture t w v
-    have hid := loss_midpoint x y 0 w v a b
-    simp only [zero_mul, sub_zero] at hid
-    have h1 := hw m ((a + b) / 2)
-    have h2 := hv m ((a + b) / 2)
-    have hn : 0 ≤ ∑ j, ((a + w.expect (fun i ↦ x i j)) -
-        (b + v.expect (fun i ↦ x i j)))^2 :=
-      Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    have hz : (∑ j, ((a + w.expect (fun i ↦ x i j)) -
-        (b + v.expect (fun i ↦ x i j)))^2) = 0 := by linarith
+    have he := SimplexLeastSquares.expect_eq_of_forall_loss_le (fun _ ↦ le_rfl)
+      ((Profile.isFit_iff x y 0 w a).1 hw).2 ((Profile.isFit_iff x y 0 v b).1 hv).2
+    have h := centered_residual hv
+    rw [he, centered_residual hw] at h
     intro j
-    have hj : ((a + w.expect (fun i ↦ x i j)) -
-        (b + v.expect (fun i ↦ x i j)))^2 ≤
-        ∑ j, ((a + w.expect (fun i ↦ x i j)) -
-          (b + v.expect (fun i ↦ x i j)))^2 :=
-      Finset.single_le_sum (fun k _ ↦ sq_nonneg
-        ((a + w.expect (fun i ↦ x i k)) - (b + v.expect (fun i ↦ x i k))))
-        (Finset.mem_univ j)
-    rw [hz] at hj
-    nlinarith [sq_nonneg ((a + w.expect (fun i ↦ x i j)) -
-      (b + v.expect (fun i ↦ x i j)))]
+    have hj := congrArg (fun z : EuclideanSpace ℝ J ↦ z j) h
+    simp only [PiLp.sub_apply, expect_series] at hj
+    change y j - w.expect (fun i ↦ x i j) - a = y j - v.expect (fun i ↦ x i j) - b at hj
+    linarith
   · intro h u c
     have heq : loss x y 0 v b = loss x y 0 w a := by
       simp only [loss, h, zero_mul, add_zero]

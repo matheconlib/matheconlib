@@ -94,8 +94,12 @@ $\lambda$. This preserves every tied fit. In the example below, fixing
 $\lambda$ and using the paper's donor penalty gives the single answer
 $\lambda_1-\lambda_2$. Fitting $\lambda$ can produce an entire interval.
 Both stages reuse [Fit](../MathEconLibExamples/Econometrics/SyntheticDiD/Fit.lean).
-`isFit_iff_isMinOn` connects the objective to Mathlib minimization, and
-`loss_midpoint` supplies a single quadratic identity for both weight problems.
+`Profile.isFit_iff` treats the intercept as a free constant control. Its normal
+equation says the residuals sum to zero. The remaining fit is an application of
+[shared simplex least squares](../MathEconLib/Statistics/SimplexLeastSquares.lean)
+to centered series. The same support test applies on both axes. A positive
+ridge identifies weights, while at zero ridge the fitted series is still unique
+and different optimal weights may give different later predictions.
 
 `paperEstimates` uses uniform $\nu,\pi$, $s=0$, and
 $r=|B|\sqrt{|I||A|}\,\widehat{\sigma}^2$. The variance pools all pre-treatment
