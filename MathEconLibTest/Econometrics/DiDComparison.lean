@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar, Tetsuya Kaji
+Authors: Victor H. Aguiar, Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -116,6 +116,14 @@ private lemma wrong_score (z : Fin 2) :
   fin_cases z <;> norm_num [Weighted.score, study, FinDist.expect_pure,
     Study.Draw.contribution, draws, comparison, Comparison.change, panel, cohort, potential]
 
+private lemma regression_zero : comparison.regression (fun _ ↦ ()) () = 0 := by
+  have hu : comparison.untreated = 0 := by
+    funext i
+    simp [Comparison.untreated, panel, potential]
+  have h := comparison.transport _ valid
+  rw [hu] at h
+  simpa [FinDist.expect_eq_sum, marginal_one] using h
+
 open MeasureTheory in
 example {N : ℕ} (hN : 0 < N) :
     1 - 1 / 20 ≤ (Measure.pi (fun _ : Fin N ↦ draws.law.toMeasure)).real
@@ -127,15 +135,8 @@ example {N : ℕ} (hN : 0 < N) :
     cases s
     norm_num [ratio, study]
   have hr (k s : Unit) : |(study.cell k).regression (study.cov k) s - 1| ≤ 1 := by
-    have hu : comparison.untreated = 0 := by
-      funext i
-      simp [Comparison.untreated, panel, potential]
-    have h := comparison.transport _ valid
-    rw [hu] at h
-    have hreg : comparison.regression (fun _ ↦ ()) () = 0 := by
-      simpa [FinDist.expect_eq_sum, marginal_one] using h
     cases s
-    simp [study, hreg]
+    simp [study, regression_zero]
   have hb : ∀ᵐ z ∂draws.law.toMeasure,
       Weighted.score study.weights (draws.contribution 1 2) z ∈ Set.Icc 3 3 :=
     Filter.Eventually.of_forall fun z ↦ by simp [wrong_score]
@@ -144,6 +145,29 @@ example {N : ℕ} (hN : 0 < N) :
     (α := 1 / 20) (by norm_num) (by norm_num)
   have ht : study.target = 2 := by simp [Study.target, study, att_two, FinDist.expect_const]
   simpa [ht, radius, FinDist.expect_const] using h
+
+-- A fitted mean of −1 makes the score 1, one below the ATT of 2. The error
+-- interval [1/2, 3/2] times imbalance −1 gives a strictly upward correction.
+open MeasureTheory in
+example {N : ℕ} (hN : 0 < N) :
+    1 - 1 / 20 ≤ (Measure.pi (fun _ : Fin N ↦ draws.law.toMeasure)).real
+      {z | (2 : ℝ) ∈ Set.Icc
+        (Weighted.average study.weights (draws.contribution (-1) 2) N z + 1 / 2)
+        (Weighted.average study.weights (draws.contribution (-1) 2) N z + 3 / 2)} := by
+  have hr (k : Unit) (_ : 0 < study.weights k) :
+      (study.cell k).regression (study.cov k) - (-1 : Unit → Unit → ℝ) k ∈
+        Set.Icc (fun _ ↦ 1 / 2) (fun _ ↦ 3 / 2) := by
+    constructor <;> intro s <;> cases s <;> norm_num [study, regression_zero]
+  have hb : ∀ᵐ z ∂draws.law.toMeasure,
+      Weighted.score study.weights (draws.contribution (-1) 2) z ∈ Set.Icc 1 1 := by
+    refine Filter.Eventually.of_forall fun z ↦ ?_
+    fin_cases z <;> norm_num [Weighted.score, study, FinDist.expect_pure,
+      Study.Draw.contribution, draws, comparison, Comparison.change, panel, cohort, potential]
+  have h := draws.coverage_of_regression_bounds (-1) 2 hN 1 1 (fun _ _ ↦ valid)
+    (fun _ _ ↦ 1 / 2) (fun _ _ ↦ 3 / 2) hr hb (α := 1 / 20) (by norm_num) (by norm_num)
+  norm_num [Study.target, study, FinDist.expect_pure, att_two, radius, marginal_one,
+    min_def, max_def, sub_neg_eq_add] at h ⊢
+  exact h
 
 /-! ### A two-stratum panel where raw DiD misses the effect
 
@@ -302,6 +326,26 @@ example : twoCells.weights true = 0 ∧ ¬ comparison.Valid (twoCells.cov true) 
   · rw [hp, hq]
     rw [marginal_apply] at hq
     norm_num [Comparison.regression, condMean, hq]
+
+-- Even with that invalid second cell, the centered interval covers the study target.
+open MeasureTheory in
+open scoped NNReal in
+example {Ξ : Type*} [Fintype Ξ] [MeasurableSpace Ξ] [MeasurableSingletonClass Ξ]
+    (P : twoCells.Draw Ξ) {N : ℕ} (hN : 0 < N) (L U : ℝ)
+    (hb : ∀ᵐ z ∂P.law.toMeasure, Weighted.score twoCells.weights
+      (P.contribution (fun _ _ ↦ 4) (fun _ _ ↦ 3)) z ∈ Set.Icc L U)
+    {α : ℝ} (hα : 0 < α) (hα' : α < 1) :
+    let R := radius ((‖U - L‖₊ / 2) ^ 2 / N) α
+    let A := Weighted.average twoCells.weights (P.contribution (fun _ _ ↦ 4) (fun _ _ ↦ 3)) N
+    1 - α ≤ (Measure.pi (fun _ : Fin N ↦ P.law.toMeasure)).real
+      {z | twoCells.target ∈ Set.Icc (A z - R) (A z + R)} := by
+  refine P.coverage_of_support (fun _ _ ↦ 4) (fun _ _ ↦ 3) hN L U ?_ ?_ hb hα hα'
+  · rintro (_ | _) hk
+    · exact comparison_valid
+    · simp [twoCells] at hk
+  · rintro (_ | _) hk
+    · exact mixed
+    · simp [twoCells] at hk
 
 end TwoStrata
 
