@@ -53,6 +53,7 @@ import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.CausalInference.Compliance
 import MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport
+import MathEconLibTest.Econometrics.CausalInference.MeasureGrossFlow
 import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
 import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell

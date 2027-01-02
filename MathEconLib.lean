@@ -72,6 +72,7 @@ public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.Econometrics.CausalInference.Compliance
 public import MathEconLib.Econometrics.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.MeasureGrossFlow
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
