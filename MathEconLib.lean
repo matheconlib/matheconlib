@@ -76,6 +76,7 @@ public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
 public import MathEconLib.ForMathlib.AbsolutelyContinuous
+public import MathEconLib.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
@@ -297,6 +298,8 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Taxation.Brackets
+public import MathEconLib.Taxation.Schedule
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice

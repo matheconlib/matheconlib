@@ -59,6 +59,7 @@ import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.Econometrics.LATE
+import MathEconLibTest.ForMathlib.Analysis.Convex.DoublyStochasticMatrix
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
@@ -208,5 +209,8 @@ import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
+import MathEconLibTest.Taxation.BracketsExamples
+import MathEconLibTest.Taxation.RedistributionExamples
+import MathEconLibTest.Taxation.Schedule
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
