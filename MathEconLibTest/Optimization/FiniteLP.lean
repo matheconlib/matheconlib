@@ -13,6 +13,13 @@ namespace MathEconLibTest.Optimization.FiniteLP
 
 open MathEconLib.Optimization.FiniteLP
 
+-- The LP price certificate uses the inequality-only Farkas lemma.
+-- The coefficients are nonnegative on the entire type, including outside the active set.
+example {V ι : Type*} [AddCommGroup V] [Module ℝ V] (s : Finset ι) (a : ι → Module.Dual ℝ V)
+    (f : Module.Dual ℝ V) (h : ∀ v, (∀ i ∈ s, 0 ≤ a i v) → 0 ≤ f v) :
+    ∃ c : ι → ℝ, (∀ i, 0 ≤ c i) ∧ f = ∑ i ∈ s, c i • a i :=
+  Module.Dual.exists_nonneg_sum_eq_of_forall_nonneg s a f h
+
 variable {I R J : Type*} [Fintype I] [Fintype R] [Fintype J]
 variable (A : Matrix R I ℝ) (S : Matrix J I ℝ)
 variable (b p : R → ℝ) (d q : J → ℝ) (c x : I → ℝ)
