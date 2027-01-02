@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Choice.Maximizers
+public import MathEconLib.ForMathlib.Optimization.ConvexQuadratic
 public import MathEconLib.Probability.FinDist.Expect
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -78,26 +79,62 @@ noncomputable def score (x : Ω → ℝ) : ℝ := mean π x - γ / 2 * cov π x 
 noncomputable def marginal (x : Ω → ℝ) : (Ω → ℝ) →ₗ[ℝ] ℝ :=
   mean π - γ • cov π x
 
+/-- The variance penalty as a quadratic form on state payoffs. -/
+noncomputable def risk : QuadraticMap ℝ (Ω → ℝ) ℝ :=
+  let B : (Ω → ℝ) →ₗ[ℝ] (Ω → ℝ) →ₗ[ℝ] ℝ :=
+    { toFun := cov π
+      map_add' := fun x y ↦ LinearMap.ext fun z ↦ by
+        rw [LinearMap.add_apply, cov_comm π _ z, map_add, cov_comm π z x, cov_comm π z y]
+      map_smul' := fun a x ↦ LinearMap.ext fun z ↦ by
+        rw [LinearMap.smul_apply, cov_comm π _ z, map_smul, cov_comm π z x, RingHom.id_apply] }
+  LinearMap.BilinMap.toQuadraticMap ((γ / 2) • B)
+
+/-- The risk charged on a payoff is half its variance times the risk aversion. -/
+theorem risk_apply (x : Ω → ℝ) : risk π γ x = γ / 2 * cov π x x := rfl
+
+/-- Nonnegative risk aversion makes the penalty nonnegative on all signed payoffs. -/
+theorem risk_nonneg (hγ : 0 ≤ γ) (x : Ω → ℝ) : 0 ≤ risk π γ x :=
+  mul_nonneg (div_nonneg hγ zero_le_two) (variance_nonneg π x)
+
+/-- Minimizing the risk penalty less the mean maximizes the portfolio score. -/
+theorem risk_add_neg_mean (x : Ω → ℝ) : risk π γ x + (-mean π) x = -score π γ x := by
+  rw [risk_apply, LinearMap.neg_apply, score, neg_sub, sub_eq_add_neg]
+
+/-- The slope of the cost is the negative of the marginal gain. -/
+theorem slope_risk (x d : Ω → ℝ) : (risk π γ).slope (-mean π) x d = -marginal π γ x d := by
+  rw [QuadraticMap.slope_apply, risk, LinearMap.BilinMap.polar_toQuadraticMap]
+  change γ / 2 * cov π x d + γ / 2 * cov π d x + -mean π d =
+    -(mean π d - γ * cov π x d)
+  rw [cov_comm π d x]
+  ring
+
+/-- Portfolio choice on any feasible set expressed in the shared quadratic convention. -/
+theorem optimal_iff_isMinOn {S : Set (Ω → ℝ)} {x : Ω → ℝ} :
+    x ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S ↔
+      x ∈ S ∧ IsMinOn (fun z ↦ risk π γ z + (-mean π) z) S x := by
+  simp only [Choice.mem_maximizers_ofUtility, isMaxOn_iff, isMinOn_iff, risk_add_neg_mean,
+    neg_le_neg_iff]
+
 /-- Exact change for any signed trade size. -/
 theorem score_change (x d : Ω → ℝ) (t : ℝ) :
     score π γ (x + t • d) - score π γ x =
       t * marginal π γ x d - t ^ 2 * (γ / 2 * cov π d d) := by
-  unfold score
-  rw [map_add, map_smul, map_add, map_smul, cov_comm π _ x, cov_comm π _ d,
-    map_add, map_add, map_smul, map_smul, cov_comm π d x]
-  simp only [marginal, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-  ring
+  have h := (risk π γ).add_sub_add_eq (-mean π) x (x + t • d)
+  rw [risk_add_neg_mean, risk_add_neg_mean, add_sub_cancel_left, slope_risk,
+    map_smul, smul_eq_mul, QuadraticMap.map_smul, smul_eq_mul, risk_apply] at h
+  linarith only [h]
 
 /-- A nonpositive marginal on every feasible displacement suffices even for a
 nonconvex feasible set. The exact second-order cost can only strengthen the test. -/
 theorem optimal_of_marginal {S : Set (Ω → ℝ)} {x : Ω → ℝ} (hγ : 0 ≤ γ) (hx : x ∈ S)
     (h : ∀ y ∈ S, marginal π γ x (y - x) ≤ 0) :
     x ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S := by
-  refine (Choice.mem_maximizers_ofUtility _).2 ⟨hx, fun y hy ↦ ?_⟩
-  have hd := score_change π γ x (y - x) 1
-  rw [one_smul, add_sub_cancel] at hd
-  change score π γ y ≤ score π γ x
-  linarith only [hd, h y hy, mul_nonneg hγ (variance_nonneg π (y - x))]
+  refine (optimal_iff_isMinOn π γ).2 ⟨hx, fun y hy ↦ ?_⟩
+  have hs : -(0 : ℝ) ≤ (risk π γ).slope (-mean π) x (y - x) := by
+    rw [slope_risk, neg_le_neg_iff]
+    exact h y hy
+  exact (le_add_of_nonneg_right (risk_nonneg π γ hγ (y - x))).trans
+    ((QuadraticMap.add_le_add_of_le_slope hs).trans_eq (add_zero _))
 
 /-- Along a feasible segment, a positive first-order gain would pay for a sufficiently
 small trade. The step used here also works when the trade has zero variance. -/
@@ -105,34 +142,24 @@ theorem marginal_nonpos {S : Set (Ω → ℝ)} {x : Ω → ℝ} (hγ : 0 ≤ γ)
     (hx : x ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S)
     (d : Ω → ℝ) (hseg : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → x + t • d ∈ S) :
     marginal π γ x d ≤ 0 := by
-  by_contra! h
-  let a := marginal π γ x d
-  let b := γ / 2 * cov π d d
-  have ha : 0 < a := h
-  have hb : 0 ≤ b := mul_nonneg (div_nonneg hγ (by norm_num : (0 : ℝ) ≤ 2)) (variance_nonneg π d)
-  have hd := add_pos_of_pos_of_nonneg ha hb
-  let t := a / (a + b)
-  have ht : 0 < t := div_pos ha hd
-  have ht' : t ≤ 1 := (div_le_one hd).2 (le_add_of_nonneg_right hb)
-  have he : t * (a + b) = a := div_mul_cancel₀ _ hd.ne'
-  have hs : score π γ (x + t • d) ≤ score π γ x :=
-    ((Choice.mem_maximizers_ofUtility _).mp hx).2 (hseg t ht.le ht')
-  have hc := score_change π γ x d t
-  change _ = t * a - t ^ 2 * b at hc
-  have htB : 0 < a - t * b := by linarith only [he, mul_pos ht ha]
-  linarith only [hc, hs, mul_pos ht htB]
+  have hsub : segment ℝ x (x + d) ⊆ S := by
+    rw [segment_eq_image', add_sub_cancel_left]
+    rintro _ ⟨t, ht, rfl⟩
+    exact hseg t ht.1 ht.2
+  have hmin := ((optimal_iff_isMinOn π γ).mp hx).2.of_subset hsub
+  have hd := (QuadraticMap.isMinOn_add_iff (convex_segment x (x + d))
+    (left_mem_segment ℝ x (x + d)) (fun _ _ ↦ risk_nonneg π γ hγ _)).mp hmin
+      _ (right_mem_segment ℝ x (x + d))
+  rwa [add_sub_cancel_left, slope_risk, neg_nonneg] at hd
 
 /-- On a convex payoff set, the test is also necessary. -/
 theorem optimal_iff {S : Set (Ω → ℝ)} (hγ : 0 ≤ γ) (hS : Convex ℝ S) (x : Ω → ℝ) :
     x ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S ↔
       x ∈ S ∧ ∀ y ∈ S, marginal π γ x (y - x) ≤ 0 := by
-  refine ⟨fun hx ↦ ⟨hx.1, fun y hy ↦ marginal_nonpos π γ hγ hx _ ?_⟩,
-    fun h ↦ optimal_of_marginal π γ hγ h.1 h.2⟩
-  intro t ht ht'
-  have he : x + t • (y - x) = (1 - t) • x + t • y := by
-    rw [sub_smul, one_smul, smul_sub, sub_add_eq_add_sub, add_sub_assoc]
-  rw [he]
-  exact hS hx.1 hy (sub_nonneg.mpr ht') ht (sub_add_cancel _ _)
+  rw [optimal_iff_isMinOn]
+  refine and_congr_right fun hx ↦ ?_
+  rw [QuadraticMap.isMinOn_add_iff hS hx (fun _ _ ↦ risk_nonneg π γ hγ _)]
+  simp only [slope_risk, neg_nonneg]
 
 /-- Two optimal portfolios have identical payoffs in every positive-probability state
 when risk aversion is strict. Their weights may differ, for example with duplicate assets. -/
@@ -140,46 +167,18 @@ theorem optimal_payoffs_eq {S : Set (Ω → ℝ)} (hγ : 0 < γ) (hS : Convex �
     {x y : Ω → ℝ} (hx : x ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S)
     (hy : y ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S)
     {w : Ω} (hw : 0 < π.pmf w) : x w = y w := by
-  have step (a b : Ω → ℝ)
-      (ha : a ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S)
-      (hb : b ∈ Choice.maximizers (Preference.ofUtility (score π γ)) S) :
-      cov π (b - a) (b - a) = 0 ∧ marginal π γ a (b - a) = 0 := by
-    have hm := ((optimal_iff π γ hγ.le hS a).mp ha).2 b hb.1
-    have hv := variance_nonneg π (b - a)
-    have hs : score π γ a ≤ score π γ b :=
-      ((Choice.mem_maximizers_ofUtility _).mp hb).2 ha.1
-    have he := score_change π γ a (b - a) 1
-    rw [one_smul, add_sub_cancel] at he
-    have hz : γ * cov π (b - a) (b - a) = 0 := by
-      linarith only [he, hm, hs, mul_nonneg hγ.le hv]
-    exact ⟨(mul_eq_zero.mp hz).resolve_left hγ.ne', by linarith only [he, hm, hs, hz]⟩
-  obtain ⟨hv, hm⟩ := step x y hx hy
-  let d := y - x
-  let sq := fun s ↦ (d s - π.expect d) ^ 2
-  have hzero : π.expect sq = 0 := (variance_eq π d).symm.trans hv
-  have hpoint (s : Ω) (hs : 0 < π.pmf s) : d s = π.expect d := by
-    let negSq := fun i ↦ (0 : ℝ) - sq i
-    have hn : π.expect negSq = 0 := by
-      unfold negSq
-      rw [FinDist.expect_sub, FinDist.expect_const, hzero, sub_zero]
-    have hl : ∀ i, negSq i ≤ π.expect negSq := by
-      intro i
-      rw [hn]
-      exact sub_nonpos.mpr (sq_nonneg _)
-    have h := FinDist.eq_expect_of_pmf_pos_of_forall_le_expect hl hs
-    rw [hn] at h
-    have hz : (d s - π.expect d) ^ 2 = 0 := (sub_eq_zero.mp h).symm
-    exact sub_eq_zero.mp (sq_eq_zero_iff.mp hz)
-  have hc : cov π x d = 0 := by
-    change π.expect (x * d) - π.expect x * π.expect d = 0
-    rw [sub_eq_zero, mul_comm (π.expect x)]
-    change _ = (π.expect d) • π.expect x
-    rw [← π.expect_smul]
-    apply le_antisymm <;> apply π.expect_mono_of_support <;> intro i hi <;>
-      simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul,
-        hpoint i (Finset.mem_filter.mp hi).2, mul_comm, le_refl]
-  change mean π d - γ * cov π x d = 0 at hm
-  rw [hc, mul_zero, sub_zero] at hm
-  exact (sub_eq_zero.mp ((hpoint w hw).trans hm)).symm
+  obtain ⟨hv, hm⟩ := (QuadraticMap.isMinOn_iff_of_isMinOn (risk_nonneg π γ hγ.le) hS hx.1
+    ((optimal_iff_isMinOn π γ).mp hx).2 hy.1).mp ((optimal_iff_isMinOn π γ).mp hy).2
+  rw [risk_apply, variance_eq] at hv
+  have hzero := (mul_eq_zero.mp hv).resolve_left (half_pos hγ).ne'
+  rw [LinearMap.neg_apply, LinearMap.neg_apply, neg_inj] at hm
+  have he : π.expect (y - x) = 0 := by
+    change mean π (y - x) = 0
+    rw [map_sub, hm, sub_self]
+  rw [he] at hzero
+  simp only [sub_zero, FinDist.expect_eq_sum, smul_eq_mul] at hzero
+  have hw' := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun i _ ↦ mul_nonneg (π.nonneg i) (sq_nonneg ((y - x) i)))).mp hzero w (Finset.mem_univ w)
+  exact (sub_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp hw').resolve_left hw.ne'))).symm
 
 end MathEconLibExamples.PortfolioAllocation
