@@ -103,6 +103,7 @@ public import MathEconLib.ForMathlib.Order.IterateFiniteSet
 public import MathEconLib.ForMathlib.Order.IterateFixedPoint
 public import MathEconLib.ForMathlib.Order.LikelihoodRatio
 public import MathEconLib.ForMathlib.Order.LipschitzSupremum
+public import MathEconLib.ForMathlib.Order.PosetPolytopes
 public import MathEconLib.ForMathlib.Order.Refinement
 public import MathEconLib.ForMathlib.Order.SaddlePoint
 public import MathEconLib.ForMathlib.Order.StrongSetOrder

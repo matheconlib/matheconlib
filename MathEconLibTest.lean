@@ -69,6 +69,7 @@ import MathEconLibTest.ForMathlib.MeasureTheory.LikelihoodRatioDensity
 import MathEconLibTest.ForMathlib.MeasureTheory.StochasticDominance
 import MathEconLibTest.ForMathlib.Optimization.QuadraticKnapsack
 import MathEconLibTest.ForMathlib.Order.LipschitzSupremum
+import MathEconLibTest.ForMathlib.Order.PosetPolytopes
 import MathEconLibTest.ForMathlib.Order.Refinement
 import MathEconLibTest.ForMathlib.Order.StrongSetOrder
 import MathEconLibTest.ForMathlib.Order.ThinChains
