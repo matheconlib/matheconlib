@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
+public import MathEconLib.Optimization.FiniteLP.Gain
 public import MathEconLib.Optimization.Investment
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.Compact
@@ -111,18 +112,13 @@ theorem Priced.change (h : Priced A b c g x p) (d : R → ℝ) (y : I → ℝ) :
       (∑ r, (d r - (A.mulVec y) r) * p r) -
       (∑ i, ((A.transpose.mulVec p) i - marginal c g x i) * y i) -
       adjustment g x y := by
-  rw [expansion, h.2.2]
-  have he := accounting A p y
-  simp only [dotProduct, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib] at he ⊢
-  linarith only [he]
+  rw [expansion, gain_eq_sub_slacks A d y h.2.2]
 
 /-- Global support with the full quadratic correction. -/
 theorem Priced.bound (h : Priced A b c g x p) (hy : Feasible A d y) :
     welfare c g y - welfare c g x + adjustment g x y ≤ dotProduct (d - b) p := by
-  rw [expansion, h.2.2]
-  have hw := weak hy h.2.1
-  simp only [dotProduct, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib] at hw ⊢
-  linarith only [hw]
+  rw [expansion, sub_add_cancel]
+  exact h.2.1.gain_le h.2.2 hy
 
 /-- Marginal pricing exactly characterizes optimality for nonnegative curvature. -/
 theorem optimal_iff (hg : ∀ i, 0 ≤ g i) :
@@ -172,18 +168,17 @@ theorem Priced.exact_iff (h : Priced A b c g x p) (hg : ∀ i, 0 ≤ g i)
       (∀ r, (d r - (A.mulVec y) r) * p r = 0) ∧
       (∀ i, ((A.transpose.mulVec p) i - marginal c g x i) * y i = 0) ∧
       ∀ i, g i * (y i - x i) ^ 2 = 0 := by
-  have hr (r : R) (_ : r ∈ Finset.univ) :=
-    mul_nonneg (sub_nonneg.mpr (hy.2 r)) (h.2.1.1 r)
-  have hi (i : I) (_ : i ∈ Finset.univ) :=
-    mul_nonneg (sub_nonneg.mpr (h.2.1.2 i)) (hy.1 i)
   have ha (i : I) (_ : i ∈ Finset.univ) := mul_nonneg (hg i) (sq_nonneg (y i - x i))
-  rw [h.change d y, adjustment, sub_sub, sub_sub, sub_eq_self,
-    add_eq_zero_iff_of_nonneg (Finset.sum_nonneg hr)
-      (add_nonneg (Finset.sum_nonneg hi) (Finset.sum_nonneg ha)),
-    add_eq_zero_iff_of_nonneg (Finset.sum_nonneg hi) (Finset.sum_nonneg ha)]
-  simp only [Finset.sum_eq_zero_iff_of_nonneg hr,
-    Finset.sum_eq_zero_iff_of_nonneg hi, Finset.sum_eq_zero_iff_of_nonneg ha,
-    Finset.mem_univ, forall_const]
+  have hz : adjustment g x y = 0 ↔ ∀ i, g i * (y i - x i) ^ 2 = 0 := by
+    simp only [adjustment, Finset.sum_eq_zero_iff_of_nonneg ha, Finset.mem_univ, forall_const]
+  rw [expansion, ← and_assoc, ← h.2.1.gain_eq_iff h.2.2 hy, ← hz]
+  have hle := h.2.1.gain_le h.2.2 hy
+  have hnonneg : 0 ≤ adjustment g x y := Finset.sum_nonneg ha
+  constructor
+  · intro he
+    constructor <;> linarith only [hle, hnonneg, he]
+  · rintro ⟨he, hz'⟩
+    rw [he, hz', sub_zero]
 
 /-- Relaxing resource constraints cannot reduce optimal welfare. The gain
 lies between the two endpoint valuations corrected for curvature. -/
