@@ -121,6 +121,47 @@ theorem keep_advantage (hb : β < 1) (hl : 2 / 3 ≤ (β : ℝ)) :
     (by norm_num) (by norm_num) hm (by norm_num) bias true true false 0
     (asset_test _ (.inl rfl) true false) (asset_test _ (.inr rfl) true false)).1 β hl hb
 
+private theorem keep_backup (x : ℝ) (hx : 3 / 2 ≤ 1 + 3 / 4 * (x / 2)) (s : Bool) :
+    bellman asset (3 / 4) (fun i => if i then x else 0) s =
+      if s then 1 + 3 / 4 * (x / 2) else 0 := by
+  let v := fun i : Bool => if i then x else 0
+  obtain ⟨a, _, ha⟩ := attained asset (3 / 4) v s
+  have ht := score_le_bellman asset (3 / 4) v s (a := true) (Finset.mem_univ _)
+  rw [ha, asset_score, asset_score] at ht
+  rw [ha, asset_score]
+  cases s <;> cases a <;> norm_num [v] at ht ⊢
+  linarith
+
+/-- At discount three quarters the trial value 8/3 gives a gap of 1/2.
+The correction is 2/5, leaving exactly the true advantage of keeping. -/
+theorem keep_margin_tight :
+    gap asset (3 / 4) (valueFunction asset (3 / 4) (by norm_num)) true true false = 1 / 10 := by
+  have hm : RowBound asset (1 / 2) := two_mixes half zeroProb (by norm_num [half, zeroProb])
+  have hr : ∀ i j : Bool,
+      ((if i then (8 / 3 : ℝ) else 0) -
+        bellman asset (3 / 4) (fun s => if s then 8 / 3 else 0) i) -
+      ((if j then (8 / 3 : ℝ) else 0) -
+        bellman asset (3 / 4) (fun s => if s then 8 / 3 else 0) j) ≤ 2 / 3 := by
+    intro i j
+    rw [keep_backup (8 / 3) (by norm_num), keep_backup (8 / 3) (by norm_num)]
+    cases i <;> cases j <;> norm_num
+  apply le_antisymm
+  · have he : valueFunction asset (3 / 4) (by norm_num) =
+        (fun s => if s then 8 / 5 else 0) := by
+      symm
+      apply (contracts asset (3 / 4) (by norm_num)).fixedPoint_unique
+      funext s
+      rw [keep_backup (8 / 5) (by norm_num)]
+      cases s <;> norm_num
+    rw [he, gap, asset_score, asset_score]
+    norm_num
+  · have h := discounted_gap_lower_bound asset (3 / 4) (by norm_num) (k := 1 / 2)
+      (δ := 2 / 3) (by norm_num) hm
+      (by norm_num) (fun s => if s then 8 / 3 else 0) hr true true false
+    rw [gap, asset_score, asset_score] at h
+    norm_num [asset, two, tv_coin, half, zeroProb] at h
+    exact h
+
 /-- The cutoff certified by the endpoint test is exact, including the tie.
 The right side requires a Bellman solution and the same policy at every horizon
 with bounded regret, even at unit discount. -/

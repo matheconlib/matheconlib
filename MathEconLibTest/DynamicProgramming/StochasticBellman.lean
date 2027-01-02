@@ -43,3 +43,20 @@ example (o : S) {k l R : ℝ}
       ∀ n : ℕ, ∀ s, (bellman M β)^[n] 0 s - (policyStep M β π)^[n] 0 s ≤
         (β : ℝ) ^ n * (R / (1 - (β : ℝ) * k)) :=
   uniform_policy M β o hk hk1 mix hl hr v π ha lo hi hlβ hb
+
+example (hβ : β < 1) {k δ : ℝ} (hk : 0 ≤ k)
+    (mix : RowBound M k) (hc : (β : ℝ) * k < 1) (v : S → ℝ)
+    (hr : ∀ i j, (v i - bellman M β v i) - (v j - bellman M β v j) ≤ δ)
+    (s : S) (a b : A) :
+    gap M β v s a b - (β : ℝ) * tv (M.row s a) (M.row s b) * δ / (1 - (β : ℝ) * k) ≤
+      gap M β (valueFunction M β hβ) s a b :=
+  discounted_gap_lower_bound M β hβ hk mix hc v hr s a b
+
+example (hβ : β < 1) {k δ : ℝ} (hk : 0 ≤ k)
+    (mix : RowBound M k) (hc : (β : ℝ) * k < 1) (v : S → ℝ)
+    (hr : ∀ i j, (v i - bellman M β v i) - (v j - bellman M β v j) ≤ δ)
+    (s : S) {a : A} (ha : a ∈ M.menu s)
+    (test : ∀ b ∈ M.menu s,
+      (β : ℝ) * tv (M.row s a) (M.row s b) * δ / (1 - (β : ℝ) * k) ≤ gap M β v s a b) :
+    score M β (valueFunction M β hβ) s a = valueFunction M β hβ s :=
+  score_eq_valueFunction_of_residual M β hβ hk mix hc v hr s ha test
