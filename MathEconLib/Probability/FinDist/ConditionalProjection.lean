@@ -166,6 +166,26 @@ theorem IsFiberMean.refinement_bilin_eq (hm : d.IsFiberMean g Y m) (hn : d.IsFib
   simpa only [Pi.zero_apply, sub_zero, Function.comp_apply] using
     ((hm.tower_iff k).mpr hp).expect_bilin_sub_sub ((hn.tower_iff k).mpr hq) B 0 0
 
+/-- If the pairing of a vector with itself is nonnegative, refining the report does not lower the
+second moment of the prediction. A general pairing has no such order. -/
+theorem IsFiberMean.refinement_bilin_le {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} (hB : ∀ v, 0 ≤ B v v)
+    (hm : d.IsFiberMean g Y m) (k : G → H) (hp : d.IsFiberMean (k ∘ g) Y p) :
+    d.expect (fun i ↦ B (p (k (g i))) (p (k (g i)))) ≤ d.expect (fun i ↦ B (m (g i)) (m (g i))) :=
+  sub_nonneg.mp ((hm.refinement_bilin_eq hm k hp hp B).symm ▸ d.expect_nonneg _ fun _ ↦ hB _)
+
+/-- **When refining has no value.** If the pairing of a vector with itself is nonnegative, refining
+the report leaves the second moment of the prediction unchanged exactly when, at every state of
+positive probability, the pairing of the change in the prediction with itself is zero. The
+prediction can still change, in directions that the pairing ignores. -/
+theorem IsFiberMean.refinement_bilin_eq_iff {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} (hB : ∀ v, 0 ≤ B v v)
+    (hm : d.IsFiberMean g Y m) (k : G → H) (hp : d.IsFiberMean (k ∘ g) Y p) :
+    d.expect (fun i ↦ B (m (g i)) (m (g i))) = d.expect (fun i ↦ B (p (k (g i))) (p (k (g i)))) ↔
+      ∀ i, 0 < d.pmf i → B (m (g i) - p (k (g i))) (m (g i) - p (k (g i))) = 0 := by
+  rw [← sub_eq_zero, hm.refinement_bilin_eq hm k hp hp B]
+  simp only [expect_eq_sum, smul_eq_mul, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+    mul_nonneg (d.nonneg i) (hB _), Finset.mem_univ, true_implies, mul_eq_zero,
+    (d.nonneg _).lt_iff_ne', ne_eq, or_iff_not_imp_left]
+
 end Module
 
 /-! ### Real outcomes -/
@@ -250,8 +270,8 @@ theorem IsFiberMean.refinement_gap_eq_zero_iff (hm : d.IsFiberMean g Y m) (k : G
     (hp : d.IsFiberMean (k ∘ g) Y p) :
     d.expect (fun i ↦ m (g i) ^ 2) = d.expect (fun i ↦ p (k (g i)) ^ 2) ↔
       ∀ i, 0 < d.pmf i → m (g i) = p (k (g i)) := by
-  rw [← sub_eq_zero, hm.refinement_gap_eq k hp]
-  exact d.expect_sq_sub_eq_zero_iff _ _
+  simpa only [sq, LinearMap.mul_apply_apply, mul_self_eq_zero, sub_eq_zero] using
+    hm.refinement_bilin_eq_iff (B := LinearMap.mul ℝ ℝ) mul_self_nonneg k hp
 
 end Real
 

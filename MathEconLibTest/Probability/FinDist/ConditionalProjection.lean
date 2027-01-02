@@ -156,6 +156,46 @@ example {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ) {Y : �
   simpa only [Matrix.toLinearMap₂'_apply'] using
     hm.expect_bilin_sub_sub hm (Matrix.toLinearMap₂' ℝ A) a a
 
+example [DecidableEq H] {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} (hB : ∀ v, 0 ≤ B v v)
+    (hm : d.IsFiberMean g Y m) (k : G → H) (p : H → V) (hp : d.IsFiberMean (k ∘ g) Y p) :
+    d.expect (fun i ↦ B (p (k (g i))) (p (k (g i)))) ≤ d.expect (fun i ↦ B (m (g i)) (m (g i))) :=
+  hm.refinement_bilin_le hB k hp
+
+example [DecidableEq H] {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} (hB : ∀ v, 0 ≤ B v v)
+    (hm : d.IsFiberMean g Y m) (k : G → H) (p : H → V) (hp : d.IsFiberMean (k ∘ g) Y p) :
+    d.expect (fun i ↦ B (m (g i)) (m (g i))) = d.expect (fun i ↦ B (p (k (g i))) (p (k (g i)))) ↔
+      ∀ i, 0 < d.pmf i → B (m (g i) - p (k (g i))) (m (g i) - p (k (g i))) = 0 :=
+  hm.refinement_bilin_eq_iff hB k hp
+
+-- Two equally likely states have outcomes `(0, 1)` and `(0, -1)`. The prediction is the outcome if
+-- the state is revealed, and zero if it is not. So the prediction changes in both states.
+-- With the singular weighting matrix `diag(1, 0)`, the equality criterion holds, and revealing the
+-- state leaves the second moment unchanged. With `diag(1, -1)`, the second moment falls by 1.
+example : let d : FinDist (Fin 2) := FinDist.uniform
+    let Y : Fin 2 → Fin 2 → ℝ := ![![0, 1], ![0, -1]]
+    let B := fun c : ℝ ↦ Matrix.toLinearMap₂' ℝ (Matrix.diagonal ![1, c])
+    d.IsFiberMean id Y Y ∧ d.IsFiberMean ((fun _ ↦ ()) ∘ id) Y 0 ∧ (∀ i, Y i ≠ 0) ∧
+      d.expect (fun i ↦ B 0 (Y i) (Y i)) = d.expect (fun _ ↦ B 0 0 0) ∧
+      d.expect (fun i ↦ B (-1) (Y i) (Y i)) - d.expect (fun _ ↦ B (-1) 0 0) = -1 := by
+  intro d Y B
+  have hm : d.IsFiberMean id Y Y := by
+    refine FinDist.isFiberMean_iff_forall_expect_smul.mpr fun b ↦ ?_
+    simp [FinDist.expect_eq_sum]
+  have hp : d.IsFiberMean ((fun _ ↦ ()) ∘ id) Y 0 := by
+    refine FinDist.isFiberMean_iff_forall_expect_smul.mpr fun b ↦ ?_
+    simp [d, Y, FinDist.expect_eq_sum, FinDist.pmf_eq_coe]
+  have hB (u : Fin 2 → ℝ) : 0 ≤ B 0 u u := by
+    simpa [B, Matrix.toLinearMap₂'_apply', Matrix.mulVec_diagonal, dotProduct] using
+      mul_self_nonneg (u 0)
+  refine ⟨hm, hp, fun i h ↦ ?_, (hm.refinement_bilin_eq_iff hB (fun _ ↦ ()) hp).mpr fun i _ ↦ ?_,
+    (hm.refinement_bilin_eq hm (fun _ ↦ ()) hp hp (B (-1))).trans ?_⟩
+  · have := congrFun h 1
+    fin_cases i <;> simp [Y] at this
+  · fin_cases i <;>
+      simp [B, Y, Matrix.toLinearMap₂'_apply', Matrix.mulVec_diagonal, dotProduct]
+  · norm_num [d, B, Y, FinDist.expect_eq_sum, FinDist.pmf_eq_coe, Matrix.toLinearMap₂'_apply',
+      Matrix.mulVec_diagonal, dotProduct]
+
 end Vector
 
 -- Report 1 has an outcome but no mass. Report 2 has no outcome at all.
