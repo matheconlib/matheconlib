@@ -57,6 +57,12 @@ public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
+public import MathEconLibExamples.Macroeconomics.LeontiefCapital
+public import MathEconLibExamples.Macroeconomics.LeontiefInnovation
+public import MathEconLibExamples.Macroeconomics.LeontiefProductivity
+public import MathEconLibExamples.Macroeconomics.LeontiefReturns
+public import MathEconLibExamples.Macroeconomics.LeontiefSavings
+public import MathEconLibExamples.Macroeconomics.LeontiefValuation
 public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
 public import MathEconLibExamples.Matching.DistributiveMarriage
