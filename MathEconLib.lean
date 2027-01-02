@@ -257,6 +257,7 @@ public import MathEconLib.Probability.FinDist.AffineObservation
 public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.ConditionalProjection
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Coupling
 public import MathEconLib.Probability.FinDist.Expect
