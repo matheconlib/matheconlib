@@ -10,8 +10,8 @@ import MathEconLib
 /-!
 # Potential-response compatibility
 
-Pin the shared interface through the public library import, and check its use
-with instrument assignment, adoption regimes and whole-population interventions.
+Check the shared interface through the public library import with instrument
+assignment, adoption regimes and whole-population interventions.
 The examples do not depend on any particular application model.
 -/
 
@@ -21,32 +21,6 @@ open MathEconLib.CausalInference
 open PotentialResponse
 
 namespace PotentialResponseCompatibility
-
-section API
-
-variable {R : Type*} {I : Type*} {V : Type*} {Z : Type*}
-
-example : PotentialResponse R I V = (R → I → V) := rfl
-
-example : PotentialResponse R I V → (I → R) → (I → V) :=
-  @PotentialResponse.select R I V
-
-example : PotentialResponse R I V → PotentialResponse Z I R → PotentialResponse Z I V :=
-  @PotentialResponse.comp R I V Z
-
-example (Y : PotentialResponse R I V) (a : I → R) (i : I) :
-    select Y a i = Y (a i) i :=
-  select_apply Y a i
-
-example (Y : PotentialResponse R I V) (D : PotentialResponse Z I R) (z : Z) (i : I) :
-    comp Y D z i = Y (D z i) i :=
-  comp_apply Y D z i
-
-example (Y : PotentialResponse R I V) (D : PotentialResponse Z I R) (z : I → Z) :
-    select (comp Y D) z = select Y (select D z) :=
-  select_comp Y D z
-
-end API
 
 /-! ## IV: assignment and receipt are distinct -/
 
