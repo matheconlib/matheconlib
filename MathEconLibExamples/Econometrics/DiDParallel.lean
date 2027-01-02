@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.DiDComparison
+import MathEconLib.Probability.FinDist.ConditionalProjection
 
 /-!
 # From groupwise adjacent parallel trends to a pooled long difference
@@ -37,11 +38,10 @@ omit [Fintype X] in
 /-- Equal means in every positive-mass group imply that same population mean. -/
 theorem expect_eq_of_group_means (d : FinDist Ω) (j : Ω → J) (f : Ω → ℝ) (c : ℝ)
     (h : ∀ k, 0 < marginal d j k → condMean d j f k = c) : d.expect f = c := by
-  rw [← expect_condMean d j f, ← (marginal d j).expect_const c]
-  rw [FinDist.expect_eq_sum_support, FinDist.expect_eq_sum_support]
-  apply Finset.sum_congr rfl
+  apply FinDist.IsFiberMean.expect_eq_of_const (g := j)
   intro k hk
-  rw [h k (Finset.mem_filter.mp hk).2]
+  have hmean := h k (by simpa only [marginal_apply] using hk)
+  simpa only [condMean, dite_eq_left hk] using hmean
 
 namespace Comparison
 
