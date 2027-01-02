@@ -87,6 +87,77 @@ example : d.IsFiberMean (k ∘ g) (m ∘ g) p ↔ d.IsFiberMean (k ∘ g) Y p :=
 
 end Signatures
 
+section Vector
+
+variable {Ω G H U V W : Type*} [Fintype Ω] [DecidableEq G] [AddCommGroup U] [Module ℝ U]
+  [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W] {d : FinDist Ω} {g : Ω → G}
+  {Y : Ω → V} {Z : Ω → W} {m m' : G → V} {n : G → W}
+
+example : d.IsFiberMean g Y (fun j ↦ (d.conditionalOnOrSelf {i | g i = j}).expect Y) :=
+  d.isFiberMean_conditionalOnOrSelf g Y
+
+example : d.IsFiberMean g Y m ↔
+    ∀ b : G → ℝ, d.expect (fun i ↦ b (g i) • (Y i - m (g i))) = 0 :=
+  FinDist.isFiberMean_iff_forall_expect_smul
+
+example (hm : d.IsFiberMean g Y m) (hm' : d.IsFiberMean g Y m') (j : G)
+    (hj : 0 < d.probEvent {i | g i = j}) : m j = m' j :=
+  hm.eq_of_pos hm' j hj
+
+example (hm : d.IsFiberMean g Y m) (j : G) :
+    d.probEvent {i | g i = j} • m j = d.expect (fun i ↦ if g i = j then Y i else 0) :=
+  hm.probEvent_smul j
+
+example (hm : d.IsFiberMean g Y m) (b : G → ℝ) :
+    d.expect (fun i ↦ b (g i) • Y i) = d.expect (fun i ↦ b (g i) • m (g i)) :=
+  hm.expect_smul_eq b
+
+example (hm : d.IsFiberMean g Y m) (r : G → V) (b : G → ℝ) :
+    d.expect (fun i ↦ b (g i) • (Y i - r (g i))) =
+      d.expect (fun i ↦ b (g i) • (m (g i) - r (g i))) :=
+  hm.weighted_residual_smul r b
+
+example (hm : d.IsFiberMean g Y m) (B : U →ₗ[ℝ] V →ₗ[ℝ] W) (a : G → U) :
+    d.expect (fun i ↦ B (a (g i)) (Y i - m (g i))) = 0 :=
+  hm.expect_bilin_residual_eq_zero B a
+
+example (hm : d.IsFiberMean g Y m) (hn : d.IsFiberMean g Z n) (B : V →ₗ[ℝ] W →ₗ[ℝ] U)
+    (a : G → V) (c : G → W) :
+    d.expect (fun i ↦ B (Y i - a (g i)) (Z i - c (g i))) =
+      d.expect (fun i ↦ B (Y i - m (g i)) (Z i - n (g i))) +
+        d.expect (fun i ↦ B (m (g i) - a (g i)) (n (g i) - c (g i))) :=
+  hm.expect_bilin_sub_sub hn B a c
+
+example [DecidableEq H] (hm : d.IsFiberMean g Y m) (k : G → H) (p : H → V) :
+    d.IsFiberMean (k ∘ g) (m ∘ g) p ↔ d.IsFiberMean (k ∘ g) Y p :=
+  hm.tower_iff k
+
+example [DecidableEq H] (hm : d.IsFiberMean g Y m) (hn : d.IsFiberMean g Z n) (k : G → H)
+    (p : H → V) (q : H → W) (hp : d.IsFiberMean (k ∘ g) Y p) (hq : d.IsFiberMean (k ∘ g) Z q)
+    (B : V →ₗ[ℝ] W →ₗ[ℝ] U) :
+    d.expect (fun i ↦ B (m (g i)) (n (g i))) - d.expect (fun i ↦ B (p (k (g i))) (q (k (g i)))) =
+      d.expect (fun i ↦ B (m (g i) - p (k (g i))) (n (g i) - q (k (g i)))) :=
+  hm.refinement_bilin_eq hn k hp hq B
+
+-- Squared loss for outcomes in an inner product space, such as several outcomes at once.
+example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {Y : Ω → E} {m : G → E}
+    (hm : d.IsFiberMean g Y m) (a : G → E) :
+    d.expect (fun i ↦ ‖Y i - a (g i)‖ ^ 2) =
+      d.expect (fun i ↦ ‖Y i - m (g i)‖ ^ 2) + d.expect (fun i ↦ ‖m (g i) - a (g i)‖ ^ 2) := by
+  simpa only [innerₗ_apply_apply, real_inner_self_eq_norm_sq] using
+    hm.expect_bilin_sub_sub hm (innerₗ E) a a
+
+-- Loss with a weighting matrix, as for a vector of moments. It need not be symmetric.
+example {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ) {Y : Ω → ι → ℝ}
+    {m : G → ι → ℝ} (hm : d.IsFiberMean g Y m) (a : G → ι → ℝ) :
+    d.expect (fun i ↦ (Y i - a (g i)) ⬝ᵥ A.mulVec (Y i - a (g i))) =
+      d.expect (fun i ↦ (Y i - m (g i)) ⬝ᵥ A.mulVec (Y i - m (g i))) +
+        d.expect (fun i ↦ (m (g i) - a (g i)) ⬝ᵥ A.mulVec (m (g i) - a (g i))) := by
+  simpa only [Matrix.toLinearMap₂'_apply'] using
+    hm.expect_bilin_sub_sub hm (Matrix.toLinearMap₂' ℝ A) a a
+
+end Vector
+
 -- Report 1 has an outcome but no mass. Report 2 has no outcome at all.
 -- The two conventions give the same weighted prediction. Pooling preserves its second moment.
 example :
