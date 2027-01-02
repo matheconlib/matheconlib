@@ -197,6 +197,8 @@ import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
+import MathEconLibTest.RevealedPreference.Equilibrium
+import MathEconLibTest.RevealedPreference.EquilibriumExamples
 import MathEconLibTest.RevealedPreference.Examples
 import MathEconLibTest.RevealedPreference.GARP
 import MathEconLibTest.RevealedPreference.Geometry
