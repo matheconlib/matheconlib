@@ -148,6 +148,7 @@ public import MathEconLib.GeneralEquilibrium.PureExchange.HouseholdProgram
 public import MathEconLib.GeneralEquilibrium.PureExchange.Welfare
 public import MathEconLib.Identification
 public import MathEconLib.Identification.Linear
+public import MathEconLib.Identification.Misclassification
 public import MathEconLib.Matching
 public import MathEconLib.Matching.Classical.Marriage
 public import MathEconLib.Matching.Classical.Marriage.Basic
