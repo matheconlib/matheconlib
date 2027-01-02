@@ -14,6 +14,11 @@ public import MathEconLibExamples.AssetPricing.PortfolioAllocation
 public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
+public import MathEconLibExamples.Choice.InterbankClearing
+public import MathEconLibExamples.Choice.ContagionCapital
+public import MathEconLibExamples.Choice.RobustBankCapital
+public import MathEconLibExamples.Choice.BankUncertainty
+public import MathEconLibExamples.Choice.EmergencyTransfers
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.ProductionLot
 public import MathEconLibExamples.Choice.RetailerSubstitution
