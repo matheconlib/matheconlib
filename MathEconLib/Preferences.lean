@@ -10,6 +10,7 @@ public import MathEconLib.Preferences.Complete
 public import MathEconLib.Preferences.Profile
 public import MathEconLib.Preferences.Refinement
 public import MathEconLib.Preferences.Representation.Basic
+public import MathEconLib.Preferences.Representation.Countable
 public import MathEconLib.Preferences.Representation.Finite
 
 /-!
@@ -32,6 +33,7 @@ preorder.
   increasing transformations of a representing utility, and the link between greatest alternatives
   on a menu and utility maximization.
 * Finite alternatives: natural-number and real-valued representations of complete preferences.
+* Countable alternatives: real-valued representations of complete preferences.
 * Profiles: `Profile`, a complete preference for each agent on its own alternatives, built from
   utilities with `Profile.ofUtility`, with agentwise changes of alternatives `Profile.comap` and
   reindexing of agents `Profile.reindexAgents`.

@@ -25,6 +25,7 @@ These compile-time checks pin the signatures of the preference API through the u
   `CompletePreference.ofUtility`, strictly increasing transformations of a representing utility,
   and the characterization of greatest alternatives by utility maximization.
 * Finite alternatives — natural-number and real-valued representations of complete preferences.
+* Countable alternatives — real-valued representations of complete preferences.
 * Profiles — `Profile` and its constant case, `Profile.ofUtility`, `Profile.comap`,
   `Profile.reindexAgents`, their laws, and antisymmetry along injective maps.
 
@@ -221,6 +222,9 @@ example {X : Type*} [Finite X] (R : CompletePreference X) :
 
 example {X : Type*} [Finite X] (R : CompletePreference X) :
     ∃ u : X → ℝ, R.IsRepresentedBy u := R.exists_isRepresentedBy_real
+
+example {X : Type*} [Countable X] (R : CompletePreference X) :
+    ∃ u : X → ℝ, R.IsRepresentedBy u := R.exists_isRepresentedBy_real_of_countable
 
 section Profile
 

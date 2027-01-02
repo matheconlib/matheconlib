@@ -227,6 +227,7 @@ public import MathEconLib.Preferences.Complete
 public import MathEconLib.Preferences.Profile
 public import MathEconLib.Preferences.Refinement
 public import MathEconLib.Preferences.Representation.Basic
+public import MathEconLib.Preferences.Representation.Countable
 public import MathEconLib.Preferences.Representation.Finite
 public import MathEconLib.Pricing.SingleParameter
 public import MathEconLib.Pricing.SingleParameter.Basic
