@@ -186,6 +186,7 @@ import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistProductPure
+import MathEconLibTest.Probability.FinDistRewardCovariance
 import MathEconLibTest.Probability.FinDistRewardVariance
 import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
