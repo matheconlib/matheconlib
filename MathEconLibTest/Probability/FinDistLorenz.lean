@@ -78,6 +78,11 @@ example {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     ∃ t : ℝ, d.probEvent {a | f a < t} ≤ p ∧ p ≤ d.probEvent {a | f a ≤ t} :=
   d.exists_bottomMass_cutoff f hp
 
+example {β : Type*} [LinearOrder β] (g : α → β) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ a ∈ d.support, d.probEvent {b | g b < g a} ≤ p ∧ p ≤ d.probEvent {b | g b ≤ g a} ∧
+      (0 < p → d.probEvent {b | g b < g a} < p) :=
+  d.exists_probEvent_cutoff_on_support g hp
+
 example {p t : ℝ} (hl : d.probEvent {a | f a < t} ≤ p)
     (hu : p ≤ d.probEvent {a | f a ≤ t}) :
     d.bottomMass f p = p * t - d.expect (fun a ↦ max (t - f a) 0) :=
