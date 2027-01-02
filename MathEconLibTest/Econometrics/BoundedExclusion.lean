@@ -5,13 +5,17 @@ Authors: Sven Hardy Benson
 -/
 module
 
-import MathEconLibExamples.Econometrics.BoundedExclusion
+import MathEconLibExamples
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Compatibility pins for bounded-exclusion identification
 
 Compile-time checks of the public statements of
-`MathEconLibExamples.Econometrics.BoundedExclusion`. The conditional-expectation lemmas it uses are
+`MathEconLibExamples.Econometrics.BoundedExclusion`, reached through the public examples umbrella.
+The conditional-expectation lemmas it uses are
 pinned in `MathEconLibTest.Probability.ConditionalExpectPublicImport`. Each pin fixes a
 declaration's type, so an accidental change to a hypothesis or conclusion fails the build. The
 final pins recompute the checked sample's identified sets from the general theorem. This module
@@ -71,6 +75,55 @@ example {Ω' : Type*} [Fintype Ω'] (D' : BinaryInstrumentData Ω')
     D.identifiedSlopes δ = D'.identifiedSlopes δ :=
   D.identifiedSlopes_eq_of_firstStage_eq_of_reducedForm_eq D' hP hQ δ
 
+/-! ### Identification under arbitrary exclusion restrictions -/
+
+example {S : Set ℝ} {β : ℝ} :
+    β ∈ D.identifiedSlopesWith S ↔ D.reducedForm - β * D.firstStage ∈ S :=
+  D.mem_identifiedSlopesWith_iff
+
+example (S : Set ℝ) :
+    D.identifiedSlopesWith S = (fun β ↦ D.reducedForm - β * D.firstStage) ⁻¹' S :=
+  D.identifiedSlopesWith_eq_preimage S
+
+example (δ : ℝ) : D.identifiedSlopes δ = D.identifiedSlopesWith (Set.Icc (-δ) δ) :=
+  D.identifiedSlopes_eq_identifiedSlopesWith_Icc δ
+
+example {S : Set ℝ} (hfirst : D.firstStage = 0) (hS : D.reducedForm ∈ S) :
+    D.identifiedSlopesWith S = Set.univ :=
+  D.identifiedSlopesWith_eq_univ_of_firstStage_eq_zero hfirst hS
+
+example {S : Set ℝ} (hfirst : D.firstStage = 0) (hS : D.reducedForm ∉ S) :
+    D.identifiedSlopesWith S = ∅ :=
+  D.identifiedSlopesWith_eq_empty_of_firstStage_eq_zero hfirst hS
+
+-- A client can use Mathlib set operations directly after rewriting to the preimage.
+example {S T : Set ℝ} (h : S ⊆ T) :
+    D.identifiedSlopesWith S ⊆ D.identifiedSlopesWith T := by
+  rw [D.identifiedSlopesWith_eq_preimage, D.identifiedSlopesWith_eq_preimage]
+  exact Set.preimage_mono h
+
+example (S T : Set ℝ) :
+    D.identifiedSlopesWith (S ∩ T) = D.identifiedSlopesWith S ∩ D.identifiedSlopesWith T := by
+  ext β
+  simp only [D.mem_identifiedSlopesWith_iff, Set.mem_inter_iff]
+
+example : D.identifiedSlopesWith ∅ = ∅ := by
+  rw [D.identifiedSlopesWith_eq_preimage, Set.preimage_empty]
+
+example : D.identifiedSlopesWith Set.univ = Set.univ := by
+  rw [D.identifiedSlopesWith_eq_preimage, Set.preimage_univ]
+
+-- Reversing instrument labels reverses both contrasts and the support restriction.
+example {Ω' : Type*} [Fintype Ω'] (D' : BinaryInstrumentData Ω')
+    (hP : D'.firstStage = -D.firstStage) (hQ : D'.reducedForm = -D.reducedForm)
+    (S : Set ℝ) :
+    D'.identifiedSlopesWith ((fun γ : ℝ ↦ -γ) ⁻¹' S) = D.identifiedSlopesWith S := by
+  ext β
+  rw [D'.mem_identifiedSlopesWith_iff, D.mem_identifiedSlopesWith_iff, hP, hQ]
+  change -(-D.reducedForm - β * -D.firstStage) ∈ S ↔
+    D.reducedForm - β * D.firstStage ∈ S
+  rw [show -(-D.reducedForm - β * -D.firstStage) = D.reducedForm - β * D.firstStage by ring]
+
 end Identification
 
 /-! ### Empirical laws -/
@@ -106,5 +159,33 @@ example : BoundedExclusionExamples.flatSample.identifiedSlopes 0 = ∅ :=
 
 example : BoundedExclusionExamples.flatSample.identifiedSlopes 2 = Set.univ :=
   BoundedExclusionExamples.flatSample_identifiedSlopes_two
+
+/-! ### Set-valued exclusion regressions -/
+
+open BoundedExclusionExamples
+
+example : sample.identifiedSlopesWith (Set.Icc 0 1) = Set.Icc (-3) (-2) :=
+  sample_identifiedSlopesWith_oneSided
+
+example : sample.identifiedSlopesWith ({-1, 1} : Set ℝ) = {-3, -1} :=
+  sample_identifiedSlopesWith_twoPoint
+
+example : flatSample.identifiedSlopesWith ({-2} : Set ℝ) = Set.univ := by
+  apply flatSample.identifiedSlopesWith_eq_univ_of_firstStage_eq_zero flatSample_firstStage
+  rw [flatSample_reducedForm]
+  exact Set.mem_singleton _
+
+example : flatSample.identifiedSlopesWith ({0} : Set ℝ) = ∅ := by
+  apply flatSample.identifiedSlopesWith_eq_empty_of_firstStage_eq_zero flatSample_firstStage
+  rw [flatSample_reducedForm, Set.mem_singleton_iff]
+  norm_num
+
+example : sample.identifiedSlopes (-1) = ∅ := by
+  ext β
+  rw [sample.mem_identifiedSlopes_iff]
+  constructor
+  · intro h
+    linarith [abs_nonneg (sample.reducedForm - β * sample.firstStage)]
+  · simp
 
 end EconometricsCompatibility
