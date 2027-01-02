@@ -53,6 +53,7 @@ public import MathEconLibExamples.GameTheory.IntervalMinimax
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.SparseClaims
+public import MathEconLibExamples.GameTheory.SymmetricNashFirstExit
 public import MathEconLibExamples.GameTheory.TicTacToe
 public import MathEconLibExamples.GameTheory.MatchingPennies
 public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
