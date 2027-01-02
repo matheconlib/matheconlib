@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Order.Interval.Set.Basic
+import MathEconLib.ForMathlib.Analysis.Convex.DotProduct
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -46,14 +47,22 @@ theorem total_nonneg (w : I → ℝ) {r : I → ℝ} (hr : ∀ i, 0 ≤ r i) :
     0 ≤ total w r :=
   Finset.sum_nonneg fun i _ ↦ mul_nonneg (abs_nonneg _) (hr i)
 
+/-- The whole closed interval is attained, including both worst-case endpoints. -/
+theorem image_eq_Icc (w : I → ℝ) {r : I → ℝ} (hr : ∀ i, 0 ≤ r i) :
+    bias w '' departures r = Set.Icc (-(total w r)) (total w r) := by
+  have hbox : departures r = Set.Icc (-r) r := by
+    ext z
+    simp only [departures, Set.mem_ofPred_eq, abs_le, forall_and, Set.mem_Icc, Pi.le_def,
+      Pi.neg_apply]
+  rw [hbox]
+  exact image_dotProduct_Icc w r hr
+
 /-- Containment needs only the coordinate bounds, even if the box is not sharp. -/
 theorem abs_bias_le (w : I → ℝ) {r z : I → ℝ} (hz : z ∈ departures r) :
     |bias w z| ≤ total w r := by
-  calc
-    |bias w z| ≤ ∑ i, |w i * z i| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ total w r := Finset.sum_le_sum fun i _ ↦ by
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hz i) (abs_nonneg _)
+  have hr : ∀ i, 0 ≤ r i := fun i ↦ (abs_nonneg _).trans (hz i)
+  rw [abs_le, ← Set.mem_Icc, ← image_eq_Icc w hr]
+  exact ⟨z, hz, rfl⟩
 
 /-- Choose each coordinate's sign to maximize its contribution. -/
 def maximizingCorner (w r : I → ℝ) (i : I) : ℝ :=
@@ -80,45 +89,8 @@ theorem bias_maximizingCorner (w r : I → ℝ) :
 
 /-- Rescaling a feasible ray rescales its signed effect. -/
 theorem bias_scale (w z : I → ℝ) (a : ℝ) :
-    bias w (fun i ↦ a * z i) = a * bias w z := by
-  unfold bias
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
-
-/-- The whole closed interval is attained, including both worst-case endpoints. -/
-theorem image_eq_Icc (w : I → ℝ) {r : I → ℝ} (hr : ∀ i, 0 ≤ r i) :
-    bias w '' departures r = Set.Icc (-(total w r)) (total w r) := by
-  ext x
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact abs_le.mp (abs_bias_le w hz)
-  · intro hx
-    have htotal := total_nonneg w hr
-    by_cases hzero : total w r = 0
-    · have hxzero : x = 0 := by
-        rcases hx with ⟨hl, hu⟩
-        rw [hzero] at hl hu
-        linarith
-      refine ⟨fun _ ↦ 0, fun i ↦ ?_, ?_⟩
-      · simpa only [abs_zero] using hr i
-      · simp [bias, hxzero]
-    · have hpos : 0 < total w r := lt_of_le_of_ne htotal (Ne.symm hzero)
-      have hscale : |x / total w r| ≤ 1 := by
-        rw [abs_div, abs_of_nonneg htotal]
-        apply (div_le_iff₀ hpos).2
-        simpa only [one_mul] using (abs_le.mpr hx)
-      refine ⟨fun i ↦ (x / total w r) * maximizingCorner w r i, ?_, ?_⟩
-      · intro i
-        rw [abs_mul]
-        calc
-          |x / total w r| * |maximizingCorner w r i| ≤
-              1 * |maximizingCorner w r i| :=
-            mul_le_mul_of_nonneg_right hscale (abs_nonneg _)
-          _ ≤ r i := by simpa only [one_mul] using maximizingCorner_mem w hr i
-      · rw [bias_scale, bias_maximizingCorner]
-        exact div_mul_cancel₀ x hzero
+    bias w (fun i ↦ a * z i) = a * bias w z :=
+  dotProduct_smul a w z
 
 /-- A strict sign guarantee includes the maximizing endpoint. -/
 theorem positive_iff (w : I → ℝ) {r : I → ℝ} (hr : ∀ i, 0 ≤ r i) (D : ℝ) :
