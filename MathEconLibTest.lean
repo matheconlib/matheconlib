@@ -51,6 +51,7 @@ import MathEconLibTest.DynamicProgramming.Bellman
 import MathEconLibTest.DynamicProgramming.StochasticBellman
 import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
+import MathEconLibTest.Econometrics.BoundedExclusionIdentification
 import MathEconLibTest.Econometrics.CausalInference.Compliance
 import MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport
 import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
