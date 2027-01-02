@@ -37,24 +37,22 @@ def Secures (G : S × J → I → ℝ) (H : R → I → ℝ) (d : S × J → ℝ
     (b : R → ℝ) (x : I → ℝ) : Prop :=
   (∀ i, 0 ≤ x i) ∧ (∀ j, d j ≤ total (G j) x) ∧ ∀ r, total (H r) x ≤ b r
 
-private theorem neg_total (a x : I → ℝ) : total (-a) x = -total a x := by
-  simp [total, Finset.sum_neg_distrib]
-
 omit [Fintype S] [Fintype J] [Fintype R] in
 theorem secures_iff :
-    Secures G H d b x ↔ Feasible (Sum.elim (-G) H) (Sum.elim (-d) b) x := by
+    Secures G H d b x ↔
+      Feasible (Matrix.of (Sum.elim (-G) H)) (Sum.elim (-d) b) x := by
   constructor
   · rintro ⟨hn, hd, hb⟩
     refine ⟨hn, ?_⟩
     rintro (j|r)
-    · change total (-G j) x ≤ -d j
-      rw [neg_total]
+    · change dotProduct (-G j) x ≤ -d j
+      rw [neg_dotProduct]
       exact neg_le_neg (hd j)
     · exact hb r
   · rintro ⟨hn, h⟩
     refine ⟨hn, fun j ↦ ?_, fun r ↦ h (.inr r)⟩
-    have he : total (-G j) x ≤ -d j := h (.inl j)
-    rwa [neg_total, neg_le_neg_iff] at he
+    have he : dotProduct (-G j) x ≤ -d j := h (.inl j)
+    rwa [neg_dotProduct, neg_le_neg_iff] at he
 
 /-- A matching price certificate gives the exact minimum and a plan.
 The price of guaranteed deliveries less the rents on shared inputs is
@@ -66,25 +64,25 @@ theorem least_recovery (hx : Secures G H d b x) {c : I → ℝ} (hc : ∀ i, 0 �
       ∀ z, Secures G H d b z → total c y ≤ total c z := by
   obtain ⟨y, v, hy, hv, he⟩ := strong (c := -c) (secures_iff.mp hx)
     ⟨0, fun z hz ↦ by
-      rw [neg_total, neg_nonpos]
+      rw [neg_dotProduct, neg_nonpos]
       exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hc i) (hz.1 i)⟩
   refine ⟨y, v ∘ Sum.inl, v ∘ Sum.inr, secures_iff.mpr hy,
     fun j ↦ hv.1 (.inl j), fun r ↦ hv.1 (.inr r), ?_, ?_, ?_⟩
   · intro i
     have h := hv.2 i
-    rw [Fintype.sum_sum_type] at h
+    simp only [Matrix.mulVec, Matrix.transpose_apply, Matrix.of_apply, dotProduct,
+      Fintype.sum_sum_type] at h
     simp only [Pi.neg_apply, Sum.elim_inl, Sum.elim_inr, neg_mul, Finset.sum_neg_distrib] at h
     simp only [Function.comp_apply]
     linarith
-  · rw [neg_total] at he
-    unfold total at *
-    rw [Fintype.sum_sum_type] at he
+  · rw [neg_dotProduct] at he
+    simp only [dotProduct, Fintype.sum_sum_type] at he
     simp only [Pi.neg_apply, Sum.elim_inl, Sum.elim_inr, neg_mul, Finset.sum_neg_distrib] at he
-    simp only [Function.comp_apply]
+    simp only [total, dotProduct, Function.comp_apply]
     linarith
   · intro z hz
     have h := weak (secures_iff.mp hz) hv
-    rwa [← he, neg_total, neg_total, neg_le_neg_iff] at h
+    rwa [← he, neg_dotProduct, neg_dotProduct, neg_le_neg_iff] at h
 
 /-- Either disruption disables one of two local sources. A shared
 reserve works in both but is capped at half a unit. The unique optimum
@@ -99,14 +97,14 @@ theorem reserve_mix :
   constructor
   · refine ⟨fun _ ↦ by norm_num, ?_, ?_⟩
     · rintro ⟨j, _⟩
-      cases j <;> norm_num [total, G, Fin.sum_univ_succ]
+      cases j <;> norm_num [total, dotProduct, G, Fin.sum_univ_succ]
     · intro r
-      norm_num [total, H, Fin.sum_univ_succ]
+      norm_num [total, dotProduct, H, Fin.sum_univ_succ]
   · rintro z ⟨_, hg, hh⟩
     have h₁ := hg (true, ())
     have h₂ := hg (false, ())
     have h₃ := hh ()
-    norm_num [G, H, total, Fin.sum_univ_succ] at h₁ h₂ h₃ ⊢
+    norm_num [G, H, total, dotProduct, Fin.sum_univ_succ] at h₁ h₂ h₃ ⊢
     constructor
     · intro h
       funext i
