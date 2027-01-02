@@ -297,6 +297,8 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Taxation.Brackets
+public import MathEconLib.Taxation.Schedule
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
