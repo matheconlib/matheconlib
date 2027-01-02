@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Yuanhongde Wang
 -/
 module
 
@@ -457,6 +457,60 @@ theorem pathIndependent_iff_substitutable_and_consistent :
    fun h => h.1.pathIndependent h.2⟩
 
 end Relationships
+
+/-! ## Comparing rules on minimal rejection menus -/
+
+variable {C D : ChoiceFunction α}
+
+/-- If a path-independent rule makes a finite choice from `Y`, every rejection
+has a witness consisting of the rejected alternative and some of the chosen
+ones. The witness rejects only that alternative and every proper sub-menu is
+chosen in full. The menu `Y` itself may be infinite. -/
+theorem PathIndependent.exists_minimal_rejection (hD : D.PathIndependent)
+    {Y : Set α} {x : α} (hfin : (D Y).Finite) (hx : x ∈ D.rejected Y) :
+    ∃ Z ⊆ insert x (D Y), Z.Finite ∧ D.rejected Z = {x} ∧ ∀ W ⊂ Z, D W = W := by
+  let V := insert x (D Y)
+  have hVY : V ⊆ Y := Set.insert_subset_iff.mpr ⟨hx.1, D.choose_subset Y⟩
+  have hV : D V ≠ V := by
+    rw [hD.consistent (Set.subset_insert x (D Y)) hVY]
+    intro heq
+    exact hx.2 (heq.symm ▸ Set.mem_insert x (D Y))
+  -- Minimize inside the finite menu obtained by deleting the other rejections.
+  classical
+  have hex : ∃ n : ℕ, ∃ Z ⊆ V, D Z ≠ Z ∧ Z.ncard = n :=
+    ⟨_, V, Set.Subset.rfl, hV, rfl⟩
+  obtain ⟨Z, hZV, hZ, hcard⟩ := Nat.find_spec hex
+  have hZfin := (hfin.insert x).subset hZV
+  refine ⟨Z, hZV, hZfin, ?_, ?_⟩
+  · have hproper := Set.ssubset_iff_subset_ne.mpr ⟨D.choose_subset Z, hZ⟩
+    refine Set.eq_singleton_iff_nonempty_unique_mem.mpr ⟨Set.exists_of_ssubset hproper, ?_⟩
+    intro y hy
+    rcases hZV hy.1 with heq | hyD
+    · exact heq
+    · exact (hy.2 (hD.substitutable.mem_of_subset (hZV.trans hVY) hyD hy.1)).elim
+  · intro W hW
+    by_contra hne
+    have hlt := Set.ncard_lt_ncard hW hZfin
+    rw [hcard] at hlt
+    exact Nat.find_min hex hlt ⟨W, hW.1.trans hZV, hne, rfl⟩
+
+/-- To compare a substitutable rule with a finite-valued path-independent
+upper bound, it suffices to check inclusion on the finite menus minimal
+under inclusion among those the upper rule does not choose in full.
+The lower rule need not satisfy consistency or be finite-valued. -/
+theorem Substitutable.le_iff_forall_minimal_rejection (hC : C.Substitutable)
+    (hD : D.PathIndependent) (hfin : D.FiniteValued) :
+    C ≤ D ↔ ∀ Z : Set α, Z.Finite → D Z ≠ Z → (∀ W ⊂ Z, D W = W) → C Z ⊆ D Z := by
+  refine ⟨fun h Z _ _ _ => h Z, ?_⟩
+  intro h Y x hx
+  by_contra hxD
+  have hxY := C.choose_subset Y hx
+  obtain ⟨Z, hZ, hZfin, hrej, hmin⟩ :=
+    hD.exists_minimal_rejection (hfin Y) (D.mem_rejected.mpr ⟨hxY, hxD⟩)
+  have hxZ : x ∈ D.rejected Z := hrej.symm ▸ Set.mem_singleton x
+  have hne : D Z ≠ Z := fun heq => hxZ.2 (heq.symm ▸ hxZ.1)
+  have hZY := hZ.trans (Set.insert_subset_iff.mpr ⟨hxY, D.choose_subset Y⟩)
+  exact hxZ.2 (h Z hZfin hne hmin (hC.mem_of_subset hZY hx hxZ.1))
 
 end ChoiceFunction
 

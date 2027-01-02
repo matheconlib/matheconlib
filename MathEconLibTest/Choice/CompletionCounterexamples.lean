@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Yuanhongde Wang
 -/
 module
 
@@ -200,6 +200,57 @@ theorem substituteHull_not_isCompletionOf :
     exact ⟨by simp, Set.univ, Set.subset_univ _, by simp⟩
   rw [hcomp.eq_of_injOn_menu hmenu] at hc
   simp at hc
+
+/-! ### Comparing other rules with the completion -/
+
+private theorem minimal_rejection_eq_pair {Y : Set Contract} (hne : completed Y ≠ Y)
+    (hmin : ∀ W ⊂ Y, completed W = W) : Y = {b, c} := by
+  have hbc : b ∈ Y ∧ c ∈ Y := by
+    by_contra h
+    apply hne
+    ext x
+    cases x <;> simp
+    tauto
+  have hsub : ({b, c} : Set Contract) ⊆ Y :=
+    Set.insert_subset_iff.mpr ⟨hbc.1, Set.singleton_subset_iff.mpr hbc.2⟩
+  refine Set.Subset.antisymm ?_ hsub
+  by_contra h
+  have hc : c ∈ completed {b, c} := by
+    rw [hmin _ ⟨hsub, h⟩]
+    simp
+  simp at hc
+
+-- One observation on a feasible two-contract menu decides the global comparison,
+-- including menus containing both contracts with the same counterparty.
+example {C : ChoiceFunction Contract} (hC : C.Substitutable) :
+    C ≤ completed ↔ c ∉ C {b, c} := by
+  constructor
+  · intro h hc
+    have := h {b, c} hc
+    simp at this
+  · intro hc
+    apply (hC.le_iff_forall_minimal_rejection
+      (completed_substitutable.pathIndependent completed_consistent)
+      (finiteValued_of_finite completed)).mpr
+    intro Y _ hne hmin
+    rw [minimal_rejection_eq_pair hne hmin]
+    intro x hx
+    have hxY := C.choose_subset _ hx
+    cases x
+    · exact hxY
+    · exact hxY
+    · exact (hc hx).elim
+
+-- IRC on the lower rule does not suffice: the original passes every minimal
+-- test, yet adding `a` rescues `c` and defeats inclusion on the full menu.
+example : original.Consistent ∧
+    (∀ Y, completed Y ≠ Y → (∀ W ⊂ Y, completed W = W) → original Y ⊆ completed Y) ∧
+    ¬ original ≤ completed := by
+  refine ⟨original_consistent, ?_, completed_not_enlargement⟩
+  intro Y hne hmin
+  rw [minimal_rejection_eq_pair hne hmin]
+  intro x hx
+  cases x <;> simp_all
 
 end ChoiceFunction.Counterexamples.Completion
 
