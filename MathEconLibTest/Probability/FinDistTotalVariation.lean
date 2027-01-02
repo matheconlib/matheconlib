@@ -12,7 +12,7 @@ import Mathlib.Tactic.NormNum
 # Finite total variation through the public import
 
 Tests cover the expectation bounds, compatibility with the Bellman distance, and equality in the
-unit-interval bound for two distinct point masses.
+expectation bounds for disjoint and overlapping laws.
 -/
 
 set_option linter.privateModule false
@@ -52,3 +52,23 @@ example :
   dsimp only
   rw [FinDist.expect_pure, FinDist.expect_pure, tv_pure_zero_one]
   norm_num
+
+/-- A payoff with values `3` and `1` attains the span bound for overlapping laws. -/
+example :
+    let p := FinDist.pure (0 : Fin 2)
+    let q := FinDist.mixture ⟨1 / 2, by constructor <;> norm_num⟩ p (FinDist.pure 1)
+    let f : Fin 2 → ℝ := fun x ↦ if x = 0 then 3 else 1
+    p.tv q = 1 / 2 ∧ p.expect f - q.expect f = 1 ∧ p.expect f - q.expect f = p.tv q * 2 := by
+  intro p q f
+  have htv : p.tv q = 1 / 2 := by
+    simp only [p, q, FinDist.tv, Fin.sum_univ_two, FinDist.mixture_pmf, FinDist.pure_pmf]
+    norm_num
+  have hdiff : p.expect f - q.expect f = 1 := by
+    simp only [p, q, f, FinDist.expect_mixture, FinDist.expect_pure, smul_eq_mul]
+    norm_num
+  refine ⟨htv, hdiff, le_antisymm (p.expect_sub_le_tv_mul_of_span_le q f ?_) ?_⟩
+  · intro x y
+    dsimp only [f]
+    split <;> split <;> norm_num
+  · rw [htv, hdiff]
+    norm_num
