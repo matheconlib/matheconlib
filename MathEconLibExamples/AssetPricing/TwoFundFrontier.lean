@@ -127,19 +127,14 @@ redundant assets give multiple ways to hold it. -/
 theorem two_fund_on_support (hx : x ∈ optimal π b S a) (hy : y ∈ optimal π b S c)
     (hne : c ≠ a) {r : ℝ} {z : Ω → ℝ} (hz : z ∈ optimal π b S r)
     {i : Ω} (hi : 0 < π.pmf i) : z i = blend a c r x y i := by
-  let w := blend a c r x y
-  have hw : w ∈ optimal π b S r := two_fund hx hy hne r
-  have hv : cov π z z = cov π w w :=
-    le_antisymm (((mem_optimal π b S).mp hz).2 w hw.1)
-      (((mem_optimal π b S).mp hw).2 z hz.1)
-  have hgap : cov π z z - cov π w w = π.variance (z - w) :=
-    variance_gap hx hy hne hz.1
-  rw [hv, sub_self] at hgap
-  have hmean : π.expect (z - w) = 0 := by
-    change mean π (z - w) = 0
-    rw [map_sub, hz.1.2, hw.1.2, sub_self]
-  have hsupport : i ∈ π.support := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩
-  exact sub_eq_zero.mp (((π.variance_eq_zero_iff _).mp hgap.symm i hsupport).trans hmean)
+  refine optimal_payoffs_eq π 2 (by norm_num) ?_ hz (two_fund hx hy hne r) hi
+  intro u hu v hv s t _ _ hst
+  constructor
+  · have he : s • u + t • v - b = s • (u - b) + t • (v - b) := by
+      rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hst, one_smul]
+    rw [he]
+    exact S.add_mem (S.smul_mem _ hu.1) (S.smul_mem _ hv.1)
+  · rw [map_add, map_smul, map_smul, hu.2, hv.2, ← add_smul, hst, one_smul]
 
 /-- With long-only holdings in two funds of means one and two, target three
 requires a negative first weight. Extrapolation needs unrestricted trades. -/
