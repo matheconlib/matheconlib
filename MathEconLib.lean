@@ -274,6 +274,7 @@ public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
 public import MathEconLib.Probability.FinDist.TotalVariation.Event
+public import MathEconLib.Probability.FinDist.TrimmingInterval
 public import MathEconLib.RevealedPreference
 public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
