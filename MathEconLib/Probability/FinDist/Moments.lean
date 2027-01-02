@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson, Bo Cowgill
 module
 
 public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.SquaredDistance
 import Mathlib.Tactic.Ring
 
 /-!
@@ -85,5 +86,12 @@ lemma variance_eq_expect_sq_sub_expect (x : α → ℝ) :
 lemma variance_nonneg (x : α → ℝ) : 0 ≤ d.variance x := by
   rw [d.variance_eq_expect_sq_sub_expect]
   exact d.expect_nonneg _ fun _ ↦ sq_nonneg _
+
+/-- A payoff has zero variance exactly when it is equal to its mean on the support. -/
+lemma variance_eq_zero_iff (x : α → ℝ) :
+    d.variance x = 0 ↔ ∀ a ∈ d.support, x a = d.expect x := by
+  rw [d.variance_eq_expect_sq_sub_expect]
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    d.expect_norm_sub_sq_eq_zero_iff x (fun _ ↦ d.expect x)
 
 end MathEconLib.Probability.FinDist

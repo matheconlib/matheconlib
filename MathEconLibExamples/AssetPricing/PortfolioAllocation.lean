@@ -7,7 +7,7 @@ module
 
 public import MathEconLib.Choice.Maximizers
 public import MathEconLib.ForMathlib.Optimization.ConvexQuadratic
-public import MathEconLib.Probability.FinDist.Expect
+public import MathEconLib.Probability.FinDist.Moments
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -30,45 +30,22 @@ open MathEconLib MathEconLib.Preferences MathEconLib.Probability
 variable {Ω : Type*} [Fintype Ω] (π : FinDist Ω)
 
 /-- Expectation as a linear map on state payoffs. -/
-noncomputable def mean : (Ω → ℝ) →ₗ[ℝ] ℝ where
-  toFun := π.expect
-  map_add' := π.expect_add
-  map_smul' := π.expect_smul
+noncomputable def mean : (Ω → ℝ) →ₗ[ℝ] ℝ := π.expectLinearMap
 
 /-- Covariance with a given portfolio, linear in the proposed exposure. -/
-noncomputable def cov (x : Ω → ℝ) : (Ω → ℝ) →ₗ[ℝ] ℝ where
-  toFun y := mean π (x * y) - mean π x * mean π y
-  map_add' y z := by rw [mul_add, map_add, map_add]; ring
-  map_smul' a y := by
-    rw [mul_smul_comm, map_smul, map_smul]
-    simp only [RingHom.id_apply, smul_eq_mul]
-    ring
+noncomputable def cov (x : Ω → ℝ) : (Ω → ℝ) →ₗ[ℝ] ℝ := π.covariance x
 
 /-- The two exposures enter symmetrically. -/
-theorem cov_comm (x y : Ω → ℝ) : cov π x y = cov π y x := by
-  change mean π (x * y) - mean π x * mean π y = mean π (y * x) - mean π y * mean π x
-  rw [mul_comm x y, mul_comm (mean π x)]
+theorem cov_comm (x y : Ω → ℝ) : cov π x y = cov π y x :=
+  π.covariance_comm x y
 
 /-- Diagonal covariance is the expected squared deviation. -/
 theorem variance_eq (x : Ω → ℝ) :
-    cov π x x = π.expect (fun w ↦ (x w - π.expect x) ^ 2) := by
-  have h : (fun w ↦ (x w - π.expect x) ^ 2) =
-      x * x - (2 * mean π x) • x + (fun _ ↦ (mean π x) ^ 2) := by
-    funext w
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-    change (x w - mean π x) ^ 2 = _
-    ring
-  rw [h]
-  change mean π (x * x) - mean π x * mean π x = mean π _
-  rw [map_add, map_sub, map_smul, smul_eq_mul]
-  have hc (c : ℝ) : mean π (fun _ ↦ c) = c := π.expect_const c
-  rw [hc]
-  ring
+    cov π x x = π.expect (fun w ↦ (x w - π.expect x) ^ 2) :=
+  π.variance_eq_expect_sq_sub_expect x
 
 /-- Variance is nonnegative even with null states. -/
-theorem variance_nonneg (x : Ω → ℝ) : 0 ≤ cov π x x := by
-  rw [variance_eq]
-  exact π.expect_nonneg _ fun _ ↦ sq_nonneg _
+theorem variance_nonneg (x : Ω → ℝ) : 0 ≤ cov π x x := π.variance_nonneg x
 
 variable (γ : ℝ)
 
@@ -169,16 +146,14 @@ theorem optimal_payoffs_eq {S : Set (Ω → ℝ)} (hγ : 0 < γ) (hS : Convex �
     {w : Ω} (hw : 0 < π.pmf w) : x w = y w := by
   obtain ⟨hv, hm⟩ := (QuadraticMap.isMinOn_iff_of_isMinOn (risk_nonneg π γ hγ.le) hS hx.1
     ((optimal_iff_isMinOn π γ).mp hx).2 hy.1).mp ((optimal_iff_isMinOn π γ).mp hy).2
-  rw [risk_apply, variance_eq] at hv
+  rw [risk_apply] at hv
   have hzero := (mul_eq_zero.mp hv).resolve_left (half_pos hγ).ne'
   rw [LinearMap.neg_apply, LinearMap.neg_apply, neg_inj] at hm
   have he : π.expect (y - x) = 0 := by
     change mean π (y - x) = 0
     rw [map_sub, hm, sub_self]
-  rw [he] at hzero
-  simp only [sub_zero, FinDist.expect_eq_sum, smul_eq_mul] at hzero
-  have hw' := (Finset.sum_eq_zero_iff_of_nonneg
-    (fun i _ ↦ mul_nonneg (π.nonneg i) (sq_nonneg ((y - x) i)))).mp hzero w (Finset.mem_univ w)
-  exact (sub_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp hw').resolve_left hw.ne'))).symm
+  have hs : w ∈ π.support := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩
+  have hw' := (π.variance_eq_zero_iff (y - x)).mp hzero w hs
+  exact (sub_eq_zero.mp (hw'.trans he)).symm
 
 end MathEconLibExamples.PortfolioAllocation
