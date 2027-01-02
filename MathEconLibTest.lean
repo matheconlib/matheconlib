@@ -58,6 +58,7 @@ import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
+import MathEconLibTest.Econometrics.Identification.LinearCompletion
 import MathEconLibTest.Econometrics.LATE
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
