@@ -8,6 +8,9 @@ module
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Order.Compact
+import Mathlib.Tactic.Linarith
 
 /-!
 # Convexity and expectations for finite distributions
@@ -20,6 +23,8 @@ are unconstrained.
 
 * `FinDist.expect_mem_of_convex`: The mean stays in a convex set containing the support.
 * `FinDist.exists_expect_eq_iff_mem_convexHull`: Attainable expectations form the convex hull.
+* `FinDist.exists_expect_range_eq_Icc`: Scalar expectations on a nonempty compact family closed
+  under mixtures fill a closed interval.
 * `FinDist.map_expect`: Affine observations commute with expectation under a fixed lottery.
 * `FinDist.exists_expect_comp_eq_iff`: An observed mean lifts to a full mean.
 * `FinDist.expect_comp_le_of_concaveOn`: Finite Jensen's inequality for concave functions.
@@ -64,6 +69,34 @@ lemma exists_expect_eq_iff_mem_convexHull (v : α → E) (p : E) :
     · rw [Finset.affineCombination_eq_linear_combination _ _ _ hsum]
       change ∑ a, (if a ∈ s then w a else 0) • v a = _
       simp [ite_smul]
+
+/-- For a fixed payoff, expectation is continuous in the probability weights. -/
+lemma continuous_expect {F : Type*} [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F]
+    [ContinuousAdd F] [ContinuousSMul ℝ F] (f : α → F) :
+    Continuous (fun d : FinDist α ↦ d.expect f) := by
+  simp only [expect_eq_sum, pmf]
+  exact continuous_finsetSum _ fun i _ ↦
+    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
+
+/-- The range of a scalar expectation over a nonempty compact family of laws closed under
+mixtures is an interval with attained endpoints. The endpoints may coincide.
+
+Adapted from Victor H. Aguiar's moment-constrained range argument in
+[synthetic DiD](https://github.com/matheconlib/matheconlib/pull/1371). -/
+lemma exists_expect_range_eq_Icc {K : Set (FinDist α)} (hn : K.Nonempty) (hk : IsCompact K)
+    (hm : ∀ u ∈ K, ∀ v ∈ K, ∀ t : unitInterval, mixture t u v ∈ K) (z : α → ℝ) :
+    ∃ lo hi : ℝ, lo ≤ hi ∧ (fun d : FinDist α ↦ d.expect z) '' K = Set.Icc lo hi := by
+  obtain ⟨u, hu, hlo⟩ := hk.exists_isMinOn hn (continuous_expect z).continuousOn
+  obtain ⟨v, hv, hhi⟩ := hk.exists_isMaxOn hn (continuous_expect z).continuousOn
+  have hcv : Convex ℝ ((fun d : FinDist α ↦ d.expect z) '' K) := by
+    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ p q hp hq hpq
+    obtain rfl : q = 1 - p := by linarith
+    let t : unitInterval := ⟨p, hp, by linarith⟩
+    exact ⟨mixture t a b, hm a ha b hb t, expect_mixture t a b z⟩
+  refine ⟨u.expect z, v.expect z, hlo hv, Set.Subset.antisymm ?_ ?_⟩
+  · rintro _ ⟨a, ha, rfl⟩
+    exact ⟨hlo ha, hhi ha⟩
+  · exact hcv.ordConnected.out ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩
 
 /-- An affine map carries the expectation of a lottery to the expectation of its image. -/
 lemma map_expect [AddCommGroup β] [Module ℝ β] (f : E →ᵃ[ℝ] β) (μ : FinDist α) (v : α → E) :
