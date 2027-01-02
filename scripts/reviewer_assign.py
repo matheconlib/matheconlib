@@ -1516,7 +1516,7 @@ def public_report(
     if (slots.get("core_docs_group") or {}).get("state") == rp.TRIAGE:
         attention[0] = True
         held = [standing(x) for x in fan if x["state"] == rp.HELD]
-        on_it = (" Already on this PR: " + "; ".join(held) + ".") if held else ""
+        on_it = (" Group members already on this PR (no group request this run): " + "; ".join(held) + ".") if held else ""
         lines.append(
             "- Core docs: this PR changes a core process document. The core docs group is asked only when a change "
             "alters policy, key guidance, how people work, or what a template asks for. A maintainer decides; to "
