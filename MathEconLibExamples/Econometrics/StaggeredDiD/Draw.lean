@@ -60,12 +60,19 @@ theorem expect_contribution (k : K) :
   rw [← P.treated k, ← P.control k]
   exact (regressionAdjustment_eq P.law _ _).symm
 
+/-- For a single valid comparison, its bias depends only on its own adjustment. -/
+theorem bias_of_valid (k : K) (valid : (S.cell k).Valid (S.cov k)) :
+    P.law.expect (P.contribution r ρ k) - (S.cell k).att =
+      remainder (marginal (S.cell k).target (S.cov k))
+        (marginal (S.cell k).controls (S.cov k)) ((S.cell k).regression (S.cov k)) (r k) (ρ k) := by
+  rw [P.expect_contribution, Comparison.adjusted_eq _ _ valid, add_sub_cancel_left]
+
 /-- The expected contribution differs from the ATT by the population remainder. -/
 theorem bias (valid : ∀ k, (S.cell k).Valid (S.cov k)) (k : K) :
     P.law.expect (P.contribution r ρ k) - (S.cell k).att =
       remainder (marginal (S.cell k).target (S.cov k))
         (marginal (S.cell k).controls (S.cov k)) ((S.cell k).regression (S.cov k)) (r k) (ρ k) := by
-  rw [P.expect_contribution, Comparison.adjusted_eq _ _ (valid k), add_sub_cancel_left]
+  exact P.bias_of_valid r ρ k (valid k)
 
 omit [Fintype X] in
 /-- The block score averages to the observable contrast under the marginal laws alone. -/
@@ -83,6 +90,18 @@ theorem unbiased (valid : ∀ k, (S.cell k).Valid (S.cov k)) (correct : S.Correc
     P.law.expect (Weighted.score S.weights (P.contribution r ρ)) = S.target :=
   (P.expect_score r ρ).trans (S.identified r ρ valid correct)
 
+/-- Error bounds on control support suffice for each comparison’s bias. -/
+theorem abs_bias_le_of_support (valid : ∀ k, (S.cell k).Valid (S.cov k))
+    (A B : K → ℝ) (hA : ∀ k, 0 ≤ A k)
+    (hρ : ∀ k s, 0 < marginal (S.cell k).controls (S.cov k) s →
+      |ratio (marginal (S.cell k).target (S.cov k))
+      (marginal (S.cell k).controls (S.cov k)) s - ρ k s| ≤ A k)
+    (hr : ∀ k s, 0 < marginal (S.cell k).controls (S.cov k) s →
+      |(S.cell k).regression (S.cov k) s - r k s| ≤ B k) (k : K) :
+    |P.law.expect (P.contribution r ρ k) - (S.cell k).att| ≤ A k * B k := by
+  rw [P.bias r ρ valid k]
+  exact abs_remainder_le_of_support _ _ _ _ _ (valid k).overlap (hA k) (hρ k) (hr k)
+
 /-- Uniform errors in the two adjustments bound the bias of each cell by their product. -/
 theorem abs_bias_le (valid : ∀ k, (S.cell k).Valid (S.cov k))
     (A B : K → ℝ) (hA : ∀ k, 0 ≤ A k)
@@ -90,8 +109,7 @@ theorem abs_bias_le (valid : ∀ k, (S.cell k).Valid (S.cov k))
       (marginal (S.cell k).controls (S.cov k)) s - ρ k s| ≤ A k)
     (hr : ∀ k s, |(S.cell k).regression (S.cov k) s - r k s| ≤ B k) (k : K) :
     |P.law.expect (P.contribution r ρ k) - (S.cell k).att| ≤ A k * B k := by
-  rw [P.bias r ρ valid k]
-  exact abs_remainder_le _ _ _ _ _ (valid k).overlap (hA k) (hρ k) (hr k)
+  exact P.abs_bias_le_of_support r ρ valid A B hA (fun k s _ ↦ hρ k s) (fun k s _ ↦ hr k s) k
 
 end Draw
 end Study

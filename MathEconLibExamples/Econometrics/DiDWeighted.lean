@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -65,6 +65,28 @@ theorem average_subGaussian (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → 
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
 
+/-- For bias defined as expected score minus target, subtract the upper bias bound at
+the lower confidence endpoint and the lower bias bound at the upper endpoint.
+Only positive-weight cells need bias bounds. The full block score must still be bounded. -/
+theorem coverage_of_bias_interval (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ)
+    (τ l u : K → ℝ) {N : ℕ} (hN : 0 < N) (L U : ℝ)
+    (h : ∀ k, 0 < w k → B.expect (φ k) - τ k ∈ Set.Icc (l k) (u k))
+    (bounded : ∀ᵐ z ∂B.toMeasure, score w φ z ∈ Set.Icc L U)
+    {α : ℝ} (hα : 0 < α) (hα' : α < 1) :
+    let R := radius ((‖U - L‖₊ / 2) ^ 2 / N) α
+    1 - α ≤ (Measure.pi (fun _ : Fin N ↦ B.toMeasure)).real
+      {z | w.expect τ ∈ Set.Icc (average w φ N z - R - w.expect u)
+        (average w φ N z + R - w.expect l)} := by
+  intro R
+  have hc := coverage_ge (measurable_of_finite _)
+    (average_subGaussian w B φ hN L U bounded) hα hα'
+  have hb := score_bias_mem_Icc_of_support w B φ τ l u h
+  refine hc.trans (measureReal_mono ?_ (by finiteness))
+  intro z hz
+  change _ ≤ B.expect (score w φ) ∧ B.expect (score w φ) ≤ _ at hz
+  change _ ≤ w.expect τ ∧ w.expect τ ≤ _
+  constructor <;> linarith [hz.1, hz.2, hb.1, hb.2]
+
 /-- Pointwise coverage of a fixed weighted target under the supplied cell
 expectation identities, known block bounds, and independent repeated blocks. -/
 theorem coverage (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ) (τ : K → ℝ)
@@ -75,9 +97,9 @@ theorem coverage (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ) (τ : 
       {z | w.expect τ ∈
         Set.Icc (average w φ N z - radius ((‖U - L‖₊ / 2) ^ 2 / N) α)
           (average w φ N z + radius ((‖U - L‖₊ / 2) ^ 2 / N) α)} := by
-  have hs := average_subGaussian w B φ hN L U bounded
-  rw [score_expect w B φ τ h] at hs
-  exact coverage_ge (measurable_of_finite _) hs hα hα'
+  simpa only [FinDist.expect_const, sub_zero] using
+    coverage_of_bias_interval w B φ τ (fun _ ↦ 0) (fun _ ↦ 0) hN L U
+      (fun k _ ↦ by simp [h k]) bounded hα hα'
 
 /-- Enlarging the pointwise interval by the weighted cell bias bound covers the
 target even when the supplied cell expectation identities hold only approximately. -/
@@ -90,13 +112,10 @@ theorem coverage_with_bias (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → �
       {z | w.expect τ ∈
         Set.Icc (average w φ N z - (radius ((‖U - L‖₊ / 2) ^ 2 / N) α + w.expect δ))
           (average w φ N z + (radius ((‖U - L‖₊ / 2) ^ 2 / N) α + w.expect δ))} := by
-  have hc := coverage_ge (measurable_of_finite _)
-    (average_subGaussian w B φ hN L U bounded) hα hα'
-  have hb := abs_le.mp (score_bias_le w B φ τ δ h)
-  refine hc.trans (measureReal_mono ?_ (by finiteness))
-  intro z hz
-  change _ ≤ B.expect (score w φ) ∧ B.expect (score w φ) ≤ _ at hz
-  change _ ≤ w.expect τ ∧ w.expect τ ≤ _
-  constructor <;> linarith [hz.1, hz.2, hb.1, hb.2]
+  have hneg : w.expect (fun k ↦ -δ k) = -w.expect δ := by
+    simp only [FinDist.expect_eq_sum, smul_neg, Finset.sum_neg_distrib]
+  simpa only [hneg, sub_neg_eq_add, sub_add_eq_sub_sub, add_assoc] using
+    coverage_of_bias_interval w B φ τ (fun k ↦ -δ k) δ hN L U
+      (fun k _ ↦ abs_le.mp (h k)) bounded hα hα'
 
 end MathEconLib.Examples.Econometrics.StaggeredDiD.Weighted

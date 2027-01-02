@@ -221,18 +221,50 @@ theorem remainder_eq_expect (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap 
   simp only [FinDist.pmf_eq_coe, smul_eq_mul]
   exact Finset.sum_congr rfl fun x _ ↦ by ring
 
+/-- Only unbalanced strata need an error bound. -/
+theorem abs_remainder_le_of_imbalance (p q : FinDist X) (b r ρ B : X → ℝ)
+    (hr : ∀ x, q x * ρ x ≠ p x → |b x - r x| ≤ B x) :
+    |remainder p q b r ρ| ≤ ∑ x, |p x - q x * ρ x| * B x := by
+  let : MeasurableSpace X := ⊤
+  rw [← Real.norm_eq_abs, ← norm_neg, ← controlError_eq]
+  refine (norm_augmentedMean_sub_sum_le (m := b) (B := B)
+    measurable_id.aemeasurable (by simp) .of_finite ?_).trans_eq ?_
+  · simpa only [Measure.map_id, cellMass, Real.norm_eq_abs] using hr
+  · simp only [Measure.map_id, cellMass, abs_sub_comm]
+
+/-- Under overlap, only positive control mass matters for both uniform error bounds. -/
+theorem abs_remainder_le_of_support (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q)
+    {A B : ℝ} (hA : 0 ≤ A)
+    (hρ : ∀ x, 0 < q x → |ratio p q x - ρ x| ≤ A)
+    (hr : ∀ x, 0 < q x → |b x - r x| ≤ B) :
+    |remainder p q b r ρ| ≤ A * B := by
+  have hs (x : X) (hx : q x * ρ x ≠ p x) : 0 < q x := by
+    by_contra! hn
+    have hz := le_antisymm hn (q.nonneg x)
+    exact hx (by rw [← balance p q h x, hz, zero_mul, zero_mul])
+  refine (abs_remainder_le_of_imbalance p q b r ρ (fun _ ↦ B)
+    (fun x hx ↦ hr x (hs x hx))).trans ?_
+  calc
+    _ ≤ ∑ x, q x * (A * B) := by
+      refine Finset.sum_le_sum fun x _ ↦ ?_
+      have he : p x - q x * ρ x = q x * (ratio p q x - ρ x) := by
+        rw [mul_sub, balance p q h x]
+      have hq : 0 ≤ q x := q.nonneg x
+      rw [he, abs_mul, abs_of_nonneg hq, mul_assoc]
+      rcases hq.eq_or_lt with hz | hx
+      · simp [show q x = 0 from hz.symm]
+      · exact mul_le_mul_of_nonneg_left
+          (mul_le_mul (hρ x hx) le_rfl ((abs_nonneg _).trans (hr x hx)) hA) hq
+    _ = A * B := by
+      simpa only [FinDist.expect_eq_sum, FinDist.pmf_eq_coe, smul_eq_mul]
+        using q.expect_const (A * B)
+
 /-- Uniform bounds on both nuisance errors give a product bound on population bias. -/
 theorem abs_remainder_le (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q)
     {A B : ℝ} (hA : 0 ≤ A)
     (hρ : ∀ x, |ratio p q x - ρ x| ≤ A) (hr : ∀ x, |b x - r x| ≤ B) :
     |remainder p q b r ρ| ≤ A * B := by
-  rw [remainder_eq_expect p q b r ρ h]
-  have hb := q.abs_expect_sub_le_of_forall
-    (fun x ↦ (ratio p q x - ρ x) * (b x - r x)) (fun _ ↦ 0)
-    (C := A * B) (fun x ↦ by
-      simp only [sub_zero, abs_mul]
-      exact mul_le_mul (hρ x) (hr x) (abs_nonneg _) hA)
-  simpa only [FinDist.expect_const, sub_zero] using hb
+  exact abs_remainder_le_of_support p q b r ρ h hA (fun x _ ↦ hρ x) (fun x _ ↦ hr x)
 
 /-- The same product bound controls the augmented score's error. -/
 theorem abs_score_sub_le (p q : FinDist X) (a b r ρ : X → ℝ) (h : Overlap p q)
