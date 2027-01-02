@@ -5,6 +5,7 @@ Authors: Michel Hua, Sven Hardy Benson
 -/
 module
 
+public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack.Feasibility
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Analysis.Convex.Function
@@ -81,7 +82,7 @@ variable {α : Type*} [Fintype α] (d : FinDist α) (f : α → ℝ)
 /-- Partial weights of `d` with total mass `p`: vectors `w` with `0 ≤ w a ≤ d a` for every
 outcome and `∑ a, w a = p`. -/
 def partialWeights (p : ℝ) : Set (α → ℝ) :=
-  {w | (∀ a, 0 ≤ w a) ∧ (∀ a, w a ≤ d.pmf a) ∧ ∑ a, w a = p}
+  {w | QuadraticKnapsack.IsFeasible d.pmf p w}
 
 /-- The bottom mass: the least `f`-mass `∑ a, w a * f a` carried by a partial weight of `d` with
 total mass `p`. Fractional weights split atoms and ties at the cutoff. This is Shorrocks's
@@ -113,7 +114,7 @@ private theorem continuous_sum_mul : Continuous fun w : α → ℝ ↦ ∑ a, w 
 theorem isCompact_partialWeights (p : ℝ) : IsCompact (d.partialWeights p) := by
   have h : d.partialWeights p = Set.Icc 0 d.pmf ∩ {w | ∑ a, w a = p} := by
     ext w
-    simp [partialWeights, Pi.le_def, and_assoc]
+    simp [partialWeights, QuadraticKnapsack.IsFeasible, Pi.le_def, and_assoc]
   rw [h]
   exact isCompact_Icc.inter_right
     (isClosed_eq (continuous_finsetSum _ fun a _ ↦ continuous_apply a) continuous_const)
@@ -126,10 +127,17 @@ theorem mul_pmf_mem_partialWeights {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
   change ∑ a, p * d.pmf a = p
   rw [← Finset.mul_sum, d.sum_one, mul_one]
 
+/-- Partial weights of total mass `p` exist exactly when `0 ≤ p ≤ 1`. -/
+theorem partialWeights_nonempty_iff {p : ℝ} :
+    (d.partialWeights p).Nonempty ↔ p ∈ Set.Icc (0 : ℝ) 1 := by
+  change (∃ w, QuadraticKnapsack.IsFeasible d.pmf p w) ↔ _
+  rw [QuadraticKnapsack.exists_isFeasible_iff, d.sum_one]
+  simp
+
 /-- Partial weights of every mass `p ∈ [0, 1]` exist. -/
 theorem partialWeights_nonempty {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     (d.partialWeights p).Nonempty :=
-  ⟨_, d.mul_pmf_mem_partialWeights hp⟩
+  d.partialWeights_nonempty_iff.mpr hp
 
 /-- The `f`-masses of the partial weights of a given mass are bounded below. -/
 theorem bddBelow_range_sum_mul (p : ℝ) :
@@ -163,24 +171,17 @@ theorem bottomMass_nonneg (hf : ∀ a, 0 ≤ f a) (p : ℝ) : 0 ≤ d.bottomMass
 
 /-- The bottom `0` of the mass carries nothing. -/
 @[simp] theorem bottomMass_zero : d.bottomMass f 0 = 0 := by
-  obtain ⟨w, ⟨hw0, -, hws⟩, hB⟩ :=
-    d.exists_mem_partialWeights_bottomMass_eq f ⟨le_rfl, zero_le_one⟩
-  have hw : ∀ a, w a = 0 := fun a ↦
-    (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦ hw0 b).1 hws a (Finset.mem_univ a)
-  simp [hB, hw]
+  obtain ⟨w, hw, hB⟩ := d.exists_mem_partialWeights_bottomMass_eq f ⟨le_rfl, zero_le_one⟩
+  change QuadraticKnapsack.IsFeasible d.pmf 0 w at hw
+  simpa [hw.eq_zero] using hB
 
 /-- The whole mass carries the mean. -/
 theorem bottomMass_one : d.bottomMass f 1 = d.expect f := by
-  obtain ⟨w, ⟨-, hwd, hws⟩, hB⟩ :=
-    d.exists_mem_partialWeights_bottomMass_eq f ⟨zero_le_one, le_rfl⟩
-  have hsub : ∑ a, (d.pmf a - w a) = 0 := by
-    rw [Finset.sum_sub_distrib, d.sum_one, hws, sub_self]
-  have hw : ∀ a, w a = d.pmf a := fun a ↦ by
-    have := (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦ sub_nonneg.2 (hwd b)).1 hsub a
-      (Finset.mem_univ a)
-    linarith
-  rw [hB, expect_eq_sum]
-  exact Finset.sum_congr rfl fun a _ ↦ by rw [hw a, smul_eq_mul]
+  obtain ⟨w, hw, hB⟩ := d.exists_mem_partialWeights_bottomMass_eq f ⟨zero_le_one, le_rfl⟩
+  have hw' : QuadraticKnapsack.IsFeasible d.pmf (∑ a, d.pmf a) w := by
+    rw [d.sum_one]
+    exact hw
+  simpa [hw'.eq_cap, expect_eq_sum, smul_eq_mul] using hB
 
 /-- The bottom `p` of the mass carries at most `p` times the mean. -/
 theorem bottomMass_le_mul_expect {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :

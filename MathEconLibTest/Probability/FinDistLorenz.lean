@@ -26,6 +26,9 @@ variable {α : Type*} [Fintype α] (d : FinDist α) (f : α → ℝ)
 
 /-! ## Shape -/
 
+example {p : ℝ} : (d.partialWeights p).Nonempty ↔ p ∈ Set.Icc (0 : ℝ) 1 :=
+  d.partialWeights_nonempty_iff
+
 example {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     ∃ w ∈ d.partialWeights p, d.bottomMass f p = ∑ a, w a * f a :=
   d.exists_mem_partialWeights_bottomMass_eq f hp
