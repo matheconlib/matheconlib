@@ -146,6 +146,10 @@ as defaults for source formatting, documentation layout, and declaration names.
 Prefer notation familiar to the mathematical or economic setting. Discuss
 departures when they materially affect readability or consistency.
 
+Use numerals for mathematical values, including ranks, probabilities, payoffs,
+bounds, and numerical constants. Ordinary English counts may be written as
+words. For example, “The two agents receive ranks `1` and `2`, respectively.”
+
 MathEconLib's documented policies on [namespaces and public APIs](#public-api),
 [citations](#citing-sources), [copyright headers](#copyright-headers), and
 [API stability](#api-stability-pins) take precedence.
