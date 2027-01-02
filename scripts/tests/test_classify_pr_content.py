@@ -58,12 +58,13 @@ class ContentClassifierTest(unittest.TestCase):
         self.git("merge", "-q", "--no-ff", "-m", "test merge", head)
         return self.git("rev-parse", "HEAD"), head
 
-    def assert_route(self, route, prose=(), *, revisions=None, cwd=None):
+    def assert_route(self, route, prose=(), *, revisions=None, cwd=None, merge_group=False):
         if revisions is None:
             merge, head = self.merged()
             revisions = (self.base, merge, head)
+        args = ("--merge-group", *revisions[:2]) if merge_group else revisions
         result = subprocess.run(
-            [sys.executable, CLASSIFIER, *revisions], cwd=cwd or self.repo,
+            [sys.executable, CLASSIFIER, *args], cwd=cwd or self.repo,
             env=self.env, text=True, capture_output=True, check=True,
         )
         outputs = dict(line.split("=", 1) for line in result.stdout.splitlines())
@@ -150,6 +151,44 @@ class ContentClassifierTest(unittest.TestCase):
             with self.subTest(revisions=revisions):
                 self.assert_route("full", revisions=revisions)
 
+    def test_merge_group_website(self):
+        self.write(SITE, SITE_COPY)
+        self.assert_route("website", merge_group=True)
+
+    def test_merge_group_prose(self):
+        self.write(PROSE, "# Documentation\n\n" + SNIPPET)
+        self.assert_route("prose", [PROSE], merge_group=True)
+
+    def test_merge_group_both(self):
+        self.write(STYLESHEET, "body { color: navy; }\n")
+        self.write(PROSE, "# Documentation\n\n" + SNIPPET)
+        self.assert_route("both", [PROSE], merge_group=True)
+
+    def test_merge_group_mixed_with_lean(self):
+        self.write(SITE, SITE_COPY)
+        self.write(PROSE, "# Documentation\n\n" + SNIPPET)
+        self.write("MathEconLib.lean", "def sample := 2\n")
+        self.assert_route("full", merge_group=True)
+
+    def test_merge_group_template(self):
+        self.write("website/src/index.njk", "<p>Hello</p>\n")
+        self.assert_route("full", merge_group=True)
+
+    def test_merge_group_changed_fence(self):
+        self.write(PROSE, "# Documentation\n\n" + SNIPPET.replace("Nat", "Int"))
+        self.assert_route("full", merge_group=True)
+
+    def test_merge_group_wrong_base(self):
+        self.write(SITE, SITE_COPY)
+        merge, head = self.merged()
+        self.assert_route("website", revisions=(self.base, merge, head), merge_group=True)
+        self.git("checkout", "-qb", "other", self.base)
+        self.write(PROSE, "# Other documentation\n\n" + SNIPPET)
+        self.git("add", PROSE)
+        self.git("commit", "-qm", "other base")
+        other = self.git("rev-parse", "HEAD")
+        self.assert_route("full", revisions=(other, merge, head), merge_group=True)
+
     def test_shallow_checkout(self):
         self.write(SITE, SITE_COPY)
         merge, head = self.merged()
@@ -161,6 +200,8 @@ class ContentClassifierTest(unittest.TestCase):
                  self.repo.as_uri(), str(checkout))
         self.assertEqual(self.git("rev-parse", "--is-shallow-repository", cwd=checkout), "true")
         self.assert_route("website", revisions=(self.base, merge, head), cwd=checkout)
+        self.assert_route("website", revisions=(self.base, merge, head), cwd=checkout,
+                          merge_group=True)
 
 
 if __name__ == "__main__":

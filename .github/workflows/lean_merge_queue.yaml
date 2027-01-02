@@ -17,11 +17,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 2
           persist-credentials: false
       - name: Verify checked-out merge group commit
         env:
           GROUP_SHA: ${{ github.event.merge_group.head_sha }}
           GROUP_BASE: ${{ github.event.merge_group.base_ref }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = merge_group
@@ -29,19 +31,67 @@ jobs:
           test "$GITHUB_SHA" = "$GROUP_SHA"
           test "$(git rev-parse HEAD)" = "$GROUP_SHA"
           printf 'Validated checkout %s (%s) for %s\n' "$GROUP_SHA" "$GITHUB_REF" "$GROUP_BASE"
-      - name: Check for new nolints entries
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          fi
+      - name: Classify changes against the queue base
+        id: classify
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          classifier="$RUNNER_TEMP/classify-pr-content.py"
+          result="$RUNNER_TEMP/content-route"
+          # Read the policy from the queue base. Older classifiers and unknown
+          # commit shapes take the full Lean path.
+          if git show "$BASE_SHA:scripts/classify-pr-content.py" > "$classifier" 2>/dev/null &&
+            python3 "$classifier" --merge-group "$BASE_SHA" "$GITHUB_SHA" > "$result"; then
+            cat "$result" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Base classifier unavailable. Running full Lean CI.'
+            echo 'route=full' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Node.js for content checks
+        if: contains(fromJSON('["website","prose","both"]'), steps.classify.outputs.route)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install content check dependencies
+        if: contains(fromJSON('["website","prose","both"]'), steps.classify.outputs.route)
+        working-directory: website
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the website
+        id: website
+        if: steps.classify.outputs.route == 'website' || steps.classify.outputs.route == 'both'
+        working-directory: website
+        run: npm run build
+      - name: Check Markdown links
+        id: prose
+        if: steps.classify.outputs.route == 'prose' || steps.classify.outputs.route == 'both'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          PROSE_FILES: ${{ steps.classify.outputs.prose_files }}
+        run: |
+          checker="$RUNNER_TEMP/check-content-links.cjs"
+          git show "$BASE_SHA:scripts/check-content-links.cjs" > "$checker"
+          node "$checker" "$PROSE_FILES"
+      - name: Check for new nolints entries
+        if: steps.classify.outputs.route == 'full'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
           python3 scripts/check-nolints.py "$BASE_SHA" "$GITHUB_SHA"
       - name: Check copyright headers
+        if: steps.classify.outputs.route == 'full'
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
+        if: steps.classify.outputs.route == 'full'
         run: python3 scripts/tests/test_update_imports.py
       - name: Test warning reporting helper
+        if: steps.classify.outputs.route == 'full'
         run: node --test scripts/tests/test_warning_counts.cjs
       - name: Cache project build artifacts
+        if: steps.classify.outputs.route == 'full'
         uses: actions/cache/restore@v5
         with:
           # Mathlib has its own cache. Archiving all of .lake duplicates its large
@@ -51,6 +101,7 @@ jobs:
           key: lake-project-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
           restore-keys: lake-project-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
       - name: Set up Lean and Mathlib
+        if: steps.classify.outputs.route == 'full'
         uses: leanprover/lean-action@v1
         with:
           # Prepare the toolchain and dependencies; generate imports before building.
@@ -62,6 +113,7 @@ jobs:
           use-mathlib-cache: true
           mk_all-check: false
       - name: Check import lists
+        if: steps.classify.outputs.route == 'full'
         run: |
           if ! bash scripts/update-imports.sh --check; then
             echo "::error::Import-list verification failed. Run locally: bash scripts/update-imports.sh, then commit MathEconLib.lean and MathEconLibTest.lean."
@@ -69,17 +121,21 @@ jobs:
           fi
       - name: Build default targets and all project sources
         id: lean_build
+        if: steps.classify.outputs.route == 'full'
         run: |
           mkdir -p "$RUNNER_TEMP/library-warnings"
           set -o pipefail
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
       - name: Run environment linters
+        if: steps.classify.outputs.route == 'full'
         run: lake lint
       - name: Test proof integrity checker
+        if: steps.classify.outputs.route == 'full'
         run: python3 scripts/tests/test_proof_integrity.py
       # Re-elaborate every source because external inputs can affect elaboration.
       - name: Check project proof integrity
         id: proof_integrity
+        if: steps.classify.outputs.route == 'full'
         run: python3 scripts/check-proof-integrity.py --audit-only --jobs 3 --report "$RUNNER_TEMP/proof-integrity/report.json"
       - name: Save proof integrity report
         if: always() && !cancelled() && steps.proof_integrity.outcome != '' && steps.proof_integrity.outcome != 'skipped'
@@ -89,3 +145,18 @@ jobs:
           path: ${{ runner.temp }}/proof-integrity/report.json
           if-no-files-found: error
           retention-days: 90
+      - name: Require the selected checks to pass
+        env:
+          ROUTE: ${{ steps.classify.outputs.route }}
+          LEAN: ${{ steps.lean_build.outcome }}
+          AUDIT: ${{ steps.proof_integrity.outcome }}
+          WEBSITE: ${{ steps.website.outcome }}
+          PROSE: ${{ steps.prose.outcome }}
+        run: |
+          case "$ROUTE" in
+            full) test "$LEAN" = success && test "$AUDIT" = success ;;
+            website) test "$WEBSITE" = success ;;
+            prose) test "$PROSE" = success ;;
+            both) test "$WEBSITE" = success && test "$PROSE" = success ;;
+            *) echo '::error::Missing or unknown content route.'; exit 1 ;;
+          esac
