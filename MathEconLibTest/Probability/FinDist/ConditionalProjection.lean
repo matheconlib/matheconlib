@@ -34,6 +34,9 @@ example (f h : Ω → ℝ) :
     d.expect (fun i ↦ (f i - h i) ^ 2) = 0 ↔ ∀ i, 0 < d.pmf i → f i = h i :=
   d.expect_sq_sub_eq_zero_iff f h
 
+example (c : ℝ) (hc : d.IsFiberMean g Y (fun _ ↦ c)) : d.expect Y = c :=
+  hc.expect_eq_of_const
+
 include hm
 
 example (j : G) : d.probEvent {i | g i = j} * m j =
@@ -130,5 +133,22 @@ example :
       norm_num [d, Y, FinDist.expect, FinDist.uniform_pmf, Fin.sum_univ_two, smul_eq_mul]
     simpa only [Function.comp_apply, id_eq] using
       (hf.sq_loss_eq (fun _ ↦ 0)).trans (congrArg (_ + ·) h)
+
+-- On an infinite report space, 1 occurs only at a null state and 2 never occurs.
+-- The value of 100 in the null state does not affect the common mean.
+example :
+    let d : FinDist Bool := FinDist.pure false
+    let Y : Bool → ℝ := fun b ↦ if b then 100 else 3
+    d.expect Y = 3 := by
+  intro d Y
+  let g : Bool → ℕ := fun b ↦ if b then 1 else 0
+  apply FinDist.IsFiberMean.expect_eq_of_const (g := g)
+  intro j hp
+  by_cases hj : j = 0
+  · apply FinDist.expect_conditionalOn_of_forall_mem
+    intro i hi
+    change g i = j at hi
+    cases i <;> simp_all [g, Y]
+  · simp [d, g, FinDist.probEvent_eq_sum_ite, Ne.symm hj] at hp
 
 end MathEconLibTest.Probability.ConditionalProjection

@@ -1,16 +1,16 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 import MathEconLib.Econometrics.CausalInference.GrossFlow
+import MathEconLib.Probability.FinDist.ConditionalProjection
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The local average treatment effect
@@ -103,21 +103,12 @@ namespace MathEconLib.Examples.Econometrics
 
 /-! ### Finite-law helpers
 
-The two instrument groups partition the population. Weighting each conditional expectation by
-its group probability reduces total expectation to adding the two truncated outcomes. -/
+The conditional mean of a function of the potential profile is common to the two
+instrument groups under independence. Its population mean is then the same value. -/
 
 section FinDistHelpers
 
 variable {α : Type*} [Fintype α]
-
-/-- An event and its complement have total probability one. -/
-private theorem probEvent_add_probEvent (d : FinDist α) (e e' : Set α) [DecidablePred (· ∈ e)]
-    [DecidablePred (· ∈ e')] (he' : ∀ x, x ∈ e' ↔ x ∉ e) :
-    d.probEvent e + d.probEvent e' = 1 := by
-  rw [FinDist.probEvent_eq_sum_ite, FinDist.probEvent_eq_sum_ite, ← Finset.sum_add_distrib,
-    ← d.sum_one]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  by_cases hx : x ∈ e <;> simp [hx, he']
 
 /-- Express the event-weighted mean using the positive-mass conditional law. -/
 private theorem expect_ite_eq_probEvent_mul (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)]
@@ -125,18 +116,6 @@ private theorem expect_ite_eq_probEvent_mul (d : FinDist α) (e : Set α) [Decid
     d.expect (fun x ↦ if x ∈ e then f x else 0) =
       d.probEvent e * (d.conditionalOn e hpos).expect f :=
   (d.probEvent_smul_expect_conditionalOnOrSelf e f).symm
-
-/-- **Total expectation.** An expectation is the probability-weighted average of the conditional
-expectations given an event and given its complement. -/
-private theorem expect_eq_probEvent_mul_add (d : FinDist α) (e e' : Set α)
-    [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')] (he' : ∀ x, x ∈ e' ↔ x ∉ e)
-    (hpos : 0 < d.probEvent e) (hpos' : 0 < d.probEvent e') (f : α → ℝ) :
-    d.expect f = d.probEvent e * (d.conditionalOn e hpos).expect f +
-      d.probEvent e' * (d.conditionalOn e' hpos').expect f := by
-  rw [← expect_ite_eq_probEvent_mul, ← expect_ite_eq_probEvent_mul, ← FinDist.expect_add]
-  congr 1
-  funext x
-  by_cases hx : x ∈ e <;> simp [hx, he']
 
 /-- An event probability is the expectation of the event indicator. -/
 private theorem probEvent_eq_expect_ite (d : FinDist α) (e : Set α) [DecidablePred (· ∈ e)] :
@@ -165,24 +144,15 @@ namespace BinaryInstrumentData
 
 variable {Ω : Type*} [Fintype Ω] (D : BinaryInstrumentData Ω)
 
-/-- The two instrument groups are complementary. -/
-private theorem mem_false_iff (ω : Ω) :
-    ω ∈ {ω | D.instrument ω = false} ↔ ω ∉ {ω | D.instrument ω = true} := by
-  simp
-
 /-- A variable with the same mean in both instrument groups has that mean unconditionally. -/
 private theorem groupMean_eq_expect_of_groupMean_eq {X : Ω → ℝ}
     (h : D.groupMean true X = D.groupMean false X) (z : Bool) :
     D.groupMean z X = D.law.expect X := by
-  have htotal := expect_eq_probEvent_mul_add D.law _ _ D.mem_false_iff (D.probEvent_pos true)
-    (D.probEvent_pos false) X
-  have hsum := probEvent_add_probEvent D.law _ _ D.mem_false_iff
-  change D.law.expect X = _ * D.groupMean true X + _ * D.groupMean false X at htotal
-  rw [← h] at htotal
-  cases z
-  · rw [← h]
-    linear_combination -htotal - D.groupMean true X * hsum
-  · linear_combination -htotal - D.groupMean true X * hsum
+  symm
+  apply FinDist.IsFiberMean.expect_eq_of_const (g := D.instrument)
+  intro j _
+  change D.groupMean j X = D.groupMean z X
+  cases j <;> cases z <;> simp [h]
 
 end BinaryInstrumentData
 

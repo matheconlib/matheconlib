@@ -72,6 +72,12 @@ theorem IsFiberMean.expect_mul_eq (hm : d.IsFiberMean g Y m) (b : G → ℝ) :
     d.expect (fun i ↦ b (g i) * Y i) = d.expect (fun i ↦ b (g i) * m (g i)) := by
   simpa only [mul_sub, expect_sub, sub_eq_zero] using hm.expect_mul_residual_eq_zero b
 
+/-- If every positive-mass report has the same conditional mean, that value is also
+the population mean. No condition is required at unused reports or reports of mass zero. -/
+theorem IsFiberMean.expect_eq_of_const {c : ℝ} (hm : d.IsFiberMean g Y (fun _ ↦ c)) :
+    d.expect Y = c := by
+  simpa only [one_mul, expect_const] using hm.expect_mul_eq (fun _ ↦ 1)
+
 /-- When averaging a weighted residual, only its conditional mean matters. -/
 theorem IsFiberMean.weighted_residual (hm : d.IsFiberMean g Y m) (r b : G → ℝ) :
     d.expect (fun i ↦ b (g i) * (Y i - r (g i))) =
