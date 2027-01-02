@@ -30,6 +30,7 @@ expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum
 
 ## Main statements
 
+* `FinDist.expect_congr_of_support`: Payoffs agreeing on the support have equal expectations.
 * `FinDist.expect_add`: Additivity of expectation.
 * `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
@@ -77,6 +78,12 @@ lemma expect_eq_sum_support (d : FinDist α) (f : α → V) :
   rw [expect_eq_sum]
   refine (Finset.sum_filter_of_ne fun a _ h ↦ ?_).symm
   exact lt_of_le_of_ne (d.nonneg a) fun hz ↦ h (by rw [← hz, zero_smul])
+
+/-- Payoffs that agree on the support have equal expectations. -/
+lemma expect_congr_of_support (d : FinDist α) {f g : α → V}
+    (h : ∀ a ∈ d.support, f a = g a) : d.expect f = d.expect g := by
+  rw [expect_eq_sum_support, expect_eq_sum_support]
+  exact Finset.sum_congr rfl fun a ha ↦ congrArg (d.pmf a • ·) (h a ha)
 
 /-- The expectation of a constant is that constant. -/
 lemma expect_const (d : FinDist α) (c : V) : d.expect (fun _ ↦ c) = c := by
