@@ -111,14 +111,12 @@ The attaining prices for any other optimizer work for this plan too. -/
 theorem optimal_iff_exists_probes (hx : Balanced A b S d x) :
     (∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x) ↔
       ∃ p q, PassesProbes A S c x b p d q := by
+  rw [optimal_iff_exists_support hx]
   constructor
-  · intro h
-    obtain ⟨y, p, q, hy, hs, he⟩ := strong_mixed (c := c) hx ⟨dotProduct c x, h⟩
-    have hpay := le_antisymm (weak_mixed hx hs) (he.ge.trans (h y hy))
-    exact ⟨p, q, hs.passesProbes hx hpay⟩
-  · rintro ⟨p, q, hp⟩ z hz
-    obtain ⟨hs, he⟩ := hp.certificate
-    exact (weak_mixed hz hs).trans he.ge
+  · rintro ⟨p, q, hs, he⟩
+    exact ⟨p, q, hs.passesProbes hx he⟩
+  · rintro ⟨p, q, h⟩
+    exact ⟨p, q, h.certificate⟩
 
 /-- The old quote predicts the exact gain precisely when it also passes
 the tests at the new plan. This allows arbitrary simultaneous changes. -/
