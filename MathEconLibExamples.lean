@@ -46,6 +46,7 @@ public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
+public import MathEconLibExamples.Energy.Battery
 public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
