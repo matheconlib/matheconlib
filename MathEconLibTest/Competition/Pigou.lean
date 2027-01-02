@@ -3,9 +3,13 @@ Copyright (c) 2026 Michel Hua. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michel Hua
 -/
-import MathEconLib
+module
+
+public import MathEconLib
 
 /-! Pins of the Pigou statements through the umbrella import. -/
+
+public section
 
 open Set MathEconLib.Competition.Pigou
 
@@ -53,6 +57,21 @@ example {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ}
     e ∈ P.welfareMaximizers :=
   Problem.mem_welfareMaximizers_of_pigou hD hd h
 
+theorem isTaxResponse_of_mem_welfareMaximizers_pin {I : Type*} [Fintype I] {P : Problem I}
+    {τ : ℝ} {e : I → ℝ} (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i))
+    (hd : HasDerivWithinAt P.damage τ (Ici 0) (∑ i, e i)) (he : e ∈ P.welfareMaximizers) :
+    P.IsTaxResponse τ e :=
+  Problem.isTaxResponse_of_mem_welfareMaximizers hB hd he
+
+theorem isTaxResponse_derivWithin_iff_pin {I : Type*} [Fintype I] {P : Problem I} {e : I → ℝ}
+    (hB : ∀ i, ConcaveOn ℝ (Ici 0) (P.benefit i)) (hD : ConvexOn ℝ (Ici 0) P.damage)
+    (hd : DifferentiableWithinAt ℝ P.damage (Ici 0) (∑ i, e i)) :
+    P.IsTaxResponse (derivWithin P.damage (Ici 0) (∑ i, e i)) e ↔ e ∈ P.welfareMaximizers :=
+  Problem.isTaxResponse_derivWithin_iff hB hD hd
+
 #print axioms Problem.mem_welfareMaximizers_of_pigou
+#print axioms Problem.isTaxResponse_of_mem_welfareMaximizers
 
 end MathEconLibTest.Competition.Pigou
+
+end
