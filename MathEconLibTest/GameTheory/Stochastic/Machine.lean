@@ -49,4 +49,8 @@ example : machine.transition false (fun _ ↦ (0 : Fin 2)) = FinDist.pure false 
 
 example (a : JointAction Actions false) : (machine.stageGame false).payoff () a = 0 := rfl
 
+example (a : JointAction Actions true) : machine.transition true a = FinDist.pure true := rfl
+
+example (a : JointAction Actions true) : (machine.stageGame true).payoff () a = 1 := rfl
+
 end MathEconLibTest.GameTheory.Stochastic
