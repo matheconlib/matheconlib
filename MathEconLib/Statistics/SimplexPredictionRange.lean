@@ -45,7 +45,8 @@ theorem loss_mixture_le (hr : ∀ i, 0 ≤ r i) (t : unitInterval) (u v : FinDis
   linarith only [mul_le_mul_of_nonneg_left (h u) t.2.1,
     mul_le_mul_of_nonneg_left (h v) (sub_nonneg.mpr t.2.2), hm]
 
-private theorem continuous_average {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : ι → F) :
+private theorem continuous_average {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : ι → F) :
     Continuous (fun v : FinDist ι ↦ v.expect f) := by
   simp only [FinDist.expect_eq_sum, FinDist.pmf]
   exact continuous_finsetSum _ fun i _ ↦
@@ -63,7 +64,7 @@ theorem exists_prediction_range (hr : ∀ i, 0 ≤ r i) (w : FinDist ι) (z : ι
       (continuous_average c)).add (continuous_finsetSum _ fun i _ ↦ ?_)
     exact continuous_const.mul (((continuous_apply i).comp continuous_subtype_val).pow 2)
   have hk : IsCompact K := (isClosed_le hc continuous_const).isCompact
-  have hn : K.Nonempty := ⟨w, le_rfl⟩
+  have hn : K.Nonempty := ⟨w, by simp [K]⟩
   obtain ⟨u, hu, hlo⟩ := hk.exists_isMinOn hn (continuous_average z).continuousOn
   obtain ⟨v, hv, hhi⟩ := hk.exists_isMaxOn hn (continuous_average z).continuousOn
   have hcv : Convex ℝ ((fun a : FinDist ι ↦ a.expect z) '' K) := by
