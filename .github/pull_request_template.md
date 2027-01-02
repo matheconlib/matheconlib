@@ -29,7 +29,7 @@ Conversation tab.
 If the PR includes a novelty claim, use `+novelty-claim` to flag it or
 `-novelty-claim` to remove the label.
 Add relevant classifications with commands such as `+jel:D44`, `+arxiv:econ.TH`,
-or `+msc:91B26`.
+or `+msc:91B26`. See the [classification label guide](https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md#classification-labels).
 -->
 
 ---
