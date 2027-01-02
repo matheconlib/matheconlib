@@ -1,13 +1,12 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLibExamples.Energy.FirmCapacity
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Max
+import MathEconLib.ForMathlib.Order.WeightedShortfall
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Abel
@@ -29,36 +28,15 @@ positive weight, since otherwise every load addition passes the test.
 
 namespace MathEconLibExamples.FirmCapacity
 
-variable {ι : Type*} [Fintype ι] {w d g : ι → ℝ} {K c : ℝ}
+open MathEconLib
 
-omit [Fintype ι] in
-private theorem shift_required (w d : ι → ℝ) (b k : ℝ) (s : Finset ι)
-    (hp : 0 < ∑ i ∈ s, w i) :
-    required w (fun i ↦ d i - k) b s = required w d b s - k := by
-  unfold required
-  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
-  rw [div_sub' hp.ne']
-  congr 1
-  abel
+variable {ι : Type*} [Fintype ι] {w d g : ι → ℝ} {K c : ℝ}
 
 /-- Unlike purchases, residual firm capacity can be negative after a load increase.
 Only groups with positive weight impose a constraint on this signed quantity. -/
 theorem unserved_le_iff_required (hw : ∀ i, 0 ≤ w i) {b : ℝ} (hb : 0 ≤ b) (k : ℝ) :
-    unserved w d k ≤ b ↔ ∀ s : Finset ι, 0 < ∑ i ∈ s, w i → required w d b s ≤ k := by
-  have he : unserved w d k = unserved w (fun i ↦ d i - k) 0 := by simp [unserved]
-  rw [he]
-  constructor
-  · intro h s hp
-    have hl := required_le hw le_rfl h s
-    rw [shift_required w d b k s hp] at hl
-    exact sub_nonpos.mp hl
-  · intro h
-    apply unserved_le_of_tail hw hb
-    generalize Finset.univ.filter (fun i ↦ 0 < d i - k) = s
-    rcases (Finset.sum_nonneg (s := s) fun i _ ↦ hw i).eq_or_lt with hz | hp
-    · simp [required, ← hz]
-    rw [shift_required w d b k s hp]
-    exact sub_nonpos.mpr (h s hp)
+    unserved w d k ≤ b ↔ ∀ s : Finset ι, 0 < ∑ i ∈ s, w i → required w d b s ≤ k :=
+  WeightedShortfall.loss_le_iff w d b k hw hb
 
 /-- Exact boundary for a flat load increase at the baseline reliability level. -/
 def IsELCC (w d g : ι → ℝ) (K c : ℝ) : Prop :=
@@ -68,16 +46,10 @@ def IsELCC (w d g : ι → ℝ) (K c : ℝ) : Prop :=
 theorem exists_elcc (hw : ∀ i, 0 ≤ w i) (hp : 0 < ∑ i, w i) (d g : ι → ℝ) (K : ℝ) :
     ∃ s : Finset ι, 0 < ∑ i ∈ s, w i ∧
       IsELCC w d g K (K - required w (fun i ↦ d i - g i) (unserved w d K) s) := by
-  classical
-  have hb : 0 ≤ unserved w d K :=
-    Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw i) (le_max_right _ _)
-  let S := Finset.univ.powerset.filter fun s : Finset ι ↦ 0 < ∑ i ∈ s, w i
-  have mem (s : Finset ι) : s ∈ S ↔ 0 < ∑ i ∈ s, w i := by simp [S]
-  obtain ⟨s, hs, hm⟩ := Finset.exists_max_image S
-    (required w (fun i ↦ d i - g i) (unserved w d K)) ⟨_, (mem _).mpr hp⟩
-  refine ⟨s, (mem s).mp hs, fun x ↦ ?_⟩
-  rw [unserved_le_iff_required hw hb, le_sub_comm]
-  exact ⟨fun h ↦ h s ((mem s).mp hs), fun h t ht ↦ (hm t ((mem t).mpr ht)).trans h⟩
+  have hb : 0 ≤ unserved w d K := WeightedShortfall.loss_nonneg w d K hw
+  obtain ⟨s, hs, _, h⟩ :=
+    WeightedShortfall.exists_threshold w (fun i ↦ d i - g i) (unserved w d K) hw hb hp
+  exact ⟨s, hs, fun x ↦ (h (K - x)).trans le_sub_comm⟩
 
 /-- Additional demand and retirements draw on the same credit, MW for MW. -/
 theorem IsELCC.joint_iff (hc : IsELCC w d g K c) (x r : ℝ) :
