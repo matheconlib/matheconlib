@@ -193,6 +193,7 @@ import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistTotalVariationEvent
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
+import MathEconLibTest.Probability.PredictiveAggregation
 import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Basic
