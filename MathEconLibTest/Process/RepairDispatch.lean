@@ -45,15 +45,15 @@ theorem allowed (i : Bool) {Y : Type} [Fintype Y] (p : Bool → FinDist Y)
     (x : Y → Bool → ℝ) (hx : ∀ y a, 0 ≤ x y a) (h : ∀ y, x y false + x y true = 1) :
     (E i).allows p x := by
   refine ⟨hx, fun _ y _ ↦ ⟨hx y, fun _ ↦ ?_, fun _ ↦ ?_⟩, fun _ _ k ↦ nomatch k⟩
-  · simpa [total, E, add_comm] using (h y).ge
-  · simpa [total, E, add_comm] using (h y).le
+  · simpa [total, dotProduct, E, add_comm] using (h y).ge
+  · simpa [total, dotProduct, E, add_comm] using (h y).le
 
 theorem level (i : Bool) (x : Bool → Bool → ℝ)
     (hx : (E i).allows (E i).signal x) (s : Bool) : x s false + x s true = 1 := by
   have h := hx.2.1 s s (by simp [E])
   apply le_antisymm
-  · simpa [E, total, add_comm] using h.2.2 ()
-  · simpa [E, total, add_comm] using h.2.1 ((),())
+  · simpa [E, total, dotProduct, add_comm] using h.2.2 ()
+  · simpa [E, total, dotProduct, add_comm] using h.2.1 ((),())
 
 def D (i : Bool) : Routing Bool Bool Unit Unit Empty Bool Unit Bool where
   plant := E i
@@ -62,7 +62,8 @@ def D (i : Bool) : Routing Bool Bool Unit Unit Empty Bool Unit Bool where
   flow_nonneg := by intro j s a; unfold flow; split <;> norm_num
   mass := by
     intro x hx
-    norm_num [E, flow, expectedBill, fair, -FinDist.pmf_eq_coe, FinDist.pmf, total, FinDist.pure]
+    norm_num [E, flow, expectedBill, fair, -FinDist.pmf_eq_coe, FinDist.pmf, total,
+      dotProduct, FinDist.pure]
     linarith [level i x hx true, level i x hx false]
   feasible := ⟨fun _ _ ↦ 1/2, allowed i _ _ (by intros; norm_num) (by intros; norm_num)⟩
 
@@ -78,11 +79,11 @@ theorem blind (i : Bool) (x : (D i).Plan (D i).coarse) :
   have h := x.property.2.1 false () hp
   have h1 := h.2.1 ((), ())
   have h2 := h.2.2 ()
-  norm_num [total, D, E] at h1 h2
+  norm_num [total, dotProduct, D, E] at h1 h2
   cases i <;>
     norm_num [Menu.returnOf, Menu.row, Routing.before, Routing.coarse, β, D, E,
-      expectedBill, total, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf, fair, flow,
-      FinDist.finMixture, FinDist.pure, w, v] <;> linarith
+      expectedBill, total, dotProduct, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf,
+      fair, flow, FinDist.finMixture, FinDist.pure, w, v] <;> linarith
 
 def matched (i : Bool) : (D i).Plan (D i).plant.signal :=
   ⟨fun s a ↦ if a = s then 1 else 0, allowed i _ _
@@ -96,14 +97,14 @@ theorem informed (i : Bool) (x : (D i).Plan (D i).plant.signal) :
   have d := x.property.1 false true
   cases i <;>
     norm_num [Menu.returnOf, Menu.row, Routing.after, β, D, E,
-      expectedBill, total, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf,
+      expectedBill, total, dotProduct, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf,
       fair, flow, FinDist.pure, v] <;> linarith
 
 theorem exact_informed (i : Bool) :
     (D i).after.returnOf β v (matched i) = v i := by
   cases i <;>
     norm_num [Menu.returnOf, Menu.row, Routing.after, β, D, E,
-      expectedBill, total, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf,
+      expectedBill, total, dotProduct, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe, FinDist.pmf,
       fair, flow, FinDist.pure, v, matched]
 
 theorem exact_value (i : Bool) : premium D β hb i = 1 / 2 := by
