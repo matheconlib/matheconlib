@@ -70,6 +70,14 @@ example (hμ : 0 < d.expect f) {p q : ℕ → ℝ} (h0 : p 0 = 0) (n : ℕ)
 
 /-! ## Fractional cutoff and relocated event bounds -/
 
+example {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
+    p * t - d.expect (fun a ↦ max (t - f a) 0) ≤ d.bottomMass f p :=
+  d.mul_sub_expect_hinge_le_bottomMass f hp t
+
+example {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ t : ℝ, d.probEvent {a | f a < t} ≤ p ∧ p ≤ d.probEvent {a | f a ≤ t} :=
+  d.exists_bottomMass_cutoff f hp
+
 example {p t : ℝ} (hl : d.probEvent {a | f a < t} ≤ p)
     (hu : p ≤ d.probEvent {a | f a ≤ t}) :
     d.bottomMass f p = p * t - d.expect (fun a ↦ max (t - f a) 0) :=
