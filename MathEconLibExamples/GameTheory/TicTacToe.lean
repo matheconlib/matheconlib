@@ -6,6 +6,7 @@ Authors: Yaron Velner
 module
 
 public import MathEconLib.GameTheory.Strategic.Basic
+public import MathEconLib.GameTheory.Strategic.ZeroSum
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Fintype.Fin
@@ -43,6 +44,7 @@ pure Nash equilibrium has payoff zero for both players.
 * `xStrategy_payoff_nonneg`, `oStrategy_payoff_nonneg`: Nonnegative payoffs for the
   embedded strategies.
 * `ticTacToe_payoff_add_eq_zero`: The game's payoff sum is zero.
+* `ticTacToe_payoff_O_eq_neg`: The same fact in the zero-sum form `payoff O = -payoff X`.
 
 ## Main results
 
@@ -703,23 +705,23 @@ private theorem neverLoseProfile_isNash : ticTacToe.IsNash neverLoseProfile := b
 theorem ticTacToe_exists_isNash : ∃ σ : StrategyProfile, ticTacToe.IsNash σ :=
   ⟨neverLoseProfile, neverLoseProfile_isNash⟩
 
-/-- In every pure Nash equilibrium, both players receive zero payoff:
-each can secure a nonnegative payoff by switching to a never-lose strategy, and
-the game is zero-sum. -/
+/-- Player O's payoff is the negation of player X's, so tic-tac-toe is a zero-sum game. -/
+lemma ticTacToe_payoff_O_eq_neg : ticTacToe.payoff O = -ticTacToe.payoff X :=
+  funext fun σ ↦ by
+    have h := ticTacToe_payoff_add_eq_zero σ
+    rw [Pi.neg_apply]
+    linarith
+
+/-- In every pure Nash equilibrium, both players receive zero payoff: in a zero-sum game all Nash
+equilibria give player X the same payoff, and `neverLoseProfile` gives X zero. -/
 theorem ticTacToe_nash_payoffs_eq_zero
     (σ : StrategyProfile) (hσ : ticTacToe.IsNash σ) :
     ticTacToe.payoff X σ = 0 ∧ ticTacToe.payoff O σ = 0 := by
-  rw [StrategicGame.isNash_iff] at hσ
-  have hx : 0 ≤ ticTacToe.payoff X σ :=
-    le_trans (by
-      convert xStrategy_payoff_nonneg (σ O) using 2
-      funext p; fin_cases p <;> simp [X, O]) (hσ X (asStrategy xStrategy))
-  have ho : 0 ≤ ticTacToe.payoff O σ :=
-    le_trans (by
-      convert oStrategy_payoff_nonneg (σ X) using 2
-      funext p; fin_cases p <;> simp [X, O]) (hσ O (asStrategy oStrategy))
-  constructor <;> linarith [ticTacToe_payoff_add_eq_zero σ]
-
+  have hx : ticTacToe.payoff X σ = 0 :=
+    (ticTacToe.payoff_zero_eq_of_isNash_of_zeroSum ticTacToe_payoff_O_eq_neg hσ
+      neverLoseProfile_isNash).trans neverLoseProfile_payoff_eq_zero.1
+  refine ⟨hx, ?_⟩
+  rw [ticTacToe_payoff_O_eq_neg, Pi.neg_apply, hx, neg_zero]
 
 end MathEconLibExamples.GameTheory.TicTacToe
 end

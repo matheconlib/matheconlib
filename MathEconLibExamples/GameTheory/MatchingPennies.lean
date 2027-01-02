@@ -6,6 +6,7 @@ Authors: Daniel Lyng
 module
 
 public import MathEconLib.GameTheory.Strategic.Existence
+public import MathEconLib.GameTheory.Strategic.Mixed.ZeroSum
 
 /-!
 # Matching pennies and its unique mixed Nash equilibrium
@@ -26,6 +27,8 @@ giving each player expected payoff zero.
 
 * `matchingPennies_exists_mixedNash`: Matching pennies admits a mixed Nash equilibrium.
 * `matchingPennies_uniform_is_mixed_nash`: Uniform randomization is a mixed Nash equilibrium.
+* `matchingPennies_uniform_saddle`: The uniform profile is a saddle point of player 0's expected
+  payoff.
 * `matchingPennies_mixed_nash_unique`: Every mixed Nash equilibrium is the uniform profile.
 * `matchingPennies_no_pure_nash`: No pure Nash equilibrium exists.
 
@@ -151,6 +154,23 @@ theorem matchingPennies_uniform_is_mixed_nash :
   intro i τ
   fin_cases i <;>
     simp [expectedPayoff_p0_closed, expectedPayoff_p1_closed, headsBias, uniformProfile, p0, p1]
+
+/-- Player 1's payoff is the negation of player 0's. -/
+lemma matchingPennies_payoff_p1_eq_neg :
+    matchingPennies.payoff p1 = -matchingPennies.payoff p0 := by
+  funext s
+  simp only [p0, p1, Pi.neg_apply, Fin.isValue, ite_true, one_ne_zero, ite_false]
+  split_ifs <;> norm_num
+
+/-- The uniform profile is a saddle point of player 0's expected payoff: player 0 cannot raise it
+and player 1 cannot lower it by changing their mixed action. -/
+theorem matchingPennies_uniform_saddle :
+    (∀ τ, matchingPennies.finiteExpectedPayoff p0 (Function.update uniformProfile p0 τ) ≤
+      matchingPennies.finiteExpectedPayoff p0 uniformProfile) ∧
+    ∀ τ, matchingPennies.finiteExpectedPayoff p0 uniformProfile ≤
+      matchingPennies.finiteExpectedPayoff p0 (Function.update uniformProfile p1 τ) :=
+  (matchingPennies.isFiniteMixedNash_iff_saddle_of_zeroSum matchingPennies_payoff_p1_eq_neg _).1
+    matchingPennies_uniform_is_mixed_nash
 
 /-- Every mixed Nash equilibrium of matching pennies is the uniform profile. -/
 theorem matchingPennies_mixed_nash_unique
