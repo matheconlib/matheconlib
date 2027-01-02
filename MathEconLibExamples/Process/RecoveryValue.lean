@@ -50,18 +50,18 @@ private theorem flatten_cost (π : FinDist S) (c : S → I → ℝ) (p : S → F
     (x : V → I → ℝ) :
     total (fun vi : V × I ↦ ∑ s, π.pmf s * (p s).pmf vi.1 * c s vi.2) (Function.uncurry x) =
       expectedBill π c p x := by
-  unfold total expectedBill
+  unfold total dotProduct expectedBill
   simp only [Finset.sum_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro s _
   rw [Fintype.sum_prod_type]
-  simp only [Function.uncurry_apply_pair, total, Finset.mul_sum, mul_assoc]
+  simp only [Function.uncurry_apply_pair, total, dotProduct, Finset.mul_sum, mul_assoc]
 
 private theorem select_row [DecidableEq V] (v : V) (r : I → ℝ) (x : V → I → ℝ) :
     total (fun vi : V × I ↦ if vi.1 = v then r vi.2 else 0) (Function.uncurry x) =
       total r (x v) := by
-  simp [total, Fintype.sum_prod_type_right]
+  simp [total, dotProduct, Fintype.sum_prod_type_right]
 
 /-- Finite noisy recovery has an optimum whenever feasible at nonnegative prices.
 No lower probability bound or bounded feasible set is required. -/
