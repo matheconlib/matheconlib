@@ -65,6 +65,7 @@ import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
+import MathEconLibTest.ForMathlib.Analysis.Convex.DotProduct
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
@@ -171,6 +172,14 @@ import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
 import MathEconLibTest.Preferences.PublicImport
 import MathEconLibTest.Pricing.Compatibility
+import MathEconLibTest.Pricing.SingleParameter.BeckerCrime
+import MathEconLibTest.Pricing.SingleParameter.Compatibility
+import MathEconLibTest.Pricing.SingleParameter.PublicImport
+import MathEconLibTest.Pricing.ValueDistribution.Compatibility
+import MathEconLibTest.Pricing.ValueDistribution.Examples
+import MathEconLibTest.Pricing.ValueDistribution.StochasticDominancePublicImport
+import MathEconLibTest.Pricing.ValueDistribution.UniformPricing
+import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
@@ -188,6 +197,7 @@ import MathEconLibTest.Probability.FinDistRewardVariance
 import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistTotalVariation
+import MathEconLibTest.Probability.FinDistTotalVariationEvent
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ShortfallSlack
@@ -204,13 +214,6 @@ import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
-import MathEconLibTest.SingleParameter.BeckerCrime
-import MathEconLibTest.SingleParameter.Compatibility
 import MathEconLibTest.Statistics.LinearRegression
-import MathEconLibTest.ValueDistribution.Compatibility
-import MathEconLibTest.ValueDistribution.Examples
-import MathEconLibTest.ValueDistribution.StochasticDominancePublicImport
-import MathEconLibTest.ValueDistribution.UniformPricing
-import MathEconLibTest.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
