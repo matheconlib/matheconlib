@@ -25,6 +25,8 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
   (strictly) preferred to `y`.
 * `SingleCrossing R`: for actions `x ≤ y` and parameters `t ≤ t'`, a weak (strict) preference
   for `y` over `x` at `t` persists at `t'`.
+* `StrictSingleCrossing R`: for actions `x < y` and parameters `t < t'`, a weak preference
+  for `y` over `x` at `t` becomes strict at `t'`.
 
 ## Main statements
 
@@ -40,6 +42,9 @@ real-valued objectives, this happens exactly when every `R t` is quasisupermodul
 * `Quasisupermodular.isSublattice_maximizers`: maximizers on a sublattice form a sublattice.
 * `monotone_of_maximizers_eq_singleton`: unique maximizers on rising feasible sets rise with the
   parameter.
+* `StrictSingleCrossing.le_of_mem_maximizers`: each lower-parameter maximizer lies below each
+  higher-parameter maximizer when the parameter strictly rises.
+* `StrictSingleCrossing.monotone_selection`: the Monotone Selection Theorem (Theorem 4′).
 * `exists_least_monotone_maximizer_extension`, `exists_greatest_monotone_maximizer_extension`:
   pointwise extremal monotone optimal extensions of monotone optimal observations, under complete
   quasisupermodular preferences with single crossing and nonempty finite menus rising in the
@@ -56,9 +61,9 @@ strong-set-order comparison assumes no finiteness, completeness of the lattice, 
 
 The paper states its conditions for real-valued objectives. Here they are stated for preferences,
 and the strict clauses use strict preference `≺[R]`. `quasisupermodular_ofUtility_iff` and
-`singleCrossing_ofUtility_iff` recover the paper's `≤` and `<` clauses for value functions. The
-`strict` clause of `SingleCrossing` is part of the paper's single crossing property. It is weaker
-than the paper's separate *strict* single crossing property, which is not formalized here.
+`singleCrossing_ofUtility_iff` recover the paper's `≤` and `<` clauses for value functions.
+`SingleCrossing.strict` propagates a strict preference, while `strictSingleCrossing_ofUtility_iff`
+characterizes the weak-to-strict condition for value functions.
 
 Sufficiency does not need complete preferences, but it compares maximizers in this sense, not
 maximal alternatives. When either feasible set has no maximizer, its conclusion holds trivially.
@@ -68,13 +73,14 @@ necessity lemmas therefore assume monotonicity on sublattices only. Without comp
 necessity fails: the test file `MathEconLibTest/ComparativeStatics/Counterexamples.lean` gives an
 incomplete preference whose maximizers rise although it is not quasisupermodular.
 
-`SingleCrossing` uses the weak binders `x ≤ y` and `t ≤ t'`, so actions and parameters need only
-preorders.
+The crossing predicates use preorders on actions and parameters. The all-pairs comparison uses a
+lattice on actions for the meet and join, and the selection theorem uses a partial order on
+parameters so that a weak parameter comparison is strict or an equality.
 
 ## References
 
 Paul Milgrom and Chris Shannon (1994), *Monotone Comparative Statics*, *Econometrica* **62**(1),
-157–180, Theorem 4. [DOI: 10.2307/2951479](https://doi.org/10.2307/2951479).
+157–180, Theorems 4 and 4′. [DOI: 10.2307/2951479](https://doi.org/10.2307/2951479).
 
 The Milgrom–Shannon characterization and its original corollaries were ported from the linked
 [formalization](https://github.com/Arthur742Ramos/milgrom-shannon-monotonicity-lean/tree/50a69ed78003a84ea849ed72dd24e0146829c4a6)
@@ -114,6 +120,11 @@ structure SingleCrossing [Preorder X] [Preorder T] (R : T → Preference X) : Pr
   /-- A strict preference for the larger action persists as the parameter rises. -/
   strict : ∀ ⦃x y : X⦄ ⦃t t' : T⦄, x ≤ y → t ≤ t' → x ≺[R t] y → x ≺[R t'] y
 
+/-- Strict single crossing (Milgrom and Shannon, 1994, p. 160): if `x < y` and `t < t'`,
+a weak preference for `y` over `x` at `t` becomes strict at `t'`. -/
+def StrictSingleCrossing [Preorder X] [Preorder T] (R : T → Preference X) : Prop :=
+  ∀ ⦃x y : X⦄ ⦃t t' : T⦄, x < y → t < t' → x ≼[R t] y → x ≺[R t'] y
+
 /-- Quasisupermodularity of a value function, in the paper's `≤` and `<` form. -/
 theorem quasisupermodular_ofUtility_iff [Lattice X] [Preorder V] {u : X → V} :
     Quasisupermodular (Preference.ofUtility u) ↔
@@ -127,6 +138,13 @@ theorem singleCrossing_ofUtility_iff [Preorder X] [Preorder T] [Preorder V] {f :
       (∀ ⦃x y : X⦄ ⦃t t' : T⦄, x ≤ y → t ≤ t' → f x t ≤ f y t → f x t' ≤ f y t') ∧
         ∀ ⦃x y : X⦄ ⦃t t' : T⦄, x ≤ y → t ≤ t' → f x t < f y t → f x t' < f y t' := by
   simp only [singleCrossing_iff, Preference.ofUtility_le_iff, Preference.ofUtility_lt_iff]
+
+/-- The weak-to-strict form of single crossing for a parameterized value function. -/
+theorem strictSingleCrossing_ofUtility_iff [Preorder X] [Preorder T] [Preorder V]
+    {f : X → T → V} :
+    (StrictSingleCrossing fun t ↦ Preference.ofUtility (f · t)) ↔
+      ∀ ⦃x y : X⦄ ⦃t t' : T⦄, x < y → t < t' → f x t ≤ f y t → f x t' < f y t' := by
+  simp only [StrictSingleCrossing, Preference.ofUtility_le_iff, Preference.ofUtility_lt_iff]
 
 /-- A constant family of preferences has the single crossing property. -/
 theorem singleCrossing_const [Preorder X] [Preorder T] (R : Preference X) :
@@ -383,6 +401,32 @@ theorem exists_greatest_monotone_maximizer_extension {R : T → CompletePreferen
   exact hmax (a := z) ⟨fun _ _ h ↦ hz h, hzD, hzmem⟩
 
 end Preorder
+
+/-- Under strict single crossing, each maximizer at the lower parameter lies below each
+maximizer at the higher parameter when the menus rise in the strong set order.
+Quasisupermodularity is needed only at the higher parameter. -/
+theorem StrictSingleCrossing.le_of_mem_maximizers [Preorder T] {R : T → Preference X}
+    (hc : StrictSingleCrossing R) {t t' : T} (ht : t < t')
+    (hq : Quasisupermodular (R t')) {S S' : Set X} (hS : StrongSetLE S S') {x y : X}
+    (hx : x ∈ maximizers (R t) S) (hy : y ∈ maximizers (R t') S') : x ≤ y := by
+  rw [mem_maximizers] at hx hy
+  by_contra hxy
+  have hmeet : x ⊓ y < x :=
+    lt_of_le_not_ge inf_le_left fun h ↦ hxy (h.trans inf_le_right)
+  have hgain := hc hmeet ht (hx.2 _ (hS.inf_mem hx.1 hy.1))
+  exact (hq.strict x y hgain).2 (hy.2 _ (hS.sup_mem hx.1 hy.1))
+
+/-- **Monotone Selection Theorem** (Milgrom and Shannon, 1994, Theorem 4′). Every supplied
+maximizer selection is monotone under strict single crossing, quasisupermodularity and
+strongly ordered menus, even when maximizers tie. -/
+theorem StrictSingleCrossing.monotone_selection [PartialOrder T] {R : T → Preference X}
+    (hc : StrictSingleCrossing R) (hq : ∀ t, Quasisupermodular (R t)) {S : T → Set X}
+    (hS : ∀ ⦃t t' : T⦄, t < t' → StrongSetLE (S t) (S t')) {x : T → X}
+    (hx : ∀ t, x t ∈ maximizers (R t) (S t)) : Monotone x := by
+  intro t t' ht
+  rcases lt_or_eq_of_le ht with ht | rfl
+  · exact hc.le_of_mem_maximizers ht (hq t') (hS ht) (hx t) (hx t')
+  · exact le_rfl
 
 end Lattice
 
