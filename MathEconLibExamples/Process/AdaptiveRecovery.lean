@@ -59,7 +59,7 @@ def Best (G : W × J → I → ℝ) (H : R → I → ℝ) (d : W × J → ℝ)
 private theorem row (i j : I) (x : I → ℝ) [DecidableEq I] :
     total (fun k ↦ (if k = i then 1 else 0) - (if k = j then 1 else 0)) x =
       x i - x j := by
-  simp [total, sub_mul, Finset.sum_sub_distrib]
+  simp [total, dotProduct, sub_mul, Finset.sum_sub_distrib]
 
 /-- Any feasible report structure has an attaining optimum for nonnegative costs.
 Neither uniqueness nor a compact feasible region is required. -/
@@ -92,7 +92,7 @@ theorem best_exists [Finite W] [Finite S] [Finite J] [Finite R]
       · change total (L (s, t, k)) z ≤ 0
         by_cases e : o s = o t
         · simp only [L, ite_eq_left e, row, h s t e k, sub_self, le_refl]
-        · simp [L, e, total]
+        · simp [L, e, total, dotProduct]
   obtain ⟨y, _, _, hy, _, _, _, _, hm⟩ := least_recovery ((he x).mpr ⟨hx, ho⟩) hc
   exact ⟨y, ((he y).mp hy).1, ((he y).mp hy).2, fun z hz h ↦ hm z ((he z).mpr ⟨hz, h⟩)⟩
 
@@ -138,31 +138,31 @@ theorem reserve_or_dispatch :
     Best G H d 0 c a (fun _ ↦ ()) c ∧ Best G H d 0 c a id y ∧
       total c c - total c y = 1 := by
   intro a G H d c y
-  have bill (z : Option Bool → ℝ) : total c z = z none := by simp [total, c]
+  have bill (z : Option Bool → ℝ) : total c z = z none := by simp [total, dotProduct, c]
   have closed (z : Option Bool → ℝ) (hz : Secures G H d 0 z) : z (some false) ≤ 0 := by
-    simpa [total, H] using hz.2.2 ()
+    simpa [total, dotProduct, H] using hz.2.2 ()
   refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩, ⟨⟨?_, ?_, ?_⟩, agrees_id _ _, ?_⟩, ?_⟩
   · intro i
     unfold c; split <;> norm_num
   · rintro ⟨s, _⟩
-    cases s <;> norm_num [G, d, c, total, Fintype.sum_option]
+    cases s <;> norm_num [G, d, c, total, dotProduct, Fintype.sum_option]
   · intro r
-    simp [H, total, c]
+    simp [H, total, dotProduct, c]
   · intro s t _ k
     simp [a, c]
   · intro z hz ho
     have hd := hz.2.1 (true, ())
     have ht : z (some true) = z (some false) := ho true false rfl ()
-    norm_num [G, d, total, Fintype.sum_option] at hd
+    norm_num [G, d, total, dotProduct, Fintype.sum_option] at hd
     rw [bill, bill]
     change 1 ≤ z none
     linarith [closed z hz]
   · intro i
     unfold y; split <;> norm_num
   · rintro ⟨s, _⟩
-    cases s <;> norm_num [G, d, y, total, Fintype.sum_option]
+    cases s <;> norm_num [G, d, y, total, dotProduct, Fintype.sum_option]
   · intro r
-    simp [H, total, y]
+    simp [H, total, dotProduct, y]
   · intro z hz _
     rw [bill, bill]
     exact hz.1 none
