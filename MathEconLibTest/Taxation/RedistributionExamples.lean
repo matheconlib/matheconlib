@@ -40,4 +40,20 @@ theorem threeBrackets_mixing_lt_pin :
     ∑ i, threeBrackets.tax ((mixing *ᵥ ![0, 4]) i) < ∑ i, threeBrackets.tax (![0, 4] i) :=
   threeBrackets_mixing_lt
 
+theorem sum_sq_sub_sum_sq_mulVec_pin {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n ℝ} (hA : A ∈ doublyStochastic ℝ n) (x : n → ℝ) :
+    ∑ j, x j ^ 2 - ∑ i, (A *ᵥ x) i ^ 2 = ∑ i, ∑ j, A i j * (x j - (A *ᵥ x) i) ^ 2 :=
+  sum_sq_sub_sum_sq_mulVec hA x
+
+theorem mixing_sum_sq_sub_pin :
+    ∑ j, ![(0 : ℝ), 4] j ^ 2 - ∑ i, (mixing *ᵥ ![0, 4]) i ^ 2 = 6 :=
+  mixing_sum_sq_sub
+
+theorem collapse_row_sum_pin (i : Fin 2) : ∑ j, collapse i j = 1 :=
+  collapse_row_sum i
+
+theorem collapse_sum_sq_lt_pin :
+    ∑ j, ![(1 : ℝ), 0] j ^ 2 < ∑ i, (collapse *ᵥ ![1, 0]) i ^ 2 :=
+  collapse_sum_sq_lt
+
 end MathEconLibTest.Taxation.RedistributionExamples

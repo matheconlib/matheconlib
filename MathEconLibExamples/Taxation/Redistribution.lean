@@ -25,6 +25,11 @@ old ones and the total is preserved. Under a convex tax the total tax cannot ris
 * `mixing`, which keeps three quarters of each income and passes one quarter to the other
   taxpayer, sends `0, 4` to `1, 3`. Under `threeBrackets` the total tax falls from `4/5` to
   `2/5` (`threeBrackets_mixing_lt`), the same total as equal sharing at `2, 2`.
+
+For the square the loss is exact: the sum of squares falls by `∑ i, ∑ j, A i j * (x j - y i) ^ 2`,
+where `y = A *ᵥ x` (`sum_sq_sub_sum_sq_mulVec`), which is `6` for `mixing` on `0, 4`
+(`mixing_sum_sq_sub`). The column sums matter: `collapse`, whose rows alone sum to one, sends
+`1, 0` to `1, 1` and raises the sum of squares (`collapse_sum_sq_lt`).
 -/
 
 @[expose] public noncomputable section
@@ -76,5 +81,41 @@ theorem threeBrackets_mixing_lt :
   rw [mixing_mulVec]
   norm_num [Fin.sum_univ_two, threeBrackets_tax_one, threeBrackets_tax_three,
     threeBrackets_tax_four]
+
+/-- The sum of squares falls by the weighted squared distances between old and new incomes. -/
+theorem sum_sq_sub_sum_sq_mulVec {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℝ}
+    (hA : A ∈ doublyStochastic ℝ n) (x : n → ℝ) :
+    ∑ j, x j ^ 2 - ∑ i, (A *ᵥ x) i ^ 2 = ∑ i, ∑ j, A i j * (x j - (A *ᵥ x) i) ^ 2 := by
+  obtain ⟨-, hrow, hcol⟩ := mem_doublyStochastic_iff_sum.1 hA
+  have hi (i : n) : ∑ j, A i j * (x j - (A *ᵥ x) i) ^ 2 =
+      ∑ j, A i j * x j ^ 2 - (A *ᵥ x) i ^ 2 := by
+    have hy : ∑ j, A i j * x j = (A *ᵥ x) i := rfl
+    calc ∑ j, A i j * (x j - (A *ᵥ x) i) ^ 2
+        = ∑ j, A i j * x j ^ 2 - 2 * (A *ᵥ x) i * ∑ j, A i j * x j +
+            (A *ᵥ x) i ^ 2 * ∑ j, A i j := by
+          rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+          exact Finset.sum_congr rfl fun j _ ↦ by ring
+      _ = ∑ j, A i j * x j ^ 2 - (A *ᵥ x) i ^ 2 := by
+          rw [hy, hrow i]
+          ring
+  simp only [hi, Finset.sum_sub_distrib]
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_mul, hcol, one_mul]
+
+/-- The loss for `mixing` on `0, 4`: `16 - (1 + 9) = 6`. -/
+theorem mixing_sum_sq_sub :
+    ∑ j, ![(0 : ℝ), 4] j ^ 2 - ∑ i, (mixing *ᵥ ![0, 4]) i ^ 2 = 6 := by
+  rw [mixing_mulVec]
+  norm_num [Fin.sum_univ_two]
+
+/-- Both new incomes are the first old one: the rows sum to one, the columns do not. -/
+def collapse : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; 1, 0]
+
+theorem collapse_row_sum (i : Fin 2) : ∑ j, collapse i j = 1 := by
+  fin_cases i <;> norm_num [collapse, Fin.sum_univ_two]
+
+theorem collapse_sum_sq_lt :
+    ∑ j, ![(1 : ℝ), 0] j ^ 2 < ∑ i, (collapse *ᵥ ![1, 0]) i ^ 2 := by
+  norm_num [collapse, mulVec, dotProduct, Fin.sum_univ_two]
 
 end MathEconLibExamples.Taxation.Redistribution
