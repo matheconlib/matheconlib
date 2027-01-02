@@ -57,6 +57,7 @@ public import MathEconLibExamples.Econometrics.DiDUnified
 public import MathEconLibExamples.Econometrics.DiDWeighted
 public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.Encouragement
+public import MathEconLibExamples.Econometrics.ForecastCombination
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification

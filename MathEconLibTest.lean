@@ -61,6 +61,7 @@ import MathEconLibTest.Econometrics.DiDModules
 import MathEconLibTest.Econometrics.DiDSensitivity
 import MathEconLibTest.Econometrics.DiDSharedControl
 import MathEconLibTest.Econometrics.DualRepresentation
+import MathEconLibTest.Econometrics.ForecastCombination
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
