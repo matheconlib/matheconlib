@@ -195,6 +195,8 @@ import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ShortfallSlack
 import MathEconLibTest.Probability.Uniform
+import MathEconLibTest.PublicChoice.Niskanen
+import MathEconLibTest.PublicChoice.NiskanenExamples
 import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
 import MathEconLibTest.RevealedPreference.Examples
