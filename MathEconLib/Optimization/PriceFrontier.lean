@@ -101,11 +101,6 @@ noncomputable def bill (l : ℝ × ℝ) (t : ℝ) : ℝ := l.1 + t * l.2
 def Active (L : Finset (ℝ × ℝ)) (t : ℝ) (l : ℝ × ℝ) : Prop :=
   l ∈ L ∧ ∀ k ∈ L, bill l t ≤ bill k t
 
-private theorem affine {K : Type*} [Fintype K] (a w r : K → ℝ) (z : ℝ) :
-    dotProduct (a + z • w) r = dotProduct a r + z * dotProduct w r := by
-  simp only [dotProduct, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul,
-    mul_assoc, Finset.sum_add_distrib, Finset.mul_sum]
-
 /-- At every feasible step the optimal return is attained and equals the
 least affine bill. Every line comes from actual supporting prices. -/
 theorem frontier (hp : Supports A S c p q) (b u : R → ℝ) (d v : J → ℝ) :
@@ -123,7 +118,7 @@ theorem frontier (hp : Supports A S c p q) (b u : R → ℝ) (d v : J → ℝ) :
     (dotProduct b w.1 + dotProduct d w.2, dotProduct u w.1 + dotProduct v w.2)
   have price (w : (R → ℝ) × (J → ℝ)) (t : ℝ) :
       dotProduct (b + t • u) w.1 + dotProduct (d + t • v) w.2 = bill (line w) t := by
-    rw [affine, affine]
+    simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]
     unfold bill line
     ring
   refine ⟨F.image line, hn.image _, Finset.card_image_le.trans hcard, ?_, ?_⟩
@@ -154,17 +149,14 @@ theorem exactAt_iff_bill {b u : R → ℝ} {d v : J → ℝ} {t : ℝ} {x : I �
         dotProduct u p + dotProduct v q) t := by
   have e : dotProduct (b + t • u) p + dotProduct (d + t • v) q =
       bill (dotProduct b p + dotProduct d q, dotProduct u p + dotProduct v q) t := by
-    rw [affine, affine]
+    simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]
     simp only [bill]
     ring
   rw [← e]
   constructor
   · rintro ⟨_, y, hy, hpy⟩
-    exact le_antisymm (weak_mixed hx hp) (hpy.certificate.2.ge.trans (ho y hy))
+    exact hp.eq_of_optimal_of_eq hx ho hy hpy.certificate.2
   · intro he
-    refine ⟨ht, x, hx, (globalQuote_iff_probes hx).mp ?_⟩
-    intro _ _ _ hz
-    rw [he]
-    exact sub_le_sub (weak_mixed hz hp) le_rfl
+    exact ⟨ht, x, hx, hp.passesProbes hx he⟩
 
 end MathEconLib.Optimization.PriceFrontier
