@@ -68,6 +68,7 @@ import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
 import MathEconLibTest.Econometrics.SyntheticDiD
 import MathEconLibTest.Econometrics.SyntheticDiDAdoption
+import MathEconLibTest.Econometrics.SyntheticDiDApproximateEstimates
 import MathEconLibTest.Econometrics.SyntheticDiDClosedForm
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
