@@ -31,6 +31,7 @@ expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum
 ## Main statements
 
 * `FinDist.expect_add`: Additivity of expectation.
+* `FinDist.expect_finset_sum`: Expectation commutes with a finite sum of payoffs.
 * `FinDist.expect_sub`: Expectation commutes with subtraction.
 * `FinDist.expect_mixture`: Expectation of a binary mixture.
 * `FinDist.expect_finMixture`: Expectation of a finite mixture.
@@ -86,6 +87,12 @@ lemma expect_const (d : FinDist α) (c : V) : d.expect (fun _ ↦ c) = c := by
 lemma expect_add (d : FinDist α) (f g : α → V) :
     d.expect (f + g) = d.expect f + d.expect g := by
   simp only [expect, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+
+/-- Expectation commutes with a finite sum of payoffs. -/
+lemma expect_finset_sum {ι : Type*} (d : FinDist α) (s : Finset ι) (f : ι → α → V) :
+    d.expect (fun a ↦ ∑ i ∈ s, f i a) = ∑ i ∈ s, d.expect (f i) := by
+  simp only [expect_eq_sum, Finset.smul_sum]
+  exact Finset.sum_comm
 
 /-- Adding a constant to every outcome adds that constant to the expectation. -/
 lemma expect_const_add (d : FinDist α) (c : V) (f : α → V) :
