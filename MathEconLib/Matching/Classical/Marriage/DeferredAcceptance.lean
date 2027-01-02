@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers, Sven Hardy Benson
+Authors: Scott Duke Kominers, Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -119,26 +119,31 @@ theorem gs_women_improve (R : Set (M × W)) (w : W) :
       exact mkt.le_bestW_of_mem
         (mkt.some_mem_menuW.mpr (mkt.gs_held_proposes_next hh))
 
+/-- When a run rejects a pair outside the seed, the woman strictly prefers her
+current best option to that man. The best option may be to remain unmatched. -/
+theorem gs_iterate_rejected_below_holding (n : ℕ) {R₀ : Set (M × W)} {m : M} {w : W}
+    (hR : (m, w) ∈ mkt.gsStep^[n] R₀) (hseed : (m, w) ∉ R₀) :
+    mkt.ltW w (some m) (mkt.bestW w (mkt.gsProposals (mkt.gsStep^[n] R₀))) := by
+  let := mkt.prefW w
+  induction n with
+  | zero => exact (hseed hR).elim
+  | succ n ih =>
+      rw [Function.iterate_succ_apply'] at hR ⊢
+      apply lt_of_lt_of_le _ (mkt.gs_women_improve (mkt.gsStep^[n] R₀) w)
+      rcases hR with hR | ⟨hp, hnh⟩
+      · exact ih hR
+      · have hle : some m ≤ mkt.bestW w (mkt.gsProposals (mkt.gsStep^[n] R₀)) :=
+          mkt.le_bestW_of_mem (mkt.some_mem_menuW.mpr hp)
+        exact lt_of_le_of_ne hle (fun heq => hnh ⟨hp, heq⟩)
+
 /-- Every rejected man lies strictly below the woman's current best proposal.
 This is the classical invariant that prevents a rejected pair from blocking
 the terminal matching. -/
 theorem gs_rejected_below_holding (n : ℕ) {m : M} {w : W}
     (hR : (m, w) ∈ mkt.gsRejected n) :
     mkt.ltW w (some m)
-      (mkt.bestW w (mkt.gsProposals (mkt.gsRejected n))) := by
-  let := mkt.prefW w
-  revert hR
-  induction n with
-  | zero => intro hR; exact False.elim hR
-  | succ n ih =>
-      intro hR
-      rw [mkt.gsRejected_succ] at hR ⊢
-      apply lt_of_lt_of_le _ (mkt.gs_women_improve (mkt.gsRejected n) w)
-      rcases hR with hR | ⟨hp, hnh⟩
-      · exact ih hR
-      · have hle : some m ≤ mkt.bestW w (mkt.gsProposals (mkt.gsRejected n)) :=
-          mkt.le_bestW_of_mem (mkt.some_mem_menuW.mpr hp)
-        exact lt_of_le_of_ne hle (fun heq => hnh ⟨hp, heq⟩)
+      (mkt.bestW w (mkt.gsProposals (mkt.gsRejected n))) :=
+  mkt.gs_iterate_rejected_below_holding n hR (by simp)
 
 /-! ## The classical first-rejection argument -/
 
@@ -294,28 +299,43 @@ theorem gs_exists_terminal :
   change mkt.gsStep (mkt.gsStep^[n] ∅) = mkt.gsStep^[n] ∅
   exact (Function.iterate_succ_apply' mkt.gsStep n ∅).symm.trans hn
 
+/-- Every blocking pair at a terminal round of a seeded run belongs to the initial history. -/
+theorem gsMatchingAt_blockingPair_mem_seed (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀)) {m : M} {w : W}
+    (hblock : mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) m w) :
+    (m, w) ∈ R₀ := by
+  classical
+  have hrej : (m, w) ∈ mkt.gsStep^[n] R₀ := by
+    by_contra hnot
+    let := mkt.prefM m
+    have hle : some w ≤ mkt.bestM m (mkt.gsStep^[n] R₀)ᶜ :=
+      mkt.le_bestM_of_mem (mkt.some_mem_menuM.mpr hnot)
+    exact (not_lt_of_ge hle) hblock.1
+  by_contra hseed
+  let := mkt.prefW w
+  exact (lt_asymm (mkt.gs_iterate_rejected_below_holding n hrej hseed)) hblock.2
+
+/-- A seeded terminal matching is stable in the original market exactly when no
+pair in its initial rejection history blocks it. -/
+theorem stable_gsMatchingAt_iterate_iff (n : ℕ) (R₀ : Set (M × W))
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] R₀)) :
+    mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) ↔
+      ∀ p ∈ R₀, ¬ mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] R₀) hn) p.1 p.2 := by
+  constructor
+  · intro h p _
+    exact h.2.1 p.1 p.2
+  · intro h
+    refine ⟨⟨fun _ ↦ mkt.none_le_bestM _ _, fun _ ↦ mkt.none_le_bestW _ _⟩, ?_⟩
+    apply (mkt.unblocked_iff_no_blockingPair _).mpr
+    intro m w hblock
+    exact h (m, w) (mkt.gsMatchingAt_blockingPair_mem_seed n R₀ hn hblock) hblock
+
 /-- Every terminal round reached from the empty rejection history gives a
 stable matching. This proof uses the classical holding invariant. -/
 theorem stable_gsMatchingAt (n : ℕ)
     (hn : IsFixedPt mkt.gsStep (mkt.gsRejected n)) :
-    mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsRejected n) hn) := by
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · intro m
-    exact mkt.none_le_bestM m _
-  · intro w
-    exact mkt.none_le_bestW w _
-  · apply (mkt.unblocked_iff_no_blockingPair _).mpr
-    intro m w hblock
-    have hrej : (m, w) ∈ mkt.gsRejected n := by
-      classical
-      by_contra hnot
-      let := mkt.prefM m
-      have hle : some w ≤ mkt.bestM m (mkt.gsRejected n)ᶜ :=
-        mkt.le_bestM_of_mem (mkt.some_mem_menuM.mpr hnot)
-      exact (not_lt_of_ge hle) hblock.1
-    let := mkt.prefW w
-    have hlt := mkt.gs_rejected_below_holding n hrej
-    exact (lt_asymm hlt) hblock.2
+    mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsRejected n) hn) :=
+  (mkt.stable_gsMatchingAt_iterate_iff n ∅ hn).2 (by simp)
 
 /-- The classical first-rejection invariant yields man-optimality. -/
 theorem gsMatchingAt_manOptimal (n : ℕ)

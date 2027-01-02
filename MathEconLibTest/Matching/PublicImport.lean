@@ -101,6 +101,13 @@ example (n : ℕ) {ν : M ≃. W} (hν : mkt.IsStableMatching ν) :
     ∀ p ∈ mkt.gsRejected n, p ∉ mkt.graphOf ν :=
   mkt.gs_rejected_not_mem_stable n hν
 
+example (n : ℕ) (excluded : M × W)
+    (hn : IsFixedPt mkt.gsStep (mkt.gsStep^[n] ({excluded} : Set (M × W)))) :
+    mkt.IsStableMatching (mkt.gsMatchingAt (mkt.gsStep^[n] {excluded}) hn) ↔
+      ¬ mkt.IsBlockingPair (mkt.gsMatchingAt (mkt.gsStep^[n] {excluded}) hn)
+        excluded.1 excluded.2 := by
+  simpa using mkt.stable_gsMatchingAt_iterate_iff n {excluded} hn
+
 end SeededRejections
 
 section Improvements
