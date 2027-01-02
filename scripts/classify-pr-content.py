@@ -1,4 +1,4 @@
-"""Select content checks for a GitHub pull request's verified merge tree."""
+"""Select content checks for verified GitHub PR and merge-queue trees."""
 
 import json
 import re
@@ -57,16 +57,23 @@ def fenced_blocks(data):
     return blocks
 
 
-def classify(base, merge, head):
-    if not all(SHA.fullmatch(revision) for revision in (base, merge, head)):
+def classify(base, merge, head=None):
+    revisions = (base, merge) if head is None else (base, merge, head)
+    if not all(SHA.fullmatch(revision) for revision in revisions):
         raise ValueError("Expected full commit IDs")
-    if git("cat-file", "-t", head) != b"commit\n":
-        raise ValueError("Pull request head is not a commit")
     header = git("cat-file", "commit", merge).split(b"\n\n", 1)[0]
     parents = [line.removeprefix(b"parent ") for line in header.splitlines()
                if line.startswith(b"parent ")]
-    if parents != [base.encode(), head.encode()]:
-        raise ValueError("Unexpected merge commit parents")
+    if head is None:
+        # A queue candidate can take the short path when the event's exact base
+        # is its first parent, including in a shallow checkout.
+        if parents[:1] != [base.encode()]:
+            raise ValueError("Unexpected merge queue base")
+    else:
+        if git("cat-file", "-t", head) != b"commit\n":
+            raise ValueError("Pull request head is not a commit")
+        if parents != [base.encode(), head.encode()]:
+            raise ValueError("Unexpected merge commit parents")
 
     diff = git(
         "diff-tree", "--raw", "-r", "-z", "--no-commit-id", "--no-renames",
@@ -103,7 +110,8 @@ def main(args):
     route, prose_files = "full", []
     if len(args) == 3:
         try:
-            route, prose_files = classify(*args)
+            revisions = args[1:] if args[0] == "--merge-group" else args
+            route, prose_files = classify(*revisions)
         except (ValueError, OSError, subprocess.CalledProcessError):
             pass
     print(f"route={route}")
