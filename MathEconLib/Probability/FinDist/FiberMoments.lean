@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.Map
+import MathEconLib.Probability.FinDist.ConditionalProjection
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 
@@ -47,23 +48,9 @@ variable {J K : Type*} [Fintype J] (μ : FinDist J) [Fintype K] [DecidableEq K]
 theorem expect_mul_fiberMean (b : K → ℝ) :
     μ.expect (fun j ↦ p j * b (c j)) =
       (μ.map c).expect (fun k ↦ (μ.conditionalOnOrSelf {j | c j = k}).expect p * b k) := by
-  have hm (k : K) : (μ.map c).pmf k = μ.probEvent {j | c j = k} := by
-    rw [pmf_eq_coe, map_apply, probEvent_eq_sum_filter]
-    rfl
-  have he (k : K) :
-      μ.probEvent {j | c j = k} * (μ.conditionalOnOrSelf {j | c j = k}).expect p =
-        μ.expect (fun j ↦ if c j = k then p j else 0) :=
-    μ.probEvent_smul_expect_conditionalOnOrSelf {j | c j = k} p
-  rw [expect_eq_sum (μ.map c)]
-  simp only [hm, smul_eq_mul, ← mul_assoc, he]
-  simp only [expect_eq_sum, smul_eq_mul, Finset.sum_mul]
-  rw [Finset.sum_comm (s := (Finset.univ : Finset K))]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.sum_eq_single (c j)]
-  · simp [mul_assoc]
-  · intro k _ hk
-    simp [Ne.symm hk]
-  · simp
+  rw [expect_map]
+  simpa only [Function.comp_def, mul_comm] using
+    (μ.isFiberMean_conditionalOnOrSelf c p).expect_mul_eq b
 
 /-- Averaging the conditional means over labels recovers the original mean. -/
 theorem expect_fiberMean :
@@ -78,14 +65,9 @@ theorem expect_mul_sub_fiberMean :
     μ.expect (fun j ↦ p j * y j) - (μ.map c).expect (fun k ↦ P k * Y k) =
       μ.expect (fun j ↦ (p j - P (c j)) * (y j - Y (c j))) := by
   intro P Y
-  have hp : μ.expect (fun j ↦ p j * Y (c j)) = (μ.map c).expect (fun k ↦ P k * Y k) :=
-    μ.expect_mul_fiberMean c p Y
-  have hy : μ.expect (fun j ↦ P (c j) * y j) = (μ.map c).expect (fun k ↦ P k * Y k) := by
-    simpa only [P, Y, mul_comm] using μ.expect_mul_fiberMean c y P
-  have h := μ.expect_map c (fun k ↦ P k * Y k)
-  simp only [Function.comp_def] at h
-  simp only [sub_mul, mul_sub, expect_sub, hp, hy, ← h]
-  ring
+  rw [expect_map]
+  exact (μ.isFiberMean_conditionalOnOrSelf c p).expect_residual_mul_residual
+    (μ.isFiberMean_conditionalOnOrSelf c y)
 
 /-- Loss of the second moment is the mean squared within-fiber residual. -/
 theorem expect_sq_sub_fiberMean :
@@ -107,22 +89,12 @@ theorem expect_sq_fiberMean_eq_iff :
       μ.expect (fun j ↦ p j ^ 2) ↔
         ∀ i j, 0 < μ.pmf i → 0 < μ.pmf j → c i = c j → p i = p j := by
   let P := fun k ↦ (μ.conditionalOnOrSelf {j | c j = k}).expect p
-  rw [eq_comm, ← sub_eq_zero, μ.expect_sq_sub_fiberMean c p, expect_eq_sum]
-  simp only [smul_eq_mul]
-  rw [Finset.sum_eq_zero_iff_of_nonneg
-    (fun j _ ↦ mul_nonneg (μ.nonneg j) (sq_nonneg (p j - P (c j))))]
+  rw [eq_comm, ← sub_eq_zero, μ.expect_sq_sub_fiberMean c p]
+  refine (μ.expect_sq_sub_eq_zero_iff p (P ∘ c)).trans ?_
   constructor
   · intro h i j hi hj hc
-    have he (k : J) (hk : 0 < μ.pmf k) : p k = P (c k) :=
-      sub_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp (h k (Finset.mem_univ _))).resolve_left
-        hk.ne'))
-    exact (he i hi).trans ((congrArg P hc).trans (he j hj).symm)
-  · intro h j _
-    rcases (μ.nonneg j).eq_or_lt with hj | hj
-    · rw [← hj, zero_mul]
-    suffices p j = P (c j) by
-      change μ.pmf j * (p j - P (c j)) ^ 2 = 0
-      rw [this, sub_self, zero_pow (by decide : 2 ≠ 0), mul_zero]
+    exact (h i hi).trans ((congrArg P hc).trans (h j hj).symm)
+  · intro h j hj
     let A := {k | c k = c j}
     have hm : 0 < μ.probEvent A := hj.trans_le (μ.pmf_le_probEvent A (x := j) rfl)
     have hw (f : J → ℝ) : μ.probEvent A * (μ.conditionalOnOrSelf A).expect f =
