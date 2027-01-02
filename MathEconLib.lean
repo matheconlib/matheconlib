@@ -286,6 +286,7 @@ public import MathEconLib.RevealedPreference.RenyFinite
 public import MathEconLib.RevealedPreference.RenyNormalization
 public import MathEconLib.RevealedPreference.RenyStrictness
 public import MathEconLib.RevealedPreference.RenyWeights
+public import MathEconLib.RevealedPreference.RochetBridge
 public import MathEconLib.RevealedPreference.WGARP
 public import MathEconLib.RevealedPreference.WGARP.Basic
 public import MathEconLib.RevealedPreference.WGARP.Characterization
