@@ -120,6 +120,22 @@ example : UnanimousStrictImprovement R x y ↔ ∀ i, u i x < u i y :=
 example : IsParetoEfficient R F x ↔ MaximalFor (· ∈ F) (fun z i ↦ u i z) x :=
   isParetoEfficient_iff_maximalFor hu
 
+example [Fintype I]
+    (rank : I → X → ℕ) (hr : ∀ i, (R i).IsRepresentedBy (rank i))
+    (path : ℕ → X) (n : ℕ)
+    (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
+    (∑ i, rank i (path 0)) +
+      (∑ k ∈ Finset.range n, ∑ i, if rank i (path k) < rank i (path (k + 1)) then 1 else 0) ≤
+        ∑ i, rank i (path n) :=
+  strictGainCount_le_of_paretoImprovement_chain rank hr path n step
+
+example [Fintype I]
+    (rank : I → X → ℕ) (hr : ∀ i, (R i).IsRepresentedBy (rank i))
+    (path : ℕ → X) (n : ℕ)
+    (step : ∀ k < n, ParetoImprovement R (path k) (path (k + 1))) :
+    (∑ i, rank i (path 0)) + n ≤ ∑ i, rank i (path n) :=
+  length_le_of_paretoImprovement_chain rank hr path n step
+
 end Representation
 
 -- Each agent may change to a different utility scale. Equality transports both efficiency tests.
