@@ -176,6 +176,7 @@ import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.ConditionalProjection
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
+import MathEconLibTest.Probability.FinDist.PosteriorCompression
 import MathEconLibTest.Probability.FinDist.PosteriorEnergy
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
