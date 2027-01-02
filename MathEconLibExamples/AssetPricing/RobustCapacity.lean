@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLibExamples.AssetPricing.CallMomentBound
+import MathEconLib.ForMathlib.Order.WeightedShortfall
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -49,32 +50,10 @@ already has positive expected shortfall, with no full-support requirement. -/
 theorem expect_strict_of_positive (μ : FinDist Ω) (X : Ω → ℝ) {a b : ℝ}
     (h : a < b) (hp : 0 < μ.expect (fun ω ↦ payoff b (X ω))) :
     μ.expect (fun ω ↦ payoff b (X ω)) < μ.expect (fun ω ↦ payoff a (X ω)) := by
-  classical
-  simp only [FinDist.expect_eq_sum, smul_eq_mul] at hp ⊢
-  obtain ⟨ω, _, hω⟩ : ∃ ω ∈ Finset.univ, 0 < μ.pmf ω * payoff b (X ω) := by
-    by_contra! hn
-    exact (not_lt_of_ge (Finset.sum_nonpos hn)) hp
-  have hμ : 0 < μ.pmf ω := by
-    rcases (μ.nonneg ω).eq_or_lt with hz | hh
-    · rw [← hz, zero_mul] at hω
-      exact (lt_irrefl 0 hω).elim
-    · exact hh
-  have hv : 0 < payoff b (X ω) := by
-    by_contra! hn
-    exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos hμ.le hn)) hω
-  have hx : b < X ω := by
-    unfold payoff at hv
-    have hh := lt_max_iff.mp hv
-    rcases hh with hh | hh
-    · linarith only [hh]
-    · exact (lt_irrefl 0 hh).elim
-  refine Finset.sum_lt_sum (fun v _ ↦ mul_le_mul_of_nonneg_left
-    (payoff_antitone (X v) h.le) (μ.nonneg v)) ⟨ω, Finset.mem_univ ω, ?_⟩
-  apply mul_lt_mul_of_pos_left _ hμ
-  unfold payoff
-  rw [max_eq_left (sub_nonneg.mpr hx.le),
-    max_eq_left (sub_nonneg.mpr (h.trans hx).le)]
-  linarith only [h]
+  have ha : 0 < μ.expect (fun ω ↦ payoff a (X ω)) :=
+    hp.trans_le (μ.expect_mono _ _ fun ω ↦ payoff_antitone (X ω) h.le)
+  simp only [FinDist.expect_eq_sum, smul_eq_mul, payoff] at ha ⊢
+  exact MathEconLib.WeightedShortfall.loss_lt_of_pos μ.pmf X μ.nonneg h ha
 
 /-- A capacity equal to the mean tolerates zero shortfall for deterministic demand;
 the statement holds on the support of every law with the same degenerate moments. -/
