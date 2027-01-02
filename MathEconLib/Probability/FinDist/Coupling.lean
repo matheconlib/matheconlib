@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tetsuya Kaji, Sven Benson. All rights reserved.
+Copyright (c) 2026 Tetsuya Kaji, Sven Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji, Sven Benson
+Authors: Tetsuya Kaji, Sven Benson, Bo Cowgill
 -/
 module
 
@@ -81,6 +81,30 @@ theorem probEvent_diff_sub_diff :
   simp only [probEvent_eq_sum_ite, ← Finset.sum_sub_distrib, Set.mem_ofPred_eq]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   by_cases h : x ∈ e <;> by_cases h' : x ∈ e' <;> simp [h, h']
+
+/-- Under one law, the change in an event's expected value consists of entries at the new
+weight, minus exits at the old weight, plus changes in weight for continuing members.
+This decomposition was suggested by Sven Hardy Benson in the review of #1994. -/
+theorem expect_indicator_sub_eq {V : Type*} [AddCommGroup V] [Module ℝ V] (g g' : α → V) :
+    (d.expect fun x ↦ if x ∈ e' then g' x else 0) -
+      (d.expect fun x ↦ if x ∈ e then g x else 0) =
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g' x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) +
+      (d.expect fun x ↦ if x ∈ e ∧ x ∈ e' then g' x - g x else 0) := by
+  rw [← expect_sub, ← expect_sub, ← expect_add]
+  congr 1
+  funext x
+  by_cases h : x ∈ e <;> by_cases h' : x ∈ e' <;> simp [h, h']
+
+/-- The change in expected weight on an event is the expected weight of entries minus exits. -/
+theorem expect_indicator_diff_sub_diff {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (g : α → V) :
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) =
+    (d.expect fun x ↦ if x ∈ e' then g x else 0) -
+      (d.expect fun x ↦ if x ∈ e then g x else 0) := by
+  simpa only [sub_self, ite_self, expect_const, add_zero] using
+    (d.expect_indicator_sub_eq e e' g g).symm
 
 variable {d e e'}
 
