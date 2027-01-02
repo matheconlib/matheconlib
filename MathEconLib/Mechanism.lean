@@ -21,6 +21,7 @@ public import MathEconLib.Mechanism.Core.UtilityCompatibility
 public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
+public import MathEconLib.Mechanism.PayoffEquivalence
 
 /-!
 # Mechanisms, incentives, and induced games
