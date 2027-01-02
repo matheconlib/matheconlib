@@ -78,6 +78,7 @@ public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.Resources.EmergencyInventory
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
