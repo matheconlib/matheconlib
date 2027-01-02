@@ -34,8 +34,9 @@ example : (FinDist.pure false).shortfallThreshold (fun i ↦ if i then 100 else 
   apply le_antisymm
   · rw [FinDist.shortfallThreshold_zero_le_iff]
     intro i
-    cases i <;> simp [FinDist.pure_pmf]
-  · exact ((FinDist.shortfallThreshold_zero_le_iff _ _ _).mp le_rfl false
-      (by simp [FinDist.pure_pmf]))
+    cases i <;> simp
+  · have h := ((FinDist.pure false).shortfallThreshold_zero_le_iff
+      (fun i ↦ if i then 100 else 2) _).mp le_rfl
+    exact h false (by simp)
 
 end MathEconLibTest.Probability.FinDist.ShortfallThreshold
