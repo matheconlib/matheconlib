@@ -47,6 +47,31 @@ example (B : K) (hw : ∀ i, 0 ≤ w i) (hB : 0 ≤ B) (hpos : 0 < ∑ i, w i) :
       (∀ i, i ∈ active w z B ↔ bound w z B (active w z B) ≤ z i) :=
   active_spec w z B hw hB hpos
 
+example (a b : K) (hw : ∀ i, 0 ≤ w i) :
+    (∑ i ∈ Finset.univ.filter (fun i ↦ b ≤ z i), w i) * (b - a) ≤ loss w z a - loss w z b ∧
+    loss w z a - loss w z b ≤
+      (∑ i ∈ Finset.univ.filter (fun i ↦ a < z i), w i) * (b - a) :=
+  loss_sub_bounds w z hw a b
+
+example {a b : K} (hw : ∀ i, 0 ≤ w i) (hab : a ≤ b) :
+    loss w z a - loss w z b =
+      (∑ i ∈ Finset.univ.filter (fun i ↦ b ≤ z i), w i) * (b - a) ↔
+    ∀ i, 0 < w i → a < z i → b ≤ z i :=
+  loss_sub_eq_iff w z hw hab
+
+example {a b : K} (hw : ∀ i, 0 ≤ w i) (hab : a < b) (ha : 0 < loss w z a) :
+    loss w z b < loss w z a :=
+  loss_lt_of_pos w z hw hab ha
+
+-- Endpoint atoms count on the correct side. A null observation in the gap has no effect.
+example :
+    let w : Fin 3 → ℚ := ![2, 0, 3]
+    let z : Fin 3 → ℚ := ![1, 2, 3]
+    loss w z 1 - loss w z 3 = (∑ i ∈ Finset.univ.filter (fun i ↦ 3 ≤ z i), w i) * (3 - 1) := by
+  intro u x
+  apply (loss_sub_eq_iff u x (by decide +kernel) (by decide +kernel)).2
+  decide +kernel
+
 end
 
 /-! ## Boundary cases -/

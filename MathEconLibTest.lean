@@ -176,6 +176,7 @@ import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
+import MathEconLibTest.Probability.FinDist.ShortfallThreshold
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistIncreasingConcave
