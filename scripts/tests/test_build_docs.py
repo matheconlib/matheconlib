@@ -68,6 +68,10 @@ class DocumentationTest(unittest.TestCase):
             self.assertIn(f'rev = "{DOCGEN_REV}"', config)
             for dependency in self.root_manifest["packages"]:
                 self.assertIn(f'rev = "{dependency["rev"]}"', config)
+                if dependency.get("subDir"):
+                    section = next(part for part in config.split("[[require]]")
+                                   if f'name = "{docs.package_name(dependency)}"' in part)
+                    self.assertIn(f'subDir = {json.dumps(dependency["subDir"])}', section)
             manifest = dict(self.root_manifest, packages=self.root_manifest["packages"] + [
                 {"name": "«doc-gen4»", "type": "git", "url": docs.DOCGEN_URL, "rev": DOCGEN_REV},
             ])
@@ -262,6 +266,26 @@ class DocumentationTest(unittest.TestCase):
         actual = dict(self.root_manifest, packages=[dict(self.root_manifest["packages"][0], rev="wrong")])
         with self.assertRaisesRegex(ValueError, "differs from the root manifest"):
             docs.verify_dependencies(self.root_manifest, actual, DOCGEN_REV)
+
+    def test_nested_git_package_is_preserved(self):
+        nested = {"name": "nested", "type": "git", "url": "https://example.org/nested",
+                  "rev": "d" * 40, "subDir": "projects/lean"}
+        self.root_manifest["packages"].append(nested)
+        (self.repo / "lake-manifest.json").write_text(json.dumps(self.root_manifest))
+        self.build()
+        actual = json.loads((self.output / "lake-manifest.json").read_text())
+        self.assertIn(nested, actual["packages"])
+        fingerprint = docs.fingerprint(self.repo, actual)
+        self.assertEqual(fingerprint["dependency_subdirs"], {"nested": "projects/lean"})
+        for subdir in (None, "different/project"):
+            with self.subTest(subdir=subdir):
+                changed = dict(actual, packages=[
+                    dict(p, subDir=subdir) if p["name"] == "nested" else p
+                    for p in actual["packages"]
+                ])
+                with self.assertRaisesRegex(ValueError, "dependency nested differs from the root manifest"):
+                    docs.verify_dependencies(self.root_manifest, changed, DOCGEN_REV)
+                self.assertNotEqual(docs.fingerprint(self.repo, changed), fingerprint)
 
     def test_docgen_release_follows_toolchain(self):
         for toolchain, release in [("leanprover/lean4:v4.28.0", "v4.28.0"),
