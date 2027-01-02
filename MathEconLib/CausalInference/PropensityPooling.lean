@@ -8,6 +8,7 @@ module
 public import MathEconLib.CausalInference.PotentialResponse
 public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.ConditionalExpect
+import MathEconLib.Probability.FinDist.Instruments
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
@@ -175,12 +176,7 @@ theorem weighted_cell_means [DecidableEq G] [Fintype G] (d : FinDist I) (g : I �
     (f : I → ℝ) :
     (∑ j, d.probEvent {i | g i = j} *
         (d.conditionalOnOrSelf {i | g i = j}).expect f) = d.expect f := by
-  simp_rw [← smul_eq_mul, FinDist.probEvent_smul_expect_conditionalOnOrSelf]
-  simp only [FinDist.expect, smul_eq_mul, Set.mem_ofPred_eq]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [mul_ite]
+  simpa only [smul_eq_mul, one_mul] using (d.expect_instrument_smul g f (fun _ ↦ 1)).symm
 
 /-- With strictly interior propensity determined by the fine report, standardizing
 observed cell contrasts recovers the population average treatment effect. Empty
