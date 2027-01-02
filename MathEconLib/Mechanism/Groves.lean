@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos. All rights reserved.
+Copyright (c) 2026 Arthur Freitas Ramos, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos
+Authors: Arthur Freitas Ramos, Yuanhongde Wang
 -/
 module
 
@@ -69,6 +69,38 @@ theorem isDSIC_groves (h : I → Profile T → ℝ) (F : Set O) (hpriv : E.IsPri
   rw [hv, hw, hoff i r (θ i), ← add_sub_assoc, ← add_sub_assoc,
     E.value_add_welfareExcl, E.value_add_welfareExcl]
   exact sub_le_sub_right hle _
+
+/-- Under private values, evaluate the reported outcome at the profile obtained by correcting
+only agent `i`'s report. Subtracting the offset at the original reports gives the agent's
+utility, even when the offset depends on the agent's own report. -/
+theorem utility_groves_eq_totalValue_sub (h : I → Profile T → ℝ) (hpriv : E.IsPrivateValues)
+    (i : I) (θ r : Profile T) :
+    E.utility (groves E f h) i θ r =
+      E.totalValue (Function.update r i (θ i)) (f r) - h i r := by
+  change E.value i θ (f r) + (E.welfareExcl i r (f r) - h i r) = _
+  rw [← add_sub_assoc, ← E.value_add_welfareExcl i, E.welfareExcl_update hpriv,
+    hpriv i θ (Function.update r i (θ i)) (Function.update_self ..).symm]
+
+/-- With private values and own-report-invariant offsets, a Groves rule is DSIC exactly when
+at every profile it maximizes total value over the outcomes each agent can induce alone.
+Unlike `isDSIC_groves`, this requires no common feasible set: outcomes reachable only by
+joint report changes need not enter any unilateral comparison at that profile. -/
+theorem isDSIC_groves_iff_isMaxOn_range_update (h : I → Profile T → ℝ)
+    (hpriv : E.IsPrivateValues)
+    (hoff : ∀ i r (t : T i), h i (Function.update r i t) = h i r) :
+    IsDSIC E (groves E f h) ↔ ∀ i (r : Profile T),
+      IsMaxOn (E.totalValue r) (Set.range fun t : T i ↦ f (Function.update r i t)) (f r) := by
+  simp only [IsDSIC, utility_groves_eq_totalValue_sub E f h hpriv, Function.update_idem,
+    hoff, sub_le_sub_iff_right]
+  constructor
+  · intro hds i r
+    refine isMaxOn_iff.mpr ?_
+    rintro _ ⟨t, rfl⟩
+    simpa only [Function.update_idem, Function.update_eq_self] using
+      hds i r (Function.update r i t)
+  · intro hmax i θ r
+    apply isMaxOn_iff.mp (hmax i (Function.update r i (θ i)))
+    exact ⟨r i, by simp⟩
 
 /-- Use opponents' welfare at a supplied counterfactual outcome as the Groves offset. -/
 noncomputable def clarkePivot (c : I → Profile T → O) : DirectMechanism I T O :=
