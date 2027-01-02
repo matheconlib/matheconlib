@@ -898,3 +898,74 @@ example : ∀ {I : Type u} {X : Type v} {R : I → Preference X} {F : Set X} {x 
   @isParetoEfficient_of_mem_maximizers
 
 end OrdinalWelfare
+
+/-! ## Likelihood-ratio composition and finite mixtures -/
+
+section LikelihoodRatioComposition
+
+open MathEconLib.Probability
+
+universe uX uY uR
+
+example : ∀ {J : Type u} {R : Type uR} [LinearOrder J] [CommRing R] (s : Finset J)
+    (a₁ a₂ b₁ b₂ : J → R),
+    (∑ j ∈ s, a₁ j * b₁ j) * (∑ j ∈ s, a₂ j * b₂ j) -
+      (∑ j ∈ s, a₁ j * b₂ j) * (∑ j ∈ s, a₂ j * b₁ j) =
+      ∑ i ∈ s, ∑ j ∈ s with i < j,
+        (a₁ i * a₂ j - a₁ j * a₂ i) * (b₁ i * b₂ j - b₂ i * b₁ j) :=
+  @sum_mul_twoMinor_eq.{u, uR}
+
+example : ∀ {X : Type uX} {J : Type u} {Y : Type uY} {R : Type uR}
+    [Fintype J] [LinearOrder J] [CommRing R] (A : X → J → R) (B : J → Y → R)
+    (x₁ x₂ : X) (y₁ y₂ : Y),
+    (∑ j, A x₁ j * B j y₁) * (∑ j, A x₂ j * B j y₂) -
+      (∑ j, A x₁ j * B j y₂) * (∑ j, A x₂ j * B j y₁) =
+      ∑ i : J, ∑ j ∈ Finset.univ with i < j,
+        (A x₁ i * A x₂ j - A x₁ j * A x₂ i) *
+          (B i y₁ * B j y₂ - B i y₂ * B j y₁) :=
+  @cauchyBinet_twoMinor.{uX, u, uY, uR}
+
+example : ∀ {J : Type u} {Y : Type v} [Fintype J] [LinearOrder J] [Preorder Y]
+    {p q : J → ℝ} {B : J → Y → ℝ},
+    LikelihoodRatioLEOn p q →
+      (∀ i j : J, i ≤ j → LikelihoodRatioLEOn (B i) (B j)) →
+      LikelihoodRatioLEOn (fun y ↦ ∑ j, p j * B j y) (fun y ↦ ∑ j, q j * B j y) :=
+  @LikelihoodRatioLEOn.sum_mul.{u, v}
+
+example : ∀ {X : Type uX} {J : Type u} {Y : Type uY}
+    [Preorder X] [Fintype J] [LinearOrder J] [Preorder Y]
+    {A : X → J → ℝ} {B : J → Y → ℝ},
+    (∀ x₁ x₂ : X, x₁ ≤ x₂ → LikelihoodRatioLEOn (A x₁) (A x₂)) →
+      (∀ j₁ j₂ : J, j₁ ≤ j₂ → LikelihoodRatioLEOn (B j₁) (B j₂)) →
+      ∀ x₁ x₂ : X, x₁ ≤ x₂ →
+        LikelihoodRatioLEOn (fun y ↦ ∑ j, A x₁ j * B j y) (fun y ↦ ∑ j, A x₂ j * B j y) :=
+  @LikelihoodRatioLEOn.comp_sum.{uX, u, uY}
+
+example : ∀ {ι : Type u} {α : Type v} [Fintype ι] [LinearOrder ι] [Fintype α] [Preorder α]
+    {p q : FinDist ι},
+    LikelihoodRatioLEOn p.pmf q.pmf → (P : ι → FinDist α) →
+      (∀ i j : ι, i ≤ j → LikelihoodRatioLEOn (P i).pmf (P j).pmf) →
+      LikelihoodRatioLEOn (FinDist.finMixture p P).pmf (FinDist.finMixture q P).pmf :=
+  @FinDist.likelihoodRatioLEOn_finMixture.{u, v}
+
+example : ∀ {ι : Type u} {β : Type v} {α : Type w} [Preorder ι]
+    [Fintype β] [LinearOrder β] [Fintype α] [Preorder α]
+    (P : ι → FinDist β) (Q : β → FinDist α),
+    (∀ i j : ι, i ≤ j → LikelihoodRatioLEOn (P i).pmf (P j).pmf) →
+      (∀ b₁ b₂ : β, b₁ ≤ b₂ → LikelihoodRatioLEOn (Q b₁).pmf (Q b₂).pmf) →
+      ∀ i j : ι, i ≤ j →
+        LikelihoodRatioLEOn (FinDist.finMixture (P i) Q).pmf (FinDist.finMixture (P j) Q).pmf :=
+  @FinDist.likelihoodRatioLEOn_finMixture_rows.{u, v, w}
+
+example : ∀ {α : Type u} [Fintype α] [LinearOrder α] {p q : FinDist α},
+    LikelihoodRatioLEOn p.pmf q.pmf → (P : α → FinDist α) →
+      (∀ i j : α, i ≤ j → LikelihoodRatioLEOn (P i).pmf (P j).pmf) → (n : ℕ) →
+      LikelihoodRatioLEOn (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) p).pmf
+        (((fun d : FinDist α ↦ FinDist.finMixture d P)^[n]) q).pmf :=
+  @FinDist.likelihoodRatioLEOn_iterate_finMixture.{u}
+
+example : ∀ {α : Type u} [Fintype α] [LinearOrder α] {p q : FinDist α},
+    LikelihoodRatioLEOn p.pmf q.pmf → ∀ {u : α → ℝ}, Monotone u → p.expect u ≤ q.expect u :=
+  @FinDist.expect_le_expect_of_likelihoodRatioLEOn.{u}
+
+end LikelihoodRatioComposition
