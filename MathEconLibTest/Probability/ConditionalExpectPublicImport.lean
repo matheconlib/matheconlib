@@ -59,6 +59,12 @@ example {I : Type*} [DecidableEq I] (d : FinDist α) (s : α → I) (e : α → 
     ∀ z : I → ℝ, d.expect (fun x ↦ z (s x) • e x) = 0 :=
   d.forall_expect_instrument_smul_eq_zero_of_forall_conditional_expect_eq_zero s e h
 
+example {I : Type*} [DecidableEq I] (d : FinDist α) (s : α → I) (e : α → V) :
+    (∀ z : I → ℝ, d.expect (fun x ↦ z (s x) • e x) = 0) ↔
+      ∀ i : I, ∀ hp : 0 < d.probEvent {x | s x = i},
+        (d.conditionalOn {x | s x = i} hp).expect e = 0 :=
+  d.forall_expect_instrument_smul_eq_zero_iff s e
+
 /-! ### Client uses -/
 
 /-- The module instances resolve at a vector-valued outcome through the public import. -/

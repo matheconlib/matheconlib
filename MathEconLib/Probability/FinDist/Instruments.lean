@@ -69,47 +69,33 @@ theorem conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero
 
 /-- Vanishing moments for all signal instruments characterize zero conditional means
 on exactly the cells with positive probability. -/
-theorem forall_expect_instrument_smul_eq_zero_iff [Finite I] (e : Ω → V) :
+theorem forall_expect_instrument_smul_eq_zero_iff (e : Ω → V) :
     (∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0) ↔
       ∀ i : I, ∀ hp : 0 < d.probEvent {ω | s ω = i},
         (d.conditionalOn {ω | s ω = i} hp).expect e = 0 := by
   constructor
-  · intro h
-    exact d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero s e h
+  · exact d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero s e
   · intro h z
-    let _ := Fintype.ofFinite I
-    rw [expect_instrument_smul]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rcases (d.probEvent_nonneg {ω | s ω = i}).eq_or_lt with hp | hp
+    -- Sum over realized labels. The ambient report type can be infinite.
+    let t : Ω → Set.range s := Set.rangeFactorization s
+    change d.expect (fun ω ↦ z (t ω).val • e ω) = 0
+    rw [d.expect_instrument_smul t e (fun j ↦ z j.val)]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rcases (d.probEvent_nonneg {ω | t ω = j}).eq_or_lt with hp | hp
     · rw [← hp, zero_smul, smul_zero]
-    · rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hp, h i hp, smul_zero, smul_zero]
+    · have hz : (d.conditionalOn {ω | t ω = j} hp).expect e = 0 := by
+        rcases j with ⟨i, hi⟩
+        revert hp
+        simpa only [t, Set.rangeFactorization, Subtype.mk.injEq] using h i
+      rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hp, hz, smul_zero, smul_zero]
 
-/-- Zero conditional means on every positive-probability cell force all instrument
-moments to vanish. The realized signal values form a finite range, even when the
-label type is infinite. -/
+/-- Apply the reverse implication for a report with arbitrary labels. -/
 theorem forall_expect_instrument_smul_eq_zero_of_forall_conditional_expect_eq_zero
     (e : Ω → V)
     (h : ∀ i : I, ∀ hp : 0 < d.probEvent {ω | s ω = i},
       (d.conditionalOn {ω | s ω = i} hp).expect e = 0) :
-    ∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0 := by
-  intro z
-  let t (ω : Ω) : Set.range s := ⟨s ω, ω, rfl⟩
-  have ht (j : Set.range s) : {ω | t ω = j} = {ω | s ω = j.val} := by
-    ext ω
-    exact Subtype.ext_iff
-  have hzero (j : Set.range s) (hj : 0 < d.probEvent {ω | t ω = j}) :
-      (d.conditionalOn {ω | t ω = j} hj).expect e = 0 := by
-    have hj' : 0 < d.probEvent {ω | s ω = j.val} := by simpa only [ht j] using hj
-    have he : d.probEvent {ω | s ω = j.val} •
-        (d.conditionalOnOrSelf {ω | s ω = j.val}).expect e = 0 := by
-      rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hj', h j.val hj', smul_zero]
-    rw [d.probEvent_smul_expect_conditionalOnOrSelf] at he
-    rw [d.conditionalOn_eq_conditionalOnOrSelf _ hj]
-    apply (smul_eq_zero.mp _).resolve_left hj.ne'
-    rw [d.probEvent_smul_expect_conditionalOnOrSelf]
-    have hf (x : Ω) : t x = j ↔ s x = j.val := Subtype.ext_iff
-    simpa only [Set.mem_ofPred_eq, hf] using he
-  exact (d.forall_expect_instrument_smul_eq_zero_iff t e).mpr hzero (z ∘ Subtype.val)
+    ∀ z : I → ℝ, d.expect (fun ω ↦ z (s ω) • e ω) = 0 :=
+  (d.forall_expect_instrument_smul_eq_zero_iff s e).mpr h
 
 end Vector
 
