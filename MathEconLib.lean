@@ -47,6 +47,7 @@ public import MathEconLib.Choice.Matching.Relationships
 public import MathEconLib.Choice.Matching.SubstituteEnvelope
 public import MathEconLib.Choice.Matching.WeakSubstitutability
 public import MathEconLib.Choice.Maximizers
+public import MathEconLib.Choice.OrganizationBoundary
 public import MathEconLib.Choice.PathIndependentMinorant
 public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
