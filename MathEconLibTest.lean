@@ -191,6 +191,7 @@ import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistTotalVariation
 import MathEconLibTest.Probability.FinDistTotalVariationEvent
+import MathEconLibTest.Probability.FinDistTotalVariationSlack
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ShortfallSlack
