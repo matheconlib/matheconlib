@@ -37,11 +37,6 @@ def ExactAt (A : Matrix R I ℝ) (S : Matrix J I ℝ) (c : I → ℝ)
   0 ≤ t ∧ ∃ y, Balanced A (b + t • u) S (d + t • v) y ∧
     PassesProbes A S c y (b + t • u) p (d + t • v) q
 
-private theorem bill {K : Type*} [Fintype K] (a w r : K → ℝ) (z : ℝ) :
-    dotProduct (a + z • w) r = dotProduct a r + z * dotProduct w r := by
-  simp only [dotProduct, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul,
-    mul_assoc, Finset.sum_add_distrib, Finset.mul_sum]
-
 private theorem blend (a x y : I → ℝ) (r : ℝ) :
     dotProduct a ((1-r) • x + r • y) =
       (1-r) * dotProduct a x + r * dotProduct a y := by
@@ -80,7 +75,8 @@ theorem ExactAt.down (ht : ExactAt A S c b u p d v q t)
       ring
   refine ⟨hs, z, hz, hp.certificate.1.passesProbes hz ?_⟩
   unfold z
-  rw [blend, hp.certificate.2, hpy.certificate.2, bill, bill, bill, bill, ← he]
+  rw [blend, hp.certificate.2, hpy.certificate.2]
+  simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, ← he]
   ring
 
 private def row (a : I → ℝ) (k : ℝ) : I ⊕ Unit → ℝ := Sum.elim a (fun _ ↦ -k)
@@ -123,7 +119,7 @@ private theorem lift_iff (hp : Supports A S c p q) (z : I ⊕ Unit → ℝ) :
         dotProduct b p + dotProduct d q := h.2 (.inr ())
     rw [hrow] at he
     change dotProduct c y = dotProduct (b + t • u) p + dotProduct (d + t • v) q
-    rw [bill, bill]
+    simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]
     linarith only [he]
   · rintro ⟨ht, hy, hpy⟩
     refine ⟨⟨Sum.rec (fun i ↦ hy.1.1 i) (fun _ ↦ ht), fun i ↦ ?_⟩, ?_⟩
@@ -139,7 +135,7 @@ private theorem lift_iff (hp : Supports A S c p q) (z : I ⊕ Unit → ℝ) :
         rw [hrow]
         have he : dotProduct c y = dotProduct (b + t • u) p + dotProduct (d + t • v) q :=
           hpy.certificate.2
-        rw [bill, bill] at he
+        simp only [add_dotProduct, smul_dotProduct, smul_eq_mul] at he
         linarith only [he]
 
 /-- The quote lasts forever or has an attained last step, possibly zero.
@@ -185,7 +181,8 @@ theorem ExactAt.fee_iff (ht : ExactAt A S c b u p d v q t)
     (∃ z, Balanced A (b + s • u) S (d + s • v) z ∧ fee + dotProduct c x ≤ dotProduct c z) ↔
       fee ≤ s * (dotProduct u p + dotProduct v q) := by
   obtain ⟨_, y, hy, hpy⟩ := ht.down hx hp hs hst
-  rw [ContractChange.fee_iff hx hy hp hpy, bill, bill]
+  rw [ContractChange.fee_iff hx hy hp hpy]
+  simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]
   constructor <;> intro h <;> linarith only [h]
 
 /-- After expiry, every feasible plan earns strictly less than the quoted gain.
@@ -196,7 +193,7 @@ theorem strict_of_expired (hp : PassesProbes A S c x b p d q)
     dotProduct c y - dotProduct c x < t * (dotProduct u p + dotProduct v q) := by
   obtain ⟨hs, he⟩ := hp.certificate
   have hlt := (weak_mixed hy hs).lt_of_ne fun h ↦ hn ⟨ht, y, hy, hs.passesProbes hy h⟩
-  rw [bill, bill] at hlt
+  simp only [add_dotProduct, smul_dotProduct, smul_eq_mul] at hlt
   linarith only [he, hlt]
 
 end MathEconLib.Optimization.QuoteLifetime
