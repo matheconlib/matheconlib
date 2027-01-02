@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Yuanhongde Wang
 -/
 module
 
@@ -17,6 +17,15 @@ side-optimality results without finiteness, unit demand, or the law of
 aggregate demand.
 The complete lattice is carried by the operator's fixed points;
 `stableEquivFixedPoints` identifies this carrier with stable contract sets.
+
+For fixed points `A ≤ D ≤ E` in the product order on states, every contract
+in both `A.outcome` and `E.outcome` belongs to `D.outcome`
+(`FixedPointStates.outcome_inter_subset_of_le`). Under IRC, this gives a
+restriction on chains of stable outcomes ordered by unanimous seller choice,
+not by inclusion of contract sets. Distinct stable outcomes are incomparable
+by inclusion. Thus if `A < D`, some contract in `A.outcome` is absent from
+`D.outcome` and from every `E.outcome` with `D ≤ E`
+(`StableOutcomes.exists_permanent_loss_of_lt`).
 
 ## References
 
@@ -356,6 +365,14 @@ theorem state_injective :
     Function.Injective (fun A : M.FixedPointStates hsub => A.state) :=
   fun _ _ h => Subtype.ext h
 
+/-- For fixed points `A ≤ D ≤ E`, the intersection of the two endpoint contract sets
+is contained in the contract set of `D`.
+Only the product order on states is needed; in particular, IRC is not required. -/
+theorem outcome_inter_subset_of_le {A D E : M.FixedPointStates hsub}
+    (hAD : A ≤ D) (hDE : D ≤ E) : A.outcome ∩ E.outcome ⊆ D.outcome := by
+  intro x hx
+  exact ⟨(le_iff_state_le.mp hAD).1 hx.1.1, (le_iff_state_le.mp hDE).2 hx.2.2⟩
+
 end FixedPointStates
 
 end FixedPointStatesAPI
@@ -430,6 +447,28 @@ theorem le_iff_buyerChosen (hcons : M.Consistent)
     {A A' : M.StableOutcomes hsub hcons} :
     A ≤ A' ↔ M.BuyerChosen A.outcome A'.outcome :=
   M.le_iff_buyerChosen_outcomeOf hsub hcons A.isFixedPt A'.isFixedPt
+
+/-- Stable outcomes form an antichain under set inclusion. If one contains the other,
+both sides choose the larger outcome from the union, forcing both order comparisons. -/
+theorem outcome_subset_iff (hcons : M.Consistent) {A D : M.StableOutcomes hsub hcons} :
+    A.outcome ⊆ D.outcome ↔ A = D := by
+  refine ⟨fun h ↦ le_antisymm ?_ ?_, fun h ↦ h ▸ Set.Subset.rfl⟩
+  · apply (le_iff_sellerChosen hcons).mpr
+    intro s
+    rw [Set.union_eq_self_of_subset_right h]
+    exact (D.indRational hcons).2 s
+  · apply (le_iff_buyerChosen hcons).mpr
+    intro b
+    rw [Set.union_eq_self_of_subset_right h]
+    exact (D.indRational hcons).1 b
+
+/-- If `A < D` in the seller choice order, some contract in `A.outcome` belongs to
+none of the sets `E.outcome` with `D ≤ E`, including `D.outcome` itself. -/
+theorem exists_permanent_loss_of_lt (hcons : M.Consistent) {A D : M.StableOutcomes hsub hcons}
+    (h : A < D) : ∃ x ∈ A.outcome, ∀ E : M.StableOutcomes hsub hcons, D ≤ E → x ∉ E.outcome := by
+  obtain ⟨x, hx, hd⟩ := Set.not_subset.mp (mt (outcome_subset_iff hcons).mp h.ne)
+  exact ⟨x, hx, fun _ hDE he ↦
+    hd (FixedPointStates.outcome_inter_subset_of_le h.le hDE ⟨hx, he⟩)⟩
 
 end StableOutcomes
 
