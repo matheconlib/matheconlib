@@ -94,7 +94,12 @@ public import MathEconLib.ForMathlib.LogicalCompactness
 public import MathEconLib.ForMathlib.MeasureTheory
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticNullMeasurable
 public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
+public import MathEconLib.ForMathlib.MeasureTheory.FiniteSpanning
 public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
+public import MathEconLib.ForMathlib.MeasureTheory.MartingalePerturbation
+public import MathEconLib.ForMathlib.MeasureTheory.MartingaleRepresentation
+public import MathEconLib.ForMathlib.MeasureTheory.PredictableGains
+public import MathEconLib.ForMathlib.MeasureTheory.SeparatingMoments
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
