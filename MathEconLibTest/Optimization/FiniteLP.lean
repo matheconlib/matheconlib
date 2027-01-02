@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -41,6 +41,24 @@ example {M : ℝ} (hx : Feasible A b x) (h : ∀ y, Feasible A b y → dotProduc
 
 example (hx : Feasible A b x) (h : ∃ M, ∀ y, Feasible A b y → dotProduct c y ≤ M) :
     ∃ y p, Feasible A b y ∧ Covers A c p ∧ dotProduct c y = dotProduct b p := strong hx h
+
+example {y : I → ℝ} (hp : Supports A S c p q)
+    (hx : Balanced A b S d x) (ho : ∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x)
+    (hy : Balanced A b S d y) (he : dotProduct c y = dotProduct b p + dotProduct d q) :
+    dotProduct c x = dotProduct b p + dotProduct d q :=
+  hp.eq_of_optimal_of_eq hx ho hy he
+
+example (hx : Balanced A b S d x) :
+    (∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x) ↔
+      ∃ p q, Supports A S c p q ∧ dotProduct c x = dotProduct b p + dotProduct d q :=
+  optimal_iff_exists_support hx
+
+example (hp : Supports A S c p q) (hx : Balanced A b S d x)
+    (ho : ∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x)
+    (hmin : ∀ p' q', Supports A S c p' q' →
+      dotProduct b p + dotProduct d q ≤ dotProduct b p' + dotProduct d q') :
+    dotProduct c x = dotProduct b p + dotProduct d q :=
+  hp.eq_of_optimal hx ho hmin
 
 example (hx : Balanced A b S d x) (hp : Supports A S c p q) :
     dotProduct c x ≤ dotProduct b p + dotProduct d q := weak_mixed hx hp
