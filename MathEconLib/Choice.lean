@@ -13,6 +13,7 @@ public import MathEconLib.Choice.FiniteOption
 public import MathEconLib.Choice.Induced
 public import MathEconLib.Choice.Map
 public import MathEconLib.Choice.Maximizers
+public import MathEconLib.Choice.MaximizersTopology
 public import MathEconLib.Choice.Matching.Completion
 public import MathEconLib.Choice.Matching.CompletionEvidence
 public import MathEconLib.Choice.Matching.PathIndependentEnvelope
