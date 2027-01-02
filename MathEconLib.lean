@@ -279,6 +279,7 @@ public import MathEconLib.RevealedPreference.Afriat
 public import MathEconLib.RevealedPreference.AfriatGeometry
 public import MathEconLib.RevealedPreference.Basic
 public import MathEconLib.RevealedPreference.Choice
+public import MathEconLib.RevealedPreference.CommonExclusions
 public import MathEconLib.RevealedPreference.GARP
 public import MathEconLib.RevealedPreference.InfiniteAfriat
 public import MathEconLib.RevealedPreference.RenyData
