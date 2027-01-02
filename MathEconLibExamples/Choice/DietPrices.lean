@@ -110,14 +110,9 @@ theorem complementary (hx : Adequate A r u x) (hp : Prices A c p q) :
       (∀ i, (u i - x i) * q i = 0) ∧
       ∀ i, (c i + q i - A.transpose.mulVec p i) * x i = 0 := by
   classical
-  let S : Matrix Empty F ℝ := 0
-  have hb : Balanced (rows A) (Sum.elim (-r) u) S 0 x :=
-    ⟨feasible_iff.mpr hx, fun j => nomatch j⟩
-  have hw : Supports (rows A) S (-c) (Sum.elim p q) 0 := by
-    simpa [Supports, S, Covers] using ((covers_iff (Sum.elim p q)).mpr hp)
-  have h := eq_iff_complementary_slackness_mixed hb hw
-  simp only [Matrix.mulVec_zero, Pi.zero_apply, dotProduct_zero, add_zero,
-    Sum.forall, rows_apply, stock_apply, col_apply, Sum.elim_inl, Sum.elim_inr,
+  have h := eq_iff_complementary_slackness (feasible_iff.mpr hx)
+    ((covers_iff (Sum.elim p q)).mpr hp)
+  simp only [Sum.forall, rows_apply, stock_apply, col_apply, Sum.elim_inl, Sum.elim_inr,
     Pi.neg_apply, neg_sub_neg, and_assoc] at h
   rw [← neg_inj, neg_sub]
   have he : dotProduct u q - dotProduct r p = dotProduct (Sum.elim (-r) u) (Sum.elim p q) := by
