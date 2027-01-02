@@ -13,10 +13,11 @@ on the matching-market layer (`MathEconLib.Matching`).
 | `MathEconLib.Choice` | Abstract choices, optional conditions, preference-induced choice, mapping, hulls, repairs and completion |
 | `MathEconLib.Matching.Contracts` submodules | Market data, stability, order, counting, fixed-point convergence and many-to-one completion reduction |
 | `MathEconLib.Matching.Classical` submodules | Marriage preferences, contracts embedding, proposal algorithms and executable refinement |
+| `MathEconLib.Matching.HousingMarket` submodules | Housing markets with endowments, the core and strict core, and top trading cycles |
 | `MathEconLibTest.Choice` and `.Matching` | Counterexamples, dependency checks and public API clients |
 
-The `Contracts` and `Classical` entries denote module families, not separate
-umbrella files. Generic support preserves natural Mathlib declaration
+The `Contracts`, `Classical` and `HousingMarket` entries denote module families, not
+separate umbrella files. Generic support preserves natural Mathlib declaration
 namespaces. Economic declarations use `MathEconLib.Choice` or
 `MathEconLib.Matching`.
 
