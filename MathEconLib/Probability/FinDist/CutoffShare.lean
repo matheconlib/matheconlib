@@ -8,6 +8,8 @@ module
 public import MathEconLib.Probability.FinDist.ConditionalOn
 public import MathEconLib.Probability.FinDist.Expect
 
+import MathEconLib.Probability.FinDist.EventCutoff
+
 /-!
 # Attainable participation shares under a common cutoff
 
@@ -87,29 +89,18 @@ theorem exists_cutoff_share_Icc_iff {l u p : ℝ} (hlu : l ≤ u) :
     exact ⟨le_trans (d.probEvent_mono fun _ ha ↦ lt_of_lt_of_le ha hlt) hlo,
       le_trans hhi (d.probEvent_mono fun _ ha ↦ le_trans ha htu)⟩
   · rintro ⟨hl, hu⟩
-    -- Choose the first candidate where weak participation reaches the target.
-    let s := insert l (insert u (Finset.univ.image c))
-    let good := s.filter fun t ↦ t ∈ Set.Icc l u ∧ p ≤ d.probEvent {a | c a ≤ t}
-    have hne : good.Nonempty :=
-      ⟨u, Finset.mem_filter.mpr ⟨by simp [s], ⟨hlu, le_rfl⟩, hu⟩⟩
-    let t := good.min' hne
-    obtain ⟨_, ⟨hlt, htu⟩, hp⟩ := Finset.mem_filter.mp (good.min'_mem hne)
-    refine ⟨t, ⟨hlt, htu⟩, ?_, hp⟩
-    rcases hlt.eq_or_lt with he | he
-    · rwa [show t = l from he.symm]
-    -- At the predecessor, weak participation already includes every strictly cheaper type.
-    let prev := s.filter (· < t)
-    have hlp : l ∈ prev := Finset.mem_filter.mpr ⟨by simp [s], he⟩
-    let r := prev.max' ⟨l, hlp⟩
-    have hr := Finset.mem_filter.mp (prev.max'_mem ⟨l, hlp⟩)
-    have hsub : {a | c a < t} ⊆ {a | c a ≤ r} := by
-      intro a ha
-      exact Finset.le_max' prev (c a) (Finset.mem_filter.mpr
-        ⟨by simp [s, Finset.mem_image_of_mem c (Finset.mem_univ a)], ha⟩)
-    by_contra! h
-    have hgood : r ∈ good := Finset.mem_filter.mpr
-      ⟨hr.1, ⟨Finset.le_max' prev l hlp, hr.2.le.trans htu⟩, h.le.trans (d.probEvent_mono hsub)⟩
-    exact hr.2.not_ge (Finset.min'_le good r hgood)
+    have hp : p ∈ Set.Icc (0 : ℝ) 1 :=
+      ⟨(d.probEvent_nonneg _).trans hl, hu.trans (d.probEvent_le_one _)⟩
+    obtain ⟨a, _, hqlo, hqhi, _⟩ := d.exists_probEvent_cutoff_on_support c hp
+    let q := c a
+    -- Clamp the cutoff to the allowed interval.
+    by_cases hql : l ≤ q
+    · by_cases hqu : q ≤ u
+      · exact ⟨q, ⟨hql, hqu⟩, hqlo, hqhi⟩
+      · refine ⟨u, ⟨hlu, le_rfl⟩, ?_, hu⟩
+        exact (d.probEvent_mono fun _ ha ↦ lt_trans ha (lt_of_not_ge hqu)).trans hqlo
+    · refine ⟨l, ⟨le_rfl, hlu⟩, hl, ?_⟩
+      exact hqhi.trans (d.probEvent_mono fun _ ha ↦ le_trans ha (le_of_not_ge hql))
 
 /-- At equal participation, centering costs at the cutoff leaves the cost gap unchanged. -/
 theorem cutoff_cost_sub (t : ℝ) {b u : α → ℝ} (he : d.expect b = d.expect u) :
