@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -291,5 +291,33 @@ theorem strong_mixed (hx : Balanced A b S d x)
     ((∑ j, S j i * u (.inr (.inl j))) + ∑ j, (-S j i) * u (.inr (.inr j))) at hcol
   simp only [neg_mul, Finset.sum_neg_distrib, ← sub_eq_add_neg] at hcol
   simpa only [mul_sub, Finset.sum_sub_distrib] using hcol
+
+/-- Prices that match one feasible plan also match any optimizer of the same problem. -/
+theorem Supports.eq_of_optimal_of_eq {y : I → ℝ} (hp : Supports A S c p q)
+    (hx : Balanced A b S d x) (ho : ∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x)
+    (hy : Balanced A b S d y) (he : dotProduct c y = dotProduct b p + dotProduct d q) :
+    dotProduct c x = dotProduct b p + dotProduct d q :=
+  le_antisymm (weak_mixed hx hp) (he.ge.trans (ho y hy))
+
+/-- A given feasible plan is optimal exactly when some supporting prices pay for it.
+The plan itself supplies the required bound on the objective. -/
+theorem optimal_iff_exists_support (hx : Balanced A b S d x) :
+    (∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x) ↔
+      ∃ p q, Supports A S c p q ∧ dotProduct c x = dotProduct b p + dotProduct d q := by
+  constructor
+  · intro ho
+    obtain ⟨y, p, q, hy, hp, he⟩ := strong_mixed (c := c) hx ⟨dotProduct c x, ho⟩
+    exact ⟨p, q, hp, hp.eq_of_optimal_of_eq hx ho hy he⟩
+  · rintro ⟨p, q, hp, he⟩ z hz
+    exact (weak_mixed hz hp).trans he.ge
+
+/-- Every minimizing price system certifies every maximizing plan, even with ties. -/
+theorem Supports.eq_of_optimal (hp : Supports A S c p q) (hx : Balanced A b S d x)
+    (ho : ∀ z, Balanced A b S d z → dotProduct c z ≤ dotProduct c x)
+    (hmin : ∀ p' q', Supports A S c p' q' →
+      dotProduct b p + dotProduct d q ≤ dotProduct b p' + dotProduct d q') :
+    dotProduct c x = dotProduct b p + dotProduct d q := by
+  obtain ⟨p', q', hp', he⟩ := (optimal_iff_exists_support (c := c) hx).mp ho
+  exact le_antisymm (weak_mixed hx hp) ((hmin p' q' hp').trans he.ge)
 
 end MathEconLib.Optimization.FiniteLP
