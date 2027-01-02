@@ -177,6 +177,7 @@ import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
 import MathEconLibTest.Probability.FinDistConditionalMeasure
+import MathEconLibTest.Probability.FinDistConfidenceCover
 import MathEconLibTest.Probability.FinDistExpectSub
 import MathEconLibTest.Probability.FinDistIncreasingConcave
 import MathEconLibTest.Probability.FinDistKernelCompatibility
@@ -187,6 +188,7 @@ import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
 import MathEconLibTest.Probability.FinDistProductPure
 import MathEconLibTest.Probability.FinDistRewardVariance
+import MathEconLibTest.Probability.FinDistSeparateConfidenceCover
 import MathEconLibTest.Probability.FinDistStationaryEnergy
 import MathEconLibTest.Probability.FinDistStochasticDominance
 import MathEconLibTest.Probability.FinDistTotalVariation
