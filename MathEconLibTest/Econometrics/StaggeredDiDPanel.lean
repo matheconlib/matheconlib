@@ -159,25 +159,34 @@ example : early.targetShare = 1 / 3 := by
 example : propensity (marginal early.target stratum) (marginal early.controls stratum)
     early.targetShare 0 = 1 / 2 := by
   refine (early.propensity_eq_conditionalOn stratum 0 ?_).trans ?_
-  all_goals norm_num [FinDist.probEvent_conditionalOn, early, panel, cohort, stratum,
-    Comparison.notYet, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+  · rw [FinDist.probEvent_eq_sum_ite]
+    norm_num [early, panel, cohort, stratum, Comparison.notYet, Fin.sum_univ_succ]
+  · rw [FinDist.probEvent_conditionalOn, FinDist.probEvent_eq_sum_ite, FinDist.probEvent_eq_sum_ite]
+    norm_num [early, panel, cohort, stratum, Comparison.notYet, Fin.sum_univ_succ]
 
 example : propensity (marginal early.target stratum) (marginal early.controls stratum)
     early.targetShare 2 = 0 := by
-  rw [early.propensity_eq_panelPropensity]
-  norm_num [Comparison.panelPropensity, stratum, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+  rw [early.propensity_eq_panelPropensity, Comparison.panelPropensity,
+    FinDist.probEvent_eq_sum_ite, FinDist.probEvent_eq_sum_ite]
+  norm_num [stratum, Fin.sum_univ_succ]
+
+private theorem arm_masses (s : Fin 3) :
+    marginal early.target stratum s = (if s = 0 then 1 else 0) ∧
+      marginal early.controls stratum s = (if s = 2 then 0 else 1 / 2) := by
+  rw [marginal_apply, marginal_apply, Comparison.target, Comparison.controls,
+    FinDist.probEvent_conditionalOn, FinDist.probEvent_conditionalOn]
+  simp only [FinDist.probEvent_eq_sum_ite]
+  fin_cases s <;> norm_num [early, panel, cohort, stratum, Comparison.notYet, Fin.sum_univ_succ]
 
 example : (early.panelPropensity stratum 0 / (1 - early.panelPropensity stratum 0)) /
     (marginal early.controls stratum).expect
       (fun y ↦ early.panelPropensity stratum y / (1 - early.panelPropensity stratum y)) = 2 := by
   rw [early.normalized_panel_odds_eq]
-  · norm_num [ratio, marginal_apply, Comparison.target, Comparison.controls,
-      FinDist.probEvent_conditionalOn, early, panel, cohort, stratum, Comparison.notYet,
-      FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+  · rw [ratio, (arm_masses 0).1, (arm_masses 0).2]
+    norm_num
   · intro s
-    fin_cases s <;> norm_num [marginal_apply, Comparison.target, Comparison.controls,
-      FinDist.probEvent_conditionalOn, early, panel, cohort, stratum, Comparison.notYet,
-      FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+    rw [(arm_masses s).1, (arm_masses s).2]
+    fin_cases s <;> norm_num
 
 -- At date 2 the early cohort is ineligible. The late-versus-never comparison
 -- has prior share 1/2, and stratum 0 now contains only the target. Bayes still applies.
@@ -191,7 +200,9 @@ example : late.targetShare = 1 / 2 := by
 example : propensity (marginal late.target stratum) (marginal late.controls stratum)
     late.targetShare 0 = 1 := by
   refine (late.propensity_eq_conditionalOn stratum 0 ?_).trans ?_
-  all_goals norm_num [FinDist.probEvent_conditionalOn, late, Comparison.single, panel, cohort,
-    stratum, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+  · rw [FinDist.probEvent_eq_sum_ite]
+    norm_num [late, Comparison.single, panel, cohort, stratum, Fin.sum_univ_succ]
+  · rw [FinDist.probEvent_conditionalOn, FinDist.probEvent_eq_sum_ite, FinDist.probEvent_eq_sum_ite]
+    norm_num [late, Comparison.single, panel, cohort, stratum, Fin.sum_univ_succ]
 
 end MathEconLibTest.Econometrics.StaggeredDiDPanel

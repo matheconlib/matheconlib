@@ -26,7 +26,6 @@ interpretation and the mass identity for empty strata in #2008.
 @[expose] public noncomputable section
 
 open MathEconLib.Probability
-open scoped Classical
 
 namespace MathEconLib.Examples.Econometrics.StaggeredDiD.Comparison
 
@@ -42,6 +41,7 @@ def targetShare : ℝ :=
 
 variable (x : Ω → X) (s : X)
 
+open Classical in
 /-- The target share among included units in stratum `s`, set to zero for an empty stratum. -/
 def panelPropensity : ℝ :=
   D.law.probEvent ({i | D.cohort i = some C.g} ∩ {i | x i = s}) /
@@ -59,6 +59,7 @@ the panel mass ratio. Both sides vanish in a stratum absent from both arms. -/
 theorem propensity_eq_panelPropensity :
     propensity (marginal C.target x) (marginal C.controls x) C.targetShare s =
       C.panelPropensity x s := by
+  classical
   rw [propensity, targetShare, marginal_apply, marginal_apply, target, controls,
     FinDist.probEvent_conditionalOn, FinDist.probEvent_conditionalOn, mass_ratio C.hg C.hc,
     panelPropensity]
@@ -70,6 +71,7 @@ theorem propensity_eq_panelPropensity :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases hi : D.cohort i = some C.g <;> simp [hi, disjoint]
 
+open Classical in
 /-- In any positive-mass stratum of the comparison, the propensity is the conditional
 probability of target membership. This identity requires no overlap. -/
 theorem propensity_eq_conditionalOn (hs : 0 < D.law.probEvent
