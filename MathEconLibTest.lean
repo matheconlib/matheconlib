@@ -174,6 +174,7 @@ import MathEconLibTest.Pricing.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricing
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
+import MathEconLibTest.Probability.FinDist.CutoffShare
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
 import MathEconLibTest.Probability.FinDistConditionalMeasure
