@@ -47,6 +47,12 @@ example [Nonempty α] (e : Set α) [DecidablePred (· ∈ e)] :
       ((Finset.univ.filter (fun x : α ↦ x ∈ e)).card : ℝ) / Fintype.card α :=
   FinDist.probEvent_uniform e
 
+example {I : Type*} [DecidableEq I] (d : FinDist α) (s : α → I) (e : α → V)
+    (h : ∀ z : I → ℝ, d.expect (fun x ↦ z (s x) • e x) = 0)
+    (i : I) (hi : 0 < d.probEvent {x | s x = i}) :
+    (d.conditionalOn {x | s x = i} hi).expect e = 0 :=
+  d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero s e h i hi
+
 /-! ### Client uses -/
 
 /-- The module instances resolve at a vector-valued outcome through the public import. -/

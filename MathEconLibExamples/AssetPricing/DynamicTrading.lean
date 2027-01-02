@@ -9,6 +9,7 @@ public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import Mathlib.LinearAlgebra.Prod
 
+import MathEconLib.Probability.FinDist.Instruments
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -149,11 +150,9 @@ No restriction is imposed on the conditional law at an impossible signal. -/
 theorem conditional_mean_zero [DecidableEq S] (d : FinDist Ω)
     (h : ∀ i (z : S → ℝ), d.expect (fun ω ↦ z (s i ω) * g i ω) = 0)
     (i : I) (a : S) (ha : 0 < d.probEvent {ω | s i ω = a}) :
-    (d.conditionalOn {ω | s i ω = a} ha).expect (g i) = 0 := by
-  rw [d.conditionalOn_eq_conditionalOnOrSelf _ ha]
-  apply (smul_eq_zero.mp _).resolve_left ha.ne'
-  rw [d.probEvent_smul_expect_conditionalOnOrSelf]
-  simpa [ite_mul] using h i (fun b ↦ if b = a then 1 else 0)
+    (d.conditionalOn {ω | s i ω = a} ha).expect (g i) = 0 :=
+  d.conditional_expect_eq_zero_of_forall_expect_instrument_smul_eq_zero
+    (s i) (g i) (by simpa only [smul_eq_mul] using h i) a ha
 
 section Tree
 
