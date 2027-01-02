@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
@@ -52,51 +52,19 @@ theorem rate_spec :
     rate c p B ∈ Choice.maximizers (Preference.ofUtility id) (attainable c p B) ∧
     spend c p (rate c p B) = B ∧
     ∀ i, i ∈ affordable c p B ↔ c i ≤ rate c p B := by
-  obtain ⟨s, hs, hq⟩ := exists_attainable_bound c p B hc hp hB
-  let q := bound c p B s
-  have hopt : q ∈ Choice.maximizers (Preference.ofUtility id) (attainable c p B) :=
-    (mem_maximizers_iff c p B q hc hp hB).mpr ⟨hq, s, hs, rfl⟩
-  have hn := fun i ↦ (hp i).le
-  have hcost : spend c p q = B := by
-    refine le_antisymm ((mem_attainable_iff c p B q hn).mp hq).2 ?_
-    have he : q * (∑ i ∈ s, p i) = B + ∑ i ∈ s, p i * c i :=
-      div_mul_cancel₀ _ (sum_pos (fun i _ ↦ hp i) hs).ne'
-    calc
-      B = ∑ i ∈ s, p i * (q - c i) := by
-        simp_rw [mul_sub]
-        rw [sum_sub_distrib, ← sum_mul, mul_comm _ q, he, add_sub_cancel_right]
-      _ ≤ ∑ i ∈ s, p i * max 0 (q - c i) :=
-        sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (le_max_right _ _) (hn i)
-      _ ≤ spend c p q :=
-        sum_le_univ_sum_of_nonneg fun i ↦ mul_nonneg (hn i) (le_max_left _ _)
-  have ha (i : ι) : i ∈ affordable c p B ↔ c i ≤ q := by
-    simp only [affordable, mem_filter, mem_univ, true_and]
-    constructor
-    · intro h
-      exact ((Choice.mem_maximizers_ofUtility id).mp hopt).2
-        ((mem_attainable_iff c p B _ hn).mpr ⟨hc i, h⟩)
-    · intro hi
-      obtain ⟨_, x, hx, hr, hb⟩ := hq
-      exact ((mem_attainable_iff c p B _ hn).mp
-        ⟨hc i, x, hx, fun j ↦ hi.trans (hr j), hb⟩).2
-  have hne : (affordable c p B).Nonempty := by
-    obtain ⟨i, _, hi⟩ := exists_min_image univ c univ_nonempty
-    refine ⟨i, (mem_filter.mpr ⟨mem_univ _, ?_⟩)⟩
-    exact le_trans (sum_nonpos fun j hj ↦ by
-      rw [max_eq_left (sub_nonpos.mpr (hi j hj)), mul_zero]) hB
-  have he : ∑ i ∈ affordable c p B, p i * (q - c i) = B := by
-    refine Eq.trans ?_ hcost
-    unfold spend
-    refine Eq.trans ?_ (sum_subset (subset_univ (affordable c p B)) ?_)
-    · exact sum_congr rfl fun i hi ↦ by rw [max_eq_right (sub_nonneg.mpr ((ha i).mp hi))]
-    · intro i _ hi
-      rw [max_eq_left (sub_nonpos.mpr (le_of_not_ge (mt (ha i).mpr hi))), mul_zero]
-  have hr : q = rate c p B := by
-    simp_rw [mul_sub] at he
-    rw [sum_sub_distrib, ← sum_mul, sub_eq_iff_eq_add] at he
-    exact (eq_div_iff (sum_pos (fun i _ ↦ hp i) hne).ne').mpr ((mul_comm _ _).trans he)
-  rw [← hr]
-  exact ⟨hopt, hcost, ha⟩
+  have hp₀ := fun i ↦ (hp i).le
+  have hprice : 0 < ∑ i, p i := sum_pos (fun i _ ↦ hp i) univ_nonempty
+  have ha : WeightedShortfall.active p (-c) B = affordable c p B := by
+    simp only [WeightedShortfall.active, affordable, Pi.neg_apply, loss_neg]
+  obtain ⟨hpos, hcost, hmax, hgroup⟩ := WeightedShortfall.active_spec p (-c) B hp₀ hB hprice
+  simp only [ha, bound_neg, loss_neg, Pi.neg_apply, neg_le_neg_iff] at hpos hcost hgroup
+  refine ⟨(Choice.mem_maximizers_ofUtility id).mpr ⟨?_, ?_⟩, hcost, hgroup⟩
+  · refine (mem_attainable_iff c p B _ hp₀).mpr ⟨?_, hcost.le⟩
+    exact div_nonneg (add_nonneg hB (sum_nonneg fun i _ ↦ mul_nonneg (hp₀ i) (hc i))) hpos.le
+  · intro q hq
+    have h := hmax (-q)
+    rw [ha, bound_neg, loss_neg, neg_le_neg_iff] at h
+    exact h.mp ((mem_attainable_iff c p B q hp₀).mp hq).2
 
 /-- The unique nonnegative plan supporting the computed rate within budget. -/
 theorem plan_iff (x : ι → K) :
