@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Scott Duke Kominers. All rights reserved.
+Copyright (c) 2026 Scott Duke Kominers, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Scott Duke Kominers
+Authors: Scott Duke Kominers, Tetsuya Kaji
 -/
 module
 
@@ -142,6 +142,17 @@ theorem consistent_ofFeasibleBundleOrder
     (ofFeasibleBundleOrder counterparty pref).Consistent := by
   exact consistent_ofBundleOrder
     pref (feasibleBundleEmbedding counterparty)
+
+/-- With finitely many counterparties and arbitrarily many contracts, IRC is equivalent to
+attainment on every menu.
+Suggested and proved by [Tetsuya Kaji](https://github.com/matheconlib/matheconlib/pull/1949#pullrequestreview-6541465524). -/
+theorem consistent_ofFeasibleBundleOrder_iff [Finite A] (counterparty : α → A)
+    (pref : LinearOrder (FeasibleBundle counterparty)) :
+    (ofFeasibleBundleOrder counterparty pref).Consistent ↔
+      ∀ Y, HasBundleOptimum pref (feasibleBundleEmbedding counterparty) Y :=
+  (consistent_ofBundleOrder_iff_of_finite_bundles pref _ fun b ↦
+    Set.Finite.of_injOn (Set.mapsTo_univ counterparty _) b.property Set.finite_univ).trans
+    ⟨fun h Y ↦ h Y ⟨⟨∅, Set.injOn_empty _⟩, Set.empty_subset Y⟩, fun h Y _ ↦ h Y⟩
 
 end CounterpartyFeasibility
 
