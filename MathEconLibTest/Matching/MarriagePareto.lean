@@ -42,6 +42,15 @@ example (μ : M ≃. W) :
         ∀ ν, mkt.IndividuallyRationalW ν → ¬ ∀ m, mkt.ltM m (μ m) (ν m) :=
   mkt.isWeaklyParetoEfficient_matchingPreferenceM_iff _ _
 
+example [Finite M] [Finite W] [Nonempty M] {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν} μ :=
+  MarriageMarket.IsManOptimal.isWeaklyParetoEfficient_among_individuallyRationalW mkt hμ
+
+example [Fintype M] [Fintype W] [DecidableEq M] [DecidableEq W] [Nonempty M] :
+    IsWeaklyParetoEfficient mkt.matchingPreferenceM {ν | mkt.IndividuallyRationalW ν}
+      mkt.galeShapleyComputable :=
+  mkt.isWeaklyParetoEfficient_galeShapleyComputable_among_individuallyRationalW
+
 example (μ : M ≃. W) :
     mkt.IsManOptimal μ ↔
       μ ∈ maximizers (unanimousPreference mkt.matchingPreferenceM) {ν | mkt.IsStableMatching ν} :=
