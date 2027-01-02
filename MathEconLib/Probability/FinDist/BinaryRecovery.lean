@@ -8,6 +8,8 @@ module
 public import MathEconLib.Probability.FinDist.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.Real.Sqrt
+import MathEconLib.Probability.FinDist.CauchySchwarz
+import MathEconLib.Probability.FinDist.ConditionalProjection
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -36,19 +38,17 @@ A null coarse signal receives value zero and has zero weight. -/
 noncomputable def coarsePosterior (w : FinDist (Z × Y)) (p : Y → FinDist Bool) (z : Z) : ℝ :=
   (∑ y, w (z, y) * p y true) / ∑ y, w (z, y)
 
-private theorem coarse_center (w : FinDist (Z × Y)) (p : Y → FinDist Bool) (z : Z) :
-    (∑ y, w (z, y) * (p y true - coarsePosterior w p z)) = 0 := by
-  rw [coarsePosterior, show (∑ y, w (z, y) * (p y true -
-        (∑ y, w (z, y) * p y true) / ∑ y, w (z, y))) =
-      (∑ y, w (z, y) * p y true) -
-        (∑ y, w (z, y)) * ((∑ y, w (z, y) * p y true) / ∑ y, w (z, y)) by
-    simp_rw [mul_sub, Finset.sum_sub_distrib, Finset.sum_mul]]
-  by_cases h : (∑ y, w (z, y)) = 0
-  · have hz : ∀ y, w (z, y) = 0 := fun y =>
-      (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => w.nonneg (z, y))).mp h y
-        (Finset.mem_univ y)
-    simp [hz]
-  · rw [mul_comm (∑ y, w (z, y)), div_mul_cancel₀ _ h, sub_self]
+private theorem isFiberMean_coarse [DecidableEq Z] (w : FinDist (Z × Y)) (p : Y → FinDist Bool) :
+    w.IsFiberMean Prod.fst (fun zy ↦ p zy.2 true) (coarsePosterior w p) := by
+  intro z hp
+  rw [FinDist.expect_conditionalOn, FinDist.probEvent_eq_sum_ite, Finset.sum_filter,
+    Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp only [Set.mem_ofPred_eq, smul_eq_mul, coarsePosterior, div_eq_inv_mul]
+  congr 1
+  · rw [Finset.sum_comm]
+    simp
+  · rw [Finset.sum_comm]
+    simp
 
 /-- Drop in optimal Brier reward when only the coarse signal is retained. -/
 noncomputable def brierRewardDrop (w : FinDist (Z × Y)) (p : Y → FinDist Bool) : ℝ :=
@@ -58,24 +58,14 @@ noncomputable def brierRewardDrop (w : FinDist (Z × Y)) (p : Y → FinDist Bool
 /-- The binary Brier reward drop is twice the mean squared posterior change. -/
 theorem brierRewardDrop_eq (w : FinDist (Z × Y)) (p : Y → FinDist Bool) :
     brierRewardDrop w p = 2 * ∑ zy, w zy * (p zy.2 true - coarsePosterior w p zy.1) ^ 2 := by
-  simp only [brierRewardDrop, Fintype.sum_prod_type]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro z _
-  let brierTruthfulReward := fun x : ℝ => x ^ 2 + (1 - x) ^ 2
-  let q := coarsePosterior w p z
-  change (∑ y, w (z, y) * (brierTruthfulReward (p y true) - brierTruthfulReward q)) =
-    2 * ∑ y, w (z, y) * (p y true - q) ^ 2
-  calc
-    _ = ∑ y, (2 * (w (z, y) * (p y true - q) ^ 2) +
-        (4 * q - 2) * (w (z, y) * (p y true - q))) := by
-      apply Finset.sum_congr rfl
-      intro y _
-      unfold brierTruthfulReward
-      ring
-    _ = _ := by
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-        show (∑ y, w (z, y) * (p y true - q)) = 0 from coarse_center w p z, mul_zero, add_zero]
+  classical
+  have hc := (isFiberMean_coarse w p).expect_mul_residual_eq_zero
+    (fun z ↦ 4 * coarsePosterior w p z - 2)
+  rw [FinDist.expect_eq_sum] at hc
+  rw [brierRewardDrop, ← add_zero (2 * _), ← hc, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun zy _ ↦ ?_
+  rw [smul_eq_mul, FinDist.pmf_eq_coe]
+  ring
 
 /-- Mass of the bit `b` and the signal pair `zy` when the bit is true with probability `q zy`.
 The bit probability may depend on both signals, as the coarse posterior depends on `z`. -/
@@ -113,11 +103,9 @@ theorem coarsePosteriorTV_le_sqrt (w : FinDist (Z × Y)) (p : Y → FinDist Bool
   rw [coarsePosteriorTV_eq, brierRewardDrop_eq, mul_comm 2, mul_div_cancel_right₀ _ (by norm_num)]
   let d : Z × Y → ℝ := fun zy => p zy.2 true - coarsePosterior w p zy.1
   change (∑ zy, w zy * |d zy|) ≤ Real.sqrt (∑ zy, w zy * d zy ^ 2)
-  have h := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ
-    (r := fun zy => w zy * |d zy|) (f := fun zy => w zy) (g := fun zy => w zy * d zy ^ 2)
-    (fun zy _ => w.nonneg zy) (fun zy _ => mul_nonneg (w.nonneg zy) (sq_nonneg _))
-    (fun zy _ => le_of_eq (by rw [mul_pow, sq_abs]; ring))
-  rw [show (∑ zy, w zy) = 1 from w.sum_one, one_mul] at h
+  have h := w.expect_mul_sq_le (fun zy ↦ |d zy|) (fun _ ↦ 1)
+  simp only [mul_one, one_pow, FinDist.expect_const, sq_abs] at h
+  simp only [FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe] at h
   calc
     _ = Real.sqrt ((∑ zy, w zy * |d zy|) ^ 2) := by
       rw [Real.sqrt_sq (show 0 ≤ ∑ zy, w zy * |d zy| from
