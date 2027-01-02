@@ -189,12 +189,35 @@ theorem adjusted_eq (h : C.Valid x) (r ρ : X → ℝ) :
   rw [score_eq, ← C.ra_eq_att x h, ← expect_condMean C.target x C.change,
     ← regressionAdjustment_eq]
 
+/-- The adjusted comparison identifies the ATT if every stratum has balanced weights or a
+correct control regression. The choice may vary across strata. -/
+theorem dr_eq_att_of_stratum (h : C.Valid x) (r ρ : X → ℝ)
+    (correct : ∀ s, marginal C.controls x s * ρ s = marginal C.target x s ∨
+      r s = C.regression x s) :
+    C.adjusted x r ρ = C.att := by
+  rw [C.adjusted_eq x h, remainder_zero_of_stratum _ _ _ _ _ correct, add_zero]
+
+/-- A regression correct on positive control mass identifies the ATT for any weights.
+By overlap, a stratum without controls also has zero target mass. -/
+theorem dr_eq_att_of_regression_on_support (h : C.Valid x) (r ρ : X → ℝ)
+    (correct : ∀ s, 0 < marginal C.controls x s → r s = C.regression x s) :
+    C.adjusted x r ρ = C.att := by
+  apply C.dr_eq_att_of_stratum x h
+  intro s
+  rcases eq_or_lt_of_le ((marginal C.controls x).nonneg s) with hs | hs
+  · left
+    change 0 = marginal C.controls x s at hs
+    simpa only [← hs, zero_mul] using balance _ _ h.overlap s
+  · exact .inr (correct s hs)
+
 /-- A correct control regression or exact balance of the covariate masses suffices. -/
 theorem dr_eq_att (h : C.Valid x) (r ρ : X → ℝ)
     (correct : r = C.regression x ∨
       ∀ s, marginal C.controls x s * ρ s = marginal C.target x s) :
     C.adjusted x r ρ = C.att := by
-  rw [C.adjusted_eq x h, remainder_zero _ _ _ _ _ correct, add_zero]
+  apply C.dr_eq_att_of_stratum x h
+  intro s
+  exact correct.elim (fun hr ↦ .inr (congrFun hr s)) (fun hρ ↦ .inl (hρ s))
 
 /-- Inverse weighting is the zero-regression case with the true covariate ratio. -/
 theorem ipw_eq_att (h : C.Valid x) :

@@ -63,4 +63,36 @@ example : |score p q a b 1 1 - p.expect (a - b)| ≤ 2 * 3 := by
   · intro x; fin_cases x <;> norm_num [ratio]
   · intro x; fin_cases x <;> norm_num [b]
 
+-- The arms are normalized separately. With prior 1/3, raw odds underweight controls.
+example :
+    let odds := fun x ↦ propensity p q (1 / 3) x / (1 - propensity p q (1 / 3) x)
+    score p q a b 0 odds = 5 / 2 ∧
+      score p q a b 0 (fun x ↦ odds x / q.expect odds) = 2 := by
+  dsimp only
+  constructor
+  · norm_num [score, propensity, FinDist.expect, Fin.sum_univ_two, a, b]
+  · simp_rw [normalized_propensity_odds_eq p q (by norm_num : (0 : ℝ) < 1 / 3)
+      (by norm_num) overlap]
+    rw [score_ratio_eq p q a b 0 overlap, adjusted]
+
+-- With disjoint supports, equal source moments can give different target contrasts.
+example :
+    let target := FinDist.pure (1 : Fin 2)
+    let source := FinDist.pure (0 : Fin 2)
+    let noChange : Fin 2 → ℝ := 0
+    let changeOffSupport : Fin 2 → ℝ := ![0, 1]
+    ¬ Overlap target source ∧
+      (∀ x, source x * noChange x = source x * changeOffSupport x) ∧
+      target.expect (noChange - noChange) = 0 ∧
+      target.expect (noChange - changeOffSupport) = -1 := by
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h
+    have hsource := h 1 (by norm_num)
+    norm_num at hsource
+  · intro x
+    fin_cases x <;> norm_num
+  · norm_num [FinDist.expect_pure]
+  · norm_num [FinDist.expect_pure]
+
 end MathEconLibTest.Econometrics.DiDAdjustment
