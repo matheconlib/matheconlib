@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Algebra.BigOperators.Fin
+import MathEconLib.ForMathlib.Order.WeightedShortfall
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
@@ -145,21 +146,17 @@ theorem call_drop {n : ℕ} {K : ℕ → ℝ} (hK : Grid n K)
     (p : FinDist (Fin (n + 1))) {i : ℕ} (hi : i < n) :
     call K p i - call K p (i + 1) =
       (K (i + 1) - K i) * tail p (i + 1) := by
-  simp only [call, expect_eq_sum, smul_eq_mul, tail]
-  rw [← Finset.sum_sub_distrib, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  have hj : j.val ≤ n := Nat.le_of_lt_succ j.isLt
-  by_cases h : i + 1 ≤ j.val
-  · have h₁ := grid_le hK h hj
-    have h₂ := grid_le hK (show i ≤ j.val by omega) hj
-    rw [ite_eq_left h, max_eq_right (sub_nonneg.mpr h₁), max_eq_right (sub_nonneg.mpr h₂)]
-    ring
-  · have hle : j.val ≤ i := by omega
-    have h₁ := grid_le hK hle hi.le
-    have h₂ := grid_le hK (show j.val ≤ i + 1 by omega) (by omega)
-    rw [ite_eq_right h, max_eq_left (sub_nonpos.mpr h₁), max_eq_left (sub_nonpos.mpr h₂)]
-    ring
+  have upper (j : Fin (n + 1)) : K (i + 1) ≤ K j.val ↔ i + 1 ≤ j.val := by
+    refine ⟨fun h ↦ le_of_not_gt fun hj ↦ ?_, fun h ↦ grid_le hK h (by omega)⟩
+    exact (hK.2 _ _ hj hi).not_ge h
+  have exactDrop := (MathEconLib.WeightedShortfall.loss_sub_eq_iff p.pmf
+    (fun j ↦ K j.val) p.nonneg (hK.2 i (i + 1) (by omega) hi).le).2
+    (fun j _ hj ↦ (upper j).2 (by
+      by_contra! h
+      exact hj.not_ge (grid_le hK (by omega) hi.le)))
+  rw [mul_comm]
+  simpa only [MathEconLib.WeightedShortfall.loss, call, expect_eq_sum, smul_eq_mul, max_comm,
+    Finset.sum_filter, upper, tail] using exactDrop
 
 /-- Observed consecutive call secants exactly equal the law's survival masses. -/
 theorem secant_of_quotes {n : ℕ} {K c : ℕ → ℝ} (hK : Grid n K)
