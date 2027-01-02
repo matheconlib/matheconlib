@@ -20,7 +20,7 @@ The table records subsequent repairs and links the remaining work.
 | --- | --- | --- |
 | F1: marginal beliefs used for interim incentives and participation | Perfectly correlated Bernoulli types make unconditional opponent averages misclassify both incentive compatibility and interim IR. Hold the true type and its conditional beliefs fixed while comparing reports. | #210 supplies the quasilinear conditional-belief API and its IPV specialization. The conditional all-purchase adapter remains in [#212](https://github.com/matheconlib/matheconlib/issues/212). |
 | F2: revenue averages already-marginalized payments | With diagonal Bernoulli reports and one payment `b₀ * b₁`, actual revenue is `1/2`, while the old expression gives `1/4`. Integrate realized joint payments; an unconditional marginal-payment bridge needs independence and integrability. | Implemented in #210; follow-up [#213](https://github.com/matheconlib/matheconlib/issues/213). |
-| F3: atomlessness checks only bidder zero | One uniform type and one constant type satisfy the old field while the second marginal has an atom. Quantify over every bidder, or explicitly require a common law. | [#214](https://github.com/matheconlib/matheconlib/issues/214). Identical-law assumptions protect the inspected symmetric consumers. |
+| F3: atomlessness checks only bidder zero | One uniform type and one constant type satisfy the old field while the second marginal has an atom. | `HasAtomlessTypes` now requires atomlessness for every bidder. Identical marginal laws protected the symmetric results. [#214](https://github.com/matheconlib/matheconlib/issues/214). |
 | F4: raw signal weights need not define a probability law | The one-bidder zero-weight environment has total mass zero and satisfies `HasFactorizedWeights`, `HasAffiliatedWeights` and `IsPrivateValuesWithFactorizedWeights`. | [#268](https://github.com/matheconlib/matheconlib/pull/268) clarifies the algebraic API and its distinction from a probability law. The probability-law wrapper and density bridge remain in [#215](https://github.com/matheconlib/matheconlib/issues/215). |
 | F5: global value conditions constrain infeasible profiles | The former global own-signal strictness requirement, together with global nonnegativity, excluded `v(x) = x` at zero on `[0,1]`. Global private-value comparisons also constrain off-support extensions. | [#267](https://github.com/matheconlib/matheconlib/pull/267) restricts own-signal strictness to the declared interval and checks the clamped private-value example. The off-support private-values question remains in [#216](https://github.com/matheconlib/matheconlib/issues/216). |
 | F6: pointwise density predicates depend on null-set values | Changing a uniform-square density at a single point preserves its probability law but can break pointwise product factorization and affiliation. Distinguish algebraic predicates on a representative from properties of the represented law. | [#217](https://github.com/matheconlib/matheconlib/issues/217). |
@@ -39,6 +39,9 @@ repaired mechanism API is explicitly its quasilinear specialization. See
   merged with #210, exercise the actual auction interfaces: conditional
   incentives, profitable deviations, belief-version dependence and realized
   revenue, including an independent positive control.
+- [AtomlessTypes.lean](../MathEconLibTest/Auction/AtomlessTypes.lean) verifies that
+  a uniform and a constant type fail the per-bidder class, and that two distinct
+  uniform marginal laws satisfy it.
 - [SignalValueBoundaries.lean](../MathEconLibTest/Auction/SignalValueBoundaries.lean)
   retains `zeroDensityEnv_mass`, which checks that an admissible zero-weight
   environment has integral zero.
@@ -48,9 +51,8 @@ repaired mechanism API is explicitly its quasilinear specialization. See
   that a clamped private value equals the bidder's own signal throughout the
   declared interval, including at zero.
 
-The maintained tests do not formalize the complete atomlessness or
-density-version countermodels, or the off-support private-values example. Those
-arguments are recorded in the linked issues and full archive. Finite Python
+The full archive and linked issues record the density-version countermodels and the
+off-support private-values example. Finite Python
 enumerations establish only their encoded cases. The original audit's build
 covered the library and umbrella; later full-project builds are separate checks.
 The audit's independent workstreams were automated and do not replace maintainer
