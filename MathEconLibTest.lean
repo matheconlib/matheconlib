@@ -140,6 +140,7 @@ import MathEconLibTest.Matching.SellerParticipation
 import MathEconLibTest.Matching.SellerParticipationPublicImport
 import MathEconLibTest.Mechanism.BayesianIC
 import MathEconLibTest.Mechanism.BayesianICContract
+import MathEconLibTest.Mechanism.BuyerOfferPublicImport
 import MathEconLibTest.Mechanism.Core
 import MathEconLibTest.Mechanism.CyclicMonotonicity
 import MathEconLibTest.Mechanism.CyclicMonotonicityPublicImport
@@ -155,6 +156,7 @@ import MathEconLibTest.Mechanism.GrovesPublicImport
 import MathEconLibTest.Mechanism.PostedPriceGames
 import MathEconLibTest.Mechanism.PriorityOptOut
 import MathEconLibTest.Mechanism.TruthfulNash
+import MathEconLibTest.Mechanism.TwoCostSharpPublicImport
 import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
