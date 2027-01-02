@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Raphael Coelho. All rights reserved.
+Copyright (c) 2026 Raphael Coelho, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Bo Cowgill
 -/
 module
 
@@ -12,7 +12,8 @@ import Mathlib.Tactic.NormNum
 # Regression tests for finite instruments
 
 Coarsening the binary pricing signal to a constant strictly lowers the maximum. The
-four-state example also tests cancellation within each positive-probability cell.
+four-state example tests cancellation within each positive-probability cell. The profit
+example checks positivity under directional bounds and an attainable loss under symmetric bounds.
 -/
 
 open MathEconLib.Probability MathEconLib.Examples.PricingErrors
@@ -42,5 +43,14 @@ example :
 example : (∀ z : Fin 2 → ℝ, FinDist.uniform.expect (fun ω ↦ z (coarse ω) * error ω) = 0) ∧
     (∀ ω, |error ω| = 1) ∧ FinDist.uniform.expect (fun ω ↦ error ω * error ω) = 1 :=
   ⟨coarse_zero, fine_detects⟩
+
+example {z : Fin 3 → ℝ} (hz : z ∈ Set.Icc 0 ![12, 8, 7]) : 0 < adjustedProfit z := by
+  have hprofit := Set.mem_image_of_mem adjustedProfit hz
+  rw [image_adjustedProfit_nonneg_correction] at hprofit
+  exact zero_lt_one.trans_le hprofit.1
+
+example : (-1 : ℝ) ∈ adjustedProfit '' Set.Icc (-![12, 8, 7]) ![12, 8, 7] := by
+  rw [image_adjustedProfit_symmetric_correction]
+  exact Set.left_mem_Icc.2 (by norm_num)
 
 end MathEconLibTest.Probability.InstrumentsExamples

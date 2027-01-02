@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2026 Raphael Coelho. All rights reserved.
+Copyright (c) 2026 Raphael Coelho, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Probability.FinDist.Instruments
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -17,6 +18,11 @@ import Mathlib.Tactic.NormNum
 In two equally likely states the discounted gross returns are `3/2` and `1/2`.
 A unit-bounded instrument based on the signal detects a pricing error of `1/2`.
 This is the largest possible absolute moment. The signal has an unused third label.
+
+In the same market, a separate position has reported expected profit 4. An adjustment
+deducts the expected product of the pricing residual and a multiplier that lies in
+`[0, 12]` and `[0, 8]` in the two observed cells. The adjusted expected profit lies in
+`[1, 6]`. Allowing both signs with the same magnitudes gives `[-1, 9]`.
 
 A second example has two states per observed label. The residual is nonzero everywhere,
 yet every instrument based on those labels has moment zero. Observing the state instead
@@ -80,6 +86,39 @@ theorem maximum :
   simp_rw [contribution] at h
   norm_num [Fin.sum_univ_three] at h
   exact h
+
+/-- Expected profit after deducting a signal-dependent multiple of the pricing residual. -/
+noncomputable def adjustedProfit (z : Fin 3 → ℝ) : ℝ :=
+  4 - law.expect (fun ω ↦ z (signal ω) * residual ω)
+
+private theorem image_adjustedProfit_Icc (l u : Fin 3 → ℝ) (h : l ≤ u) :
+    let a : Fin 3 → ℝ := ![1 / 4, -1 / 4, 0]
+    adjustedProfit '' Set.Icc l u =
+      Set.Icc (4 - ∑ i, max (a i * l i) (a i * u i))
+        (4 - ∑ i, min (a i * l i) (a i * u i)) := by
+  dsimp only
+  have himage := law.image_expect_instrument_mul_Icc signal residual l u h
+  simp_rw [contribution] at himage
+  change ((fun x : ℝ ↦ 4 - x) ∘
+    (fun z : Fin 3 → ℝ ↦ law.expect (fun ω ↦ z (signal ω) * residual ω))) '' _ = _
+  rw [Set.image_comp, himage, Set.image_const_sub_Icc]
+
+/-- Nonnegative corrections give bias between `-2` and `3`. The unused label's bound
+of `7` has zero weight, and every adjusted profit between `1` and `6` is attained. -/
+theorem image_adjustedProfit_nonneg_correction :
+    adjustedProfit '' Set.Icc 0 ![12, 8, 7] = Set.Icc 1 6 := by
+  rw [image_adjustedProfit_Icc]
+  · norm_num [Fin.sum_univ_three, min_def, max_def]
+  · intro i
+    fin_cases i <;> norm_num
+
+/-- The same magnitudes without the direction restriction allow negative adjusted profit. -/
+theorem image_adjustedProfit_symmetric_correction :
+    adjustedProfit '' Set.Icc (-![12, 8, 7]) ![12, 8, 7] = Set.Icc (-1) 9 := by
+  rw [image_adjustedProfit_Icc]
+  · norm_num [Fin.sum_univ_three, min_def, max_def]
+  · intro i
+    fin_cases i <;> norm_num
 
 /-- The two states in each cell have opposite residuals. -/
 def coarse : Fin 4 → Fin 2 := ![0, 0, 1, 1]

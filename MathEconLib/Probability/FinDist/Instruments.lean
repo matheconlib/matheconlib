@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Raphael Coelho. All rights reserved.
+Copyright (c) 2026 Raphael Coelho, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Bo Cowgill
 -/
 module
 
@@ -14,10 +14,12 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 # Finite instruments and conditional means
 
 An instrument is a real function of an observed signal. A moment is the expected product
-of an instrument and a residual. Its decomposition by signal value gives two consequences.
+of an instrument and a residual. Decomposing the moment by signal value gives the following.
 
 * For a vector residual, all moments vanish exactly when each positive-probability
   signal value has zero conditional mean. A label of zero probability adds no condition.
+* For a scalar residual and an interval of allowed instrument values in each cell, the
+  exact moment range sums the smaller and larger weighted endpoints, respectively.
 * For a scalar residual and instruments bounded by one, the largest absolute moment is the
   sum of absolute cell contributions. A sign instrument attains this bound. Refining a
   signal can only raise this maximum. The increase is strict exactly when some coarse
@@ -85,21 +87,32 @@ end Vector
 
 variable [Fintype I]
 
+/-- The exact range of the instrument moment under separate lower and upper bounds in
+each cell. Every value in the interval is attained. A null cell contributes zero. -/
+theorem image_expect_instrument_mul_Icc (e : Ω → ℝ) (l u : I → ℝ) (h : l ≤ u) :
+    let a := fun i ↦ d.probEvent {ω | s ω = i} *
+      (d.conditionalOnOrSelf {ω | s ω = i}).expect e
+    (fun z : I → ℝ ↦ d.expect (fun ω ↦ z (s ω) * e ω)) '' Set.Icc l u =
+      Set.Icc (∑ i, min (a i * l i) (a i * u i)) (∑ i, max (a i * l i) (a i * u i)) := by
+  intro a
+  have he : (fun z : I → ℝ ↦ d.expect (fun ω ↦ z (s ω) * e ω)) =
+      (fun z ↦ a ⬝ᵥ z) :=
+    funext fun z ↦ (d.expect_instrument_smul s e z).trans (dotProduct_comm z a)
+  rw [he, image_dotProduct_Icc_of_le a l u h]
+
 private theorem exists_instrument_iff (e : Ω → ℝ) (x : ℝ) :
     (∃ z : I → ℝ, (∀ i, |z i| ≤ 1) ∧ d.expect (fun ω ↦ z (s ω) * e ω) = x) ↔
       |x| ≤ ∑ i, |d.probEvent {ω | s ω = i} *
         (d.conditionalOnOrSelf {ω | s ω = i}).expect e| := by
-  let a := fun i ↦ d.probEvent {ω | s ω = i} *
-    (d.conditionalOnOrSelf {ω | s ω = i}).expect e
-  have hm (z : I → ℝ) : d.expect (fun ω ↦ z (s ω) * e ω) = a ⬝ᵥ z :=
-    (d.expect_instrument_smul s e z).trans (dotProduct_comm z a)
-  have himage : (fun z : I → ℝ ↦ a ⬝ᵥ z) '' Set.Icc (-1) 1 =
-      Set.Icc (-(∑ i, |a i|)) (∑ i, |a i|) := by
-    simpa using image_dotProduct_Icc a 1 (fun _ ↦ zero_le_one)
-  change _ ↔ |x| ≤ ∑ i, |a i|
+  have himage := d.image_expect_instrument_mul_Icc s e (fun _ ↦ -1) (fun _ ↦ 1)
+    (fun _ ↦ (neg_nonpos.mpr zero_le_one).trans zero_le_one)
+  have hmin (a : ℝ) : min (-a) a = -|a| := by
+    simpa only [neg_neg, abs_eq_max_neg] using min_neg_neg a (-a)
+  have hmax (a : ℝ) : max (-a) a = |a| := by
+    rw [max_comm, abs_eq_max_neg]
+  simp only [mul_neg, mul_one, hmin, hmax, Finset.sum_neg_distrib] at himage
   rw [abs_le, ← Set.mem_Icc, ← himage]
-  simp only [hm, abs_le, forall_and, Set.mem_image, Set.mem_Icc, Pi.le_def, Pi.neg_apply,
-    Pi.one_apply]
+  simp only [abs_le, forall_and, Set.mem_image, Set.mem_Icc, Pi.le_def]
 
 /-- No instrument bounded by one can detect more than the sum of the absolute
 contributions of the individual cells. -/
