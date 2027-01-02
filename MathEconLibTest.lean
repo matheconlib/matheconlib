@@ -94,6 +94,7 @@ import MathEconLibTest.GameTheory.Minimax
 import MathEconLibTest.GameTheory.MinimaxCompactPublicImport
 import MathEconLibTest.GameTheory.MinimaxPublicImport
 import MathEconLibTest.GameTheory.MixedDeviationIntegrability
+import MathEconLibTest.GameTheory.MixedSymmetryCertificate
 import MathEconLibTest.GameTheory.OrderedPayoffs
 import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
