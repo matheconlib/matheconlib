@@ -1,0 +1,103 @@
+{
+  "description": "MathEconLib is building shared Lean 4 foundations for research and applications in economics.",
+  "tagline": "Machine-checked mathematical economics.",
+  "summary": "MathEconLib is an effort to build a shared formal foundation in Lean 4 for research and applications in economics.",
+  "updated": "Updated 16 October 2026",
+  "contributors": [
+    {
+      "name": "Victor H. Aguiar",
+      "affiliation": "Simon Fraser University",
+      "url": "https://github.com/vaguiarl",
+      "linkLabel": "@vaguiarl"
+    },
+    {
+      "name": "Sven Hardy Benson",
+      "affiliation": "Independent researcher",
+      "url": "https://github.com/Svyable",
+      "linkLabel": "@Svyable"
+    },
+    {
+      "name": "Ruiz Chen",
+      "affiliation": "Axiom Math",
+      "url": "https://github.com/Ruizsolveall",
+      "linkLabel": "@Ruizsolveall"
+    },
+    {
+      "name": "Bo Cowgill",
+      "affiliation": "University of Toronto",
+      "url": "https://github.com/bocowgill",
+      "linkLabel": "@bocowgill"
+    },
+    {
+      "name": "Piotr Dworczak",
+      "affiliation": "University of Cologne; Northwestern University; GRAPE",
+      "url": "https://pdworczak.com/",
+      "linkLabel": "Profile"
+    },
+    {
+      "name": "Ben Eltschig",
+      "affiliation": "Axiom Math",
+      "url": "https://github.com/peabrainiac",
+      "linkLabel": "@peabrainiac"
+    },
+    {
+      "name": "Nikhil Garg",
+      "affiliation": "Cornell Tech and Cornell University",
+      "url": "https://gargnikhil.com/",
+      "linkLabel": "Profile"
+    },
+    {
+      "name": "Ziv Hellman",
+      "affiliation": "Bar-Ilan University",
+      "url": "https://econ.biu.ac.il/en/hellman",
+      "linkLabel": "Profile"
+    },
+    {
+      "name": "Michel Hua",
+      "affiliation": "Independent researcher",
+      "url": "https://github.com/mycaule",
+      "linkLabel": "@mycaule"
+    },
+    {
+      "name": "Scott Duke Kominers",
+      "affiliation": "Harvard University and a16z crypto",
+      "url": "https://github.com/scduko",
+      "linkLabel": "@scduko"
+    },
+    {
+      "name": "Moran Koren",
+      "affiliation": "Ben-Gurion University",
+      "url": "https://github.com/morankor",
+      "linkLabel": "@morankor"
+    },
+    {
+      "name": "Jingyuan Li",
+      "affiliation": "Lingnan University",
+      "url": "https://github.com/jingyuanli-hk",
+      "linkLabel": "@jingyuanli-hk"
+    },
+    {
+      "name": "Daniel Lyng",
+      "affiliation": "Princeton University",
+      "url": "https://github.com/danlyng",
+      "linkLabel": "@danlyng"
+    },
+    {
+      "name": "Ken Ono",
+      "affiliation": "Axiom Math; University of Virginia (on leave)",
+      "url": "https://uva.theopenscholar.com/ken-ono",
+      "linkLabel": "Profile"
+    },
+    {
+      "name": "Arthur Freitas Ramos",
+      "affiliation": "Microsoft",
+      "url": "https://github.com/Arthur742Ramos",
+      "linkLabel": "@Arthur742Ramos"
+    },
+    {
+      "name": "Jujian Zhang",
+      "url": "https://github.com/jjaassoonn",
+      "linkLabel": "@jjaassoonn"
+    }
+  ]
+}

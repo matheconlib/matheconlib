@@ -10,7 +10,9 @@ import unittest
 
 
 CLASSIFIER = Path(__file__).resolve().parents[1] / "classify-pr-content.py"
-SITE = "website/src/index.njk"
+SITE = "website/content/homepage.json"
+STYLESHEET = "website/src/assets/css/main.css"
+SITE_COPY = '{"tagline": "Hello"}\n'
 PROSE = "README.md"
 SNIPPET = "```lean\n#check Nat\n```\n"
 
@@ -24,7 +26,10 @@ class ContentClassifierTest(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "CI test")
         self.git("config", "user.email", "test@example.invalid")
-        self.write(SITE, "<p>Welcome</p>\n")
+        self.write(SITE, '{"tagline": "Welcome"}\n')
+        self.write(STYLESHEET, "body { color: black; }\n")
+        self.write("website/src/index.njk", "<p>Welcome</p>\n")
+        self.write("website/src/404.njk", "<p>Page not found</p>\n")
         self.write(PROSE, "# Docs\n\n" + SNIPPET)
         self.write("docs/AuctionReferences.md", "# References\n")
         self.write("MathEconLib.lean", "def sample := 1\n")
@@ -66,16 +71,29 @@ class ContentClassifierTest(unittest.TestCase):
         self.assertEqual(outputs["route"], route)
         self.assertEqual(json.loads(outputs["prose_files"]), list(prose))
 
-    def test_website(self):
-        self.write(SITE, "<p>Hello</p>\n")
+    def test_homepage_copy(self):
+        self.write(SITE, SITE_COPY)
         self.assert_route("website")
+
+    def test_website_stylesheet(self):
+        self.write(STYLESHEET, "body { color: navy; }\n")
+        self.assert_route("website")
+
+    def test_homepage_template_with_content_edits(self):
+        self.write("website/src/index.njk", "<p>Hello</p>\n")
+        self.write(SITE, SITE_COPY)
+        self.assert_route("full")
+
+    def test_404_template(self):
+        self.write("website/src/404.njk", "<p>Missing page</p>\n")
+        self.assert_route("full")
 
     def test_prose_with_unchanged_fenced_snippet(self):
         self.write(PROSE, "# Documentation\n\n" + SNIPPET)
         self.assert_route("prose", [PROSE])
 
     def test_combined_with_two_prose_files(self):
-        self.write(SITE, "<p>Hello</p>\n")
+        self.write(SITE, SITE_COPY)
         self.write(PROSE, "# Documentation\n\n" + SNIPPET)
         self.write("docs/AuctionReferences.md", "# Auction References\n")
         self.assert_route("both", [PROSE, "docs/AuctionReferences.md"])
@@ -85,7 +103,7 @@ class ContentClassifierTest(unittest.TestCase):
         self.assert_route("full")
 
     def test_lean_mixed_with_website(self):
-        self.write(SITE, "<p>Hello</p>\n")
+        self.write(SITE, SITE_COPY)
         self.write("MathEconLib.lean", "def sample := 2\n")
         self.assert_route("full")
 
@@ -120,12 +138,12 @@ class ContentClassifierTest(unittest.TestCase):
         path.symlink_to("../../README.md")
         self.assert_route("full")
 
-    def test_rename_to_allowed_path(self):
-        self.git("mv", SITE, "website/src/404.njk")
+    def test_rename(self):
+        self.git("mv", SITE, "website/content/renamed.json")
         self.assert_route("full")
 
     def test_bad_revisions(self):
-        self.write(SITE, "<p>Hello</p>\n")
+        self.write(SITE, SITE_COPY)
         merge, head = self.merged()
         for revisions in ((head, merge, self.base), (self.base, head, head),
                           (self.base, merge, "0" * 40), (self.base, merge, "pr")):
@@ -133,7 +151,7 @@ class ContentClassifierTest(unittest.TestCase):
                 self.assert_route("full", revisions=revisions)
 
     def test_shallow_checkout(self):
-        self.write(SITE, "<p>Hello</p>\n")
+        self.write(SITE, SITE_COPY)
         merge, head = self.merged()
         self.git("branch", "synthetic-merge", merge)
         temp = tempfile.TemporaryDirectory()

@@ -7,8 +7,7 @@ import sys
 
 
 WEBSITE_PATHS = frozenset({
-    "website/src/index.njk",
-    "website/src/404.njk",
+    "website/content/homepage.json",
     "website/src/assets/css/main.css",
 })
 PROSE_PATHS = frozenset({

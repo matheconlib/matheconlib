@@ -66,6 +66,13 @@ python3 scripts/extract_signatures.py --no-build --db "$out/api-docs.db" --outpu
 The working project name and shared metadata are kept in
 `src/_data/site.json`, so the site can be renamed without editing every page.
 
+## Homepage copy
+
+Edit `content/homepage.json` to update the introduction, contributor list, or
+last-updated line. The template renders these fields as plain text and accepts
+only HTTPS profile links. Keep the contributor list in alphabetical order by
+last name. Page structure and other site behavior live in the templates.
+
 ## 404 artwork
 
 The 404 page displays three abstract compositions, `ps`, `gb`, and `ka`.
