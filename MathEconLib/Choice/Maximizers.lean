@@ -161,6 +161,42 @@ theorem maximizers_tieBreak_nonempty_iff_of_wellFoundedGT [LinearOrder β] [Well
   Order.exists_isGreatest_tieBreakOrder_iff_of_wellFoundedGT
     pref.toPreference.toPreorder pref.isTotal priority S
 
+/-- In a menu closed under exchanging the sides of a cut, the cutter may
+maximize over the worse sides. A feasible lower side is optimal exactly when
+every feasible pair has at least one side no better than it. The test needs
+neither cardinal utilities nor a finite menu. Both orientations of a tie are
+allowed. The complement cut in PR #1878 is one instance. -/
+theorem mem_maximizers_lower_side_iff (P : CompletePreference α)
+    {swap : α → α} (hs : Function.Involutive swap)
+    {S : Set α} (hS : Set.MapsTo swap S S) {x : α} :
+    x ∈ maximizers P {y ∈ S | P.le y (swap y)} ↔
+      x ∈ S ∧ P.le x (swap x) ∧ ∀ y ∈ S, P.le y x ∨ P.le (swap y) x := by
+  rw [mem_maximizers]
+  constructor
+  · rintro ⟨⟨hx, hlow⟩, hbest⟩
+    refine ⟨hx, hlow, fun y hy => ?_⟩
+    rcases P.total y (swap y) with h | h
+    · exact Or.inl (hbest y ⟨hy, h⟩)
+    · exact Or.inr (hbest (swap y) ⟨hS hy, by rw [hs y]; exact h⟩)
+  · rintro ⟨hx, hlow, hbound⟩
+    refine ⟨⟨hx, hlow⟩, ?_⟩
+    rintro y ⟨hy, hle⟩
+    exact (hbound y hy).elim id (P.toPreference.le_trans hle)
+
+/-- The cutter's ordinal guarantee holds whichever side the other party takes.
+In particular it does not assume a preference or a tie-breaking rule for the chooser. -/
+theorem lower_side_guarantee (P : CompletePreference α)
+    {swap : α → α} (hs : Function.Involutive swap)
+    {S : Set α} (hS : Set.MapsTo swap S S) {x z : α}
+    (hx : x ∈ maximizers P {y ∈ S | P.le y (swap y)})
+    (hz : z = x ∨ z = swap x) (y : α) (hy : y ∈ S) :
+    P.le y z ∨ P.le (swap y) z := by
+  obtain ⟨_, hlow, hbound⟩ := (mem_maximizers_lower_side_iff P hs hS).mp hx
+  rcases hz with rfl | rfl
+  · exact hbound y hy
+  · exact (hbound y hy).imp (fun h => P.toPreference.le_trans h hlow)
+      (fun h => P.toPreference.le_trans h hlow)
+
 end Choice
 
 namespace Preferences
