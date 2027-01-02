@@ -7,11 +7,13 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Q
 module  -- shake: keep-all
 
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.ComparativeStatics.Topkis
 
 /-!
 # Monotone comparative statics
 
 `MilgromShannon` characterizes when the maximizers of a parameterized preference rise in the
 strong set order as the parameter and the feasible set rise (Milgrom and Shannon, 1994,
-Theorem 4).
+Theorem 4). `Topkis` derives its ordinal conditions from the cardinal conditions of
+supermodularity and increasing differences.
 -/
