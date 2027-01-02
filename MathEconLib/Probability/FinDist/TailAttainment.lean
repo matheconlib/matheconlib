@@ -6,9 +6,9 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Probability.FinDist.Expect
+import MathEconLib.Probability.FinDist.EventCutoff
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -32,7 +32,7 @@ general loss distributions* (2002), DOI 10.1016/S0378-4266(02)00271-6.
 
 @[expose] public noncomputable section
 
-open BigOperators Finset
+open BigOperators
 
 namespace MathEconLib.Probability.FinDist
 
@@ -67,44 +67,13 @@ positive mass, even when some listed losses are null states. -/
 private theorem exists_cut (p : FinDist S) (x : S → ℝ) (τ : ℝ)
     (hτ : 0 < τ) (hu : τ ≤ 1) :
     ∃ i : S, above p x (x i) < τ ∧ τ ≤ weakAbove p x (x i) := by
-  classical
-  obtain ⟨a, _⟩ := p.exists_pmf_pos
-  obtain ⟨m, _, hm⟩ := Finset.exists_min_image univ x ⟨a, mem_univ a⟩
-  have hmin : weakAbove p x (x m) = 1 := by
-    unfold weakAbove
-    rw [← p.sum_one]
-    apply Finset.sum_congr rfl
-    intro j hj
-    exact ite_eq_left (hm j hj)
-  let candidates := univ.filter (fun i ↦ τ ≤ weakAbove p x (x i))
-  have hn : candidates.Nonempty :=
-    ⟨m, mem_filter.mpr ⟨mem_univ _, by rw [hmin]; exact hu⟩⟩
-  obtain ⟨i, hi, hmax⟩ := Finset.exists_max_image candidates x hn
-  have hge := (mem_filter.mp hi).2
-  refine ⟨i, ?_, hge⟩
-  by_contra! ha
-  let larger := univ.filter (fun j ↦ x i < x j)
-  have hlarge : larger.Nonempty := by
-    by_contra hn'
-    have hz : above p x (x i) = 0 := by
-      unfold above
-      apply Finset.sum_eq_zero
-      intro j _
-      apply ite_eq_right
-      intro h
-      exact hn' ⟨j, mem_filter.mpr ⟨mem_univ _, h⟩⟩
-    linarith
-  obtain ⟨j, hj, hleast⟩ := Finset.exists_min_image larger x hlarge
-  have hij := (mem_filter.mp hj).2
-  have he : weakAbove p x (x j) = above p x (x i) := by
-    unfold weakAbove above
-    apply Finset.sum_congr rfl
-    intro k _
-    by_cases hk : x i < x k
-    · rw [ite_eq_left hk, ite_eq_left (hleast k (mem_filter.mpr ⟨mem_univ _, hk⟩))]
-    · rw [ite_eq_right hk, ite_eq_right (not_le.mpr (lt_of_le_of_lt (le_of_not_gt hk) hij))]
-  have hj' : j ∈ candidates := mem_filter.mpr ⟨mem_univ _, by rw [he]; exact ha⟩
-  exact (not_lt_of_ge (hmax j hj')) hij
+  obtain ⟨i, _, _, hge, hlt⟩ :=
+    p.exists_probEvent_cutoff_on_support (fun j ↦ -x j) ⟨hτ.le, hu⟩
+  refine ⟨i, ?_, ?_⟩
+  · simpa only [above, probEvent_eq_sum_ite, Set.mem_ofPred_eq, pmf_eq_coe,
+      neg_lt_neg_iff] using hlt hτ
+  · simpa only [weakAbove, probEvent_eq_sum_ite, Set.mem_ofPred_eq, pmf_eq_coe,
+      neg_le_neg_iff] using hge
 
 private def density (x : S → ℝ) (t a : ℝ) (i : S) : ℝ :=
   if t < x i then 1 else if x i = t then a else 0
