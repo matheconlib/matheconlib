@@ -8,6 +8,7 @@ module
 public import MathEconLib.Econometrics.Identification.Linear
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Data.Matrix.Mul
+import MathEconLib.ForMathlib.Analysis.Convex.DotProduct
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Matrix.Dual
@@ -326,37 +327,18 @@ theorem abs_dotProduct_sub_le_of_mem_identifiedSet (hw : ∀ b, w ⬝ᵥ A b = L
     |w ⬝ᵥ p - t| ≤ ∑ i, |w i| * r i := by
   obtain ⟨⟨b, e⟩, he, rfl, rfl⟩ := mem_identifiedSet.mp ht
   simp only [dotProduct_add, hw, add_sub_cancel_left]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (he i) (abs_nonneg _)
+  have hr : 0 ≤ r := fun i ↦ (abs_nonneg _).trans (he i)
+  have hmem : w ⬝ᵥ e ∈ (fun y : ι → ℝ ↦ w ⬝ᵥ y) '' Icc (-r) r :=
+    ⟨e, ⟨fun i ↦ (abs_le.mp (he i)).1, fun i ↦ (abs_le.mp (he i)).2⟩, rfl⟩
+  rwa [image_dotProduct_Icc w r hr, mem_Icc, ← abs_le] at hmem
 
 /-- The values of a linear function on a box fill the interval whose radius is the weighted sum of
 the bounds. -/
 private theorem mem_image_box_iff (hr : 0 ≤ r) {q : StrongDual ℝ (ι → ℝ)}
     (hq : ∀ y, q y = w ⬝ᵥ y) {x : ℝ} :
     x ∈ q '' Icc (-r) r ↔ |x| ≤ ∑ i, |w i| * r i := by
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    rw [hq]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (abs_le.mpr ⟨he.1 i, he.2 i⟩) (abs_nonneg _)
-  intro hx
-  -- The box contains an error that attains the bound for these weights.
-  let e : ι → ℝ := fun i => if w i < 0 then -r i else r i
-  have he : w ⬝ᵥ e = ∑ i, |w i| * r i := Finset.sum_congr rfl fun i _ => by
-    dsimp only [e]
-    split_ifs with h
-    · rw [abs_of_neg h, mul_neg, neg_mul]
-    · rw [abs_of_nonneg (not_lt.mp h)]
-  have heE : e ∈ Icc (-r) r := by
-    refine ⟨fun i => ?_, fun i => ?_⟩ <;> dsimp only [e, Pi.neg_apply] <;> split_ifs <;>
-      linarith [show 0 ≤ r i from hr i]
-  refine mem_image_of_abs_le (convex_Icc _ _) (fun x hx => ?_) q.toLinearMap heE ?_
-  · exact ⟨neg_le_neg hx.2, neg_le.mp hx.1⟩
-  · change _ ≤ |q e|
-    rw [hq, he]
-    exact hx.trans (le_abs_self _)
+  have hfun : (q : (ι → ℝ) → ℝ) = (fun y ↦ w ⬝ᵥ y) := funext hq
+  rw [hfun, image_dotProduct_Icc w r hr, mem_Icc, ← abs_le]
 
 /-- The sharp identified set when each moment `i` has an error of at most `r i`, and some
 coefficient fits within these bounds. Each `w` that represents the target gives an interval around
