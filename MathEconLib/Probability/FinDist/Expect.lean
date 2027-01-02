@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson. All rights reserved.
+Copyright (c) 2026 Daniel Lyng, Bo Cowgill, Sven Benson, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Daniel Lyng, Bo Cowgill, Sven Benson
+Authors: Daniel Lyng, Bo Cowgill, Sven Benson, Tetsuya Kaji
 -/
 module
 
@@ -37,6 +37,8 @@ expectation; this is the unit-mass case of `Fintype.forall_pos_le_iff_forall_sum
 * `FinDist.expect_uniform`: Uniform real-valued expectations are Mathlib finite averages.
 * `FinDist.abs_expect_sub_le_of_forall`: Uniform error bounds pass to real expectations.
 * `FinDist.mul_expect_le_expect_mul_of_monovaryOn`: Weighted Chebyshev association inequality.
+* `FinDist.expect_lt_expect_iff_of_le_on_support`: Under weak dominance on the support, strict
+  comparison of expectations is equivalent to strict comparison at some supported outcome.
 * `FinDist.expect_le_expect_of_support_max`: Distributions supported on maximizers maximize
   expectation.
 * `FinDist.eq_expect_of_pmf_pos_of_forall_le_expect`: Outcomes with positive probability attain a
@@ -150,6 +152,23 @@ lemma expect_mono_of_support (d : FinDist α) (f g : α → V)
     d.expect f ≤ d.expect g := by
   simp only [expect_eq_sum_support]
   exact Finset.sum_le_sum fun a ha ↦ smul_le_smul_of_nonneg_left (h a ha) (d.nonneg a)
+
+/-- For payoffs ordered on the support, the expectations are strictly ordered exactly when the
+payoffs are strictly ordered at some outcome of the support. -/
+lemma expect_lt_expect_iff_of_le_on_support (d : FinDist α) {f g : α → V}
+    (h : ∀ a ∈ d.support, f a ≤ g a) :
+    d.expect f < d.expect g ↔ ∃ a ∈ d.support, f a < g a := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
+  simp only [expect_eq_sum_support]
+  constructor
+  · contrapose!
+    intro hn
+    exact (Finset.sum_congr rfl fun a ha ↦
+      congrArg _ (((h a ha).lt_or_eq.resolve_left (hn a ha)).symm)).not_gt
+  · rintro ⟨a, ha, hlt⟩
+    let : PosSMulStrictMono ℝ V := PosSMulMono.toPosSMulStrictMono
+    exact Finset.sum_lt_sum (fun b hb ↦ smul_le_smul_of_nonneg_left (h b hb) (d.nonneg b))
+      ⟨a, ha, smul_lt_smul_of_pos_left hlt (Finset.mem_filter.mp ha).2⟩
 
 /-- A distribution supported on maximizers of `f` has at least as large an expectation as every
 other distribution. -/
