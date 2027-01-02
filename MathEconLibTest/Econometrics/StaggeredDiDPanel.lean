@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 import MathEconLibExamples.Econometrics.StaggeredDiD
 import MathEconLibExamples.Econometrics.DiDEventStudy
+import MathEconLibExamples.Econometrics.DiDPropensity
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -126,5 +127,71 @@ example : (study.shares (by simp)).expect study.contrast = 3 := by
   norm_num [EventStudy.contrast, study, mean, FinDist.expect_conditionalOn,
     panel, cohort, potential, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ,
     Finset.sum_filter, FinDist.uniform_apply]
+
+/-! ### Target propensity among the eligible cohorts
+
+At date 1 the target is the early cohort. The late and never-treated cohorts form the
+control pool. Stratum 0 contains both adopting cohorts and stratum 1 contains the never
+treated. Stratum 2 is empty.
+-/
+
+open Strata Adjustment
+
+private noncomputable def early : Comparison panel where
+  g := 1
+  b := 0
+  t := 1
+  a := 0
+  pool := Comparison.notYet 1 0
+  before := by decide
+  after := le_rfl
+  safe k h := (Comparison.notYet_safe 1 0 k).mp h
+  hg := mass 0
+  hc := by norm_num [panel, cohort, Comparison.notYet,
+    FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+private def stratum (i : Fin 3) : Fin 3 := if i = 2 then 1 else 0
+
+example : early.targetShare = 1 / 3 := by
+  norm_num [Comparison.targetShare, early, panel, cohort, Comparison.notYet,
+    FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+example : propensity (marginal early.target stratum) (marginal early.controls stratum)
+    early.targetShare 0 = 1 / 2 := by
+  refine (early.propensity_eq_conditionalOn stratum 0 ?_).trans ?_
+  all_goals norm_num [FinDist.probEvent_conditionalOn, early, panel, cohort, stratum,
+    Comparison.notYet, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+example : propensity (marginal early.target stratum) (marginal early.controls stratum)
+    early.targetShare 2 = 0 := by
+  rw [early.propensity_eq_panelPropensity]
+  norm_num [Comparison.panelPropensity, stratum, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+example : (early.panelPropensity stratum 0 / (1 - early.panelPropensity stratum 0)) /
+    (marginal early.controls stratum).expect
+      (fun y ↦ early.panelPropensity stratum y / (1 - early.panelPropensity stratum y)) = 2 := by
+  rw [early.normalized_panel_odds_eq]
+  · norm_num [ratio, marginal_apply, Comparison.target, Comparison.controls,
+      FinDist.probEvent_conditionalOn, early, panel, cohort, stratum, Comparison.notYet,
+      FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+  · intro s
+    fin_cases s <;> norm_num [marginal_apply, Comparison.target, Comparison.controls,
+      FinDist.probEvent_conditionalOn, early, panel, cohort, stratum, Comparison.notYet,
+      FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+-- At date 2 the early cohort is ineligible. The late-versus-never comparison
+-- has prior share 1/2, and stratum 0 now contains only the target. Bayes still applies.
+private noncomputable def late : Comparison panel :=
+  Comparison.single ⟨2, none, 1, 2, 0, by decide, le_rfl, by simp⟩ (mass 1) (mass 2)
+
+example : late.targetShare = 1 / 2 := by
+  norm_num [Comparison.targetShare, late, Comparison.single, panel, cohort,
+    FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
+
+example : propensity (marginal late.target stratum) (marginal late.controls stratum)
+    late.targetShare 0 = 1 := by
+  refine (late.propensity_eq_conditionalOn stratum 0 ?_).trans ?_
+  all_goals norm_num [FinDist.probEvent_conditionalOn, late, Comparison.single, panel, cohort,
+    stratum, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
 
 end MathEconLibTest.Econometrics.StaggeredDiDPanel

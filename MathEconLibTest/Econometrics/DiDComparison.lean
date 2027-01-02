@@ -232,6 +232,98 @@ theorem adjusted_eq_two :
   · rw [comparison.ipw_eq_att _ comparison_valid, att_eq_two]
   · rw [comparison.dr_eq_att _ comparison_valid _ _ (.inl rfl), att_eq_two]
 
+-- A constant weight of 3 balances only stratum 0. A constant regression of 4
+-- is correct only in stratum 1. Neither nuisance works globally.
+private theorem weight_three :
+    marginal comparison.controls stratum 0 * 3 = marginal comparison.target stratum 0 ∧
+    marginal comparison.controls stratum 1 * 3 ≠ marginal comparison.target stratum 1 := by
+  classical
+  norm_num [marginal_apply, Comparison.controls, Comparison.target, comparison, Comparison.single,
+    panel, cohort, stratum, Fin.sum_univ_succ, FinDist.pmf_eq_coe, FinDist.conditionalOn_apply,
+    FinDist.condProb_eq_ite, FinDist.probEvent_eq_sum_ite, FinDist.uniform_apply]
+
+private theorem regression_eq (s : Fin 2) : comparison.regression stratum s = 4 * (s : ℕ) := by
+  classical
+  apply mul_left_cancel₀ (controls_pos s).ne'
+  rw [Comparison.regression, marginal_mul_condMean, Finset.sum_filter]
+  fin_cases s <;>
+    norm_num [marginal_apply, Comparison.controls, Comparison.change, comparison, Comparison.single,
+      panel, cohort, potential, stratum, Fin.sum_univ_succ, FinDist.pmf_eq_coe,
+      FinDist.conditionalOn_apply, FinDist.condProb_eq_ite, FinDist.probEvent_eq_sum_ite,
+      FinDist.uniform_apply]
+
+private theorem mixed (s : Fin 2) :
+    marginal comparison.controls stratum s * 3 = marginal comparison.target stratum s ∨
+      4 = comparison.regression stratum s := by
+  fin_cases s
+  · exact .inl weight_three.1
+  · right
+    norm_num [regression_eq]
+
+example : comparison.adjusted stratum (fun _ ↦ 4) (fun _ ↦ 3) = 2 ∧
+    comparison.regression stratum 0 ≠ 4 ∧
+    marginal comparison.controls stratum 1 * 3 ≠ marginal comparison.target stratum 1 := by
+  refine ⟨?_, by norm_num [regression_eq], weight_three.2⟩
+  rw [comparison.dr_eq_att_of_stratum _ comparison_valid _ _ mixed, att_eq_two]
+
+-- The second cell separates adopters from controls and receives no study weight.
+private noncomputable def twoCells : Study panel Bool (Fin 2) where
+  cell _ := comparison
+  cov k i := if k then (if i < 4 then 0 else 1) else stratum i
+  weights := FinDist.pure false
+
+example : twoCells.contrast (fun _ _ ↦ 4) (fun _ _ ↦ 3) = twoCells.target := by
+  apply twoCells.identified_of_support
+  · intro k hk
+    cases k
+    · exact comparison_valid
+    · simp [twoCells] at hk
+  · intro k hk
+    cases k
+    · exact mixed
+    · simp [twoCells] at hk
+
+-- At stratum 0 of the omitted cell, both overlap and the nuisance condition fail.
+example : twoCells.weights true = 0 ∧ ¬ comparison.Valid (twoCells.cov true) ∧
+    ¬ (marginal comparison.controls (twoCells.cov true) 0 * 3 =
+        marginal comparison.target (twoCells.cov true) 0 ∨
+      4 = comparison.regression (twoCells.cov true) 0) := by
+  classical
+  have hm : marginal comparison.target (twoCells.cov true) 0 = 1 ∧
+      marginal comparison.controls (twoCells.cov true) 0 = 0 := by
+    norm_num [marginal_apply, Comparison.controls, Comparison.target, comparison, Comparison.single,
+      panel, cohort, twoCells, Fin.sum_univ_succ, FinDist.pmf_eq_coe, FinDist.conditionalOn_apply,
+      FinDist.condProb_eq_ite, FinDist.probEvent_eq_sum_ite, FinDist.uniform_apply]
+  obtain ⟨hp, hq⟩ := hm
+  refine ⟨by simp [twoCells], ?_, ?_⟩
+  · intro h
+    have := h.overlap 0 (by rw [hp]; exact zero_lt_one)
+    simp [hq] at this
+  · rw [hp, hq]
+    rw [marginal_apply] at hq
+    norm_num [Comparison.regression, condMean, hq]
+
 end TwoStrata
+
+-- With disjoint supports the algebra still works when the regression extrapolates correctly.
+-- The comparison identification theorem separately requires overlap.
+example : ¬ Overlap (FinDist.pure false) (FinDist.pure true) ∧
+    remainder (FinDist.pure false) (FinDist.pure true) 0 (fun s ↦ if s then 1 else 0) 0 = 0 := by
+  constructor
+  · intro h
+    have := h false (by simp)
+    simp at this
+  · apply remainder_zero_of_stratum
+    intro s
+    cases s <;> simp
+
+-- Any fitted value outside control support leaves the ATT intact under overlap.
+example {Ω X : Type*} [Fintype Ω] [Fintype X] [DecidableEq X] {D : Panel Ω}
+    (C : Comparison D) (x : Ω → X) (h : C.Valid x) (ρ : X → ℝ) (s : X)
+    (hs : marginal C.controls x s = 0) (v : ℝ) :
+    C.adjusted x (Function.update (C.regression x) s v) ρ = C.att := by
+  apply C.dr_eq_att_of_regression_on_support x h
+  intro t ht
+  exact Function.update_of_ne (show t ≠ s by rintro rfl; exact ht.ne' hs) _ _
 
 end MathEconLibTest.Econometrics.DiDComparison
