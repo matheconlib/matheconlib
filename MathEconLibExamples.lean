@@ -14,6 +14,7 @@ public import MathEconLibExamples.AssetPricing.PortfolioAllocation
 public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
 public import MathEconLibExamples.AssetPricing.TwoFundFrontier
+public import MathEconLibExamples.AssetPricing.ConstrainedFrontier
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
 public import MathEconLibExamples.Choice.ProductionLot
@@ -55,6 +56,7 @@ public import MathEconLibExamples.Econometrics.DiDSensitivity
 public import MathEconLibExamples.Econometrics.DiDStrata
 public import MathEconLibExamples.Econometrics.DiDUnified
 public import MathEconLibExamples.Econometrics.DiDWeighted
+public import MathEconLibExamples.Econometrics.LATE
 public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.ForecastCombination
@@ -80,6 +82,7 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
 public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.Econometrics.SyntheticDiD
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Adoption
+public import MathEconLibExamples.Econometrics.SyntheticDiD.ApproximateEstimates
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Attainment
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Basic
 public import MathEconLibExamples.Econometrics.SyntheticDiD.BlockModel
@@ -108,6 +111,7 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileGram
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileOptimality
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileMean
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePanel
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePredictionBounds
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileTransport
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Range
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Regression

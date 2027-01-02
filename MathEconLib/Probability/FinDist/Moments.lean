@@ -6,7 +6,7 @@ Authors: Sven Hardy Benson, Bo Cowgill
 module
 
 public import MathEconLib.Probability.FinDist.Expect
-public import Mathlib.Analysis.Normed.Group.Real
+public import MathEconLib.Probability.FinDist.SquaredDistance
 import Mathlib.Tactic.Ring
 
 /-!
@@ -86,22 +86,6 @@ lemma variance_eq_expect_sq_sub_expect (x : α → ℝ) :
 lemma variance_nonneg (x : α → ℝ) : 0 ≤ d.variance x := by
   rw [d.variance_eq_expect_sq_sub_expect]
   exact d.expect_nonneg _ fun _ ↦ sq_nonneg _
-
-/-- The expected squared distance of two functions is zero exactly when they agree on
-every outcome in the support. -/
-lemma expect_norm_sub_sq_eq_zero_iff {E : Type*} [NormedAddCommGroup E] (f g : α → E) :
-    d.expect (fun a ↦ ‖f a - g a‖ ^ 2) = 0 ↔ ∀ a ∈ d.support, f a = g a := by
-  let sqResidual := fun a ↦ ‖f a - g a‖ ^ 2
-  have hle : ∀ a ∈ d.support, (fun _ : α ↦ (0 : ℝ)) a ≤ sqResidual a :=
-    fun a _ ↦ sq_nonneg _
-  calc
-    d.expect sqResidual = 0 ↔ d.expect (fun _ : α ↦ (0 : ℝ)) = d.expect sqResidual := by
-      rw [d.expect_const, eq_comm]
-    _ ↔ ∀ a ∈ d.support, (0 : ℝ) = sqResidual a :=
-      d.expect_eq_expect_iff_of_le_on_support hle
-    _ ↔ ∀ a ∈ d.support, f a = g a :=
-      forall_congr' fun a ↦ forall_congr' fun _ ↦
-        eq_comm.trans (sq_eq_zero_iff.trans (norm_eq_zero.trans sub_eq_zero))
 
 /-- A payoff has zero variance exactly when it is equal to its mean on the support. -/
 lemma variance_eq_zero_iff (x : α → ℝ) :

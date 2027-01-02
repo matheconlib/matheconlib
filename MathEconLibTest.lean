@@ -1,5 +1,6 @@
 import MathEconLibTest.AllPurchase.PricingAxioms
 import MathEconLibTest.AllPurchase.WelfareAxioms
+import MathEconLibTest.AssetPricing.ConstrainedFrontier
 import MathEconLibTest.Auction.AllPurchaseAccounting
 import MathEconLibTest.Auction.AtomlessTypes
 import MathEconLibTest.Auction.CorrelatedValues
@@ -65,12 +66,15 @@ import MathEconLibTest.Econometrics.ForecastCombination
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
+import MathEconLibTest.Econometrics.LATE
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
 import MathEconLibTest.Econometrics.SyntheticDiD
 import MathEconLibTest.Econometrics.SyntheticDiDAdoption
+import MathEconLibTest.Econometrics.SyntheticDiDApproximateEstimates
 import MathEconLibTest.Econometrics.SyntheticDiDClosedForm
 import MathEconLibTest.Econometrics.SyntheticDiDQuantile
+import MathEconLibTest.Econometrics.SyntheticDiDQuantilePredictionBounds
 import MathEconLibTest.Econometrics.SyntheticDiDQuantileStability
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
@@ -189,6 +193,7 @@ import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
 import MathEconLibTest.Probability.ConditionalExpectPublicImport
 import MathEconLibTest.Probability.FinDist.Instruments
 import MathEconLibTest.Probability.FinDist.InstrumentsExamples
+import MathEconLibTest.Probability.FinDist.SquaredDistance
 import MathEconLibTest.Probability.FinDistConditionalMeasure
 import MathEconLibTest.Probability.FinDistExpectEq
 import MathEconLibTest.Probability.FinDistExpectSub

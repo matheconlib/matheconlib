@@ -6,6 +6,7 @@ Authors: Bo Cowgill
 module
 
 public import MathEconLib.Statistics.SimplexPredictionBounds
+public import MathEconLib.Probability.FinDist.Convex
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -45,13 +46,6 @@ theorem loss_mixture_le (hr : ∀ i, 0 ≤ r i) (t : unitInterval) (u v : FinDis
   linarith only [mul_le_mul_of_nonneg_left (h u) t.2.1,
     mul_le_mul_of_nonneg_left (h v) (sub_nonneg.mpr t.2.2), hm]
 
-private theorem continuous_average {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (f : ι → F) :
-    Continuous (fun v : FinDist ι ↦ v.expect f) := by
-  simp only [FinDist.expect_eq_sum, FinDist.pmf]
-  exact continuous_finsetSum _ fun i _ ↦
-    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
-
 /-- All scalar predictions at or below a feasible report's loss fill a closed interval.
 The later outcomes can be unrelated to the predictors. No uniqueness assumption is needed. -/
 theorem exists_prediction_range (hr : ∀ i, 0 ≤ r i) (w : FinDist ι) (z : ι → ℝ) :
@@ -60,26 +54,17 @@ theorem exists_prediction_range (hr : ∀ i, 0 ≤ r i) (w : FinDist ι) (z : ι
   let K := {v | loss x y c r v ≤ loss x y c r w}
   have hc : Continuous (loss x y c r) := by
     unfold loss
-    refine (((continuous_const.sub (continuous_average x)).norm.pow 2).add
-      (continuous_average c)).add (continuous_finsetSum _ fun i _ ↦ ?_)
+    refine (((continuous_const.sub (FinDist.continuous_expect x)).norm.pow 2).add
+      (FinDist.continuous_expect c)).add (continuous_finsetSum _ fun i _ ↦ ?_)
     exact continuous_const.mul (((continuous_apply i).comp continuous_subtype_val).pow 2)
   have hk : IsCompact K := (isClosed_le hc continuous_const).isCompact
   have hn : K.Nonempty := ⟨w, by simp [K]⟩
-  obtain ⟨u, hu, hlo⟩ := hk.exists_isMinOn hn (continuous_average z).continuousOn
-  obtain ⟨v, hv, hhi⟩ := hk.exists_isMaxOn hn (continuous_average z).continuousOn
-  have hcv : Convex ℝ ((fun a : FinDist ι ↦ a.expect z) '' K) := by
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ p q hp hq hpq
-    obtain rfl : q = 1 - p := by linarith
-    let t : unitInterval := ⟨p, hp, by linarith⟩
-    refine ⟨FinDist.mixture t a b, ?_, FinDist.expect_mixture t a b z⟩
-    apply (loss_mixture_le (x := x) (y := y) (c := c) hr t a b).trans
-    change p * _ + (1 - p) * _ ≤ _
-    change loss x y c r a ≤ loss x y c r w at ha
-    change loss x y c r b ≤ loss x y c r w at hb
-    linarith only [mul_le_mul_of_nonneg_left ha hp, mul_le_mul_of_nonneg_left hb hq]
-  refine ⟨u.expect z, v.expect z, hlo hv, Set.Subset.antisymm ?_ ?_⟩
-  · rintro _ ⟨a, ha, rfl⟩
-    exact ⟨hlo ha, hhi ha⟩
-  · exact hcv.ordConnected.out ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩
+  apply FinDist.exists_expect_range_eq_Icc hn hk _ z
+  intro a ha b hb t
+  apply (loss_mixture_le (x := x) (y := y) (c := c) hr t a b).trans
+  change loss x y c r a ≤ loss x y c r w at ha
+  change loss x y c r b ≤ loss x y c r w at hb
+  linarith only [mul_le_mul_of_nonneg_left ha t.2.1,
+    mul_le_mul_of_nonneg_left hb (sub_nonneg.mpr t.2.2)]
 
 end MathEconLib.Statistics.SimplexLeastSquares

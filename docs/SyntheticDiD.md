@@ -288,6 +288,15 @@ $g$ is the weight gradient of the full objective. With positive ridge,
 the gradient gap divided by the penalty. These are exact-real statements.
 A floating-point implementation needs its own error checks.
 
+If a solver stops early, `estimates_subset_Icc_of_certificates` bounds every
+exact estimate using only the two feasible reports and checked inequalities.
+With nonnegative ridge on each axis, first bound each donor's average of
+the cell comparisons over the optimal date weights. Then bound the averages
+of these lower and upper vectors over the optimal donor weights. Row bounds
+may use different anchors, so the final endpoints need not be attainable.
+The [two-by-two example](../MathEconLibTest/Econometrics/SyntheticDiDApproximateEstimates.lean)
+shows that tied fits can attain both signs even with exact reports.
+
 ## 6. Transfer a simultaneous error bound
 
 Fix the treated weights $\nu$ and post weights $\pi$. For each donor $c$

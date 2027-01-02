@@ -1,10 +1,11 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
+public import MathEconLib.Statistics.SimplexPredictionRange
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Contrasts
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Estimator
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Ties
@@ -32,19 +33,22 @@ theorem fit_range {X J : Type*} [Fintype X] [Fintype J] {x : X → J → ℝ}
     (hw : IsFit x y r w a) (j₀ : J) (f : X → ℝ) :
     ∃ lo hi : ℝ, lo ≤ hi ∧
       (fun v : FinDist X ↦ v.expect f) '' {v | ∃ b, IsFit x y r v b} = Set.Icc lo hi := by
-  rcases hr.eq_or_lt with h | h
-  · subst r
-    simp_rw [hw.exists_zero_iff _ j₀]
-    exact moment_range w (fun i j ↦ x i j - x i j₀) f
-  · refine ⟨_, _, le_refl (w.expect f), ?_⟩
-    rw [Set.Icc_self]
-    ext z
+  let : Nonempty J := ⟨j₀⟩
+  let L := MathEconLib.Statistics.SimplexLeastSquares.loss
+    (fun i ↦ Profile.centered (x i)) (Profile.centered y) (fun _ ↦ 0) (fun _ ↦ r)
+  have hmin : ∀ v, L w ≤ L v := ((Profile.isFit_iff x y r w a).mp hw).2
+  have he : {v | ∃ b, IsFit x y r v b} = {v | L v ≤ L w} := by
+    ext v
     constructor
-    · rintro ⟨v, ⟨b, hv⟩, rfl⟩
-      rw [IsFit.weights_unique _ _ h hv hw]
-      exact Set.mem_singleton _
-    · rintro (rfl : z = w.expect f)
-      exact ⟨w, ⟨a, hw⟩, rfl⟩
+    · rintro ⟨b, hb⟩
+      exact ((Profile.isFit_iff x y r v b).mp hb).2 w
+    · intro hv
+      exact ⟨intercept x y v, (Profile.isFit_iff x y r v _).mpr
+        ⟨sum_residual_intercept x y v, fun u ↦ le_trans hv (hmin u)⟩⟩
+  rw [he]
+  exact MathEconLib.Statistics.SimplexLeastSquares.exists_prediction_range
+    (x := fun i ↦ Profile.centered (x i)) (y := Profile.centered y) (c := fun _ ↦ 0)
+    (fun _ ↦ hr) w f
 
 variable {C I B A : Type*} [Fintype C] [Fintype I] [Fintype B] [Fintype A]
 variable (ω : FinDist C) (ν : FinDist I) (l : FinDist B) (π : FinDist A)
