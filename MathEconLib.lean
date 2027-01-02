@@ -69,6 +69,7 @@ public import MathEconLib.Decision.Independence
 public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
+public import MathEconLib.DynamicProgramming.ProjectiveResidual
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.Econometrics.CausalInference.Compliance
 public import MathEconLib.Econometrics.CausalInference.GrossFlow
