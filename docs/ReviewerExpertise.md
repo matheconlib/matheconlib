@@ -57,7 +57,6 @@ payment rules. [Mechanisms](../MathEconLib/Mechanism/) · [Bidder problems](../M
 - bocowgill
 - danlyng
 - morankor
-- nikhgarg
 
 ### Auctions
 
@@ -74,7 +73,6 @@ properties of stable outcomes. [Matching](../MathEconLib/Matching/)
 
 - bocowgill
 - morankor
-- nikhgarg
 - scduko
 
 ### General equilibrium and welfare
