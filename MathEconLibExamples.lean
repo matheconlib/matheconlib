@@ -82,6 +82,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.Welfare.Pareto
+public import MathEconLibExamples.Transportation.Backhaul
 
 /-!
 # Mathematical economics examples
@@ -90,6 +91,8 @@ Concrete economic models illustrate the library's definitions and results.
 
 ## Main statements
 
+* Two carriers save empty trips by pooling exactly when their load imbalances point in opposite
+  directions. Each new pair eliminates two empty legs.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
