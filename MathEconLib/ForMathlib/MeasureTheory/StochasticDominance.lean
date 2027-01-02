@@ -64,6 +64,14 @@ bounded utilities.
 * `MathEconLib.stochasticLE_iff_forall_measure_Iic_le_of_finite`: for probability measures on a
   finite linear order, comparison of closed lower rays, `ν (Iic a) ≤ μ (Iic a)`.
 
+### Finite-dimensional orthants
+
+* `MathEconLib.upperRightOrthant`: the strict upper-right orthant of a corner in
+  `Fin n → ℝ`.
+* `MathEconLib.StochasticLE.measure_upperRightOrthant_le`: stochastic dominance implies
+  comparison of upper-right orthant probabilities. The converse is false for `n ≥ 2`;
+  see the counterexample in `MathEconLibTest/ForMathlib/MeasureTheory/StochasticDominance.lean`.
+
 ## Implementation notes
 
 `StochasticLE μ ν` puts the smaller measure first, matching `LikelihoodRatioLE p q`. The definition
@@ -425,5 +433,43 @@ theorem stochasticLE_iff_forall_measure_Iic_le_of_finite {μ ν : Measure β}
   exact tsub_le_tsub_left hcompl 1
 
 end FiniteLinearOrder
+
+/-! ### Finite-dimensional upper-right orthants -/
+
+section FiniteDimensionalOrthants
+
+variable {n : ℕ}
+
+/-- The strict upper-right orthant with corner `a` in `Fin n → ℝ`. -/
+def upperRightOrthant (a : Fin n → ℝ) : Set (Fin n → ℝ) := {x | ∀ i, a i < x i}
+
+private lemma measurable_upperRightOrthant (a : Fin n → ℝ) :
+    MeasurableSet (upperRightOrthant a) := by
+  have h (i : Fin n) : MeasurableSet {x : Fin n → ℝ | a i < x i} :=
+    measurableSet_lt measurable_const (measurable_pi_apply i)
+  have heq : upperRightOrthant a = ⋂ i, {x : Fin n → ℝ | a i < x i} := by
+    ext x
+    simp [upperRightOrthant]
+  rw [heq]
+  exact MeasurableSet.iInter h
+
+private lemma isUpperSet_upperRightOrthant (a : Fin n → ℝ) :
+    IsUpperSet (upperRightOrthant a) := by
+  intro x y hxy hx i
+  exact (hx i).trans_le (hxy i)
+
+namespace StochasticLE
+
+variable {μ ν : Measure (Fin n → ℝ)}
+
+/-- Stochastic dominance compares strict upper-right orthant probabilities in the same
+direction. The converse is false for `n ≥ 2`. -/
+theorem measure_upperRightOrthant_le (h : StochasticLE μ ν) (a : Fin n → ℝ) :
+    μ (upperRightOrthant a) ≤ ν (upperRightOrthant a) :=
+  h (measurable_upperRightOrthant a) (isUpperSet_upperRightOrthant a)
+
+end StochasticLE
+
+end FiniteDimensionalOrthants
 
 end MathEconLib
