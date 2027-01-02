@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.Ring
 
 /-!
-# Finite-horizon risk for stationary Markov rewards
+# Finite-horizon risk for Markov rewards
 
 The second moment of accumulated centered earnings is computed by backward
 recursion. Its square root differs from the square root of the horizon times
@@ -22,6 +22,7 @@ innovations. Their second moments add, even for periodic transitions.
 
 ## Main statements
 
+* `FinDist.reward_rms_error_of_law`: sum the innovation variances under the evolving law.
 * `FinDist.reward_rms_error`: uniform root mean square error at every horizon.
 * `FinDist.reward_variance_rate`: the asymptotic variance per period.
 -/
@@ -45,24 +46,30 @@ private theorem supported_next (hμ : finMixture μ P = μ)
     (f := fun k ↦ μ.pmf k * (P k).pmf j)
     (fun k _ ↦ mul_nonneg (μ.nonneg k) ((P k).nonneg j)) (Finset.mem_univ i))
 
-private theorem terminal_compare (hμ : finMixture μ P = μ) {c v : α → ℝ}
-    (hv : ∀ i, 0 < μ.pmf i → c i + ((P i).expect v - v i) = 0)
+private theorem terminal_compare {S : α → Prop}
+    (init : ∀ i, 0 < μ.pmf i → S i)
+    (closed : ∀ i j, S i → 0 < (P i).pmf j → S j)
+    (law : ℕ → FinDist α) (start : law 0 = μ)
+    (next : ∀ n, law (n + 1) = finMixture (law n) P) {c v : α → ℝ}
+    (hv : ∀ i, S i → c i + ((P i).expect v - v i) = 0)
     (F : ℕ → α → ℝ → ℝ) (h0 : ∀ i z, F 0 i z = z ^ 2)
     (hs : ∀ n i z, F (n + 1) i z = (P i).expect fun j ↦ F n j (z + c i))
-    {k l m : ℝ} (bound : ∀ i j, 0 < μ.pmf i → 0 < μ.pmf j → ∀ z : ℝ,
+    {k l m : ℝ} (bound : ∀ i j, S i → S j → ∀ z : ℝ,
       k * z ^ 2 ≤ l * (z + (v j - v i)) ^ 2 + m) (N : ℕ) :
     k * μ.expect (fun i ↦ F N i 0) ≤
-      l * (N * μ.expect (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)) + m := by
+      l * (∑ t ∈ Finset.range N, (law t).expect
+        (fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)) + m := by
   let V (i : α) := (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2
   let A : ℕ → α → ℝ := Nat.rec (fun _ ↦ 0) (fun _ a i ↦ V i + (P i).expect a)
-  have avg (n : ℕ) : μ.expect (A n) = n * μ.expect V := by
-    induction n with
-    | zero => change μ.expect (fun _ ↦ (0 : ℝ)) = _; simp [expect_const]
+  have avg (n t : ℕ) : (law t).expect (A n) =
+      ∑ k ∈ Finset.range n, (law (t + k)).expect V := by
+    induction n generalizing t with
+    | zero => change (law t).expect (fun _ ↦ (0 : ℝ)) = _; simp [expect_const]
     | succ n ih =>
-      change μ.expect (V + fun i ↦ (P i).expect (A n)) = _
-      rw [expect_add, ← expect_finMixture, hμ, ih, Nat.cast_succ]
-      ring
-  have step (n : ℕ) (i : α) (hi : 0 < μ.pmf i) (w z : ℝ) :
+      change (law t).expect (V + fun i ↦ (P i).expect (A n)) = _
+      rw [expect_add, ← expect_finMixture, ← next, ih, Finset.sum_range_succ', add_comm]
+      simp [add_left_comm, add_comm]
+  have step (n : ℕ) (i : α) (hi : S i) (w z : ℝ) :
       (P i).expect (fun j ↦ (z + c i + (v j - w)) ^ 2 + A n j) =
         (z + (v i - w)) ^ 2 + A (n + 1) i := by
     let y := z + (v i - w)
@@ -76,7 +83,7 @@ private theorem terminal_compare (hμ : finMixture μ P = μ) {c v : α → ℝ}
       ring
     rw [e, expect_add, expect_add, expect_add, expect_const, expect_smul, hu, smul_zero,
       add_zero, add_assoc]
-  have aux (n : ℕ) (i : α) (hi : 0 < μ.pmf i) (j : α) (hj : 0 < μ.pmf j) (z : ℝ) :
+  have aux (n : ℕ) (i : α) (hi : S i) (j : α) (hj : S j) (z : ℝ) :
       k * F n j z ≤ l * ((z + (v j - v i)) ^ 2 + A n j) + m := by
     induction n generalizing j z with
     | zero =>
@@ -86,12 +93,14 @@ private theorem terminal_compare (hμ : finMixture μ P = μ) {c v : α → ℝ}
       exact bound i j hi hj z
     | succ n ih =>
       rw [hs, ← step n j hj (v i) z]
-      exact linear_bound (P j) fun a ha ↦ ih a (supported_next hμ hj ha) _
-  change _ ≤ l * (N * μ.expect V) + m
-  rw [← avg]
+      exact linear_bound (P j) fun a ha ↦ ih a (closed j a hj ha) _
+  change _ ≤ l * (∑ t ∈ Finset.range N, (law t).expect V) + m
+  have h := avg N 0
+  simp only [start, zero_add] at h
+  rw [← h]
   apply linear_bound μ
   intro i hi
-  simpa using aux N i hi i hi 0
+  simpa using aux N i (init i hi) i (init i hi) 0
 
 private theorem root_bound {X Y D : ℝ} (hx : 0 ≤ X) (hy : 0 ≤ Y) (hd : 0 ≤ D)
     (h : ∀ a b : ℝ, 0 ≤ a → 0 ≤ b →
@@ -133,6 +142,46 @@ private theorem moment_nonneg {P : α → FinDist α} {c : α → ℝ}
 public section
 
 /-- Let `F n i z` be the conditional second moment after `n` further rewards,
+starting at state `i` with accumulated amount `z`. For any evolving law on a closed
+set, the root mean square of the sum of centered rewards differs from the
+root mean square of its compensated sum by at most the potential range `D`.
+Neither mixing nor a unique stationary law is required. -/
+theorem reward_rms_error_of_law {S : α → Prop}
+    (init : ∀ i, 0 < μ.pmf i → S i)
+    (closed : ∀ i j, S i → 0 < (P i).pmf j → S j)
+    (law : ℕ → FinDist α) (start : law 0 = μ)
+    (next : ∀ n, law (n + 1) = finMixture (law n) P) {c v : α → ℝ}
+    (hv : ∀ i, S i → c i + ((P i).expect v - v i) = 0)
+    {D : ℝ} (hD : 0 ≤ D)
+    (span : ∀ i j, S i → S j → |v j - v i| ≤ D)
+    (F : ℕ → α → ℝ → ℝ) (h0 : ∀ i z, F 0 i z = z ^ 2)
+    (hs : ∀ n i z, F (n + 1) i z = (P i).expect fun j ↦ F n j (z + c i))
+    (N : ℕ) :
+    |√(μ.expect fun i ↦ F N i 0) -
+      √(∑ t ∈ Finset.range N, (law t).expect fun i ↦
+        (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)| ≤ D := by
+  have hx := μ.expect_nonneg _ fun i ↦ moment_nonneg F h0 hs N i 0
+  have hy := Finset.sum_nonneg (s := Finset.range N) fun t _ ↦ ((law t).expect_nonneg _ fun i ↦
+    (P i).expect_nonneg _ fun j ↦ sq_nonneg (v j - (P i).expect v))
+  rw [abs_sub_le_iff]
+  constructor
+  · rw [sub_le_iff_le_add']
+    apply root_bound hx hy hD
+    intro a b ha hb
+    exact terminal_compare init closed law start next hv F h0 hs
+      (fun i j hi hj z ↦ square_shift a b z _ _ ha hb (span i j hi hj)) N
+  · rw [sub_le_iff_le_add']
+    apply root_bound hy hx hD
+    intro a b ha hb
+    have h := terminal_compare init closed law start next hv F h0 hs
+      (k := -((a + b) * a)) (l := -(a * b)) (m := (a + b) * b * D ^ 2)
+      (fun i j hi hj z ↦ by
+        have he := square_shift a b (z + (v j - v i)) _ _ ha hb (span j i hj hi)
+        rw [show z + (v j - v i) + (v i - v j) = z by abel] at he
+        linarith only [he]) N
+    linarith only [h]
+
+/-- Let `F n i z` be the conditional second moment after `n` further rewards,
 starting at state `i` with accumulated amount `z`. Under a stationary initial
 law, the root mean square of the sum of centered rewards differs from the
 root mean square of its compensated sum by at most the potential range `D`.
@@ -146,26 +195,9 @@ theorem reward_rms_error (hμ : finMixture μ P = μ) {c v : α → ℝ}
     (N : ℕ) :
     |√(μ.expect fun i ↦ F N i 0) -
       √(N * μ.expect fun i ↦ (P i).expect fun j ↦ (v j - (P i).expect v) ^ 2)| ≤ D := by
-  have hx := μ.expect_nonneg _ fun i ↦ moment_nonneg F h0 hs N i 0
-  have hy := mul_nonneg (Nat.cast_nonneg (α := ℝ) N) (μ.expect_nonneg _ fun i ↦
-    (P i).expect_nonneg _ fun j ↦ sq_nonneg (v j - (P i).expect v))
-  rw [abs_sub_le_iff]
-  constructor
-  · rw [sub_le_iff_le_add']
-    apply root_bound hx hy hD
-    intro a b ha hb
-    exact terminal_compare hμ hv F h0 hs
-      (fun i j hi hj z ↦ square_shift a b z _ _ ha hb (span i j hi hj)) N
-  · rw [sub_le_iff_le_add']
-    apply root_bound hy hx hD
-    intro a b ha hb
-    have h := terminal_compare hμ hv F h0 hs
-      (k := -((a + b) * a)) (l := -(a * b)) (m := (a + b) * b * D ^ 2)
-      (fun i j hi hj z ↦ by
-        have he := square_shift a b (z + (v j - v i)) _ _ ha hb (span j i hj hi)
-        rw [show z + (v j - v i) + (v i - v j) = z by abel] at he
-        linarith only [he]) N
-    linarith only [h]
+  simpa using reward_rms_error_of_law (S := fun i ↦ 0 < μ.pmf i)
+    (fun _ hi ↦ hi) (fun _ _ ↦ supported_next hμ)
+    (fun _ ↦ μ) rfl (fun _ ↦ hμ.symm) hv hD span F h0 hs N
 
 open Filter Topology
 
