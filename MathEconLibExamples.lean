@@ -46,6 +46,7 @@ public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
+public import MathEconLibExamples.Energy.Dispatch
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
@@ -77,6 +78,7 @@ public import MathEconLibExamples.PriceIndex.TwoRegionCES
 public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
+public import MathEconLibExamples.Process.MaterialBalance
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
