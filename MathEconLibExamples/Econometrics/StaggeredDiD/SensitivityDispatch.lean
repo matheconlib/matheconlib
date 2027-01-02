@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Tetsuya Kaji
 -/
 module
 
@@ -151,5 +151,14 @@ theorem identify_trend_att (A : Design D C) (δ : C → ℝ) :
   refine exists_congr fun Y ↦ and_congr_right fun _ ↦ and_congr_right fun h ↦ ?_
   change A.post - mean D (some A.g) A.hg (Y none A.t) = θ ↔ A.att Y = θ
   rw [A.att_eq (observedSchedule_eq_iff.mp h)]
+
+/-- The sharp ATT set at any recorded panel with the same cohorts and population weights. -/
+theorem identify_trend_att_data (A : Design D C)
+    (δ : C → ℝ) (Y : ℤ → Ω → ℝ) :
+    identify (TrendBounds.mk A δ) Effect.att Y =
+      band (fun c ↦ mean D (some A.g) A.hg (Y A.t - Y A.b) -
+        mean D (A.control c) (A.hc c) (Y A.t - Y A.b)) δ :=
+  identify_trend_att (D := { D with observed := Y })
+    ⟨A.g, A.b, A.t, A.a, A.control, A.before, A.after, A.safe, A.hg, A.hc⟩ δ
 
 end MathEconLib.Examples.Econometrics.StaggeredDiD.Sensitivity

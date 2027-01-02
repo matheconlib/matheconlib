@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Tetsuya Kaji. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Tetsuya Kaji
 -/
 module
 
@@ -9,7 +9,7 @@ import MathEconLibExamples.Econometrics.DiDUnified
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
-/-! # Constructed pooled-control identification and anticipation boundary test -/
+/-! # Pooled controls, anticipation boundaries and adjustment for different stratum shares -/
 
 set_option linter.privateModule false
 
@@ -144,5 +144,94 @@ example {N : ℕ} (hN : 0 < N) :
     (α := 1 / 20) (by norm_num) (by norm_num)
   have ht : study.target = 2 := by simp [Study.target, study, att_two, FinDist.expect_const]
   simpa [ht, radius, FinDist.expect_const] using h
+
+/-! ### A two-stratum panel where raw DiD misses the effect
+
+Units 0 to 3 adopt at date 1, and units 4 to 7 never adopt. Untreated outcomes grow by 4
+in stratum 1 and stay flat in stratum 0. Three adopters are in stratum 0, and three controls
+are in stratum 1. Each adopter gains 2. The mean untreated change is 1 for adopters and 3
+for controls, so both groups' observed means rise by 3. Adjusting for the stratum recovers 2.
+-/
+
+namespace TwoStrata
+
+private def cohort (i : Fin 8) : Option ℤ := if i < 4 then some 1 else none
+
+private def stratum (i : Fin 8) : Fin 2 := if i = 3 ∨ 5 ≤ i then 1 else 0
+
+private def potential (h : Option ℤ) (t : ℤ) (i : Fin 8) : ℝ :=
+  (if 1 ≤ t then 4 * ((stratum i : ℕ) : ℝ) else 0) + if h = some 1 ∧ 1 ≤ t then 2 else 0
+
+private noncomputable def panel : Panel (Fin 8) where
+  law := FinDist.uniform
+  cohort := cohort
+  observed t i := potential (cohort i) t i
+  potential := potential
+
+/-- Adopters at date 1 against never adopters, from date 0 to date 1. -/
+private noncomputable def comparison : Comparison panel :=
+  Comparison.single ⟨1, none, 0, 1, 0, by decide, le_rfl, by simp⟩
+    (by norm_num [panel, cohort, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ])
+    (by norm_num [panel, cohort, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ])
+
+private theorem condMean_eq_const {Ω X : Type*} [Fintype Ω] [Fintype X] (d : FinDist Ω)
+    (x : Ω → X) (f : Ω → ℝ) (s : X) (c : ℝ) (h : 0 < marginal d x s)
+    (hf : ∀ i, x i = s → f i = c) : condMean d x f s = c := by
+  classical
+  rw [marginal_apply] at h
+  rw [condMean, dite_eq_left h]
+  exact FinDist.expect_conditionalOn_of_forall_mem _ _ _ hf
+
+private theorem controls_pos (s : Fin 2) : 0 < marginal comparison.controls stratum s := by
+  classical
+  rw [marginal_apply, Comparison.controls, FinDist.probEvent_eq_sum_ite]
+  fin_cases s <;>
+    norm_num [comparison, Comparison.single, panel, cohort, stratum, Fin.sum_univ_succ,
+      FinDist.pmf_eq_coe, FinDist.conditionalOn_apply, FinDist.condProb_eq_ite,
+      FinDist.probEvent_eq_sum_ite, FinDist.uniform_apply]
+
+/-- Within each stratum the untreated trends coincide, and both strata contain controls. -/
+theorem comparison_valid : comparison.Valid stratum where
+  consistent _ _ _ := rfl
+  anticipation s k i hi hs := by
+    change s + 0 < k at hs
+    have hk : k = 1 := by
+      change cohort i = some k at hi
+      unfold cohort at hi
+      split_ifs at hi
+      simpa using hi.symm
+    subst hk
+    simp [panel, potential, show ¬ 1 ≤ s by omega]
+  overlap s _ := controls_pos s
+  parallel s hs := by
+    rw [condMean_eq_const _ _ _ s (4 * (s : ℕ)) hs,
+      condMean_eq_const _ _ _ s (4 * (s : ℕ)) (controls_pos s)] <;>
+    · rintro i rfl
+      simp [Comparison.untreated, comparison, Comparison.single, panel, potential]
+
+theorem att_eq_two : comparison.att = 2 := by
+  change mean panel (some 1) comparison.hg _ = _
+  apply FinDist.expect_conditionalOn_of_forall_mem
+  intro i _
+  simp [comparison, Comparison.single, panel, potential]
+
+/-- Zero regression and a unit ratio give raw DiD, which is zero here. -/
+theorem raw_eq_zero : comparison.adjusted stratum 0 1 = 0 := by
+  classical
+  norm_num [Comparison.adjusted, Comparison.target, Comparison.controls,
+    FinDist.expect_conditionalOn, FinDist.probEvent_eq_sum_ite, Finset.sum_filter,
+    comparison, Comparison.single, Comparison.change, panel, cohort, potential, stratum,
+    Fin.sum_univ_succ, FinDist.uniform_apply]
+
+/-- Adjusting for the stratum recovers the effect, by weighting or by regression. -/
+theorem adjusted_eq_two :
+    comparison.adjusted stratum 0
+        (ratio (marginal comparison.target stratum) (marginal comparison.controls stratum)) = 2 ∧
+      ∀ ρ, comparison.adjusted stratum (comparison.regression stratum) ρ = 2 := by
+  refine ⟨?_, fun ρ ↦ ?_⟩
+  · rw [comparison.ipw_eq_att _ comparison_valid, att_eq_two]
+  · rw [comparison.dr_eq_att _ comparison_valid _ _ (.inl rfl), att_eq_two]
+
+end TwoStrata
 
 end MathEconLibTest.Econometrics.DiDComparison
