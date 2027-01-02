@@ -41,7 +41,7 @@ theorem blend_fixed (p : FinDist V) (x : V → I → ℝ) (i : I) (b : ℝ)
 /-- Every linear input, output or cost row commutes with blending. -/
 theorem total_blend (p : FinDist V) (x : V → I → ℝ) (c : I → ℝ) :
     total c (blend p x) = ∑ v, p.pmf v * total c (x v) := by
-  simp only [total, blend, Finset.mul_sum]
+  simp only [total, dotProduct, blend, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_left_comm ..
 
