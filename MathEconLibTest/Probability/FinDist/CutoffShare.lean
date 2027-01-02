@@ -5,8 +5,7 @@ Authors: Yuanhongde Wang
 -/
 module
 
-import MathEconLib.Probability.FinDist.CutoffShare
-import MathEconLib.Probability.FinDist.Lorenz
+import MathEconLib
 
 /-!
 # Public API and boundary cases for cutoff participation
@@ -46,6 +45,33 @@ example {p : ℝ} (hp : 0 < p) :
       ((0 : ℝ) < 1 → b a = 0)) ∧ d.expect b = p := by
   rw [d.exists_cutoff_share_iff (fun _ ↦ 1) (t := 0)]
   norm_num [FinDist.probEvent_eq_sum_ite, hp.ne']
+
+-- At return 1/2 the tied type can supply the remaining one sixth of the total mass.
+example :
+    let cost : Fin 2 → ℝ := fun a ↦ if a = 0 then 1 / 4 else 1 / 2
+    ∃ b : Fin 2 → ℝ,
+      (∀ a, b a ∈ Set.Icc 0 1 ∧ (cost a < 1 / 2 → b a = 1) ∧
+        (1 / 2 < cost a → b a = 0)) ∧
+      (FinDist.uniform (α := Fin 2)).expect b = 2 / 3 := by
+  intro cost
+  let law : FinDist (Fin 2) := FinDist.uniform
+  have bounds : Set.Icc (law.probEvent {a | cost a < 1 / 2})
+      (law.probEvent {a | cost a ≤ 1 / 2}) = Set.Icc (1 / 2) 1 := by
+    norm_num [law, cost, FinDist.probEvent_eq_sum_ite, FinDist.uniform_pmf, Fin.sum_univ_two]
+  apply (law.exists_cutoff_share_iff cost).mpr
+  rw [bounds]
+  norm_num [Set.mem_Icc]
+
+-- Between the two costs the attainable share is exactly one half.
+example (p : ℝ) :
+    let cost : Fin 2 → ℝ := fun a ↦ if a = 0 then 1 / 4 else 1 / 2
+    (∃ b : Fin 2 → ℝ,
+      (∀ a, b a ∈ Set.Icc 0 1 ∧ (cost a < 3 / 8 → b a = 1) ∧
+        (3 / 8 < cost a → b a = 0)) ∧
+      (FinDist.uniform (α := Fin 2)).expect b = p) ↔ p = 1 / 2 := by
+  intro cost
+  rw [FinDist.exists_cutoff_share_iff]
+  norm_num [cost, FinDist.probEvent_eq_sum_ite, FinDist.uniform_pmf, Fin.sum_univ_two, Set.Icc_self]
 
 -- The attainable cutoff witness realizes the Lorenz bottom mass and gives a
 -- lower bound for every fractional rule at that share, even with negative costs.
