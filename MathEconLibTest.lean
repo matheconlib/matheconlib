@@ -159,7 +159,13 @@ import MathEconLibTest.Mechanism.TwoGoodEfficiency
 import MathEconLibTest.Mechanism.Utility
 import MathEconLibTest.Namespace
 import MathEconLibTest.Optimization.Basic
+import MathEconLibTest.Optimization.CapacityLoss
 import MathEconLibTest.Optimization.Compatibility
+import MathEconLibTest.Optimization.FacilitySplit
+import MathEconLibTest.Optimization.OutageStudy
+import MathEconLibTest.Optimization.ResilientCover
+import MathEconLibTest.Optimization.ServiceCover
+import MathEconLibTest.Optimization.SharedOutage
 import MathEconLibTest.Preferences.Basic
 import MathEconLibTest.Preferences.Complete
 import MathEconLibTest.Preferences.Profile
