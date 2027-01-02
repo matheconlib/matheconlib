@@ -49,6 +49,36 @@ example (hx : Balanced A b S d x) (h : ∃ M, ∀ y, Balanced A b S d y → dotP
     ∃ y p q, Balanced A b S d y ∧ Supports A S c p q ∧
       dotProduct c y = dotProduct b p + dotProduct d q := strong_mixed hx h
 
+example {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
+    (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q)
+    (hy : Balanced A b' S d' y) :
+    dotProduct c y - dotProduct c x ≤ dotProduct (b' - b) p + dotProduct (d' - d) q :=
+  hp.gain_le he hy
+
+-- Doubling capacity and required delivery adds one unit of capacity value but
+-- costs two in delivery obligations. The bound is attained at a loss of one.
+example :
+    let v : Unit → ℝ := fun _ ↦ 1
+    let c : Unit → ℝ := fun _ ↦ -1
+    let y : Unit → ℝ := fun _ ↦ 2
+    dotProduct c y - dotProduct c v ≤ (-1 : ℝ) := by
+  intro v c y
+  let a : Matrix Unit Unit ℝ := fun _ _ ↦ 1
+  let q : Unit → ℝ := fun _ ↦ -2
+  have hp : Supports a a c v q := by
+    refine ⟨fun _ ↦ zero_le_one, fun i ↦ ?_⟩
+    change (-1 : ℝ) ≤ (∑ _ : Unit, (1 : ℝ) * 1) + ∑ _ : Unit, (1 : ℝ) * (-2)
+    norm_num
+  have he : dotProduct c v = dotProduct v v + dotProduct v q := by
+    norm_num [dotProduct, c, v, q]
+  have hy : Balanced a y a y y := by
+    have h (i : Unit) : a.mulVec y i = y i := by
+      norm_num [Matrix.mulVec, dotProduct, a, y]
+    exact ⟨⟨fun _ ↦ by norm_num [y], fun i ↦ (h i).le⟩, h⟩
+  have hbill : dotProduct (y - v) v + dotProduct (y - v) q = -1 := by
+    norm_num [dotProduct, y, v, q]
+  exact (hp.gain_le he hy).trans_eq hbill
+
 example (hbal : S.mulVec x = d) :
     dotProduct b p + dotProduct d q - dotProduct c x =
       (∑ r, (b r - (A.mulVec x) r) * p r) +
