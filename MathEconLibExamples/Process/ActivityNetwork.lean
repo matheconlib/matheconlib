@@ -86,10 +86,8 @@ theorem equality_iff (hx : FiniteLP.Balanced A b S d x) (hp : Supports A S c p q
 theorem reprice {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
     (hp : Supports A S c p q) (he : total c x = total b p + total d q)
     (hy : FiniteLP.Balanced A b' S d' y) :
-    total c y - total c x ≤ total (b' - b) p + total (d' - d) q := by
-  have h := weak_mixed hy hp
-  simp only [total, dotProduct, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib] at h he ⊢
-  linarith
+    total c y - total c x ≤ total (b' - b) p + total (d' - d) q :=
+  hp.gain_le he hy
 
 /-- For a square input-output technology with one unit of own output,
 the net delivery row is exactly the Leontief balance. -/
