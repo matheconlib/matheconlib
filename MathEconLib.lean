@@ -97,6 +97,7 @@ public import MathEconLib.ForMathlib.MeasureTheory.AnalyticUniformization
 public import MathEconLib.ForMathlib.MeasureTheory.LikelihoodRatio
 public import MathEconLib.ForMathlib.MeasureTheory.StochasticDominance
 public import MathEconLib.ForMathlib.MeasureTheory.VonNeumannSelection
+public import MathEconLib.ForMathlib.Optimization.ConvexQuadratic
 public import MathEconLib.ForMathlib.Optimization.QuadraticKnapsack
 public import MathEconLib.ForMathlib.Order.FixedPointLattice
 public import MathEconLib.ForMathlib.Order.IterateFiniteSet
@@ -221,6 +222,8 @@ public import MathEconLib.Mechanism.CyclicMonotonicity
 public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
+public import MathEconLib.Optimization.SimplexQuadratic
+public import MathEconLib.Optimization.SimplexQuadraticKKT
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
@@ -297,6 +300,8 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Statistics.ProfiledLeastSquares
+public import MathEconLib.Statistics.SimplexLeastSquares
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
