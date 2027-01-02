@@ -111,4 +111,30 @@ example : ∃! v, IsOptimal (fun _ : Empty ↦ (1 : ℝ)) (fun _ ↦ 0) 0 v :=
 example : IsOptimal (fun _ : Empty ↦ (1 : ℝ)) (fun _ ↦ 0) 0 0 :=
   isOptimal_zero (fun _ ↦ one_pos) (fun _ ↦ le_rfl)
 
+/-! ## Least nonnegative multiplier -/
+
+example : ∀ {ι : Type u} [Fintype ι] {η : ι → ℝ}, (∀ k, 0 < η k) → ∀ (c : ι → ℝ) (μ : ℝ),
+    MathEconLib.WeightedShortfall.loss (fun k ↦ (η k)⁻¹) (fun k ↦ η k * c k) μ =
+      (∑ k, c k) - ∑ k, clipped η c μ k :=
+  @loss_eq_sum_sub_sum_clipped
+
+example : ∀ {ι : Type u} [Fintype ι] {η c : ι → ℝ} {X : ℝ}, (∀ k, 0 < η k) →
+    (∀ k, 0 ≤ c k) → 0 ≤ X → X ≤ ∑ k, c k →
+    IsLeast {μ : ℝ | 0 ≤ μ ∧ ∑ k, clipped η c μ k = X} (leastMultiplier η c X) :=
+  @isLeast_multiplier
+
+example : ∀ {ι : Type u} [Fintype ι] {η c : ι → ℝ} {X : ℝ}, (∀ k, 0 < η k) →
+    (∀ k, 0 ≤ c k) → 0 ≤ X → X ≤ ∑ k, c k → ∃ μ, 0 ≤ μ ∧ ∑ k, clipped η c μ k = X :=
+  @exists_multiplier
+
+example (η c : Empty → ℝ) : leastMultiplier η c 0 = 0 := by
+  simp [leastMultiplier, MathEconLib.WeightedShortfall.bound, MathEconLib.WeightedShortfall.active]
+
+-- Both weighted caps are six. Every larger level fills both caps too.
+example : leastMultiplier (fun i : Bool ↦ if i then 2 else 3)
+    (fun i ↦ if i then 3 else 2) 5 = 6 := by
+  norm_num [leastMultiplier, MathEconLib.WeightedShortfall.bound,
+    MathEconLib.WeightedShortfall.active, MathEconLib.WeightedShortfall.loss, Fintype.sum_bool,
+    Finset.sum_filter]
+
 end MathEconLibTest.Optimization.QuadraticKnapsack

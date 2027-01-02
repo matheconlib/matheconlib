@@ -1,15 +1,15 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
+public import MathEconLib.ForMathlib.Order.WeightedShortfall
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -33,11 +33,12 @@ multiplier `μ ≥ 0` (the water-filling solution).
   a clipped allocation meeting the target is therefore optimal
   (`isOptimal_clipped`), and the identity gives the exact loss of any other allocation
   with the same total.
+* `isLeast_multiplier`: the unfilled capacity is a weighted shortfall at the multiplier.
+  Testing the weighted caps gives the least nonnegative multiplier that meets the target.
 * `isOptimal_iff`: for positive weights and nonnegative caps, an allocation is optimal iff
-  it is `clipped η c μ` for
-  some `μ ≥ 0` at which it meets the target; `existsUnique_isOptimal` states existence and
-  uniqueness when a feasible allocation exists. The multiplier comes from the intermediate value
-  theorem. The allocation is unique; the multiplier need not be.
+  it is `clipped η c μ` for some `μ ≥ 0` at which it meets the target.
+  `existsUnique_isOptimal` gives a unique allocation when a feasible allocation exists.
+  At full capacity several multipliers can give that allocation.
 * `isOptimal_zero`, `isOptimal_cap`: for nonnegative caps and positive weights, at `X = 0`
   the zero allocation is the
   only feasible one (multiplier `0`); at full capacity the caps are.
@@ -82,7 +83,7 @@ Robert Almgren and Neil Chriss (2001), *Optimal execution of portfolio transacti
 
 namespace QuadraticKnapsack
 
-open Finset
+open Finset MathEconLib
 
 variable {ι : Type*}
 
@@ -213,25 +214,61 @@ theorem cost_clipped_lt {η c w : ι → ℝ} {μ : ℝ} (hη : ∀ k, 0 < η k)
       ⟨k, Finset.mem_univ k, mul_pos (hη k) (sq_pos_of_ne_zero (sub_ne_zero.mpr hk))⟩
   linarith
 
+/-- Unallocated capacity at level `μ` is the shortfall of the weighted caps above `μ`,
+with reciprocal weights. This identity also holds at signed levels. -/
+theorem loss_eq_sum_sub_sum_clipped {η : ι → ℝ} (hη : ∀ k, 0 < η k) (c : ι → ℝ) (μ : ℝ) :
+    WeightedShortfall.loss (fun k ↦ (η k)⁻¹) (fun k ↦ η k * c k) μ =
+      (∑ k, c k) - ∑ k, clipped η c μ k := by
+  rw [WeightedShortfall.loss, ← sum_sub_distrib]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [mul_max_of_nonneg _ _ (inv_pos.mpr (hη k)).le, mul_zero, mul_sub,
+    inv_mul_cancel_left₀ (hη k).ne', ← div_eq_inv_mul, clipped_apply,
+    ← max_sub_sub_left, sub_self, max_comm]
+
+/-- The least nonnegative multiplier for positive weights, nonnegative caps and a feasible
+target. Test each weighted cap against the allowed unallocated capacity. For an empty
+index type the formula returns zero by the convention for division by zero. -/
+def leastMultiplier (η c : ι → ℝ) (X : ℝ) : ℝ :=
+  let w := fun k ↦ (η k)⁻¹
+  let z := fun k ↦ η k * c k
+  let B := (∑ k, c k) - X
+  WeightedShortfall.bound w z B (WeightedShortfall.active w z B)
+
+/-- The active weighted caps determine the least nonnegative level that fills the target.
+This selects a particular multiplier even when every cap binds. -/
+theorem isLeast_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k)
+    (hc : ∀ k, 0 ≤ c k) (hX₀ : 0 ≤ X) (hX : X ≤ ∑ k, c k) :
+    IsLeast {μ : ℝ | 0 ≤ μ ∧ ∑ k, clipped η c μ k = X} (leastMultiplier η c X) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have h0 : X = 0 := le_antisymm (by simpa using hX) hX₀
+    have ht : leastMultiplier η c X = 0 := by
+      simp [leastMultiplier, WeightedShortfall.bound, WeightedShortfall.active]
+    rw [ht]
+    exact ⟨⟨le_rfl, by simp [h0]⟩, fun _ h ↦ h.1⟩
+  have hp : 0 < ∑ k, (η k)⁻¹ :=
+    sum_pos (fun k _ ↦ inv_pos.mpr (hη k)) univ_nonempty
+  obtain ⟨_, ht, hiff, _⟩ := WeightedShortfall.active_spec (fun k ↦ (η k)⁻¹)
+    (fun k ↦ η k * c k) ((∑ k, c k) - X) (fun k ↦ (inv_pos.mpr (hη k)).le)
+    (sub_nonneg.mpr hX) hp
+  have heq : ∑ k, clipped η c (leastMultiplier η c X) k = X := by
+    rw [loss_eq_sum_sub_sum_clipped hη] at ht
+    exact sub_right_injective ht
+  refine ⟨⟨?_, heq⟩, fun μ hμ ↦ (hiff μ).mp ?_⟩
+  · by_contra! hneg
+    have hlt : ∑ k, clipped η c (leastMultiplier η c X) k < ∑ k, clipped η c 0 k := by
+      refine sum_lt_sum_of_nonempty univ_nonempty fun k _ ↦ ?_
+      exact lt_of_le_of_lt (min_le_right _ _)
+        ((div_neg_of_neg_of_pos hneg (hη k)).trans_le (clipped_nonneg hη hc le_rfl k))
+    rw [heq, clipped_zero hc] at hlt
+    exact hX₀.not_gt (by simpa using hlt)
+  · rw [loss_eq_sum_sub_sum_clipped hη, hμ.2]
+
 /-- With positive weights, nonnegative caps and `0 ≤ X ≤ ∑ k, c k`, some `μ ≥ 0` makes
 the clipped allocation sum to `X`. -/
 theorem exists_multiplier {η c : ι → ℝ} {X : ℝ} (hη : ∀ k, 0 < η k) (hc : ∀ k, 0 ≤ c k)
     (hX₀ : 0 ≤ X) (hX : X ≤ ∑ k, c k) :
-    ∃ μ, 0 ≤ μ ∧ ∑ k, clipped η c μ k = X := by
-  set M := ∑ k, η k * c k with hMdef
-  have hM : 0 ≤ M := Finset.sum_nonneg fun k _ ↦ mul_nonneg (hη k).le (hc k)
-  have hcont : Continuous fun μ : ℝ ↦ ∑ k, clipped η c μ k :=
-    continuous_finsetSum _ fun k _ ↦ continuous_const.min (continuous_id.div_const (η k))
-  have h0 : ∑ k, clipped η c 0 k = 0 := by
-    rw [clipped_zero hc]
-    simp
-  have hcap : clipped η c M = c := (clipped_eq_cap_iff hη).mpr fun k ↦
-    Finset.single_le_sum (f := fun j ↦ η j * c j)
-      (fun j _ ↦ mul_nonneg (hη j).le (hc j)) (Finset.mem_univ k)
-  have hMval : ∑ k, clipped η c M k = ∑ k, c k := by rw [hcap]
-  obtain ⟨μ, ⟨hμ₀, -⟩, hμ⟩ :=
-    intermediate_value_Icc hM hcont.continuousOn ⟨h0.symm ▸ hX₀, hMval.symm ▸ hX⟩
-  exact ⟨μ, hμ₀, hμ⟩
+    ∃ μ, 0 ≤ μ ∧ ∑ k, clipped η c μ k = X :=
+  ⟨_, (isLeast_multiplier hη hc hX₀ hX).1⟩
 
 /-- **Feasibility.** A feasible allocation exists iff the caps are nonnegative and
 `0 ≤ X ≤ ∑ k, c k`. -/
