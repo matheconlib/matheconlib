@@ -296,6 +296,7 @@ public import MathEconLib.RevealedPreference.WGARP.FiniteCMU
 public import MathEconLib.RevealedPreference.WGARP.IncomePattern
 public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
+public import MathEconLib.Statistics.ConditionalLeastSquares
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.ValueDistribution
