@@ -44,6 +44,7 @@ games. [Game theory](../MathEconLib/GameTheory/)
 
 - Arthur742Ramos
 - elazarg
+- kpcpark
 - morankor
 
 ### Mechanism design
@@ -53,7 +54,15 @@ payment rules. [Mechanisms](../MathEconLib/Mechanism/) · [Bidder problems](../M
 
 - Arthur742Ramos
 - bocowgill
+- kpcpark
 - morankor
+
+### Contract theory
+
+Contracts under moral hazard, limited liability, auditing, and multitask incentives.
+[Contract theory](../MathEconLib/ContractTheory/) · [Contract theory examples](../MathEconLibExamples/ContractTheory/)
+
+- kpcpark
 
 ### Auctions
 
@@ -98,6 +107,7 @@ Monotonicity, increasing differences, and changes in optimal choices.
 [Comparative statics](../MathEconLib/ComparativeStatics/)
 
 - Arthur742Ramos
+- kpcpark
 
 ### Probability and statistics
 
@@ -105,6 +115,7 @@ Finite distributions, conditional probability, order statistics, and stochastic
 orders. [Probability](../MathEconLib/Probability/) · [Statistics](../MathEconLib/Statistics/)
 
 - jingyuanli-hk
+- kpcpark
 - lsy617004926
 
   Review finite probability spaces and distributions, expectations and moments,
