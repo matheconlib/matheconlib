@@ -53,6 +53,7 @@ import MathEconLibTest.Econometrics.AdaptiveGMM
 import MathEconLibTest.Econometrics.BoundedExclusion
 import MathEconLibTest.Econometrics.CausalInference.Compliance
 import MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport
+import MathEconLibTest.Econometrics.CausalInference.DifferenceInDifferences
 import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
 import MathEconLibTest.Econometrics.DiDAdjustment
 import MathEconLibTest.Econometrics.DiDComparison
@@ -218,5 +219,6 @@ import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
+import MathEconLibTest.Statistics.TwoWayContrast
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation

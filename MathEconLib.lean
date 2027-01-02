@@ -71,7 +71,9 @@ public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.Econometrics.CausalInference.Compliance
+public import MathEconLib.Econometrics.CausalInference.DifferenceInDifferences
 public import MathEconLib.Econometrics.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.MeanEffect
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
@@ -297,6 +299,7 @@ public import MathEconLib.RevealedPreference.WGARP.Pairwise
 public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
+public import MathEconLib.Statistics.TwoWayContrast
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
