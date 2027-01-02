@@ -67,7 +67,8 @@ example :
   let q : Unit → ℝ := fun _ ↦ -2
   have hp : Supports a a c v q := by
     refine ⟨fun _ ↦ zero_le_one, fun i ↦ ?_⟩
-    norm_num [Matrix.mulVec, Matrix.transpose_apply, dotProduct, a, v, c, q]
+    change (-1 : ℝ) ≤ (∑ _ : Unit, (1 : ℝ) * 1) + ∑ _ : Unit, (1 : ℝ) * (-2)
+    norm_num
   have he : dotProduct c v = dotProduct v v + dotProduct v q := by
     norm_num [dotProduct, c, v, q]
   have hy : Balanced a y a y y := by
