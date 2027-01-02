@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 import MathEconLib.Probability.FinDist.Instruments
+import MathEconLib.Probability.FinDist.SquaredDistance
 import Mathlib.Tactic.Ring
 
 /-!
@@ -60,12 +61,7 @@ theorem IsFiberMean.expect_mul_residual_eq_zero (hm : d.IsFiberMean g Y m) (b : 
       (d.conditionalOn {i | g i = j} hp).expect (fun i ↦ Y i - m (g i)) = 0 := by
     rw [expect_sub, hm j hp, expect_conditionalOn_of_forall_mem _ _ hp
       (f := fun i ↦ m (g i)) (c := m j) (fun i hi ↦ congrArg m hi), sub_self]
-  -- Only the range of the report needs to be finite.
-  let k : Ω → Set.range g := Set.rangeFactorization g
-  refine (d.forall_expect_instrument_smul_eq_zero_iff k (fun i ↦ Y i - m (g i))).mpr ?_
-    (fun j ↦ b j.val)
-  rintro ⟨j, hj⟩
-  simpa only [k, Set.rangeFactorization, Subtype.mk.injEq] using hz j
+  exact (d.forall_expect_instrument_smul_eq_zero_iff g (fun i ↦ Y i - m (g i))).mpr hz b
 
 /-- Two versions of a report mean agree at each positive-probability report. -/
 theorem IsFiberMean.eq_of_pos (hm : d.IsFiberMean g Y m) (hn : d.IsFiberMean g Y n)
@@ -79,15 +75,11 @@ theorem isFiberMean_iff :
       ∀ b : G → ℝ, d.expect (fun i ↦ b (g i) * (Y i - m (g i))) = 0 := by
   refine ⟨fun hm ↦ hm.expect_mul_residual_eq_zero, ?_⟩
   intro h j hj
-  have hz := h (fun r ↦ if r = j then 1 else 0)
-  have he := d.probEvent_smul_expect_conditionalOnOrSelf {i | g i = j}
-    (fun i ↦ Y i - m (g i))
-  rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hj, expect_sub,
-    d.expect_conditionalOn_of_forall_mem _ hj (f := fun i ↦ m (g i)) (c := m j)
-      (fun i hi ↦ congrArg m hi), smul_eq_mul] at he
-  have hzero := he.trans (by simpa only [ite_mul, one_mul, zero_mul, Set.mem_ofPred_eq] using hz :
-    d.expect (fun i ↦ if g i = j then Y i - m (g i) else 0) = 0)
-  exact sub_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left hj.ne')
+  have hz := (d.forall_expect_instrument_smul_eq_zero_iff g
+    (fun i ↦ Y i - m (g i))).mp h j hj
+  rw [expect_sub, expect_conditionalOn_of_forall_mem _ _ hj
+    (f := fun i ↦ m (g i)) (c := m j) (fun i hi ↦ congrArg m hi)] at hz
+  exact sub_eq_zero.mp hz
 
 /-- A report-dependent weight pairs equally with the outcome and its report mean. -/
 theorem IsFiberMean.expect_mul_eq (hm : d.IsFiberMean g Y m) (b : G → ℝ) :
@@ -125,17 +117,8 @@ theorem IsFiberMean.sq_loss_eq (hm : d.IsFiberMean g Y m) (a : G → ℝ) :
 /-- Mean squared distance vanishes precisely when predictions agree on the support. -/
 theorem expect_sq_sub_eq_zero_iff (d : FinDist Ω) (f h : Ω → ℝ) :
     d.expect (fun i ↦ (f i - h i) ^ 2) = 0 ↔ ∀ i, 0 < d.pmf i → f i = h i := by
-  rw [expect_eq_sum]
-  simp only [smul_eq_mul]
-  rw [Finset.sum_eq_zero_iff_of_nonneg (fun i _ ↦ mul_nonneg (d.nonneg i) (sq_nonneg _))]
-  constructor
-  · intro hz i hi
-    have he := (mul_eq_zero.mp (hz i (Finset.mem_univ i))).resolve_left hi.ne'
-    exact sub_eq_zero.mp (sq_eq_zero_iff.mp he)
-  · intro he i _
-    rcases (d.nonneg i).eq_or_lt with hi | hi
-    · rw [← hi, zero_mul]
-    · simp [he i hi]
+  simpa only [support, Finset.mem_filter, Finset.mem_univ, true_and, Real.norm_eq_abs, sq_abs]
+    using d.expect_norm_sub_sq_eq_zero_iff f h
 
 variable [DecidableEq H] {p : H → ℝ}
 
