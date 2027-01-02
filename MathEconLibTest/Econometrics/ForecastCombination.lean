@@ -14,7 +14,7 @@ import Mathlib.Tactic.NormNum
 
 Identical forecasts make every split optimal. A zero covariance matrix can hide a strictly
 inferior forecast. With three forecasts the support condition verifies an optimum that combines
-two forecasts and excludes the third.
+two forecasts and excludes the third. A null state can separate two optimal predictions.
 -/
 
 set_option linter.privateModule false
@@ -67,5 +67,27 @@ example : ∀ v, mse FinDist.uniform errors blend ≤ mse FinDist.uniform errors
     norm_num [mse, secondMoment, errors, blend, FinDist.expect_eq_sum, -FinDist.pmf_eq_coe,
       FinDist.uniform_pmf, FinDist.mixture_pmf, FinDist.pure_pmf, Fintype.sum_bool,
       Matrix.mulVec, dotProduct, Fin.sum_univ_succ, smul_eq_mul]
+
+private def forecast (i s : Bool) : ℝ := if s then (if i then 1 else 0) else 0
+
+-- Both pure combinations are optimal, yet they disagree in the state of probability zero.
+example :
+    let p := FinDist.pure false
+    let w := FinDist.pure false
+    let v := FinDist.pure true
+    let e := fun i s ↦ forecast i s - (0 : ℝ)
+    (∀ u, mse p e w ≤ mse p e u) ∧ (∀ u, mse p e v ≤ mse p e u) ∧
+      w ≠ v ∧ true ∉ p.support ∧
+      (v.expect fun i ↦ forecast i true) ≠ w.expect fun i ↦ forecast i true := by
+  intro p w v e
+  have hw : ∀ u, mse p e w ≤ mse p e u := by
+    intro u
+    simp [mse, e, forecast, p, FinDist.expect_pure, FinDist.expect_const]
+  have hdiff : (v.expect fun i ↦ forecast i true) ≠ w.expect fun i ↦ forecast i true := by
+    simp [v, w, forecast, FinDist.expect_pure]
+  refine ⟨hw, ?_, fun h ↦ hdiff (by rw [h]), ?_, hdiff⟩
+  · apply (forall_mse_sub_le_iff_eq_on_support p w forecast (fun _ ↦ 0) hw v).2
+    simp [p, FinDist.support_pure, forecast, FinDist.expect_const]
+  · simp [p, FinDist.support_pure]
 
 end ForecastCombinationTest
