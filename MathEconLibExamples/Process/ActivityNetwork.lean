@@ -50,14 +50,9 @@ theorem solution_iff :
     x ∈ (program A b S d c).solutions ↔ FiniteLP.Balanced A b S d x ∧
       ∃ p q, Supports A S c p q ∧ total c x = total b p + total d q := by
   rw [ConstrainedProgram.mem_solutions_iff, feasible_iff]
-  constructor
-  · rintro ⟨hx, hm⟩
-    have h (y) (hy : FiniteLP.Balanced A b S d y) : total c y ≤ total c x :=
-      hm (feasible_iff.mpr hy)
-    obtain ⟨y, p, q, hy, hp, he⟩ := strong_mixed hx ⟨_, h⟩
-    exact ⟨hx, p, q, hp, le_antisymm (weak_mixed hx hp) (he.ge.trans (h y hy))⟩
-  · rintro ⟨hx, p, q, hp, he⟩
-    exact ⟨hx, fun _ hy ↦ (weak_mixed (feasible_iff.mp hy) hp).trans he.ge⟩
+  refine and_congr_right fun hx ↦ ?_
+  simp only [isMaxOn_iff, feasible_iff]
+  exact optimal_iff_exists_support (c := c) hx
 
 /-- A feasible plan and an objective bounded above on every feasible plan
 suffice for joint attainment with signed material prices. -/
