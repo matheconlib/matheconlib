@@ -23,7 +23,6 @@ or request a correction.
 Preference relations, utility representation, risk attitudes, and
 decision-making under uncertainty. [Preferences](../MathEconLib/Preferences/) · [Decision](../MathEconLib/Decision/)
 
-- danlyng
 - lsy617004926
 
   Review expected utility and vNM representation, risk aversion, certainty
@@ -44,7 +43,6 @@ Strategic and Bayesian games, equilibrium concepts, and transformations between
 games. [Game theory](../MathEconLib/GameTheory/)
 
 - Arthur742Ramos
-- danlyng
 - elazarg
 - morankor
 
@@ -55,7 +53,6 @@ payment rules. [Mechanisms](../MathEconLib/Mechanism/) · [Bidder problems](../M
 
 - Arthur742Ramos
 - bocowgill
-- danlyng
 - morankor
 
 ### Auctions
@@ -165,7 +162,6 @@ and templates for
 [roadmaps](../.github/ISSUE_TEMPLATE/roadmap.yml).
 
 - bocowgill
-- danlyng
 - morankor
 - Ruizsolveall
 - scduko
@@ -177,7 +173,6 @@ deployment.
 [Scripts](../scripts/) · [Workflows](../.github/workflows/)
 
 - Arthur742Ramos
-- danlyng
 - Ruizsolveall
 
 ## Architecture
@@ -187,6 +182,5 @@ APIs or layers each reviewer is approved to cover in private maintainer notes.
 List those reviewers here using one GitHub username per bullet.
 
 - bocowgill
-- danlyng
 - Ruizsolveall
 - scduko
