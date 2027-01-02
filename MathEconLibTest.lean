@@ -208,5 +208,9 @@ import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
+import MathEconLibTest.Taxation.BracketsExamples
+import MathEconLibTest.Taxation.Schedule
+import MathEconLibTest.Taxation.WagesDividends
+import MathEconLibTest.Taxation.WagesDividendsExamples
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
