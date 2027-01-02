@@ -223,6 +223,7 @@ public import MathEconLib.Mechanism.CyclicMonotonicity.Uniqueness
 public import MathEconLib.Mechanism.Groves
 public import MathEconLib.Optimization.Basic
 public import MathEconLib.Optimization.FiniteLP
+public import MathEconLib.Optimization.FiniteLP.Gain
 public import MathEconLib.Preferences
 public import MathEconLib.Preferences.Basic
 public import MathEconLib.Preferences.Complete
