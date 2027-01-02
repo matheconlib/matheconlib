@@ -63,9 +63,24 @@ theorem kink_left_condition_pin : (1 + 1 / 4 : ℝ) * (1 - 1 / 5) * (1 - 1 / 2) 
 theorem kink_right_condition_pin : (1 - 3 / 5 : ℝ) ≤ (1 + 1 / 4) * (1 - 1 / 5) * (1 - 1 / 2) :=
   kink_right_condition
 
+theorem plateau_netIncome_pin :
+    plateauNetIncome 0 = 6 ∧ plateauNetIncome 2 = 7 ∧ plateauNetIncome 4 = 7 ∧
+      plateauNetIncome 8 = 5 :=
+  plateau_netIncome
+
+theorem plateauChoice_eq_pin : plateauChoice = Icc 2 4 :=
+  plateauChoice_eq
+
+/-- The choice contains wages between the two kinks. -/
+theorem three_mem_plateauChoice : (3 : ℝ) ∈ plateauChoice := by
+  rw [plateauChoice_eq]
+  norm_num
+
 #print axioms tieChoice
 
 #print axioms kinkChoice_eq
+
+#print axioms plateauChoice_eq
 
 end MathEconLibTest.Taxation.WagesDividendsExamples
 

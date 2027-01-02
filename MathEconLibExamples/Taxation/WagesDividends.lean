@@ -36,6 +36,14 @@ it, on either side of the dividend side `1/2`, so the only choice is the kink, `
 (`kink_netIncome`). There the tax has no derivative, and the one-sided conditions hold strictly:
 `1/2 ≤ 4/5` from the left and `2/5 ≤ 1/2` from the right (`kink_left_condition`,
 `kink_right_condition`).
+
+## A plateau between two kinks
+
+Profit `8`, no payroll or dividend rate, a personal schedule taxing wages at `1/2` above `2`
+(`plateauPersonal`) and a corporate schedule taxing profit at `1/2` above `4`
+(`plateauCorporate`), a threshold reached at the wage `8 - 4 = 4`. Net income is affine between
+the wages `0`, `2`, `4`, `8`, where it is `6`, `7`, `7`, `5` (`plateau_netIncome`). The two kinks
+tie, and the choice is the whole interval `[2, 4]`, not the two kinks alone (`plateauChoice_eq`).
 -/
 
 @[expose] public noncomputable section
@@ -171,5 +179,61 @@ theorem kink_right_condition : (1 - 3 / 5 : ℝ) ≤ (1 + 1 / 4) * (1 - 1 / 5) *
     (c := 1 / 4) (δ := 1 / 5) (by norm_num) four_mem_kinkChoice
     (by norm_num [remainingProfit]) kinkSchedule_hasDerivWithinAt_Ici
     (corporate_hasDerivWithinAt _ _)
+
+/-- A personal schedule with rate `0` up to `2` and `1/2` above. -/
+def plateauPersonal : Brackets 1 where
+  threshold := ![2]
+  rate := ![0, 1 / 2]
+  threshold_pos j := by fin_cases j; norm_num
+  threshold_strictMono i j hij := absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _)
+
+/-- A corporate schedule with rate `0` up to `4` and `1/2` above. -/
+def plateauCorporate : Brackets 1 where
+  threshold := ![4]
+  rate := ![0, 1 / 2]
+  threshold_pos j := by fin_cases j; norm_num
+  threshold_strictMono i j hij := absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _)
+
+/-- The owner's choice under the two schedules, with profit `8` and `c = δ = 0`. -/
+def plateauChoice : Set ℝ :=
+  ownerChoice plateauPersonal.tax plateauCorporate.tax 8 0 0
+
+/-- The owner's net income under the two schedules. -/
+def plateauNetIncome (w : ℝ) : ℝ :=
+  ownerNetIncome plateauPersonal.tax plateauCorporate.tax 8 0 0 w
+
+theorem plateauNetIncome_eq (w : ℝ) :
+    plateauNetIncome w = 8 - (max (w - 2) 0 + max (4 - w) 0) / 2 := by
+  have hT (x : ℝ) : plateauPersonal.tax x = 1 / 2 * max (x - 2) 0 := by
+    norm_num [Brackets.tax, plateauPersonal, Fin.sum_univ_one]
+  have hC (y : ℝ) : plateauCorporate.tax y = 1 / 2 * max (y - 4) 0 := by
+    norm_num [Brackets.tax, plateauCorporate, Fin.sum_univ_one]
+  simp only [plateauNetIncome, ownerNetIncome, netIncome, hT, hC, remainingProfit]
+  rw [show 8 - (1 + 0) * w - 4 = 4 - w by ring]
+  ring
+
+theorem plateau_netIncome :
+    plateauNetIncome 0 = 6 ∧ plateauNetIncome 2 = 7 ∧ plateauNetIncome 4 = 7 ∧
+      plateauNetIncome 8 = 5 := by
+  norm_num [plateauNetIncome_eq]
+
+/-- Every wage between the two kinks is chosen. -/
+theorem plateauChoice_eq : plateauChoice = Icc 2 4 := by
+  have hN : ownerNetIncome plateauPersonal.tax plateauCorporate.tax 8 0 0 = plateauNetIncome := rfl
+  ext w
+  rw [plateauChoice, mem_ownerChoice_iff, hN, isMaxOn_iff, mem_Icc]
+  constructor
+  · rintro ⟨-, hmax⟩
+    have h2 := hmax 2 (by norm_num [mem_fundedWages, remainingProfit])
+    rw [plateau_netIncome.2.1, plateauNetIncome_eq] at h2
+    constructor <;>
+      linarith [le_max_left (w - 2) 0, le_max_right (w - 2) 0, le_max_left (4 - w) 0,
+        le_max_right (4 - w) 0]
+  · rintro ⟨h2, h4⟩
+    refine ⟨mem_fundedWages.2 ⟨by linarith, by simp only [remainingProfit]; linarith⟩,
+      fun x _ ↦ ?_⟩
+    rw [plateauNetIncome_eq, plateauNetIncome_eq, max_eq_left (show (0 : ℝ) ≤ w - 2 by linarith),
+      max_eq_left (show (0 : ℝ) ≤ 4 - w by linarith)]
+    linarith [le_max_left (x - 2) 0, le_max_left (4 - x) 0]
 
 end MathEconLibExamples.Taxation.WagesDividends
