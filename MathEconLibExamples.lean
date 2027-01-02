@@ -5,6 +5,8 @@ Authors: Daniel Lyng, Victor H. Aguiar
 -/
 module
 
+public import MathEconLibExamples.Agriculture.Fertilizer
+public import MathEconLibExamples.Agriculture.QuoteRegret
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
