@@ -6,6 +6,9 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Probability.FinDist.Expect
+import MathEconLib.Econometrics.Adjustment.AugmentedMean
+import MathEconLib.Probability.FinDist.Measure
+import MathEconLibExamples.Econometrics.DualRepresentation
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -20,7 +23,10 @@ already be incorporated into these laws and means. The adjusted contrast is
 `p.expect (a - b)`. Its interpretation as an ATT requires consistency, clean treatment
 windows and conditional parallel trends, which are separate identification premises.
 
-The score decomposition isolates the product of regression and density-ratio errors.
+The score subtracts the adjusted control mean. Its error therefore has the opposite sign
+from the error in `MathEconLib.Adjustment.augmentedMean`. We apply its finite-stratum
+identities to the two covariate laws. Under overlap the cell moments and weighted total
+from `DualRepresentation` also give a linear moment representation of this remainder.
 Correctness of either nuisance suffices at the population level. One-sided support
 inclusion suffices for the exact finite identities.
 The propensity calculation uses a target prior share strictly between zero and one
@@ -51,14 +57,46 @@ noncomputable def score (p q : FinDist X) (a b r ρ : X → ℝ) : ℝ :=
 noncomputable def remainder (p q : FinDist X) (b r ρ : X → ℝ) : ℝ :=
   ∑ x, (p x - q x * ρ x) * (b x - r x)
 
+open MathEconLib.Examples.Econometrics.DualRepresentation
+
+-- Swapping the candidate and true regressions gives the sign of the DiD remainder.
+private theorem remainder_eq_augmented (p q : FinDist X) (b r ρ : X → ℝ) :
+    remainder p q b r ρ =
+      total p b + total ρ (cellMoments q r - cellMoments q b) - total p r := by
+  rw [Identification.augmented_sub_eq]
+  change _ = ∑ x, p x * (b x - r x) - ∑ x, ρ x * (q x * (b x - r x))
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
+
+open MathEconLib.Adjustment MeasureTheory
+
+private theorem cellMass [MeasurableSpace X] [MeasurableSingletonClass X]
+    (p : FinDist X) (x : X) : p.toMeasure.real {x} = p x := by
+  rw [measureReal_def, FinDist.toMeasure, PMF.toMeasure_apply_singleton _ _
+    (measurableSet_singleton x)]
+  exact ENNReal.toReal_ofReal (p.nonneg x)
+
+-- The outcome on the covariate space is already the conditional mean, so the
+-- residual is zero. Subtracting the adjusted control arm reverses the sign.
+private theorem controlError_eq [MeasurableSpace X] [MeasurableSingletonClass X]
+    (p q : FinDist X) (b r ρ : X → ℝ) :
+    augmentedMean p.toMeasure q.toMeasure id b r ρ - ∑ x, p.toMeasure.real {x} • b x =
+      -remainder p q b r ρ := by
+  rw [augmentedMean_sub_eq_sum (m := b) measurable_id.aemeasurable (by simp) .of_finite]
+  simp only [Measure.map_id, cellMass, smul_eq_mul, remainder, ← Finset.sum_neg_distrib,
+    ← neg_mul, neg_sub]
+
 /-- The score differs from the target contrast by a product of nuisance errors. -/
 theorem score_eq (p q : FinDist X) (a b r ρ : X → ℝ) :
     score p q a b r ρ = p.expect (a - b) + remainder p q b r ρ := by
-  simp only [score, remainder, FinDist.expect_eq_sum, smul_eq_mul, Pi.sub_apply,
-    FinDist.pmf_eq_coe, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro x _
-  ring
+  let : MeasurableSpace X := ⊤
+  have he := controlError_eq p q b r ρ
+  simp only [augmentedMean, id_eq, smul_eq_mul, ← FinDist.expect_eq_integral, cellMass] at he
+  rw [show ∑ x, p x * b x = p.expect b by
+    simp only [FinDist.expect_eq_sum, FinDist.pmf_eq_coe, smul_eq_mul]] at he
+  have sub (f : X → ℝ) : p.expect (a - f) = p.expect a - p.expect f := FinDist.expect_sub p a f
+  rw [score, sub, sub]
+  linarith only [he]
 
 /-- Every target-supported covariate cell is also represented in the control arm. -/
 def Overlap (p q : FinDist X) : Prop := ∀ x, 0 < p x → 0 < q x
@@ -78,12 +116,21 @@ theorem balance (p q : FinDist X) (h : Overlap p q) (x : X) :
     simp [ratio, hq, hp]
   · exact mul_div_cancel₀ (p x) hq
 
+/-- The remainder vanishes if every stratum has balanced weights or a correct regression.
+This condition, suggested by Tetsuya Kaji in #2008, does not require overlap. -/
+theorem remainder_zero_of_stratum (p q : FinDist X) (b r ρ : X → ℝ)
+    (h : ∀ x, q x * ρ x = p x ∨ r x = b x) : remainder p q b r ρ = 0 := by
+  let : MeasurableSpace X := ⊤
+  rw [← neg_eq_zero, ← controlError_eq, sub_eq_zero]
+  apply augmentedMean_eq_sum (m := b) measurable_id.aemeasurable (by simp) .of_finite
+  simpa only [Measure.map_id, cellMass] using h
+
 /-- Either a correct control regression or exact balancing eliminates the remainder. -/
 theorem remainder_zero (p q : FinDist X) (b r ρ : X → ℝ)
     (h : r = b ∨ ∀ x, q x * ρ x = p x) : remainder p q b r ρ = 0 := by
-  rcases h with rfl | h
-  · simp [remainder]
-  · simp [remainder, h]
+  apply remainder_zero_of_stratum
+  intro x
+  exact h.elim (fun hr ↦ .inr (congrFun hr x)) (fun hρ ↦ .inl (hρ x))
 
 /-- Regression adjustment averages both conditional changes under the target law. -/
 theorem regressionAdjustment_eq (p : FinDist X) (a b : X → ℝ) :
@@ -166,11 +213,13 @@ theorem normalized_propensity_odds_eq (p q : FinDist X) {π : ℝ}
 /-- Under overlap the remainder is the control expectation of two nuisance errors. -/
 theorem remainder_eq_expect (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q) :
     remainder p q b r ρ = q.expect (fun x ↦ (ratio p q x - ρ x) * (b x - r x)) := by
-  simp only [remainder, FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [← balance p q h x]
-  ring
+  have hfactor : total (ratio p q) ∘ₗ cellMoments q = total p :=
+    total_comp_cellMoments fun x ↦ (mul_comm _ _).trans (balance p q h x)
+  rw [remainder_eq_augmented, Identification.augmented_sub_eq_of_comp_eq hfactor]
+  change ∑ x, ratio p q x * (q x * (b x - r x)) - ∑ x, ρ x * (q x * (b x - r x)) = _
+  rw [← Finset.sum_sub_distrib, FinDist.expect_eq_sum]
+  simp only [FinDist.pmf_eq_coe, smul_eq_mul]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
 
 /-- Uniform bounds on both nuisance errors give a product bound on population bias. -/
 theorem abs_remainder_le (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q)
