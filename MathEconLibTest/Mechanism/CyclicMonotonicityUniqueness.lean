@@ -1,8 +1,9 @@
 /-
-Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak,
+Copyright (c) 2026 Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
 Ruy Jose Guerra Barretto de Queiroz. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy Jose Guerra Barretto de Queiroz
+Authors: Arthur Freitas Ramos, David Barros Hulak, Yuanhongde Wang,
+Ruy Jose Guerra Barretto de Queiroz
 -/
 module
 
@@ -117,6 +118,25 @@ theorem not_existsUnique_transfer :
   rw [pathPotential_low_high, pathPotential_high_low] at this
   norm_num at this
 
+-- Exact observations 0 and 4 overshoot the feasible spread by 2.
+example : paymentViolation value buyIfHigh (Finset.univ_nonempty (α := Bool))
+    (fun b => if b then 4 else 0) (fun b => if b then 4 else 0) / 2 = 1 := by
+  obtain ⟨s, _, t, _, hst⟩ := exists_paymentViolation_pair (v := value) (f := buyIfHigh)
+    (Finset.univ_nonempty (α := Bool)) (fun b => if b then 4 else 0) (fun b => if b then 4 else 0)
+  have h := (isLeast_symmetric_payment_relaxation Finset.univ_nonempty
+    (fun b => if b then 4 else 0) (fun b => if b then 4 else 0) cyclicallyMonotone_buyIfHigh).1
+  obtain ⟨p, hp, hpS⟩ := h.2
+  apply le_antisymm
+  · rw [hst]
+    cases s <;> cases t <;> norm_num [pathPotential_low_high, pathPotential_high_low,
+      cyclicallyMonotone_buyIfHigh.pathPotential_self]
+  · have hx := hp true false
+    norm_num [value, buyIfHigh] at hx
+    have h₁ := (hpS true (Finset.mem_univ _)).1
+    have h₀ := (hpS false (Finset.mem_univ _)).2
+    simp only [ite_true, Bool.false_eq_true, ite_false] at h₁ h₀
+    linarith only [hx, h₁, h₀]
+
 end TwoTypes
 
 section ConstantRule
@@ -140,5 +160,69 @@ theorem existsUnique_payment_const (a : T) :
   linarith
 
 end ConstantRule
+
+/- A buyer with marginal value 0, 1 or 2 receives the corresponding quality.
+Only the extreme reports are regulated. The direct deviation allows a price gap of 4,
+but the unconstrained middle quality lowers the largest gap to 1 + 2 = 3.
+With the low price capped at 1, a high price floor of 4 is feasible but 5 is not. -/
+example (c : ℝ) :
+    let q : Option Bool → ℝ := fun t ↦ match t with
+      | none => 0
+      | some false => 1
+      | some true => 2
+    let v := fun t x ↦ q t * x
+    let lower := fun t : Option Bool ↦ if t = none then (0 : ℝ) else c
+    let upper := fun t : Option Bool ↦ if t = none then (1 : ℝ) else 5
+    (∃ p : Option Bool → ℝ, (∀ t s, v t (q s) - p s ≤ v t (q t) - p t) ∧
+      ∀ t ∈ ({none, some true} : Set (Option Bool)), p t ∈ Set.Icc (lower t) (upper t)) ↔
+      c ≤ 4 := by
+  intro q v lower upper
+  let p : Option Bool → ℝ := fun t ↦ match t with
+    | none => 0
+    | some false => 1
+    | some true => 3
+  have hp : ∀ t s, v t (q s) - p s ≤ v t (q t) - p t := by
+    rintro (_ | (_ | _)) (_ | (_ | _)) <;> norm_num [p, v, q]
+  have h := (exists_payment_iff_cyclicallyMonotone v q).1 ⟨p, hp⟩
+  rw [exists_payment_mem_Icc_iff h]
+  constructor
+  · intro H
+    have hgap := (H none (by simp) (some true) (by simp)).trans
+      (h.pathPotential_le (Quiver.Complete.path (some true) [] none)
+        (Quiver.Complete.path none [some false] (some true)))
+    norm_num [lower, upper, misreportLoss, v, q] at hgap
+    linarith
+  · intro hc s hs t ht
+    have hb := (exists_payment_eq_iff h s t (p t - p s)).1
+      ⟨fun x ↦ p x - p s, by intro x y; linarith [hp x y], sub_self _, rfl⟩
+    refine le_trans ?_ hb.2
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hs ht
+    rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;>
+      norm_num [lower, upper, p] <;> linarith
+
+/- Under a constant allocation every positive report s has the ceiling s. No ceiling is
+smallest, but the greatest tariff charges zero even at unregulated reports. -/
+example {O : Type*} (v : ℝ → O → ℝ) (o : O) :
+    let tariffs := {p : ℝ → ℝ | (∀ t s, v t o - p s ≤ v t o - p t) ∧
+      ∀ t ∈ Set.Ioi (0 : ℝ), p t ∈ Set.Icc (-1) t}
+    IsGreatest tariffs (fun _ ↦ 0) := by
+  intro tariffs
+  have h := cyclicallyMonotone_const v o
+  let z : ℝ → ℝ := fun _ ↦ 0
+  have hzero : ∀ t s, v t o - z s ≤ v t o - z t := fun _ _ ↦ le_rfl
+  have hS : (Set.Ioi (0 : ℝ)).Nonempty := ⟨1, zero_lt_one⟩
+  have hmax := isGreatest_payment_mem_Icc h hS (fun _ ↦ -1) id (by
+    intro s hs t _
+    apply le_trans _ ((isGreatest_payment h s).2 ⟨hzero, rfl⟩ t)
+    change -1 - s ≤ 0
+    change 0 < s at hs
+    linarith)
+  obtain ⟨p, hp⟩ : ∃ p, IsGreatest tariffs p := ⟨_, hmax⟩
+  suffices p = (fun _ ↦ 0) by rwa [this] at hp
+  funext t
+  refine le_antisymm ?_ (hp.2 ⟨hzero, fun s hs ↦ ⟨by norm_num, le_of_lt hs⟩⟩ t)
+  by_contra! hpos
+  have hhalf := (hp.1.2 (p t / 2) (half_pos hpos)).2
+  linarith [hp.1.1 t (p t / 2)]
 
 end MathEconLibTest.Mechanism.CyclicMonotonicityUniqueness
