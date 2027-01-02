@@ -12,7 +12,8 @@ import MathEconLib.Mechanism
 # Public Rochet cyclic monotonicity interface
 
 The mechanism umbrella exposes the potential theorem for weighted quiver paths, Rochet's
-characterization for one agent and for dominant-strategy incentive compatibility, the anchored
+characterization for one agent and for dominant-strategy incentive compatibility, weak
+monotonicity and its bridges from truthful payments, cyclic monotonicity and DSIC, the anchored
 Rochet construction with its outcome, anchor and maximality lemmas, and the DSIC core's
 equal-outcome payment lemma. No finiteness, nonemptiness or measurability hypotheses appear.
 -/
@@ -40,6 +41,35 @@ example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) :
     (∃ τ : (i : I) → Profile T → ℝ, IsDSIC (.ofPrivate v) ⟨f, τ⟩) ↔
       SliceCyclicallyMonotone v f :=
   exists_isDSIC_iff_sliceCyclicallyMonotone v f
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
+    WeaklyMonotone v f ↔ ∀ s t, 0 ≤ misreportLoss v f s t + misreportLoss v f t s :=
+  Iff.rfl
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) :
+    WeaklyMonotone v f ↔ ∀ s t, v s (f t) - v s (f s) ≤ v t (f t) - v t (f s) :=
+  weaklyMonotone_iff v f
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) (p : S → ℝ)
+    (hp : ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) : WeaklyMonotone v f :=
+  weaklyMonotone_of_truthful p hp
+
+example {S X : Type*} (v : S → X → ℝ) (f : S → X) (h : CyclicallyMonotone v f) :
+    WeaklyMonotone v f :=
+  h.weaklyMonotone
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) :
+    SliceWeaklyMonotone v f ↔
+      ∀ i (r : Profile T), WeaklyMonotone (v i) fun t ↦ f (Function.update r i t) :=
+  Iff.rfl
+
+example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (h : SliceCyclicallyMonotone v f) :
+    SliceWeaklyMonotone v f :=
+  h.sliceWeaklyMonotone
+
+example (v : (i : I) → T i → O → ℝ) (M : DirectMechanism I T O)
+    (hM : IsDSIC (.ofPrivate v) M) : SliceWeaklyMonotone v M.outcome :=
+  hM.sliceWeaklyMonotone
 
 example (v : (i : I) → T i → O → ℝ) (f : Profile T → O) (a : Profile T) :
     (rochet v f a).outcome = f :=

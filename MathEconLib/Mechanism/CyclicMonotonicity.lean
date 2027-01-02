@@ -35,6 +35,8 @@ measurability of type spaces is assumed.
 * `DirectMechanism.Quasilinear.CyclicallyMonotone v f`: Rochet's condition for one agent.
 * `DirectMechanism.Quasilinear.SliceCyclicallyMonotone v f`: every agent's slice is cyclically
   monotone.
+* `DirectMechanism.Quasilinear.WeaklyMonotone v f`: the two-cycle case of Rochet's condition.
+* `DirectMechanism.Quasilinear.SliceWeaklyMonotone v f`: every agent's slice is weakly monotone.
 * `DirectMechanism.Quasilinear.rochet v f a`: the outcome rule `f` with Rochet transfers anchored
   at the report profile `a`.
 
@@ -44,6 +46,9 @@ measurability of type spaces is assumed.
   agent.
 * `DirectMechanism.Quasilinear.exists_isDSIC_iff_sliceCyclicallyMonotone`: Rochet's theorem for
   the library's dominant-strategy incentive compatibility under private values.
+* `DirectMechanism.IsDSIC.sliceWeaklyMonotone`: the outcome rule of a DSIC mechanism
+  is slice weakly monotone. `SliceCyclicallyMonotone.sliceWeaklyMonotone` gives the same
+  conclusion from Rochet's condition.
 * `DirectMechanism.Quasilinear.isDSIC_rochet`: anchored Rochet transfers implement every
   slice-cyclically monotone rule.
 * `DirectMechanism.Quasilinear.payment_sub_le_payment_rochet`: relative to its payment at the
@@ -151,6 +156,33 @@ theorem exists_payment_iff_cyclicallyMonotone (v : T → O → ℝ) (f : T → O
     exact ⟨fun t ↦ φ ⟨t⟩, (truthful_iff_sub_le_misreportLoss v f _).2 fun s t ↦
       hφ (s := ⟨s⟩) (t := ⟨t⟩) ()⟩
 
+/-- Weak monotonicity for one agent: around every two-cycle of types the misreport losses sum to
+a nonnegative number. It is the two-cycle case of `CyclicallyMonotone`. -/
+def WeaklyMonotone (v : T → O → ℝ) (f : T → O) : Prop :=
+  ∀ s t, 0 ≤ misreportLoss v f s t + misreportLoss v f t s
+
+/-- Weak monotonicity in difference form: if report `s` yields `f s` and report `t` yields `f t`,
+then type `t` gains at least as much as type `s` from moving the outcome from `f s` to `f t`. -/
+theorem weaklyMonotone_iff (v : T → O → ℝ) (f : T → O) :
+    WeaklyMonotone v f ↔ ∀ s t, v s (f t) - v s (f s) ≤ v t (f t) - v t (f s) := by
+  refine forall₂_congr fun s t ↦ ?_
+  rw [misreportLoss, misreportLoss]
+  constructor <;> intro h <;> linarith
+
+/-- Payments that make truthful reporting optimal force weak monotonicity: adding the arrow
+constraints of a two-cycle cancels the payments. -/
+theorem weaklyMonotone_of_truthful {v : T → O → ℝ} {f : T → O} (p : T → ℝ)
+    (hp : ∀ t s, v t (f s) - p s ≤ v t (f t) - p t) : WeaklyMonotone v f := by
+  intro s t
+  have h := (truthful_iff_sub_le_misreportLoss v f p).1 hp
+  linarith [h s t, h t s]
+
+/-- Cyclic monotonicity implies weak monotonicity. -/
+theorem CyclicallyMonotone.weaklyMonotone {v : T → O → ℝ} {f : T → O}
+    (h : CyclicallyMonotone v f) : WeaklyMonotone v f := by
+  obtain ⟨p, hp⟩ := (exists_payment_iff_cyclicallyMonotone v f).2 h
+  exact weaklyMonotone_of_truthful p hp
+
 end OneAgent
 
 section Multiagent
@@ -162,6 +194,21 @@ variable {I : Type*} {T : I → Type*} {O : Type*} [DecidableEq I]
 monotone. -/
 def SliceCyclicallyMonotone (v : (i : I) → T i → O → ℝ) (f : Profile T → O) : Prop :=
   ∀ i (r : Profile T), CyclicallyMonotone (v i) fun t ↦ f (Function.update r i t)
+
+/-- Every agent's slice of `f`, with the other agents' reports held fixed, is weakly monotone. -/
+def SliceWeaklyMonotone (v : (i : I) → T i → O → ℝ) (f : Profile T → O) : Prop :=
+  ∀ i (r : Profile T), WeaklyMonotone (v i) fun t ↦ f (Function.update r i t)
+
+/-- Slice cyclic monotonicity implies slice weak monotonicity. -/
+theorem SliceCyclicallyMonotone.sliceWeaklyMonotone (h : SliceCyclicallyMonotone v f) :
+    SliceWeaklyMonotone v f :=
+  fun i r ↦ (h i r).weaklyMonotone
+
+/-- The outcome rule of a DSIC mechanism under private values is slice weakly monotone. -/
+theorem _root_.MathEconLib.Mechanism.DirectMechanism.IsDSIC.sliceWeaklyMonotone
+    {M : DirectMechanism I T O} (hM : IsDSIC (.ofPrivate v) M) :
+    SliceWeaklyMonotone v M.outcome :=
+  fun i r ↦ weaklyMonotone_of_truthful _ (hM.slice i r)
 
 /-- The outcome rule `f` with Rochet transfers anchored at the report profile `a`. On each agent's
 slice, the agent pays the path potential of the misreport losses from its anchor report `a i`.
