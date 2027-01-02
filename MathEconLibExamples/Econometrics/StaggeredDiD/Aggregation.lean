@@ -1,12 +1,11 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Probability.FinDist.Expect
-import Mathlib.Tactic.Linarith
 
 /-!
 # Fixed finite aggregation
@@ -66,17 +65,22 @@ theorem score_expect (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ)
   rw [swap]
   simp only [h]
 
+/-- Average signed bounds on expected score minus target over the cells the study uses.
+No condition on bias is needed at zero weight. -/
+theorem score_bias_mem_Icc_of_support (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ)
+    (τ l u : K → ℝ) (h : ∀ k, 0 < w k → B.expect (φ k) - τ k ∈ Set.Icc (l k) (u k)) :
+    B.expect (score w φ) - w.expect τ ∈ Set.Icc (w.expect l) (w.expect u) := by
+  rw [score_expect w B φ (fun k ↦ B.expect (φ k)) (fun _ ↦ rfl), ← FinDist.expect_sub]
+  exact ⟨w.expect_mono_of_support _ _ fun k hk ↦ (h k (Finset.mem_filter.mp hk).2).1,
+    w.expect_mono_of_support _ _ fun k hk ↦ (h k (Finset.mem_filter.mp hk).2).2⟩
+
 /-- Cell-specific bias bounds pass to the aggregate with the same fixed weights. -/
 theorem score_bias_le (w : FinDist K) (B : FinDist Ξ) (φ : K → Ξ → ℝ)
     (τ δ : K → ℝ) (h : ∀ k, |B.expect (φ k) - τ k| ≤ δ k) :
     |B.expect (score w φ) - w.expect τ| ≤ w.expect δ := by
-  rw [score_expect w B φ (fun k ↦ B.expect (φ k)) (fun _ ↦ rfl)]
-  have hlo := w.expect_mono (fun k ↦ τ k - δ k) (fun k ↦ B.expect (φ k))
-    (fun k ↦ by have hk := (abs_le.mp (h k)).1; linarith)
-  have hhi := w.expect_mono (fun k ↦ B.expect (φ k)) (fun k ↦ τ k + δ k)
-    (fun k ↦ by have hk := (abs_le.mp (h k)).2; linarith)
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, mul_sub, mul_add,
-    Finset.sum_sub_distrib, Finset.sum_add_distrib] at hlo hhi ⊢
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
+  have hb := score_bias_mem_Icc_of_support w B φ τ (fun k ↦ -δ k) δ
+    (fun k _ ↦ abs_le.mp (h k))
+  rw [abs_le]
+  simpa only [Set.mem_Icc, FinDist.expect_eq_sum, smul_neg, Finset.sum_neg_distrib] using hb
 
 end MathEconLib.Examples.Econometrics.StaggeredDiD.Weighted

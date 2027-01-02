@@ -60,12 +60,19 @@ theorem expect_contribution (k : K) :
   rw [← P.treated k, ← P.control k]
   exact (regressionAdjustment_eq P.law _ _).symm
 
+/-- For a single valid comparison, its bias depends only on its own adjustment. -/
+theorem bias_of_valid (k : K) (valid : (S.cell k).Valid (S.cov k)) :
+    P.law.expect (P.contribution r ρ k) - (S.cell k).att =
+      remainder (marginal (S.cell k).target (S.cov k))
+        (marginal (S.cell k).controls (S.cov k)) ((S.cell k).regression (S.cov k)) (r k) (ρ k) := by
+  rw [P.expect_contribution, Comparison.adjusted_eq _ _ valid, add_sub_cancel_left]
+
 /-- The expected contribution differs from the ATT by the population remainder. -/
 theorem bias (valid : ∀ k, (S.cell k).Valid (S.cov k)) (k : K) :
     P.law.expect (P.contribution r ρ k) - (S.cell k).att =
       remainder (marginal (S.cell k).target (S.cov k))
         (marginal (S.cell k).controls (S.cov k)) ((S.cell k).regression (S.cov k)) (r k) (ρ k) := by
-  rw [P.expect_contribution, Comparison.adjusted_eq _ _ (valid k), add_sub_cancel_left]
+  exact P.bias_of_valid r ρ k (valid k)
 
 omit [Fintype X] in
 /-- The block score averages to the observable contrast under the marginal laws alone. -/
