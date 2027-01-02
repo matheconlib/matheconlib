@@ -51,6 +51,22 @@ example (hx : x ∉ F) : ¬ IsParetoEfficient R F x ∧ ¬ IsWeaklyParetoEfficie
 example : ¬ IsParetoEfficient R ∅ x ∧ ¬ IsWeaklyParetoEfficient R ∅ x :=
   ⟨fun h ↦ h.1, fun h ↦ h.1⟩
 
+section AgentSum
+
+-- An indifferent entrant cannot veto a Pareto improvement for the incumbents.
+example (P : I ⊕ Unit → Preference X)
+    (h : ParetoImprovement (fun i ↦ P (.inl i)) x y)
+    (he : (P (.inr ())).le x y) : ParetoImprovement P x y :=
+  (paretoImprovement_sum_iff P x y).mpr (.inl ⟨h, fun _ ↦ he⟩)
+
+-- An efficient outcome rules out a strict gain for the entrant with no incumbent loss.
+example (P : I ⊕ Unit → Preference X) (hx : IsParetoEfficient P F x) (hy : y ∈ F)
+    (h : ∀ i, (P (.inl i)).le x y) : ¬ (P (.inr ())).lt x y := by
+  intro he
+  exact (isParetoEfficient_sum_iff P F x).mp hx |>.2.2 y hy h ⟨fun _ ↦ he.1, (), he⟩
+
+end AgentSum
+
 section AgentRestriction
 
 variable (A B : Set I)
