@@ -120,4 +120,50 @@ example {Y r m w w₀ : Ω → ℝ} {t t₀ : ℝ} (residual : ∫ ω, (w ω - w
   add_integral_bilin_sub_of_orthogonal (ContinuousLinearMap.mul ℝ ℝ) residual representer hwY hw₀Y
     hwr hw₀r
 
+-- The integral of a wanted outcome `Z` in a target with its own sample space: the error without
+-- overlap, the product form, and double robustness.
+section Target
+
+variable [CompleteSpace E] {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'} [IsFiniteMeasure ν]
+  [IsFiniteMeasure κ] {X' : Ω' → 𝒳} {Z : Ω' → E}
+
+example (hX' : Measurable X') (hX : Measurable X) (hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (hwr : Integrable (fun ω ↦ w (X ω) • (m (X ω) - r (X ω))) κ) :
+    augmentedMean (ν.map X') κ X Y r w - ∫ ω, Z ω ∂ν =
+      ∫ ω, w (X ω) • (m (X ω) - r (X ω)) ∂κ - ∫ x, (m x - r x) ∂ν.map X' :=
+  augmentedMean_sub_integral hX' hX hZ hY target source hm hr hw hwY hwr
+
+example (hX' : Measurable X') (hX : Measurable X) (hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (overlap : ν.map X' ≪ κ.map X)
+    (density : (fun x ↦ ((ν.map X').rnDeriv (κ.map X) x).toReal) =ᵐ[κ.map X] ρ)
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (hwr : Integrable (fun x ↦ w x • (m x - r x)) (κ.map X)) :
+    augmentedMean (ν.map X') κ X Y r w - ∫ ω, Z ω ∂ν =
+      ∫ x, (w x - ρ x) • (m x - r x) ∂κ.map X :=
+  augmentedMean_sub_integral_of_absolutelyContinuous hX' hX hZ hY target source overlap density hm
+    hr hw hwY hwr
+
+example (hX' : Measurable X') (hX : Measurable X) (hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (overlap : ν.map X' ≪ κ.map X)
+    (density : (fun x ↦ ((ν.map X').rnDeriv (κ.map X) x).toReal) =ᵐ[κ.map X] ρ)
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (correct : ∀ᵐ x ∂κ.map X, w x = ρ x ∨ r x = m x) :
+    augmentedMean (ν.map X') κ X Y r w = ∫ ω, Z ω ∂ν :=
+  augmentedMean_eq_integral hX' hX hZ hY target source overlap density hm hr hw hwY correct
+
+end Target
+
 end MathEconLibTest.Econometrics.Adjustment.AugmentedMean

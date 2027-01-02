@@ -34,8 +34,11 @@ So the value is correct if the regression or the weight is correct at almost eve
 of the source, and otherwise the error is at most the product of the norms of the two errors. This
 second property is what makes estimated regressions and weights usable at slow rates.
 
-Whether `∫ m dP` is a causal effect is a separate question, answered by an assumption such as
-conditional independence or conditional parallel trends. Nothing here depends on it.
+The question is usually about an outcome `Z` in the target, such as the untreated outcome of the
+treated. If `m` is also the regression of `Z` in the target, then `∫ m dP` is the integral of `Z`,
+and `augmentedMean_sub_integral` and the two theorems after it state the results for it. That the
+two regressions agree is a causal assumption or one about missing data, such as conditional
+independence or conditional parallel trends. The application has to defend it.
 
 **Hypotheses.** The measures need not be probability measures. For two groups in one population,
 both can be restrictions of the population law, and the density ratio is then the ratio of the
@@ -48,7 +51,8 @@ regression enters only through the residual condition `∫ w(X) (Y - m(X)) ∂κ
 `integral_smul_sub_eq_zero` derives from a conditional expectation. Weights may be negative. Overlap
 is needed only for the product form: `augmentedMean_sub` holds without it, and
 `augmentedMean_eq_of_restrict` needs it only where the regression may be wrong. With finitely many
-covariate values, `augmentedMean_sub_eq_sum` gives the error as a sum, also without overlap.
+covariate values, `augmentedMean_sub_eq_sum` gives the error as a sum, also without overlap. For any
+other result here, `integral_map_eq_integral_of_condExp` replaces `∫ m dP` by the integral of `Z`.
 
 **Sign.** The error is that of `A(r, w)`. The effect on the treated and difference in differences
 subtract the adjusted value for the controls, so their error has the opposite sign. An adjusted
@@ -92,6 +96,12 @@ pick up.
   differ across covariate values.
 * `MathEconLib.Adjustment.eNorm_augmentedMean_sub_le`: the bound by a product of norms.
 * `MathEconLib.Adjustment.augmentedMean_map_restrict`: two groups within one population.
+* `MathEconLib.Adjustment.augmentedMean_sub_integral`: the error for the integral of an outcome in
+  the target, without overlap.
+* `MathEconLib.Adjustment.augmentedMean_sub_integral_of_absolutelyContinuous`: the same error under
+  overlap, as an integral of a product.
+* `MathEconLib.Adjustment.augmentedMean_eq_integral`: double robustness for the integral of an
+  outcome in the target.
 
 ## References
 
@@ -206,7 +216,9 @@ theorem integral_smul_sub_eq_zero [CompleteSpace E] [IsFiniteMeasure κ] (hX : M
   filter_upwards [hc, h0] with ω h1 h2
   exact h1.trans (by rw [Pi.smul_apply', h2, Pi.zero_apply, smul_zero])
 
-/-- The mean of the regression in the source is the mean outcome in the source. -/
+/-- The integral of the regression over the covariate law is the integral of the outcome. This is an
+identity of Lean's integrals, which are zero for a function that is not integrable. It is a
+statement about a mean only if `Y` is integrable and `κ` has mass one. -/
 theorem integral_map_eq_integral_of_condExp [CompleteSpace E] [IsFiniteMeasure κ]
     (hX : Measurable X) (hm : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
     (hmX : AEStronglyMeasurable m (κ.map X)) :
@@ -388,5 +400,78 @@ theorem augmentedMean_map_restrict (μ : Measure Ω) {S T : Set Ω} (hS : Measur
   rw [integral_add (hrX.integrable_indicator hT) (hwY.integrable_indicator hS),
     integral_indicator hT, integral_indicator hS, augmentedMean,
     integral_map hX hr.aestronglyMeasurable]
+
+/-! ### The mean of an outcome in the target
+
+The source gives the regression of the recorded outcome `Y`, and the question is about another
+outcome `Z` in the target, such as an untreated outcome among the treated. The two populations may
+be different sample spaces. The link between them is that one function `m` is the regression of both
+outcomes on the covariates. That link is the assumption an application has to defend.
+
+The algebra does not need `Z` to be integrable. The hypothesis is there for the meaning: without it,
+Lean sets both the integral of `Z` and its conditional expectation to zero, and the statements would
+say nothing about a mean. -/
+
+section Target
+
+variable {Ω' : Type*} [MeasurableSpace Ω'] [CompleteSpace E] {ν : Measure Ω'} [IsFiniteMeasure ν]
+  [IsFiniteMeasure κ] {X' : Ω' → 𝒳} {Z : Ω' → E}
+
+/-- **Error for a target outcome, without overlap.** The function `m` is the regression of the
+recorded outcome in the source and of the wanted outcome in the target. The weight is arbitrary. At
+covariate values that the source never has, the condition `source` says nothing about `m`, and the
+error there is that of the extrapolation `r`. If `ν` does not have mass one, `∫ Z ∂ν` is a total. -/
+theorem augmentedMean_sub_integral (hX' : Measurable X') (hX : Measurable X)
+    (_hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (hwr : Integrable (fun ω ↦ w (X ω) • (m (X ω) - r (X ω))) κ) :
+    augmentedMean (ν.map X') κ X Y r w - ∫ ω, Z ω ∂ν =
+      ∫ ω, w (X ω) • (m (X ω) - r (X ω)) ∂κ - ∫ x, (m x - r x) ∂ν.map X' := by
+  rw [← integral_map_eq_integral_of_condExp hX' target hm]
+  exact augmentedMean_sub (integral_smul_sub_eq_zero hX hY source hw hwY) hwY
+    ((integrable_map_measure hm hX'.aemeasurable).2 (integrable_condExp.congr target)) hr hwr
+
+/-- **Error for a target outcome, under overlap.** It is the integral of the product of the weight
+error and the regression error. -/
+theorem augmentedMean_sub_integral_of_absolutelyContinuous (hX' : Measurable X')
+    (hX : Measurable X) (_hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (overlap : ν.map X' ≪ κ.map X)
+    (density : (fun x ↦ ((ν.map X').rnDeriv (κ.map X) x).toReal) =ᵐ[κ.map X] ρ)
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (hwr : Integrable (fun x ↦ w x • (m x - r x)) (κ.map X)) :
+    augmentedMean (ν.map X') κ X Y r w - ∫ ω, Z ω ∂ν =
+      ∫ x, (w x - ρ x) • (m x - r x) ∂κ.map X := by
+  rw [← integral_map_eq_integral_of_condExp hX' target hm]
+  exact augmentedMean_sub_of_absolutelyContinuous hX.aemeasurable overlap density
+    (integral_smul_sub_eq_zero hX hY source hw hwY) hwY
+    ((integrable_map_measure hm hX'.aemeasurable).2 (integrable_condExp.congr target)) hr hwr
+
+/-- **Double robustness for a target outcome.** The adjusted value is the integral of the wanted
+outcome if the weight or the regression is correct at almost every covariate value of the source. -/
+theorem augmentedMean_eq_integral (hX' : Measurable X') (hX : Measurable X)
+    (_hZ : Integrable Z ν) (hY : Integrable Y κ)
+    (target : ν[Z | MeasurableSpace.comap X' inferInstance] =ᵐ[ν] fun ω ↦ m (X' ω))
+    (source : κ[Y | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (overlap : ν.map X' ≪ κ.map X)
+    (density : (fun x ↦ ((ν.map X').rnDeriv (κ.map X) x).toReal) =ᵐ[κ.map X] ρ)
+    (hm : AEStronglyMeasurable m (ν.map X')) (hr : Integrable r (ν.map X'))
+    (hw : AEStronglyMeasurable w (κ.map X))
+    (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
+    (correct : ∀ᵐ x ∂κ.map X, w x = ρ x ∨ r x = m x) :
+    augmentedMean (ν.map X') κ X Y r w = ∫ ω, Z ω ∂ν := by
+  rw [← integral_map_eq_integral_of_condExp hX' target hm]
+  exact augmentedMean_eq hX.aemeasurable overlap density
+    (integral_smul_sub_eq_zero hX hY source hw hwY) hwY
+    ((integrable_map_measure hm hX'.aemeasurable).2 (integrable_condExp.congr target)) hr correct
+
+end Target
 
 end MathEconLib.Adjustment
