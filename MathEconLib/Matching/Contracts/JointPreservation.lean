@@ -11,22 +11,23 @@ public import MathEconLib.Matching.Contracts.Completion
 /-!
 # Joint preservation of stable outcomes under completion
 
-Fix a family `targets` of individually rational outcomes. We seek one profile of substitutable IRC
-buyer completions under which every target is stable. Seller choices and contract endpoints remain
-unchanged.
+Fix a family `targets` of individually rational outcomes. We seek one profile of
+substitutable buyer completions satisfying irrelevance of rejected contracts (IRC)
+under which every target is stable. Seller choices and contract endpoints stay fixed.
 
 Each target requires rejecting every new contract that its seller would accept when added to the
 outcome, if accepting that contract at its buyer would create a block. Substitutability propagates
 these rejections to larger menus. For each buyer, restrict the substitute envelope by these
 requirements, then take its greatest path-independent minorant.
 
-With unit-demand substitutable sellers, these choices are completions exactly when such a profile
-exists. They are then greatest by pointwise inclusion of chosen contracts at every buyer and menu.
-Their stable set is the intersection of the stable sets of all profiles making every target stable.
+With unit-demand substitutable sellers, these choices are completions exactly when such
+a profile exists. They are then greatest by pointwise inclusion at every buyer and menu.
+Their stable set is the intersection of the stable sets of all substitutable IRC buyer
+completion profiles making every target stable.
 
-Original buyer IRC and substitutability are unnecessary for these results. Transfer of stable
-outcomes back to the original market is supplied separately by `stable_of_withBuyerCompletions`,
-under its IRC hypotheses.
+These conclusions require no IRC or substitutability of the original buyers. Under the same seller
+assumptions, `stable_of_withBuyerCompletions` transfers each stable outcome back to the
+original market. This transfer also works for substitutable completions without IRC.
 
 The joint-preservation results in this module were developed for an in-preparation writeup on
 substitute completions and stable outcomes.
@@ -82,6 +83,8 @@ same completed market. For an empty target family this is the buyer's path-indep
 def jointPreservationChoices (targets : Set (Set X)) (b : B) : ChoiceFunction X :=
   (M.jointPreservationEnvelope targets b).pathIndependentMinorant
 
+/-- Each buyer's canonical choice is path independent, since it is the greatest
+path-independent rule below the envelope restricted by the targets. -/
 theorem jointPreservationChoices_pathIndependent (targets : Set (Set X)) (b : B) :
     (M.jointPreservationChoices targets b).PathIndependent :=
   ChoiceFunction.pathIndependentMinorant_pathIndependent _

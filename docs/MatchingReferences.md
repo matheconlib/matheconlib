@@ -61,18 +61,26 @@ immediately before Definition 6.1 does not separately impose IRC; the chapter's
 standing convention must still be accounted for. Lean therefore keeps bare substitutable
 completability separate from the existence of one completion satisfying both
 substitutability and IRC. `Matching.Contracts.Completion` now implements
-the market-existence reduction associated with Theorem 6.1:
-`exists_stable_of_buyerCompletions` assumes seller unit demand,
-original-market IRC and one jointly substitutable and IRC completion per
-buyer. The construction `withBuyerCompletions` preserves the incidence maps
-and seller choices; `stable_of_withBuyerCompletions` transfers every
-stable completed outcome to the original market. Individual rationality
-agrees on feasible outcomes, but equality of stable sets is not asserted.
+the market-existence reduction associated with Theorem 6.1.
+The theorem `exists_stable_of_buyerCompletions` assumes unit-demand sellers satisfying
+IRC and a substitutable IRC completion per buyer. Both IRC requirements
+apply in the completed market. The original buyers need not satisfy IRC.
+The construction `withBuyerCompletions` preserves the incidence maps
+and seller choices. Individual rationality agrees on outcomes with at most
+one contract per buyer–seller pair.
 
-Unlike the survey's finite setting, these transfer and existence results allow
-arbitrary agent and contract types under explicit set-form IRC. The
-unilateral-substitutes existence corollaries additionally assume buyer
-counterparty feasibility and finite-valued buyer choices, with a
+`stable_of_withBuyerCompletions_of_oneContractPerPair` transfers a completed
+stable outcome satisfying this pair condition when the buyer completions and
+sellers are substitutable. A new term chosen by a completed buyer from a
+blocking proposal would block by itself. If it chooses only incumbents, buyer
+support and the pair condition force agreement. Seller unit demand ensures
+that every stable outcome satisfies the pair condition, as does a seller rule
+that chooses at most one term per buyer. Transfer needs no IRC. For existence
+the completed buyers and sellers also satisfy IRC.
+
+Both transfer and existence allow arbitrary agent and contract types. The
+unilateral-substitutes existence corollaries additionally use original buyer
+IRC, counterparty feasibility and finite-valued buyer choices, with a
 finite-contract specialization. Neither pointwise enlargement nor the law of
 aggregate demand is assumed. Completion independence and agreement with
 cumulative offers remain follow-up work under #138–139.

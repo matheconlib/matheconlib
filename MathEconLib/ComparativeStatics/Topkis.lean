@@ -23,7 +23,7 @@ Supermodularity of `u : X → V` on a lattice `X` is the inequality
 `u x + u y ≤ u (x ⊔ y) + u (x ⊓ y)`, and `f : X → T → V` has increasing differences when
 `f y t + f x t' ≤ f y t' + f x t` for `x ≤ y` and `t ≤ t'`. When `V` is an ordered additive group,
 this says `f y t - f x t ≤ f y t' - f x t'`. Both conditions are stated as hypotheses, in the
-additive form already used in `MathEconLib.Matching.Contracts.RosterSupermodular`; this file
+additive form already used in `MathEconLib.Matching.Contracts.SingleHospitalSupermodular`; this file
 introduces no new definitions.
 
 ## Main statements

@@ -139,6 +139,17 @@ theorem not_blocking_singleton {A : Set X} (hA : M.Stable A) {y : X}
   by_contra hy
   exact hA.2 {y} (M.blocks_singleton_iff.mpr ⟨hy, hyB, hyS⟩)
 
+/-- Suppose a substitutable buyer chooses a contract from a menu containing a stable
+outcome. If its seller would accept it alongside that outcome, the contract is already
+part of the outcome. Only the buyer's choice needs to be substitutable. -/
+theorem mem_of_stable_of_mem_choiceB {A Y : Set X} (hA : M.Stable A)
+    (b : B) (hSub : (M.choiceB b).Substitutable) (hAY : A ⊆ Y)
+    {x : X} (hx : x ∈ M.choiceB b Y) (hxS : x ∈ M.toBuyers A) : x ∈ A := by
+  refine M.not_blocking_singleton hA ?_ hxS
+  rw [M.buyer_eq_of_mem hx]
+  exact hSub.mem_of_subset (Set.insert_subset_iff.mpr
+    ⟨(M.choiceB b).choose_subset _ hx, hAY⟩) hx (Set.mem_insert _ _)
+
 theorem subset_toSellers_of_indRational {A : Set X} (h : M.IndRational A) :
     A ⊆ M.toSellers A := by
   intro x hx
@@ -241,19 +252,11 @@ theorem choiceB_eq_of_stable (hsub : M.Substitutable) (hcons : M.Consistent)
     {A : Set X} (hA : M.Stable A) (b : B) {U V : Set X}
     (hAU : A ⊆ U) (hUV : U ⊆ V) (hV : ∀ y ∈ V, y ∉ U → y ∈ M.toBuyers A) :
     M.choiceB b V = M.choiceB b U := by
-  have hch : (M.choiceB b).Chernoff :=
-    ChoiceFunction.substitutable_iff_chernoff.mp (hsub.1 b)
   have key : M.choiceB b V ⊆ U := by
     intro y hy
     by_contra hyU
-    have hyV : y ∈ V := (M.choiceB b).choose_subset _ hy
-    have hyS : y ∈ M.choiceS (M.seller y) (insert y A) := hV y hyV hyU
-    have hins : insert y A ⊆ V := Set.insert_subset_iff.mpr ⟨hyV, hAU.trans hUV⟩
-    have hyB : y ∈ M.choiceB b (insert y A) := hch hins ⟨hy, Set.mem_insert _ _⟩
-    have hby : M.buyer y = b := M.buyer_eq_of_mem hy
-    have hyA : y ∈ A :=
-      M.not_blocking_singleton hA (by rw [hby]; exact hyB) hyS
-    exact hyU (hAU hyA)
+    have hyS := hV y ((M.choiceB b).choose_subset _ hy) hyU
+    exact hyU (hAU (M.mem_of_stable_of_mem_choiceB hA b (hsub.1 b) (hAU.trans hUV) hy hyS))
   exact (hcons.1 b key hUV).symm
 
 theorem choiceS_eq_of_stable (hsub : M.Substitutable) (hcons : M.Consistent)

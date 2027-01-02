@@ -206,6 +206,30 @@ theorem Consistent.idempotent (hcons : C.Consistent) (Y : Set α) :
 
 end IrrelevanceOfRejectedAlternatives
 
+/-! ## Restrictions to a domain of menus
+
+Both menus must belong to the domain. In particular a contraction may leave the
+domain, in which case neither axiom restricts that comparison. -/
+
+/-- The Chernoff condition for nested menus satisfying `P`. -/
+def SubstitutableOn (C : ChoiceFunction α) (P : Set α → Prop) : Prop :=
+  ∀ ⦃U V : Set α⦄, U ⊆ V → P U → P V → C V ∩ U ⊆ C U
+
+/-- Irrelevance of rejected alternatives for menus satisfying `P`. -/
+def ConsistentOn (C : ChoiceFunction α) (P : Set α → Prop) : Prop :=
+  ∀ ⦃U V : Set α⦄, P U → P V → C V ⊆ U → U ⊆ V → C U = C V
+
+/-- Global substitutability restricts to every domain of menus. -/
+theorem Substitutable.onDomain {C : ChoiceFunction α} (h : C.Substitutable)
+    (P : Set α → Prop) : C.SubstitutableOn P :=
+  fun ⦃_ _⦄ hUV _ _ ↦ (substitutable_iff_chernoff.mp h) hUV
+
+/-- Global consistency restricts to every domain of menus. -/
+theorem Consistent.onDomain {C : ChoiceFunction α} (h : C.Consistent)
+    (P : Set α → Prop) : C.ConsistentOn P :=
+  fun ⦃_ _⦄ _ _ hkeep hUV ↦ h hkeep hUV
+
+
 /-! ## The law of aggregate demand
 
 The law of aggregate demand says that enlarging a finite menu cannot reduce the
