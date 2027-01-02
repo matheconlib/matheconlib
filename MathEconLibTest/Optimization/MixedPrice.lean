@@ -30,6 +30,15 @@ example (h : PassesProbes A S c x b p d q) :
     Supports A S c p q ∧ dotProduct c x = dotProduct b p + dotProduct d q :=
   PassesProbes.certificate h
 
+example (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q) :
+    GlobalQuote A S c x b p d q :=
+  Supports.globalQuote hp he
+
+example (hp : Supports A S c p q) (hx : Balanced A b S d x)
+    (he : dotProduct c x = dotProduct b p + dotProduct d q) :
+    PassesProbes A S c x b p d q :=
+  Supports.passesProbes hp hx he
+
 example (hx : Balanced A b S d x) :
     GlobalQuote A S c x b p d q ↔ PassesProbes A S c x b p d q :=
   globalQuote_iff_probes hx
