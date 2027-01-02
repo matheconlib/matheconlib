@@ -170,6 +170,7 @@ import MathEconLibTest.Pricing.SingleParameter.Compatibility
 import MathEconLibTest.Pricing.SingleParameter.PublicImport
 import MathEconLibTest.Pricing.ValueDistribution.Compatibility
 import MathEconLibTest.Pricing.ValueDistribution.Examples
+import MathEconLibTest.Pricing.ValueDistribution.PriceLevels
 import MathEconLibTest.Pricing.ValueDistribution.StochasticDominancePublicImport
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricing
 import MathEconLibTest.Pricing.ValueDistribution.UniformPricingGrid
