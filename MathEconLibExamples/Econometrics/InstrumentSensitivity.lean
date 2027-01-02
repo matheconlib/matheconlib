@@ -7,6 +7,7 @@ module
 
 public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLib.Probability.FinDist.Expect
+import MathEconLib.ForMathlib.Analysis.Convex.DotProduct
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -76,22 +77,23 @@ theorem identified_weights (l : D → ℝ) (y : Ω → ℝ)
 omit [DecidableEq Z] in
 theorem box_bound (w e r : Z → ℝ) (he : ∀ i, |e i| ≤ r i) :
     |total w e| ≤ ∑ i, |w i| * r i := by
-  rw [total_apply]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (he i) (abs_nonneg _)
+  have hr : 0 ≤ r := fun i ↦ (abs_nonneg (e i)).trans (he i)
+  have he' : e ∈ Set.Icc (-r) r :=
+    ⟨fun i ↦ (abs_le.mp (he i)).1, fun i ↦ (abs_le.mp (he i)).2⟩
+  have himage : w ⬝ᵥ e ∈ (fun x : Z → ℝ ↦ w ⬝ᵥ x) '' Set.Icc (-r) r := ⟨e, he', rfl⟩
+  rw [image_dotProduct_Icc w r hr] at himage
+  simpa only [total_apply, dotProduct] using abs_le.mpr (Set.mem_Icc.mp himage)
 
 omit [DecidableEq Z] in
 theorem box_attained (w r : Z → ℝ) (hr : ∀ i, 0 ≤ r i) :
     ∃ e : Z → ℝ, (∀ i, |e i| ≤ r i) ∧ total w e = ∑ i, |w i| * r i := by
-  refine ⟨fun i ↦ if w i < 0 then -r i else r i, fun i ↦ ?_, ?_⟩
-  · dsimp only
-    split_ifs <;> simp [abs_of_nonneg (hr i)]
-  rw [total_apply]
-  refine sum_congr rfl fun i _ ↦ ?_
-  split_ifs with h
-  · rw [abs_of_neg h, mul_neg, neg_mul]
-  rw [abs_of_nonneg (le_of_not_gt h)]
+  have hend : (∑ i, |w i| * r i) ∈ (fun e : Z → ℝ ↦ w ⬝ᵥ e) '' Set.Icc (-r) r := by
+    rw [image_dotProduct_Icc w r hr]
+    have hs : 0 ≤ ∑ i, |w i| * r i := sum_nonneg fun i _ ↦ mul_nonneg (abs_nonneg _) (hr i)
+    exact Set.mem_Icc.mpr ⟨(neg_nonpos.mpr hs).trans hs, le_rfl⟩
+  obtain ⟨e, he, htotal⟩ := hend
+  obtain ⟨hl, hu⟩ := Set.mem_Icc.mp he
+  exact ⟨e, fun i ↦ abs_le.mpr ⟨hl i, hu i⟩, by simpa only [total_apply, dotProduct] using htotal⟩
 
 theorem sensitivity (w : Z → ℝ) (l b : D → ℝ) (y : Ω → ℝ) (r : Z → ℝ)
     (hw : w ᵥ* joint p z d = l)
