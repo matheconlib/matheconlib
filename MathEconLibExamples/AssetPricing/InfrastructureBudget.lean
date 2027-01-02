@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLibExamples.AssetPricing.PortfolioAllocation
+import MathEconLib.Probability.FinDist.Convex
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -45,10 +46,13 @@ theorem regret_le (w v : FinDist I) (ε : ℝ)
   have hv : m (v.expect project) ≤ m (w.expect project) + ε := by
     rw [he]
     exact (v.expect_mono _ (fun _ ↦ m (w.expect project) + ε) h).trans_eq (v.expect_const _)
-  have ht := score_change π γ (w.expect project) (v.expect project - w.expect project) 1
-  rw [one_smul, add_sub_cancel, map_sub, one_pow, one_mul, one_mul] at ht
-  rw [ht]
-  exact sub_le_sub (sub_le_iff_le_add'.mpr hv) le_rfl
+  have hs : -ε ≤ (risk π γ).slope (-mean π) (w.expect project)
+      (v.expect project - w.expect project) := by
+    rw [slope_risk, map_sub, neg_le_neg_iff]
+    exact sub_le_iff_le_add'.mpr hv
+  have hb := QuadraticMap.add_le_add_of_le_slope hs
+  rw [risk_add_neg_mean, risk_add_neg_mean, risk_apply] at hb
+  linarith only [hb]
 
 /-- An allocation is optimal exactly when no single project has positive marginal
 advantage over the current portfolio. All alternative splits are covered. -/
@@ -57,24 +61,16 @@ theorem budget_optimal_iff (hγ : 0 ≤ γ) (w : FinDist I) :
       (Set.range fun v : FinDist I ↦ v.expect project) ↔
       ∀ i, marginal π γ (w.expect project) (project i) ≤
         marginal π γ (w.expect project) (w.expect project) := by
-  classical
-  constructor
-  · intro hw i
-    rw [← sub_nonpos, ← map_sub]
-    apply marginal_nonpos π γ hγ hw
-    intro t ht ht'
-    refine ⟨FinDist.mixture ⟨t, ht, ht'⟩ (FinDist.pure i) w, ?_⟩
-    dsimp only
-    rw [FinDist.expect_mixture, FinDist.expect_pure]
-    change t • project i + (1 - t) • w.expect project = _
-    rw [sub_smul, one_smul, smul_sub, ← add_sub_assoc, ← add_sub_assoc,
-      add_comm (t • project i)]
-  · intro h
-    refine (Choice.mem_maximizers_ofUtility _).2 ⟨⟨w, rfl⟩, ?_⟩
-    rintro _ ⟨v, rfl⟩
-    have hr := regret_le π γ project w v 0 (by simpa only [add_zero] using h)
-    exact sub_nonpos.mp (hr.trans (sub_nonpos.mpr
-      (mul_nonneg (div_nonneg hγ (by norm_num)) (variance_nonneg π _))))
+  have hset : (Set.range fun v : FinDist I ↦ v.expect project) =
+      convexHull ℝ (Set.range project) :=
+    Set.ext fun _ ↦ FinDist.exists_expect_eq_iff_mem_convexHull project _
+  have hw : w.expect project ∈ convexHull ℝ (Set.range project) :=
+    (FinDist.exists_expect_eq_iff_mem_convexHull project _).mp ⟨w, rfl⟩
+  rw [hset, optimal_iff_isMinOn, and_iff_right hw,
+    QuadraticMap.isMinOn_convexHull_iff hw (fun _ _ ↦ risk_nonneg π γ hγ _),
+    Set.forall_mem_range]
+  simp only [slope_risk, neg_nonneg]
+  simp only [map_sub, sub_nonpos]
 
 /-- One unit spent on drought protection returns four in drought. Flood protection
 returns two in flood. Benefits are zero in the opposite state. -/
