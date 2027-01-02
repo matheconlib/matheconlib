@@ -78,12 +78,23 @@ theorem balance (p q : FinDist X) (h : Overlap p q) (x : X) :
     simp [ratio, hq, hp]
   · exact mul_div_cancel₀ (p x) hq
 
+/-- The remainder vanishes if every stratum has balanced weights or a correct regression.
+This condition, suggested by Tetsuya Kaji in #2008, does not require overlap. -/
+theorem remainder_zero_of_stratum (p q : FinDist X) (b r ρ : X → ℝ)
+    (h : ∀ x, q x * ρ x = p x ∨ r x = b x) : remainder p q b r ρ = 0 := by
+  unfold remainder
+  apply Finset.sum_eq_zero
+  intro x _
+  rcases h x with hρ | hr
+  · rw [hρ, sub_self, zero_mul]
+  · rw [hr, sub_self, mul_zero]
+
 /-- Either a correct control regression or exact balancing eliminates the remainder. -/
 theorem remainder_zero (p q : FinDist X) (b r ρ : X → ℝ)
     (h : r = b ∨ ∀ x, q x * ρ x = p x) : remainder p q b r ρ = 0 := by
-  rcases h with rfl | h
-  · simp [remainder]
-  · simp [remainder, h]
+  apply remainder_zero_of_stratum
+  intro x
+  exact h.elim (fun hr ↦ .inr (congrFun hr x)) (fun hρ ↦ .inl (hρ x))
 
 /-- Regression adjustment averages both conditional changes under the target law. -/
 theorem regressionAdjustment_eq (p : FinDist X) (a b : X → ℝ) :

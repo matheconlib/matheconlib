@@ -49,6 +49,7 @@ public import MathEconLibExamples.Econometrics.DiDEventInference
 public import MathEconLibExamples.Econometrics.DiDEventStudy
 public import MathEconLibExamples.Econometrics.DiDInference
 public import MathEconLibExamples.Econometrics.DiDParallel
+public import MathEconLibExamples.Econometrics.DiDPropensity
 public import MathEconLibExamples.Econometrics.DiDSampling
 public import MathEconLibExamples.Econometrics.DiDSensitivity
 public import MathEconLibExamples.Econometrics.DiDStrata
