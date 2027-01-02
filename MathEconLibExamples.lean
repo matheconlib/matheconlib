@@ -8,6 +8,7 @@ module
 public import MathEconLibExamples.AllPurchase.UniformTwoBidder
 
 public import MathEconLibExamples.AllPurchase.Welfare
+public import MathEconLibExamples.AssetPricing.AdditiveTradePrices
 public import MathEconLibExamples.AssetPricing.Bond
 public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.AssetPricing.PortfolioAllocation
