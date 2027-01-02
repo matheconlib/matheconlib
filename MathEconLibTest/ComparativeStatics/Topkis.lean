@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sven Benson. All rights reserved.
+Copyright (c) 2026 Sven Benson, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Benson
+Authors: Sven Benson, Yuanhongde Wang
 -/
 module
 
@@ -84,6 +84,13 @@ example : ∀ {X : Type u} {T : Type v} {W : Type w} [AddCommGroup W] [PartialOr
       ∀ s t : T, v s + v t ≤ v (s ⊔ t) + v (s ⊓ t) :=
   @supermodular_of_isLUB_image
 
+example : ∀ {X : Type u} {W : Type w} [AddCommGroup W] [LinearOrder W]
+    [IsOrderedAddMonoid W] [LinearOrder X] {u v : X → W} {S T : Set X},
+    (∀ c : X → W, StrongSetLE (ChoiceFunction.ofValue (fun z ↦ u z - c z) S)
+      (ChoiceFunction.ofValue (fun z ↦ v z - c z) T)) ↔
+      StrongSetLE S T ∧ MonotoneOn (fun z ↦ v z - u z) (S ∩ T) :=
+  @strongSetLE_ofValue_sub_iff
+
 /-! ## The bridge is one-way -/
 
 /-- Choosing `true` pays `2` at the low parameter `false` and `1` at the high parameter `true`;
@@ -100,5 +107,37 @@ example : ¬ ∀ ⦃x y : Bool⦄ ⦃t t' : Bool⦄, x ≤ y → t ≤ t' →
     notIncreasingDifferences y t + notIncreasingDifferences x t' ≤
       notIncreasingDifferences y t' + notIncreasingDifferences x t := by
   decide
+
+/-! ## Common charges on fixed menus -/
+
+/-- The single crossing example above can reverse the strong set comparison once a common
+charge is allowed. On the full menu the payoff change falls from zero to minus one. -/
+example : ∃ c : Bool → ℤ, ¬ StrongSetLE
+    (ChoiceFunction.ofValue (fun z ↦ notIncreasingDifferences z false - c z) Set.univ)
+    (ChoiceFunction.ofValue (fun z ↦ notIncreasingDifferences z true - c z) Set.univ) := by
+  apply Classical.byContradiction
+  intro h
+  have hall := not_exists_not.mp h
+  have hm := ((strongSetLE_ofValue_sub_iff (u := (notIncreasingDifferences · false))
+    (v := (notIncreasingDifferences · true))).mp hall).2
+  have hbad := hm (a := false) (b := true) (by simp) (by simp) (by decide)
+  exact (by decide : ¬ (0 : ℤ) ≤ -1) hbad
+
+/-- A price floor excludes action zero from the second menu. Its high second payoff would
+break global increasing differences, but any common fee still orders the unique choices. -/
+example (c : ℤ → ℤ) {x y : ℤ}
+    (hx : ChoiceFunction.ofValue (fun z ↦ 0 - c z) (Set.Icc 0 2) = {x})
+    (hy : ChoiceFunction.ofValue (fun z ↦ (if z = 0 then 5 else z) - c z)
+      (Set.Icc 1 3) = {y}) : x ≤ y := by
+  have hm : MonotoneOn (fun z : ℤ ↦ (if z = 0 then 5 else z) - 0)
+      (Set.Icc 0 2 ∩ Set.Icc 1 3) := by
+    intro a ha b hb hab
+    have ha' : a ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one ha.2.1)
+    have hb' : b ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hb.2.1)
+    simpa [ha', hb'] using hab
+  have hs := (strongSetLE_ofValue_sub_iff (u := fun _ ↦ 0)
+    (v := fun z : ℤ ↦ if z = 0 then 5 else z)).mpr
+      ⟨strongSetLE_Icc (by decide : (0 : ℤ) ≤ 1) (by decide : (2 : ℤ) ≤ 3), hm⟩ c
+  rwa [hx, hy, strongSetLE_singleton_iff] at hs
 
 end MathEconLibTest.ComparativeStatics.Topkis
