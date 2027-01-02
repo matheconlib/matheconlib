@@ -9,10 +9,11 @@ import MathEconLib.Matching.Classical.Marriage.RankPreferencesDA
 /-!
 # Independent and correlated two-by-two proposer DA benchmarks
 
-Under independent uniform rankings, the two proposers have different first choices with
-probability `1/2`, giving average proposer rank `1`. Otherwise they share a first choice: one
-gets that partner and the other gets their second choice, giving average rank `3/2`.
-Thus the expectation is `(1/2) * 1 + (1/2) * (3/2) = 5/4`.
+For any joint law, the expected average proposer rank is one plus half the probability of a
+shared first choice. Different first choices give both proposers rank `1`. With a shared first
+choice, one proposer gets that partner and the other gets their second choice, for an average
+of `3/2`. Under independent uniform rankings, the shared choice has probability `1/2`, giving
+an expectation of `5/4`.
 
 The kernel checks all sixteen profiles using the existing executable proposer DA. This samples
 preference profiles and then runs DA; it does not select uniformly among stable matchings. The
@@ -32,7 +33,7 @@ that the paper states this exact finite value. Profile-code provenance is in `Ra
 namespace MathEconLibExamples.Matching.RandomPreferences
 
 open MathEconLib.Matching.MarriageMarket
-open RankProfile
+open RankProfile MeasureTheory
 open scoped BigOperators
 
 set_option maxRecDepth 4096 in
@@ -45,18 +46,58 @@ theorem sum_totalProposerRank_two :
       p.totalProposerRank p.toMarriageMarket.galeShapleyComputable) = 40 := by
   decide +kernel
 
+/-- Both proposers rank the same receiver first. -/
+def SameFirstChoice (p : RankProfile 2 2) : Prop :=
+  (p.manRank 0).symm 0 = (p.manRank 1).symm 0
+
+instance (p : RankProfile 2 2) : Decidable (SameFirstChoice p) :=
+  inferInstanceAs (Decidable ((p.manRank 0).symm 0 = (p.manRank 1).symm 0))
+
+set_option maxRecDepth 4096 in
+private theorem totalProposerRank_eq :
+    ∀ p : RankProfile 2 2,
+      p.totalProposerRank p.toMarriageMarket.galeShapleyComputable =
+        if SameFirstChoice p then 3 else 2 := by
+  decide +kernel
+
+/-- Under any joint law on complete two-by-two profiles, executable proposer DA has
+expected average rank one plus half the probability that both proposers rank the same
+receiver first. -/
+theorem expectedAverageProposerRank_eq_one_add_half (μ : PMF (RankProfile 2 2)) :
+    expectedAverageProposerRank μ (fun p ↦ p.toMarriageMarket.galeShapleyComputable) =
+      1 + (1 / 2 : ℝ) * (μ.toMeasure {p | SameFirstChoice p}).toReal := by
+  let event : Set (RankProfile 2 2) := {p | SameFirstChoice p}
+  have hpoint (p : RankProfile 2 2) :
+      p.averageProposerRank p.toMarriageMarket.galeShapleyComputable =
+        1 + event.indicator (fun _ ↦ (1 / 2 : ℝ)) p := by
+    rw [averageProposerRank_eq_total_div, totalProposerRank_eq]
+    by_cases hp : SameFirstChoice p <;> norm_num [event, Set.indicator, hp]
+  simp_rw [expectedAverageProposerRank, hpoint]
+  rw [integral_add Integrable.of_finite Integrable.of_finite,
+    integral_const, integral_indicator_const _ MeasurableSet.of_discrete]
+  simp [event, measureReal_def, mul_comm]
+
+private theorem uniform_sameFirstChoice :
+    ((uniformProfile 2 2).toMeasure {p | SameFirstChoice p}).toReal = (1 : ℝ) / 2 := by
+  let profiles := (Finset.univ : Finset (RankProfile 2 2)).filter SameFirstChoice
+  have hevent : {p | SameFirstChoice p} = (profiles : Set (RankProfile 2 2)) := by
+    ext p
+    simp [profiles]
+  have hcard : profiles.card = 8 := by decide +kernel
+  rw [hevent, PMF.toMeasure_apply_finset]
+  simp only [uniformProfile, PMF.uniformFintype_apply, card, Finset.sum_const, hcard, nsmul_eq_mul]
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_inv]
+
 /-- Under independent uniform complete strict rankings in the two-by-two marriage market,
 the existing executable proposer DA has expected average one-based proposer rank `5/4`.
 This is a finite ordinal-rank benchmark, not a cardinal welfare or asymptotic claim. -/
 theorem expectedAverageProposerRank_two :
     expectedAverageProposerRank (uniformProfile 2 2)
       (fun p ↦ p.toMarriageMarket.galeShapleyComputable) = 5 / 4 := by
-  rw [expectedAverageProposerRank_uniform_eq_sum, ← Nat.cast_sum, sum_totalProposerRank_two, card]
+  rw [expectedAverageProposerRank_eq_one_add_half, uniform_sameFirstChoice]
   norm_num
 
 namespace Correlated
-
-open MeasureTheory
 
 /-- Every agent on both sides uses the same strict ranking table. -/
 def sharedRanks (r : Equiv.Perm (Fin 2)) : RankProfile 2 2 := ⟨fun _ ↦ r, fun _ ↦ r⟩
@@ -103,17 +144,16 @@ The expected average is 3/2 despite the uniform marginal law of every individual
 theorem expectedAverageProposerRank_eq_three_halves :
     expectedAverageProposerRank law (fun p ↦ p.toMarriageMarket.galeShapleyComputable) =
       (3 : ℝ) / 2 := by
-  rw [expectedAverageProposerRank, law, ← PMF.toMeasure_map _ _ Measurable.of_discrete]
-  rw [integral_map Measurable.of_discrete.aemeasurable
-    Measurable.of_discrete.aestronglyMeasurable]
-  rw [PMF.integral_uniformFintype, Fintype.expect_eq_sum_div_card]
-  simp_rw [averageProposerRank_eq_total_div]
-  rw [← Finset.sum_div, ← Nat.cast_sum]
-  have h : (∑ r : Equiv.Perm (Fin 2),
-      (sharedRanks r).totalProposerRank (sharedRanks r).toMarriageMarket.galeShapleyComputable) =
-      6 := by decide +kernel
+  rw [expectedAverageProposerRank_eq_one_add_half]
+  have h : law.toMeasure {p | SameFirstChoice p} = 1 := by
+    rw [law, ← PMF.toMeasure_map _ _ Measurable.of_discrete,
+      Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete]
+    have hevent : sharedRanks ⁻¹' {p | SameFirstChoice p} = Set.univ := by
+      ext r
+      simp [SameFirstChoice, sharedRanks]
+    simp [hevent]
   rw [h]
-  norm_num [Fintype.card_perm]
+  norm_num
 
 end Correlated
 
