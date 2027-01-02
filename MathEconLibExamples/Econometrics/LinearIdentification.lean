@@ -5,7 +5,7 @@ Authors: Tetsuya Kaji
 -/
 module
 
-public import MathEconLib.Identification.Linear
+public import MathEconLib.Econometrics.Identification.Linear
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.NormNum
