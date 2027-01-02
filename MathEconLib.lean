@@ -31,6 +31,7 @@ public import MathEconLib.BidderProblem.UniversalIC
 public import MathEconLib.CausalInference.Compliance
 public import MathEconLib.CausalInference.GrossFlow
 public import MathEconLib.CausalInference.PotentialResponse
+public import MathEconLib.CausalInference.RandomizedAdjustment
 public import MathEconLib.Choice
 public import MathEconLib.Choice.Attainment
 public import MathEconLib.Choice.Basic
