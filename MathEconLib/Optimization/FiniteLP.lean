@@ -232,6 +232,16 @@ theorem weak_mixed (hx : Balanced A b S d x) (hp : Supports A S c p q) :
   exact h.trans (add_le_add (Finset.sum_le_sum fun r _ ↦
     mul_le_mul_of_nonneg_right (hx.1.2 r) (hp.1 r)) le_rfl)
 
+/-- At fixed technology and returns, a price system that covers each activity and
+pays exactly for the reference plan bounds the profit gain from any feasible change.
+Capacity and delivery targets can change together. Delivery prices may be negative. -/
+theorem Supports.gain_le {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
+    (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q)
+    (hy : Balanced A b' S d' y) :
+    dotProduct c y - dotProduct c x ≤ dotProduct (b' - b) p + dotProduct (d' - d) q := by
+  rw [he, sub_dotProduct, sub_dotProduct, ← add_sub_add_comm]
+  exact sub_le_sub (weak_mixed hy hp) le_rfl
+
 /-- With exact balances the entire duality gap splits into unused resource
 value and the excess of imputed activity cost over its return. -/
 theorem gap_mixed (hbal : S.mulVec x = d) (c : I → ℝ) (p : R → ℝ) (q : J → ℝ) :

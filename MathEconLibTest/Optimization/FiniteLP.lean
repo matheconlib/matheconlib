@@ -61,4 +61,30 @@ example (hx : Balanced A b S d x) (hp : Supports A S c p q) :
       ∀ i, ((A.transpose.mulVec p) i + (S.transpose.mulVec q) i - c i) * x i = 0 :=
   eq_iff_complementary_slackness_mixed hx hp
 
+example {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
+    (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q)
+    (hy : Balanced A b' S d' y) :
+    dotProduct c y - dotProduct c x ≤ dotProduct (b' - b) p + dotProduct (d' - d) q :=
+  hp.gain_le he hy
+
+-- Doubling capacity and required delivery adds one unit of capacity value but
+-- costs two in delivery obligations. The bound is attained at a loss of one.
+example :
+    let a : Matrix Unit Unit ℝ := fun _ _ ↦ 1
+    let v : Unit → ℝ := fun _ ↦ 1
+    let c : Unit → ℝ := fun _ ↦ -1
+    let q : Unit → ℝ := fun _ ↦ -2
+    let y : Unit → ℝ := fun _ ↦ 2
+    dotProduct c y - dotProduct c v ≤ (-1 : ℝ) := by
+  intro a v c q y
+  have hp : Supports a a c v q := by
+    norm_num [Supports, a, c, v, q, Matrix.mulVec, dotProduct]
+  have he : dotProduct c v = dotProduct v v + dotProduct v q := by
+    norm_num [dotProduct, c, v, q]
+  have hy : Balanced a y a y y := by
+    norm_num [Balanced, Feasible, a, y, Matrix.mulVec, dotProduct]
+  have hbill : dotProduct (y - v) v + dotProduct (y - v) q = -1 := by
+    norm_num [dotProduct, y, v, q]
+  exact (hp.gain_le he hy).trans_eq hbill
+
 end MathEconLibTest.Optimization.FiniteLP
