@@ -271,6 +271,7 @@ public import MathEconLib.Probability.FinDist.RewardVariance
 public import MathEconLib.Probability.FinDist.ShortfallSlack
 public import MathEconLib.Probability.FinDist.Simplex
 public import MathEconLib.Probability.FinDist.StationaryEnergy
+public import MathEconLib.Probability.FinDist.StationaryPayoff
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
 public import MathEconLib.Probability.FinDist.TotalVariation.Event
