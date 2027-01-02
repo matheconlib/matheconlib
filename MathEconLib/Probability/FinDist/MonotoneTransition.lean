@@ -78,6 +78,17 @@ theorem stochasticLE_toMeasure_finMixture_of_monotone {ι : Type*} [Fintype ι]
   exact stochasticLE_toMeasure_iff_expect_le.1 h _
     ((monotone_expect_iff_stochasticLE_rows P).2 hP u hu)
 
+/-- Composing two stochastically increasing row families gives stochastically increasing
+rows. The intermediate and destination types may differ. -/
+theorem stochasticLE_toMeasure_finMixture_comp_of_monotone {ι β : Type*} [Preorder ι]
+    [Fintype β] [MeasurableSpace β] [Preorder β] [MeasurableSingletonClass β]
+    (P : ι → FinDist β) (Q : β → FinDist α)
+    (hP : ∀ i j, i ≤ j → StochasticLE (P i).toMeasure (P j).toMeasure)
+    (hQ : ∀ i j, i ≤ j → StochasticLE (Q i).toMeasure (Q j).toMeasure) :
+    ∀ i j, i ≤ j →
+      StochasticLE (finMixture (P i) Q).toMeasure (finMixture (P j) Q).toMeasure :=
+  fun i j hij ↦ stochasticLE_toMeasure_finMixture_of_monotone (hP i j hij) Q hQ
+
 /-- Under a stochastically increasing transition on a finite state space, stochastic dominance
 of initial laws is preserved after every finite number of transitions, including zero.
 No irreducibility, stationarity, or convergence assumption is needed. -/

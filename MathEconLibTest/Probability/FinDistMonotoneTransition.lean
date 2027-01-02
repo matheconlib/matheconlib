@@ -101,4 +101,17 @@ example : StochasticLE (FinDist.pure (0 : Fin 2)).toMeasure (FinDist.pure 1).toM
   intro h
   exact (by decide : ¬ (1 : Fin 2) ≤ 0) (FinDist.stochasticLE_toMeasure_pure_iff.1 h)
 
+/-- Combine the wealth reset with a deterministic map into three earnings brackets. -/
+example {p q : FinDist (Fin 2)} (h : StochasticLE p.toMeasure q.toMeasure) :
+    StochasticLE
+      (FinDist.finMixture (FinDist.finMixture p reset)
+        (fun i ↦ FinDist.pure (Fin.castLE (by decide : 2 ≤ 3) i))).toMeasure
+      (FinDist.finMixture (FinDist.finMixture q reset)
+        (fun i ↦ FinDist.pure (Fin.castLE (by decide : 2 ≤ 3) i))).toMeasure := by
+  rw [FinDist.finMixture_assoc, FinDist.finMixture_assoc]
+  apply FinDist.stochasticLE_toMeasure_finMixture_of_monotone h
+  apply FinDist.stochasticLE_toMeasure_finMixture_comp_of_monotone _ _ reset_ordered
+  intro i j hij
+  exact FinDist.stochasticLE_toMeasure_pure_iff.2 (show i.val ≤ j.val from hij)
+
 end MathEconLibTest.FinDistMonotoneTransition
