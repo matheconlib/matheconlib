@@ -220,5 +220,6 @@ import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Statistics.TwoWayContrast
+import MathEconLibTest.Statistics.TwoWayFixedEffects
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation

@@ -300,6 +300,7 @@ public import MathEconLib.SingleParameter
 public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Statistics.TwoWayContrast
+public import MathEconLib.Statistics.TwoWayFixedEffects
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
