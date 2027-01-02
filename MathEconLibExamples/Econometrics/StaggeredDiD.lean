@@ -7,7 +7,6 @@ module
 
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
-import Mathlib.Tactic.Ring
 
 /-!
 # One staggered difference-in-differences comparison
@@ -63,9 +62,8 @@ theorem did_eq_att_of_means
     mean D (some w.g) hg (D.observed w.t - D.observed w.b) -
       mean D w.control hc (D.observed w.t - D.observed w.b) =
     effect D (some w.g) hg w.t := by
-  rw [change_eq D (some w.g) hg w.b w.t consistent,
-    change_eq D w.control hc w.b w.t consistent, parallel, target_base, control_base, control_post]
-  ring
+  rw [contrast_eq_effect_sub_change D (some w.g) w.control hg hc w.b w.t consistent
+    target_base parallel, control_post, control_base, sub_self, sub_zero]
 
 /-- The observed long difference identifies the target cohort's average effect
 at follow-up under consistency, bounded anticipation and parallel untreated changes. -/

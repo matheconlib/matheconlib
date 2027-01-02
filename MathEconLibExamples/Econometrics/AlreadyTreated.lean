@@ -6,7 +6,6 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
-import Mathlib.Tactic.Ring
 
 /-!
 # A late cohort compared with an already-treated cohort
@@ -56,9 +55,8 @@ theorem alreadyTreated_eq :
       mean D (some w.early) he (D.observed w.t - D.observed w.b) =
     effect D (some w.late) hl w.t -
       (effect D (some w.early) he w.t - effect D (some w.early) he w.b) := by
-  rw [change_eq D (some w.late) hl w.b w.t consistent,
-    change_eq D (some w.early) he w.b w.t consistent, baseline, parallel]
-  ring
+  exact contrast_eq_effect_sub_change D (some w.late) (some w.early) hl he w.b w.t
+    consistent baseline parallel
 
 /-- Under the maintained assumptions, the contrast identifies the late ATT exactly
 when the early cohort's mean treatment effect is unchanged across the two dates. -/
