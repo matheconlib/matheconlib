@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -177,5 +177,67 @@ example {C : Set X} (hx : IsParetoEfficient R F x) (hCF : C ⊆ F) (hcx : x ∈ 
 example {C : Set X} (hx : IsWeaklyParetoEfficient R F x) (hCF : C ⊆ F) (hcx : x ∈ C) :
     IsWeaklyParetoEfficient R C x :=
   hx.mono hCF hcx
+
+-- Two agents split a budget. Actions spend it all and always report the label false.
+-- With free disposal and either label feasible, recover the entire efficient frontier.
+example (B p q : ℕ) (label : Bool) :
+    let R := fun i : Bool ↦ Preference.ofUtility
+      (fun z : ℕ × ℕ × Bool ↦ if i then z.1 else z.2.1)
+    let S := {z : ℕ × ℕ × Bool | z.1 + z.2.1 ≤ B}
+    IsParetoEfficient R S (p, q, label) ↔ p + q = B := by
+  intro R S
+  let f := fun k : ℕ ↦ (k, B - k, false)
+  let C := {k : ℕ | k ≤ B}
+  have hf : Set.MapsTo f C S := fun _ hk ↦ (Nat.add_sub_of_le hk).le
+  have hcof (z) (hz : z ∈ S) : ∃ k ∈ C, (unanimousPreference R).le z (f k) := by
+    change z.1 + z.2.1 ≤ B at hz
+    refine ⟨z.1, (Nat.le_add_right _ _).trans hz, ?_⟩
+    intro i
+    cases i
+    · exact Nat.le_sub_of_add_le' hz
+    · exact Nat.le_refl _
+  rw [isParetoEfficient_iff_exists_comap_of_cofinal R f hf (fun z hz _ ↦ hcof z hz)]
+  constructor
+  · rintro ⟨_, k, hk, h₁, h₂⟩
+    have hkB : k ≤ B := hk.1
+    have hp : p = k := Nat.le_antisymm (h₁ true) (h₂ true)
+    have hq : q = B - k := Nat.le_antisymm (h₁ false) (h₂ false)
+    rw [hp, hq, Nat.add_sub_of_le hkB]
+  · intro h
+    have hp : p ≤ B := (Nat.le_add_right p q).trans h.le
+    rw [Nat.eq_sub_of_add_eq' h]
+    refine ⟨show p + (B - p) ≤ B from (Nat.add_sub_of_le hp).le, p, ⟨hp, ?_⟩,
+      fun _ ↦ Nat.le_refl _, fun _ ↦ Nat.le_refl _⟩
+    intro k hk hpk
+    have hkp : k = p :=
+      Nat.le_antisymm (Nat.le_of_sub_le_sub_left hk (hpk false)) (hpk true)
+    subst k
+    exact (unanimousPreference R).le_rfl
+
+-- Each agent separately can get a unit, but they cannot both do so with the same action.
+-- Giving the unit to just one agent is efficient on actions, not on the larger menu.
+example :
+    let R := fun i : Bool ↦ Preference.ofUtility (fun z : Bool → ℕ ↦ z i)
+    let f := fun a i : Bool ↦ if i = a then (1 : ℕ) else 0
+    let S := {z : Bool → ℕ | ∀ i, z i ≤ 1}
+    Set.MapsTo f Set.univ S ∧ (∀ z ∈ S, ∀ i, ∃ a, (R i).le z (f a)) ∧
+      IsParetoEfficient (fun i ↦ (R i).comap f) Set.univ false ∧
+      ¬ IsParetoEfficient R S (f false) := by
+  intro R f S
+  have hf : Set.MapsTo f Set.univ S := by
+    intro a _ i
+    cases a <;> cases i <;> decide
+  refine ⟨hf, fun z hz i ↦ ⟨i, ?_⟩, ⟨Set.mem_univ _, ?_⟩, ?_⟩
+  · change z i ≤ f i i
+    simpa [f] using hz i
+  · intro b _ hb
+    cases b
+    · exact (unanimousPreference R).le_rfl
+    · exact absurd (show 1 ≤ 0 from hb false) (by decide)
+  · intro hx
+    have h : (unanimousPreference R).le (f false) (fun _ ↦ 1) :=
+      hf (Set.mem_univ false)
+    have hone : (fun _ ↦ 1) ∈ S := fun _ ↦ Nat.le_refl _
+    exact absurd (show 1 ≤ 0 from hx.2 hone h true) (by decide)
 
 end MathEconLib.Welfare.Tests
