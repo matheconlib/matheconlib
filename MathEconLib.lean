@@ -52,7 +52,14 @@ public import MathEconLib.Choice.SubstituteHull
 public import MathEconLib.Choice.Value
 public import MathEconLib.Choice.WeakPreferences
 public import MathEconLib.ComparativeStatics
+public import MathEconLib.ComparativeStatics.ContingencyReserve
+public import MathEconLib.ComparativeStatics.FlexibleProtection
+public import MathEconLib.ComparativeStatics.IndustrialResilience
 public import MathEconLib.ComparativeStatics.MilgromShannon
+public import MathEconLib.ComparativeStatics.ProtectionTiming
+public import MathEconLib.ComparativeStatics.RobustResilience
+public import MathEconLib.ComparativeStatics.StrategicProtection
+public import MathEconLib.ComparativeStatics.ThresholdCascade
 public import MathEconLib.ComparativeStatics.Topkis
 public import MathEconLib.Competition.Cap
 public import MathEconLib.Competition.Cournot.Linear
