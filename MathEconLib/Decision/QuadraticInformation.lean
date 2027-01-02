@@ -6,6 +6,7 @@ Authors: Sven Benson
 module
 
 public import MathEconLib.Probability.FinDist.ConditionalExpect
+import MathEconLib.Probability.FinDist.ConditionalProjection
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
@@ -31,7 +32,7 @@ radii, which do not assume a probability law.
 
 noncomputable section
 
-open BigOperators MathEconLib.Probability Finset
+open MathEconLib.Probability
 
 namespace MathEconLib.Decision.QuadraticInformation
 
@@ -52,46 +53,13 @@ def optimalExposure (d : FinDist Ω) (signal : Ω → R) (X : Ω → ℝ) (γ : 
     (r : R) : ℝ :=
   reportMean d signal X r / γ
 
-private theorem expect_fiber_sum (d : FinDist Ω) (signal : Ω → R)
-    (a : R → ℝ) (Y : Ω → ℝ) :
-    d.expect (fun ω => a (signal ω) * Y ω) =
-      ∑ r ∈ Finset.univ.image signal,
-        a r * d.expect (fun ω => if signal ω = r then Y ω else 0) := by
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro ω _
-  rw [Finset.sum_eq_single (signal ω)]
-  · rw [ite_eq_left rfl]
-    ring
-  · intro r _ hr
-    rw [ite_eq_right (Ne.symm hr), mul_zero, mul_zero]
-  · intro h
-    exact (h (Finset.mem_image.mpr ⟨ω, Finset.mem_univ ω, rfl⟩)).elim
-
 /-- Any report-based multiplier is orthogonal to the payoff prediction error.
 This uses the native event-weighted conditional identity even on null fibers. -/
 theorem expect_mul_reportMean (d : FinDist Ω) (signal : Ω → R)
     (X : Ω → ℝ) (a : R → ℝ) :
     d.expect (fun ω => a (signal ω) * X ω) =
-      d.expect (fun ω => a (signal ω) * reportMean d signal X (signal ω)) := by
-  rw [expect_fiber_sum d signal a X, expect_fiber_sum d signal a
-    (fun ω => reportMean d signal X (signal ω))]
-  apply Finset.sum_congr rfl
-  intro r _
-  have hX := d.probEvent_smul_expect_conditionalOnOrSelf {ω | signal ω = r} X
-  change d.probEvent {ω | signal ω = r} * reportMean d signal X r =
-    d.expect (fun ω => if signal ω = r then X ω else 0) at hX
-  have hM := d.probEvent_smul_expect_conditionalOnOrSelf {ω | signal ω = r}
-    (fun _ => reportMean d signal X r)
-  rw [FinDist.expect_const] at hM
-  change d.probEvent {ω | signal ω = r} * reportMean d signal X r =
-    d.expect (fun ω => if signal ω = r then reportMean d signal X r else 0) at hM
-  have he : (fun ω => if signal ω = r then reportMean d signal X (signal ω) else 0) =
-      (fun ω => if signal ω = r then reportMean d signal X r else 0) := by
-    funext ω
-    by_cases h : signal ω = r <;> simp [h]
-  rw [← hX, he, ← hM]
+      d.expect (fun ω => a (signal ω) * reportMean d signal X (signal ω)) :=
+  (d.isFiberMean_conditionalOnOrSelf signal X).expect_mul_eq a
 
 private theorem score_mean (d : FinDist Ω) (signal : Ω → R) (X : Ω → ℝ)
     (γ : ℝ) (a : R → ℝ) :
@@ -127,6 +95,17 @@ theorem score_le_optimal (d : FinDist Ω) (signal : Ω → R) (X : Ω → ℝ)
   rw [h]
   exact mul_nonneg (by positivity) hE
 
+private theorem optimal_score (d : FinDist Ω) (signal : Ω → R) (X : Ω → ℝ)
+    {γ : ℝ} (hγ : 0 < γ) :
+    score d signal X γ (optimalExposure d signal X γ) =
+      (1 / (2 * γ)) * d.expect (fun ω ↦ reportMean d signal X (signal ω) ^ 2) := by
+  rw [score_mean, ← smul_eq_mul, ← FinDist.expect_smul]
+  congr 1
+  funext ω
+  simp only [Pi.smul_apply, smul_eq_mul, optimalExposure]
+  field_simp [hγ.ne']
+  ring
+
 /-- Exact value of deterministic refinement in the common-curvature scalar
 model. The coarse exposure is a feasible fine-report policy. -/
 theorem refinement_gain_eq (d : FinDist Ω) (fine : Ω → F) (coarse : Ω → R)
@@ -136,26 +115,10 @@ theorem refinement_gain_eq (d : FinDist Ω) (fine : Ω → F) (coarse : Ω → R
       score d coarse X γ (optimalExposure d coarse X γ) =
       (1 / (2 * γ)) * d.expect (fun ω =>
         (reportMean d fine X (fine ω) - reportMean d coarse X (coarse ω)) ^ 2) := by
-  have hscore : score d fine X γ (fun r => optimalExposure d coarse X γ (g r)) =
-      score d coarse X γ (optimalExposure d coarse X γ) := by
-    unfold score
-    apply congrArg d.expect
-    funext ω
-    rw [h ω]
-  rw [← hscore,policy_loss_eq d fine X hγ]
-  have hp : (fun ω => (optimalExposure d fine X γ (fine ω) -
-      optimalExposure d coarse X γ (g (fine ω))) ^ 2) =
-      fun ω => (1 / γ ^ 2) •
-        (reportMean d fine X (fine ω) - reportMean d coarse X (coarse ω)) ^ 2 := by
-    funext ω
-    rw [h ω]
-    simp only [optimalExposure,smul_eq_mul]
-    field_simp [ne_of_gt hγ]
-  rw [hp]
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro ω _
-  field_simp [ne_of_gt hγ]
+  rw [show coarse = g ∘ fine from funext h, optimal_score d _ X hγ, optimal_score d _ X hγ,
+    ← mul_sub]
+  exact congrArg ((1 / (2 * γ)) * ·) ((d.isFiberMean_conditionalOnOrSelf fine X).refinement_gap_eq
+    g (d.isFiberMean_conditionalOnOrSelf (g ∘ fine) X))
 
 /-- An information fee is worth paying exactly up to the mean-square gain
 divided by twice the curvature. -/
@@ -176,26 +139,10 @@ theorem refinement_zero_iff (d : FinDist Ω) (fine : Ω → F) (coarse : Ω → 
     score d fine X γ (optimalExposure d fine X γ) =
       score d coarse X γ (optimalExposure d coarse X γ) ↔
       ∀ ω, 0 < d.pmf ω → reportMean d fine X (fine ω) = reportMean d coarse X (coarse ω) := by
-  rw [← sub_eq_zero, refinement_gain_eq d fine coarse g h X hγ]
-  let Y : Ω → ℝ := fun ω =>
-    (reportMean d fine X (fine ω) - reportMean d coarse X (coarse ω)) ^ 2
-  change (1 / (2 * γ)) * d.expect Y = 0 ↔ _
   have hc : (1 / (2 * γ) : ℝ) ≠ 0 := by positivity
-  rw [mul_eq_zero]
-  simp only [hc,false_or]
-  rw [FinDist.expect_eq_sum]
-  simp only [smul_eq_mul]
-  have hn (ω : Ω) (_ : ω ∈ Finset.univ) : 0 ≤ d.pmf ω * Y ω :=
-    mul_nonneg (d.nonneg ω) (sq_nonneg _)
-  rw [Finset.sum_eq_zero_iff_of_nonneg hn]
-  constructor
-  · intro hzero ω hω
-    have hy := (mul_eq_zero.mp (hzero ω (mem_univ ω))).resolve_left (ne_of_gt hω)
-    dsimp [Y] at hy
-    exact sub_eq_zero.mp (by nlinarith only [hy])
-  · intro he ω _
-    by_cases hω : 0 < d.pmf ω
-    · simp [Y,he ω hω]
-    · rw [le_antisymm (le_of_not_gt hω) (d.nonneg ω),zero_mul]
+  rw [show coarse = g ∘ fine from funext h, optimal_score d _ X hγ, optimal_score d _ X hγ,
+    mul_right_inj' hc]
+  exact (d.isFiberMean_conditionalOnOrSelf fine X).refinement_gap_eq_zero_iff g
+    (d.isFiberMean_conditionalOnOrSelf (g ∘ fine) X)
 
 end MathEconLib.Decision.QuadraticInformation
