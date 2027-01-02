@@ -136,12 +136,15 @@ theorem interimPayoffActionFin_eq_expect_conditionalOn (i : I) (θ_i : Θ i) (a_
     G.interimPayoffActionFin d i θ_i a_i s =
       (d.conditionalOn {θ | θ i = θ_i} (by rwa [FinDist.probEvent_coordFiber])).expect
         (fun θ => G.payoff i (update (G.actionProfile s θ) i a_i) θ) := by
-  rw [FinDist.expect_conditionalOn]
+  -- On the fiber the posterior mass is `condProbD`; off the fiber it is zero.
+  rw [FinDist.expect_eq_sum]
   unfold interimPayoffActionFin
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr (Finset.filter_congr fun _ _ => Iff.rfl) fun θ hθ => ?_
-  rw [FinDist.condProbD_eq_of_pos d i θ_i (Finset.mem_filter.mp hθ).2 hpos, smul_smul,
-    ← FinDist.probEvent_coordFiber d i θ_i, div_eq_inv_mul]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun θ _ => ?_
+  rw [FinDist.pmf_eq_coe, FinDist.conditionalOn_apply]
+  by_cases hθ : θ i = θ_i
+  · rw [ite_eq_left hθ, FinDist.condProbD]
+  · rw [ite_eq_right hθ, d.condProb_eq_zero_of_notMem {x | x i = θ_i} hθ, zero_smul]
 
 /-- **Prescribed interim payoff as a conditional expectation.** At a type with positive marginal
 probability, the interim payoff under `s` is the expectation of the realized payoff under the
@@ -171,8 +174,7 @@ theorem interimPayoffActionFin_sub_eq_expect_conditionalOn {W : Type*} [AddCommG
         (fun θ => H.payoff i (update (H.actionProfile s θ) i a_i) θ -
           H.payoff i (H.actionProfile s θ) θ) := by
   rw [H.interimPayoffActionFin_eq_expect_conditionalOn d i θ_i a_i s hpos,
-    H.interimPayoffFin_eq_expect_conditionalOn d i θ_i s hpos]
-  simp only [FinDist.expect_eq_sum, smul_sub, Finset.sum_sub_distrib]
+    H.interimPayoffFin_eq_expect_conditionalOn d i θ_i s hpos, FinDist.expect_sub]
 
 /-- Convert a Bayesian strategy profile to an expanded-game strategy profile. -/
 def toExpandedProfile (s : G.PureStrategy) :

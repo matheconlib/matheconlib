@@ -247,16 +247,14 @@ theorem mixed_exAntePayoffFin :
 payoff `1`. -/
 example : ∑ θ ∈ Finset.univ.filter (fun θ : ∀ i, Theta i => θ ∈ {θ | θ true = thetaZero true}),
     mixedPrior θ • asymmetric.payoff true (asymmetric.actionProfile typeStrategy θ) θ = 1 / 2 := by
-  have hpos : 0 < mixedPrior.probEvent {θ | θ true = thetaZero true} := by
-    rw [FinDist.probEvent_coordFiber, mixedPrior_marginalD_thetaZero]
-    norm_num
-  have h := FinDist.expect_conditionalOn mixedPrior _ hpos
-    (fun θ => asymmetric.payoff true (asymmetric.actionProfile typeStrategy θ) θ)
-  rw [← asymmetric.interimPayoffFin_eq_expect_conditionalOn mixedPrior true (thetaZero true)
-      typeStrategy (by rw [mixedPrior_marginalD_thetaZero]; norm_num),
-    mixed_interimPayoffFin_thetaZero, FinDist.probEvent_coordFiber,
-    mixedPrior_marginalD_thetaZero, smul_eq_mul] at h
-  linarith
+  -- The payoff vanishes off the zero-type fiber, so the raw sum is the ex-ante payoff.
+  rw [← mixed_exAntePayoffFin]
+  unfold BayesianGame.exAntePayoffFin
+  rw [FinDist.expect_eq_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun θ _ => ?_
+  by_cases hθ : θ true = thetaZero true
+  · simp [hθ]
+  · simp [hθ, asymmetric, typeStrategy, BayesianGame.actionProfile, oneAction_ne_zeroAction]
 
 /-- **A profitable deviation on a positive fiber.** At its second type, player `true` gains `1`
 by switching to the zero action, computed under the posterior on that type. -/
