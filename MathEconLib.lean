@@ -220,8 +220,10 @@ public import MathEconLib.Preferences.Representation.Finite
 public import MathEconLib.Probability.FinDist.AffineObservation
 public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.BinaryRecovery
+public import MathEconLib.Probability.FinDist.CauchySchwarz
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.ConditionalProjection
 public import MathEconLib.Probability.FinDist.Convex
 public import MathEconLib.Probability.FinDist.Expect
 public import MathEconLib.Probability.FinDist.IncreasingConcave
@@ -234,6 +236,7 @@ public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
 public import MathEconLib.Probability.FinDist.RewardVariance
 public import MathEconLib.Probability.FinDist.Simplex
+public import MathEconLib.Probability.FinDist.SquaredDistance
 public import MathEconLib.Probability.FinDist.StationaryEnergy
 public import MathEconLib.Probability.FinDist.StochasticDominance
 public import MathEconLib.Probability.FinDist.TotalVariation
