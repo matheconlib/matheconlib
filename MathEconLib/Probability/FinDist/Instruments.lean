@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 
+import MathEconLib.ForMathlib.Analysis.Convex.DotProduct
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
@@ -84,16 +85,28 @@ end Vector
 
 variable [Fintype I]
 
+private theorem exists_instrument_iff (e : Ω → ℝ) (x : ℝ) :
+    (∃ z : I → ℝ, (∀ i, |z i| ≤ 1) ∧ d.expect (fun ω ↦ z (s ω) * e ω) = x) ↔
+      |x| ≤ ∑ i, |d.probEvent {ω | s ω = i} *
+        (d.conditionalOnOrSelf {ω | s ω = i}).expect e| := by
+  let a := fun i ↦ d.probEvent {ω | s ω = i} *
+    (d.conditionalOnOrSelf {ω | s ω = i}).expect e
+  have hm (z : I → ℝ) : d.expect (fun ω ↦ z (s ω) * e ω) = a ⬝ᵥ z :=
+    (d.expect_instrument_smul s e z).trans (dotProduct_comm z a)
+  have himage : (fun z : I → ℝ ↦ a ⬝ᵥ z) '' Set.Icc (-1) 1 =
+      Set.Icc (-(∑ i, |a i|)) (∑ i, |a i|) := by
+    simpa using image_dotProduct_Icc a 1 (fun _ ↦ zero_le_one)
+  change _ ↔ |x| ≤ ∑ i, |a i|
+  rw [abs_le, ← Set.mem_Icc, ← himage]
+  simp only [hm, abs_le, forall_and, Set.mem_image, Set.mem_Icc, Pi.le_def, Pi.neg_apply,
+    Pi.one_apply]
+
 /-- No instrument bounded by one can detect more than the sum of the absolute
 contributions of the individual cells. -/
 theorem abs_expect_instrument_mul_le (e : Ω → ℝ) {z : I → ℝ} (hz : ∀ i, |z i| ≤ 1) :
     |d.expect (fun ω ↦ z (s ω) * e ω)| ≤
-      ∑ i, |d.probEvent {ω | s ω = i} * (d.conditionalOnOrSelf {ω | s ω = i}).expect e| := by
-  simp_rw [← smul_eq_mul]
-  rw [expect_instrument_smul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [smul_eq_mul, abs_mul]
-  exact mul_le_of_le_one_left (abs_nonneg _) (hz i)
+      ∑ i, |d.probEvent {ω | s ω = i} * (d.conditionalOnOrSelf {ω | s ω = i}).expect e| :=
+  (d.exists_instrument_iff s e _).mp ⟨z, hz, rfl⟩
 
 /-- **Sharp instrument bound.** A sign instrument attains the sum of absolute cell
 contributions, including when some signal values are never observed. -/
@@ -102,22 +115,11 @@ theorem isGreatest_abs_expect_instrument_mul (e : Ω → ℝ) :
       |d.expect (fun ω ↦ z (s ω) * e ω)| = r}
       (∑ i, |d.probEvent {ω | s ω = i} * (d.conditionalOnOrSelf {ω | s ω = i}).expect e|) := by
   constructor
-  · let a (i : I) := d.probEvent {ω | s ω = i} *
-        (d.conditionalOnOrSelf {ω | s ω = i}).expect e
-    let z (i : I) : ℝ := if 0 ≤ a i then 1 else -1
-    have hza (i) : z i * a i = |a i| := by
-      unfold z
-      split
-      next h => rw [one_mul, abs_of_nonneg h]
-      next h => rw [neg_one_mul, abs_of_neg (not_le.mp h)]
-    refine ⟨z, fun i ↦ ?_, ?_⟩
-    · unfold z
-      split <;> simp
-    · have he : d.expect (fun ω ↦ z (s ω) * e ω) = ∑ i, z i * a i :=
-        d.expect_instrument_smul s e z
-      rw [he]
-      simp_rw [hza]
-      exact abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
+  · let R := ∑ i, |d.probEvent {ω | s ω = i} *
+      (d.conditionalOnOrSelf {ω | s ω = i}).expect e|
+    have hR : |R| = R := abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
+    obtain ⟨z, hz, he⟩ := (d.exists_instrument_iff s e R).mpr hR.le
+    exact ⟨z, hz, (congrArg abs he).trans hR⟩
   · rintro _ ⟨z, hz, rfl⟩
     exact d.abs_expect_instrument_mul_le s e hz
 
