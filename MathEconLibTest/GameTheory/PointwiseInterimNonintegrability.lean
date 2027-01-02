@@ -214,6 +214,21 @@ theorem integrability_filtered_comparisons (i : Bool) (t : TypeSpace i) (a : Act
       game.interimPayoff prior beliefs i t incumbent := by
   rw [interimPayoffAction_eq_zero, interimPayoff_eq_zero]
 
+/-- The incumbent is an ex-ante equilibrium under comparisons with integrable deviator payoffs. -/
+theorem incumbent_isBNE : game.IsBNE prior incumbent := by
+  have hmeas : ∀ i, Measurable (fun p : (∀ j, ActionSpace j) × (∀ j, TypeSpace j) ↦
+      game.payoff i p.1 p.2) := by
+    intro i
+    cases i
+    · simp only [game]
+      refine Measurable.ite ?_ ?_ measurable_const
+      · exact measurableSet_eq_fun ((measurable_pi_apply false).comp measurable_fst)
+          measurable_const
+      · exact ((measurable_pi_apply true).comp measurable_snd).inv
+    · exact measurable_const
+  exact game.isBNE_of_ae_interim prior beliefs hmeas incumbent incumbent_integrable
+    raw_interim_best_response
+
 /-- The guarded contract rejects the nonintegrable alternative even though prescribed payoffs
 are globally and conditionally integrable and the raw comparisons all hold. -/
 theorem not_isPointwiseInterimBestResponse :
