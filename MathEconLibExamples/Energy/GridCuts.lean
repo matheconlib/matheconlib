@@ -134,15 +134,10 @@ theorem minimum (hx : G.Secure x) (hc : ∀ a, 0 ≤ c a) :
 theorem tight_cut (hx : G.Secure x) (hp : G.Prices c p)
     (he : dotProduct c x = dotProduct G.deficit p) (r : W × Finset I) (hr : 0 < p r) :
     G.deficit r = G.relief.mulVec x r := by
-  have h (t : W × Finset I) : G.deficit t * p t ≤ G.relief.mulVec x t * p t :=
-    mul_le_mul_of_nonneg_right (((G.secure_iff x).mp hx).2 t) (hp.1 t)
-  have hh : dotProduct G.deficit p = dotProduct (G.relief.mulVec x) p := by
-    refine le_antisymm (Finset.sum_le_sum fun t _ ↦ h t) ?_
-    rw [← FiniteLP.accounting, ← he]
-    exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (hp.2 a) (hx.1 a)
-  exact mul_right_cancel₀ hr.ne'
-    ((Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun t _ ↦ h t)).mp hh r
-      (Finset.mem_univ _))
+  have h := (FiniteLP.eq_iff_complementary_slackness
+    ((G.primal x).mp hx) ((G.dual c p).mp hp)).mp (by simpa using he)
+  have ht := sub_eq_zero.mp ((mul_eq_zero.mp (h.1 r)).resolve_right hr.ne')
+  simpa [Matrix.neg_mulVec] using ht
 
 omit [Fintype W] in
 /-- With unbounded divisible project quantities, infeasibility has a single
