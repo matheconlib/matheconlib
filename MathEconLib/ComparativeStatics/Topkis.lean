@@ -38,6 +38,8 @@ introduces no new definitions.
 * `strongSetLE_ofValue_of_supermodular_prod`: the same conclusion from supermodularity on
   `X × T`.
 * `monotone_of_ofValue_eq_singleton_of_supermodular`: unique maximizers rise with the parameter.
+* `monotone_of_ofValue_eq_singleton_of_supermodular_prod`: the same from supermodularity on
+  `X × T`.
 * `supermodular_of_isGreatest_image`: attained partial maximization preserves supermodularity
   when the feasible graph is a sublattice.
 * `supermodular_of_isLUB_image`: the analogous supremal-value result for ordered additive
@@ -169,6 +171,18 @@ theorem strongSetLE_ofValue_of_supermodular_prod [Lattice X] [Lattice T] {g : X 
     (fun _ _ _ _ hxy ht ↦ increasingDifferences_of_supermodular_prod hg hxy ht) ht hS
   simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (x, t) (y, t)
 
+
+/-- Under supermodularity on the product lattice `X × T`, suppose every feasible set `S t` has
+the unique maximizer `x t` of `g (·, t)`, and the feasible sets rise in the strong set order with
+the parameter. Then `x` is monotone. -/
+theorem monotone_of_ofValue_eq_singleton_of_supermodular_prod [Lattice X] [Lattice T]
+    {g : X × T → V} (hg : ∀ p q, g p + g q ≤ g (p ⊔ q) + g (p ⊓ q)) {S : T → Set X}
+    (hS : ∀ ⦃t t' : T⦄, t ≤ t' → StrongSetLE (S t) (S t')) {x : T → X}
+    (hx : ∀ t, ChoiceFunction.ofValue (fun y ↦ g (y, t)) (S t) = {x t}) : Monotone x := by
+  refine monotone_of_ofValue_eq_singleton_of_supermodular (f := fun y t ↦ g (y, t))
+    (fun t y z ↦ ?_)
+    (fun _ _ _ _ hyz ht ↦ increasingDifferences_of_supermodular_prod hg hyz ht) hS hx
+  simpa only [Prod.mk_sup_mk, Prod.mk_inf_mk, sup_idem, inf_idem] using hg (y, t) (z, t)
 
 private theorem le_add_of_feasible [Lattice X] [Lattice T] {g : X × T → V}
     {S : T → Set X} (hS : IsSublattice {p : X × T | p.1 ∈ S p.2})
