@@ -1,11 +1,11 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
-import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileOptimality
+import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileCertificate
 import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileTransport
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -103,6 +103,15 @@ example {δ : ℝ} (hδ : 0 < δ) {w : FinDist (Fin 2)}
   have hs := w.sum_one
   rw [Fin.sum_univ_two, hz, add_zero] at hs
   exact FinDist.eq_pure_of_pmf_eq_one hs
+
+/-- Donors can disagree arbitrarily at a zero-mass rank. If they agree on the other rank,
+their mixtures are all optimal, even when the target is different. -/
+example (x : Fin 2 → Fin 2 → ℝ) (z : ℝ) (hx : ∀ c, x c 0 = z)
+    (y : Fin 2 → ℝ) (w : FinDist (Fin 2)) :
+    gap (FinDist.pure 0) x y w = 0 := by
+  rw [← isFit_iff_gap_zero]
+  intro v
+  simp [loss, hx, FinDist.expect_const]
 
 end
 

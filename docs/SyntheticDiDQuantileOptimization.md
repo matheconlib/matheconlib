@@ -141,8 +141,8 @@ generic `Descent` results in the parent namespace.
 | Module | What a client can reuse |
 | --- | --- |
 | `QuantileFit` and `QuantilePanel` | `exists_fit`, `barycenter_average`, `monotone_barycenter` |
-| `QuantileOptimality` | `step_eq`, `fit_distance_le`, `isFit_iff_gradient_le` |
-| `QuantileCertificate` | `isFit_iff_gap_zero`, `loss_gap_le_gap`, `fit_distance_le_gap`, `gap_le_approx_gap` |
+| `QuantileOptimality` | `gradient_eq_partialDeriv`, `distanceSq_eq_norm_sq`, `step_eq`, `fit_distance_le`, `isFit_iff_gradient_le` |
+| `QuantileCertificate` | `gap_eq_simplex`, `isFit_iff_gap_zero`, `loss_gap_le_gap`, `fit_distance_le_gap`, `gap_le_approx_gap` |
 | `SimplexDescent` | `Descent.step_min`, `Descent.Trace.last`, `Descent.Trace.gap_in_block` |
 | `QuantileConvergence` | `iterates_safeguarded`, `loss_rate`, `stopping_rate`, `weights_bound`, `post_bound` |
 | `QuantileGram` | `loss_eq_residualGram`, `gap_eq_residualGram`, `distanceSq_pure_eq_residualGram` |

@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -19,7 +19,7 @@ simplex objective. They impose no distributional identification assumptions.
 
 @[expose] public section
 
-open BigOperators MathEconLib.Probability
+open BigOperators MathEconLib.Probability MathEconLib.Statistics
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD.Quantile
 
@@ -35,18 +35,36 @@ noncomputable def distanceSq (μ : FinDist K) (x : C → K → ℝ)
     (v w : FinDist C) : ℝ :=
   ∑ k, μ.pmf k * (barycenter v x k - barycenter w x k)^2
 
-private theorem expect_gradient (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
-    (w v : FinDist C) :
-    v.expect (gradient μ x y w) =
-      2 * ∑ k, μ.pmf k * (barycenter w x k - y k) * barycenter v x k := by
-  simp only [gradient, FinDist.expect_eq_sum, smul_eq_mul, Finset.mul_sum,
-    barycenter]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro k _
-  apply Finset.sum_congr rfl
-  intro c _
+/-- The coordinate gradient is the partial derivative of the scaled least-squares loss. -/
+theorem gradient_eq_partialDeriv (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ) (w : FinDist C) :
+    gradient μ x y w = SimplexLeastSquares.partialDeriv (fun c ↦ weightedCurve μ (x c))
+      (weightedCurve μ y) (fun _ ↦ 0) (fun _ ↦ 0) w := by
+  funext c
+  rw [gradient, SimplexLeastSquares.partialDeriv, zero_mul, mul_zero, add_zero, zero_sub,
+    ← mul_neg, PiLp.inner_apply, ← Finset.sum_neg_distrib]
+  refine congrArg (2 * ·) (Finset.sum_congr rfl fun k _ ↦ ?_)
+  rw [Real.inner_apply, PiLp.sub_apply, expect_weightedCurve_apply]
+  simp only [weightedCurve, PiLp.toLp_apply, barycenter]
+  rw [← mul_sub, mul_mul_mul_comm, ← sq, Real.sq_sqrt (μ.nonneg k)]
   ring
+
+/-- Weighted prediction distance is Euclidean distance between the scaled predictions, squared. -/
+theorem distanceSq_eq_norm_sq (μ : FinDist K) (x : C → K → ℝ) (v w : FinDist C) :
+    distanceSq μ x v w =
+      ‖v.expect (fun c ↦ weightedCurve μ (x c)) -
+        w.expect (fun c ↦ weightedCurve μ (x c))‖ ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  simp only [distanceSq, barycenter, PiLp.sub_apply, expect_weightedCurve_apply]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← mul_sub, mul_pow, Real.sq_sqrt (μ.nonneg k)]
+
+private theorem full_step (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
+    (w v : FinDist C) :
+    loss μ x y v - loss μ x y w =
+      v.expect (gradient μ x y w) - w.expect (gradient μ x y w) +
+      distanceSq μ x v w := by
+  simp only [loss_eq_simplex, gradient_eq_partialDeriv, distanceSq_eq_norm_sq,
+    SimplexLeastSquares.loss_sub_loss, zero_mul, Finset.sum_const_zero, add_zero]
 
 /-- Exact objective expansion along a feasible simplex segment. -/
 theorem step_eq (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
@@ -54,25 +72,16 @@ theorem step_eq (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     loss μ x y (FinDist.mixture s v w) - loss μ x y w =
       (s : ℝ) * (v.expect (gradient μ x y w) - w.expect (gradient μ x y w)) +
       (s : ℝ)^2 * distanceSq μ x v w := by
-  rw [expect_gradient, expect_gradient]
-  simp only [loss, distanceSq, barycenter, FinDist.expect_mixture, smul_eq_mul,
-    ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro k _
+  have hd : distanceSq μ x (FinDist.mixture s v w) w = (s : ℝ)^2 * distanceSq μ x v w := by
+    simp only [distanceSq, barycenter, FinDist.expect_mixture, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
+  rw [full_step, FinDist.expect_mixture, smul_eq_mul, smul_eq_mul, hd]
   ring
 
 /-- Prediction distance is nonnegative even when rank masses vanish. -/
 theorem distanceSq_nonneg (μ : FinDist K) (x : C → K → ℝ)
     (v w : FinDist C) : 0 ≤ distanceSq μ x v w :=
   Finset.sum_nonneg fun k _ ↦ mul_nonneg (μ.nonneg k) (sq_nonneg _)
-
-private theorem full_step (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
-    (w v : FinDist C) :
-    loss μ x y v - loss μ x y w =
-      v.expect (gradient μ x y w) - w.expect (gradient μ x y w) +
-      distanceSq μ x v w := by
-  have h := step_eq μ x y w v 1
-  simpa using h
 
 /-- The first-order gap bounds loss improvement at any comparison weights. -/
 theorem loss_gap_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
@@ -83,62 +92,27 @@ theorem loss_gap_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
   have hn := distanceSq_nonneg μ x v w
   linarith
 
-private theorem nonneg_slope (A B : ℝ)
-    (h : ∀ s : ℝ, 0 ≤ s → s ≤ 1 → 0 ≤ s * A + s^2 * B) : 0 ≤ A := by
-  by_contra hn
-  have ha : A < 0 := lt_of_not_ge hn
-  let d := |A| + |B| + 1
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hAd : -A ≤ d := by dsimp [d]; linarith [neg_le_abs A, abs_nonneg B]
-  have hBd : B ≤ d := by dsimp [d]; linarith [le_abs_self B, abs_nonneg A]
-  let s := -A / (2 * d)
-  have hs : 0 < s := div_pos (neg_pos.mpr ha) (by positivity)
-  have hs1 : s ≤ 1 := by
-    apply (div_le_iff₀ (by positivity : 0 < 2 * d)).mpr
-    linarith
-  have hsd : s * (2 * d) = -A := by
-    dsimp [s]
-    exact div_mul_cancel₀ _ (ne_of_gt (by positivity : 0 < 2 * d))
-  have hb : s * B ≤ s * d := mul_le_mul_of_nonneg_left hBd hs.le
-  have hh := h s hs.le hs1
-  have hh' : 0 ≤ s * (A + s * B) := by nlinarith [hh]
-  have hh'' : 0 ≤ A + s * B := nonneg_of_mul_nonneg_right hh' hs
-  nlinarith [hsd]
+/-- Pure-vertex inequalities are an exact global optimality certificate. -/
+theorem isFit_iff_gradient_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
+    (w : FinDist C) :
+    IsFit μ x y w ↔ ∀ c, w.expect (gradient μ x y w) ≤ gradient μ x y w c := by
+  rw [isFit_iff_simplex, gradient_eq_partialDeriv]
+  exact SimplexLeastSquares.forall_loss_le_iff fun _ ↦ le_rfl
 
 /-- Every feasible direction has nonnegative first-order loss at an optimum. -/
 theorem IsFit.expect_gradient_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     {w : FinDist C} (hw : IsFit μ x y w) (v : FinDist C) :
     w.expect (gradient μ x y w) ≤ v.expect (gradient μ x y w) := by
-  apply sub_nonneg.mp
-  apply nonneg_slope _ (distanceSq μ x v w)
-  intro s hs hs1
-  have hh := hw (FinDist.mixture ⟨s, hs, hs1⟩ v w)
-  have he := step_eq μ x y w v ⟨s, hs, hs1⟩
-  dsimp only at he
-  linarith
+  have h := v.expect_mono (fun _ ↦ w.expect (gradient μ x y w)) _
+    ((isFit_iff_gradient_le μ x y w).mp hw)
+  rwa [FinDist.expect_const] at h
 
 /-- Objective error controls prediction error relative to any global optimum. -/
 theorem fit_distance_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     (w v : FinDist C) (hv : IsFit μ x y v) :
     distanceSq μ x w v ≤ loss μ x y w - loss μ x y v := by
-  have he := full_step μ x y v w
-  have hg := hv.expect_gradient_le μ x y w
-  linarith
-
-/-- Pure-vertex inequalities are an exact global optimality certificate. -/
-theorem isFit_iff_gradient_le (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
-    (w : FinDist C) :
-    IsFit μ x y w ↔ ∀ c, w.expect (gradient μ x y w) ≤ gradient μ x y w c := by
-  classical
-  constructor
-  · intro hw c
-    simpa only [FinDist.expect_pure] using hw.expect_gradient_le μ x y (FinDist.pure c)
-  · intro h v
-    have hg : w.expect (gradient μ x y w) ≤ v.expect (gradient μ x y w) := by
-      calc
-        _ = v.expect (fun _ ↦ w.expect (gradient μ x y w)) := (v.expect_const _).symm
-        _ ≤ _ := v.expect_mono _ _ h
-    have he := loss_gap_le μ x y w v
-    linarith
+  rw [distanceSq_eq_norm_sq, loss_eq_simplex, loss_eq_simplex]
+  simpa only [zero_mul, Finset.sum_const_zero, add_zero] using
+    SimplexLeastSquares.sq_dist_le ((isFit_iff_simplex μ x y v).mp hv) w
 
 end MathEconLib.Examples.Econometrics.SyntheticDiD.Quantile

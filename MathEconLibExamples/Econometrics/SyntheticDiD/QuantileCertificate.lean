@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
@@ -19,7 +19,7 @@ explicit uniform error bound; these theorems do not certify floating-point outpu
 
 @[expose] public section
 
-open BigOperators MathEconLib.Probability
+open BigOperators MathEconLib.Probability MathEconLib.Statistics
 
 namespace MathEconLib.Examples.Econometrics.SyntheticDiD.Quantile
 
@@ -41,39 +41,30 @@ noncomputable def gap (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     (w : FinDist C) : ℝ :=
   w.expect (gradient μ x y w) - gradient μ x y w (best μ x y w)
 
-private theorem best_le_expect (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
-    (w v : FinDist C) :
-    gradient μ x y w (best μ x y w) ≤ v.expect (gradient μ x y w) := by
-  calc
-    _ = v.expect (fun _ ↦ gradient μ x y w (best μ x y w)) := (v.expect_const _).symm
-    _ ≤ _ := v.expect_mono _ _ (best_le μ x y w)
-
-/-- The gap is always nonnegative. -/
-theorem gap_nonneg (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
-    (w : FinDist C) : 0 ≤ gap μ x y w :=
-  sub_nonneg.mpr (best_le_expect μ x y w w)
+/-- A minimum-gradient donor realizes the infimum in the simplex optimality gap. -/
+theorem gap_eq_simplex (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ) (w : FinDist C) :
+    gap μ x y w = SimplexLeastSquares.gap (fun c ↦ weightedCurve μ (x c))
+      (weightedCurve μ y) (fun _ ↦ 0) (fun _ ↦ 0) w := by
+  rw [gap, SimplexLeastSquares.gap, ← gradient_eq_partialDeriv]
+  exact congrArg (w.expect (gradient μ x y w) - ·) (le_antisymm (le_ciInf (best_le μ x y w))
+    (ciInf_le (Set.finite_range _).bddBelow (best μ x y w)))
 
 /-- The certificate bounds improvement relative to every feasible fit. -/
 theorem loss_gap_le_gap (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     (w v : FinDist C) : loss μ x y w - loss μ x y v ≤ gap μ x y w := by
-  have h := loss_gap_le μ x y w v
-  have hb := best_le_expect μ x y w v
-  unfold gap
-  linarith
+  rw [loss_eq_simplex, loss_eq_simplex, gap_eq_simplex, sub_le_iff_le_add']
+  exact SimplexLeastSquares.loss_le_add_gap (fun _ ↦ le_rfl) v
+
+/-- The gap is always nonnegative. -/
+theorem gap_nonneg (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
+    (w : FinDist C) : 0 ≤ gap μ x y w := by
+  simpa only [sub_self] using loss_gap_le_gap μ x y w w
 
 /-- A vanishing certificate is equivalent to exact global optimality. -/
 theorem isFit_iff_gap_zero (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)
     (w : FinDist C) : IsFit μ x y w ↔ gap μ x y w = 0 := by
-  constructor
-  · intro hw
-    have h := (isFit_iff_gradient_le μ x y w).mp hw (best μ x y w)
-    have hn := gap_nonneg μ x y w
-    unfold gap at hn ⊢
-    linarith
-  · intro hg v
-    have h := loss_gap_le_gap μ x y w v
-    rw [hg] at h
-    linarith
+  rw [isFit_iff_simplex, gap_eq_simplex]
+  exact SimplexLeastSquares.forall_loss_le_iff_gap_eq_zero fun _ ↦ le_rfl
 
 /-- The gap controls prediction distance from every exact optimum. -/
 theorem fit_distance_le_gap (μ : FinDist K) (x : C → K → ℝ) (y : K → ℝ)

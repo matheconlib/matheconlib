@@ -60,21 +60,19 @@ choices in case of ties. The donor prediction is nondecreasing whenever the
 donor curves are. It is a one-dimensional Wasserstein barycenter, which
 generally differs from the quantile of a pooled sample.
 
-**Reuse of the scalar solver.** The existing [least-squares fit](../MathEconLibExamples/Econometrics/SyntheticDiD/Fit.lean)
-optimizes a free intercept. The distributional problem above has no intercept.
-For each rank, form two regression rows by multiplying the predictors and
-target by $+\sqrt{\mu_k}$ and $-\sqrt{\mu_k}$. With ridge zero and residual
-$d_k=\sum_c w_c x_{ck}-y_k$, their loss is
+**Simplex least squares.** Multiply the target and every donor curve at each
+rank $k$ by $\sqrt{\mu_k}$. Write $Y_k=\sqrt{\mu_k}y_k$ and
+$X_{ck}=\sqrt{\mu_k}x_{ck}$. The weighted objective is then
 
 $$
-(a+\sqrt{\mu_k}d_k)^2+(a-\sqrt{\mu_k}d_k)^2
-=2a^2+2\mu_k d_k^2.
+\left\|Y-\sum_c w_c X_c\right\|^2
+=\sum_k \mu_k\left(\sum_c w_c x_{ck}-y_k\right)^2.
 $$
 
-On a nonempty grid the optimum has $a=0$. The two optimization problems
-have precisely the same minimizing donor vectors. This reduction transfers
-the existence proof and the optimality criterion. Implementations can use
-the original weighted loss directly, without physically duplicating data.
+This is [least squares on the simplex](../MathEconLib/Statistics/SimplexLeastSquares.lean)
+with no intercept, linear cost or ridge penalty. A zero-mass rank contributes
+zero for every choice of weights. The shared existence and optimality results
+apply even when the scaled donor curves coincide.
 
 ## Add a fixed-rank DiD restriction
 
@@ -148,7 +146,8 @@ import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileEstimator
 
 open MathEconLib.Examples.Econometrics.SyntheticDiD.Quantile
 
-#check isFit_iff_paired_isFit
+#check loss_eq_simplex
+#check isFit_iff_simplex
 #check exists_averageFit
 #check barycenter_average
 #check contrast_average
