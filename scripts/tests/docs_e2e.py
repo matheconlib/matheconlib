@@ -46,6 +46,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true", help="Replace the reviewed golden files with current output")
     parser.add_argument("--cache-dir", type=Path, help="Reuse a dependency documentation cache directory")
+    parser.add_argument("--tool-builds-dir", type=Path, help="Reuse builds of documentation tools")
     args = parser.parse_args()
     start = time.perf_counter()
     try:
@@ -54,11 +55,14 @@ def main() -> int:
             cache = args.cache_dir
             if cache is None:
                 cache = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="docs-e2e-cache-")))
-            subprocess.run([
+            command = [
                 sys.executable, str(REPO_ROOT / "scripts/build_docs.py"),
                 "--project", str(FIXTURE), "--library", "DocsFixture",
                 "--output-dir", str(output), "--cache-dir", str(cache),
-            ], check=True)
+            ]
+            if args.tool_builds_dir is not None:
+                command += ["--tool-builds-dir", str(args.tool_builds_dir)]
+            subprocess.run(command, check=True)
             built = time.perf_counter()
             signatures = output / "signatures"
             subprocess.run([
