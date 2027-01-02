@@ -13,6 +13,8 @@ public import MathEconLibExamples.AssetPricing.DynamicTrading
 public import MathEconLibExamples.AssetPricing.PortfolioAllocation
 public import MathEconLibExamples.AssetPricing.CovariancePricing
 public import MathEconLibExamples.AssetPricing.InfrastructureBudget
+public import MathEconLibExamples.AssetPricing.MultifactorPricing
+public import MathEconLibExamples.AssetPricing.ResidualDiversification
 public import MathEconLibExamples.AssetPricing.TwoFundFrontier
 public import MathEconLibExamples.Auction.Affiliation.WeightedEvents
 public import MathEconLibExamples.Choice.Optimality
