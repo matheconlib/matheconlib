@@ -134,6 +134,7 @@ import MathEconLibTest.Matching.RandomPreferences
 import MathEconLibTest.Matching.RandomPreferencesUniform
 import MathEconLibTest.Matching.RankPreferences
 import MathEconLibTest.Matching.RankPreferencesDA
+import MathEconLibTest.Matching.RejectionComparison
 import MathEconLibTest.Matching.Relabel
 import MathEconLibTest.Matching.Roommates
 import MathEconLibTest.Matching.SellerParticipation
