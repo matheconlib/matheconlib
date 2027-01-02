@@ -82,6 +82,7 @@ public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
 public import MathEconLibExamples.Welfare.Pareto
+public import MathEconLibExamples.Welfare.ThresholdRotations
 
 /-!
 # Mathematical economics examples
