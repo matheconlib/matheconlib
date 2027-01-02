@@ -44,6 +44,7 @@ import MathEconLibTest.ContractTheory.HiddenAction
 import MathEconLibTest.ContractTheory.HiddenActionExamples
 import MathEconLibTest.ContractTheory.RedundantSignal
 import MathEconLibTest.Decision.Compatibility
+import MathEconLibTest.Decision.DiscreteInvestmentPrice
 import MathEconLibTest.Decision.ExpectedUtility
 import MathEconLibTest.Decision.ExpectedUtilityAPI
 import MathEconLibTest.Decision.RiskAversionExamples
