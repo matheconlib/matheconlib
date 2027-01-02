@@ -59,6 +59,7 @@ public import MathEconLibExamples.GameTheory.MatchingPenniesBestResponses
 public import MathEconLibExamples.GameTheory.MatchingPenniesMinimax
 public import MathEconLibExamples.Macroeconomics.Solow
 public import MathEconLibExamples.Matching.CountingFoundations
+public import MathEconLibExamples.Matching.CycleTruncation
 public import MathEconLibExamples.Matching.DistributiveMarriage
 public import MathEconLibExamples.Matching.Improvements
 public import MathEconLibExamples.Matching.JointPreservation
