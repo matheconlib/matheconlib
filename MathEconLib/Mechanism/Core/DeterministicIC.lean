@@ -28,6 +28,10 @@ completeness, or numerical utility representation.
 * `Mechanism.isDSICWith_iff_isDominant_of_representation`: exact utility representations recover
   the existing dominance predicate.
 * `Mechanism.isExPostICWith_iff_isNash_of_representation`: exact representations recover Nash.
+* `Mechanism.IsDSICWith.comap` and `Mechanism.IsExPostICWith.comap`: forward report transport.
+* `Mechanism.isDSICWith_comap_iff`: reflection with all-player surjectivity.
+* `Mechanism.isExPostICWith_iff_isDSICWith_of_privateValues`: the direct truthful full-product
+  private-values converse.
 
 ## Tags
 
@@ -40,7 +44,7 @@ open MathEconLib.GameTheory
 
 namespace MathEconLib.Mechanism
 
-universe uI uT uA uO uV
+universe uI uT uA uO uV uB
 
 variable {I : Type uI} {T : I → Type uT} {A : I → Type uA} {O : Type uO}
   {V : Type uV} [DecidableEq I]
@@ -106,6 +110,45 @@ theorem isExPostICWith_iff_isNash_of_representation [LE V] (M : Mechanism I A O)
     M.IsExPostICWith R σ ↔ ∀ θ,
       (M.toStrategicGame u θ).IsNash (fun i ↦ σ i (θ i)) :=
   M.toOutcomeGame.isExPostNashWith_iff_isNash_of_representation R u hrep σ
+
+variable {B : I → Type uB}
+
+/-- DSIC pulls back along player-specific report maps preserving intended actions.
+The same fixed true preferences evaluate the complete physical and monetary consequences. -/
+theorem IsDSICWith.comap {M : Mechanism I A O}
+    {R : I → Profile T → (O × (I → ℝ)) → (O × (I → ℝ)) → Prop}
+    {σA : (i : I) → T i → A i} {σB : (i : I) → T i → B i}
+    (h : M.IsDSICWith R σA) (κ : (i : I) → B i → A i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) : (M.comap κ).IsDSICWith R σB :=
+  OutcomeGame.IsDominantStrategyWith.comapActions h κ hσ
+
+/-- Ex-post IC pulls back along report maps preserving the intended action profile.
+Surjectivity is not required for forward transport. -/
+theorem IsExPostICWith.comap {M : Mechanism I A O}
+    {R : I → Profile T → (O × (I → ℝ)) → (O × (I → ℝ)) → Prop}
+    {σA : (i : I) → T i → A i} {σB : (i : I) → T i → B i}
+    (h : M.IsExPostICWith R σA) (κ : (i : I) → B i → A i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) : (M.comap κ).IsExPostICWith R σB :=
+  OutcomeGame.IsExPostNashWith.comapActions h κ hσ
+
+/-- DSIC reflection requires every player's report map to cover its original action carrier,
+including the opponents' arbitrary profiles. Report restriction alone need not reflect DSIC. -/
+theorem isDSICWith_comap_iff (M : Mechanism I A O)
+    (R : I → Profile T → (O × (I → ℝ)) → (O × (I → ℝ)) → Prop)
+    (κ : (i : I) → B i → A i) (hκ : ∀ i, Function.Surjective (κ i))
+    (σA : (i : I) → T i → A i) (σB : (i : I) → T i → B i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) :
+    (M.comap κ).IsDSICWith R σB ↔ M.IsDSICWith R σA :=
+  M.toOutcomeGame.isDominantStrategyWith_comapActions_iff R κ hκ σA σB hσ
+
+/-- Under own-type-dependent consequence comparisons, ex-post IC and DSIC agree for direct
+truthful reporting on the full product domain. No such converse is claimed for indirect intended
+strategies or interdependent comparisons. -/
+theorem isExPostICWith_iff_isDSICWith_of_privateValues (M : DirectMechanism I T O)
+    (R : I → Profile T → (O × (I → ℝ)) → (O × (I → ℝ)) → Prop)
+    (hprivate : ∀ i θ θ', θ i = θ' i → ∀ c d, R i θ c d ↔ R i θ' c d) :
+    M.IsExPostICWith R (fun _ ↦ id) ↔ M.IsDSICWith R (fun _ ↦ id) :=
+  M.toOutcomeGame.isExPostNashWith_iff_isDominantStrategyWith_of_privateValues R hprivate
 
 end MathEconLib.Mechanism
 

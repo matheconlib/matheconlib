@@ -28,6 +28,10 @@ absence of strict improvement alone is insufficient for incomplete preferences.
 * `OutcomeGame.isExPostNashWith_iff`: unilateral comparisons at intended play.
 * `OutcomeGame.IsDominantStrategyWith.isExPostNashWith`: dominance implies ex-post Nash.
 * The representation bridges recover the existing dominance and Nash predicates using only `LE`.
+* Report transport preserves intended play; dominance reflection requires every action map
+  surjective, including opponents' maps.
+* Under own-type-dependent comparisons, direct truthful ex-post Nash and dominance agree on the
+  full product domain. No indirect-strategy converse is asserted.
 
 ## Tags
 
@@ -143,6 +147,67 @@ theorem isExPostNashWith_iff_isNash_of_representation [LE V]
         (fun i ↦ σ i (θ i)) := by
   simp only [isExPostNashWith_iff, StrategicGame.isNash_iff,
     StrategicGame.ofOutcome_payoff, hrep]
+
+variable {B : I → Type*}
+
+/-- Ex-post intended play pulls back along action maps preserving the prescribed profile. -/
+theorem IsExPostNashWith.comapActions {g : OutcomeGame I A X}
+    {R : I → ((i : I) → T i) → X → X → Prop}
+    {σA : (i : I) → T i → A i} {σB : (i : I) → T i → B i}
+    (h : g.IsExPostNashWith R σA) (κ : (i : I) → B i → A i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) :
+    (g.comapActions κ).IsExPostNashWith R σB := by
+  rw [isExPostNashWith_iff] at h ⊢
+  intro θ i b
+  have hm : (fun j ↦ κ j (σB j (θ j))) = (fun j ↦ σA j (θ j)) :=
+    funext fun j ↦ hσ j (θ j)
+  have hu := funext (Function.apply_update κ (fun j ↦ σB j (θ j)) i b)
+  simpa only [comapActions_outcome, hu, hm] using h θ i (κ i b)
+
+/-- Dominant intended actions pull back when the report maps preserve intended play.
+True profiles and outcome comparisons are unchanged. No surjectivity is needed. -/
+theorem IsDominantStrategyWith.comapActions {g : OutcomeGame I A X}
+    {R : I → ((i : I) → T i) → X → X → Prop}
+    {σA : (i : I) → T i → A i} {σB : (i : I) → T i → B i}
+    (h : g.IsDominantStrategyWith R σA) (κ : (i : I) → B i → A i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) :
+    (g.comapActions κ).IsDominantStrategyWith R σB := by
+  rw [isDominantStrategyWith_iff] at h ⊢
+  intro θ i b
+  have hu := funext (Function.apply_update κ b i (σB i (θ i)))
+  simpa only [comapActions_outcome, hu, hσ] using h θ i (fun j ↦ κ j (b j))
+
+/-- Reflection covers every player's actions, including arbitrary opponents' reports.
+Restricting reports alone need not reflect dominance. -/
+theorem isDominantStrategyWith_comapActions_iff (g : OutcomeGame I A X)
+    (R : I → ((i : I) → T i) → X → X → Prop) (κ : (i : I) → B i → A i)
+    (hκ : ∀ i, Function.Surjective (κ i))
+    (σA : (i : I) → T i → A i) (σB : (i : I) → T i → B i)
+    (hσ : ∀ i t, κ i (σB i t) = σA i t) :
+    (g.comapActions κ).IsDominantStrategyWith R σB ↔ g.IsDominantStrategyWith R σA := by
+  refine ⟨?_, fun h ↦ h.comapActions κ hσ⟩
+  intro h
+  rw [isDominantStrategyWith_iff] at h ⊢
+  intro θ i a
+  choose b hb using fun j ↦ hκ j (a j)
+  have hm : (fun j ↦ κ j (b j)) = a := funext hb
+  have hu := funext (Function.apply_update κ b i (σB i (θ i)))
+  simpa only [comapActions_outcome, hu, hσ, hm] using h θ i b
+
+/-- For direct truthful reporting on the full product type domain, own-type-dependent comparisons
+make ex-post Nash equivalent to dominance. This does not cover arbitrary indirect strategies. -/
+theorem isExPostNashWith_iff_isDominantStrategyWith_of_privateValues
+    (g : OutcomeGame I T X) (R : I → ((i : I) → T i) → X → X → Prop)
+    (hprivate : ∀ i θ θ', θ i = θ' i → ∀ x y, R i θ x y ↔ R i θ' x y) :
+    g.IsExPostNashWith R (fun _ ↦ id) ↔ g.IsDominantStrategyWith R (fun _ ↦ id) := by
+  refine ⟨?_, fun h ↦ h.isExPostNashWith⟩
+  intro h
+  rw [isExPostNashWith_iff] at h
+  rw [isDominantStrategyWith_iff]
+  intro θ i a
+  apply (hprivate i (Function.update a i (θ i)) θ (Function.update_self ..) _ _).mp
+  simpa only [id_eq, Function.update_idem, Function.update_eq_self] using
+    h (Function.update a i (θ i)) i (a i)
 
 end MathEconLib.GameTheory.OutcomeGame
 
