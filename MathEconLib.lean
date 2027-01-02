@@ -253,6 +253,7 @@ public import MathEconLib.Pricing.ValueDistribution.UniformPricing
 public import MathEconLib.Pricing.ValueDistribution.UniformPricingGrid
 public import MathEconLib.Pricing.ValueDistribution.VirtualValue
 public import MathEconLib.Probability.FinDist.AffineObservation
+public import MathEconLib.Probability.FinDist.AsymptoticVariance
 public import MathEconLib.Probability.FinDist.Basic
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.ConditionalOn
