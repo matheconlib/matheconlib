@@ -40,13 +40,33 @@ public import MathEconLibExamples.Decision.RiskAversion
 public import MathEconLibExamples.DynamicProgramming.EquipmentReplacement
 public import MathEconLibExamples.DynamicProgramming.Harvest
 public import MathEconLibExamples.Econometrics.AdaptiveGMM
+public import MathEconLibExamples.Econometrics.AlreadyTreated
 public import MathEconLibExamples.Econometrics.BoundedExclusion
 public import MathEconLibExamples.Econometrics.LATE
+public import MathEconLibExamples.Econometrics.DiDAdjustment
+public import MathEconLibExamples.Econometrics.DiDComparison
+public import MathEconLibExamples.Econometrics.DiDConfidence
+public import MathEconLibExamples.Econometrics.DiDEventInference
+public import MathEconLibExamples.Econometrics.DiDEventStudy
+public import MathEconLibExamples.Econometrics.DiDInference
+public import MathEconLibExamples.Econometrics.DiDParallel
+public import MathEconLibExamples.Econometrics.DiDSampling
+public import MathEconLibExamples.Econometrics.DiDStrata
+public import MathEconLibExamples.Econometrics.DiDUnified
+public import MathEconLibExamples.Econometrics.DiDWeighted
 public import MathEconLibExamples.Econometrics.DualRepresentation
 public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
+public import MathEconLibExamples.Econometrics.StaggeredDiD
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Aggregation
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Calendar
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Draw
+public import MathEconLibExamples.Econometrics.StaggeredDiD.EventBridge
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Panel
+public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
+public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
@@ -90,6 +110,17 @@ Concrete economic models illustrate the library's definitions and results.
 
 ## Main statements
 
+* Staggered difference-in-differences identifies cohort effects and their weighted
+  averages under explicit timing, anticipation and parallel-trends assumptions.
+  Using an already-treated control subtracts the change in its own treatment effect.
+  When trends are parallel within covariate strata and controls have support wherever
+  the target has positive mass, a correct control regression or covariate density
+  ratio identifies each effect. With known bounds on unit changes under independent
+  panel sampling, or on whole-block scores under independent sampling of blocks,
+  finite-sample intervals cover the prespecified population contrast. Coverage of the
+  ATT also uses the identification assumptions and, with imperfect adjustments, widens
+  the interval by a bias allowance equal to a weighted sum of products of known error
+  bounds.
 * Matching pennies has a unique mixed Nash equilibrium: Both players randomize uniformly.
 * Matching pennies has no pure Nash equilibrium.
 * Matching pennies and rock paper scissors have minimax value zero; matching pennies' pure security
