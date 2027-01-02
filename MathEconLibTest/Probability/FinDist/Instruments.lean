@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Raphael Coelho. All rights reserved.
+Copyright (c) 2026 Raphael Coelho, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Bo Cowgill
 -/
 module
 
@@ -10,7 +10,8 @@ import MathEconLib
 /-!
 # Public statements for finite instruments
 
-Pin the general vector statement and the sharp scalar bound through `import MathEconLib`.
+Pin the general vector statement, exact scalar range, and sharp unit bound through
+`import MathEconLib`.
 -/
 
 open MathEconLib.Probability
@@ -30,5 +31,12 @@ example [Fintype I] (e : Ω → ℝ) :
       |d.expect (fun ω ↦ z (s ω) * e ω)| = r}
       (∑ i, |d.probEvent {ω | s ω = i} * (d.conditionalOnOrSelf {ω | s ω = i}).expect e|) :=
   d.isGreatest_abs_expect_instrument_mul s e
+
+example [Fintype I] (e : Ω → ℝ) (l u : I → ℝ) (h : l ≤ u) :
+    let a := fun i ↦ d.probEvent {ω | s ω = i} *
+      (d.conditionalOnOrSelf {ω | s ω = i}).expect e
+    (fun z : I → ℝ ↦ d.expect (fun ω ↦ z (s ω) * e ω)) '' Set.Icc l u =
+      Set.Icc (∑ i, min (a i * l i) (a i * u i)) (∑ i, max (a i * l i) (a i * u i)) :=
+  d.image_expect_instrument_mul_Icc s e l u h
 
 end MathEconLibTest.Probability.Instruments
