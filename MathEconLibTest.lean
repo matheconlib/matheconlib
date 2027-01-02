@@ -1,5 +1,6 @@
 import MathEconLibTest.AllPurchase.PricingAxioms
 import MathEconLibTest.AllPurchase.WelfareAxioms
+import MathEconLibTest.AssetPricing.TailMoments
 import MathEconLibTest.Auction.AllPurchaseAccounting
 import MathEconLibTest.Auction.AtomlessTypes
 import MathEconLibTest.Auction.CorrelatedValues
@@ -194,6 +195,7 @@ import MathEconLibTest.Probability.FinDistTotalVariationEvent
 import MathEconLibTest.Probability.FinDistWeightedConditional
 import MathEconLibTest.Probability.FiniteMixturePublicImport
 import MathEconLibTest.Probability.ShortfallSlack
+import MathEconLibTest.Probability.TailAttainment
 import MathEconLibTest.Probability.Uniform
 import MathEconLibTest.RevealedPreference.Basic
 import MathEconLibTest.RevealedPreference.Compatibility
