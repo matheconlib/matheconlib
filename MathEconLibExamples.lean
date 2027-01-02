@@ -50,6 +50,7 @@ public import MathEconLibExamples.Econometrics.LinearIdentification
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
+public import MathEconLibExamples.GameTheory.MarginalOrders
 public import MathEconLibExamples.GameTheory.RockPaperScissors
 public import MathEconLibExamples.GameTheory.RockPaperScissorsMinimax
 public import MathEconLibExamples.GameTheory.SparseClaims
