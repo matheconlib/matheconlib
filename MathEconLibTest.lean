@@ -182,6 +182,7 @@ import MathEconLibTest.Probability.FinDistIncreasingConcave
 import MathEconLibTest.Probability.FinDistKernelCompatibility
 import MathEconLibTest.Probability.FinDistLorenz
 import MathEconLibTest.Probability.FinDistMapPublicImport
+import MathEconLibTest.Probability.FinDistMarkovGain
 import MathEconLibTest.Probability.FinDistMixtureComposition
 import MathEconLibTest.Probability.FinDistMonotoneTransition
 import MathEconLibTest.Probability.FinDistPMFCompatibility
