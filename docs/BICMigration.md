@@ -150,7 +150,13 @@ therefore remains scoped to quasilinear vector/implementability theory.
 - The scalar `toBidderProblem` still describes a fixed marginal menu.
   Conditional correlated menus generally depend on both true type and
   report and do not automatically satisfy the scalar envelope theorem.
-  The all-purchase conditional adapter remains tracked in #212.
+- For correlated all-purchase incentives, `AllPurchaseBidderModel.inducedBayesianGame`
+  uses the monetary mechanism and its resale valuations. Its `conditionalUtility` takes
+  selected opponent beliefs, a true value, a purchase, and a measurable strategy profile.
+  Use the game's conditional-integrability and interim-best-response predicates for
+  equilibrium arguments. The conditional utility against truthful opponents and the
+  truthful BIC predicate agree with their net-cost auction counterparts.
+  [All-purchase conditional API](../MathEconLib/Auction/AllPurchase/Interim.lean).
 
 ### Expected revenue changes meaning
 
@@ -203,8 +209,9 @@ measurable, integrable realized payments. The explicit payment hypotheses on
 Verification uses the full default `lake build`, regenerated and checked
 library/test imports, public API pins, header/whitespace checks, transitive
 standard-only axiom reports, and independent exact arithmetic. See the PR
-for the tested commit and actual results. These checks do not close the
-remaining all-purchase work or the other audit repairs in #214–#217.
+for the tested commit and actual results. The all-purchase follow-up for #212
+has a separate ranking-reversal regression.
+[AllPurchaseConditional.lean](../MathEconLibTest/Auction/AllPurchaseConditional.lean).
 
 `python3 scripts/check-bic-regressions.py` independently checks the finite
 conditional/marginal counterexample arithmetic, realized receipts, and
