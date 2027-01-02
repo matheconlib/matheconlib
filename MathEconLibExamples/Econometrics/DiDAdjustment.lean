@@ -6,6 +6,7 @@ Authors: Victor H. Aguiar
 module
 
 public import MathEconLib.Probability.FinDist.Expect
+import MathEconLibExamples.Econometrics.DualRepresentation
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -20,7 +21,9 @@ already be incorporated into these laws and means. The adjusted contrast is
 `p.expect (a - b)`. Its interpretation as an ATT requires consistency, clean treatment
 windows and conditional parallel trends, which are separate identification premises.
 
-The score decomposition isolates the product of regression and density-ratio errors.
+The score subtracts the adjusted control mean. Its error therefore has the opposite sign
+from the augmented mean error in dual identification. We use the cell moments and weighted
+total from `DualRepresentation` to isolate the product of regression and density-ratio errors.
 Correctness of either nuisance suffices at the population level. One-sided support
 inclusion suffices for the exact finite identities.
 The propensity calculation uses a target prior share strictly between zero and one
@@ -51,14 +54,25 @@ noncomputable def score (p q : FinDist X) (a b r ρ : X → ℝ) : ℝ :=
 noncomputable def remainder (p q : FinDist X) (b r ρ : X → ℝ) : ℝ :=
   ∑ x, (p x - q x * ρ x) * (b x - r x)
 
+open MathEconLib.Examples.Econometrics.DualRepresentation
+
+-- Swapping the candidate and true regressions gives the sign of the DiD remainder.
+private theorem remainder_eq_augmented (p q : FinDist X) (b r ρ : X → ℝ) :
+    remainder p q b r ρ =
+      total p b + total ρ (cellMoments q r - cellMoments q b) - total p r := by
+  rw [Identification.augmented_sub_eq]
+  change _ = ∑ x, p x * (b x - r x) - ∑ x, ρ x * (q x * (b x - r x))
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
+
 /-- The score differs from the target contrast by a product of nuisance errors. -/
 theorem score_eq (p q : FinDist X) (a b r ρ : X → ℝ) :
     score p q a b r ρ = p.expect (a - b) + remainder p q b r ρ := by
-  simp only [score, remainder, FinDist.expect_eq_sum, smul_eq_mul, Pi.sub_apply,
-    FinDist.pmf_eq_coe, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro x _
-  ring
+  rw [remainder_eq_augmented]
+  simp only [score, FinDist.expect_eq_sum, FinDist.pmf_eq_coe, smul_eq_mul, total_apply,
+    cellMoments, LinearMap.coe_mk, AddHom.coe_mk, Pi.sub_apply,
+    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
 
 /-- Every target-supported covariate cell is also represented in the control arm. -/
 def Overlap (p q : FinDist X) : Prop := ∀ x, 0 < p x → 0 < q x
@@ -166,11 +180,13 @@ theorem normalized_propensity_odds_eq (p q : FinDist X) {π : ℝ}
 /-- Under overlap the remainder is the control expectation of two nuisance errors. -/
 theorem remainder_eq_expect (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q) :
     remainder p q b r ρ = q.expect (fun x ↦ (ratio p q x - ρ x) * (b x - r x)) := by
-  simp only [remainder, FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [← balance p q h x]
-  ring
+  have hfactor : total (ratio p q) ∘ₗ cellMoments q = total p :=
+    total_comp_cellMoments fun x ↦ (mul_comm _ _).trans (balance p q h x)
+  rw [remainder_eq_augmented, Identification.augmented_sub_eq_of_comp_eq hfactor]
+  change ∑ x, ratio p q x * (q x * (b x - r x)) - ∑ x, ρ x * (q x * (b x - r x)) = _
+  rw [← Finset.sum_sub_distrib, FinDist.expect_eq_sum]
+  simp only [FinDist.pmf_eq_coe, smul_eq_mul]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
 
 /-- Uniform bounds on both nuisance errors give a product bound on population bias. -/
 theorem abs_remainder_le (p q : FinDist X) (b r ρ : X → ℝ) (h : Overlap p q)
