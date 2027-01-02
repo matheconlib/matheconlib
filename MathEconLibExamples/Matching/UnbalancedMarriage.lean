@@ -28,14 +28,14 @@ namespace MathEconLibExamples.Matching.UnbalancedMarriage
 
 open MathEconLib.Matching MarriageMarket
 
-/-- Men's ranks; higher is better. Men `0` and `1` most prefer the woman with
-their own index. Man `2` ranks woman `1` below staying single. -/
+/-- Men’s preference scores. Larger scores are preferred. For man `2`, the scores
+for woman `0`, woman `1` and `none` are `[2, 0, 1]`, giving ordinal ranks `[1, 3, 2]`. -/
 def manRank (i : Fin 3) : Option (Fin 2) → Fin 3
   | none => if i = 2 then 1 else 0
   | some j => if i = 2 then (if j = 0 then 2 else 0) else if i.val = j.val then 2 else 1
 
-/-- Women's ranks; higher is better. Each woman most prefers the man in
-`{0, 1}` with the other index and ranks man `2` below staying single. -/
+/-- Women’s preference scores. Each woman gives the highest score to the man in
+`{0, 1}` with the other index and scores man `2` below staying single. -/
 def womanRank (j : Fin 2) : Option (Fin 3) → Fin 4
   | none => 1
   | some i => if i = 2 then 0 else if i.val = j.val then 2 else 3

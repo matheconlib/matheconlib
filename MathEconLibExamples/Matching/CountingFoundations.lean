@@ -13,15 +13,16 @@ public import Mathlib.Tactic.FinCases
 # Applications of the marriage counting foundations
 
 These checked applications use the threshold generators, the reservation-cutoff
-transfer lemmas, the equivalences between numeric ranks and market preferences,
+transfer lemmas, the equivalences between preference scores and market preferences,
 and the counting bounds on concrete markets:
 
 * `UnbalancedMarriage.market` (three men, two women, man `2` unmatched in every
   stable matching) gives an infeasible threshold, the generator at an attained
   threshold, a transfer through an acceptable cutoff, and the counting bounds.
-* `cutoffInput` has one man ranking `[0, 1]` (woman `0`, then single) and one
-  woman ranking `[1, 0]`. Moving his cutoff below the originally unacceptable
-  woman creates a new stable matching, so the acceptability assumption of
+* In `cutoffInput` the columns are partner `0` and `none`, in that order.
+  The man's scores `[0, 1]` favor staying single. The woman's scores `[1, 0]`
+  favor matching. Moving his cutoff below the originally unacceptable woman
+  creates a new stable matching, so the acceptability assumption of
   `stable_of_stable_truncateMan` cannot be dropped.
 * `UnmatchedCutoff.market` has one man and two women. Raising his cutoff to
   the woman who rejects him leaves everyone single. That outcome is stable
@@ -174,12 +175,12 @@ def fullMatching : Fin 1 ≃. Fin 1 := PEquiv.refl (Fin 1)
 abbrev movedMarket : MarriageMarket (Fin cutoffInput.men.length) (Fin cutoffInput.men.length) :=
   cutoffInput.market.truncateMan cutoffMan cutoffWoman
 
-/-- The numeric-rank comparison shows that the woman is unacceptable to the man. -/
+/-- The man's score for staying single exceeds his score for the woman. -/
 theorem cutoff_unacceptable : cutoffInput.market.ltM cutoffMan (some cutoffWoman) none := by
   rw [BalancedRankInput.ltM_iff]
   decide
 
-/-- The numeric-rank comparison shows that the man is acceptable to the woman. -/
+/-- The woman's score for the man exceeds her score for staying single. -/
 theorem cutoff_woman_accepts : cutoffInput.market.ltW cutoffWoman none (some cutoffMan) := by
   rw [BalancedRankInput.ltW_iff]
   decide

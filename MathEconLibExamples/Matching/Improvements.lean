@@ -22,15 +22,16 @@ namespace MathEconLibExamples.Matching.Improvements
 
 open MathEconLib.Matching MarriageMarket
 
-/-! ## Preferences given by ranks -/
+/-! ## Preferences given by scores -/
 
-/-- Ranks on `Option Bool`: `none` gets `n`, `some false` gets `f`, `some true` gets `t`. -/
+/-- Preference scores on `Option Bool`.
+`none` gets `n`, `some false` gets `f`, `some true` gets `t`. -/
 def rank (n f t : ℕ) : Option Bool → ℕ
   | none => n
   | some false => f
   | some true => t
 
-/-- The linear order on `Option Bool` induced by an injective rank; larger rank is better. -/
+/-- The linear order on `Option Bool` induced by distinct scores. Larger scores are preferred. -/
 abbrev order (n f t : ℕ) (h : Function.Injective (rank n f t)) : LinearOrder (Option Bool) :=
   LinearOrder.lift' (rank n f t) h
 

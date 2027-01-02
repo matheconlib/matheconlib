@@ -9,7 +9,7 @@ import MathEconLib.Matching.Classical.Marriage
 # Public counting-foundations interface
 
 These clients import only the marriage umbrella. They pin the threshold generators,
-the reservation-cutoff transfer lemmas, the equivalences between numeric ranks
+the reservation-cutoff transfer lemmas, the equivalences between preference scores
 and market preferences, and the counting bounds. Checked applications are in
 `MathEconLibTest.Matching.CountingFoundationsApplications`.
 -/
@@ -112,7 +112,7 @@ section Transfer
 
 variable {M W : Type*} [DecidableEq M] (mkt : MarriageMarket M W)
 
--- The staged numeric rank proofs unfold the tag and key explicitly.
+-- The cutoff comparisons unfold the tag and key explicitly.
 example (pref : LinearOrder (Option W)) (threshold : W) :
     truncationTag pref threshold none = 1 := by
   simp [truncationTag]
@@ -184,7 +184,7 @@ example {μ : M ≃. W} {m : M} {threshold current : W}
 
 end Transfer
 
-/-! ### Numeric ranks and market preferences for equal population sizes -/
+/-! ### Preference scores and market preferences for equal population sizes -/
 
 section Ranks
 
