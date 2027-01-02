@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -14,6 +14,8 @@ public import Mathlib.Data.Set.Restrict
 
 Reindexing the agents preserves both efficiency criteria when every agent is represented.
 Use `S.domRestrict R` to count only agents in `S` while keeping the same outcomes and feasible set.
+For uncertain participation, `forall_isParetoEfficient_domRestrict_iff_of_isUpperSet`
+tests all allowed electorates using one weak-support set per relevant alternative.
 For a feasible action set `C` and an outcome map `f`, compare outcomes on the attainable set
 `f '' C`. If feasibility is given on outcomes instead, use its preimage and check that each
 feasible outcome is attainable.
@@ -85,6 +87,27 @@ theorem isWeaklyParetoEfficient_domRestrict_univ_iff :
     IsWeaklyParetoEfficient ((Set.univ : Set I).domRestrict R) F x ↔
       IsWeaklyParetoEfficient R F x :=
   isWeaklyParetoEfficient_reindex_iff R (r := Subtype.val) fun i ↦ ⟨⟨i, Set.mem_univ i⟩, rfl⟩
+
+/-- Test Pareto efficiency for every electorate in a nonempty upward-closed family `𝒜`.
+For each feasible alternative that strictly benefits someone, it suffices to exclude one
+electorate from `𝒜`: all agents who weakly prefer the alternative. This electorate contains
+every strict beneficiary and every electorate for which the move is a Pareto improvement. -/
+theorem forall_isParetoEfficient_domRestrict_iff_of_isUpperSet {𝒜 : Set (Set I)}
+    (h𝒜 : IsUpperSet 𝒜) (hne : 𝒜.Nonempty) :
+    (∀ A ∈ 𝒜, IsParetoEfficient (A.domRestrict R) F x) ↔
+      x ∈ F ∧ ∀ y ∈ F, (∃ i, (R i).lt x y) → {i | (R i).le x y} ∉ 𝒜 := by
+  constructor
+  · intro h
+    obtain ⟨A, hA⟩ := hne
+    refine ⟨(h A hA).1, ?_⟩
+    rintro y hy ⟨i, hi⟩ hs
+    apply ((isParetoEfficient_iff _ _ _).mp (h _ hs)).2 y hy
+    exact (paretoImprovement_domRestrict_iff R _ x y).mpr ⟨fun _ hj ↦ hj, i, hi.1, hi⟩
+  · rintro ⟨hx, h⟩ A hA
+    refine (isParetoEfficient_iff _ _ _).mpr ⟨hx, fun y hy hxy ↦ ?_⟩
+    obtain ⟨hle, i, _, hi⟩ := (paretoImprovement_domRestrict_iff R A x y).mp hxy
+    have hsub : A ⊆ {j | (R j).le x y} := fun j hj ↦ hle j hj
+    exact h y hy ⟨i, hi⟩ (h𝒜 hsub hA)
 
 variable {R}
 
