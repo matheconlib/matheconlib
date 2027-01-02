@@ -19,6 +19,7 @@ public import MathEconLibExamples.Choice.ProductionLot
 public import MathEconLibExamples.Choice.RetailerSubstitution
 public import MathEconLibExamples.Choice.SerialExpansion
 public import MathEconLibExamples.Choice.SubstituteEnvelope
+public import MathEconLibExamples.Choice.VerificationExpenditure
 public import MathEconLibExamples.Choice.BudgetProject
 public import MathEconLibExamples.Choice.RevolvingCredit
 public import MathEconLibExamples.ComparativeStatics.Topkis
