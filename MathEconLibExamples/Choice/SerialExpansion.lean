@@ -47,8 +47,11 @@ def attainable : Set K :=
   {r | 0 ≤ r ∧ ∃ x : ι → K, (∀ i, 0 ≤ x i) ∧ (∀ i, r ≤ c i + x i) ∧
     ∑ i, p i * x i ≤ B}
 
+/-- The least additional capacity stage `i` needs to support rate `q`. -/
+abbrev shortfall (i : ι) : K := max 0 (q - c i)
+
 /-- Cost of buying exactly the missing capacity at each stage. -/
-def spend : K := ∑ i, p i * max 0 (q - c i)
+def spend : K := ∑ i, p i * shortfall c q i
 
 /-- Even free expansion at some stages preserves the minimum budget formula. -/
 theorem mem_attainable_iff (hp : ∀ i, 0 ≤ p i) :
@@ -59,7 +62,7 @@ theorem mem_attainable_iff (hp : ∀ i, 0 ≤ p i) :
       (max_le (hx i) ?_) (hp i)) hb⟩
     exact sub_le_iff_le_add'.mpr (hr i)
   · rintro ⟨hq, hb⟩
-    exact ⟨hq, fun i ↦ max 0 (q - c i), fun _ ↦ le_max_left _ _,
+    exact ⟨hq, shortfall c q, fun _ ↦ le_max_left _ _,
       fun _ ↦ sub_le_iff_le_add'.mp (le_max_right _ _), hb⟩
 
 /-- Upper bound obtained by allowing one group to use the entire budget. Only
@@ -69,7 +72,7 @@ def bound (s : Finset ι) : K := (B + ∑ i ∈ s, p i * c i) / ∑ i ∈ s, p i
 omit [IsStrictOrderedRing K] in
 /-- Negating capacity and the target turns expansion spending into a weighted shortfall. -/
 theorem loss_neg : WeightedShortfall.loss p (-c) (-q) = spend c p q := by
-  simp only [WeightedShortfall.loss, spend, Pi.neg_apply, neg_sub_neg, max_comm]
+  simp only [WeightedShortfall.loss, spend, shortfall, Pi.neg_apply, neg_sub_neg, max_comm]
 
 omit [Fintype ι] [LinearOrder K] [IsStrictOrderedRing K] in
 /-- Each lower bound on the negated target gives an upper bound on output. -/
@@ -133,7 +136,7 @@ example : (13 : ℚ) ∈ Choice.maximizers (Preference.ofUtility id)
   rw [mem_maximizers_iff _ _ _ _ (by intro i; norm_num) (by intro i; norm_num) (by norm_num)]
   refine ⟨?_, univ, univ_nonempty, ?_⟩
   · rw [mem_attainable_iff _ _ _ _ (by intro i; norm_num)]
-    norm_num [spend, Fintype.sum_bool]
+    norm_num [spend, shortfall, Fintype.sum_bool]
   · norm_num [bound, Fintype.sum_bool]
 
 /- The tight group prices a budget increase: two more units of money buy at most one more

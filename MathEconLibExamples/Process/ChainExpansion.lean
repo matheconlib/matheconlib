@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Choice.Maximizers
+public import MathEconLibExamples.Choice.SerialExpansion
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.NormNum
@@ -23,6 +24,7 @@ are nonnegative. No fixed costs, bypasses or yield losses are modeled.
 namespace MathEconLibExamples.ChainExpansion
 
 open MathEconLib MathEconLib.Preferences
+open MathEconLib.Examples.Choice.SerialExpansion (shortfall)
 
 variable {I : Type*}
 
@@ -31,7 +33,8 @@ def feasible (c : I → ℝ) (q : ℝ) : Set (I → ℝ) :=
   {x | ∀ i, 0 ≤ x i ∧ q ≤ c i + x i}
 
 /-- The stagewise shortfall. -/
-noncomputable def required (c : I → ℝ) (q : ℝ) (i : I) : ℝ := max 0 (q - c i)
+noncomputable def required (c : I → ℝ) (q : ℝ) (i : I) : ℝ :=
+  shortfall c q i
 
 /-- Total investment in additional capacity. -/
 noncomputable def cost [Fintype I] (p x : I → ℝ) : ℝ := ∑ i, p i * x i
@@ -39,7 +42,7 @@ noncomputable def cost [Fintype I] (p x : I → ℝ) : ℝ := ∑ i, p i * x i
 variable {c p x : I → ℝ} {q : ℝ}
 
 theorem feasible_iff : x ∈ feasible c q ↔ ∀ i, required c q i ≤ x i := by
-  simp only [feasible, Set.mem_ofPred_eq, required, max_le_iff, sub_le_iff_le_add']
+  simp only [feasible, Set.mem_ofPred_eq, required, shortfall, max_le_iff, sub_le_iff_le_add']
 
 /-- The canonical plan is feasible even without positive unit prices. -/
 theorem required_feasible (c : I → ℝ) (q : ℝ) : required c q ∈ feasible c q :=

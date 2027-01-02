@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Choice.Maximizers
+public import MathEconLibExamples.Choice.SerialExpansion
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
@@ -24,12 +25,13 @@ One-sided expansion costs at a capacity breakpoint retain all optimal ties.
 namespace MathEconLibExamples.ChainThroughput
 
 open MathEconLib MathEconLib.Preferences
+open MathEconLib.Examples.Choice.SerialExpansion (spend shortfall)
 
 variable {I : Type*} [Fintype I]
 
 /-- Profit after buying exactly the capacity shortfalls. -/
 noncomputable def profit (c p : I → ℝ) (v q : ℝ) : ℝ :=
-  v * q - ∑ i, p i * max 0 (q - c i)
+  v * q - spend c p q
 
 /-- Unit cost saved by slightly lowering throughput. -/
 noncomputable def leftCost (c p : I → ℝ) (q : ℝ) : ℝ :=
@@ -41,15 +43,14 @@ noncomputable def rightCost (c p : I → ℝ) (q : ℝ) : ℝ :=
 
 variable {c p : I → ℝ} {v q r : ℝ}
 
-private theorem bounds (hp : ∀ i, 0 ≤ p i) (h : q ≤ r) :
+private theorem bounds (hp : ∀ i, 0 ≤ p i) (q r : ℝ) :
     rightCost c p q * (r - q) ≤
       (∑ i, p i * max 0 (r - c i)) - ∑ i, p i * max 0 (q - c i) ∧
     (∑ i, p i * max 0 (r - c i)) - (∑ i, p i * max 0 (q - c i)) ≤
       leftCost c p r * (r - q) := by
-  rw [← Finset.sum_sub_distrib, rightCost, leftCost, Finset.sum_mul, Finset.sum_mul]
-  constructor <;> apply Finset.sum_le_sum <;> intro i _ <;>
-    rw [← mul_sub] <;> simp only [ite_mul, zero_mul, max_def] <;>
-    split_ifs <;> nlinarith [hp i]
+  simpa only [WeightedShortfall.loss, rightCost, leftCost, Pi.neg_apply, neg_sub_neg,
+    neg_le_neg_iff, neg_lt_neg_iff, Finset.sum_filter, max_comm] using
+    WeightedShortfall.loss_sub_bounds p (-c) hp (-r) (-q)
 
 /-- Global optimality follows from the two one-sided comparisons. -/
 theorem optimal_of_bounds (hp : ∀ i, 0 ≤ p i) (hq : 0 ≤ q)
@@ -58,11 +59,11 @@ theorem optimal_of_bounds (hp : ∀ i, 0 ≤ p i) (hq : 0 ≤ q)
   rw [Choice.mem_maximizers_ofUtility]
   refine ⟨hq, fun r (h : 0 ≤ r) ↦ ?_⟩
   change profit c p v r ≤ profit c p v q
-  unfold profit
+  unfold profit spend shortfall
   rcases lt_or_ge r q with k | k
-  · nlinarith [(bounds (c := c) hp k.le).2,
+  · nlinarith [(bounds (c := c) hp r q).2,
       mul_le_mul_of_nonneg_right (hl (h.trans_lt k)) (sub_nonneg.mpr k.le)]
-  · nlinarith [(bounds (c := c) hp k).1, mul_le_mul_of_nonneg_right hr (sub_nonneg.mpr k)]
+  · nlinarith [(bounds (c := c) hp q r).1, mul_le_mul_of_nonneg_right hr (sub_nonneg.mpr k)]
 
 /-- Consecutive capacities have a common intervening marginal cost. -/
 private theorem adjacent (p : I → ℝ) (h : q < r)
@@ -77,10 +78,14 @@ private theorem adjacent (p : I → ℝ) (h : q < r)
 private theorem slope (hp : ∀ i, 0 ≤ p i) (h : q < r)
     (gap : ∀ i, q < c i → r ≤ c i) (v : ℝ) :
     profit c p v r - profit c p v q = (v - rightCost c p q) * (r - q) := by
-  have b := bounds (c := c) hp h.le
-  rw [← adjacent p h gap] at b
-  unfold profit
-  linarith [le_antisymm b.1 b.2]
+  have hgap : ∀ i, 0 < p i → -r < (-c) i → -q ≤ (-c) i := by
+    simp only [Pi.neg_apply, neg_lt_neg_iff, neg_le_neg_iff]
+    exact fun i _ hi ↦ le_of_not_gt fun hq ↦ hi.not_ge (gap i hq)
+  have he := (WeightedShortfall.loss_sub_eq_iff p (-c) hp (neg_le_neg h.le)).2 hgap
+  simp only [MathEconLib.Examples.Choice.SerialExpansion.loss_neg, Pi.neg_apply, neg_sub_neg,
+    neg_le_neg_iff, Finset.sum_filter] at he
+  unfold profit rightCost
+  linarith
 
 private theorem previous (c : I → ℝ) (hq : 0 < q) :
     ∃ r ∈ insert (0 : ℝ) (Finset.univ.image c), r < q ∧ ∀ i, r < c i → q ≤ c i := by
@@ -171,7 +176,7 @@ theorem unbounded (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 ≤ p i)
     rw [Finset.sum_mul]
     exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
       (max_le hq (sub_le_self _ (hc i))) (hp i)
-  exact ⟨q, hq, by unfold profit; linarith⟩
+  exact ⟨q, hq, by unfold profit spend shortfall; linarith⟩
 
 /-- Exact existence threshold for a finite profit maximizer. -/
 theorem exists_optimal_iff (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 ≤ p i) :
