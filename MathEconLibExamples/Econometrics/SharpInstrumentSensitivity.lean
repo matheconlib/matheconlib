@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
+Copyright (c) 2026 Tetsuya Kaji, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -28,6 +28,9 @@ most `ε`, the data fit the model exactly when `ε ≥ 1 / 2`, and the sharp ide
 contrast `h 2 - h 0` is then `[6 - 4 * ε, 4 + 4 * ε]`. The lower endpoint uses one of the two
 instrument values and the upper endpoint uses the other, and no single choice of weights gives this
 interval.
+
+With an exact first moment and errors in `[0, δ]` at the other two, the smallest admissible
+allowance is one. At that allowance the contrast is exactly four.
 -/
 
 @[expose] public noncomputable section
@@ -79,25 +82,26 @@ theorem vecMul_firstStage_eq_iff (q : Fin 3 → ℝ) :
   · rintro ⟨h₀, h₁⟩
     refine ⟨?_, ?_, ?_⟩ <;> linarith
 
+private theorem firstStage_mul (h : Fin 3 → ℝ) :
+    firstStage *ᵥ h = ![(h 0 + h 1) / 2, (h 1 + h 2) / 2, (h 1 + h 2) / 2] := by
+  ext z
+  fin_cases z <;> simp [firstStage, mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+
 /-- Some structural function fits the data exactly when `ε ≥ 1 / 2`. For smaller bounds, the two
 instrument values with the same first stage contradict each other: the difference of their moments,
 with weights `(0, 1, -1)`, eliminates the structural function and equals `-1`, so `1 ≤ 2 * ε`. -/
 theorem exists_fit_iff (ε : ℝ) :
     (∃ h : Fin 3 → ℝ, ∀ z, |means z - (firstStage *ᵥ h) z| ≤ ε) ↔ 1 / 2 ≤ ε := by
-  have hm (h : Fin 3 → ℝ) :
-      firstStage *ᵥ h = ![(h 0 + h 1) / 2, (h 1 + h 2) / 2, (h 1 + h 2) / 2] := by
-    ext z
-    fin_cases z <;> simp [firstStage, mulVec, dotProduct, Fin.sum_univ_three] <;> ring
   constructor
   · intro hf
     have hε : 0 ≤ ε := hf.elim fun _ h => (abs_nonneg _).trans (h 0)
     have := (exists_abs_sub_le_iff_forall_dotProduct (A := firstStage.mulVecLin)
       (r := fun _ => ε) fun _ => hε).mp hf ![0, 1, -1] fun h => by
-        rw [mulVecLin_apply, hm]; simp [dotProduct, Fin.sum_univ_three]
+        rw [mulVecLin_apply, firstStage_mul]; simp [dotProduct, Fin.sum_univ_three]
     norm_num [means, dotProduct, Fin.sum_univ_three] at this
     linarith
   · refine fun hε => ⟨![2, 0, 7], fun z => le_trans ?_ hε⟩
-    rw [hm]
+    rw [firstStage_mul]
     fin_cases z <;> norm_num [means, abs_le]
 
 /-- The sharp identified set of the contrast when the data fit the model. -/
@@ -135,5 +139,55 @@ theorem four_mul_le_radius {ε : ℝ} (hε : 0 ≤ ε) (q : Fin 3 → ℝ)
   refine mul_le_mul_of_nonneg_right ?_ hε
   simp only [Fin.sum_univ_three, h₀, abs_neg, Nat.abs_ofNat]
   linarith [le_abs_self (q 1), le_abs_self (q 2)]
+
+/-- The first instrument is valid. At the other two values the direct effect lies in
+`[0, δ]`. One linear combination eliminates the common structural mean and leaves a
+difference of one, so feasibility requires an allowance of at least one. -/
+theorem exists_oneSided_fit_iff {δ : ℝ} (hδ : 0 ≤ δ) :
+    (∃ h : Fin 3 → ℝ, means - firstStage.mulVecLin h ∈ Set.Icc 0 ![0, δ, δ]) ↔ 1 ≤ δ := by
+  have hu : (0 : Fin 3 → ℝ) ≤ ![0, δ, δ] := by
+    intro i
+    fin_cases i <;> simp [hδ]
+  constructor
+  · intro hf
+    have hc := (exists_sub_mem_Icc_iff_forall_dotProduct
+      (A := firstStage.mulVecLin) (p := means) hu).mp hf ![0, -1, 1] fun h ↦ by
+        rw [mulVecLin_apply, firstStage_mul]
+        simp [dotProduct, Fin.sum_univ_three]
+    have hn : -δ ≤ 0 := neg_nonpos.mpr hδ
+    have hbound := hc.2
+    simp [means, dotProduct, Fin.sum_univ_three, max_eq_left hn, max_eq_right hδ] at hbound
+    linarith only [hbound]
+  · intro h
+    refine ⟨![2, 0, 6], ?_⟩
+    rw [mulVecLin_apply, firstStage_mul]
+    constructor <;> intro i <;> fin_cases i <;> norm_num [means] <;> linarith
+
+/-- Directional violations give the interval `[6 - 2δ, 4]`. Below the fit threshold this
+interval is empty. At the threshold it identifies the contrast despite the redundant rows. -/
+theorem oneSided_contrast_identifiedSet {δ : ℝ} (hδ : 0 ≤ δ) :
+    identifiedSet (Set.univ ×ˢ Set.Icc 0 ![0, δ, δ])
+        (fun m ↦ firstStage.mulVecLin m.1 + m.2) (fun m ↦ total ![-1, 0, 1] m.1) means =
+      Set.Icc (6 - 2 * δ) 4 := by
+  have hu : (0 : Fin 3 → ℝ) ≤ ![0, δ, δ] := by
+    intro i
+    fin_cases i <;> simp [hδ]
+  ext t
+  constructor
+  · intro ht
+    have hb (q : Fin 3 → ℝ) (hq : q ᵥ* firstStage = ![-1, 0, 1]) :=
+      ((mem_identifiedSet_Icc_iff_and (A := firstStage.mulVecLin)
+        (L := total ![-1, 0, 1]) (p := means) (t := t) hu).mp ht).2 q
+          (fun b ↦ by rw [mulVecLin_apply, dotProduct_mulVec, hq]; rfl)
+    have h₁ := (hb ![-2, 2, 0] ((vecMul_firstStage_eq_iff _).mpr (by norm_num))).1
+    have h₂ := (hb ![-2, 0, 2] ((vecMul_firstStage_eq_iff _).mpr (by norm_num))).2
+    have hn : 0 ≤ 2 * δ := mul_nonneg zero_le_two hδ
+    norm_num [means, dotProduct, Fin.sum_univ_three, min_eq_left hn, max_eq_right hn] at h₁ h₂
+    exact ⟨by linarith, by linarith⟩
+  · rintro ⟨hl, hu'⟩
+    refine mem_identifiedSet_add_error.mpr ⟨![2, 0, t + 2], ?_, ?_⟩
+    · rw [mulVecLin_apply, firstStage_mul]
+      constructor <;> intro i <;> fin_cases i <;> norm_num [means] <;> linarith
+    · norm_num [total_apply, Fin.sum_univ_three]
 
 end MathEconLib.Examples.Econometrics.SharpInstrumentSensitivity

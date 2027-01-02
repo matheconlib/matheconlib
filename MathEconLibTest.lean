@@ -57,6 +57,7 @@ import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
 import MathEconLibTest.Econometrics.DualRepresentation
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
+import MathEconLibTest.Econometrics.Identification.AsymmetricSensitivity
 import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.Econometrics.Identification.LinearSensitivity
 import MathEconLibTest.Econometrics.SharpInstrumentSensitivity

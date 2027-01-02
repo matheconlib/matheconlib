@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
+Copyright (c) 2026 Tetsuya Kaji, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -43,4 +43,28 @@ example {ε t : ℝ} (hε₀ : 1 / 2 ≤ ε) (hε : ε < 3 / 2) (ht : t ∈ cont
 /-- A zero contrast fits the data at the error bound `3 / 2`. -/
 example : (0 : ℝ) ∈ contrasts (3 / 2) := by
   rw [contrasts, contrast_identifiedSet (by norm_num)]
+  norm_num
+
+private noncomputable abbrev oneSidedContrasts (δ : ℝ) : Set ℝ :=
+  identifiedSet (Set.univ ×ˢ Set.Icc 0 ![0, δ, δ])
+    (fun m ↦ firstStage.mulVecLin m.1 + m.2)
+    (fun m ↦ DualRepresentation.total ![-1, 0, 1] m.1) means
+
+-- With one-sided errors the data fail to fit at the symmetric threshold.
+example : ¬ ∃ h : Fin 3 → ℝ, means - firstStage.mulVecLin h ∈
+    Set.Icc 0 ![0, 1/2, 1/2] := by
+  rw [exists_oneSided_fit_iff (by norm_num)]
+  norm_num
+
+example : oneSidedContrasts (1/2) = ∅ := by
+  rw [oneSidedContrasts, oneSided_contrast_identifiedSet (by norm_num)]
+  exact Set.Icc_eq_empty_of_lt (by norm_num)
+
+-- At the first compatible allowance, the contrast is point identified.
+example : oneSidedContrasts 1 = {4} := by
+  rw [oneSidedContrasts, oneSided_contrast_identifiedSet (by norm_num)]
+  norm_num
+
+example : oneSidedContrasts 2 = Set.Icc 2 4 := by
+  rw [oneSidedContrasts, oneSided_contrast_identifiedSet (by norm_num)]
   norm_num
