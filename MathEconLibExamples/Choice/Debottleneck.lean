@@ -66,6 +66,21 @@ theorem rate_spec :
     rw [ha, bound_neg, loss_neg, neg_le_neg_iff] at h
     exact h.mp ((mem_attainable_iff c p B q hp₀).mp hq).2
 
+/-- A nonempty tight group consists of all stages that need expansion and any subset
+of the stages whose installed capacity equals the optimal rate. -/
+theorem rate_eq_bound_iff {s : Finset ι} (hs : s.Nonempty) :
+    rate c p B = bound c p B s ↔
+      (∀ i, c i < rate c p B → i ∈ s) ∧ (∀ i ∈ s, c i ≤ rate c p B) := by
+  let q := rate c p B
+  have he : WeightedShortfall.loss p (-c) (-q) = B :=
+    (loss_neg c p q).trans (rate_spec c p B hc hp hB).2.1
+  have h := WeightedShortfall.bound_eq_iff p (-c) B (-q) (sum_pos (fun i _ ↦ hp i) hs)
+  rw [bound_neg, neg_inj, eq_comm] at h
+  change q = bound c p B s ↔ _
+  rw [h]
+  conv_lhs => rw [← he, WeightedShortfall.sum_eq_loss_iff _ _ _ (fun i ↦ (hp i).le)]
+  simp only [Pi.neg_apply, neg_lt_neg_iff, neg_le_neg_iff, hp, true_implies, q]
+
 /-- The unique nonnegative plan supporting the computed rate within budget. -/
 theorem plan_iff (x : ι → K) :
     ((∀ i, 0 ≤ x i) ∧ (∀ i, rate c p B ≤ c i + x i) ∧ ∑ i, p i * x i ≤ B) ↔
@@ -93,6 +108,27 @@ example :
       rate c p 8 = 14 ∧ additions c p 8 2 = 0 ∧
       rate c p 14 = 16 ∧ additions c p 14 2 = 2 := by
   decide +kernel
+
+/-- At budget eight both the first two stages and the full line certify optimality. -/
+example :
+    let c : Fin 3 → ℚ := fun i ↦ if i = 2 then 14 else 10
+    let p : Fin 3 → ℚ := fun _ ↦ 1
+    rate c p 8 = bound c p 8 {0, 1} ∧ rate c p 8 = bound c p 8 univ := by
+  intro c p
+  have hc : ∀ i, 0 ≤ c i := by
+    dsimp only [c]
+    decide +kernel
+  have hp : ∀ i, 0 < p i := by
+    dsimp only [p]
+    decide +kernel
+  have hB : (0 : ℚ) ≤ 8 := by decide +kernel
+  constructor
+  · apply (rate_eq_bound_iff c p 8 hc hp hB (by decide : ({0, 1} : Finset (Fin 3)).Nonempty)).2
+    dsimp only [c, p]
+    decide +kernel
+  · apply (rate_eq_bound_iff c p 8 hc hp hB univ_nonempty).2
+    dsimp only [c, p]
+    decide +kernel
 
 /-- With prices one and three, an extra half unit at each stage costs two. -/
 example :
