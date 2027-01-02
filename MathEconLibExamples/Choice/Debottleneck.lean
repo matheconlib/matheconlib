@@ -40,7 +40,7 @@ def rate : K := bound c p B (affordable c p B)
 /-- Additional physical capacity to buy at each stage. -/
 def additions : ι → K :=
   let q := rate c p B
-  fun i ↦ max 0 (q - c i)
+  shortfall c q
 
 variable [Nonempty ι] (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 < p i) (hB : 0 ≤ B)
 
