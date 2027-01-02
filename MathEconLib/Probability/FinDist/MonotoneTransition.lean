@@ -53,16 +53,27 @@ theorem monotone_expect_iff_stochasticLE_rows {ι : Type*} [Preorder ι]
   · intro h u hu i j hij
     exact stochasticLE_toMeasure_iff_expect_le.1 (h i j hij) u hu
 
+/-- Finite mixtures with common weights preserve stochastic dominance when the comparison
+holds on each row of positive weight. -/
+theorem stochasticLE_toMeasure_finMixture_of_pos {ι : Type*} [Fintype ι]
+    (d : FinDist ι) {P Q : ι → FinDist α}
+    (h : ∀ i, 0 < d.pmf i → StochasticLE (P i).toMeasure (Q i).toMeasure) :
+    StochasticLE (finMixture d P).toMeasure (finMixture d Q).toMeasure := by
+  rw [stochasticLE_toMeasure_iff_expect_le]
+  intro u hu
+  rw [expect_finMixture, expect_finMixture]
+  refine d.expect_mono_of_support _ _ fun i hi ↦ ?_
+  have hpos : 0 < d.pmf i := by
+    simpa only [support, Finset.mem_filter, Finset.mem_univ, true_and] using hi
+  exact stochasticLE_toMeasure_iff_expect_le.1 (h i hpos) u hu
+
 /-- Finite mixtures with common weights preserve rowwise stochastic dominance.
 The mixing index need not carry an order or a measurable space. -/
 theorem stochasticLE_toMeasure_finMixture {ι : Type*} [Fintype ι]
     (d : FinDist ι) {P Q : ι → FinDist α}
     (h : ∀ i, StochasticLE (P i).toMeasure (Q i).toMeasure) :
-    StochasticLE (finMixture d P).toMeasure (finMixture d Q).toMeasure := by
-  rw [stochasticLE_toMeasure_iff_expect_le]
-  intro u hu
-  rw [expect_finMixture, expect_finMixture]
-  exact d.expect_mono _ _ (fun i ↦ stochasticLE_toMeasure_iff_expect_le.1 (h i) u hu)
+    StochasticLE (finMixture d P).toMeasure (finMixture d Q).toMeasure :=
+  stochasticLE_toMeasure_finMixture_of_pos d fun i _ ↦ h i
 
 /-- A stochastically increasing transition preserves stochastic dominance of the initial laws.
 The source and destination types can differ. -/
