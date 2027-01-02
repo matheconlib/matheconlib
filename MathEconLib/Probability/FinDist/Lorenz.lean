@@ -5,7 +5,7 @@ Authors: Michel Hua, Sven Hardy Benson
 -/
 module
 
-public import MathEconLib.Probability.FinDist.ConditionalOn
+public import MathEconLib.Probability.FinDist.EventCutoff
 public import MathEconLib.Probability.FinDist.Expect
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Algebra.Monoid
@@ -370,30 +370,8 @@ theorem mul_sub_expect_hinge_le_bottomMass {p : ℝ} (hp : p ∈ Set.Icc (0 : �
 payoff threshold. These two masses delimit the fraction that may be taken from a tie. -/
 theorem exists_bottomMass_cutoff {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     ∃ t : ℝ, d.probEvent {a | f a < t} ≤ p ∧ p ≤ d.probEvent {a | f a ≤ t} := by
-  classical
-  have : Nonempty α := ⟨d.exists_pmf_pos.choose⟩
-  let reachesMass := Finset.univ.filter (fun a ↦ p ≤ d.probEvent {b | f b ≤ f a})
-  have hReachesMass : reachesMass.Nonempty := by
-    obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image Finset.univ f Finset.univ_nonempty
-    have hEvent : d.probEvent {b | f b ≤ f a} = 1 := by
-      have hall (b : α) : f b ≤ f a := hmax b (Finset.mem_univ b)
-      simp [probEvent_eq_sum_ite, hall]
-    exact ⟨a, Finset.mem_filter.mpr ⟨ha, hEvent ▸ hp.2⟩⟩
-  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image reachesMass f hReachesMass
-  refine ⟨f a, ?_, (Finset.mem_filter.mp ha).2⟩
-  let below := Finset.univ.filter (fun b ↦ f b < f a)
-  by_cases hBelow : below.Nonempty
-  · obtain ⟨b, hb, hmax⟩ := Finset.exists_max_image below f hBelow
-    have hlt : f b < f a := (Finset.mem_filter.mp hb).2
-    have hle : d.probEvent {c | f c < f a} ≤ d.probEvent {c | f c ≤ f b} :=
-      d.probEvent_mono fun c hc ↦ hmax c (Finset.mem_filter.mpr ⟨Finset.mem_univ c, hc⟩)
-    by_contra! hmass
-    have hb' : b ∈ reachesMass :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ b, hmass.le.trans hle⟩
-    exact hlt.not_ge (hmin b hb')
-  · have hnone (b : α) : ¬f b < f a :=
-      fun hb ↦ hBelow ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩⟩
-    simpa [probEvent_eq_sum_ite, hnone] using hp.1
+  obtain ⟨a, _, hlo, hhi, _⟩ := d.exists_probEvent_cutoff_on_support f hp
+  exact ⟨f a, hlo, hhi⟩
 
 /-- **Fractional cutoff.** When the mass strictly below `t` is at most `p`, and the
 mass weakly below it is at least `p`, the bottom mass is the affine cutoff formula.
