@@ -43,6 +43,21 @@ example (s : Bool → ℝ) :
   intro i j hi hj _
   cases i <;> cases j <;> simp_all [d]
 
+-- Changing a source-null label is invisible under the pooled source law.
+-- Under another population's label weights, the same change need not vanish.
+example (ν : FinDist K) (k₀ : K) (h : (μ.map c).pmf k₀ = 0) (δ : ℝ) :
+    let P := fun k ↦ (μ.conditionalOnOrSelf {j | c j = k}).expect p
+    let shift := fun k ↦ if k = k₀ then δ else 0
+    (μ.map c).expect (P + shift) = μ.expect p ∧
+      ν.expect (P + shift) - ν.expect P = ν.pmf k₀ * δ := by
+  intro P shift
+  have changeMean (d : FinDist K) : d.expect shift = d.pmf k₀ * δ := by
+    simp [shift, FinDist.expect_eq_sum, smul_eq_mul]
+  have mean : (μ.map c).expect P = μ.expect p := μ.expect_fiberMean c p
+  rw [FinDist.expect_add, mean, changeMean, h, zero_mul, add_zero,
+    FinDist.expect_add, changeMean, add_sub_cancel_left]
+  exact ⟨rfl, rfl⟩
+
 example (hr : 0 < μ.expect p) (hu : μ.expect p < 1) :
     let r := μ.expect p
     let P := fun k ↦ (μ.conditionalOnOrSelf {j | c j = k}).expect p
