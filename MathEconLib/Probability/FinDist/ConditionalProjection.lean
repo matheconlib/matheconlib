@@ -67,6 +67,28 @@ theorem IsFiberMean.expect_mul_residual_eq_zero (hm : d.IsFiberMean g Y m) (b : 
   rintro ⟨j, hj⟩
   simpa only [k, Set.rangeFactorization, Subtype.mk.injEq] using hz j
 
+/-- Two versions of a report mean agree at each positive-probability report. -/
+theorem IsFiberMean.eq_of_pos (hm : d.IsFiberMean g Y m) (hn : d.IsFiberMean g Y n)
+    (j : G) (hj : 0 < d.probEvent {i | g i = j}) : m j = n j :=
+  (hm j hj).symm.trans (hn j hj)
+
+/-- A predictor is a conditional mean exactly when its error is orthogonal to every
+signed function of the report. Testing the indicator of each cell suffices. -/
+theorem isFiberMean_iff :
+    d.IsFiberMean g Y m ↔
+      ∀ b : G → ℝ, d.expect (fun i ↦ b (g i) * (Y i - m (g i))) = 0 := by
+  refine ⟨fun hm ↦ hm.expect_mul_residual_eq_zero, ?_⟩
+  intro h j hj
+  have hz := h (fun r ↦ if r = j then 1 else 0)
+  have he := d.probEvent_smul_expect_conditionalOnOrSelf {i | g i = j}
+    (fun i ↦ Y i - m (g i))
+  rw [← d.conditionalOn_eq_conditionalOnOrSelf _ hj, expect_sub,
+    d.expect_conditionalOn_of_forall_mem _ hj (f := fun i ↦ m (g i)) (c := m j)
+      (fun i hi ↦ congrArg m hi), smul_eq_mul] at he
+  have hzero := he.trans (by simpa only [ite_mul, one_mul, zero_mul, Set.mem_ofPred_eq] using hz :
+    d.expect (fun i ↦ if g i = j then Y i - m (g i) else 0) = 0)
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left hj.ne')
+
 /-- A report-dependent weight pairs equally with the outcome and its report mean. -/
 theorem IsFiberMean.expect_mul_eq (hm : d.IsFiberMean g Y m) (b : G → ℝ) :
     d.expect (fun i ↦ b (g i) * Y i) = d.expect (fun i ↦ b (g i) * m (g i)) := by
@@ -116,6 +138,15 @@ theorem expect_sq_sub_eq_zero_iff (d : FinDist Ω) (f h : Ω → ℝ) :
     · simp [he i hi]
 
 variable [DecidableEq H] {p : H → ℝ}
+
+/-- **Tower property.** A coarse prediction is a report mean of the fine prediction
+exactly when it is a report mean of the original outcome. Null cells are unrestricted. -/
+theorem IsFiberMean.tower_iff (hm : d.IsFiberMean g Y m) (k : G → H) :
+    d.IsFiberMean (k ∘ g) (m ∘ g) p ↔ d.IsFiberMean (k ∘ g) Y p := by
+  rw [isFiberMean_iff, isFiberMean_iff]
+  apply forall_congr'
+  intro b
+  exact iff_of_eq (congrArg (· = 0) (hm.weighted_residual (p ∘ k) (b ∘ k)).symm)
 
 /-- The increase in the second moment of the prediction under refinement equals
 the expected squared change in predictions. -/
