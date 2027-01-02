@@ -7,9 +7,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: write
-  actions: read
+permissions: {}
 
 concurrency:
   # A newer push to a PR supersedes its in-progress run
@@ -17,7 +15,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  content-checks:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      route: ${{ steps.classify.outputs.route }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify changes against the PR base
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          classifier="$RUNNER_TEMP/classify-pr-content.py"
+          result="$RUNNER_TEMP/content-route"
+          # Run the classifier from the protected base, including when the PR
+          # itself changes the classifier. Older bases take the full route.
+          if git show "$BASE_SHA:scripts/classify-pr-content.py" > "$classifier" 2>/dev/null &&
+            python3 "$classifier" "$BASE_SHA" "$GITHUB_SHA" "$HEAD_SHA" > "$result"; then
+            cat "$result" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Base classifier unavailable. Running full Lean CI.'
+            echo 'route=full' >> "$GITHUB_OUTPUT"
+          fi
+          status=0
+          git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- \
+            .github/workflows/lean_action_ci.yaml \
+            scripts/classify-pr-content.py scripts/tests/test_classify_pr_content.py \
+            scripts/check-content-links.cjs scripts/tests/test_content_links.cjs \
+            website/package.json website/package-lock.json || status=$?
+          if [[ "$status" == 1 ]]; then
+            echo 'test_helpers=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test content classification
+        if: steps.classify.outputs.test_helpers == 'true'
+        run: python3 scripts/tests/test_classify_pr_content.py
+      - name: Set up Node.js
+        if: steps.classify.outputs.test_helpers == 'true' || contains(fromJSON('["website","prose","both"]'), steps.classify.outputs.route)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install content check dependencies
+        if: steps.classify.outputs.test_helpers == 'true' || contains(fromJSON('["website","prose","both"]'), steps.classify.outputs.route)
+        working-directory: website
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test the Markdown link checker
+        if: steps.classify.outputs.test_helpers == 'true'
+        run: node --test scripts/tests/test_content_links.cjs
+      - name: Build the website
+        if: steps.classify.outputs.route == 'website' || steps.classify.outputs.route == 'both'
+        working-directory: website
+        run: npm run build
+      - name: Check Markdown links
+        if: steps.classify.outputs.route == 'prose' || steps.classify.outputs.route == 'both'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PROSE_FILES: ${{ steps.classify.outputs.prose_files }}
+        run: |
+          checker="$RUNNER_TEMP/check-content-links.cjs"
+          git show "$BASE_SHA:scripts/check-content-links.cjs" > "$checker"
+          node "$checker" "$PROSE_FILES"
+
+  lean-build:
+    needs: content-checks
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.base_ref != 'main' || (needs.content-checks.result == 'success' && needs.content-checks.outputs.route == 'full')) }}
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-latest
     outputs:
       revision: ${{ steps.revision.outputs.revision }}
@@ -206,6 +279,46 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 90
+
+  # Keep the required check name on both routes. A failed content check must
+  # fail build even when the Lean job was intentionally skipped.
+  build:
+    needs: [content-checks, lean-build]
+    if: ${{ always() }}
+    permissions: {}
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ needs.lean-build.outputs.revision }}
+      docs: ${{ needs.lean-build.outputs.docs }}
+    steps:
+      - name: Require the selected checks to pass
+        env:
+          IS_MAIN_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+          CONTENT: ${{ needs.content-checks.result }}
+          ROUTE: ${{ needs.content-checks.outputs.route }}
+          LEAN: ${{ needs.lean-build.result }}
+        run: |
+          if [[ "$IS_MAIN_PR" == true ]]; then
+            if [[ "$CONTENT" != success ]]; then
+              echo "::error::Content checks ended with $CONTENT."
+              exit 1
+            fi
+            case "$ROUTE" in
+              website|prose|both)
+                if [[ "$LEAN" != skipped ]]; then
+                  echo "::error::Unexpected Lean check status on the content route: $LEAN."
+                  exit 1
+                fi
+                exit 0
+                ;;
+              full) ;;
+              *) echo "::error::Missing or unknown content route."; exit 1 ;;
+            esac
+          fi
+          if [[ "$LEAN" != success ]]; then
+            echo "::error::Lean checks ended with $LEAN."
+            exit 1
+          fi
 
   # Advisory: documentation and publication failures are reported here without
   # failing the library build. Keep this job out of required checks.

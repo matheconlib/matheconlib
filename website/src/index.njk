@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MathEconLib</title>
-<meta name="description" content="MathEconLib is building shared Lean 4 foundations for research and applications in economics.">
+<meta name="description" content="{{ homepage.description | escape }}">
 <link rel="canonical" href="{{ site.url }}/">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MathEconLib">
-<meta property="og:description" content="Machine-checked mathematical economics.">
+<meta property="og:description" content="{{ homepage.tagline | escape }}">
 <meta property="og:url" content="{{ site.url }}/">
 <meta property="og:site_name" content="MathEconLib">
 <meta name="twitter:card" content="summary">
@@ -167,8 +167,8 @@
 
   <main id="top">
     <h1 id="about">MathEconLib</h1>
-    <p class="tagline">Machine-checked mathematical economics.</p>
-    <p class="lede">MathEconLib is an effort to build a shared formal foundation in Lean 4 for research and applications in economics. Co-founded by academic economists and <a href="https://axiommath.ai/">Axiom Math</a> in 2026.</p>
+    <p class="tagline">{{ homepage.tagline | escape }}</p>
+    <p class="lede">{{ homepage.summary | escape }} Co-founded by academic economists and <a href="https://axiommath.ai/">Axiom Math</a> in 2026.</p>
     <h2 id="research">Use existing theorems to prove new ones</h2>
     <p>MathEconLib provides shared definitions and reusable results that scholars and practitioners can apply and extend. Researchers can use these building blocks to refine existing economic frameworks, assemble new ones, and prove results about preferences, incentives, equilibrium, dynamics, identification, estimation, and inference.</p>
     <p>Library definitions and theorems support many economic models. Lean tracks the assumptions each proof relies on.</p>
@@ -214,22 +214,9 @@
     <h3>Core contributors</h3>
     <p>Alphabetical.</p>
     <ul class="people">
-      <li>Victor H. Aguiar<span class="aff">Simon Fraser University</span><a class="handle" href="https://github.com/vaguiarl">@vaguiarl</a></li>
-      <li>Sven Hardy Benson<span class="aff">Independent researcher</span><a class="handle" href="https://github.com/Svyable">@Svyable</a></li>
-      <li>Ruiz Chen<span class="aff">Axiom Math</span><a class="handle" href="https://github.com/Ruizsolveall">@Ruizsolveall</a></li>
-      <li>Bo Cowgill<span class="aff">University of Toronto</span><a class="handle" href="https://github.com/bocowgill">@bocowgill</a></li>
-      <li>Piotr Dworczak<span class="aff">University of Cologne; Northwestern University; GRAPE</span><a class="handle" href="https://pdworczak.com/">Profile</a></li>
-      <li>Ben Eltschig<span class="aff">Axiom Math</span><a class="handle" href="https://github.com/peabrainiac">@peabrainiac</a></li>
-      <li>Nikhil Garg<span class="aff">Cornell Tech and Cornell University</span><a class="handle" href="https://gargnikhil.com/">Profile</a></li>
-      <li>Ziv Hellman<span class="aff">Bar-Ilan University</span><a class="handle" href="https://econ.biu.ac.il/en/hellman">Profile</a></li>
-      <li>Michel Hua<span class="aff">Independent researcher</span><a class="handle" href="https://github.com/mycaule">@mycaule</a></li>
-      <li>Scott Duke Kominers<span class="aff">Harvard University and a16z crypto</span><a class="handle" href="https://github.com/scduko">@scduko</a></li>
-      <li>Moran Koren<span class="aff">Ben-Gurion University</span><a class="handle" href="https://github.com/morankor">@morankor</a></li>
-      <li>Jingyuan Li<span class="aff">Lingnan University</span><a class="handle" href="https://github.com/jingyuanli-hk">@jingyuanli-hk</a></li>
-      <li>Daniel Lyng<span class="aff">Princeton University</span><a class="handle" href="https://github.com/danlyng">@danlyng</a></li>
-      <li>Ken Ono<span class="aff">Axiom Math; University of Virginia (on leave)</span><a class="handle" href="https://uva.theopenscholar.com/ken-ono">Profile</a></li>
-      <li>Arthur Freitas Ramos<span class="aff">Microsoft</span><a class="handle" href="https://github.com/Arthur742Ramos">@Arthur742Ramos</a></li>
-      <li>Jujian Zhang<br><a class="handle" href="https://github.com/jjaassoonn">@jjaassoonn</a></li>
+      {%- for person in homepage.contributors %}
+      <li>{{ person.name | escape }}{% if person.affiliation %}<span class="aff">{{ person.affiliation | escape }}</span>{% else %}<br>{% endif %}<a class="handle" href="{{ person.url | escape }}">{{ person.linkLabel | escape }}</a></li>
+      {%- endfor %}
     </ul>
 
     <h3>Supporting organizations</h3>
@@ -240,7 +227,7 @@
 
   <footer>
     <span>MathEconLib</span>
-    <span>Updated 16 October 2026</span>
+    <span>{{ homepage.updated | escape }}</span>
     <span>License: <a href="{{ site.repository }}/blob/{{ site.sourceBranch }}/LICENSE">Apache-2.0</a></span>
     <a href="{{ site.repository }}/tree/{{ site.sourceBranch }}/website">Site source</a>
     | QED

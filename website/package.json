@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.6",
+    "markdown-it": "14.5.0",
     "wrangler": "4.130.0"
   }
 }
