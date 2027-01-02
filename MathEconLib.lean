@@ -302,6 +302,8 @@ public import MathEconLib.Statistics.LinearRegression
 public import MathEconLib.Statistics.OrderStatistics
 public import MathEconLib.Statistics.ProfiledLeastSquares
 public import MathEconLib.Statistics.SimplexLeastSquares
+public import MathEconLib.Statistics.SimplexPredictionBounds
+public import MathEconLib.Statistics.SimplexPredictionRange
 public import MathEconLib.ValueDistribution
 public import MathEconLib.Welfare
 public import MathEconLib.Welfare.Choice
