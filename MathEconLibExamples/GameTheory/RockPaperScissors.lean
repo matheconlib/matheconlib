@@ -6,6 +6,7 @@ Authors: Yaron Velner
 module
 
 public import MathEconLib.GameTheory.Strategic.Existence
+public import MathEconLib.GameTheory.Strategic.Mixed.ZeroSum
 
 /-!
 # Rock paper scissors and its unique mixed Nash equilibrium
@@ -39,6 +40,8 @@ giving each player expected payoff zero.
 
 * `rockPaperScissors_exists_mixedNash`: Rock paper scissors admits a mixed Nash equilibrium.
 * `rockPaperScissors_uniform_is_mixed_nash`: Uniform randomization is a mixed Nash equilibrium.
+* `rockPaperScissors_uniform_saddle`: The uniform profile is a saddle point of player 0's expected
+  payoff.
 * `rockPaperScissors_mixed_nash_unique`: Every mixed Nash equilibrium is the uniform profile.
 * `rockPaperScissors_no_pure_nash`: No pure Nash equilibrium exists.
 
@@ -397,6 +400,23 @@ theorem rockPaperScissors_uniform_is_mixed_nash :
   fin_cases i <;>
     simp [expectedPayoff_p0_closed, expectedPayoff_p1_closed, expectedPayoff_p0,
       expectedPayoff_p1, uniformProfile, p0, p1]
+
+/-- Player 1's payoff is the negation of player 0's. -/
+lemma rockPaperScissors_payoff_p1_eq_neg :
+    rockPaperScissors.payoff p1 = -rockPaperScissors.payoff p0 := by
+  funext s
+  simp only [p0, p1, Pi.neg_apply, Fin.isValue, ite_true, one_ne_zero, ite_false]
+  split_ifs <;> norm_num
+
+/-- The uniform profile is a saddle point of player 0's expected payoff: player 0 cannot raise it
+and player 1 cannot lower it by changing their mixed action. -/
+theorem rockPaperScissors_uniform_saddle :
+    (∀ τ, rockPaperScissors.finiteExpectedPayoff p0 (Function.update uniformProfile p0 τ) ≤
+      rockPaperScissors.finiteExpectedPayoff p0 uniformProfile) ∧
+    ∀ τ, rockPaperScissors.finiteExpectedPayoff p0 uniformProfile ≤
+      rockPaperScissors.finiteExpectedPayoff p0 (Function.update uniformProfile p1 τ) :=
+  (rockPaperScissors.isFiniteMixedNash_iff_saddle_of_zeroSum rockPaperScissors_payoff_p1_eq_neg _).1
+    rockPaperScissors_uniform_is_mixed_nash
 
 /-- No pure Nash equilibrium exists. -/
 theorem rockPaperScissors_no_pure_nash :
