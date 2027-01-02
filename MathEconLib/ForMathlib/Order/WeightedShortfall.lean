@@ -170,4 +170,50 @@ theorem active_spec (hw : ∀ i, 0 ≤ w i) (hB : 0 ≤ B) (hpos : 0 < ∑ i, w 
   rw [ht]
   exact ⟨hpos', hBinds, hiff, ha⟩
 
+variable {a b : K}
+
+omit [Fintype ι] [LinearOrder K] [IsStrictOrderedRing K] in
+private theorem signed_sub (a b : K) (s : Finset ι) :
+    (∑ i ∈ s, w i * (z i - a)) - (∑ i ∈ s, w i * (z i - b)) =
+      (∑ i ∈ s, w i) * (b - a) := by
+  rw [← sum_sub_distrib, sum_mul]
+  exact sum_congr rfl fun i _ ↦ by rw [← mul_sub, sub_sub_sub_cancel_left]
+
+private theorem weak_tail (hw : ∀ i, 0 ≤ w i) (b : K) :
+    ∑ i ∈ univ.filter (fun i ↦ b ≤ z i), w i * (z i - b) = loss w z b :=
+  (sum_eq_loss_iff w z b hw _).2
+    ⟨fun _ _ hi ↦ mem_filter.mpr ⟨mem_univ _, hi.le⟩, fun _ hi _ ↦ (mem_filter.mp hi).2⟩
+
+/-- Between two levels the fall in loss is bounded by the mass weakly above
+the upper endpoint and the mass strictly above the lower endpoint, each times
+the width. The supporting affine bounds also hold for reversed endpoints. -/
+theorem loss_sub_bounds (hw : ∀ i, 0 ≤ w i) (a b : K) :
+    (∑ i ∈ univ.filter (fun i ↦ b ≤ z i), w i) * (b - a) ≤ loss w z a - loss w z b ∧
+    loss w z a - loss w z b ≤ (∑ i ∈ univ.filter (fun i ↦ a < z i), w i) * (b - a) := by
+  rw [← signed_sub, ← signed_sub, weak_tail w z hw b, ← loss_eq_sum_filter w z a]
+  exact ⟨sub_le_sub (sum_le_loss w z a hw _) le_rfl, sub_le_sub le_rfl (sum_le_loss w z b hw _)⟩
+
+/-- The weak upper tail gives the exact change iff no observation with positive
+weight lies strictly between the endpoints. Atoms at either endpoint are allowed. -/
+theorem loss_sub_eq_iff (hw : ∀ i, 0 ≤ w i) (hab : a ≤ b) :
+    loss w z a - loss w z b = (∑ i ∈ univ.filter (fun i ↦ b ≤ z i), w i) * (b - a) ↔
+      ∀ i, 0 < w i → a < z i → b ≤ z i := by
+  rw [← signed_sub, weak_tail w z hw b, sub_left_inj, eq_comm, sum_eq_loss_iff w z a hw]
+  exact ⟨fun h i hwi hi ↦ (mem_filter.mp (h.1 i hwi hi)).2,
+    fun h ↦ ⟨fun i hwi hi ↦ mem_filter.mpr ⟨mem_univ _, h i hwi hi⟩,
+      fun i hi _ ↦ hab.trans (mem_filter.mp hi).2⟩⟩
+
+/-- Raising the threshold strictly reduces every positive aggregate loss. -/
+theorem loss_lt_of_pos (hw : ∀ i, 0 ≤ w i) (hab : a < b) (ha : 0 < loss w z a) :
+    loss w z b < loss w z a := by
+  unfold loss at *
+  obtain ⟨i, hi, hpos⟩ := (sum_pos_iff_of_nonneg
+    (fun i _ ↦ mul_nonneg (hw i) (le_max_right (z i - a) 0))).mp ha
+  refine sum_lt_sum (fun j _ ↦ mul_le_mul_of_nonneg_left
+    (max_le_max (sub_le_sub le_rfl hab.le) le_rfl) (hw j)) ⟨i, hi, ?_⟩
+  have hwi := pos_of_mul_pos_left hpos (le_max_right _ _)
+  have hmax := pos_of_mul_pos_right hpos (hw i)
+  exact mul_lt_mul_of_pos_left (max_lt
+    ((sub_lt_sub_left hab _).trans_le (le_max_left _ _)) hmax) hwi
+
 end MathEconLib.WeightedShortfall
