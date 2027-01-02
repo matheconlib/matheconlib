@@ -1,14 +1,13 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Max
+import MathEconLib.ForMathlib.Order.WeightedShortfall
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -29,6 +28,8 @@ enumerating subsets. This is an energy criterion, not a bound on outage frequenc
 
 namespace MathEconLibExamples.FirmCapacity
 
+open MathEconLib
+
 variable {ι : Type*} [Fintype ι]
 
 /-- Expected unserved energy after purchasing k dependable MW. -/
@@ -44,56 +45,34 @@ variable {w d : ι → ℝ} {b k : ℝ}
 /-- Every group provides a lower bound, including groups containing surplus hours. -/
 theorem required_le (hw : ∀ i, 0 ≤ w i) (hk : 0 ≤ k) (h : unserved w d k ≤ b)
     (s : Finset ι) : required w d b s ≤ k := by
-  unfold required
   rcases (Finset.sum_nonneg (s := s) fun i _ ↦ hw i).eq_or_lt with hz | hp
-  · rw [← hz, div_zero]
-    exact hk
-  rw [div_le_iff₀ hp, mul_comm k, Finset.sum_mul]
-  have hl : ∑ i ∈ s, (w i * d i - w i * k) ≤ unserved w d k := by
-    refine le_trans (Finset.sum_le_sum (g := fun i ↦ w i * max (d i - k) 0) ?_) ?_
-    · intro i _
-      rw [← mul_sub]
-      exact mul_le_mul_of_nonneg_left (le_max_left _ _) (hw i)
-    · exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s)
-        fun i _ _ ↦ mul_nonneg (hw i) (le_max_right _ _)
-  rw [Finset.sum_sub_distrib] at hl
-  linarith only [hl, h]
+  · simpa [required, ← hz] using hk
+  exact (WeightedShortfall.bound_le_iff w d b k hp).mpr
+    ((WeightedShortfall.sum_le_loss w d k hw s).trans h)
 
 /-- Checking the group of hours still short at k suffices for feasibility. -/
 theorem unserved_le_of_tail (hw : ∀ i, 0 ≤ w i) (hb : 0 ≤ b)
     (h : required w d b (Finset.univ.filter fun i ↦ k < d i) ≤ k) :
-    unserved w d k ≤ b := by
-  let s := Finset.univ.filter fun i ↦ k < d i
-  have he : unserved w d k = ∑ i ∈ s, w i * (d i - k) := by
-    unfold unserved
-    unfold s
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    split
-    · next hi => rw [max_eq_left (sub_nonneg.mpr hi.le)]
-    · next hi => rw [max_eq_right (sub_nonpos.mpr (le_of_not_gt hi)), mul_zero]
-  rw [he]
-  rcases (Finset.sum_nonneg (s := s) fun i _ ↦ hw i).eq_or_lt with hz | hp
-  · have hz' := (Finset.sum_eq_zero_iff_of_nonneg (s := s) (fun i _ ↦ hw i)).mp hz.symm
-    rw [Finset.sum_eq_zero fun i hi ↦ by rw [hz' i hi, zero_mul]]
-    exact hb
-  change required w d b s ≤ k at h
-  unfold required at h
-  rw [div_le_iff₀ hp, mul_comm k, Finset.sum_mul] at h
-  simp only [mul_sub, Finset.sum_sub_distrib]
-  linarith only [h]
+    unserved w d k ≤ b :=
+  WeightedShortfall.loss_le_of_tail w d b k hw hb (fun _ ↦ h)
 
 /-- A single group certifies the exact threshold for all nonnegative purchases.
 The empty group supplies the zero lower bound even on an empty horizon. -/
 theorem exists_threshold (hw : ∀ i, 0 ≤ w i) (d : ι → ℝ) (hb : 0 ≤ b) :
     ∃ s : Finset ι, 0 ≤ required w d b s ∧
       ∀ k : ℝ, 0 ≤ k → (unserved w d k ≤ b ↔ required w d b s ≤ k) := by
-  classical
-  obtain ⟨s, _, hs⟩ := Finset.exists_max_image Finset.univ.powerset (required w d b)
-    ⟨∅, Finset.mem_powerset.mpr (Finset.empty_subset _)⟩
-  have bound (t : Finset ι) := hs t (Finset.mem_powerset.mpr (Finset.subset_univ _))
-  refine ⟨s, by simpa [required] using bound ∅, fun k hk ↦ ⟨fun h ↦ required_le hw hk h s, ?_⟩⟩
-  exact fun h ↦ unserved_le_of_tail hw hb ((bound _).trans h)
+  by_cases hzero : unserved w d 0 ≤ b
+  · refine ⟨∅, by simp [required], fun k hk ↦ ⟨fun _ ↦ by simpa [required] using hk, fun _ ↦ ?_⟩⟩
+    exact (WeightedShortfall.loss_le_iff w d b k hw hb).mpr fun t _ ↦
+      (required_le hw le_rfl hzero t).trans hk
+  have hpos : 0 < ∑ i, w i := by
+    by_contra h
+    apply hzero
+    refine (WeightedShortfall.loss_le_iff w d b 0 hw hb).mpr fun t ht ↦ ?_
+    exact (h (ht.trans_le (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ t)
+      fun i _ _ ↦ hw i))).elim
+  obtain ⟨s, _, _, hs⟩ := WeightedShortfall.exists_threshold w d b hw hb hpos
+  exact ⟨s, (lt_of_not_ge fun h ↦ hzero ((hs 0).mpr h)).le, fun k _ ↦ hs k⟩
 
 /-- At a nonnegative unit price the same group gives the minimum expenditure.
 The threshold purchase itself meets both constraints whenever the budget suffices. -/
