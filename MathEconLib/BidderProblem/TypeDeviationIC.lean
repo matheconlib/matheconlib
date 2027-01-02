@@ -6,7 +6,7 @@ Authors: Jujian Zhang, Scott Duke Kominers, Ruiz Chen, Bo Cowgill
 module
 
 public import MathEconLib.BidderProblem.EnvelopeIC
-public import MathEconLib.SingleParameter.Payment
+public import MathEconLib.Pricing.SingleParameter.Payment
 
 /-!
 # Type-Deviation IC (Level 1)
