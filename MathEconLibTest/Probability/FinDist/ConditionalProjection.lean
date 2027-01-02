@@ -34,7 +34,15 @@ example (f h : Ω → ℝ) :
     d.expect (fun i ↦ (f i - h i) ^ 2) = 0 ↔ ∀ i, 0 < d.pmf i → f i = h i :=
   d.expect_sq_sub_eq_zero_iff f h
 
+example : d.IsFiberMean g Y m ↔
+    ∀ b : G → ℝ, d.expect (fun i ↦ b (g i) * (Y i - m (g i))) = 0 :=
+  FinDist.isFiberMean_iff
+
 include hm
+
+example (hn : d.IsFiberMean g Y n) (j : G) (hj : 0 < d.probEvent {i | g i = j}) :
+    m j = n j :=
+  hm.eq_of_pos hn j hj
 
 example (j : G) : d.probEvent {i | g i = j} * m j =
     d.expect (fun i ↦ if g i = j then Y i else 0) :=
@@ -73,6 +81,9 @@ example (hp : d.IsFiberMean (k ∘ g) Y p) :
     d.expect (fun i ↦ m (g i) ^ 2) = d.expect (fun i ↦ p (k (g i)) ^ 2) ↔
       ∀ i, 0 < d.pmf i → m (g i) = p (k (g i)) :=
   hm.refinement_gap_eq_zero_iff k hp
+
+example : d.IsFiberMean (k ∘ g) (m ∘ g) p ↔ d.IsFiberMean (k ∘ g) Y p :=
+  hm.tower_iff k
 
 end Signatures
 
