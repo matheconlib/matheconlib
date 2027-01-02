@@ -89,6 +89,7 @@ public import MathEconLib.ForMathlib.Data.PartialMatching
 public import MathEconLib.ForMathlib.Data.SetFiber
 public import MathEconLib.ForMathlib.FinsetUpdate
 public import MathEconLib.ForMathlib.IndepFun
+public import MathEconLib.ForMathlib.InvariantDistribution
 public import MathEconLib.ForMathlib.Kakutani
 public import MathEconLib.ForMathlib.LogicalCompactness
 public import MathEconLib.ForMathlib.MeasureTheory
@@ -111,6 +112,7 @@ public import MathEconLib.ForMathlib.Order.WeightedEventComparison
 public import MathEconLib.ForMathlib.ProbabilityMeasure
 public import MathEconLib.ForMathlib.Quasiconvex
 public import MathEconLib.ForMathlib.Schauder
+public import MathEconLib.ForMathlib.SchauderCompactImage
 public import MathEconLib.ForMathlib.StochasticOrder
 public import MathEconLib.ForMathlib.Topology.MetricSpace.CoverMax
 public import MathEconLib.ForMathlib.Uniform
