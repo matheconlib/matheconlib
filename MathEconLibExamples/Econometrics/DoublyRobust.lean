@@ -7,7 +7,9 @@ module
 
 public import MathEconLib.Econometrics.Adjustment.AugmentedMean
 public import MathEconLib.Econometrics.Adjustment.Propensity
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Doubly robust adjustment: inverse propensity weighting, and two failures
@@ -29,6 +31,8 @@ Two failures show what the hypotheses exclude.
 
 * `integral_inverse_propensity`: inverse propensity weighting, for the whole population.
 * `bias_of_unnormalized_weight`, `bias_without_overlap`: the two failures.
+* `no_bias_of_cancellation`, `bias_eq_sensitivity_bound`: wrong regressions in strata that do not
+  balance can cancel, or attain the sensitivity bound.
 
 ## References
 
@@ -101,6 +105,43 @@ theorem bias_without_overlap (m r w : Bool → ℝ) (support : r false = m false
   rw [augmentedMean, integral_add_measure .of_finite .of_finite,
     integral_add_measure .of_finite .of_finite]
   simp [support]
+
+/-- The source and the target have the same two strata, with half of the mass in each. The weights
+are `3/2` and `1/2`, so neither stratum balances, and the true regression is `2` in both. The error
+depends on the candidate regression only through a difference between the strata. -/
+private lemma error_of_imbalance (r : Bool → ℝ) :
+    augmentedMean ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false)
+        ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false) id
+        (fun _ ↦ 2) r (fun x ↦ if x then 3 / 2 else 1 / 2) - 2 = (r false - r true) / 4 := by
+  have h (b : Bool) : IsFiniteMeasure ((2⁻¹ : ℝ≥0∞) • Measure.dirac b) :=
+    Measure.smul_finite _ (by simp)
+  rw [augmentedMean, integral_add_measure .of_finite .of_finite,
+    integral_add_measure .of_finite .of_finite]
+  simp only [integral_smul_measure, integral_dirac]
+  simp
+  ring
+
+/-- **Errors can cancel.** The regression `1` is wrong in both strata, and neither stratum balances,
+but the adjusted mean is correct. So the condition of `augmentedMean_eq_sum` is sufficient, and not
+necessary. -/
+theorem no_bias_of_cancellation :
+    augmentedMean ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false)
+        ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false) id
+        (fun _ ↦ 2) (fun _ ↦ 1) (fun x ↦ if x then 3 / 2 else 1 / 2) = (2 : ℝ) := by
+  have h := error_of_imbalance fun _ ↦ 1
+  linarith
+
+/-- **The sensitivity bound is attained.** The regression is off by one in each stratum, with
+opposite signs. The imbalances are `1/4` and `-1/4`, so the bound of
+`norm_augmentedMean_sub_sum_le` is `1/2`, and this is the error. -/
+theorem bias_eq_sensitivity_bound :
+    augmentedMean ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false)
+        ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false) id
+        (fun _ ↦ 2) (fun x ↦ if x then 1 else 3) (fun x ↦ if x then 3 / 2 else 1 / 2) - 2 =
+      (1 / 2 : ℝ) := by
+  have h := error_of_imbalance fun x ↦ if x then 1 else 3
+  norm_num at h ⊢
+  linarith
 
 end Counterexamples
 
