@@ -1,16 +1,16 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Choice.Maximizers
+public import MathEconLib.ForMathlib.Order.WeightedShortfall
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Finset.Max
-public import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.NormNum
 import Mathlib.Algebra.Order.Field.Rat
@@ -22,6 +22,9 @@ Every stage must pass the same rate of finished output. Expansion is divisible a
 stage has a constant positive price per unit of added capacity. A proposed rate can be
 checked by buying just the shortfalls. To certify that no higher rate is affordable,
 exhibit one nonempty group of stages whose combined budget bound is tight.
+
+The sign change in `loss_neg` and `bound_neg` lets the weighted shortfall threshold
+certify the greatest affordable rate.
 
 This finite special case of weak duality (Boyd and Vandenberghe (2004), *Convex Optimization*,
 §5.2.2, [DOI: 10.1017/CBO9780511804441](https://doi.org/10.1017/CBO9780511804441)) needs no
@@ -63,51 +66,42 @@ theorem mem_attainable_iff (hp : ∀ i, 0 ≤ p i) :
 nonempty groups with positive total price give certificates. -/
 def bound (s : Finset ι) : K := (B + ∑ i ∈ s, p i * c i) / ∑ i ∈ s, p i
 
-omit [Fintype ι] in
-private theorem le_bound_iff (hp : ∀ i, 0 < p i) {s : Finset ι} (hs : s.Nonempty) :
-    q ≤ bound c p B s ↔ ∑ i ∈ s, p i * (q - c i) ≤ B := by
-  unfold bound
-  simp_rw [mul_sub]
-  rw [sum_sub_distrib, sub_le_iff_le_add, le_div_iff₀ (sum_pos (fun i _ ↦ hp i) hs),
-    mul_comm q, sum_mul]
+omit [IsStrictOrderedRing K] in
+/-- Negating capacity and the target turns expansion spending into a weighted shortfall. -/
+theorem loss_neg : WeightedShortfall.loss p (-c) (-q) = spend c p q := by
+  simp only [WeightedShortfall.loss, spend, Pi.neg_apply, neg_sub_neg, max_comm]
+
+omit [Fintype ι] [LinearOrder K] [IsStrictOrderedRing K] in
+/-- Each lower bound on the negated target gives an upper bound on output. -/
+theorem bound_neg (s : Finset ι) : WeightedShortfall.bound p (-c) B s = -bound c p B s := by
+  simp only [WeightedShortfall.bound, bound, Pi.neg_apply, mul_neg, sum_neg_distrib]
+  rw [← neg_div, neg_add_rev, sub_eq_add_neg]
+
+omit [Fintype ι] [IsStrictOrderedRing K] in
+private theorem nonempty_of_pos_sum {s : Finset ι} (hs : 0 < ∑ i ∈ s, p i) : s.Nonempty :=
+  s.eq_empty_or_nonempty.resolve_left fun h ↦ by simp [h] at hs
 
 /-- All group bounds together are sufficient. For the converse direction it suffices
 to test the stages strictly short of the target, possibly none at zero spend. -/
 theorem mem_attainable_iff_bounds (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
     q ∈ attainable c p B ↔ 0 ≤ q ∧ ∀ s : Finset ι, s.Nonempty → q ≤ bound c p B s := by
-  rw [mem_attainable_iff c p B q (fun i ↦ (hp i).le)]
-  refine and_congr_right fun _ ↦ ⟨fun hb s hs ↦ ?_, fun h ↦ ?_⟩
-  · apply (le_bound_iff c p B q hp hs).mpr
-    exact le_trans (sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
-      (le_max_right 0 (q - c i)) (hp i).le)
-      ((sum_le_univ_sum_of_nonneg fun i ↦ mul_nonneg (hp i).le (le_max_left _ _)).trans hb)
-  · let s := univ.filter fun i ↦ c i < q
-    have he : spend c p q = ∑ i ∈ s, p i * (q - c i) := by
-      unfold spend
-      rw [← sum_filter_of_ne (p := fun i ↦ c i < q) (by
-        intro i _ hi
-        exact lt_of_not_ge fun hge ↦ hi (by
-          rw [max_eq_left (sub_nonpos.mpr hge), mul_zero]))]
-      exact sum_congr rfl fun i hi ↦ by
-        rw [max_eq_right (sub_nonneg.mpr (mem_filter.mp hi).2.le)]
-    rw [he]
-    rcases s.eq_empty_or_nonempty with h0 | hs
-    · rwa [h0, sum_empty]
-    exact (le_bound_iff c p B q hp hs).mp (h s hs)
+  have hp₀ := fun i ↦ (hp i).le
+  rw [mem_attainable_iff c p B q hp₀, ← loss_neg,
+    WeightedShortfall.loss_le_iff _ _ _ _ hp₀ hB]
+  simp only [bound_neg, neg_le_neg_iff]
+  refine and_congr_right fun _ ↦ ⟨fun h s hs ↦ h s (sum_pos (fun i _ ↦ hp i) hs), ?_⟩
+  exact fun h s hs ↦ h s (nonempty_of_pos_sum p hs)
 
 /-- At least one group's bound is itself attainable, even with tied capacities. -/
 theorem exists_attainable_bound [Nonempty ι] (hc : ∀ i, 0 ≤ c i)
     (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
     ∃ s : Finset ι, s.Nonempty ∧ bound c p B s ∈ attainable c p B := by
-  classical
-  let groups := (univ : Finset ι).powerset.filter Finset.Nonempty
-  have hm (s : Finset ι) : s ∈ groups ↔ s.Nonempty := by simp [groups]
-  obtain ⟨s, hs, hmin⟩ := exists_min_image groups (bound c p B)
-    ⟨univ, (hm _).mpr univ_nonempty⟩
-  refine ⟨s, (hm s).mp hs, (mem_attainable_iff_bounds c p B _ hp hB).mpr ⟨?_, ?_⟩⟩
-  · exact div_nonneg (add_nonneg hB (sum_nonneg fun i _ ↦ mul_nonneg (hp i).le (hc i)))
-      (sum_nonneg fun i _ ↦ (hp i).le)
-  · exact fun t ht ↦ hmin t ((hm t).mpr ht)
+  have hp₀ := fun i ↦ (hp i).le
+  obtain ⟨s, hs, he, _⟩ := WeightedShortfall.exists_threshold p (-c) B hp₀ hB
+    (sum_pos (fun i _ ↦ hp i) univ_nonempty)
+  rw [bound_neg, loss_neg] at he
+  refine ⟨s, nonempty_of_pos_sum p hs, (mem_attainable_iff c p B _ hp₀).mpr ⟨?_, he.le⟩⟩
+  exact div_nonneg (add_nonneg hB (sum_nonneg fun i _ ↦ mul_nonneg (hp₀ i) (hc i))) hs.le
 
 /-- A feasible rate maximizes output exactly when one group certifies it. -/
 theorem mem_maximizers_iff [Nonempty ι] (hc : ∀ i, 0 ≤ c i)
