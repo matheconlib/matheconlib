@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daniel Lyng
 -/
 
-import MathEconLib.Matching.Classical.Marriage.Preferences
 import MathEconLib.Preferences
 
 /-!
@@ -17,8 +16,6 @@ concrete alternatives.
 
 * Orientation — `Preference.ofUtility u` ranks `y` above `x` when `u x ≤ u y`, and
   `CompletePreference.ofLinearOrder L` ranks `y` above `x` when `x ≤ y` in `L`.
-* Marriage markets — `Matching.MarriageMarket.leM` agrees with the complete preference determined by
-  the agent's linear order.
 * Incomparability — on `Fin 2`, the vector payoff that pays one in an alternative's own coordinate
   determines a preference under which the two alternatives are incomparable.
 * Maximal and greatest alternatives — under the preference given by equality on `Fin 2`, both
@@ -40,9 +37,6 @@ example {X U : Type*} [Preorder U] (u : X → U) (x y : X) :
 
 example {X : Type*} (L : LinearOrder X) (x y : X) :
     (CompletePreference.ofLinearOrder L).le x y ↔ L.le x y := Iff.rfl
-
-example {M W : Type*} (mkt : Matching.MarriageMarket M W) (m : M) (y z : Option W) :
-    mkt.leM m y z ↔ (CompletePreference.ofLinearOrder (mkt.prefM m)).le y z := Iff.rfl
 
 /-- Each alternative pays one in its own coordinate and zero in the other coordinate. -/
 private def vectorPayoff (x : Fin 2) (i : Fin 2) : ℕ := if x = i then 1 else 0
