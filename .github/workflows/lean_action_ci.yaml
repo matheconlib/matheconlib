@@ -29,14 +29,33 @@ jobs:
           # can commit back to it. Fork PRs and pushes: default checkout, which for
           # a PR is the merge ref - i.e. the contributor's code merged onto the base branch.
           ref: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && github.event.pull_request.head.ref || '' }}
+      - name: Check for new nolints entries
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$GITHUB_SHA"
+          python3 scripts/check-nolints.py "$BASE_SHA" "$GITHUB_SHA"
       - name: Check copyright headers
         run: bash scripts/check-headers.sh
       - name: Test import regeneration helper
         run: python3 scripts/tests/test_update_imports.py
+      - name: Test reviewer router
+        # Offline: reads are canned and writes go to a recorder.
+        run: |
+          python3 scripts/tests/test_reviewer_router.py
+          python3 scripts/tests/test_reviewer_policy.py
+          python3 scripts/tests/test_reviewer_collect.py
+          python3 scripts/tests/test_reviewer_assign.py
+          python3 scripts/tests/test_reviewer_classify.py
+          python3 scripts/tests/test_reviewer_issues.py
+          python3 scripts/tests/test_reviewer_features.py
       - name: Test warning reporting and cache restore helpers
         run: node --test scripts/tests/test_warning_counts.cjs scripts/tests/test_restore_proof_source_cache.cjs
-      - name: Test documentation Worker
-        run: node --test website/worker/index.test.js
+      - name: Test documentation Worker and deployment boundaries
+        run: |
+          node --test website/worker/index.test.js
+          python3 scripts/tests/test_upload_docs.py
       - name: Cache project build artifacts
         uses: actions/cache@v5
         with:
@@ -58,12 +77,26 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: true
           mk_all-check: false
-      - name: Regenerate import lists (same-repo PRs only)
+      - name: Check whether the PR head permits convenience commits
+        id: head_branch
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          encoded_ref=$(jq -rn --arg ref "$HEAD_REF" '$ref | @uri')
+          protected=$(gh api "repos/$GITHUB_REPOSITORY/branches/$encoded_ref" --jq '.protected')
+          case "$protected" in
+            true|false) echo "protected=$protected" >> "$GITHUB_OUTPUT" ;;
+            *) echo '::error::Could not determine branch protection.'; exit 1 ;;
+          esac
+      - name: Regenerate import lists (unprotected same-repo PRs only)
+        if: steps.head_branch.outputs.protected == 'false'
         run: |
           bash scripts/update-imports.sh
-      - name: Check import lists (fork PRs and pushes)
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+      - name: Check import lists (protected branches, fork PRs and pushes)
+        if: steps.head_branch.outputs.protected != 'false'
         run: |
           if ! bash scripts/update-imports.sh --check; then
             echo "::error::Import-list verification failed. Run locally: bash scripts/update-imports.sh, then commit MathEconLib.lean and MathEconLibTest.lean."
@@ -75,8 +108,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/library-warnings"
           set -o pipefail
           python3 scripts/check-proof-integrity.py --build-only 2>&1 | tee "$RUNNER_TEMP/library-warnings/build.log"
-      - name: Commit verified import lists (same-repo PRs only)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Run environment linters
+        run: lake lint
+      - name: Commit verified import lists (unprotected same-repo PRs only)
+        if: steps.head_branch.outputs.protected == 'false'
         run: |
           git add MathEconLib.lean MathEconLibTest.lean
           if git diff --staged --quiet; then exit 0; fi
@@ -181,9 +216,8 @@ jobs:
     permissions:
       contents: read
     concurrency:
-      # On main, a newer run that builds documentation cancels this one, and only
-      # one publishing job runs at a time, so pruning never races another upload.
-      group: ${{ github.ref == 'refs/heads/main' && needs.build.outputs.docs == 'true' && 'docs-publish-main' || format('docs-{0}', github.run_id) }}
+      # On main, cancel obsolete documentation builds before publication.
+      group: ${{ github.ref == 'refs/heads/main' && 'docs-build-main' || format('docs-{0}', github.run_id) }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
@@ -223,10 +257,12 @@ jobs:
           key: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: docs-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.doc-cache.outputs.revision }}-
       - name: Build and export API documentation
+        id: build-docs
         env:
           DOCGEN_SRC: github
-        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache"
+        run: python3 scripts/build_docs.py --output-dir "$RUNNER_TEMP/doc-artifacts" --cache-dir "$RUNNER_TEMP/doc-cache" --github-output "$GITHUB_OUTPUT"
       - name: Save dependency documentation cache
+        if: steps.build-docs.outputs.cache_needs_upload != 'false'
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/doc-cache
@@ -259,14 +295,44 @@ jobs:
         env:
           DOCGEN_SRC: github
         run: python3 scripts/tests/docs_e2e.py --cache-dir "$RUNNER_TEMP/doc-fixture-cache"
-      - name: Publish documentation to R2
-        if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
-        env:
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          R2_ENDPOINT_URL: ${{ vars.R2_ENDPOINT_URL }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bash scripts/upload-docs.sh "$RUNNER_TEMP/doc-artifacts"
       - name: Remove temporary documentation outputs
         if: always()
         run: rm -rf "$RUNNER_TEMP/doc-artifacts" "$RUNNER_TEMP/doc-cache" "$RUNNER_TEMP/doc-fixture-cache"
+
+  # Only publish artifacts produced and checked by this same trusted-ref run.
+  # Pull requests retain the full docs build without deployment credentials.
+  publish-docs:
+    needs: [build, docs]
+    if: github.repository == 'matheconlib/matheconlib' && ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'))
+    environment: docs-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      # Serialize main HTML uploads and pruning. The upload helper also checks
+      # whether a newer main revision has changed documentation inputs.
+      group: ${{ github.ref == 'refs/heads/main' && 'docs-publish-main' || format('docs-publish-{0}', github.ref) }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+      - name: Download checked documentation database and provenance
+        uses: actions/download-artifact@v8
+        with:
+          name: api-docs-database
+          path: ${{ runner.temp }}/doc-artifacts
+      - name: Download checked API documentation
+        uses: actions/download-artifact@v8
+        with:
+          name: api-docs
+          path: ${{ runner.temp }}/doc-artifacts/doc
+      - name: Publish documentation to R2
+        env:
+          # Keep storage destinations in the protected secret context as well.
+          # Repository-scoped variables must not be able to redirect uploads.
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bash scripts/upload-docs.sh "$RUNNER_TEMP/doc-artifacts"

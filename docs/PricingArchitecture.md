@@ -10,61 +10,68 @@ links to the public interface rather than duplicating it.
 Unqualified Lean names below are relative to `MathEconLib`; the
 [namespace guide](NamespaceMigration.md) records the public names.
 
+The canonical umbrella imports are `MathEconLib.Pricing.SingleParameter` for
+deterministic problems and `MathEconLib.Pricing.ValueDistribution` for distributional
+results. `MathEconLib.SingleParameter` and `MathEconLib.ValueDistribution` remain
+available as compatibility imports. For a direct import from either layer,
+insert `Pricing` after `MathEconLib`, as in
+`MathEconLib.Pricing.SingleParameter.IC`.
+
 The core `SingleParameterProblem` structure and its elementary derived
 quantities are implemented in
-[`MathEconLib/SingleParameter/Basic.lean`](../MathEconLib/SingleParameter/Basic.lean).
+[`MathEconLib/Pricing/SingleParameter/Basic.lean`](../MathEconLib/Pricing/SingleParameter/Basic.lean).
 The incentive-compatibility and individual-rationality predicates are
 implemented in
-[`MathEconLib/SingleParameter/IC.lean`](../MathEconLib/SingleParameter/IC.lean).
+[`MathEconLib/Pricing/SingleParameter/IC.lean`](../MathEconLib/Pricing/SingleParameter/IC.lean).
 The analytic envelope results are implemented in
-[`MathEconLib/SingleParameter/EnvelopeIC.lean`](../MathEconLib/SingleParameter/EnvelopeIC.lean),
+[`MathEconLib/Pricing/SingleParameter/EnvelopeIC.lean`](../MathEconLib/Pricing/SingleParameter/EnvelopeIC.lean),
 and the payment identity, uniqueness, and sufficiency results are implemented
 in
-[`MathEconLib/SingleParameter/Payment.lean`](../MathEconLib/SingleParameter/Payment.lean).
+[`MathEconLib/Pricing/SingleParameter/Payment.lean`](../MathEconLib/Pricing/SingleParameter/Payment.lean).
 The compatibility bridge from `BidderProblem` is implemented in the existing
 [`MathEconLib/BidderProblem`](../MathEconLib/BidderProblem) modules.
 The deterministic posted-price example is implemented in
-[`MathEconLib/SingleParameter/PostedPrice.lean`](../MathEconLib/SingleParameter/PostedPrice.lean).
+[`MathEconLib/Pricing/SingleParameter/PostedPrice.lean`](../MathEconLib/Pricing/SingleParameter/PostedPrice.lean).
 The measure-first representation of real-valued type distributions and its
 optional bounded-support predicate are implemented in
-[`MathEconLib/ValueDistribution/Basic.lean`](../MathEconLib/ValueDistribution/Basic.lean),
+[`MathEconLib/Pricing/ValueDistribution/Basic.lean`](../MathEconLib/Pricing/ValueDistribution/Basic.lean),
 while posted-price demand and its relationship to the CDF are implemented in
-[`MathEconLib/ValueDistribution/Demand.lean`](../MathEconLib/ValueDistribution/Demand.lean).
+[`MathEconLib/Pricing/ValueDistribution/Demand.lean`](../MathEconLib/Pricing/ValueDistribution/Demand.lean).
 Generic expected allocation, expected payment, seller profit, and their
 reduced-form contracts are implemented in
-[`MathEconLib/ValueDistribution/SingleParameter.lean`](../MathEconLib/ValueDistribution/SingleParameter.lean).
+[`MathEconLib/Pricing/ValueDistribution/SingleParameter.lean`](../MathEconLib/Pricing/ValueDistribution/SingleParameter.lean).
 Their specialization to distributional posted pricing is implemented in
-[`MathEconLib/ValueDistribution/PostedPrice.lean`](../MathEconLib/ValueDistribution/PostedPrice.lean).
+[`MathEconLib/Pricing/ValueDistribution/PostedPrice.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPrice.lean).
 Optional density and virtual-surplus vocabulary are implemented in
-[`MathEconLib/ValueDistribution/Density.lean`](../MathEconLib/ValueDistribution/Density.lean)
+[`MathEconLib/Pricing/ValueDistribution/Density.lean`](../MathEconLib/Pricing/ValueDistribution/Density.lean)
 and
-[`MathEconLib/ValueDistribution/VirtualValue.lean`](../MathEconLib/ValueDistribution/VirtualValue.lean).
+[`MathEconLib/Pricing/ValueDistribution/VirtualValue.lean`](../MathEconLib/Pricing/ValueDistribution/VirtualValue.lean).
 The density-free tail identity and its applications to expected payment and
 seller profit are implemented in
-[`MathEconLib/ValueDistribution/TailIntegral.lean`](../MathEconLib/ValueDistribution/TailIntegral.lean),
-[`MathEconLib/ValueDistribution/ExpectedPayment.lean`](../MathEconLib/ValueDistribution/ExpectedPayment.lean),
+[`MathEconLib/Pricing/ValueDistribution/TailIntegral.lean`](../MathEconLib/Pricing/ValueDistribution/TailIntegral.lean),
+[`MathEconLib/Pricing/ValueDistribution/ExpectedPayment.lean`](../MathEconLib/Pricing/ValueDistribution/ExpectedPayment.lean),
 and
-[`MathEconLib/ValueDistribution/SellerProfit.lean`](../MathEconLib/ValueDistribution/SellerProfit.lean).
+[`MathEconLib/Pricing/ValueDistribution/SellerProfit.lean`](../MathEconLib/Pricing/ValueDistribution/SellerProfit.lean).
 The posted-price cutoff representation and sufficient sign conditions for
 global and boundary optimality among posted prices are implemented in
-[`MathEconLib/ValueDistribution/PostedPriceOptimality.lean`](../MathEconLib/ValueDistribution/PostedPriceOptimality.lean).
+[`MathEconLib/Pricing/ValueDistribution/PostedPriceOptimality.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPriceOptimality.lean).
 Pointwise differentiation of posted-price seller profit and necessary
 first-order conditions at an interior local optimum are implemented in
-[`MathEconLib/ValueDistribution/PostedPriceFirstOrder.lean`](../MathEconLib/ValueDistribution/PostedPriceFirstOrder.lean).
+[`MathEconLib/Pricing/ValueDistribution/PostedPriceFirstOrder.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPriceFirstOrder.lean).
 Reusable interval-uniform distribution facts are in
-[`MathEconLib/ValueDistribution/Uniform.lean`](../MathEconLib/ValueDistribution/Uniform.lean),
+[`MathEconLib/Pricing/ValueDistribution/Uniform.lean`](../MathEconLib/Pricing/ValueDistribution/Uniform.lean),
 while the uniform profit and virtual-surplus formulas, constrained optimum,
 interior first-order condition, and comparative statics are in
-[`MathEconLib/ValueDistribution/UniformPricing.lean`](../MathEconLib/ValueDistribution/UniformPricing.lean).
+[`MathEconLib/Pricing/ValueDistribution/UniformPricing.lean`](../MathEconLib/Pricing/ValueDistribution/UniformPricing.lean).
 The additive bridge from auction type random variables to bidder value
 distributions is implemented in
 [`MathEconLib/Auction/ValueDistribution.lean`](../MathEconLib/Auction/ValueDistribution.lean).
 End-to-end compile-time checks for both the new and legacy APIs are in
-[`MathEconLibTest/SingleParameter/Compatibility.lean`](../MathEconLibTest/SingleParameter/Compatibility.lean)
+[`MathEconLibTest/Pricing/SingleParameter/Compatibility.lean`](../MathEconLibTest/Pricing/SingleParameter/Compatibility.lean)
 and
-[`MathEconLibTest/ValueDistribution/Compatibility.lean`](../MathEconLibTest/ValueDistribution/Compatibility.lean),
+[`MathEconLibTest/Pricing/ValueDistribution/Compatibility.lean`](../MathEconLibTest/Pricing/ValueDistribution/Compatibility.lean),
 with representative continuous, finite-support, and unbounded distributions in
-[`MathEconLibTest/ValueDistribution/Examples.lean`](../MathEconLibTest/ValueDistribution/Examples.lean)
+[`MathEconLibTest/Pricing/ValueDistribution/Examples.lean`](../MathEconLibTest/Pricing/ValueDistribution/Examples.lean)
 and end-to-end seller-objective checks in
 [`MathEconLibTest/Pricing/Compatibility.lean`](../MathEconLibTest/Pricing/Compatibility.lean).
 
@@ -301,10 +308,10 @@ after reduction.
 
 The formal results are divided by their mathematical role:
 
-- [`SingleParameter/EnvelopeIC.lean`](../MathEconLib/SingleParameter/EnvelopeIC.lean)
+- [`Pricing/SingleParameter/EnvelopeIC.lean`](../MathEconLib/Pricing/SingleParameter/EnvelopeIC.lean)
   proves `lipschitz`, `q_monotoneOn`, `aeDifferentiable`, `integral_rep`,
   and `U_nonneg`.
-- [`SingleParameter/Payment.lean`](../MathEconLib/SingleParameter/Payment.lean)
+- [`Pricing/SingleParameter/Payment.lean`](../MathEconLib/Pricing/SingleParameter/Payment.lean)
   proves `payment_identity`, `payment_unique`, and
   `typeDeviationIC_of_monotone_q`.
 
@@ -321,29 +328,30 @@ of their definitions.
 
 | Source | Principal public API | Architectural role |
 |---|---|---|
-| [`SingleParameter/Basic.lean`](../MathEconLib/SingleParameter/Basic.lean) | `SingleParameterProblem`, `typeInterval`, `payoff`, `q`, `U`, `withStrategy`, `reduce` | Deterministic affine-in-type model, explicit strategy replacement, and canonical direct reduction |
-| [`SingleParameter/IC.lean`](../MathEconLib/SingleParameter/IC.lean) | `HasEnvelopeIC`, `HasTypeDeviationIC`, `HasUniversalIC`, `IsIndividuallyRational`, `HasZeroLowestTypeUtility` | IC hierarchy, participation normalization, and envelope/type-deviation bridges to `P.reduce` |
-| [`SingleParameter/EnvelopeIC.lean`](../MathEconLib/SingleParameter/EnvelopeIC.lean) | `lipschitz`, `q_monotoneOn`, `aeDifferentiable`, `integral_rep`, `U_nonneg` | Analytic consequences of envelope IC |
-| [`SingleParameter/Payment.lean`](../MathEconLib/SingleParameter/Payment.lean) | `payment_identity`, `payment_unique`, `typeDeviationIC_of_monotone_q` | Payment necessity, uniqueness, and sufficiency |
-| [`SingleParameter/PostedPrice.lean`](../MathEconLib/SingleParameter/PostedPrice.lean) | `PurchaseDecision`, `postedPriceProblem`, its payoff, demand, IC, and participation results | Finite-action example with a continuous real type interval |
-| [`ValueDistribution/Basic.lean`](../MathEconLib/ValueDistribution/Basic.lean) | `ValueDistribution`, `ofRandomVariable`, `IsSupportedOnInterval` | Measure-first representation, pushforwards of random variables, and optional bounded support |
-| [`ValueDistribution/Demand.lean`](../MathEconLib/ValueDistribution/Demand.lean) | `probAtLeast` and its monotonicity, lower-tail, CDF, and atom identities | Posted-price demand with tie-breaking that remains correct for atomic and mixed distributions |
-| [`ValueDistribution/SingleParameter.lean`](../MathEconLib/ValueDistribution/SingleParameter.lean) | `expectedAllocation`, `expectedPayment`, `sellerProfit`, and their `_reduce` contracts | Ordinary-integral expectations and seller accounting for a separately supplied single-parameter problem |
-| [`ValueDistribution/PostedPrice.lean`](../MathEconLib/ValueDistribution/PostedPrice.lean) | Posted-price expected allocation, payment, profit, comparison formulas, and acquisition-cost invariance | Distributional specialization of the deterministic posted-price problem and generic seller objective, without density or support assumptions |
-| [`ValueDistribution/Density.lean`](../MathEconLib/ValueDistribution/Density.lean) | `realDensity` and integration against canonical or chosen density representatives | Optional absolutely continuous representation built from mathlib's Radon--Nikodym derivative, not a second density typeclass |
-| [`ValueDistribution/VirtualValue.lean`](../MathEconLib/ValueDistribution/VirtualValue.lean) | `virtualSurplusWeight`, `virtualValue`, and their density and CDF forms | Density-weighted virtual surplus as the primary object, with virtual value available when division is justified |
-| [`ValueDistribution/TailIntegral.lean`](../MathEconLib/ValueDistribution/TailIntegral.lean) | Tail-probability integral identity | Measure-theoretic bridge from envelope utility to expected payment, valid before choosing a density |
-| [`ValueDistribution/ExpectedPayment.lean`](../MathEconLib/ValueDistribution/ExpectedPayment.lean) | Expected-payment identities in tail-probability, canonical-density, chosen-density, and CDF forms | Revenue-equivalence consequences expressed first without a density and then specialized under absolute continuity |
-| [`ValueDistribution/SellerProfit.lean`](../MathEconLib/ValueDistribution/SellerProfit.lean) | Expected-allocation density representation and seller-profit virtual-surplus decompositions | Rewrites the existing scalar seller objective without adding costs, continuation values, or densities to foundational structures |
-| [`ValueDistribution/PostedPriceOptimality.lean`](../MathEconLib/ValueDistribution/PostedPriceOptimality.lean) | Cutoff-integral seller profit and `IsMaxOn` sign and boundary theorems | Gives sufficient global optimality conditions among posted prices without claiming the full Riley--Zeckhauser result over arbitrary selling rules |
-| [`ValueDistribution/PostedPriceFirstOrder.lean`](../MathEconLib/ValueDistribution/PostedPriceFirstOrder.lean) | Pointwise profit derivative, division-free interior first-order condition, and nonzero-density virtual-value corollaries | Gives necessary conditions at an interior local optimum without global smoothness or a global density representative |
-| [`ValueDistribution/Uniform.lean`](../MathEconLib/ValueDistribution/Uniform.lean) | `uniformInterval`, support, atomlessness, density, demand, and CDF results | Reuses Mathlib's conditioned Lebesgue measure independently of the pricing application |
-| [`ValueDistribution/UniformPricing.lean`](../MathEconLib/ValueDistribution/UniformPricing.lean) | Uniform profit and virtual-surplus formulas, clamped candidate, `IsMaxOn`, uniqueness, interior virtual-value condition, and comparative statics | Specializes the shared global-optimality and first-order theorems; uniqueness is restricted to prices in the value interval |
+| [`Pricing/SingleParameter/Basic.lean`](../MathEconLib/Pricing/SingleParameter/Basic.lean) | `SingleParameterProblem`, `typeInterval`, `payoff`, `q`, `U`, `withStrategy`, `reduce` | Deterministic affine-in-type model, explicit strategy replacement, and canonical direct reduction |
+| [`Pricing/SingleParameter/IC.lean`](../MathEconLib/Pricing/SingleParameter/IC.lean) | `HasEnvelopeIC`, `HasTypeDeviationIC`, `HasUniversalIC`, `IsIndividuallyRational`, `HasZeroLowestTypeUtility` | IC hierarchy, participation normalization, and envelope/type-deviation bridges to `P.reduce` |
+| [`Pricing/SingleParameter/EnvelopeIC.lean`](../MathEconLib/Pricing/SingleParameter/EnvelopeIC.lean) | `lipschitz`, `q_monotoneOn`, `aeDifferentiable`, `integral_rep`, `U_nonneg` | Analytic consequences of envelope IC |
+| [`Pricing/SingleParameter/Payment.lean`](../MathEconLib/Pricing/SingleParameter/Payment.lean) | `payment_identity`, `payment_unique`, `typeDeviationIC_of_monotone_q` | Payment necessity, uniqueness, and sufficiency |
+| [`Pricing/SingleParameter/PostedPrice.lean`](../MathEconLib/Pricing/SingleParameter/PostedPrice.lean) | `PurchaseDecision`, `postedPriceProblem`, its payoff, demand, IC, and participation results | Finite-action example with a continuous real type interval |
+| [`Pricing/ValueDistribution/Basic.lean`](../MathEconLib/Pricing/ValueDistribution/Basic.lean) | `ValueDistribution`, `ofRandomVariable`, `IsSupportedOnInterval` | Measure-first representation, pushforwards of random variables, and optional bounded support |
+| [`Pricing/ValueDistribution/Demand.lean`](../MathEconLib/Pricing/ValueDistribution/Demand.lean) | `probAtLeast` and its monotonicity, lower-tail, CDF, and atom identities | Posted-price demand with tie-breaking that remains correct for atomic and mixed distributions |
+| [`Pricing/ValueDistribution/StochasticDominance.lean`](../MathEconLib/Pricing/ValueDistribution/StochasticDominance.lean) | `probAtLeast_le_of_stochasticLE` | First-order stochastic dominance gives weakly higher demand at every posted price, counting buyers whose value equals the price |
+| [`Pricing/ValueDistribution/SingleParameter.lean`](../MathEconLib/Pricing/ValueDistribution/SingleParameter.lean) | `expectedAllocation`, `expectedPayment`, `sellerProfit`, and their `_reduce` contracts | Ordinary-integral expectations and seller accounting for a separately supplied single-parameter problem |
+| [`Pricing/ValueDistribution/PostedPrice.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPrice.lean) | Posted-price expected allocation, payment, profit, comparison formulas, and acquisition-cost invariance | Distributional specialization of the deterministic posted-price problem and generic seller objective, without density or support assumptions |
+| [`Pricing/ValueDistribution/Density.lean`](../MathEconLib/Pricing/ValueDistribution/Density.lean) | `realDensity` and integration against canonical or chosen density representatives | Optional absolutely continuous representation built from mathlib's Radon--Nikodym derivative, not a second density typeclass |
+| [`Pricing/ValueDistribution/VirtualValue.lean`](../MathEconLib/Pricing/ValueDistribution/VirtualValue.lean) | `virtualSurplusWeight`, `virtualValue`, and their density and CDF forms | Density-weighted virtual surplus as the primary object, with virtual value available when division is justified |
+| [`Pricing/ValueDistribution/TailIntegral.lean`](../MathEconLib/Pricing/ValueDistribution/TailIntegral.lean) | Tail-probability integral identity | Measure-theoretic bridge from envelope utility to expected payment, valid before choosing a density |
+| [`Pricing/ValueDistribution/ExpectedPayment.lean`](../MathEconLib/Pricing/ValueDistribution/ExpectedPayment.lean) | Expected-payment identities in tail-probability, canonical-density, chosen-density, and CDF forms | Revenue-equivalence consequences expressed first without a density and then specialized under absolute continuity |
+| [`Pricing/ValueDistribution/SellerProfit.lean`](../MathEconLib/Pricing/ValueDistribution/SellerProfit.lean) | Expected-allocation density representation and seller-profit virtual-surplus decompositions | Rewrites the existing scalar seller objective without adding costs, continuation values, or densities to foundational structures |
+| [`Pricing/ValueDistribution/PostedPriceOptimality.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPriceOptimality.lean) | Cutoff-integral seller profit and `IsMaxOn` sign and boundary theorems | Gives sufficient global optimality conditions among posted prices without claiming the full Riley--Zeckhauser result over arbitrary selling rules |
+| [`Pricing/ValueDistribution/PostedPriceFirstOrder.lean`](../MathEconLib/Pricing/ValueDistribution/PostedPriceFirstOrder.lean) | Pointwise profit derivative, division-free interior first-order condition, and nonzero-density virtual-value corollaries | Gives necessary conditions at an interior local optimum without global smoothness or a global density representative |
+| [`Pricing/ValueDistribution/Uniform.lean`](../MathEconLib/Pricing/ValueDistribution/Uniform.lean) | `uniformInterval`, support, atomlessness, density, demand, and CDF results | Reuses Mathlib's conditioned Lebesgue measure independently of the pricing application |
+| [`Pricing/ValueDistribution/UniformPricing.lean`](../MathEconLib/Pricing/ValueDistribution/UniformPricing.lean) | Uniform profit and virtual-surplus formulas, clamped candidate, `IsMaxOn`, uniqueness, interior virtual-value condition, and comparative statics | Specializes the shared global-optimality and first-order theorems; uniqueness is restricted to prices in the value interval |
 | [`Auction/ValueDistribution.lean`](../MathEconLib/Auction/ValueDistribution.lean) | `valueDistribution`, its pushforward and support contracts, equality under identical types, and `commonCDF` agreement | Additive reuse of auction type laws as ordinary value distributions without changing `Auction` |
 | [`BidderProblem/Basic.lean`](../MathEconLib/BidderProblem/Basic.lean) and IC modules | `toSingleParameterProblem` and the forward and reverse IC bridges | Compatibility with the existing bidder-facing API |
-| [`MathEconLibTest/SingleParameter/Compatibility.lean`](../MathEconLibTest/SingleParameter/Compatibility.lean) | Compile-time examples | Downstream checks for both the generic and legacy APIs |
-| [`MathEconLibTest/ValueDistribution/Compatibility.lean`](../MathEconLibTest/ValueDistribution/Compatibility.lean) | Compile-time API pins | Young-layer contract checks, including atomic posted-price tie-breaking and the auction pushforward bridge |
-| [`MathEconLibTest/ValueDistribution/Examples.lean`](../MathEconLibTest/ValueDistribution/Examples.lean) | Representative distribution examples | Bounded continuous, finite-support, and unbounded laws using mathlib probability measures |
+| [`MathEconLibTest/Pricing/SingleParameter/Compatibility.lean`](../MathEconLibTest/Pricing/SingleParameter/Compatibility.lean) | Compile-time examples | Downstream checks for both the generic and legacy APIs |
+| [`MathEconLibTest/Pricing/ValueDistribution/Compatibility.lean`](../MathEconLibTest/Pricing/ValueDistribution/Compatibility.lean) | Compile-time API pins | Young-layer contract checks, including atomic posted-price tie-breaking and the auction pushforward bridge |
+| [`MathEconLibTest/Pricing/ValueDistribution/Examples.lean`](../MathEconLibTest/Pricing/ValueDistribution/Examples.lean) | Representative distribution examples | Bounded continuous, finite-support, and unbounded laws using mathlib probability measures |
 | [`MathEconLibTest/Pricing/Compatibility.lean`](../MathEconLibTest/Pricing/Compatibility.lean) | End-to-end pricing examples | Certain sale and non-sale, acquisition-cost ranking invariance, and reduced-form seller profit |
 
 The implication instances follow
@@ -357,9 +365,9 @@ reduced problem.
 
 The fixed posted-price problem remains deterministic. `ValueDistribution` is
 a separate layer over mathlib probability measures, and
-`ValueDistribution/SingleParameter.lean` is the one-way bridge that takes a
+`Pricing/ValueDistribution/SingleParameter.lean` is the one-way bridge that takes a
 distribution and a deterministic problem as separate arguments.
-`ValueDistribution/PostedPrice.lean` specializes that bridge to derive demand,
+`Pricing/ValueDistribution/PostedPrice.lean` specializes that bridge to derive demand,
 payment, seller-profit, and price-comparison formulas without adding support or
 density assumptions. The expected-payment layer first uses tail probabilities,
 so its primary identity also applies to atomic and mixed distributions. Under
@@ -385,7 +393,7 @@ and both boundary regimes. The first-order theorem gives virtual value `r`
 when the optimum is interior. A private quadratic profit-gap identity proves
 uniqueness within `[a, b]`; prices above `b` all yield no sale and are outside
 that uniqueness claim. The existing unit-interval example applies these
-public results through the `MathEconLib.ValueDistribution` umbrella import.
+public results through the `MathEconLib.Pricing.ValueDistribution` umbrella import.
 
 ## 5. Relationship to `BidderProblem`
 
@@ -511,9 +519,9 @@ almost everywhere on the type interval with the distribution's canonical
 The dependency direction is deliberately one-way:
 
 ```text
-SingleParameter.Basic ──┐
-                       ├── ValueDistribution.SingleParameter
-ValueDistribution.Basic ┘
+Pricing.SingleParameter.Basic ──┐
+                                ├── Pricing.ValueDistribution.SingleParameter
+Pricing.ValueDistribution.Basic ┘
 ```
 
 Thus the deterministic single-parameter theory does not import probability
