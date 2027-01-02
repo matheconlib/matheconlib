@@ -68,6 +68,7 @@ import MathEconLibTest.Econometrics.Identification.Linear
 import MathEconLibTest.Econometrics.LATE
 import MathEconLibTest.Econometrics.StaggeredDiD
 import MathEconLibTest.Econometrics.StaggeredDiDPanel
+import MathEconLibTest.ForMathlib.Analysis.Convex.DotProduct
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
 import MathEconLibTest.ForMathlib.BirkhoffHopf
