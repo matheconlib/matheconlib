@@ -69,7 +69,9 @@ public import MathEconLibExamples.Mechanism.PriorityOptOut
 public import MathEconLibExamples.Mechanism.SecondPricePivot
 public import MathEconLibExamples.Mechanism.TwoGoodEfficiency
 public import MathEconLibExamples.Mechanism.TwoGoodPivot
+public import MathEconLibExamples.Optimization.ChangeoverOrder
 public import MathEconLibExamples.Optimization.Liquidation
+public import MathEconLibExamples.Optimization.ReactorInvestment
 public import MathEconLibExamples.Preferences.Finite
 public import MathEconLibExamples.Pricing.SingleParameter.BeckerCrime
 public import MathEconLibExamples.Pricing.ValueDistribution.StochasticDominance
