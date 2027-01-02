@@ -78,6 +78,7 @@ public import MathEconLibExamples.Econometrics.StaggeredDiD.Study
 public import MathEconLibExamples.Econometrics.StaggeredDiD.StudyInference
 public import MathEconLibExamples.Econometrics.SyntheticDiD
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Adoption
+public import MathEconLibExamples.Econometrics.SyntheticDiD.ApproximateEstimates
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Attainment
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Basic
 public import MathEconLibExamples.Econometrics.SyntheticDiD.BlockModel
