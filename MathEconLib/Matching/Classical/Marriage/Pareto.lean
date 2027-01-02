@@ -9,7 +9,7 @@ public import MathEconLib.Matching.Classical.Marriage.Basic
 public import MathEconLib.Welfare.Choice
 
 /-!
-# Men's preferences over partial matchings
+# Preferences over partial matchings
 
 A man ranks matchings by his assigned partner. The assignment `none` means he remains single.
 He is indifferent between matchings that give him the same assignment.
@@ -19,6 +19,9 @@ implies Pareto efficiency there. The larger menu `{ν | mkt.IndividuallyRational
 every matching that is individually rational for women. See
 [PR #327](https://github.com/matheconlib/matheconlib/pull/327) for the proposer-side weak
 Pareto optimality proof on this menu.
+
+When preferences on both sides count, every stable matching is Pareto efficient among all
+partial matchings.
 -/
 
 @[expose] public section
@@ -57,6 +60,11 @@ theorem matchingPreferenceM_antisymmRel_iff (m : M) (μ ν : M ≃. W) :
   let := mkt.prefM m
   exact le_antisymm_iff.symm
 
+/-- Preferences of all participants over the same partial matchings. A woman ranks a matching
+by her assigned partner in the reversed matching. -/
+def matchingPreference : M ⊕ W → Preference (M ≃. W) :=
+  Sum.elim mkt.matchingPreferenceM (fun w ↦ (mkt.symm.matchingPreferenceM w).comap PEquiv.symm)
+
 /-- `MenWeaklyPrefer` takes the preferred matching first. -/
 theorem unanimousPreference_matchingPreferenceM_le_iff (μ ν : M ≃. W) :
     (unanimousPreference mkt.matchingPreferenceM).le μ ν ↔ mkt.MenWeaklyPrefer ν μ := Iff.rfl
@@ -81,5 +89,19 @@ variable {mkt}
 theorem IsManOptimal.isParetoEfficient_among_stable {μ : M ≃. W} (hμ : mkt.IsManOptimal μ) :
     IsParetoEfficient mkt.matchingPreferenceM {ν | mkt.IsStableMatching ν} μ :=
   isParetoEfficient_of_mem_maximizers ((mkt.isManOptimal_iff_mem_maximizers μ).mp hμ)
+
+/-- Every stable matching is Pareto efficient for all participants among all partial matchings.
+If all men weakly gain relative to a stable matching, all women weakly prefer the stable matching.
+If the women also weakly gain, their strict partner rankings force the two matchings to coincide. -/
+theorem IsStableMatching.isParetoEfficient {μ : M ≃. W} (hμ : mkt.IsStableMatching μ) :
+    IsParetoEfficient mkt.matchingPreference Set.univ μ := by
+  refine (isParetoEfficient_iff _ _ _).2 ⟨Set.mem_univ _, fun ν _ h ↦ ?_⟩
+  obtain ⟨hweak, a, hstrict⟩ := h
+  have hmen : mkt.MenWeaklyPrefer ν μ := fun m ↦ hweak (Sum.inl m)
+  have hwomen : mkt.WomenWeaklyPrefer ν μ := fun w ↦ hweak (Sum.inr w)
+  have heq : ν = μ :=
+    mkt.womenWeaklyPrefer_antisymm hwomen (mkt.womenWeaklyPrefer_of_menWeaklyPrefer hμ hmen)
+  subst ν
+  exact hstrict.2 hstrict.1
 
 end MathEconLib.Matching.MarriageMarket
