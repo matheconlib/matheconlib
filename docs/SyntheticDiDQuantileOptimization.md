@@ -132,6 +132,25 @@ DiD target use the donor changes in place of the donor levels, holding its
 baseline weights fixed. A wide bound is inconclusive. Neither a narrow bound
 nor exact optimality addresses sampling error or causal identification.
 
+## A prediction bound from bin averages
+
+Let $F$ be the compressed loss. For any report $w$ and full-grid optimizer
+$v$, we have $F(v)\leq L(v)\leq L(w)$. At any anchor $a$, compute the
+compressed gradient $g$ and choose $b$ and $\lambda\geq0$ such that
+$z_c\leq b+\lambda g_c$ for every donor. The tangent inequality gives
+
+$$
+ v^\top z\leq b+\lambda\left(L(w)-F(a)+a^\top g\right).
+$$
+
+Apply the same argument to $-z$ for the lower endpoint. The two anchors
+can differ. This only needs one full-grid loss evaluation for the report.
+Using $F(w)$ instead of $L(w)$ can exclude the full-grid optimum. In the
+[two-rank example](../MathEconLibTest/Econometrics/SyntheticDiDQuantilePredictionBounds.lean),
+a compressed fit gives the second donor zero weight, while a full-grid
+optimum gives it $1/5$. The certificate puts that weight in $[0,1/2]$ for
+every full-grid fit.
+
 ## Lean entry points
 
 Import `MathEconLibExamples.Econometrics.SyntheticDiD`. The declarations below
@@ -147,13 +166,15 @@ generic `Descent` results in the parent namespace.
 | `QuantileConvergence` | `iterates_safeguarded`, `loss_rate`, `stopping_rate`, `weights_bound`, `post_bound` |
 | `QuantileGram` | `loss_eq_residualGram`, `gap_eq_residualGram`, `distanceSq_pure_eq_residualGram` |
 | `QuantileCompression` | `compression_correction_eq`, `loss_gap_le_compressed_gap` |
+| `QuantilePredictionBounds` | `prediction_mem_Icc_of_compressed` |
 | `QuantileTransport` | `prediction_transport_bound`, `prediction_eq_of_affine_of_error_eq_zero` |
 
 The [stability examples](../MathEconLibTest/Econometrics/SyntheticDiDQuantileStability.lean)
-give exact ties and a near tie. Run the two targets together with
+give exact ties and a near tie. Run both examples and the umbrella with
 
 ```sh
 lake build MathEconLibExamples.Econometrics.SyntheticDiD \
+  MathEconLibTest.Econometrics.SyntheticDiDQuantilePredictionBounds \
   MathEconLibTest.Econometrics.SyntheticDiDQuantileStability
 ```
 

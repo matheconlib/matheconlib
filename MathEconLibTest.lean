@@ -70,6 +70,7 @@ import MathEconLibTest.Econometrics.SyntheticDiD
 import MathEconLibTest.Econometrics.SyntheticDiDAdoption
 import MathEconLibTest.Econometrics.SyntheticDiDClosedForm
 import MathEconLibTest.Econometrics.SyntheticDiDQuantile
+import MathEconLibTest.Econometrics.SyntheticDiDQuantilePredictionBounds
 import MathEconLibTest.Econometrics.SyntheticDiDQuantileStability
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuation
 import MathEconLibTest.ForMathlib.Analysis.Convex.PositiveValuationCompatibility
