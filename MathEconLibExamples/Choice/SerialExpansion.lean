@@ -19,9 +19,10 @@ import Mathlib.Algebra.Order.Field.Rat
 # Investing in a serial production line
 
 Every stage must pass the same rate of finished output. Expansion is divisible and each
-stage has a constant positive price per unit of added capacity. A proposed rate can be
+stage has a constant nonnegative price per unit of added capacity. A proposed rate can be
 checked by buying just the shortfalls. To certify that no higher rate is affordable,
-exhibit one nonempty group of stages whose combined budget bound is tight.
+exhibit a group with positive total price whose combined budget bound is tight.
+If all stages expand for free, every nonnegative rate is affordable.
 
 The sign change in `loss_neg` and `bound_neg` lets the weighted shortfall threshold
 certify the greatest affordable rate.
@@ -29,8 +30,8 @@ certify the greatest affordable rate.
 This finite special case of weak duality (Boyd and Vandenberghe (2004), *Convex Optimization*,
 §5.2.2, [DOI: 10.1017/CBO9780511804441](https://doi.org/10.1017/CBO9780511804441)) needs no
 solver or choice of a unique bottleneck. The ordered field can be ℚ for exact project data.
-See [#1426](https://github.com/matheconlib/matheconlib/issues/1426). Changes in the binding
-group as the budget varies are left to follow-up work.
+See [#1426](https://github.com/matheconlib/matheconlib/issues/1426) and the free-stage case
+in [#1206](https://github.com/matheconlib/matheconlib/pull/1206).
 -/
 
 @[expose] public section
@@ -81,50 +82,93 @@ omit [Fintype ι] [IsStrictOrderedRing K] in
 private theorem nonempty_of_pos_sum {s : Finset ι} (hs : 0 < ∑ i ∈ s, p i) : s.Nonempty :=
   s.eq_empty_or_nonempty.resolve_left fun h ↦ by simp [h] at hs
 
+/-- The bounds from groups of positive total price characterize affordability
+even when some stages are free. -/
+theorem mem_attainable_iff_positive_bounds (hp : ∀ i, 0 ≤ p i) (hB : 0 ≤ B) :
+    q ∈ attainable c p B ↔
+      0 ≤ q ∧ ∀ s : Finset ι, 0 < ∑ i ∈ s, p i → q ≤ bound c p B s := by
+  rw [mem_attainable_iff c p B q hp, ← loss_neg,
+    WeightedShortfall.loss_le_iff _ _ _ _ hp hB]
+  simp only [bound_neg, neg_le_neg_iff]
+
 /-- All group bounds together are sufficient. For the converse direction it suffices
 to test the stages strictly short of the target, possibly none at zero spend. -/
 theorem mem_attainable_iff_bounds (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
     q ∈ attainable c p B ↔ 0 ≤ q ∧ ∀ s : Finset ι, s.Nonempty → q ≤ bound c p B s := by
-  have hp₀ := fun i ↦ (hp i).le
-  rw [mem_attainable_iff c p B q hp₀, ← loss_neg,
-    WeightedShortfall.loss_le_iff _ _ _ _ hp₀ hB]
-  simp only [bound_neg, neg_le_neg_iff]
+  rw [mem_attainable_iff_positive_bounds c p B q (fun i ↦ (hp i).le) hB]
   refine and_congr_right fun _ ↦ ⟨fun h s hs ↦ h s (sum_pos (fun i _ ↦ hp i) hs), ?_⟩
   exact fun h s hs ↦ h s (nonempty_of_pos_sum p hs)
+
+/-- If some capacity has a positive expansion price, the least positive-price
+group bound is itself attainable. -/
+theorem exists_attainable_bound_of_sum_pos (hc : ∀ i, 0 ≤ c i)
+    (hp : ∀ i, 0 ≤ p i) (hB : 0 ≤ B) (hprice : 0 < ∑ i, p i) :
+    ∃ s : Finset ι, (0 < ∑ i ∈ s, p i) ∧ bound c p B s ∈ attainable c p B := by
+  obtain ⟨s, hs, he, _⟩ := WeightedShortfall.exists_threshold p (-c) B hp hB hprice
+  rw [bound_neg, loss_neg] at he
+  refine ⟨s, hs, (mem_attainable_iff c p B _ hp).mpr ⟨?_, he.le⟩⟩
+  exact div_nonneg (add_nonneg hB (sum_nonneg fun i _ ↦ mul_nonneg (hp i) (hc i))) hs.le
 
 /-- At least one group's bound is itself attainable, even with tied capacities. -/
 theorem exists_attainable_bound [Nonempty ι] (hc : ∀ i, 0 ≤ c i)
     (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
     ∃ s : Finset ι, s.Nonempty ∧ bound c p B s ∈ attainable c p B := by
-  have hp₀ := fun i ↦ (hp i).le
-  obtain ⟨s, hs, he, _⟩ := WeightedShortfall.exists_threshold p (-c) B hp₀ hB
+  obtain ⟨s, hs, hq⟩ := exists_attainable_bound_of_sum_pos c p B hc (fun i ↦ (hp i).le) hB
     (sum_pos (fun i _ ↦ hp i) univ_nonempty)
-  rw [bound_neg, loss_neg] at he
-  refine ⟨s, nonempty_of_pos_sum p hs, (mem_attainable_iff c p B _ hp₀).mpr ⟨?_, he.le⟩⟩
-  exact div_nonneg (add_nonneg hB (sum_nonneg fun i _ ↦ mul_nonneg (hp₀ i) (hc i))) hs.le
+  exact ⟨s, nonempty_of_pos_sum p hs, hq⟩
+
+/-- With positive total price, a feasible rate is greatest exactly when a group
+of positive total price certifies it. -/
+theorem mem_maximizers_iff_positive_bounds (hc : ∀ i, 0 ≤ c i)
+    (hp : ∀ i, 0 ≤ p i) (hB : 0 ≤ B) (hprice : 0 < ∑ i, p i) :
+    q ∈ Choice.maximizers (Preference.ofUtility id) (attainable c p B) ↔
+      q ∈ attainable c p B ∧ ∃ s : Finset ι, (0 < ∑ i ∈ s, p i) ∧ q = bound c p B s := by
+  rw [Choice.mem_maximizers_ofUtility]
+  have upper := fun r (hr : r ∈ attainable c p B) ↦
+    ((mem_attainable_iff_positive_bounds c p B r hp hB).mp hr).2
+  constructor
+  · rintro ⟨hq, hmax⟩
+    obtain ⟨s, hs, hr⟩ := exists_attainable_bound_of_sum_pos c p B hc hp hB hprice
+    exact ⟨hq, s, hs, le_antisymm (upper q hq s hs) (hmax hr)⟩
+  · rintro ⟨hq, s, hs, rfl⟩
+    exact ⟨hq, fun r hr ↦ upper r hr s hs⟩
 
 /-- A feasible rate maximizes output exactly when one group certifies it. -/
 theorem mem_maximizers_iff [Nonempty ι] (hc : ∀ i, 0 ≤ c i)
     (hp : ∀ i, 0 < p i) (hB : 0 ≤ B) :
     q ∈ Choice.maximizers (Preference.ofUtility id) (attainable c p B) ↔
       q ∈ attainable c p B ∧ ∃ s : Finset ι, s.Nonempty ∧ q = bound c p B s := by
-  rw [Choice.mem_maximizers_ofUtility]
-  have upper := fun r ↦ (mem_attainable_iff_bounds c p B r hp hB).mp
+  rw [mem_maximizers_iff_positive_bounds c p B q hc (fun i ↦ (hp i).le) hB
+    (sum_pos (fun i _ ↦ hp i) univ_nonempty)]
   constructor
-  · rintro ⟨hq, hmax⟩
-    obtain ⟨s, hs, hr⟩ := exists_attainable_bound c p B hc hp hB
-    exact ⟨hq, s, hs, le_antisymm ((upper q hq).2 s hs) (hmax hr)⟩
-  · rintro ⟨hq, s, hs, rfl⟩
-    exact ⟨hq, fun r hr ↦ (upper r hr).2 s hs⟩
+  · rintro ⟨hq, s, hs, he⟩
+    exact ⟨hq, s, nonempty_of_pos_sum p hs, he⟩
+  · rintro ⟨hq, s, hs, he⟩
+    exact ⟨hq, s, sum_pos (fun i _ ↦ hp i) hs, he⟩
+
+/-- If all capacity expansion is free, every nonnegative rate is affordable. -/
+theorem attainable_eq_Ici_of_eq_zero (hp : ∀ i, p i = 0) (hB : 0 ≤ B) :
+    attainable c p B = Set.Ici 0 := by
+  ext r
+  rw [mem_attainable_iff c p B r (fun i ↦ (hp i).ge)]
+  simp [spend, hp, hB]
+
+/-- A group of positive total price with a tight budget bound gives an upper
+bound on the change in output at a different budget. -/
+theorem rate_change_le_of_sum_pos (hp : ∀ i, 0 ≤ p i) {s : Finset ι} (hs : 0 < ∑ i ∈ s, p i)
+    (ht : q = bound c p B s) {B' r : K} (hB' : 0 ≤ B') (hr : r ∈ attainable c p B') :
+    r - q ≤ (B' - B) / ∑ i ∈ s, p i := by
+  have h := ((mem_attainable_iff_positive_bounds c p B' r hp hB').mp hr).2 s hs
+  refine (sub_le_sub h (le_refl q)).trans ?_
+  rw [ht, bound, bound, ← sub_div, add_sub_add_right_eq_sub]
 
 /-- A tight group at the original budget bounds the gain from any budget change.
 Applying this again with the two budgets reversed gives the other side. -/
 theorem rate_change_le (hp : ∀ i, 0 < p i) {s : Finset ι} (hs : s.Nonempty)
     (ht : q = bound c p B s) {B' r : K} (hB' : 0 ≤ B') (hr : r ∈ attainable c p B') :
     r - q ≤ (B' - B) / ∑ i ∈ s, p i := by
-  have h := ((mem_attainable_iff_bounds c p B' r hp hB').mp hr).2 s hs
-  refine (sub_le_sub h (le_refl q)).trans ?_
-  rw [ht, bound, bound, ← sub_div, add_sub_add_right_eq_sub]
+  exact rate_change_le_of_sum_pos c p B q (fun i ↦ (hp i).le)
+    (sum_pos (fun i _ ↦ hp i) hs) ht hB' hr
 
 /-- With two stages initially at ten and unit prices, six buys a rate of thirteen.
 Either stage alone would give the loose bound sixteen. -/
@@ -143,5 +187,8 @@ example (r : ℚ) (hr : r ∈ attainable (fun _ : Bool ↦ 10) (fun _ ↦ 1) 8) 
     univ_nonempty (by norm_num [bound, Fintype.sum_bool]) (by norm_num) hr
   norm_num [Fintype.sum_bool] at h ⊢
   exact h
+
+example : attainable (fun _ : Bool ↦ (10 : ℚ)) (fun _ ↦ 0) 0 = Set.Ici 0 :=
+  attainable_eq_Ici_of_eq_zero _ _ _ (fun _ ↦ rfl) le_rfl
 
 end MathEconLib.Examples.Choice.SerialExpansion
