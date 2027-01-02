@@ -1,11 +1,12 @@
 /-
-Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Copyright (c) 2026 Sven Hardy Benson, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sven Hardy Benson
+Authors: Sven Hardy Benson, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Probability.FinDist.Lorenz
+public import MathEconLib.Probability.FinDist.ShortfallThreshold
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -15,6 +16,10 @@ The same lower-tail test prices two policies on a finite population. A transfer 
 observe income and target households without administrative costs. An insurer observes losses
 and pays the entire excess above the deductible. Budgets are expectations per person or policy.
 Neither calculation assumes equal weights or rules out ties at the threshold.
+
+The inverse problems use the same finite threshold. An affordable income floor
+may be negative. A deductible must be nonnegative, so a generous premium can
+leave room in the claims budget even at the smallest deductible.
 -/
 
 public section
@@ -74,5 +79,48 @@ theorem deductible_covered_iff (loss : α → ℝ) (deductible premium : ℝ) :
     linarith
   simpa only [hneg, htail] using
     shortfall_le_iff d (fun i ↦ -loss i) (-deductible) premium
+
+/-- The highest income floor is the negative of the threshold for negated income.
+The targeted payments that fill the gaps at this floor spend the whole budget. -/
+theorem isGreatest_incomeFloor (income : α → ℝ) (budget : ℝ) (hb : 0 ≤ budget) :
+    IsGreatest {line | ∃ pay : α → ℝ, (∀ i, 0 ≤ pay i) ∧ (∀ i, line ≤ income i + pay i) ∧
+      d.expect pay ≤ budget} (-d.shortfallThreshold (-income) budget) ∧
+    d.expect (fun i ↦ max (-d.shortfallThreshold (-income) budget - income i) 0) = budget := by
+  have hline (line : ℝ) :
+      (∃ pay : α → ℝ, (∀ i, 0 ≤ pay i) ∧ (∀ i, line ≤ income i + pay i) ∧
+        d.expect pay ≤ budget) ↔ line ≤ -d.shortfallThreshold (-income) budget := by
+    rw [incomeFloor_feasible_iff, ← shortfall_le_iff]
+    have h := d.expect_excess_le_iff (-income) budget (-line) hb
+    conv_rhs => rw [← neg_le_neg_iff, neg_neg]
+    simpa only [Pi.neg_apply, neg_sub_neg] using h
+  refine ⟨⟨(hline _).mpr le_rfl, fun line h ↦ (hline line).mp h⟩, ?_⟩
+  simpa only [Pi.neg_apply, sub_eq_add_neg, add_comm] using
+    d.expect_excess_threshold (-income) budget hb
+
+/-- Clamp the signed threshold at zero to obtain the smallest nonnegative deductible
+whose expected claims fit the premium. -/
+theorem isLeast_deductible (loss : α → ℝ) (premium : ℝ) (hp : 0 ≤ premium) :
+    IsLeast {k | 0 ≤ k ∧ d.expect (fun i ↦ max (loss i - k) 0) ≤ premium}
+      (max 0 (d.shortfallThreshold loss premium)) := by
+  refine ⟨⟨le_max_left _ _, (d.expect_excess_le_iff loss premium _ hp).mpr (le_max_right _ _)⟩, ?_⟩
+  exact fun k hk ↦ max_le hk.1 ((d.expect_excess_le_iff loss premium k hp).mp hk.2)
+
+-- Raising a constant income of −3 by one unit leaves the best floor below zero.
+example : -d.shortfallThreshold (-(fun _ ↦ (-3 : ℝ))) 1 = -2 := by
+  have h := (isGreatest_incomeFloor d (fun _ ↦ -3) 1 zero_le_one).2
+  rw [expect_const, max_def] at h
+  split_ifs at h <;> linarith
+
+-- Coverage at a zero deductible can cost strictly less than the premium.
+example :
+    IsLeast {k : ℝ | 0 ≤ k ∧ d.expect (fun _ ↦ max (1 - k) 0) ≤ 2} 0 ∧
+      d.expect (fun _ ↦ max ((1 : ℝ) - 0) 0) < 2 := by
+  have hp : (0 : ℝ) ≤ 2 := by linarith
+  have h := isLeast_deductible d (fun _ ↦ 1) 2 hp
+  have hslack : d.expect (fun _ ↦ max ((1 : ℝ) - 0) 0) < 2 := by
+    rw [expect_const, sub_zero, max_eq_left zero_le_one]
+    exact one_lt_two
+  rw [max_eq_left ((d.expect_excess_le_iff (fun _ ↦ 1) 2 0 hp).mp hslack.le)] at h
+  exact ⟨h, hslack⟩
 
 end MathEconLib.Probability.FinDist.Examples
