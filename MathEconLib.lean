@@ -80,6 +80,7 @@ public import MathEconLib.ForMathlib.Analysis.Convex.Hinge
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveExtension
 public import MathEconLib.ForMathlib.Analysis.Convex.PositiveValuation
 public import MathEconLib.ForMathlib.Analysis.Convex.Stiemke
+public import MathEconLib.ForMathlib.Analysis.SparseReserve
 public import MathEconLib.ForMathlib.ApproximateSelection
 public import MathEconLib.ForMathlib.BirkhoffHopf
 public import MathEconLib.ForMathlib.Combinatorics.Quiver.Path.Potential
