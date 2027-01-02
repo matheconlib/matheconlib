@@ -99,6 +99,7 @@ import MathEconLibTest.GameTheory.PointwiseInterim
 import MathEconLibTest.GameTheory.PointwiseInterimNonintegrability
 import MathEconLibTest.GameTheory.ProductPriorPublicImport
 import MathEconLibTest.GameTheory.ProductPriorUmbrellaImport
+import MathEconLibTest.GameTheory.RegretPairing
 import MathEconLibTest.GameTheory.RockPaperScissors
 import MathEconLibTest.GameTheory.StateOutcomeEvaluation
 import MathEconLibTest.GameTheory.Stochastic.Machine
