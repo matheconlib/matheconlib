@@ -70,6 +70,8 @@ public import MathEconLib.Decision.Lottery
 public import MathEconLib.Decision.RiskAversion
 public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
+public import MathEconLib.Econometrics.Adjustment.AugmentedMean
+public import MathEconLib.Econometrics.Adjustment.Propensity
 public import MathEconLib.Econometrics.CausalInference.Compliance
 public import MathEconLib.Econometrics.CausalInference.GrossFlow
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
