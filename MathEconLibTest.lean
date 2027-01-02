@@ -220,5 +220,7 @@ import MathEconLibTest.RevealedPreference.WGARPCompatibility
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Statistics.SimplexLeastSquares
 import MathEconLibTest.Statistics.SimplexLeastSquaresPublicImport
+import MathEconLibTest.Statistics.SimplexPredictionBounds
+import MathEconLibTest.Statistics.SimplexPredictionBoundsPublicImport
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
