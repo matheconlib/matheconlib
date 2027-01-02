@@ -5,9 +5,10 @@ Authors: Bo Cowgill
 -/
 module
 
-public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.Measure
+public import MathEconLibExamples.Econometrics.ObservationalATT.Population
+import MathEconLibExamples.Econometrics.ObservationalATT.FiniteBridge
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -15,6 +16,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Observational adjustment for the effect on the treated
 
+The four-unit example applies the identification theorem in `ObservationalATT.Population`.
 Four equally likely units form two equal strata. Only unit 0 receives treatment. The
 untreated outcomes are 1 and 3, and the treatment effects are 2 and 6. Thus the average
 treatment effect on the treated (ATT) is 2 while the population average is 4.
@@ -36,7 +38,7 @@ so changing their unobserved untreated outcome changes the ATT without changing 
 
 @[expose] public noncomputable section
 
-open MathEconLib.CausalInference MathEconLib.Probability MeasureTheory
+open MathEconLib.Adjustment MathEconLib.CausalInference MathEconLib.Probability MeasureTheory Set
 
 namespace MathEconLib.Examples.Econometrics.ObservationalATT
 
@@ -59,6 +61,11 @@ def observed : Fin 4 → ℝ := PotentialResponse.select (response 1) assigned
 /-- Joint population mass of an assignment arm and a stratum. -/
 def cellMass (D : Fin 4 → Bool) (d : Bool) (s : Fin 2) : ℝ :=
   population.probEvent {i | D i = d ∧ stratum i = s}
+
+/-- One quarter of the population is treated and three quarters are controls. -/
+theorem arm_mass (d : Bool) :
+    population.probEvent {i | assigned i = d} = if d then 1 / 4 else 3 / 4 := by
+  cases d <;> norm_num [population, assigned, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
 
 /-- Treatment probability given the stratum. -/
 def propensity (s : Fin 2) : ℝ := cellMass assigned true s / population.map stratum s
@@ -130,17 +137,78 @@ def adjusted (r w : Fin 2 → ℝ) : ℝ :=
     else -(w (stratum i) * (observed i - r (stratum i)))) /
       population.probEvent {i | assigned i = true}
 
+private abbrev treated : Set (Fin 4) := {i | assigned i = true}
+
+private theorem treated_mass_pos : 0 < population.toMeasure.real treated := by
+  rw [FinDist.toMeasure_real_apply _ MeasurableSet.of_discrete]
+  change 0 < population.probEvent {i | assigned i = true}
+  norm_num [arm_mass]
+
+private theorem control_covariate_mass (s : Fin 2) :
+    ((population.toMeasure.restrict treatedᶜ).map stratum).real {s} =
+      cellMass assigned false s := by
+  rw [map_restrict_real_singleton]
+  unfold cellMass
+  congr 1
+  ext i
+  simp [treated]
+
+private theorem propensity_condExp :
+    population.toMeasure[treated.indicator 1 | MeasurableSpace.comap stratum inferInstance]
+      =ᵐ[population.toMeasure] fun i ↦ propensity (stratum i) := by
+  refine condExp_indicator_of_fiberMass population.toMeasure stratum treated propensity fun s ↦ ?_
+  rw [map_restrict_real_singleton, map_real_singleton]
+  change cellMass assigned true s = population.map stratum s * propensity s
+  exact (mul_div_cancel₀ _ (by rw [(stratum_profile s).1]; norm_num)).symm
+
+private theorem propensity_lt_one :
+    ∀ᵐ i ∂population.toMeasure, propensity (stratum i) < 1 := by
+  refine .of_forall fun i ↦ ?_
+  rw [(stratum_profile (stratum i)).2]
+  split <;> norm_num
+
+private theorem untreated_condExp (ν : Measure (Fin 4)) [IsFiniteMeasure ν] :
+    ν[response 1 false | MeasurableSpace.comap stratum inferInstance] =ᵐ[ν]
+      fun i ↦ regression (stratum i) := by
+  rw [show response 1 false = fun i ↦ regression (stratum i) from
+    funext untreated_eq_regression]
+  exact .of_eq (condExp_of_stronglyMeasurable (Measurable.of_discrete : Measurable stratum).comap_le
+    ((Measurable.of_discrete : Measurable regression).stronglyMeasurable.comp_measurable
+      (comap_measurable stratum)) .of_finite)
+
+private theorem adjusted_eq_population (r w : Fin 2 → ℝ) :
+    adjusted r w = Population.adjusted population.toMeasure assigned stratum observed r w := by
+  have hT : MeasurableSet treated := MeasurableSet.of_discrete
+  have hX : Measurable stratum := Measurable.of_discrete
+  unfold adjusted Population.adjusted
+  rw [FinDist.expect_eq_integral, ← FinDist.toMeasure_real_apply _ hT,
+    augmentedMean_map_restrict _ hT.compl hT hX.aemeasurable .of_finite
+      Integrable.of_finite.integrableOn,
+    ← integral_indicator hT, ← integral_sub .of_finite .of_finite]
+  congr 1
+  refine integral_congr_ae (.of_forall fun i ↦ ?_)
+  cases hi : assigned i <;> simp [treated, hi, Set.indicator, smul_eq_mul]
+
 /-- The error is the control-mass-weighted sum of products of the two nuisance errors,
 divided by the treated share. -/
 theorem adjusted_sub_att (r w : Fin 2 → ℝ) :
     adjusted r w - att assigned 1 =
       (∑ s, cellMass assigned false s * (odds s - w s) * (regression s - r s)) /
         population.probEvent {i | assigned i = true} := by
-  rw [treatment_effects.1]
-  norm_num [adjusted, observed, regression, odds_eq, cellMass, population, assigned, response,
-    stratum, FinDist.expect_eq_sum, FinDist.pmf_eq_coe, FinDist.probEvent_eq_sum_ite,
-    Fin.sum_univ_succ]
-  ring
+  have hT : MeasurableSet treated := MeasurableSet.of_discrete
+  have hX : Measurable stratum := Measurable.of_discrete
+  have he : Measurable propensity := Measurable.of_discrete
+  have h := Population.adjusted_sub_att (D := assigned) (Y := response 1)
+    (Yobs := observed) (m := regression) (r := r) (w := w) (ρ := odds)
+    Measurable.of_discrete hX treated_mass_pos Filter.EventuallyEq.rfl
+    .of_finite .of_finite (untreated_condExp _) (untreated_condExp _) .of_finite .of_finite
+    Integrable.of_finite.aestronglyMeasurable .of_finite .of_finite
+    (map_restrict_absolutelyContinuous_compl hX hT he propensity_condExp propensity_lt_one)
+    (rnDeriv_map_restrict_compl hX hT he propensity_condExp propensity_lt_one)
+  rw [adjusted_eq_population, show att assigned 1 = Population.att population.toMeasure assigned
+    (response 1) from att_eq_setIntegral _ _, h]
+  rw [integral_fintype .of_finite, FinDist.toMeasure_real_apply _ hT]
+  simp only [smul_eq_mul, control_covariate_mass, mul_assoc]
 
 /-- Either nuisance may be correct separately in each stratum. -/
 theorem att_eq_adjusted (r w : Fin 2 → ℝ) (h : ∀ s, w s = odds s ∨ r s = regression s) :
@@ -153,11 +221,6 @@ theorem att_eq_adjusted (r w : Fin 2 → ℝ) (h : ∀ s, w s = odds s ∨ r s =
   rcases h s with hs | hs <;> simp [hs]
 
 /-! ### Normalizing the arms separately -/
-
-/-- One quarter of the population is treated and three quarters are controls. -/
-theorem arm_mass (d : Bool) :
-    population.probEvent {i | assigned i = d} = if d then 1 / 4 else 3 / 4 := by
-  cases d <;> norm_num [population, assigned, FinDist.probEvent_eq_sum_ite, Fin.sum_univ_succ]
 
 /-- The unit law conditional on the observed assignment arm. -/
 def arm (d : Bool) : FinDist (Fin 4) :=

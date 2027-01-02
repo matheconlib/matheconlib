@@ -21,6 +21,75 @@ set_option linter.privateModule false
 
 open MathEconLib.Examples.Econometrics.ObservationalATT MathEconLib.Probability MeasureTheory
 
+section Population
+
+open MathEconLib.CausalInference
+
+variable {Ω 𝒳 : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝒳]
+  {μ : Measure Ω} {D : Ω → Bool} {X : Ω → 𝒳}
+  {Y : PotentialResponse Bool Ω ℝ} {Yobs : Ω → ℝ} {m r w ρ e : 𝒳 → ℝ}
+
+local notation "T" => Set.ofPred (fun ω ↦ D ω = true)
+local notation "ν" => μ.restrict T
+local notation "κ" => μ.restrict Tᶜ
+local notation "P" => Measure.map X ν
+local notation "Q" => Measure.map X κ
+
+-- A common mean on the treated arm gives the standardization formula.
+example [IsFiniteMeasure μ] (hD : Measurable D) (hX : Measurable X) (hπ : 0 < μ.real T)
+    (consistent : Yobs =ᵐ[μ] Y.select D) (hY0 : Integrable (Y false) μ)
+    (hY1 : Integrable (Y true) ν)
+    (meanT : ν[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[ν] fun ω ↦ m (X ω))
+    (hm : Integrable m P) :
+    Population.att μ D Y = ((∫ ω in T, Yobs ω ∂μ) - ∫ x, m x ∂P) / μ.real T := by
+  exact Population.att_eq_sub_integral hD hX hπ consistent hY0 hY1 meanT hm
+
+-- The adjustment subtracts the control remainder and divides by treated mass once.
+example [IsFiniteMeasure μ] (hD : Measurable D) (hX : Measurable X) (hπ : 0 < μ.real T)
+    (consistent : Yobs =ᵐ[μ] Y.select D) (hY0 : Integrable (Y false) μ)
+    (hY1 : Integrable (Y true) ν)
+    (meanT : ν[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[ν] fun ω ↦ m (X ω))
+    (meanC : κ[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (hm : Integrable m P) (hr : Integrable r P) (hw : AEStronglyMeasurable w Q)
+    (hwY : Integrable (fun ω ↦ w (X ω) * (Yobs ω - m (X ω))) κ)
+    (hwr : Integrable (fun x ↦ w x * (m x - r x)) Q)
+    (overlap : P ≪ Q) (density : (fun x ↦ (Measure.rnDeriv P Q x).toReal) =ᵐ[Q] ρ) :
+    Population.adjusted μ D X Yobs r w - Population.att μ D Y =
+      (∫ x, (ρ x - w x) * (m x - r x) ∂Q) / μ.real T := by
+  exact Population.adjusted_sub_att hD hX hπ consistent hY0 hY1 meanT meanC hm hr hw hwY hwr
+    overlap density
+
+example [IsFiniteMeasure μ] (hD : Measurable D) (hX : Measurable X) (hπ : 0 < μ.real T)
+    (consistent : Yobs =ᵐ[μ] Y.select D) (hY0 : Integrable (Y false) μ)
+    (hY1 : Integrable (Y true) ν)
+    (meanT : ν[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[ν] fun ω ↦ m (X ω))
+    (meanC : κ[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (hm : Integrable m P) (hr : Integrable r P) (hw : AEStronglyMeasurable w Q)
+    (hwY : Integrable (fun ω ↦ w (X ω) * (Yobs ω - m (X ω))) κ)
+    (overlap : P ≪ Q) (density : (fun x ↦ (Measure.rnDeriv P Q x).toReal) =ᵐ[Q] ρ)
+    (correct : ∀ᵐ x ∂Q, w x = ρ x ∨ r x = m x) :
+    Population.att μ D Y = Population.adjusted μ D X Yobs r w := by
+  exact Population.att_eq_adjusted hD hX hπ consistent hY0 hY1 meanT meanC hm hr hw hwY overlap
+    density correct
+
+-- The propensity only has an upper support restriction.
+example [IsFiniteMeasure μ] (hD : Measurable D) (hX : Measurable X) (hπ : 0 < μ.real T)
+    (consistent : Yobs =ᵐ[μ] Y.select D) (hY0 : Integrable (Y false) μ)
+    (hY1 : Integrable (Y true) ν)
+    (meanT : ν[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[ν] fun ω ↦ m (X ω))
+    (meanC : κ[Y false | MeasurableSpace.comap X inferInstance] =ᵐ[κ] fun ω ↦ m (X ω))
+    (hm : Integrable m P) (he : Measurable e)
+    (propensity : μ[Set.indicator T 1 | MeasurableSpace.comap X inferInstance] =ᵐ[μ]
+      fun ω ↦ e (X ω))
+    (support : ∀ᵐ ω ∂μ, e (X ω) < 1)
+    (weighted : Integrable (fun ω ↦ e (X ω) / (1 - e (X ω)) * (Yobs ω - m (X ω))) κ) :
+    Population.att μ D Y = ((∫ ω in T, Yobs ω ∂μ) -
+      ∫ ω in Tᶜ, e (X ω) / (1 - e (X ω)) * Yobs ω ∂μ) / μ.real T := by
+  exact Population.att_eq_sub_integral_odds hD hX hπ consistent hY0 hY1 meanT meanC hm he
+    propensity support weighted
+
+end Population
+
 example : att assigned 1 = 2 ∧ population.expect (response 1 true - response 1 false) = 4 :=
   treatment_effects
 
