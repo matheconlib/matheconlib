@@ -55,6 +55,7 @@ import MathEconLibTest.Econometrics.CausalInference.Compliance
 import MathEconLibTest.Econometrics.CausalInference.CompliancePublicImport
 import MathEconLibTest.Econometrics.CausalInference.PotentialResponse
 import MathEconLibTest.Econometrics.DualRepresentation
+import MathEconLibTest.Econometrics.ForecastCombination
 import MathEconLibTest.Econometrics.FrischWaughLovell
 import MathEconLibTest.Econometrics.Identification
 import MathEconLibTest.Econometrics.Identification.Linear
