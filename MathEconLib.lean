@@ -72,6 +72,7 @@ public import MathEconLib.DynamicProgramming.Bellman
 public import MathEconLib.DynamicProgramming.StochasticBellman
 public import MathEconLib.Econometrics.CausalInference.Compliance
 public import MathEconLib.Econometrics.CausalInference.GrossFlow
+public import MathEconLib.Econometrics.CausalInference.Neyman
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Econometrics.Identification
 public import MathEconLib.Econometrics.Identification.Linear
@@ -267,6 +268,7 @@ public import MathEconLib.Probability.FinDist.Map
 public import MathEconLib.Probability.FinDist.Measure
 public import MathEconLib.Probability.FinDist.MonotoneTransition
 public import MathEconLib.Probability.FinDist.ObservableMixture
+public import MathEconLib.Probability.FinDist.Permutation
 public import MathEconLib.Probability.FinDist.RewardVariance
 public import MathEconLib.Probability.FinDist.ShortfallSlack
 public import MathEconLib.Probability.FinDist.Simplex
