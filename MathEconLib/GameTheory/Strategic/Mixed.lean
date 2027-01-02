@@ -150,6 +150,14 @@ lemma integrable_payoff_of_bounded [NormedAddCommGroup V] [MeasurableSpace V] [B
   obtain ⟨C, hC⟩ := (isBounded_iff_forall_norm_le.mp (G.isBounded_payoff_range i))
   exact G.integrable_payoff_of_bdd i σ C (fun a ↦ hC _ (Set.mem_range_self a))
 
+/-- Bounded measurable payoffs in a second countable payoff space are integrable for each
+deviator under every unilateral replacement. -/
+lemma mixedDeviationsIntegrable_of_bounded [NormedAddCommGroup V] [MeasurableSpace V]
+    [BorelSpace V] [SecondCountableTopology V] [Fintype I] [DecidableEq I]
+    (G : StrategicGame I A V) [G.Measurable] [G.Bounded] (σ : MixedStrategy A) :
+    G.MixedDeviationsIntegrable σ :=
+  fun i τ ↦ G.integrable_payoff_of_bounded i (Function.update σ i τ)
+
 /-- Players may replace their own probability law when their resulting payoff is integrable; each
 player's value is the payoff integral against the independent action laws. Candidates have
 integrable incumbent payoffs. -/
@@ -262,8 +270,7 @@ lemma isMixedNash_iff_isNash [NormedAddCommGroup V] [NormedSpace ℝ V]
     [CompleteSpace V] [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
     [Fintype I] [DecidableEq I] [LE V] (G : StrategicGame I A V) [G.Measurable] [G.Bounded]
     (σ : MixedStrategy A) : G.IsMixedNash σ ↔ G.mixedExtension.IsNash σ :=
-  G.isMixedNash_iff_isNash_of_integrable σ
-    (fun i τ ↦ G.integrable_payoff_of_bounded i (Function.update σ i τ))
+  G.isMixedNash_iff_isNash_of_integrable σ (G.mixedDeviationsIntegrable_of_bounded σ)
 
 end Measurable
 
