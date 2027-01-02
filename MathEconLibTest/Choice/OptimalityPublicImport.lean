@@ -5,7 +5,7 @@ Authors: Bo Cowgill
 -/
 module
 
-import MathEconLib.SingleParameter
+import MathEconLib.Pricing.SingleParameter
 import MathEconLib.Mechanism
 
 /-!
