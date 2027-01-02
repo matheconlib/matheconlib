@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tetsuya Kaji. All rights reserved.
+Copyright (c) 2026 Tetsuya Kaji, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tetsuya Kaji
+Authors: Tetsuya Kaji, Bo Cowgill
 -/
 module
 
@@ -44,6 +44,8 @@ the target, the intersection is the whole line.
   coefficient fits with an admissible error, the identified set of a scalar target is a nonempty
   compact interval if and only if `A.ker ≤ L.ker`, and it is the whole line otherwise. No
   coefficient need fit with zero error.
+* `exists_sub_mem_Icc_iff_forall_dotProduct` and `mem_identifiedSet_Icc_iff_and`: test fit and
+  scalar target membership for separate lower and upper bounds on the moment errors.
 * `mem_identifiedSet_box_iff`: a separate bound `r i` on each moment error, when some coefficient
   fits within the bounds. A bound may be zero, which keeps that moment exact.
 * `exists_abs_sub_le_iff_forall_dotProduct`: for nonnegative bounds, whether some coefficient fits
@@ -332,36 +334,70 @@ theorem abs_dotProduct_sub_le_of_mem_identifiedSet (hw : ∀ b, w ⬝ᵥ A b = L
     ⟨e, ⟨fun i ↦ (abs_le.mp (he i)).1, fun i ↦ (abs_le.mp (he i)).2⟩, rfl⟩
   rwa [image_dotProduct_Icc w r hr, mem_Icc, ← abs_le] at hmem
 
-/-- The values of a linear function on a box fill the interval whose radius is the weighted sum of
-the bounds. -/
-private theorem mem_image_box_iff (hr : 0 ≤ r) {q : StrongDual ℝ (ι → ℝ)}
-    (hq : ∀ y, q y = w ⬝ᵥ y) {x : ℝ} :
-    x ∈ q '' Icc (-r) r ↔ |x| ≤ ∑ i, |w i| * r i := by
-  have hfun : (q : (ι → ℝ) → ℝ) = (fun y ↦ w ⬝ᵥ y) := funext hq
-  rw [hfun, image_dotProduct_Icc w r hr, mem_Icc, ← abs_le]
+/-- On a finite observation space, linear tests can be written with explicit weights.
+Taking the zero target and offset also gives the feasibility test. -/
+private theorem forall_dual_error_iff (A : B →ₗ[ℝ] ι → ℝ) (p : ι → ℝ) (g : B → ℝ) (t : ℝ)
+    (E : Set (ι → ℝ)) :
+    (∀ q : StrongDual ℝ (ι → ℝ), (∀ b, q (A b) = g b) → q p - t ∈ q '' E) ↔
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = g b) → w ⬝ᵥ p - t ∈ (fun e ↦ w ⬝ᵥ e) '' E := by
+  classical
+  constructor
+  · exact fun h w hw ↦ h (LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι w)) hw
+  · intro h q hq
+    obtain ⟨w, hw⟩ := (dotProductEquiv ℝ ι).surjective q.toLinearMap
+    have hqw : (q : (ι → ℝ) → ℝ) = (fun e ↦ w ⬝ᵥ e) :=
+      funext fun e ↦ (LinearMap.congr_fun hw e).symm
+    rw [hqw]
+    exact h w fun b ↦ (congrFun hqw (A b)).symm.trans (hq b)
+
+variable {l u : ι → ℝ}
+
+/-- An unrestricted coefficient fits the observation with errors between `l` and `u` iff
+every weighted combination eliminating the coefficient lies in its attainable interval. -/
+theorem exists_sub_mem_Icc_iff_forall_dotProduct (hlu : l ≤ u) :
+    (∃ b, p - A b ∈ Icc l u) ↔
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = 0) →
+        w ⬝ᵥ p ∈ Icc (∑ i, min (w i * l i) (w i * u i))
+          (∑ i, max (w i * l i) (w i * u i)) := by
+  rw [exists_sub_mem_iff_forall_dual isCompact_Icc (convex_Icc l u)]
+  simpa only [sub_zero, image_dotProduct_Icc_of_le _ l u hlu] using
+    forall_dual_error_iff A p (fun _ ↦ 0) 0 (Icc l u)
+
+/-- For coordinate-specific error intervals, check feasibility and all weights representing
+the scalar target. The first condition still tests fit when there are no representing weights. -/
+theorem mem_identifiedSet_Icc_iff_and (hlu : l ≤ u) :
+    t ∈ identifiedSet (univ ×ˢ Icc l u) (fun m : B × (ι → ℝ) ↦ A m.1 + m.2)
+        (fun m ↦ L m.1) p ↔
+      (∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = 0) →
+        w ⬝ᵥ p ∈ Icc (∑ i, min (w i * l i) (w i * u i))
+          (∑ i, max (w i * l i) (w i * u i))) ∧
+      ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = L b) →
+        w ⬝ᵥ p - t ∈ Icc (∑ i, min (w i * l i) (w i * u i))
+          (∑ i, max (w i * l i) (w i * u i)) := by
+  rw [mem_identifiedSet_add_error_iff_and isCompact_Icc (convex_Icc l u),
+    ← exists_sub_mem_iff_forall_dual isCompact_Icc (convex_Icc l u),
+    exists_sub_mem_Icc_iff_forall_dotProduct hlu]
+  exact and_congr Iff.rfl (by
+    simpa only [image_dotProduct_Icc_of_le _ l u hlu] using
+      forall_dual_error_iff A p L t (Icc l u))
 
 /-- The sharp identified set when each moment `i` has an error of at most `r i`, and some
 coefficient fits within these bounds. Each `w` that represents the target gives an interval around
 `w ⬝ᵥ p` with radius `∑ i, |w i| * r i`, and the identified set is the intersection of these
 intervals. If no `w` represents the target, the set is the whole line.
 
-Bounds that are not centered at zero reduce to this case by subtracting their midpoints from `p`. -/
+For asymmetric errors, use `mem_identifiedSet_Icc_iff_and`. -/
 theorem mem_identifiedSet_box_iff (hs : ∃ b, ∀ i, |p i - A b i| ≤ r i) :
     t ∈ identifiedSet {m : B × (ι → ℝ) | ∀ i, |m.2 i| ≤ r i} (fun m => A m.1 + m.2)
         (fun m => L m.1) p ↔
       ∀ w : ι → ℝ, (∀ b, w ⬝ᵥ A b = L b) → |w ⬝ᵥ p - t| ≤ ∑ i, |w i| * r i := by
-  classical
-  refine ⟨fun ht w hw => abs_dotProduct_sub_le_of_mem_identifiedSet hw ht, fun h => ?_⟩
   have hr (i : ι) : 0 ≤ r i := hs.elim fun _ h => (abs_nonneg _).trans (h i)
   have hM : {m : B × (ι → ℝ) | ∀ i, |m.2 i| ≤ r i} = univ ×ˢ Icc (-r) r := by
     ext m; simp [abs_le, Pi.le_def, forall_and]
   rw [hM, mem_identifiedSet_add_error_iff isCompact_Icc (convex_Icc _ _)
     (by simpa [abs_le, Pi.le_def, forall_and] using hs)]
-  intro q hq
-  obtain ⟨w, hw⟩ := (dotProductEquiv ℝ ι).surjective q.toLinearMap
-  have hqw (y : ι → ℝ) : q y = w ⬝ᵥ y := (LinearMap.congr_fun hw y).symm
-  rw [mem_image_box_iff hr hqw, hqw]
-  exact h w fun b => (hqw _).symm.trans (hq b)
+  simpa only [image_dotProduct_Icc _ r hr, mem_Icc, ← abs_le] using
+    forall_dual_error_iff A p L t (Icc (-r) r)
 
 /-- Some coefficient fits the observation with an error of at most `r i` in each moment `i` exactly
 when every weighted combination of the moments that eliminates the coefficient is within its bound.
@@ -375,15 +411,8 @@ theorem exists_abs_sub_le_iff_forall_dotProduct (hr : 0 ≤ r) :
     (convex_Icc _ _)
   simp only [mem_Icc, Pi.le_def, Pi.neg_apply, Pi.sub_apply, ← forall_and, ← abs_le] at h
   rw [h]
-  constructor
-  · intro h w hw
-    exact (mem_image_box_iff hr fun _ => rfl).mp
-      (h (LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι w)) hw)
-  · intro h q hq
-    obtain ⟨w, hw⟩ := (dotProductEquiv ℝ ι).surjective q.toLinearMap
-    have hqw (y : ι → ℝ) : q y = w ⬝ᵥ y := (LinearMap.congr_fun hw y).symm
-    rw [mem_image_box_iff hr hqw, hqw]
-    exact h w fun b => (hqw _).symm.trans (hq b)
+  simpa only [sub_zero, image_dotProduct_Icc _ r hr, mem_Icc, ← abs_le] using
+    forall_dual_error_iff A p (fun _ ↦ 0) 0 (Icc (-r) r)
 
 /-- When `A` is surjective, any weight representing the target is unique and its interval is sharp.
 This is the case without overidentifying restrictions. The coefficient itself may still not be
