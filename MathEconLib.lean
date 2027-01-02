@@ -187,6 +187,7 @@ public import MathEconLib.Matching.Contracts.CumulativeOffer.Invariants
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Policies
 public import MathEconLib.Matching.Contracts.CumulativeOffer.Termination
 public import MathEconLib.Matching.Contracts.FixedPointConvergence
+public import MathEconLib.Matching.Contracts.GroupStrategyProofness
 public import MathEconLib.Matching.Contracts.JointPreservation
 public import MathEconLib.Matching.Contracts.ManyToOne
 public import MathEconLib.Matching.Contracts.RosterAssignments
