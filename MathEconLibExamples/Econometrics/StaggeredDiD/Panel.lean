@@ -1,13 +1,13 @@
 /-
-Copyright (c) 2026 Victor H. Aguiar. All rights reserved.
+Copyright (c) 2026 Victor H. Aguiar, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Victor H. Aguiar
+Authors: Victor H. Aguiar, Bo Cowgill
 -/
 module
 
 public import MathEconLib.Econometrics.CausalInference.PotentialResponse
 public import MathEconLib.Probability.FinDist.ConditionalExpect
-import Mathlib.Tactic.Ring
+import MathEconLibExamples.Econometrics.StaggeredDiD.IntegralChange
 
 /-!
 # Finite panel means and treatment effects
@@ -19,7 +19,7 @@ changes in treatment effects. No comparison calendar or control eligibility is a
 @[expose] public section
 
 open MathEconLib.CausalInference (PotentialResponse)
-open MathEconLib.Probability
+open MathEconLib.Probability MeasureTheory
 
 namespace MathEconLib.Examples.Econometrics.StaggeredDiD
 
@@ -75,11 +75,37 @@ theorem change_eq (c : Option ℤ) (h : 0 < D.law.probEvent {i | D.cohort i = c}
     mean D c h (D.observed t - D.observed b) =
       mean D c h (D.potential none t - D.potential none b) +
         (effect D c h t - effect D c h b) := by
-  have obs (s : ℤ) (hs : s = b ∨ s = t) :
-      mean D c h (D.observed s) = mean D c h (D.potential c s) := by
-    rw [observed_eq_select D s (consistent s hs)]
-    exact mean_congr D c h fun i hi ↦ by simp only [PotentialResponse.select_apply, hi]
-  simp only [effect, mean_sub, obs t (.inr rfl), obs b (.inl rfl)]
-  ring
+  let : MeasurableSpace Ω := ⊤
+  let : MeasurableSingletonClass Ω := ⟨fun _ ↦ trivial⟩
+  let P := D.law.conditionalOn {i | D.cohort i = c} h
+  let Y : ℤ → PotentialResponse (Option ℤ) Ω ℝ := fun s g i ↦ D.potential g s i
+  have he (s : ℤ) : effect D c h s =
+      mean D c h (fun i ↦ (Y s).select D.cohort i - D.potential none s i) := by
+    unfold effect
+    apply mean_congr
+    intro i hi
+    simp only [Pi.sub_apply, PotentialResponse.select_apply, hi, Y]
+  rw [he t, he b, ← mean_sub]
+  simp only [mean, FinDist.expect_eq_integral, Pi.sub_apply]
+  exact integral_change P.toMeasure (Y b) (Y t) D.cohort (fun _ ↦ none)
+    (D.observed b) (D.observed t)
+    (Filter.Eventually.of_forall (congrFun (observed_eq_select D b (consistent b (.inl rfl)))))
+    (Filter.Eventually.of_forall (congrFun (observed_eq_select D t (consistent t (.inr rfl)))))
+    (P.integrable_toMeasure _) (P.integrable_toMeasure _)
+
+/-- With parallel untreated trends and no baseline effect on the target, the bias
+from using any comparison cohort is minus the change in its mean effect. -/
+theorem contrast_eq_effect_sub_change (g k : Option ℤ)
+    (hg : 0 < D.law.probEvent {i | D.cohort i = g})
+    (hk : 0 < D.law.probEvent {i | D.cohort i = k}) (b t : ℤ)
+    (consistent : ∀ s, s = b ∨ s = t → ∀ i,
+      D.observed s i = D.potential (D.cohort i) s i)
+    (baseline : effect D g hg b = 0)
+    (parallel : mean D g hg (D.potential none t - D.potential none b) =
+      mean D k hk (D.potential none t - D.potential none b)) :
+    mean D g hg (D.observed t - D.observed b) - mean D k hk (D.observed t - D.observed b) =
+      effect D g hg t - (effect D k hk t - effect D k hk b) := by
+  rw [change_eq D g hg b t consistent, change_eq D k hk b t consistent, parallel,
+    baseline, sub_zero, add_sub_add_left_eq_sub]
 
 end MathEconLib.Examples.Econometrics.StaggeredDiD

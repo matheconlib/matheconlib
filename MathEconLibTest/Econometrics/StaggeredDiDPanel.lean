@@ -32,6 +32,21 @@ example {Ω : Type*} [Fintype Ω] (D : Panel Ω) (t : ℤ)
     D.observed t = PotentialResponse.select (fun g i ↦ D.potential g t i) D.cohort :=
   observed_eq_select D t consistent
 
+-- The comparison effect can be nonzero at both dates. Only its change must vanish.
+example {Ω : Type*} [Fintype Ω] (D : Panel Ω) (g k : Option ℤ)
+    (hg : 0 < D.law.probEvent {i | D.cohort i = g})
+    (hk : 0 < D.law.probEvent {i | D.cohort i = k}) (b t : ℤ)
+    (consistent : ∀ s, s = b ∨ s = t → ∀ i,
+      D.observed s i = D.potential (D.cohort i) s i)
+    (parallel : mean D g hg (D.potential none t - D.potential none b) =
+      mean D k hk (D.potential none t - D.potential none b))
+    (baseline : effect D g hg b = 0)
+    (stable : effect D k hk t = effect D k hk b) :
+    mean D g hg (D.observed t - D.observed b) - mean D k hk (D.observed t - D.observed b) =
+      effect D g hg t := by
+  rw [contrast_eq_effect_sub_change D g k hg hk b t consistent baseline parallel,
+    stable, sub_self, sub_zero]
+
 private def cohort (i : Fin 3) : Option ℤ :=
   if i = 0 then some 1 else if i = 1 then some 2 else none
 
