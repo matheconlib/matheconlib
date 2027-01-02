@@ -8,6 +8,8 @@ module
 public import MathEconLib.Probability.FinDist.ConditionalExpect
 public import MathEconLib.Probability.FinDist.Map
 
+import MathEconLib.Probability.FinDist.ConditionalProjection
+
 /-!
 # Finite stratification
 
@@ -74,43 +76,27 @@ theorem condMean_sub (d : FinDist Ω) (x : Ω → X) (f g : Ω → ℝ) :
   · exact FinDist.expect_sub _ f g
   · simp only [sub_zero]
 
+omit [Fintype X] in
+private theorem isFiberMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) :
+    d.IsFiberMean x f (condMean d x f) := by
+  intro s hs
+  rw [condMean, dite_eq_left hs]
+
 /-- Multiplying a stratum mean by its mass recovers its unnormalized sum. -/
 theorem marginal_mul_condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) (s : X) :
     marginal d x s * condMean d x f s =
       ∑ i ∈ Finset.univ.filter (fun i ↦ x i = s), d i * f i := by
-  rw [marginal_apply]
-  unfold condMean
-  split_ifs with hs
-  · rw [FinDist.expect_conditionalOn]
-    simp only [smul_eq_mul, mul_inv_cancel_left₀ hs.ne', Set.mem_ofPred_eq]
-  · have hz : d.probEvent {i | x i = s} = 0 :=
-      le_antisymm (le_of_not_gt hs) (d.probEvent_nonneg _)
-    rw [mul_zero]
-    symm
-    apply Finset.sum_eq_zero
-    intro i hi
-    have hi0 : d i = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ d.nonneg j)).mp hz i hi
-    rw [hi0, zero_mul]
+  rw [marginal_apply, (isFiberMean d x f).probEvent_mul s]
+  simp only [FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe, Finset.sum_filter,
+    mul_ite, mul_zero]
 
 /-- Stratum weights can be taken outside conditional means. -/
 theorem expect_weighted_condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ)
     (ρ : X → ℝ) :
     (marginal d x).expect (fun s ↦ ρ s * condMean d x f s) =
       d.expect (fun i ↦ ρ (x i) * f i) := by
-  simp only [FinDist.expect_eq_sum, smul_eq_mul, FinDist.pmf_eq_coe]
-  calc
-    _ = ∑ s, ρ s * ∑ i ∈ Finset.univ.filter (fun i ↦ x i = s), d i * f i := by
-      apply Finset.sum_congr rfl
-      intro s _
-      rw [← marginal_mul_condMean]
-      ring
-    _ = _ := by
-      simp_rw [Finset.mul_sum, Finset.sum_filter]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro i _
-      simp [mul_comm, mul_left_comm, mul_assoc]
+  rw [expect_marginal]
+  exact ((isFiberMean d x f).expect_mul_eq ρ).symm
 
 /-- Averaging stratum means recovers the population mean. -/
 theorem expect_condMean (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ) :
@@ -122,10 +108,7 @@ theorem weighted_residual (d : FinDist Ω) (x : Ω → X) (f : Ω → ℝ)
     (r ρ : X → ℝ) :
     d.expect (fun i ↦ ρ (x i) * (f i - r (x i))) =
       (marginal d x).expect (fun s ↦ ρ s * (condMean d x f s - r s)) := by
-  have h := congrArg₂ (fun a b : ℝ ↦ a - b)
-    (expect_weighted_condMean d x f ρ).symm
-    (expect_marginal d x (fun s ↦ ρ s * r s)).symm
-  simpa only [FinDist.expect_eq_sum, smul_eq_mul, mul_sub, Finset.sum_sub_distrib]
-    using h
+  rw [expect_marginal]
+  exact (isFiberMean d x f).weighted_residual r ρ
 
 end MathEconLib.Examples.Econometrics.StaggeredDiD.Strata
