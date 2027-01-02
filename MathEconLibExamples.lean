@@ -47,6 +47,8 @@ public import MathEconLibExamples.Econometrics.Encouragement
 public import MathEconLibExamples.Econometrics.PricingErrors
 public import MathEconLibExamples.Econometrics.FrischWaughLovell
 public import MathEconLibExamples.Econometrics.LinearIdentification
+public import MathEconLibExamples.Energy.ELCC
+public import MathEconLibExamples.Energy.FirmCapacity
 public import MathEconLibExamples.GameTheory.BayesCorrelated
 public import MathEconLibExamples.GameTheory.ExplicitComparisons
 public import MathEconLibExamples.GameTheory.IntervalMinimax
