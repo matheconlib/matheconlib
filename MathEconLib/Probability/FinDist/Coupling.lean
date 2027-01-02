@@ -43,6 +43,7 @@ Kujala (2016).
 * `FinDist.tv_map_le_probEvent_ne`: The coupling bound for total variation.
 * `FinDist.probEvent_ne_eq_tv_map_iff`: The equality case of the coupling bound.
 * `FinDist.exists_map_fst_map_snd_tv`: Every two laws have a joint law that attains the bound.
+* `FinDist.tv_map_le`: Applying the same map to both laws cannot increase total variation.
 
 ## Implementation notes
 
@@ -260,6 +261,18 @@ theorem exists_map_fst_map_snd_tv (p q : FinDist α) :
       exact (hoff hx fun h' ↦ hne (h' ▸ hxa)).2 (hxa ▸ h)
 
 end Joint
+
+/-- Applying the same map to both laws cannot increase total variation. -/
+theorem tv_map_le [Fintype β] [DecidableEq β] (p q : FinDist α) (f : α → β) :
+    (p.map f).tv (q.map f) ≤ p.tv q := by
+  classical
+  obtain ⟨J, hfst, hsnd, _, hdisagree⟩ := exists_map_fst_map_snd_tv p q
+  have hbound := tv_map_le_probEvent_ne J (f ∘ Prod.fst) (f ∘ Prod.snd)
+  rw [← J.map_map Prod.fst f, ← J.map_map Prod.snd f, hfst, hsnd] at hbound
+  calc
+    (p.map f).tv (q.map f) ≤ J.probEvent {x | f x.1 ≠ f x.2} := hbound
+    _ ≤ J.probEvent {x | x.1 ≠ x.2} := J.probEvent_mono fun _ hx h ↦ hx (congrArg f h)
+    _ = p.tv q := hdisagree
 
 end FinDist
 
