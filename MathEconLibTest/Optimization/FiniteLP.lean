@@ -49,6 +49,35 @@ example (hx : Balanced A b S d x) (h : ∃ M, ∀ y, Balanced A b S d y → dotP
     ∃ y p q, Balanced A b S d y ∧ Supports A S c p q ∧
       dotProduct c y = dotProduct b p + dotProduct d q := strong_mixed hx h
 
+example {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
+    (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q)
+    (hy : Balanced A b' S d' y) :
+    dotProduct c y - dotProduct c x ≤ dotProduct (b' - b) p + dotProduct (d' - d) q :=
+  hp.gain_le he hy
+
+-- Doubling capacity and required delivery adds one unit of capacity value but
+-- costs two in delivery obligations. The bound is attained at a loss of one.
+example :
+    let v : Unit → ℝ := fun _ ↦ 1
+    let c : Unit → ℝ := fun _ ↦ -1
+    let y : Unit → ℝ := fun _ ↦ 2
+    dotProduct c y - dotProduct c v ≤ (-1 : ℝ) := by
+  intro v c y
+  let a : Matrix Unit Unit ℝ := fun _ _ ↦ 1
+  let q : Unit → ℝ := fun _ ↦ -2
+  have hp : Supports a a c v q := by
+    refine ⟨fun _ ↦ zero_le_one, fun i ↦ ?_⟩
+    norm_num [Matrix.mulVec, Matrix.transpose_apply, dotProduct, a, v, c, q]
+  have he : dotProduct c v = dotProduct v v + dotProduct v q := by
+    norm_num [dotProduct, c, v, q]
+  have hy : Balanced a y a y y := by
+    have h (i : Unit) : a.mulVec y i = y i := by
+      norm_num [Matrix.mulVec, dotProduct, a, y]
+    exact ⟨⟨fun _ ↦ by norm_num [y], fun i ↦ (h i).le⟩, h⟩
+  have hbill : dotProduct (y - v) v + dotProduct (y - v) q = -1 := by
+    norm_num [dotProduct, y, v, q]
+  exact (hp.gain_le he hy).trans_eq hbill
+
 example (hbal : S.mulVec x = d) :
     dotProduct b p + dotProduct d q - dotProduct c x =
       (∑ r, (b r - (A.mulVec x) r) * p r) +
@@ -60,31 +89,5 @@ example (hx : Balanced A b S d x) (hp : Supports A S c p q) :
     (∀ r, (b r - (A.mulVec x) r) * p r = 0) ∧
       ∀ i, ((A.transpose.mulVec p) i + (S.transpose.mulVec q) i - c i) * x i = 0 :=
   eq_iff_complementary_slackness_mixed hx hp
-
-example {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
-    (hp : Supports A S c p q) (he : dotProduct c x = dotProduct b p + dotProduct d q)
-    (hy : Balanced A b' S d' y) :
-    dotProduct c y - dotProduct c x ≤ dotProduct (b' - b) p + dotProduct (d' - d) q :=
-  hp.gain_le he hy
-
--- Doubling capacity and required delivery adds one unit of capacity value but
--- costs two in delivery obligations. The bound is attained at a loss of one.
-example :
-    let a : Matrix Unit Unit ℝ := fun _ _ ↦ 1
-    let v : Unit → ℝ := fun _ ↦ 1
-    let c : Unit → ℝ := fun _ ↦ -1
-    let q : Unit → ℝ := fun _ ↦ -2
-    let y : Unit → ℝ := fun _ ↦ 2
-    dotProduct c y - dotProduct c v ≤ (-1 : ℝ) := by
-  intro a v c q y
-  have hp : Supports a a c v q := by
-    norm_num [Supports, a, c, v, q, Matrix.mulVec, dotProduct]
-  have he : dotProduct c v = dotProduct v v + dotProduct v q := by
-    norm_num [dotProduct, c, v, q]
-  have hy : Balanced a y a y y := by
-    norm_num [Balanced, Feasible, a, y, Matrix.mulVec, dotProduct]
-  have hbill : dotProduct (y - v) v + dotProduct (y - v) q = -1 := by
-    norm_num [dotProduct, y, v, q]
-  exact (hp.gain_le he hy).trans_eq hbill
 
 end MathEconLibTest.Optimization.FiniteLP
