@@ -37,14 +37,6 @@ def ExactAt (A : Matrix R I ℝ) (S : Matrix J I ℝ) (c : I → ℝ)
   0 ≤ t ∧ ∃ y, Balanced A (b + t • u) S (d + t • v) y ∧
     PassesProbes A S c y (b + t • u) p (d + t • v) q
 
-private theorem pass_of_pay (hx : Balanced A b S d x) (hp : Supports A S c p q)
-    (he : dotProduct c x = dotProduct b p + dotProduct d q) :
-    PassesProbes A S c x b p d q := by
-  apply (globalQuote_iff_probes hx).mp
-  intro _ _ _ hy
-  rw [he]
-  exact sub_le_sub (weak_mixed hy hp) le_rfl
-
 private theorem bill {K : Type*} [Fintype K] (a w r : K → ℝ) (z : ℝ) :
     dotProduct (a + z • w) r = dotProduct a r + z * dotProduct w r := by
   simp only [dotProduct, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul,
@@ -86,7 +78,7 @@ theorem ExactAt.down (ht : ExactAt A S c b u p d v q t)
       rw [blend, show dotProduct (S j) x = d j from hx.2 j,
         show dotProduct (S j) y = d j + t * v j from hy.2 j, ← he]
       ring
-  refine ⟨hs, z, hz, pass_of_pay hz hp.certificate.1 ?_⟩
+  refine ⟨hs, z, hz, hp.certificate.1.passesProbes hz ?_⟩
   unfold z
   rw [blend, hp.certificate.2, hpy.certificate.2, bill, bill, bill, bill, ← he]
   ring
@@ -126,7 +118,7 @@ private theorem lift_iff (hp : Supports A S c p q) (z : I ⊕ Unit → ℝ) :
       · have hj : dotProduct (row (S j) (v j)) z = d j := h.2 (.inl j)
         rw [hrow] at hj
         exact sub_eq_iff_eq_add.mp hj
-    refine ⟨h.1.1 (.inr ()), hy, pass_of_pay hy hp ?_⟩
+    refine ⟨h.1.1 (.inr ()), hy, hp.passesProbes hy ?_⟩
     have he : dotProduct (row c (dotProduct u p + dotProduct v q)) z =
         dotProduct b p + dotProduct d q := h.2 (.inr ())
     rw [hrow] at he
@@ -203,7 +195,7 @@ theorem strict_of_expired (hp : PassesProbes A S c x b p d q)
     {y : I → ℝ} (hy : Balanced A (b + t • u) S (d + t • v) y) :
     dotProduct c y - dotProduct c x < t * (dotProduct u p + dotProduct v q) := by
   obtain ⟨hs, he⟩ := hp.certificate
-  have hlt := (weak_mixed hy hs).lt_of_ne fun h ↦ hn ⟨ht, y, hy, pass_of_pay hy hs h⟩
+  have hlt := (weak_mixed hy hs).lt_of_ne fun h ↦ hn ⟨ht, y, hy, hs.passesProbes hy h⟩
   rw [bill, bill] at hlt
   linarith only [he, hlt]
 
