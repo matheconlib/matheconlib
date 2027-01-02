@@ -129,7 +129,7 @@ private theorem expand (π : FinDist S) (p : S → FinDist Y) (x : Y → I → �
     (c : S → I → ℝ) (f : X → S → I → ℝ) (w : X → ℝ) :
     expectedBill π (fun s i ↦ c s i + ∑ j, w j * f j s i) p x =
       expectedBill π c p x + ∑ j, w j * expectedBill π (f j) p x := by
-  simp only [expectedBill, total, add_mul, Finset.sum_mul, Finset.sum_add_distrib,
+  simp only [expectedBill, total, dotProduct, add_mul, Finset.sum_mul, Finset.sum_add_distrib,
     mul_add, Finset.mul_sum]
   congr 1
   rw [Finset.sum_comm (s := (Finset.univ : Finset X))]
