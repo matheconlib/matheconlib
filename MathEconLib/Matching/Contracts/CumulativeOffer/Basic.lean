@@ -41,27 +41,29 @@ is a set of contracts, without a feasibility requirement.
 
 ## Terminology
 
-Sellers propose and buyers choose held contracts. These roles correspond to doctors and
-hospitals in Hatfield–Milgrom and Hatfield–Kojima, and workers and firms in
-Hatfield–Kominers–Westkamp. Holding is provisional and need not define a feasible matching.
+Sellers propose and buyers decide which offers to hold. In a medical match, these are doctors
+and hospitals, respectively. In a labor market, they are workers and firms. A held contract is
+provisional. The held set may contain several contracts with the same seller.
 
 ## References
 
 John William Hatfield and Fuhito Kojima (2010), *Substitutes and Stability for Matching
-with Contracts*, Journal of Economic Theory 145(5), 1704–1723, §2.3.
+with Contracts*, Journal of Economic Theory 145(5), 1704–1723, §3, p. 1710.
 https://doi.org/10.1016/j.jet.2010.01.007.
-This module generalizes the sequential cumulative offer process to accommodate weak preferences and
-batched proposals.
+Their sequential process lets one doctor with no held contract propose at a time. Here sellers
+may be indifferent between contracts and several sellers may propose in the same round.
 
-Hatfield and Milgrom (2005), *Matching with Contracts*, American Economic Review 95(4),
-913–935, §§II–III. https://doi.org/10.1257/0002828054825466.
-Their cumulative offers include past offers, from which hospitals hold chosen contracts.
+John William Hatfield and Paul R. Milgrom (2005), *Matching with Contracts*,
+American Economic Review 95(4), 913–935, §V, system (14), pp. 928–929.
+https://doi.org/10.1257/0002828054825466.
+Their simultaneous process allows a doctor to repeat a held offer. The batches here record
+only fresh offers. Both formulations retain all past offers in the hospitals' menus.
 
-Hatfield, Kominers, and Westkamp, *Stability, Strategy-Proofness, and Cumulative Offer
-Mechanisms*, July 30, 2015 working-paper version, §§2.3 and 3 (published in Review of Economic
-Studies 88(3), 2021, 1457–1502, https://doi.org/10.1093/restud/rdaa052).
-The proposal condition refers to a proposer having no contract currently held.
-
+John William Hatfield, Scott Duke Kominers, and Alexander Westkamp (2021),
+*Stability, Strategy-Proofness, and Cumulative Offer Mechanisms*, Review of Economic Studies
+88(3), 1457–1502. https://doi.org/10.1093/restud/rdaa052.
+Sections 2.3 and 3 of the July 30, 2015 working paper describe the fixed order of proposals
+and the restriction that only doctors with no held contract may propose.
 -/
 
 @[expose] public section
@@ -104,8 +106,8 @@ abbrev Own (s : S) := {x : X // P.seller x = s}
 def contractPreference (s : S) : CompletePreference (P.Own s) :=
   (P.pref s).comap some
 
-/-- Contracts currently held by buyers: each buyer chooses from all contracts proposed to it.
-Previously rejected contracts remain in this menu; rejection need not be permanent. -/
+/-- Each buyer chooses from all offers made to it. Previously rejected contracts remain on
+the menu, so a buyer with unrestricted choice may later hold one of them. -/
 def heldContracts (A : Set X) : Set X :=
   {x | ∃ b, x ∈ P.choiceB b {y ∈ A | P.buyer y = b}}
 
@@ -137,7 +139,8 @@ best offer. -/
 def Eligible (A : Set X) (s : S) : Prop :=
   P.NoHeldContract A s ∧ (P.remaining A s).Nonempty
 
-/-- All weakly best remaining acceptable offers of an proposer with no held contract. -/
+/-- Contract `x` is admissible if its seller has no held contract and `x` is among that seller's
+weakly best unoffered contracts strictly preferred to the outside option. -/
 def Admissible (A : Set X) (x : X) : Prop :=
   ∃ (s : S) (y : P.Own s), y.val = x ∧ P.NoHeldContract A s ∧
     y ∈ maximizers (P.contractPreference s) (P.remaining A s)
