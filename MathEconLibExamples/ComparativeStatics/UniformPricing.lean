@@ -6,7 +6,7 @@ Authors: Arthur Freitas Ramos
 module
 
 public import MathEconLib.ComparativeStatics
-public import MathEconLib.ValueDistribution.UniformPricing
+public import MathEconLib.Pricing.ValueDistribution.UniformPricing
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 

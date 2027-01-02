@@ -51,7 +51,7 @@ A practical suggestion: do Part 0 at the computer, read Parts 1–3 away from it
 
 ### A note on the code
 
-Every Lean snippet here was compiled against `MathEconLib` at Lean `v4.35.0`. Where a snippet is meant to fail, it was checked that it fails, and the error quoted is the real one. If something does not typecheck for you, the likeliest cause is that the library or the Lean version has moved on. Please let us know.
+Every Lean snippet here was compiled against `MathEconLib` at the Lean version pinned in [`lean-toolchain`](../lean-toolchain). Where a snippet is meant to fail, it was checked that it fails, and the error quoted is the real one. If something does not typecheck for you, the likeliest cause is that the library or the Lean version has moved on. Please let us know.
 
 ### ✍️ A note on the hands-on blocks
 
@@ -93,7 +93,7 @@ brew install elan-init
 
 Or let the VS Code extension install it when it notices Lean is missing.
 
-You never pick a Lean version by hand. Each project pins its own in a file called `lean-toolchain` (this one says `leanprover/lean4:v4.35.0`), and `elan` reads that file and fetches the matching version automatically. Mathlib is pinned to a matching revision in `lake-manifest.json`.
+You never pick a Lean version by hand. Each project pins its own in a file called `lean-toolchain`, and `elan` reads that file and fetches the matching version automatically. Mathlib is pinned to a matching revision in `lake-manifest.json`.
 
 Open the project folder so Lean uses this checkout's toolchain and Mathlib
 dependencies. For terminal commands, Elan looks for a `lean-toolchain` file or
@@ -213,15 +213,21 @@ check the connection before retrying. When `.lake/packages/mathlib` is absent,
 you can fetch just the pinned release instead of its full Git history:
 
 ```bash
-git -c http.version=HTTP/1.1 clone --depth 1 --branch v4.35.0 \
+git -c http.version=HTTP/1.1 clone --depth 1 --branch INPUT_REV \
   https://github.com/leanprover-community/mathlib4 .lake/packages/mathlib
 git -C .lake/packages/mathlib rev-parse HEAD
 ```
 
-This command targets the current `v4.35.0` dependency. Before continuing, the
-printed commit must match the `mathlib` entry's `rev` in `lake-manifest.json`
-(currently `56a005855ea17e0b0958f73ec801ae140b0a1679`). For a different checkout,
-use its matching release. Leave `lean-toolchain` and `lake-manifest.json` unchanged.
+Replace `INPUT_REV` with the `inputRev` of the `mathlib` entry in
+`lake-manifest.json`, the release tag Lake resolved the dependency from.
+Before continuing, the printed commit must match that entry's `rev`.
+Leave `lean-toolchain` and `lake-manifest.json` unchanged.
+
+This shortcut applies when the `mathlib` entry's `inputRev` in `lake-manifest.json`
+is a release tag. If `inputRev` is a commit SHA, or if the printed `HEAD` differs from
+that entry's `rev`, skip the shallow clone and rerun `lake exe cache get`, which fetches
+the exact revision pinned in the manifest.
+
 Then rerun `lake exe cache get`. After it succeeds, continue with import regeneration
 and `lake build`.
 
@@ -1217,7 +1223,7 @@ The file does not open with mathematics. It opens with this:
 module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
-public import MathEconLib.SingleParameter.Basic
+public import MathEconLib.Pricing.SingleParameter.Basic
 
 @[expose] public section
 ```
@@ -1932,14 +1938,14 @@ The lesson: `exact?` is excellent at "which library lemma is this," and no help 
 
 ### Where to go next in the library
 
-1. **`SingleParameter/Basic.lean`**: mostly definitions, and the gentlest entry point. It is also the deterministic core the rest of the library is built on.
+1. **`Pricing/SingleParameter/Basic.lean`**: mostly definitions, and the gentlest entry point. It is also the deterministic core the rest of the library is built on.
 2. **`Mechanism/Core/Mechanism.lean`**: the rules of a mechanism: which outcome is chosen and how money moves, as functions of everyone's actions. Also mostly definitions.
 3. **`BidderProblem/Basic.lean`**: the file dissected above, and the bridge from that core into the auction setting.
 4. **`BidderProblem/EnvelopeIC.lean`**: the first file with substantial mathematics, and where you will see Mathlib's measure theory doing real work.
 5. **`BidderProblem/TypeDeviationIC.lean`**: payment identities and Myerson's lemma.
 6. **`Auction/RevenueEquivalence.lean`**: a landmark result of auction theory, and a good test of whether you can now read Lean.
 
-Posted pricing is a second branch rather than a further rung on this ladder. If selling at a fixed price interests you more than auctions do, read `SingleParameter/PostedPrice.lean` for the deterministic version and `ValueDistribution/PostedPrice.lean` once a distribution of buyer values is in play.
+Posted pricing is a second branch rather than a further rung on this ladder. If selling at a fixed price interests you more than auctions do, read `Pricing/SingleParameter/PostedPrice.lean` for the deterministic version and `Pricing/ValueDistribution/PostedPrice.lean` once a distribution of buyer values is in play.
 
 ### Learning Lean beyond this manual
 
@@ -1979,7 +1985,7 @@ policy comparison from the library's expected-sanction theorem, then apply it to
 population. This small extension shows how a researcher can assemble a further result
 from an existing formalization.
 
-The [canonical Becker example](../MathEconLibExamples/SingleParameter/BeckerCrime.lean)
+The [canonical Becker example](../MathEconLibExamples/Pricing/SingleParameter/BeckerCrime.lean)
 already defines the choices and proves optimality. A person with net gain `v` commits
 when `p * f ≤ v`, where `p` is the detection probability and `f` is the fine. The model
 selects committing at equality. Under risk neutrality, only the expected sanction
@@ -1994,7 +2000,7 @@ it is included in the default build. We import the existing model rather than de
 its choices, payoffs, or optimal strategy again.
 
 ```lean
-import MathEconLibExamples.SingleParameter.BeckerCrime
+import MathEconLibExamples.Pricing.SingleParameter.BeckerCrime
 
 open MathEconLib MathEconLibExamples.SingleParameter
 
@@ -2116,9 +2122,9 @@ Enough to read the library. Not a substitute for a course.
 
 **Mechanism.** The rules of the auction: who gets the object and who pays what, as a function of all the bids. Independent of any beliefs about bidders.
 
-**Posted price.** Selling at a single take-it-or-leave-it price rather than by auction. The buyer's only choice is whether to buy, which makes it the simplest mechanism in the library and a good place to see the general machinery working on something small. In `SingleParameter/PostedPrice.lean`.
+**Posted price.** Selling at a single take-it-or-leave-it price rather than by auction. The buyer's only choice is whether to buy, which makes it the simplest mechanism in the library and a good place to see the general machinery working on something small. In `Pricing/SingleParameter/PostedPrice.lean`.
 
-**Single-parameter problem.** The generalisation the library proves its main results at. One agent has a real-valued type `v`, chooses an action `a`, and gets `v · x(a) - t(a)`: the type enters utility only through the scalar allocation `x(a)`. A bid, a report, or a decision to buy are all such actions, so the envelope and payment theorems are proved once here and reused everywhere. In `SingleParameter/Basic.lean`.
+**Single-parameter problem.** The generalisation the library proves its main results at. One agent has a real-valued type `v`, chooses an action `a`, and gets `v · x(a) - t(a)`: the type enters utility only through the scalar allocation `x(a)`. A bid, a report, or a decision to buy are all such actions, so the envelope and payment theorems are proved once here and reused everywhere. In `Pricing/SingleParameter/Basic.lean`.
 
 **Incentive compatible (IC).** A mechanism is incentive compatible if no bidder can do better by misreporting their valuation. Truthfulness is optimal. The library has a hierarchy of increasingly strong versions of this condition.
 
@@ -2128,9 +2134,9 @@ Enough to read the library. Not a substitute for a course.
 
 **Revenue equivalence.** The striking consequence that broad classes of auction which look quite different, first-price and second-price among them, nevertheless yield the seller the same expected revenue. In `Auction/RevenueEquivalence.lean`.
 
-**Value distribution.** How buyers' valuations are spread out, as a probability distribution over the reals. The seller does not know any individual's valuation but is assumed to know this distribution. In `ValueDistribution/`.
+**Value distribution.** How buyers' valuations are spread out, as a probability distribution over the reals. The seller does not know any individual's valuation but is assumed to know this distribution. In `Pricing/ValueDistribution/`.
 
-**Virtual value.** A transformed valuation that accounts for the information rent a buyer earns from private information. Expected seller profit can be rewritten as expected *virtual* surplus, which is what turns choosing a price into an ordinary maximisation. In `ValueDistribution/VirtualValue.lean`.
+**Virtual value.** A transformed valuation that accounts for the information rent a buyer earns from private information. Expected seller profit can be rewritten as expected *virtual* surplus, which is what turns choosing a price into an ordinary maximisation. In `Pricing/ValueDistribution/VirtualValue.lean`.
 
 **Regular.** As used by `IsRegular`, a package of technical smoothness and monotonicity assumptions that rule out pathological cases.
 
@@ -2179,8 +2185,8 @@ The rest of the library:
 
 | Folder | Contents |
 | --- | --- |
-| `SingleParameter/` | the deterministic core: affine-in-type quasilinear problems, the IC hierarchy, envelope and payment results |
-| `ValueDistribution/` | real-valued value distributions, posted-price demand, expected payment, seller profit |
+| `Pricing/SingleParameter/` | the deterministic core: affine-in-type quasilinear problems, the IC hierarchy, envelope and payment results |
+| `Pricing/ValueDistribution/` | real-valued value distributions, posted-price demand, expected payment, seller profit |
 | `Mechanism/` | allocation and payment rules |
 | `Auction/` | auctions with a probabilistic environment; revenue equivalence, symmetric private values, affiliation, all-purchase auctions |
 | `BidderProblem/` | the single-bidder view and the IC hierarchy |
