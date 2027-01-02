@@ -81,13 +81,13 @@ end Weights
 
 section Counterexamples
 
-/-- The target is one of two strata, and the source has half of its mass in each. The correct weight
-on the target stratum is two. The weight one, with a regression that is off by one there, gives the
-bias `-1/2`. -/
+/-- The target is one of two strata, and the source has half of its mass in each. The density ratio
+is two on the target stratum and zero on the other. Half of it, with a regression that is off by one
+on the target stratum, gives the bias `-1/2`. -/
 theorem bias_of_unnormalized_weight :
     augmentedMean (Measure.dirac true)
         ((2⁻¹ : ℝ≥0∞) • Measure.dirac true + (2⁻¹ : ℝ≥0∞) • Measure.dirac false) id
-        (fun x ↦ if x then (1 : ℝ) else 0) 0 1 -
+        (fun x ↦ if x then (1 : ℝ) else 0) 0 (fun x ↦ if x then 1 else 0) -
       ∫ x, (if x then (1 : ℝ) else 0) ∂Measure.dirac true = -(1 / 2) := by
   have h (b : Bool) : IsFiniteMeasure ((2⁻¹ : ℝ≥0∞) • Measure.dirac b) :=
     Measure.smul_finite _ (by simp)

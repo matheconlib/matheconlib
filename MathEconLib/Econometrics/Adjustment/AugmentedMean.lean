@@ -19,46 +19,53 @@ another distribution of covariates. Examples are a counterfactual mean for the t
 missing outcomes, an effect carried to another site, and the untreated trend in difference in
 differences. With a candidate regression `r` and a candidate weight `w`, use
 ```
-A(r, w) = E_P[r(X)] + E_κ[w(X) (Y - r(X))],
+A(r, w) = ∫ r dP + ∫ w(X) (Y - r(X)) dκ,
 ```
-where `P` is the target law of the covariates and `κ` the source population. If `m` is the true
-regression in the source and `ρ` the density ratio of the two covariate laws, then
+where `P` is the target law of the covariates and `κ` the source population. Let `m` be the true
+regression in the source, and `Q` the law of the covariates `X` in the source. Suppose that the
+residual is orthogonal to the candidate weight, `∫ w(X) (Y - m(X)) dκ = 0`, and that `Q` covers `P`
+(overlap), with density ratio `ρ = dP/dQ`. Suppose also that `X` is almost everywhere measurable,
+that `r` and `m` are integrable under `P`, that `w (m - r)` is integrable under `Q`, and that the
+weighted residual is integrable under `κ`. Then
 ```
-A(r, w) - E_P[m(X)] = E_κ[(w(X) - ρ(X)) (m(X) - r(X))].
+A(r, w) - ∫ m dP = ∫ (w - ρ) (m - r) dQ.
 ```
-So the value is correct if the regression or the weight is correct, and otherwise the error is at
-most the product of the two errors. This second property is what makes estimated regressions and
-weights usable at slow rates.
+So the value is correct if the regression or the weight is correct at almost every covariate value
+of the source, and otherwise the error is at most the product of the norms of the two errors. This
+second property is what makes estimated regressions and weights usable at slow rates.
 
-Whether `E_P[m(X)]` is a causal effect is a separate question, answered by an assumption such as
+Whether `∫ m dP` is a causal effect is a separate question, answered by an assumption such as
 conditional independence or conditional parallel trends. Nothing here depends on it.
 
 **Hypotheses.** The measures need not be probability measures. For two groups in one population,
 both can be restrictions of the population law, and the density ratio is then the ratio of the
-propensity scores. If each group has its own normalized law, the ratio of the group sizes enters the
-weight. With a target of total mass below one, such as the treated group, divide by that mass to
-obtain a mean, such as the effect on the treated. The regression enters only through the residual
-condition `∫ w(X) (Y - m(X)) ∂κ = 0`, which `integral_smul_sub_eq_zero` derives from a conditional
-expectation. Weights may be negative. Overlap is needed only for the product form:
-`augmentedMean_sub` holds without it, and `augmentedMean_eq_of_restrict` needs it only where the
-regression may be wrong. With finitely many covariate values, `augmentedMean_sub_eq_sum` gives the
-error as a sum, also without overlap.
+propensity scores. If each group has its own normalized law, the density ratio is multiplied by the
+size of the source group over that of the target group. If the target has positive finite mass, as
+the treated group does, `A(r, w)` is a total, and dividing it by that mass gives a mean, such as the
+adjusted untreated mean among the treated. For the effect on the treated, subtract `A(r, w)` from
+the observed total of the treated, and then divide the difference by their mass, once. The
+regression enters only through the residual condition `∫ w(X) (Y - m(X)) ∂κ = 0`, which
+`integral_smul_sub_eq_zero` derives from a conditional expectation. Weights may be negative. Overlap
+is needed only for the product form: `augmentedMean_sub` holds without it, and
+`augmentedMean_eq_of_restrict` needs it only where the regression may be wrong. With finitely many
+covariate values, `augmentedMean_sub_eq_sum` gives the error as a sum, also without overlap.
 
-**Sign.** The error is that of the adjusted mean. The effect on the treated and difference in
-differences subtract the adjusted control mean, so their error has the opposite sign. An adjusted
+**Sign.** The error is that of `A(r, w)`. The effect on the treated and difference in differences
+subtract the adjusted value for the controls, so their error has the opposite sign. An adjusted
 mean that enters with a plus sign, as with missing outcomes, keeps the sign.
 
 **The identity behind it.** `add_integral_bilin_sub` needs no covariates and no target population.
 It compares the candidates with any reference functions `m` and `w₀`, and the error has three terms:
 ```
-E[(w - w₀) (m - r)] + (t - t₀ - E[w₀ (r - m)]) + E[(w - w₀) (Y - m)].
+∫ (w - w₀) (m - r) dκ + (t - t₀ - ∫ w₀ (r - m) dκ) + ∫ (w - w₀) (Y - m) dκ.
 ```
 The second is zero if `w₀` represents the target functional, and the third is zero if the residual
-is orthogonal to the error of the weight. Then only the product remains
+is orthogonal to the error of the weight, `w - w₀`. Then only the product remains
 (`add_integral_bilin_sub_of_orthogonal`). With `w₀ = 0` the identity gives the error without
-overlap. The exact form covers other functionals with a representer, such as an average derivative,
-and residual products, where the target term is zero. The form with defects covers a representer
-that is only approximate, as with a regularized or sieve approximation.
+overlap. Orthogonality to `w - w₀` is then orthogonality to the candidate weight `w`, and the second
+term is `t - t₀`. The exact form covers other functionals with a representer, such as an average
+derivative, and residual products, where the target term is zero. The form with defects covers a
+representer that is only approximate, as with a regularized or sieve approximation.
 
 `MathEconLib.Identification.augmented_sub_eq_of_comp_eq` is the algebraic counterpart. Use it
 when the data are already moments. There the residual is that of a linear equation, `A h₀ - A h`, so
@@ -208,7 +215,7 @@ theorem integral_map_eq_integral_of_condExp [CompleteSpace E] [IsFiniteMeasure �
 
 /-- **Error without overlap.** The weight is arbitrary, and the target may have covariate values
 that never occur in the source. This is the mixed-bias identity with reference weight zero, so the
-target mean itself is the defect of the representation. -/
+defect of the representation is `∫ r ∂P - ∫ m ∂P`. -/
 theorem augmentedMean_sub (residual : ∫ ω, w (X ω) • (Y ω - m (X ω)) ∂κ = 0)
     (hwY : Integrable (fun ω ↦ w (X ω) • (Y ω - m (X ω))) κ)
     (hm : Integrable m P) (hr : Integrable r P)
@@ -225,8 +232,8 @@ theorem augmentedMean_sub (residual : ∫ ω, w (X ω) • (Y ω - m (X ω)) ∂
   abel
 
 /-- **Finitely many strata.** The error without overlap is a sum over strata, for any weight and any
-regression. A stratum balances if the weighted source mass equals the target mass. A target stratum
-that the source never has contributes its whole regression error, whatever the weight. -/
+regression. A stratum balances if the weighted source mass equals the target mass. A stratum that
+only the target has contributes `P.real {x} • (r x - m x)`, whatever the weight. -/
 theorem augmentedMean_sub_eq_sum [CompleteSpace E] [Fintype 𝒳] [MeasurableSingletonClass 𝒳]
     [IsFiniteMeasure P] [IsFiniteMeasure κ] (hX : AEMeasurable X κ)
     (residual : ∫ ω, w (X ω) • (Y ω - m (X ω)) ∂κ = 0)
@@ -243,7 +250,9 @@ theorem augmentedMean_sub_eq_sum [CompleteSpace E] [Fintype 𝒳] [MeasurableSin
 
 /-- **Double robustness over finitely many strata.** There is no error if, in each stratum, the
 weighted source mass equals the target mass or the regression is correct. Overlap is not assumed. A
-target stratum that the source never has cannot balance, so there the regression must be correct. -/
+stratum that only the target has cannot balance, so there the condition asks for a correct
+extrapolation. The condition is sufficient, and not necessary, because errors in different strata
+can cancel. -/
 theorem augmentedMean_eq_sum [CompleteSpace E] [Fintype 𝒳] [MeasurableSingletonClass 𝒳]
     [IsFiniteMeasure P] [IsFiniteMeasure κ] (hX : AEMeasurable X κ)
     (residual : ∫ ω, w (X ω) • (Y ω - m (X ω)) ∂κ = 0)
@@ -317,10 +326,12 @@ theorem augmentedMean_eq [SigmaFinite P] [SigmaFinite (κ.map X)]
   filter_upwards [correct] with x h
   rcases h with h | h <;> simp [h]
 
-/-- **Double robustness with partial overlap.** On `S` the regression is correct, and the target may
-be outside the support of the source. Off `S` the weight is the density ratio. At covariate values
-that the source never has, `regression` is an assumption about extrapolation, and the source data
-cannot support it. -/
+/-- **Double robustness with partial overlap.** On `S` the regression is correct almost everywhere
+under the target law (`regression`) and under the source law (`regression'`), and the target need
+not be covered by the source. Neither premise implies the other. Off `S` the source covers the
+target, and the weight is the density of the target law restricted to `Sᶜ`. At covariate values that
+the source never has, `regression` is an assumption about extrapolation, and the source data cannot
+support it. -/
 theorem augmentedMean_eq_of_restrict [SigmaFinite P] [SigmaFinite (κ.map X)]
     (hX : AEMeasurable X κ) {S : Set 𝒳} (hS : MeasurableSet S)
     (regression : ∀ᵐ x ∂P, x ∈ S → r x = m x)
