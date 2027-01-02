@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -50,6 +50,70 @@ example (hx : x ∉ F) : ¬ IsParetoEfficient R F x ∧ ¬ IsWeaklyParetoEfficie
 
 example : ¬ IsParetoEfficient R ∅ x ∧ ¬ IsWeaklyParetoEfficient R ∅ x :=
   ⟨fun h ↦ h.1, fun h ↦ h.1⟩
+
+-- One score recovers the entire efficient frontier, even without a unanimous greatest
+-- outcome. Feasibility must still be checked separately from IsMaxOn.
+example (hF : F.Finite) :
+    ∃ s : X → ℕ, (∀ a, ∀ b ∈ F, ParetoImprovement R a b → s a < s b) ∧
+      ∀ a, IsParetoEfficient R F a ↔ a ∈ F ∧ IsMaxOn s F a := by
+  let P := unanimousPreference R
+  let := P.toPreorder
+  obtain ⟨s, _, hstrict, heq⟩ :=
+    (exists_pareto_score_maximizers_iff R hF {a | IsParetoEfficient R F a}).mpr (by
+      refine ⟨fun hne ↦ hF.exists_maximal hne, ?_⟩
+      intro a ha
+      refine ⟨ha, fun b hb hab ↦ ⟨hb, ?_⟩⟩
+      intro c hc hbc
+      exact P.le_trans (ha.2 hc (P.le_trans hab hbc)) hab)
+  refine ⟨s, hstrict, fun a ↦ ?_⟩
+  rw [← Choice.mem_maximizers_ofUtility, heq]
+  rfl
+
+-- A consumer values both upgrades equally above the status quo. Efficiency alone
+-- cannot justify retaining upgrade 1 but dropping upgrade 2.
+example :
+    let P := fun _ : Unit ↦ Preference.ofUtility (fun a : Fin 3 ↦ min a.val 1)
+    IsParetoEfficient P Set.univ 1 ∧
+      ¬ ∃ s : Fin 3 → ℕ, (∀ a b, (unanimousPreference P).le a b → s a ≤ s b) ∧
+        (∀ a, ∀ b ∈ Set.univ, ParetoImprovement P a b → s a < s b) ∧
+        Choice.maximizers (Preference.ofUtility s) Set.univ = {1} := by
+  intro P
+  constructor
+  · exact ⟨Set.mem_univ _, fun b _ _ _ ↦ min_le_right b.val 1⟩
+  · intro hs
+    have h := (exists_pareto_score_maximizers_iff P Set.finite_univ {1}).mp hs
+    have htwo := (h.2 1 rfl).2 2 (Set.mem_univ _) (fun _ ↦ le_refl (1 : ℕ))
+    exact (by decide : (2 : Fin 3) ≠ 1) (Set.mem_singleton_iff.mp htwo)
+
+-- Selecting every outcome requires no positive score: there are no outside vertices.
+example [Nonempty X] (heff : ∀ a, IsParetoEfficient R Set.univ a) :
+    ∃ s : X → ℕ, (∀ a, s a ≤ 0) ∧
+      (∀ a b, (unanimousPreference R).le a b → s a ≤ s b) ∧
+      (∀ a b, ParetoImprovement R a b → s a < s b) ∧
+      Choice.maximizers (Preference.ofUtility s) Set.univ = Set.univ := by
+  apply (exists_bounded_pareto_score_maximizers_iff R Set.univ_nonempty
+    (fun a _ ↦ ⟨heff a, fun b _ ↦ Set.mem_univ b⟩) 0).mpr
+  intro C hout _
+  have hempty := Finset.eq_empty_of_forall_notMem fun a ha ↦ hout a ha (Set.mem_univ a)
+  simp [hempty]
+
+-- Two comparable rejected outcomes already rule out binary scores.
+example {T : Set X} (hne : T.Nonempty)
+    (hT : ∀ a ∈ T, IsParetoEfficient R Set.univ a ∧
+      ∀ b, (unanimousPreference R).le a b → b ∈ T)
+    (hx : x ∉ T) (hy : y ∉ T) (hxy : ParetoImprovement R x y) :
+    ¬ ∃ s : X → ℕ, (∀ a, s a ≤ 1) ∧
+      (∀ a b, (unanimousPreference R).le a b → s a ≤ s b) ∧
+      (∀ a b, ParetoImprovement R a b → s a < s b) ∧
+      Choice.maximizers (Preference.ofUtility s) Set.univ = T := by
+  classical
+  intro hs
+  have hne' : x ≠ y := by
+    rintro rfl
+    exact (unanimousPreference R).lt_irrefl x ((unanimousPreference_lt_iff R x x).mpr hxy)
+  have h := (exists_bounded_pareto_score_maximizers_iff R hne hT 1).mp hs {x, y}
+    (by simp [hx, hy]) (by simpa using IsChain.pair hxy)
+  simp [hne'] at h
 
 section AgentRestriction
 
