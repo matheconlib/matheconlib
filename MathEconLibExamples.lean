@@ -106,6 +106,7 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileGram
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileOptimality
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileMean
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePanel
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePredictionBounds
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileTransport
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Range
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Regression

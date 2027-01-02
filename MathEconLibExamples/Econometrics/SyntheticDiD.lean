@@ -16,6 +16,7 @@ public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileCompression
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileConvergence
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileEstimator
 public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantileGram
+public import MathEconLibExamples.Econometrics.SyntheticDiD.QuantilePredictionBounds
 public import MathEconLibExamples.Econometrics.SyntheticDiD.Sampling
 public import MathEconLibExamples.Econometrics.SyntheticDiD.SmallSystem
 
@@ -35,6 +36,7 @@ Use this umbrella for the entire example or import one component directly.
   pools support one missing quantile curve, optionally at a specified mean.
 * `QuantileConvergence` bounds the loss and time to a certified fit.
   `QuantileGram` and `QuantileCompression` support large rank grids.
+  `QuantilePredictionBounds` bounds full-grid predictions using bin averages.
   See `docs/SyntheticDiDQuantileOptimization.md` for prediction stability.
 * `Sampling` transfers a supplied joint error bound to adaptive weights.
 
