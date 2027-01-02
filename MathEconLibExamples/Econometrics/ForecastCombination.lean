@@ -7,6 +7,7 @@ module
 
 public import MathEconLib.Optimization.SimplexQuadratic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import MathEconLib.Probability.FinDist.SquaredDistance
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -23,6 +24,8 @@ At an optimum the expected product of each error with the combined error is at l
 squared error of the combination, with equality for every forecast receiving positive weight.
 The gap measures twice the largest shortfall from this inequality. It bounds both the excess
 mean squared error and the mean squared difference from an optimal forecast under the same law.
+All optimal combinations agree in states with positive probability. Their weights can differ,
+and their forecasts may differ in states of probability zero.
 -/
 
 @[expose] public section
@@ -180,5 +183,33 @@ theorem expect_sq_sub_le_gap {v : FinDist ι} (hv : ∀ u, mse p e v ≤ mse p e
   rw [gap_eq, risk_apply, dotProduct_secondMoment] at h
   simp_rw [sub_dotProduct] at h
   exact h
+
+/-- Given an optimal combination, another is optimal exactly when their combined errors agree
+on the support of the state distribution. -/
+theorem forall_mse_le_iff_eq_on_support (hw : ∀ u, mse p e w ≤ mse p e u) (v : FinDist ι) :
+    (∀ u, mse p e v ≤ mse p e u) ↔ ∀ s ∈ p.support,
+      (v.expect fun i ↦ e i s) = w.expect fun i ↦ e i s := by
+  constructor
+  · intro hv
+    have h := expect_sq_sub_le_gap p e w hv
+    rw [(forall_mse_le_iff_gap_eq_zero p e w).1 hw] at h
+    apply (p.expect_norm_sub_sq_eq_zero_iff
+      (fun s ↦ v.expect fun i ↦ e i s) (fun s ↦ w.expect fun i ↦ e i s)).1
+    simp only [Real.norm_eq_abs, sq_abs]
+    exact le_antisymm h (p.expect_nonneg _ fun _ ↦ sq_nonneg _)
+  · intro he u
+    refine le_trans ?_ (hw u)
+    unfold mse
+    exact p.expect_mono_of_support _ _ fun s hs ↦ by rw [he s hs]
+
+/-- For forecasts of a common target, optimality relative to an optimum is equivalent
+to matching its prediction in every state of positive probability. -/
+theorem forall_mse_sub_le_iff_eq_on_support (f : ι → Ω → ℝ) (y : Ω → ℝ)
+    (hw : ∀ u, mse p (fun i s ↦ f i s - y s) w ≤ mse p (fun i s ↦ f i s - y s) u)
+    (v : FinDist ι) :
+    (∀ u, mse p (fun i s ↦ f i s - y s) v ≤ mse p (fun i s ↦ f i s - y s) u) ↔
+      ∀ s ∈ p.support, (v.expect fun i ↦ f i s) = w.expect fun i ↦ f i s := by
+  rw [forall_mse_le_iff_eq_on_support p _ w hw v]
+  simp only [FinDist.expect_sub, FinDist.expect_const, sub_left_inj]
 
 end MathEconLib.Examples.Econometrics.ForecastCombination
