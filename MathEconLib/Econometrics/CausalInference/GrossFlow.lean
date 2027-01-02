@@ -117,14 +117,13 @@ theorem NoExit.expect_enter_eq (h : NoExit D {ω | 0 < μ.pmf ω} A z z') (g : �
     μ.expect (fun ω ↦ if D z ω ∉ A ∧ D z' ω ∈ A then g ω else 0) =
       μ.expect (fun ω ↦ if D z' ω ∈ A then g ω else 0) -
         μ.expect (fun ω ↦ if D z ω ∈ A then g ω else 0) := by
-  simp only [FinDist.expect_eq_sum, ← Finset.sum_sub_distrib, ← smul_sub]
-  refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  rcases (μ.nonneg ω).eq_or_lt with h0 | h0
-  · have : μ ω = 0 := h0.symm
-    simp [this]
-  · have := h ω h0
-    congr 1
-    by_cases h₁ : D z ω ∈ A <;> by_cases h₂ : D z' ω ∈ A <;> simp_all
+  have hexit : μ.expect (fun ω ↦ if D z ω ∈ A ∧ D z' ω ∉ A then g ω else 0) = 0 := by
+    rw [FinDist.expect_eq_sum_support]
+    refine Finset.sum_eq_zero fun ω hω ↦ ?_
+    have hno := h ω (Finset.mem_filter.mp hω).2
+    rw [ite_eq_right (fun hx ↦ hx.2 (hno hx.1)), smul_zero]
+  have net := μ.expect_indicator_diff_sub_diff {ω | D z ω ∈ A} {ω | D z' ω ∈ A} g
+  simpa only [Set.mem_ofPred_eq, hexit, sub_zero] using net
 
 /-- If an event has a common direction, its probabilities reveal the direction: no type of positive
 probability leaves the event exactly when its probability does not fall. When the probability does

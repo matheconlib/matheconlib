@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jingyuan Li. All rights reserved.
+Copyright (c) 2026 Jingyuan Li, Bo Cowgill. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jingyuan Li
+Authors: Jingyuan Li, Bo Cowgill
 -/
 module
 
@@ -10,9 +10,9 @@ public import MathEconLib
 /-!
 # Expected differences and weighted event flows through the public import
 
-Compile-time pins for `FinDist.expect_sub` and `FinDist.expect_indicator_diff_sub_diff`, reached
-only through the public root `MathEconLib`. The pins are stated for an arbitrary real module `V`.
-The examples cover vector payoffs, real gains, and a two-way flow with signed weights.
+Through `MathEconLib`, pin `FinDist.expect_sub`, `FinDist.expect_indicator_sub_eq` and
+`FinDist.expect_indicator_diff_sub_diff` for an arbitrary real module. The examples cover
+vector payoffs, signed two-way flows and a wage change with constant membership.
 -/
 
 open MathEconLib.Probability
@@ -24,6 +24,15 @@ variable {α : Type*} [Fintype α] {V : Type*} [AddCommGroup V] [Module ℝ V]
 example (d : FinDist α) (f g : α → V) :
     d.expect (fun a ↦ f a - g a) = d.expect f - d.expect g :=
   FinDist.expect_sub d f g
+
+example (d : FinDist α) (e e' : Set α)
+    [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')] (g g' : α → V) :
+    (d.expect fun x ↦ if x ∈ e' then g' x else 0) -
+      (d.expect fun x ↦ if x ∈ e then g x else 0) =
+    (d.expect fun x ↦ if x ∉ e ∧ x ∈ e' then g' x else 0) -
+      (d.expect fun x ↦ if x ∈ e ∧ x ∉ e' then g x else 0) +
+      (d.expect fun x ↦ if x ∈ e ∧ x ∈ e' then g' x - g x else 0) :=
+  d.expect_indicator_sub_eq e e' g g'
 
 example (d : FinDist α) (e e' : Set α)
     [DecidablePred (· ∈ e)] [DecidablePred (· ∈ e')] (g : α → V) :
@@ -65,3 +74,14 @@ example :
   dsimp only
   rw [FinDist.expect_indicator_diff_sub_diff]
   norm_num [FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf]
+
+/-- The same half of the population remains employed. A wage rise from 2 to 6 adds 2
+to the population mean, with no entry or exit. -/
+example :
+    let d : FinDist Bool := FinDist.uniform
+    let e : Set Bool := {true}
+    (d.expect fun b ↦ if b ∈ e then (6 : ℝ) else 0) -
+      (d.expect fun b ↦ if b ∈ e then (2 : ℝ) else 0) = 2 := by
+  intro d e
+  rw [d.expect_indicator_sub_eq e e (fun _ ↦ (2 : ℝ)) (fun _ ↦ 6)]
+  norm_num [d, e, FinDist.expect_eq_sum, Fintype.sum_bool, FinDist.uniform_pmf]
