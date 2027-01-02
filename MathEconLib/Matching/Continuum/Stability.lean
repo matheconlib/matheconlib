@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bo Cowgill. All rights reserved.
+Copyright (c) 2026 Bo Cowgill, Yuanhongde Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bo Cowgill
+Authors: Bo Cowgill, Yuanhongde Wang
 -/
 module
 
@@ -237,6 +237,41 @@ theorem PointwiseStable.toMatchingMeasure {f : MatchingMap μ ν} {u : PartnerUt
     (hf : f.PointwiseStable u) (hu : u.IsMeasurable) :
     f.toMatchingMeasure.DistributionallyStable u :=
   ⟨hf.1.toMatchingMeasure hu, hf.2.toMatchingMeasure hu⟩
+
+/-- A graph measure is distributionally stable exactly when assignments are individually
+rational almost everywhere and independent draws from the two populations almost surely do
+not block. Measurable equality on the right makes the graph a measurable embedding, so the
+utilities need not be measurable. The second condition is a product-a.e. statement, not
+absence of blocking on a product of full-measure sets. -/
+theorem distributionallyStable_toMatchingMeasure_iff [MeasurableEq B]
+    (f : MatchingMap μ ν) (u : PartnerUtilities A B) :
+    f.toMatchingMeasure.DistributionallyStable u ↔
+      (∀ᵐ a ∂μ.toMeasure, u.IndividuallyRationalPair (f.graphMap a)) ∧
+      (∀ᵐ z ∂μ.toMeasure.prod ν.toMeasure, ¬f.IsBlockingPair u z.1 z.2) := by
+  have hg : MeasurableEmbedding f.graphMap := by
+    refine MeasurableEmbedding.of_measurable_inverse f.measurable_graphMap ?_
+      measurable_fst (fun _ ↦ rfl)
+    have hr : Set.range f.graphMap = {p : A × B | f p.1 = p.2} := by
+      ext ⟨a, b⟩
+      simp [graphMap]
+    rw [hr]
+    exact measurableSet_eq_fun (f.measurable.comp measurable_fst) measurable_snd
+  -- Index the second couple by its right agent, keeping both couples in left-right order.
+  have hi : MeasurableEmbedding (f.graphMap ∘ f.symm) :=
+    hg.comp f.symm.toMeasurableEquiv.measurableEmbedding
+  have hmap : ν.toMeasure.map (f.graphMap ∘ f.symm) = f.toMatchingMeasure.toMeasure := by
+    rw [← Measure.map_map hg.measurable f.symm.measurable, f.symm.measurePreserving.map_eq]
+    rfl
+  have hprod : f.toMatchingMeasure.toMeasure.prod f.toMatchingMeasure.toMeasure =
+      (μ.toMeasure.prod ν.toMeasure).map (Prod.map f.graphMap (f.graphMap ∘ f.symm)) := by
+    rw [← Measure.map_prod_map _ _ hg.measurable hi.measurable, hmap]
+    rfl
+  refine and_congr hg.ae_map_iff ?_
+  unfold MatchingMeasure.Unblocked
+  rw [hprod, (hg.prodMap hi).ae_map_iff]
+  change (∀ᵐ z ∂μ.toMeasure.prod ν.toMeasure,
+    ¬u.Blocks (f.graphMap z.1) (f.graphMap (f.symm z.2))) ↔ _
+  simp only [blocks_graphMap, apply_symm_apply]
 
 /-- Exchanging the populations preserves pointwise stability. -/
 theorem PointwiseStable.symm {f : MatchingMap μ ν} {u : PartnerUtilities A B}
