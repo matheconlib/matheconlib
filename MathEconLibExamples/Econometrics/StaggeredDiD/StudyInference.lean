@@ -52,6 +52,48 @@ theorem coverage {N : ℕ} (hN : 0 < N) (L U : ℝ)
   exact Weighted.coverage S.weights P.law (P.contribution r ρ) (fun k ↦ (S.cell k).att)
     hN L U (P.expect_att r ρ valid correct) bounded hα hα'
 
+/-- A stratum-specific error bound only matters where the supplied weights fail
+to balance. The radius adds the resulting bias bound to the sampling radius. -/
+theorem coverage_of_imbalance {N : ℕ} (hN : 0 < N) (L U : ℝ)
+    (valid : ∀ k, (S.cell k).Valid (S.cov k)) (B : K → X → ℝ)
+    (hr : ∀ k s, marginal (S.cell k).controls (S.cov k) s * ρ k s ≠
+      marginal (S.cell k).target (S.cov k) s →
+      |(S.cell k).regression (S.cov k) s - r k s| ≤ B k s)
+    (bounded : ∀ᵐ z ∂P.law.toMeasure, Weighted.score S.weights (P.contribution r ρ) z ∈ Set.Icc L U)
+    {α : ℝ} (hα : 0 < α) (hα' : α < 1) :
+    let δ := fun k ↦ ∑ s, |marginal (S.cell k).target (S.cov k) s -
+      marginal (S.cell k).controls (S.cov k) s * ρ k s| * B k s
+    let R := radius ((‖U - L‖₊ / 2) ^ 2 / N) α + S.weights.expect δ
+    1 - α ≤ (Measure.pi (fun _ : Fin N ↦ P.law.toMeasure)).real
+      {z | S.target ∈ Set.Icc
+        (Weighted.average S.weights (P.contribution r ρ) N z - R)
+        (Weighted.average S.weights (P.contribution r ρ) N z + R)} := by
+  intro δ R
+  refine Weighted.coverage_with_bias S.weights P.law (P.contribution r ρ)
+    (fun k ↦ (S.cell k).att) δ hN L U (fun k ↦ ?_) bounded hα hα'
+  rw [P.bias r ρ valid k]
+  exact abs_remainder_le_of_imbalance _ _ _ _ _ _ (hr k)
+
+/-- Fixed-input pointwise coverage with nuisance error bounds on control support.
+The sampling assumptions and the bound on the entire block score are unchanged. -/
+theorem coverage_of_error_bounds_of_support {N : ℕ} (hN : 0 < N) (L U : ℝ)
+    (valid : ∀ k, (S.cell k).Valid (S.cov k))
+    (A B : K → ℝ) (hA : ∀ k, 0 ≤ A k)
+    (hρ : ∀ k s, 0 < marginal (S.cell k).controls (S.cov k) s →
+      |ratio (marginal (S.cell k).target (S.cov k))
+      (marginal (S.cell k).controls (S.cov k)) s - ρ k s| ≤ A k)
+    (hr : ∀ k s, 0 < marginal (S.cell k).controls (S.cov k) s →
+      |(S.cell k).regression (S.cov k) s - r k s| ≤ B k)
+    (bounded : ∀ᵐ z ∂P.law.toMeasure, Weighted.score S.weights (P.contribution r ρ) z ∈ Set.Icc L U)
+    {α : ℝ} (hα : 0 < α) (hα' : α < 1) :
+    let R := radius ((‖U - L‖₊ / 2) ^ 2 / N) α + S.weights.expect (fun k ↦ A k * B k)
+    1 - α ≤ (Measure.pi (fun _ : Fin N ↦ P.law.toMeasure)).real
+      {z | S.target ∈ Set.Icc
+        (Weighted.average S.weights (P.contribution r ρ) N z - R)
+        (Weighted.average S.weights (P.contribution r ρ) N z + R)} := by
+  exact Weighted.coverage_with_bias S.weights P.law (P.contribution r ρ) (fun k ↦ (S.cell k).att)
+    (fun k ↦ A k * B k) hN L U (P.abs_bias_le_of_support r ρ valid A B hA hρ hr) bounded hα hα'
+
 /-- With two imperfect adjustments, add the weighted average of the products of
 their uniform error bounds. The bounds must be justified separately. -/
 theorem coverage_of_error_bounds {N : ℕ} (hN : 0 < N) (L U : ℝ)
@@ -67,8 +109,8 @@ theorem coverage_of_error_bounds {N : ℕ} (hN : 0 < N) (L U : ℝ)
       {z | S.target ∈ Set.Icc
         (Weighted.average S.weights (P.contribution r ρ) N z - R)
         (Weighted.average S.weights (P.contribution r ρ) N z + R)} := by
-  exact Weighted.coverage_with_bias S.weights P.law (P.contribution r ρ) (fun k ↦ (S.cell k).att)
-    (fun k ↦ A k * B k) hN L U (P.abs_bias_le r ρ valid A B hA hρ hr) bounded hα hα'
+  exact P.coverage_of_error_bounds_of_support r ρ hN L U valid A B hA
+    (fun k s _ ↦ hρ k s) (fun k s _ ↦ hr k s) bounded hα hα'
 
 end Draw
 end Study
