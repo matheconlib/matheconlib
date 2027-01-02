@@ -162,6 +162,19 @@ section FrischWaughLovell
 
 variable (C : A →ₗ[ℝ] E) (X : B →ₗ[ℝ] E) [C.range.HasOrthogonalProjection]
 
+omit [AddCommGroup B] [Module ℝ B] in
+/-- The residual is the only vector orthogonal to the controls that differs from the outcome by a
+fitted control vector. -/
+theorem residualMaker_apply_eq_iff (y u : E) :
+    residualMaker C y = u ↔ u ∈ C.rangeᗮ ∧ y - u ∈ C.range := by
+  rw [residualMaker, starProjection_orthogonal_val]
+  constructor
+  · rintro rfl
+    exact ⟨sub_starProjection_mem_orthogonal y, by
+      rw [sub_sub_cancel]; exact starProjection_apply_mem _ _⟩
+  · rintro ⟨hu, hy⟩
+    rw [eq_starProjection_of_mem_orthogonal hy (by rwa [sub_sub_cancel]), sub_sub_cancel]
+
 private theorem residualized_norm_eq_infDist (v : E) :
     ‖residualMaker C v‖ = Metric.infDist v C.range := by
   simpa only [residualMaker, starProjection_orthogonal_val, dist_eq_norm] using
