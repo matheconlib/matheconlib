@@ -207,6 +207,9 @@ import MathEconLibTest.RevealedPreference.RenyCompatibility
 import MathEconLibTest.RevealedPreference.RenyData
 import MathEconLibTest.RevealedPreference.WGARP
 import MathEconLibTest.RevealedPreference.WGARPCompatibility
+import MathEconLibTest.ScoringRule.Contract
+import MathEconLibTest.ScoringRule.Finite
+import MathEconLibTest.ScoringRule.Regression
 import MathEconLibTest.Statistics.LinearRegression
 import MathEconLibTest.Welfare.Pareto
 import MathEconLibTest.Welfare.ReserveInformation
