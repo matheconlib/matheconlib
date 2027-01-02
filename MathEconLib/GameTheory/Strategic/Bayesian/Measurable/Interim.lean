@@ -23,7 +23,9 @@ integrable.
 
 * `BayesianGame.interimPayoffAction`: Conditional payoff from a chosen action.
 * `BayesianGame.interimPayoff`: Conditional payoff from the prescribed strategy.
-* `BayesianGame.IsAEInterimBestResponse`: One conull set of best-responding types per player.
+* `BayesianGame.IsAEInterimBestResponseWithIntegrablePayoffs`: Finite expected-payoff
+  comparisons against all actions on one conull set of own types per player.
+* `BayesianGame.IsAEInterimBestResponse`: Raw comparison of totalized interim payoffs.
 * `BayesianGame.HasIntegrableInterimDeviations`: Simultaneous conditional integrability of actions.
 
 ## Main statements
@@ -143,10 +145,37 @@ variable [CompleteSpace V]
 def interimPayoff (i : I) (θᵢ : Θ i) (s : G.Strategy) : V :=
   G.interimPayoffAction μ B i θᵢ ((s i).1 θᵢ) s
 
-/-- Each player best responds against all actions simultaneously at almost every own type. -/
+/-- Legacy comparison of totalized interim payoffs against every action at almost every own type.
+For comparisons between finite conditional expected payoffs, use
+`IsAEInterimBestResponseWithIntegrablePayoffs`. -/
 def IsAEInterimBestResponse [LE V] (s : G.Strategy) : Prop :=
   ∀ i, ∀ᵐ θᵢ ∂(marginalType μ i), ∀ aᵢ : A i,
     G.interimPayoffAction μ B i θᵢ aᵢ s ≤ G.interimPayoff μ B i θᵢ s
+
+/-- Each player maximizes conditional expected payoff on a conull set of own types where the
+conditional payoff of every own action, including prescribed play, is integrable. -/
+def IsAEInterimBestResponseWithIntegrablePayoffs [LE V] (s : G.Strategy) : Prop :=
+  G.HasIntegrableInterimDeviations μ B s ∧ G.IsAEInterimBestResponse μ B s
+
+/-- All action payoffs are integrable and obey the best-response inequality on the same conull set
+of own types for each player. -/
+theorem isAEInterimBestResponseWithIntegrablePayoffs_iff [LE V] (s : G.Strategy) :
+    G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s ↔
+      ∀ i, ∀ᵐ t ∂(marginalType μ i), ∀ a : A i,
+        Integrable (G.interimPayoffActionIntegrand i t a s) (B.opponents i t) ∧
+          G.interimPayoffAction μ B i t a s ≤ G.interimPayoff μ B i t s := by
+  constructor
+  · rintro ⟨hInt, hOpt⟩ i
+    filter_upwards [hInt i, hOpt i] with t hInt_t hOpt_t a
+    exact ⟨hInt_t a, hOpt_t a⟩
+  · intro h
+    constructor
+    · intro i
+      filter_upwards [h i] with t ht a
+      exact (ht a).1
+    · intro i
+      filter_upwards [h i] with t ht a
+      exact (ht a).2
 
 /-- Following the prescribed action gives the conditional integral of realized utility. -/
 lemma interimPayoff_eq_integral (i : I) (θᵢ : Θ i) (s : G.Strategy) :
@@ -204,6 +233,15 @@ theorem hasIntegrableInterimDeviations_iff_of_conditionalBeliefs (s : G.Strategy
   · intro h i
     filter_upwards [h i, B.ae_eq B' i] with θᵢ hθ heq aᵢ
     simpa only [← heq] using hθ aᵢ
+
+/-- Almost-everywhere optimality with integrable conditional payoffs is independent of the selected
+conditional-belief version. -/
+theorem isAEInterimBestResponseWithIntegrablePayoffs_iff_of_conditionalBeliefs [LE V]
+    (s : G.Strategy) :
+    G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s ↔
+      G.IsAEInterimBestResponseWithIntegrablePayoffs μ B' s :=
+  and_congr (G.hasIntegrableInterimDeviations_iff_of_conditionalBeliefs μ B B' s)
+    (G.isAEInterimBestResponse_iff_of_conditionalBeliefs μ B B' s)
 
 end Versions
 
@@ -288,6 +326,13 @@ theorem IsPointwiseInterimBestResponse.isAEInterimBestResponse {s : G.Strategy}
     (h : G.IsPointwiseInterimBestResponse μ B s) : G.IsAEInterimBestResponse μ B s :=
   fun i ↦ Filter.Eventually.of_forall (h.bestResponse i)
 
+/-- Pointwise integrability and optimality give the corresponding a.e. property on a common
+conull set per player. -/
+theorem IsPointwiseInterimBestResponse.isAEInterimBestResponseWithIntegrablePayoffs
+    {s : G.Strategy} (h : G.IsPointwiseInterimBestResponse μ B s) :
+    G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s :=
+  ⟨h.hasIntegrableInterimDeviations G μ B, h.isAEInterimBestResponse G μ B⟩
+
 omit [IsProbabilityMeasure μ] in
 /-- Conditional-a.e. realized payoff dominance gives an interim comparison when both the chosen
 action and prescribed action payoffs are conditionally integrable. -/
@@ -318,6 +363,13 @@ theorem isBNE_of_ae_interim (s : G.Strategy)
   rw [G.interimPayoff_eq_interimPayoffAction μ B i θᵢ s s' hagree]
   exact hθ ((s' i).1 θᵢ)
 
+/-- Almost-everywhere optimality with finite conditional action payoffs implies ex-ante
+equilibrium when the incumbents' realized payoffs are integrable under the joint prior. -/
+theorem IsAEInterimBestResponseWithIntegrablePayoffs.isBNE {s : G.Strategy}
+    (h : G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s)
+    (hint : G.IncumbentPayoffsIntegrable μ s) : G.IsBNE μ s :=
+  G.isBNE_of_ae_interim μ B hmeas s hint h.2
+
 /-- Guarded pointwise interim optimality implies the existing Bayesian equilibrium contract:
 all measurable unilateral strategy deviations with integrable deviator payoff are compared.
 Global incumbent integrability is an additional requirement; conditional finiteness alone does
@@ -325,7 +377,7 @@ not supply it. No validity requirement is imposed on opponents after a deviation
 theorem IsPointwiseInterimBestResponse.isBNE {s : G.Strategy}
     (h : G.IsPointwiseInterimBestResponse μ B s) (hint : G.IncumbentPayoffsIntegrable μ s) :
     G.IsBNE μ s :=
-  G.isBNE_of_ae_interim μ B hmeas s hint (h.isAEInterimBestResponse G μ B)
+  (h.isAEInterimBestResponseWithIntegrablePayoffs G μ B).isBNE G μ B hmeas hint
 
 /-- Best response against all actions on each player's specified conull type set implies Bayesian
 Nash equilibrium when incumbent payoffs are integrable. -/

@@ -184,6 +184,15 @@ theorem isBNE_iff_ae_interim (s : G.Strategy)
   ⟨fun h => ⟨h.integrable, G.ae_interim_of_isBNE μ B hmeas s h hdev⟩,
     fun h => G.isBNE_of_ae_interim μ B hmeas s h.1 h.2⟩
 
+/-- Bayesian Nash equilibrium with integrable conditional action payoffs is equivalent to
+almost-everywhere optimality with the same conditional integrability and globally integrable
+incumbent payoffs. -/
+theorem hasIntegrableInterimDeviations_and_isBNE_iff (s : G.Strategy) :
+    G.HasIntegrableInterimDeviations μ B s ∧ G.IsBNE μ s ↔
+      G.IncumbentPayoffsIntegrable μ s ∧ G.IsAEInterimBestResponseWithIntegrablePayoffs μ B s :=
+  ⟨fun ⟨hdev, hbne⟩ ↦ ⟨hbne.integrable, hdev, G.ae_interim_of_isBNE μ B hmeas s hbne hdev⟩,
+    fun ⟨hint, hbr⟩ ↦ ⟨hbr.1, hbr.isBNE G μ B hmeas hint⟩⟩
+
 end MathEconLib.GameTheory.BayesianGame
 
 end
