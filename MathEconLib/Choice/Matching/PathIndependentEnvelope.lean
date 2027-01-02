@@ -15,8 +15,8 @@ The greatest path-independent minorant of the substitute envelope is the
 canonical candidate for a completion satisfying both substitutability and IRC.
 It is a completion exactly when such a completion exists, and is then the greatest such
 completion under pointwise inclusion of chosen contracts. The original rule need not satisfy IRC.
-The construction does not assert that bare substitutable completability implies consistent
-substitutable completability.
+If the original rule satisfies IRC, bare and consistent substitutable completability
+are equivalent by the repair argument below.
 All results apply to arbitrary contract types.
 
 The envelope results in this module were developed for an in-preparation writeup
@@ -122,5 +122,79 @@ theorem enlarging_pathIndependent_completion_iff_sandwich (hIRC : C.Consistent) 
     have hCD := (le_substituteHull C).trans hHD
     exact ⟨isCompletionOf_of_le_of_le_substituteEnvelope hIRC hCD
       (hDP.trans (pathIndependentEnvelope_le_substituteEnvelope counterparty C)), hpi, hCD⟩
+
+/-- For a substitutable choice rule the greatest path-independent minorant is evaluated
+at the largest menu whose choices fit inside the given menu. This form of Wilson's
+repair (ECAI 2023, Prop. 8, doi:10.3233/FAIA230572) works even on infinite sets:
+each element of the union comes from one menu,
+so substitutability alone suffices to check the union. -/
+theorem Substitutable.pathIndependentMinorant_apply (hD : D.Substitutable) (Y : Set X) :
+    D.pathIndependentMinorant Y = D {x | ∃ V : Set X, x ∈ V ∧ D V ⊆ Y} := by
+  let Z (U : Set X) := {x | ∃ V : Set X, x ∈ V ∧ D V ⊆ U}
+  have extZ (U : Set X) : U ⊆ Z U := fun _ hx => ⟨U, hx, D.choose_subset U⟩
+  have monoZ : Monotone Z := by
+    rintro U V hUV x ⟨W, hx, hW⟩
+    exact ⟨W, hx, hW.trans hUV⟩
+  have fits (U : Set X) : D (Z U) ⊆ U := by
+    intro x hx
+    obtain ⟨V, hxV, hV⟩ := D.choose_subset (Z U) hx
+    have hVZ : V ⊆ Z U := fun _ hy => ⟨V, hy, hV⟩
+    exact hV (hD.mem_of_subset hVZ hx hxV)
+  let F : ChoiceFunction X := { toFun := fun U => D (Z U), choose_subset := fits }
+  have hFD : F ≤ D := fun U _ hx => hD.mem_of_subset (extZ U) hx (fits U hx)
+  have hsub : F.Substitutable := by
+    apply substitutable_iff_chernoff.mpr
+    intro U V hUV x hx
+    exact hD.mem_of_subset (monoZ hUV) hx.1 (extZ U hx.2)
+  have hirc : F.Consistent := by
+    intro U V hF hVU
+    have hZ : Z V = Z U :=
+      Set.Subset.antisymm (monoZ hVU) (fun _ hx => ⟨Z U, hx, hF⟩)
+    exact congrArg D hZ
+  have hfit : D.pathIndependentMinorant (Z Y) ⊆ Y :=
+    (pathIndependentMinorant_le D (Z Y)).trans (fits Y)
+  change D.pathIndependentMinorant Y = D (Z Y)
+  refine Set.Subset.antisymm ?_ (le_pathIndependentMinorant (hsub.pathIndependent hirc) hFD Y)
+  rw [pathIndependentMinorant_consistent D hfit (extZ Y)]
+  exact pathIndependentMinorant_le D (Z Y)
+
+/-- Cowgill's completion argument (discussion of PR #275): repair preserves
+completion when the original rule satisfies IRC. No finiteness or feasibility
+assumption on the original rule is needed. -/
+theorem IsCompletionOf.pathIndependentMinorant (hcomp : C.IsCompletionOf counterparty D)
+    (hD : D.Substitutable) (hC : C.Consistent) :
+    C.IsCompletionOf counterparty D.pathIndependentMinorant := by
+  intro Y
+  let Z := {x | ∃ V : Set X, x ∈ V ∧ D V ⊆ Y}
+  have hYZ : Y ⊆ Z := fun _ hx => ⟨Y, hx, D.choose_subset Y⟩
+  have heq : D.pathIndependentMinorant Y = D Z := hD.pathIndependentMinorant_apply Y
+  have hfit : D Z ⊆ Y := heq ▸ D.pathIndependentMinorant.choose_subset Y
+  rw [heq]
+  rcases hcomp Z with h | h
+  · left
+    have hCY : C Z ⊆ Y := h ▸ hfit
+    exact h.trans (hC hCY hYZ).symm
+  · exact Or.inr h
+
+/-- Under IRC of the original rule, requiring the substitutable completion
+itself to satisfy IRC does not change existence. -/
+theorem substitutablyCompletable_iff_hasConsistentSubstitutableCompletion
+    (hC : C.Consistent) :
+    C.SubstitutablyCompletable counterparty ↔
+      C.HasConsistentSubstitutableCompletion counterparty := by
+  refine ⟨?_, fun h => h.substitutablyCompletable⟩
+  rintro ⟨D, hcomp, hD⟩
+  exact ⟨D.pathIndependentMinorant, hcomp.pathIndependentMinorant hD hC,
+    pathIndependentMinorant_substitutable D, pathIndependentMinorant_consistent D⟩
+
+/-- The two canonical completion tests agree for an IRC original rule.
+This does not assert equality of the two envelopes. -/
+theorem substituteEnvelope_isCompletionOf_iff_pathIndependentEnvelope_isCompletionOf
+    (hC : C.Consistent) :
+    C.IsCompletionOf counterparty (substituteEnvelope counterparty C) ↔
+      C.IsCompletionOf counterparty (pathIndependentEnvelope counterparty C) :=
+  (substitutablyCompletable_iff_substituteEnvelope_isCompletionOf hC).symm.trans
+    ((substitutablyCompletable_iff_hasConsistentSubstitutableCompletion hC).trans
+      hasConsistentSubstitutableCompletion_iff_pathIndependentEnvelope_isCompletionOf)
 
 end MathEconLib.Choice.ChoiceFunction
