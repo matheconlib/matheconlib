@@ -79,6 +79,7 @@ public import MathEconLibExamples.Probability.ComplementarySignals
 public import MathEconLibExamples.Probability.Lorenz
 public import MathEconLibExamples.Probability.StochasticDominance
 public import MathEconLibExamples.Process.YieldChain
+public import MathEconLibExamples.Process.YieldChainBudget
 public import MathEconLibExamples.RevealedPreference
 public import MathEconLibExamples.RevealedPreference.RenyInfinite
 public import MathEconLibExamples.RevealedPreference.WGARP
