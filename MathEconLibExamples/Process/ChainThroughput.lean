@@ -6,6 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import MathEconLib.Choice.Maximizers
+public import MathEconLibExamples.Choice.SerialExpansion
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
@@ -24,12 +25,13 @@ One-sided expansion costs at a capacity breakpoint retain all optimal ties.
 namespace MathEconLibExamples.ChainThroughput
 
 open MathEconLib MathEconLib.Preferences
+open MathEconLib.Examples.Choice.SerialExpansion (spend shortfall)
 
 variable {I : Type*} [Fintype I]
 
 /-- Profit after buying exactly the capacity shortfalls. -/
 noncomputable def profit (c p : I → ℝ) (v q : ℝ) : ℝ :=
-  v * q - ∑ i, p i * max 0 (q - c i)
+  v * q - spend c p q
 
 /-- Unit cost saved by slightly lowering throughput. -/
 noncomputable def leftCost (c p : I → ℝ) (q : ℝ) : ℝ :=
@@ -58,7 +60,7 @@ theorem optimal_of_bounds (hp : ∀ i, 0 ≤ p i) (hq : 0 ≤ q)
   rw [Choice.mem_maximizers_ofUtility]
   refine ⟨hq, fun r (h : 0 ≤ r) ↦ ?_⟩
   change profit c p v r ≤ profit c p v q
-  unfold profit
+  unfold profit spend shortfall
   rcases lt_or_ge r q with k | k
   · nlinarith [(bounds (c := c) hp k.le).2,
       mul_le_mul_of_nonneg_right (hl (h.trans_lt k)) (sub_nonneg.mpr k.le)]
@@ -79,7 +81,7 @@ private theorem slope (hp : ∀ i, 0 ≤ p i) (h : q < r)
     profit c p v r - profit c p v q = (v - rightCost c p q) * (r - q) := by
   have b := bounds (c := c) hp h.le
   rw [← adjacent p h gap] at b
-  unfold profit
+  unfold profit spend shortfall
   linarith [le_antisymm b.1 b.2]
 
 private theorem previous (c : I → ℝ) (hq : 0 < q) :
@@ -171,7 +173,7 @@ theorem unbounded (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 ≤ p i)
     rw [Finset.sum_mul]
     exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
       (max_le hq (sub_le_self _ (hc i))) (hp i)
-  exact ⟨q, hq, by unfold profit; linarith⟩
+  exact ⟨q, hq, by unfold profit spend shortfall; linarith⟩
 
 /-- Exact existence threshold for a finite profit maximizer. -/
 theorem exists_optimal_iff (hc : ∀ i, 0 ≤ c i) (hp : ∀ i, 0 ≤ p i) :
