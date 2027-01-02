@@ -69,6 +69,27 @@ example (E : QuasilinearEnvironment I T O) (F : Set O)
     (i : I) (θ : Profile T) (o : F) : (E.restrictOutcomes F).value i θ o = E.value i θ o := by
   simp
 
+section UnrestrictedScalar
+
+open MathEconLib.Mechanism.Auctions.FirstAndSecondPay
+
+example {n : ℕ} (hn : 0 < n) (M : DirectMechanism (Fin n) (fun _ ↦ ℝ) (Fin n → ℝ)) :
+    ¬ DirectMechanism.IsEfficient (privateValues n) M :=
+  not_isEfficient_unrestricted hn M
+
+example {n : ℕ} (hn : 0 < n) (M : DirectMechanism (Fin n) (fun _ ↦ ℝ) (Fin n → ℝ)) :
+    ¬ DirectMechanism.IsTotalValueMaximizingOn (privateValues n) M Set.univ :=
+  not_isTotalValueMaximizingOn_univ hn M
+
+/-- With zero bidders the empty sum is constant, so the positive bidder count matters. -/
+example (M : DirectMechanism (Fin 0) (fun _ ↦ ℝ) (Fin 0 → ℝ)) :
+    DirectMechanism.IsEfficient (privateValues 0) M := by
+  rw [DirectMechanism.isEfficient_iff]
+  intro θ o
+  simp [QuasilinearEnvironment.totalValue]
+
+end UnrestrictedScalar
+
 /-- Vector reports and joint supply enter as ordinary types and a fixed feasible set. -/
 example [Fintype I]
     (E : QuasilinearEnvironment I (fun _ ↦ ℝ × ℝ) (I → Fin 2 → ℝ))
