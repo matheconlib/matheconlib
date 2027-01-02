@@ -79,22 +79,32 @@ theorem PassesProbes.certificate (h : PassesProbes A S c x b p d q) :
   have he : dotProduct c x = dotProduct b p + dotProduct d q := by linarith
   exact ⟨⟨fun r ↦ by linarith only [he, hr r], fun i ↦ by linarith only [he, hi i]⟩, he⟩
 
+/-- When the baseline bill equals the return, supporting prices bound the gain
+from any feasible change in capacities and delivery targets. -/
+theorem Supports.globalQuote (hp : Supports A S c p q)
+    (he : dotProduct c x = dotProduct b p + dotProduct d q) :
+    GlobalQuote A S c x b p d q := by
+  intro b' d' y hy
+  rw [add_sub_add_comm, ← sub_dotProduct, ← sub_dotProduct]
+  exact hp.gain_le he hy
+
+/-- Supporting prices pass the finite tests at a feasible plan that pays its exact bill. -/
+theorem Supports.passesProbes (hp : Supports A S c p q) (hx : Balanced A b S d x)
+    (he : dotProduct c x = dotProduct b p + dotProduct d q) :
+    PassesProbes A S c x b p d q :=
+  (hp.globalQuote he).probes hx
+
 /-- The finite probes are sufficient even when some delivery prices are negative. -/
 theorem globalQuote_iff_probes (hx : Balanced A b S d x) :
-    GlobalQuote A S c x b p d q ↔ PassesProbes A S c x b p d q := by
-  refine ⟨fun h ↦ h.probes hx, fun h b' d' y hy ↦ ?_⟩
-  obtain ⟨hs, he⟩ := h.certificate
-  rw [he]
-  exact sub_le_sub (weak_mixed hy hs) le_rfl
+    GlobalQuote A S c x b p d q ↔ PassesProbes A S c x b p d q :=
+  ⟨fun h ↦ h.probes hx, fun h ↦ h.certificate.1.globalQuote h.certificate.2⟩
 
 /-- Every feasible instance with bounded return has a globally valid quote. -/
 theorem exists_globalQuote (hx : Balanced A b S d x)
     (hb : ∃ M, ∀ y, Balanced A b S d y → dotProduct c y ≤ M) :
     ∃ y p q, Balanced A b S d y ∧ GlobalQuote A S c y b p d q := by
   obtain ⟨y, p, q, hy, hs, he⟩ := strong_mixed hx hb
-  refine ⟨y, p, q, hy, fun b' d' z hz ↦ ?_⟩
-  rw [he]
-  exact sub_le_sub (weak_mixed hz hs) le_rfl
+  exact ⟨y, p, q, hy, hs.globalQuote he⟩
 
 /-- A manager can certify a specified plan without first computing an optimum.
 The attaining prices for any other optimizer work for this plan too. -/
@@ -105,10 +115,7 @@ theorem optimal_iff_exists_probes (hx : Balanced A b S d x) :
   · intro h
     obtain ⟨y, p, q, hy, hs, he⟩ := strong_mixed (c := c) hx ⟨dotProduct c x, h⟩
     have hpay := le_antisymm (weak_mixed hx hs) (he.ge.trans (h y hy))
-    refine ⟨p, q, (globalQuote_iff_probes hx).mp ?_⟩
-    intro b' d' z hz
-    rw [hpay]
-    exact sub_le_sub (weak_mixed hz hs) le_rfl
+    exact ⟨p, q, hs.passesProbes hx hpay⟩
   · rintro ⟨p, q, hp⟩ z hz
     obtain ⟨hs, he⟩ := hp.certificate
     exact (weak_mixed hz hs).trans he.ge
@@ -124,11 +131,7 @@ theorem exact_gain_iff_probes {b' : R → ℝ} {d' : J → ℝ} {y : I → ℝ}
   rw [he]
   constructor
   · intro h
-    apply (globalQuote_iff_probes hy).mp
-    intro b'' d'' z hz
-    have heq : dotProduct c y = dotProduct b' p + dotProduct d' q := by linarith only [h]
-    rw [heq]
-    exact sub_le_sub (weak_mixed hz hs) le_rfl
+    exact hs.passesProbes hy (by linarith only [h])
   · intro h
     rw [h.certificate.2]
 
